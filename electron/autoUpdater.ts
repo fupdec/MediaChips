@@ -1,5 +1,7 @@
 import {app, ipcMain, shell, type BrowserWindow} from 'electron'
 import {execSync} from 'child_process'
+import fs from 'fs'
+import path from 'path'
 import {autoUpdater, type UpdateInfo, type ProgressInfo} from 'electron-updater'
 
 import { apiErrorMessage } from '../api/types/errors'
@@ -65,10 +67,17 @@ export function isUpdaterSupported(): boolean {
   return true
 }
 
+function hasUpdateConfig(): boolean {
+  try { return fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')) } catch { return true }
+}
+
 function getDisabledReason(): string | null {
   if (isPortableBuild()) return 'portable'
   if (!app.isPackaged) return 'dev'
   if (process.env.MEDIA_CHIPS_DISABLE_UPDATER === '1') return 'disabled'
+  // electron-builder writes app-update.yml only for dmg/zip/nsis-style targets; a `--dir` or hand-copied
+  // build lacks it, and electron-updater would fail with ENOENT instead of reporting "unavailable".
+  if (!hasUpdateConfig()) return 'no-update-config'
   return null
 }
 
