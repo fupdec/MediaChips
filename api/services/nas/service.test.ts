@@ -429,7 +429,9 @@ describe('NAS library and HTTP playback', () => {
     expect(await download.text()).toBe(bytes.toString())
     // Idle SFTP connections are pooled for the next Range request; disconnecting releases them.
     service.disconnect(db, connection.id)
-    expect(closed).toBeGreaterThanOrEqual(7)
+    // Pooling means far fewer handshakes than requests, and none may stay open afterwards.
+    expect(connect.mock.calls.length).toBeLessThan(7)
+    expect(closed).toBe(connect.mock.calls.length)
   })
   it('disconnects without losing media and invalidates playback sessions', async () => {
     const {connection, item} = await add(db, service)

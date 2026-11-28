@@ -47,11 +47,17 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
   // Idle SFTP connections are kept briefly and reused by the next stream request of the same NAS.
   const idleStreams = new Map<string, Array<{transport: NasTransport; timer: ReturnType<typeof setTimeout>}>>()
   const transportLife = new WeakMap<NasTransport, AbortController>()
-  const openPooled = async (config: NasConnectionInput, credentialRef: string) => {
+  // `requestSignal` cancels a handshake that is still pending; once opened, the connection outlives the request.
+  const openPooled = async (config: NasConnectionInput, credentialRef: string, requestSignal?: AbortSignal) => {
     const life = new AbortController()
-    const opened = await connect(config, secrets.get(credentialRef), life.signal)
-    transportLife.set(opened, life)
-    return opened
+    const cancel = () => life.abort(requestSignal?.reason)
+    requestSignal?.addEventListener('abort', cancel, {once: true})
+    if (requestSignal?.aborted) cancel()
+    try {
+      const opened = await connect(config, secrets.get(credentialRef), life.signal)
+      transportLife.set(opened, life)
+      return opened
+    } finally { requestSignal?.removeEventListener('abort', cancel) }
   }
   const closePooled = (transport: NasTransport) => { transportLife.get(transport)?.abort(); transport.close() }
   const takeIdle = (id: string) => {
@@ -131,7 +137,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       // Playback preparation hands its SFTP connection to the stream requests that follow at once.
       const pooled = Boolean(options.pool) && config.protocol === 'sftp'
       let reused = pooled ? takeIdle(id) : undefined
-      transport = reused ?? (pooled ? await openPooled(config, row.credentialRef) : await connect(config, secrets.get(row.credentialRef), controller.signal))
+      transport = reused ?? (pooled ? await openPooled(config, row.credentialRef, controller.signal) : await connect(config, secrets.get(row.credentialRef), controller.signal))
       assertCurrent()
       let result: T
       try { result = await action(createNasSourceAdapter(transport), assertCurrent, controller.signal) }
@@ -139,7 +145,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
         // An idle connection may have been dropped by the NAS: retry once on a fresh one.
         if (!reused || controller.signal.aborted) throw err
         closePooled(transport); reused = undefined
-        transport = await openPooled(config, row.credentialRef)
+        transport = await openPooled(config, row.credentialRef, controller.signal)
         assertCurrent()
         result = await action(createNasSourceAdapter(transport), assertCurrent, controller.signal)
       }
@@ -396,7 +402,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       try {
         const config = NasConnectionSchema.parse(JSON.parse(row.config))
         const pooled = config.protocol === 'sftp'
-        const open = () => pooled ? openPooled(config, row.credentialRef) : connect(config, secrets.get(row.credentialRef), controller.signal)
+        const open = () => pooled ? openPooled(config, row.credentialRef, controller.signal) : connect(config, secrets.get(row.credentialRef), controller.signal)
         let reused = pooled ? takeIdle(session.connectionId) : undefined
         transport = reused ?? await open()
         let file
