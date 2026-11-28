@@ -10,6 +10,7 @@ interface SelectionScope {
   listScopeIds: number[] | null
   namePrefix: string | null
   colorFilter: string | null
+  quick?: unknown
 }
 
 /** Only criteria that change membership; pagination, order and layout are excluded. */
@@ -26,5 +27,6 @@ export function itemsSelectionScopeKey(store: SelectionScope): string {
     store.listScopeIds,
     store.namePrefix,
     store.colorFilter,
+    store.quick ?? null,
   ])
 }

@@ -27,6 +27,7 @@ import { resolveGalleryPlaylistVideos } from '@/utils/galleryPlaylist'
 import { cloneItemsStoreFieldValue } from '@/stores/itemsStoreClone'
 import type { ItemsGroupBy, ItemsGroupSummary } from '@/utils/itemsGroupBy'
 import {itemsSelectionScopeKey} from '@/utils/itemsSelectionScope'
+import {emptyQuickFilter, resolveRequestFilters, type QuickFilterState} from '@/utils/quickFilters'
 import { selectContiguousEntityIds, replacePageSelection } from '@/utils/itemsSelectionRange'
 import { INFINITE_SCROLL_MAX_ITEMS } from '@shared/listPagination'
 
@@ -107,6 +108,8 @@ function createItemsStoreState() {
     namePrefix: null as string | null,
     /** Filter tags by color (`#rrggbb`) or `none`. */
     colorFilter: null as string | null,
+    /** Quick text/duration filters of the media list; merged into list requests as AND conditions. */
+    quick: emptyQuickFilter() as QuickFilterState,
   }
 }
 
@@ -397,8 +400,7 @@ export const useItemsStore = defineStore('items', {
           const fullPlaylist = await resolveGalleryPlaylistVideos({
             type: this.type,
             mediaTypeId,
-            filters: this.filters,
-            filtersJoin: this.filtersJoin,
+            ...resolveRequestFilters(this),
             sortBy: this.sortBy,
             sortDir: this.sortDir,
             find_duplicates: this.find_duplicates,
@@ -747,8 +749,7 @@ export const useItemsStore = defineStore('items', {
 
         const response = await typedApi.getMediaIds({
           mediaTypeId,
-          filters: this.filters,
-          filtersJoin: this.filtersJoin,
+          ...resolveRequestFilters(this),
           sortBy: this.sortBy,
           direction: this.sortDir,
           find_duplicates: this.find_duplicates,
@@ -763,8 +764,7 @@ export const useItemsStore = defineStore('items', {
           count: this.selection.length,
           filter: {
             mediaTypeId,
-            filters: this.filters,
-            filtersJoin: this.filtersJoin,
+            ...resolveRequestFilters(this),
             sortBy: this.sortBy,
             direction: this.sortDir,
             find_duplicates: this.find_duplicates,

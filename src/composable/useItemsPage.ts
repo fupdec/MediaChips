@@ -1,3 +1,4 @@
+import {resolveRequestFilters} from '@/utils/quickFilters'
 import {useVisibleImportRefresh} from './useVisibleImportRefresh'
 import {useAppStore} from '@/stores/app'
 import {ref, computed} from 'vue'
@@ -446,7 +447,7 @@ export function useItemsPage({
     start: () => is_infinite_scroll.value ? infiniteWindowStart.value : 0,
     infinite: () => is_infinite_scroll.value,
     busy: () => loader.value.is_busy || isLoadingMore.value || infiniteLoadPending.value,
-    identity: () => JSON.stringify([appStore.dbPath, props.mediaTypeId, props.tagId, props.tabId, ITEMS.value.filters, ITEMS.value.filtersJoin, ITEMS.value.sortBy, ITEMS.value.sortDir, ITEMS.value.groupBy, ITEMS.value.find_duplicates]),
+    identity: () => JSON.stringify([appStore.dbPath, props.mediaTypeId, props.tagId, props.tabId, ITEMS.value.filters, ITEMS.value.filtersJoin, ITEMS.value.quick, ITEMS.value.sortBy, ITEMS.value.sortDir, ITEMS.value.groupBy, ITEMS.value.find_duplicates]),
     updateTotals: (response) => {
       if (response.data.totalFiltered != null) {
         total.value = response.data.totalFiltered
@@ -488,8 +489,9 @@ export function useItemsPage({
       query.mediaTypeId = props.mediaTypeId
     }
 
-    query.filtersJoin = ITEMS.value.filtersJoin
-    query.filters = cloneFilters(ITEMS.value.filters)
+    const requestFilters = resolveRequestFilters(ITEMS.value)
+    query.filtersJoin = requestFilters.filtersJoin
+    query.filters = cloneFilters(requestFilters.filters)
     query.sortBy = normalizeSortBy(
       ITEMS.value.sortBy || 'id',
       props.items_type,

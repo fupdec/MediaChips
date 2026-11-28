@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Quick filters** at the top of the filters panel for media and tags — search (everywhere or by name only), minimum rating, favorites, added within 7 / 30 days or a year, and for media also unwatched and a duration range slider. They combine with the other filters and stay out of presets and saved views; a chip shows them while the panel is closed. They are unavailable while two or more filters are joined with OR.
 - **Pro features with a 30-day trial** — cloud and network (NAS) sources, Jellyfin/Plex/Emby import, AI search and assistant, face recognition, automatic duplicate merging and multiple libraries. Existing installs keep every feature; new installs get a 30-day trial, with a reminder chip in the last 7 days and a one-time notice when it ends. Pro access state is kept in `pro-access.json` next to `config.json`, so a lost or rebuilt config cannot restart the trial, and setting the system clock back does not extend it.
 - Duplicate review explains once per session when automatic merging is on but locked.
 

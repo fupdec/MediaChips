@@ -1,3 +1,4 @@
+import {resolveRequestFilters} from '@/utils/quickFilters'
 import {computed, watch, onMounted, onBeforeUnmount, nextTick, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import {useAppStore} from '@/stores/app'
@@ -355,8 +356,7 @@ export function useItemsPageEvents({
         const playlist = await resolveGalleryPlaylistVideos({
           type: ITEMS.value.type,
           mediaTypeId,
-          filters: ITEMS.value.filters,
-          filtersJoin: ITEMS.value.filtersJoin,
+          ...resolveRequestFilters(ITEMS.value),
           sortBy: ITEMS.value.sortBy,
           sortDir: ITEMS.value.sortDir,
           find_duplicates: ITEMS.value.find_duplicates,

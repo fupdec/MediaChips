@@ -203,6 +203,11 @@
       class="filters-panel__body"
       :class="{'filters-panel__body--empty': variant === 'top' && isEmpty}"
     >
+    <QuickFilters
+      v-if="showQuick && isReady"
+      @change="emit('quick-change')"
+    />
+
     <div
       v-if="isReady"
       class="filters-list"
@@ -356,6 +361,7 @@
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import {computed, defineAsyncComponent, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import QuickFilters from '@/components/elements/QuickFilters.vue'
 import FilterRow from '@/components/app/FilterRow.vue'
 import FiltersAdd from '@/components/dialogs/filters/FiltersAdd.vue'
 import LocalAiAssistPanel from '@/components/regex/LocalAiAssistPanel.vue'
@@ -396,6 +402,8 @@ const props = withDefaults(defineProps<{
   /** Re-check Local AI when the filters panel is shown. */
   assistActive?: boolean
   canUndoAiFilters?: boolean
+  /** Show the quick filters above the filter rows. */
+  showQuick?: boolean
 }>(), {
   variant: 'drawer',
   hideHeader: false,
@@ -406,6 +414,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits([
+  'quick-change',
   'update:editMode',
   'update:filters',
   'close',

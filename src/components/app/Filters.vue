@@ -98,6 +98,7 @@
                   @update:filters="filters = $event"
                   @close="closeTopFilters"
                   @apply="apply"
+                  @quick-change="onQuickChange"
                   @apply-ai-filters="onApplyAiFilters"
                   @undo-ai-filters="undoAiFilters"
                   @add="add"
@@ -211,6 +212,7 @@
           @update:filters="filters = $event"
           @close="filtersStore.visible = false"
           @apply="apply"
+          @quick-change="onQuickChange"
           @apply-ai-filters="onApplyAiFilters"
           @undo-ai-filters="undoAiFilters"
           @add="add"
@@ -265,6 +267,7 @@ import {cloneFilters, filtersEqual} from '@/utils/filterClone'
 import {typedApi} from '@/services/typedApi'
 import {getSavedFilters} from '@/services/filterService'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
+import {quickFilterCount} from '@/utils/quickFilters'
 import {
   captureSavedViewLayout,
   hasSavedViewLayout,
@@ -435,7 +438,8 @@ const showTopChips = computed(() => {
   const hasActive = (ITEMS.value.filters || []).some((filter) => filter && filter.active)
   const hasDuplicates = Boolean(ENV.value.media_type_id && ITEMS.value.find_duplicates)
   const hasListScope = Boolean(ITEMS.value.listScopeIds?.length)
-  return hasActive || hasDuplicates || hasListScope
+  const hasQuick = quickFilterCount(ITEMS.value.quick, ITEMS.value.type, ITEMS.value.filters, ITEMS.value.filtersJoin) > 0
+  return hasActive || hasDuplicates || hasListScope || hasQuick
 })
 
 const showTopShell = computed(() => filtersVisible.value || showTopChips.value)
@@ -467,6 +471,7 @@ const onFiltersJoinChange = (value: unknown) => {
 
 const panelBindings = computed(() => ({
   editMode: true,
+  showQuick: true,
   filters: filters.value,
   listBy: listBy.value,
   isReady: props.isReady,
@@ -861,6 +866,10 @@ const validateFilters = () => {
   if (filters.value.length === 0) {
     valid.value = true
   }
+}
+
+const onQuickChange = () => {
+  void pageCommands.reloadItems()
 }
 
 const apply = async () => {

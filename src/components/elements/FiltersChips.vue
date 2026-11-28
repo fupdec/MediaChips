@@ -16,6 +16,21 @@
     </v-chip>
 
     <v-chip
+      v-if="quickCount > 0"
+      class="filter-chip"
+      color="primary"
+      size="small"
+      variant="tonal"
+      :title="t('filters.deactivate_filter')"
+      @click="resetQuick"
+    >
+      <v-icon size="14" class="mr-1">mdi-flash-outline</v-icon>
+      {{ t('filters.quick_title') }}
+      <span class="filter-chip__value ml-1">{{ quickCount }}</span>
+      <v-icon size="13" class="filter-chip__dismiss" aria-hidden="true">mdi-close</v-icon>
+    </v-chip>
+
+    <v-chip
       v-if="hasListScope"
       class="filter-chip"
       :class="{readonly: isTooltip || readonly}"
@@ -91,6 +106,8 @@ import Cols from '../../../app/configs/filter-cols'
 
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
+import {useItemsPageCommands} from '@/composable/itemsPageCommands'
+import {emptyQuickFilter, quickFilterCount} from '@/utils/quickFilters'
 import {useItemsFiltersController} from '@/composable/itemsFiltersController'
 import {getCurrentMediaType} from '@/utils/mediaType'
 import {getListCond, getReadableFileSize, getReadableDuration, formatFilterDateDisplay} from '@/services/formatUtils'
@@ -119,7 +136,19 @@ const colsCache = ref<FilterListParam[] | null>(null)
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
 const filtersController = useItemsFiltersController()
+const pageCommands = useItemsPageCommands()
 const {t, locale} = useI18n()
+
+// Quick filters are part of the live list only: static previews (saved views, tooltips) never show them.
+const quickCount = computed(() => (props.readonly || props.isTooltip
+  ? 0
+  : quickFilterCount(itemsStore.quick, itemsStore.type, itemsStore.filters, itemsStore.filtersJoin)))
+
+function resetQuick() {
+  itemsStore.quick = emptyQuickFilter()
+  itemsStore.updateState({key: 'page', value: 1})
+  void pageCommands.reloadItems()
+}
 
 const hasActiveScopeFilters = computed(() =>
   (itemsStore.filters || []).some((filter) =>

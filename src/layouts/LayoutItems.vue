@@ -600,6 +600,7 @@ import {isVirtualGridWanted} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import Filters from '@/components/app/Filters.vue'
 import SavedFilters from '@/components/elements/FiltersSaved.vue'
+import {emptyQuickFilter, quickFilterCount} from '@/utils/quickFilters'
 import ItemsPaginationBar from '@/components/elements/ItemsPaginationBar.vue'
 import QuickActionButton from '@/components/app/QuickActionButton.vue'
 import ToolbarSort from '@/components/app/toolbar/ToolbarSort.vue'
@@ -854,7 +855,8 @@ const filtersPanelOpen = computed(() => Boolean(appStore.filters.visible))
 const quickActiveCount = computed(() =>
   (letterFilter.value ? 1 : 0) + (colorFilter.value ? 1 : 0),
 )
-const activeFiltersCount = computed(() => activeFilters.value.length + quickActiveCount.value)
+const quickConditionsCount = computed(() => quickFilterCount(itemsStore.quick, props.items_type, itemsStore.filters, itemsStore.filtersJoin))
+const activeFiltersCount = computed(() => activeFilters.value.length + quickActiveCount.value + quickConditionsCount.value)
 const isGroupByOff = computed(() =>
   normalizeItemsGroupBy(ITEMS.value.groupBy) === 'none',
 )
@@ -1204,6 +1206,18 @@ const showSavedChips = computed(() => (
 const quickAllHidden = computed(() => (
   !showAlphabetBar.value && !showColorFilterBar.value && !showSavedChips.value
 ))
+
+// Quick filters belong to the page they were set on: start every list with none.
+itemsStore.quick = emptyQuickFilter()
+
+// Duration only exists for video libraries: drop a leftover range after switching media type.
+watch(mediaType, (type) => {
+  if (isVideoMediaType(type)) return
+  const quick = itemsStore.quick
+  if (quick.durationMin == null && quick.durationMax == null) return
+  itemsStore.quick = {...quick, durationMin: null, durationMax: null}
+  void getItemsFromDb()
+})
 
 function toggleColorFilter(value: string): void {
   if (colorFilter.value === value) {
