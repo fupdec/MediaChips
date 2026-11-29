@@ -540,11 +540,9 @@
     }
   }
 
-  // Keep rating/favorite on the static poster; hide while hover video preview plays.
-  .item_preview:has(.video-preview-container.is-hovered:not(.is-preview-unavailable):not(.is-grid-fallback)) > .rating,
-  .item_preview:has(.video-preview-container.is-hovered:not(.is-preview-unavailable):not(.is-grid-fallback)) > .fav-btn,
-  .item_preview:has(.video-preview-container.is-preview-active:not(.is-preview-unavailable):not(.is-grid-fallback)) > .rating,
-  .item_preview:has(.video-preview-container.is-preview-active:not(.is-preview-unavailable):not(.is-grid-fallback)) > .fav-btn,
+  // Rating/favorite stay visible and clickable while the hover video preview plays:
+  // the preview starts as soon as the cursor enters the gap around them, so hiding
+  // them there made them impossible to reach. Hide only for the big preview.
   &.big-preview .item_preview > .rating,
   &.big-preview .item_preview > .fav-btn {
     opacity: 0;

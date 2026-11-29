@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Rating and favorite controls on video cards no longer disappear when the hover preview starts, so they can be reached and changed.
 - Merging duplicates on a NAS no longer fails to find a copy whose path carries a revision suffix.
 - NAS imports reuse one SFTP session instead of logging in again for every sample.
 - If media statistics are unavailable at startup, the Pro access setup is retried instead of leaving every feature open.
