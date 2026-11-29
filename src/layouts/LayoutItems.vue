@@ -42,21 +42,29 @@
               <span class="items-page-header__name text-truncate">{{ pageTitle }}</span>
             </div>
             <div
-              v-if="!loader.is_busy && (total > 0 || filesize_all)"
+              v-if="shownTotal > 0 || shownFilesize"
               class="items-page-header__badges"
             >
               <span
-                v-if="total > 0"
+                v-if="shownTotal > 0"
                 class="items-page-header__meta"
               >
-                <template v-if="total != totalInDb">{{ total }} of {{ totalInDb }}</template>
-                <template v-else>{{ total }}</template>
+                <i18n-t
+                  v-if="shownTotal != shownTotalInDb"
+                  keypath="tasks_text.of_total"
+                  tag="span"
+                  scope="global"
+                >
+                  <template #completed><AnimatedNumber :value="shownTotal"/></template>
+                  <template #total><AnimatedNumber :value="shownTotalInDb"/></template>
+                </i18n-t>
+                <AnimatedNumber v-else :value="shownTotal"/>
               </span>
               <span
-                v-if="filesize_all"
+                v-if="shownFilesize"
                 class="items-page-header__meta"
               >
-                {{ filesize_all }}
+                <AnimatedNumber :value="shownFilesize" :format="getReadableFileSize"/>
               </span>
             </div>
           </div>
@@ -599,6 +607,7 @@ import ItemsVirtualGrid from '@/components/items/ItemsVirtualGrid.vue'
 import {isVirtualGridWanted} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import Filters from '@/components/app/Filters.vue'
+import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
 import SavedFilters from '@/components/elements/FiltersSaved.vue'
 import {emptyQuickFilter, quickFilterCount} from '@/utils/quickFilters'
 import ItemsPaginationBar from '@/components/elements/ItemsPaginationBar.vue'
@@ -1276,11 +1285,20 @@ const paginationTotalVisible = computed(() =>
   xs.value ? 5 : Number(SETTINGS.value.numberOfPagesLimit) || 7,
 )
 
-const filesize_all = computed(() => {
-  if (props.items_type !== 'media') return ""
-  const sum = ITEMS.value.totalFilesize
-  if (!sum) return ""
-  return getReadableFileSize(sum)
+// The header badge keeps the last settled counts while a list is loading, so it neither
+// flickers out nor counts through transient zeros; it animates to the new numbers once loaded.
+const shownTotal = ref(total.value)
+const shownTotalInDb = ref(totalInDb.value)
+watch([() => loader.value.is_busy, total, totalInDb], ([busy]) => {
+  if (busy) return
+  shownTotal.value = total.value
+  shownTotalInDb.value = totalInDb.value
+})
+
+const filesizeBytes = computed(() => (props.items_type === 'media' ? ITEMS.value.totalFilesize || 0 : 0))
+const shownFilesize = ref(filesizeBytes.value)
+watch([() => loader.value.is_busy, filesizeBytes], ([busy]) => {
+  if (!busy) shownFilesize.value = filesizeBytes.value
 })
 
 const pageTitle = computed(() => {
