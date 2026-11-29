@@ -534,14 +534,12 @@ function onClick(event: MouseEvent) {
   padding: 0 7px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.65);
   color: #fff;
   font-size: 11px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: 0.01em;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
 }
 
@@ -557,11 +555,9 @@ function onClick(event: MouseEvent) {
   height: 26px;
   border-radius: 9px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.48);
+  background: rgba(0, 0, 0, 0.6);
   color: #fff;
   pointer-events: none;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
@@ -733,7 +729,7 @@ function onClick(event: MouseEvent) {
   appearance: none;
   border: 2px solid rgba(255, 255, 255, 0.55);
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.62);
   color: #fff;
   width: 28px;
   height: 28px;
@@ -743,8 +739,6 @@ function onClick(event: MouseEvent) {
   cursor: pointer;
   padding: 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
 }
 

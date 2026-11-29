@@ -547,14 +547,25 @@ function mediaThumb(item: MediaItem) {
   )
 }
 
+// Stable references: a fresh array per render makes every tile re-render on any selection change.
+const EMPTY_LIST: never[] = Object.freeze([]) as unknown as never[]
+const coverUrlsByPath = computed(() => {
+  const map = new Map<string, string[]>()
+  for (const folder of props.folders || []) {
+    const urls = (folder.coverMediaIds || [])
+      .map((id) => props.coverUrlByMediaId[id])
+      .filter((url): url is string => Boolean(url))
+    map.set(folder.path, urls.length ? urls : EMPTY_LIST)
+  }
+  return map
+})
+
 function coverUrlsFor(folder: FolderBrowseTileModel) {
-  return (folder.coverMediaIds || [])
-    .map((id) => props.coverUrlByMediaId[id])
-    .filter((url): url is string => Boolean(url))
+  return coverUrlsByPath.value.get(folder.path) ?? EMPTY_LIST
 }
 
 function tagsFor(folderPath: string) {
-  return props.folderTags[folderPath] || []
+  return props.folderTags[folderPath] || EMPTY_LIST
 }
 
 function isSelected(item: MediaItem) {
