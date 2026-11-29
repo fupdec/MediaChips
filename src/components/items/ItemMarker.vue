@@ -49,40 +49,25 @@
         class="mt-4"
       >{{ mark.medium?.name || mark.medium?.basename || t('common.unknown') }}
       </v-card-subtitle>
-      <v-card-text>
-        <v-chip v-if="mark.type === 'meta'"
-          :color="mark.tag?.color || 'primary'"
-          size="small">
-          <v-icon start
-            size="small">mdi-{{ mark.tag?.meta?.icon || 'tag' }}
-          </v-icon>
-          <span>{{ mark.tag?.name || t('common.unknown') }}</span>
-        </v-chip>
-        <v-chip v-else-if="mark.type === 'favorite'"
-          size="small">
-          <v-icon color="pink"
+      <v-card-text class="item-mark__meta">
+        <v-chip
+          v-if="markChip"
+          :variant="markChip.muted ? 'flat' : 'tonal'"
+          :color="markChip.muted ? undefined : markChip.color"
+          :style="markChip.muted ? {'--card-tag-accent': markChip.color || 'rgb(var(--v-theme-on-surface))'} : undefined"
+          :class="['item-mark__chip', {
+            'tag-chip--muted': markChip.muted,
+            'tag-chip--colored': markChip.muted && markChip.colored,
+          }]"
+          :title="markChip.title"
+          size="small"
+        >
+          <v-icon
             start
-            size="small">mdi-heart
-          </v-icon>
-          <span>{{ t('meta.default_names.favorite') }}</span>
-        </v-chip>
-        <v-chip v-else-if="isChapter"
-          :title="mark.text || undefined"
-          color="teal"
-          size="small">
-          <v-icon start
-            size="small">mdi-{{ markIcon }}
-          </v-icon>
-          <span>{{ mark.text || t('player.auto_chapters') }}</span>
-        </v-chip>
-        <v-chip v-else-if="mark.type === 'bookmark'"
-          :title="mark.text || undefined"
-          size="small">
-          <v-icon color="red"
-            start
-            size="small">mdi-{{ markIcon }}
-          </v-icon>
-          <span>{{ mark.text || t('meta.default_names.bookmark') }}</span>
+            size="small"
+            :color="markChip.iconColor"
+          >mdi-{{ markChip.icon }}</v-icon>
+          <span>{{ markChip.text }}</span>
         </v-chip>
       </v-card-text>
     </v-card>
@@ -120,6 +105,8 @@ import {useItemsStore} from '@/stores/items'
 import {usePlayerStore} from '@/stores/player'
 import {useContextMenu} from '@/stores/contextMenu'
 import {useI18n} from 'vue-i18n'
+import {useSettingsStore} from '@/stores/settings'
+import {resolveTagChipColor} from '@shared/tagChipColor'
 import {useEventBus} from '@/utils/eventBus'
 import {useLazyInView} from '@/composable/useLazyInView'
 import {loadMarkImageDisplayUrl} from '@/utils/markThumb'
@@ -195,6 +182,7 @@ const dialogsStore = useDialogsStore()
 const playerStore = usePlayerStore()
 const contextMenuStore = useContextMenu()
 const {t} = useI18n()
+const settingsStore = useSettingsStore()
 const eventBus = useEventBus()
 
 const rootRef = ref<HTMLElement | null>(null)
@@ -216,6 +204,39 @@ const markIcon = computed(() => {
     return normalizeMarkIcon(props.mark.icon, DEFAULT_BOOKMARK_ICON)
   }
   return DEFAULT_BOOKMARK_ICON
+})
+
+const markChip = computed(() => {
+  const mark = props.mark
+  const muted = settingsStore.mute_card_tag_colors !== '0'
+  if (mark.type === 'meta') {
+    const color = resolveTagChipColor((mark.tag?.meta as {color?: boolean} | undefined)?.color ?? true, mark.tag?.color)
+    return {
+      muted, color, colored: Boolean(color), iconColor: undefined as string | undefined,
+      icon: String(mark.tag?.meta?.icon || 'tag'),
+      text: mark.tag?.name || t('common.unknown'),
+      title: undefined as string | undefined,
+    }
+  }
+  if (mark.type === 'favorite') {
+    return {
+      muted, color: '#e91e63', colored: true, iconColor: muted ? undefined : 'pink',
+      icon: 'heart', text: t('meta.default_names.favorite'), title: undefined as string | undefined,
+    }
+  }
+  if (isChapter.value) {
+    return {
+      muted, color: '#009688', colored: true, iconColor: undefined as string | undefined,
+      icon: String(markIcon.value), text: mark.text || t('player.auto_chapters'), title: mark.text || undefined,
+    }
+  }
+  if (mark.type === 'bookmark') {
+    return {
+      muted, color: '#f44336', colored: true, iconColor: muted ? undefined : 'red',
+      icon: String(markIcon.value), text: mark.text || t('meta.default_names.bookmark'), title: mark.text || undefined,
+    }
+  }
+  return null
 })
 
 const markTime = computed(() => Number(props.mark.time) || 0)
@@ -420,7 +441,46 @@ onUnmounted(() => {
 
 <style lang="scss">
 .item-mark {
+  // Content follows the real card width (vars come from the grid layout), like other cards.
+  --mark-scale: calc(var(--card-flag-scale, 0.5) * 2);
+  // Paddings shrink faster than content on small cards (and stay put from "M" up).
+  --mark-pad: min(1, calc(var(--mark-scale) * var(--mark-scale)));
   position: relative;
+
+  .v-card-subtitle {
+    font-size: calc(var(--card-description-font-size, 1rem) * 0.875);
+    margin-top: calc(10px * var(--mark-pad)) !important;
+    padding: calc(4px * var(--mark-pad)) calc(16px * var(--mark-pad)) calc(10px * var(--mark-pad));
+  }
+
+  .v-card-text {
+    padding: calc(16px * var(--mark-pad));
+    padding-top: 0;
+  }
+
+  .item-mark__chip {
+    max-width: 100%;
+  }
+
+  .item-mark__chip.tag-chip--muted {
+    background: color-mix(in srgb, rgb(var(--v-theme-surface)), var(--card-tag-accent) 10%) !important;
+    color: rgb(var(--v-theme-on-surface)) !important;
+    opacity: 1;
+  }
+
+  .item-mark__chip.tag-chip--muted.tag-chip--colored {
+    background: color-mix(in srgb, rgb(var(--v-theme-surface)), var(--card-tag-accent) var(--card-tag-color-share, 32%)) !important;
+  }
+
+  .v-card-text .v-chip {
+    height: calc(24px * var(--mark-scale));
+    font-size: calc(0.75rem * var(--mark-scale));
+    padding-inline: calc(12px * var(--mark-scale));
+
+    .v-icon {
+      font-size: 1.35em;
+    }
+  }
 
   .item-mark__preview {
     position: relative;
@@ -448,7 +508,7 @@ onUnmounted(() => {
 
   &.no-file {
     .thumb {
-      filter: saturate(0.1) opacity(50%);
+      filter: saturate(0.45) opacity(75%);
     }
   }
 
@@ -457,24 +517,32 @@ onUnmounted(() => {
     position: absolute;
     bottom: 5px;
     right: 5px;
-    background: rgba(var(--v-theme-surface), 0.88);
-    color: rgb(var(--v-theme-on-surface));
+    background: rgba(40, 42, 52, 0.28);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    color: #fff;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
     padding: 0 7px;
     border-radius: 15px;
-    font-size: 14px;
+    font-size: calc(14px * var(--mark-scale));
     z-index: 3;
   }
 
   .item-mark__duration {
     pointer-events: none;
     position: absolute;
-    bottom: 5px;
-    left: 5px;
-    background: rgb(0 0 0 / 72%);
+    top: 5px;
+    right: 5px;
+    background: rgba(40, 42, 52, 0.28);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
     color: #fff;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     padding: 0 7px;
     border-radius: 15px;
-    font-size: 13px;
+    font-size: calc(13px * var(--mark-scale));
     z-index: 3;
   }
 }

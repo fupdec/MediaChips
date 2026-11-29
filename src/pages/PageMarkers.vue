@@ -58,50 +58,27 @@
           </div>
 
           <div class="d-flex align-center flex-nowrap ga-2 items-control-deck__controls markers-control-deck__controls">
-            <v-autocomplete
-              :model-value="marksStore.sortBy"
-              @update:model-value="onSortChange"
-              :items="MARK_SORT_PARAMS"
-              item-value="param"
-              rounded="xl"
-              variant="outlined"
-              density="compact"
+            <PillSlider
+              v-if="!smAndDown"
+              :model-value="itemsStore.size"
+              :min="1"
+              :max="6"
+              :step="0.01"
+              :aria-label="t('settings_labels.appearance.item_size')"
+              v-tooltip:top="t('settings_labels.appearance.item_size')"
+              class="markers-control-deck__size-slider"
+              @update:model-value="onSizeChange"
+            />
+
+            <PagePickerField
               :placeholder="t('filters.sort_by')"
-              :aria-label="t('filters.sort_by')"
-              class="items-control-deck__field items-control-deck__sort markers-control-deck__field"
-              hide-details
-              single-line
+              :model-value="marksStore.sortBy"
+              :items="markSortOptions"
+              :direction="marksStore.sortDir === 'desc' ? 'desc' : 'asc'"
               :disabled="marksStore.isLoading"
-            >
-              <template #prepend>
-                <v-btn
-                  v-tooltip:top="t('filters.change_direction')"
-                  color="primary"
-                  variant="tonal"
-                  size="small"
-                  icon
-                  @click="toggleSortDir"
-                >
-                  <v-icon size="18">
-                    {{ marksStore.sortDir === 'asc' ? 'mdi-sort-ascending' : 'mdi-sort-descending' }}
-                  </v-icon>
-                </v-btn>
-              </template>
-              <template #selection="{ item }">
-                <v-icon :icon="`mdi-${item.raw.icon}`" size="small"/>
-                <span class="pl-2">{{ t(item.raw.textKey) }}</span>
-              </template>
-              <template #item="{ item, props: menuProps }">
-                <v-list-item v-bind="menuProps" density="compact">
-                  <template #title>
-                    <div class="text-body-2 py-1">
-                      <v-icon :icon="`mdi-${item.raw.icon}`" size="small"/>
-                      <span class="pl-4">{{ t(item.raw.textKey) }}</span>
-                    </div>
-                  </template>
-                </v-list-item>
-              </template>
-            </v-autocomplete>
+              @update:model-value="onSortChange"
+              @toggle-direction="toggleSortDir"
+            />
 
             <v-btn
               color="primary"
@@ -200,82 +177,84 @@
           </div>
         </v-expand-transition>
 
-        <v-expand-transition>
-          <div
-            v-if="showFiltersPanel"
-            class="items-control-deck__section markers-control-deck__filters"
+        <div
+          v-if="showFiltersPanel"
+          class="items-control-deck__section markers-control-deck__filters"
+        >
+          <v-text-field
+            v-model="searchInput"
+            :placeholder="t('markers.search_placeholder')"
+            :aria-label="t('markers.search_placeholder')"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="compact"
+            color="primary"
+            bg-color="surface"
+            rounded="lg"
+            clearable
+            hide-details
+            single-line
+            class="markers-control-deck__search"
+            @click:clear="applySearch('')"
+            @keydown.enter="applySearch(searchInput)"
+            @blur="applySearch(searchInput)"
+          />
+          <v-chip
+            size="small"
+            :color="marksStore.clipsOnly || clipStudioMode ? 'primary' : undefined"
+            :variant="marksStore.clipsOnly || clipStudioMode ? 'flat' : 'tonal'"
+            :prepend-icon="clipStudioMode ? 'mdi-lock' : 'mdi-movie-open-play-outline'"
+            :class="{'markers-control-deck__clips-locked': clipStudioMode}"
+            v-tooltip:top="clipStudioMode ? t('markers.clips_only_locked') : undefined"
+            @click="toggleClipsOnly"
           >
-            <v-text-field
-              v-model="searchInput"
-              :placeholder="t('markers.search_placeholder')"
-              :aria-label="t('markers.search_placeholder')"
-              prepend-inner-icon="mdi-magnify"
-              variant="outlined"
-              density="compact"
-              rounded="xl"
-              clearable
-              hide-details
-              single-line
-              class="items-control-deck__field markers-control-deck__field markers-control-deck__search"
-              @click:clear="applySearch('')"
-              @keydown.enter="applySearch(searchInput)"
-              @blur="applySearch(searchInput)"
+            {{ t('markers.clips_only') }}
+          </v-chip>
+          <v-chip-group
+            :model-value="marksStore.selectedTypes"
+            @update:model-value="onTypesChange"
+            color="primary"
+            class="markers-control-deck__filter-chips"
+            multiple
+          >
+            <v-chip value="favorite" size="small">
+              <v-icon icon="mdi-heart" size="small" start/>
+              {{ t('meta.default_names.favorite') }}
+            </v-chip>
+            <v-chip value="bookmark" size="small">
+              <v-icon icon="mdi-bookmark" size="small" start/>
+              {{ t('meta.default_names.bookmark') }}
+            </v-chip>
+            <v-chip value="chapter" size="small">
+              <v-icon icon="mdi-movie-open-outline" size="small" start/>
+              {{ t('player.auto_chapters') }}
+            </v-chip>
+            <v-chip
+              v-for="meta in marksStore.filterMetas"
+              :key="meta.id"
+              :value="String(meta.id)"
+              size="small"
+              :prepend-icon="`mdi-${String(meta.icon || 'tag')}`"
+              :text="String(meta.name ?? '')"
             />
-            <v-chip-group
-              :model-value="marksStore.selectedTypes"
-              @update:model-value="onTypesChange"
-              color="primary"
-              class="markers-control-deck__filter-chips"
-              multiple
-            >
-              <v-chip
-                filter
-                size="small"
-                :color="marksStore.clipsOnly || clipStudioMode ? 'primary' : undefined"
-                :variant="marksStore.clipsOnly || clipStudioMode ? 'flat' : 'tonal'"
-                :prepend-icon="clipStudioMode ? 'mdi-lock' : 'mdi-movie-open-play-outline'"
-                :class="{'markers-control-deck__clips-locked': clipStudioMode}"
-                v-tooltip:top="clipStudioMode ? t('markers.clips_only_locked') : t('markers.clips_only')"
-                @click.stop="toggleClipsOnly"
-              >
-                {{ t('markers.clips_only') }}
-              </v-chip>
-              <v-chip value="favorite" size="small">
-                <v-icon icon="mdi-heart" size="small" start/>
-                {{ t('meta.default_names.favorite') }}
-              </v-chip>
-              <v-chip value="bookmark" size="small">
-                <v-icon icon="mdi-bookmark" size="small" start/>
-                {{ t('meta.default_names.bookmark') }}
-              </v-chip>
-              <v-chip value="chapter" size="small">
-                <v-icon icon="mdi-movie-open-outline" size="small" start/>
-                {{ t('player.auto_chapters') }}
-              </v-chip>
-              <v-chip
-                v-for="meta in marksStore.filterMetas"
-                :key="meta.id"
-                :value="String(meta.id)"
-                size="small"
-                :prepend-icon="`mdi-${String(meta.icon || 'tag')}`"
-                :text="String(meta.name ?? '')"
-              />
-            </v-chip-group>
-          </div>
-        </v-expand-transition>
+          </v-chip-group>
+        </div>
+      
       </div>
     </div>
 
     <Loading v-if="marksStore.isLoading"/>
 
-    <v-row v-else-if="marksStore.marksOnPage.length">
-      <v-col
+    <div
+      v-else-if="marksStore.marksOnPage.length"
+      ref="gridRef"
+      class="markers-grid"
+      :style="gridStyle"
+    >
+      <div
         v-for="mark in marksStore.marksOnPage"
         :key="mark.id"
-        cols="12"
-        sm="4"
-        md="3"
-        xl="2"
+        class="markers-grid__cell"
       >
         <ItemMarker
           :mark="mark"
@@ -284,8 +263,8 @@
           :selected="isMarkSelected(Number(mark.id))"
           @update:selected="(selected, meta) => onMarkCardSelect(Number(mark.id), selected, meta)"
         />
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <div
       v-if="marksStore.isLoaded && marksStore.total === 0"
@@ -517,9 +496,13 @@ import {MARK_SORT_PARAMS} from '@/utils/markSort'
 import {scrollMainTo} from '@/utils/mainScroll'
 import useMarkImageGenerator from '@/composable/GeneratingThumbsForMarks'
 import {useStickyControlDeck} from '@/composable/useStickyControlDeck'
+import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
 import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
 import ItemMarker from '@/components/items/ItemMarker.vue'
+import PillSlider from '@/components/ui/PillSlider.vue'
 import Loading from '@/components/elements/Loading.vue'
+import PagePickerField from '@/components/elements/PagePickerField.vue'
+import {pickerOption} from '@/utils/pagePickerField'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
@@ -541,6 +524,14 @@ const playerStore = usePlayerStore()
 const eventBus = useEventBus()
 
 useMarkImageGenerator()
+
+const gridRef = ref<HTMLElement | null>(null)
+const gridOptions = computed(() => ({size: Number(itemsStore.size) || 3, gapSize: 'auto'}))
+const {gridStyle} = useResponsiveGridLayout(gridRef, gridOptions)
+
+function onSizeChange(value: number) {
+  itemsStore.updateState({key: 'size', value})
+}
 
 function syncMarkersItemsStore() {
   itemsStore.type = 'mark'
@@ -900,6 +891,10 @@ const onTypesChange = (types: string[]) => {
   marksStore.setSelectedTypes(types || [])
 }
 
+const markSortOptions = computed(() =>
+  MARK_SORT_PARAMS.map((param) => pickerOption(param.param, t(param.textKey), param.icon)),
+)
+
 const onSortChange = (sortBy: string) => {
   if (marksStore.sortBy === sortBy) {
     toggleSortDir()
@@ -1045,6 +1040,19 @@ onBeforeUnmount(() => {
   padding-bottom: 220px;
 }
 
+.markers-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--grid-gap-y, 12px) var(--grid-gap-x, 12px);
+  min-width: 0;
+
+  &__cell {
+    flex: 0 0 var(--card-width, 250px);
+    width: var(--card-width, 250px);
+    min-width: 0;
+  }
+}
+
 .markers-control-deck {
   /* Match LayoutItems / ToolbarSort deck control metrics exactly. */
   --markers-deck-control-h: 40px;
@@ -1055,6 +1063,14 @@ onBeforeUnmount(() => {
     align-items: center;
     min-width: 0;
     overflow: hidden;
+    // Room for the filter badge that sticks out of the button; the negative margin keeps the layout unchanged.
+    padding: 10px 10px 0 0;
+    margin: -10px -10px 0 0;
+  }
+
+  &__size-slider {
+    width: 222px;
+    flex: 0 0 auto;
   }
 
   &__field {
@@ -1128,10 +1144,44 @@ onBeforeUnmount(() => {
   }
 
   &__search {
-    width: 180px;
+    --qf-h: 30px;
+    width: 200px;
     min-width: 140px;
-    max-width: 220px;
+    max-width: 200px;
     flex: 0 0 auto;
+    font-size: 0.8125rem;
+
+    :deep(.v-field) {
+      --v-input-control-height: var(--qf-h);
+      --v-field-padding-top: 0px;
+      --v-field-padding-bottom: 0px;
+      --v-field-input-padding-top: 0px;
+      --v-field-input-padding-bottom: 0px;
+      min-height: var(--qf-h);
+      font-size: inherit;
+    }
+
+    :deep(.v-field__input) {
+      min-height: var(--qf-h);
+      padding-top: 0;
+      padding-bottom: 0;
+      align-items: center;
+    }
+
+    :deep(.v-field__prepend-inner),
+    :deep(.v-field__clearable) {
+      align-items: center;
+      padding-top: 0;
+    }
+
+    :deep(.v-field__prepend-inner .v-icon) {
+      color: rgb(var(--v-theme-primary));
+      opacity: 0.9;
+    }
+
+    :deep(.v-icon) {
+      font-size: 16px;
+    }
   }
 
   &__select-all {
@@ -1148,11 +1198,27 @@ onBeforeUnmount(() => {
 
   &__filters {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 16px;
     padding: 8px var(--deck-pad-x, 14px) 10px;
     min-width: 0;
+    font-size: 0.8125rem;
+
+    :deep(.v-chip) {
+      height: 30px;
+      padding-inline: 12px;
+      font-size: inherit;
+    }
+
+    :deep(.v-chip__prepend) {
+      margin-inline-start: 0;
+    }
+
+    :deep(.v-chip__prepend > .v-icon),
+    :deep(.v-chip__content > .v-icon--start) {
+      margin-inline-start: 0;
+    }
   }
 
   &__filter-chips {
@@ -1161,8 +1227,8 @@ onBeforeUnmount(() => {
     margin: 0 !important;
 
     :deep(.v-slide-group__content) {
-      flex-wrap: nowrap;
-      gap: 4px;
+      flex-wrap: wrap;
+      gap: 6px 4px;
     }
 
     :deep(.v-chip-group) {
