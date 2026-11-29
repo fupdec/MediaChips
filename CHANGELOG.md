@@ -18,17 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The free library limit is now 300 items (was 100).
 - **Folders** — the item size is now a smooth slider like in media and tags (instead of XS–XXL buttons), and the grid always fills the full row width. The unused gap-size entries were removed from the app menu. Not-yet-added files in card view show a centered play button in place of the thumbnail, and the "Can be added" label is gone. While a folder is loading, the address bar already shows the requested path (and is locked) instead of an empty row. The header was reorganized: the path row always sits right under the title, and the All / In library / New switch moved into the filters block, which now has a top border.
+- The free library limit is now 300 items (was 100).
 - Importing from a NAS or cloud account requires Pro once the trial is over; accounts already connected stay listed.
 - Duplicate merge errors that share a cause are folded into one line with a count.
 
 ### Fixed
 
-- SFTP playback over long-distance connections is much faster: the NAS file is now read with many requests in flight instead of one at a time, so speed no longer collapses to a few hundred KB/s when the round trip is slow. Opening folders in the NAS file browser also reuses the SFTP connection instead of logging in again for every folder.
-- Rating and favorite controls on video cards no longer disappear when the hover preview starts, so they can be reached and changed.
 - **Remote playback drops** — a network error while streaming a remote or NAS video now reopens the stream from the current position up to twice before showing an error, and the NAS stream gets 60 s (instead of 30 s) to deliver its first byte on slow links.
 - **NAS playback while background work runs** — preview extraction, fingerprinting and copy search now pause while a NAS video is streaming (and a few seconds after), so a freshly added NAS library no longer starves the player.
+- SFTP playback over long-distance connections is much faster: the NAS file is now read with many requests in flight instead of one at a time, so speed no longer collapses to a few hundred KB/s when the round trip is slow. Opening folders in the NAS file browser also reuses the SFTP connection instead of logging in again for every folder.
+- Rating and favorite controls on video cards no longer disappear when the hover preview starts, so they can be reached and changed.
 - Merging duplicates on a NAS no longer fails to find a copy whose path carries a revision suffix.
 - NAS imports reuse one SFTP session instead of logging in again for every sample.
 - If media statistics are unavailable at startup, the Pro access setup is retried instead of leaving every feature open.
