@@ -277,7 +277,9 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
     },
     async list(db: ApiDb, id: string, relative: string, pageToken?: string) {
       const normalized = normalizeNasRelativePath(relative)
-      const page = await withTransport(db, id, transport => transport.list(normalized, pageToken))
+      // Browsing opens many folders in a row; a fresh SSH handshake per folder costs seconds on a slow link,
+      // so SFTP listings reuse the idle pool like playback does.
+      const page = await withTransport(db, id, transport => transport.list(normalized, pageToken), undefined, {pool: true})
       const visible = page.entries.map(entry => ({...entry, path: entry.resourceKey}))
       const filePaths = visible.filter(entry => !entry.isDirectory).map(entry => entry.path)
       const locations = filePaths.length ? db.drizzle.select().from(mediaLocations).where(and(

@@ -8,6 +8,7 @@ import type {NasConnectionInput, NasEntry} from '../../../shared/nas'
 import type {NasCredentials} from './credentials'
 import {NasError, normalizeNasError} from './errors'
 import {connectWebDav} from './webdav'
+import {createParallelSftpReadStream} from './sftpParallelRead'
 
 export type NasFile = {size: number; modifiedAt?: number; isDirectory: boolean; etag?: string}
 export type NasTransport = {
@@ -130,9 +131,11 @@ async function connectSftp(config: NasConnectionInput, credentials: NasCredentia
       },
       async read(relative, start, end) {
         const remote = await realPath(relative)
-        const stream = sftp.createReadStream(remote, {start, end, autoClose: true})
-        // autoClose can receive a late error after EOF when a cancelled SSH
-        // connection closes. Active consumers still receive stream errors.
+        // Pipelined reads: ssh2's own read stream waits for every reply, which caps
+        // throughput at chunk size / RTT on high-latency links.
+        const stream = createParallelSftpReadStream(sftp, remote, start, end)
+        // A cancelled SSH connection can still deliver a late error after EOF.
+        // Active consumers still receive stream errors.
         stream.on('error', () => {})
         return stream
       },

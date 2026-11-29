@@ -433,6 +433,15 @@ describe('NAS library and HTTP playback', () => {
     expect(connect.mock.calls.length).toBeLessThan(7)
     expect(closed).toBe(connect.mock.calls.length)
   })
+  it('reuses one SFTP connection for consecutive folder listings and releases it on disconnect', async () => {
+    const {connection} = await add(db, service)
+    connect.mockClear()
+    for (let i = 0; i < 3; i++) await service.list(db, connection.id, '')
+    expect(connect).toHaveBeenCalledTimes(1)
+    const before = closed
+    service.disconnect(db, connection.id)
+    expect(closed).toBe(before + 1)
+  })
   it('disconnects without losing media and invalidates playback sessions', async () => {
     const {connection, item} = await add(db, service)
     const plan = await service.prepare(db, item.id)
