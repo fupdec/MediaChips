@@ -15,6 +15,30 @@
         closable
       />
 
+      <div v-if="highlightCards.length" class="highlights px-5 pt-3 pb-2">
+        <div class="text-overline text-medium-emphasis">{{ t('whats_new_highlights.section_title') }}</div>
+        <div class="highlights__grid">
+          <div v-for="card in highlightCards" :key="card.id" class="highlights__card">
+            <v-icon :icon="`mdi-${card.icon}`" color="primary" size="28" />
+            <div class="highlights__text">
+              <div class="text-subtitle-2 font-weight-medium">{{ t(card.titleKey) }}</div>
+              <div class="text-caption text-medium-emphasis">{{ t(card.bodyKey, { days: trialDaysLeft ?? 0 }) }}</div>
+            </div>
+            <v-btn
+              size="small"
+              variant="tonal"
+              color="primary"
+              rounded="pill"
+              @click="runHighlight(card)"
+            >
+              {{ t(card.actionKey) }}
+            </v-btn>
+          </div>
+        </div>
+      </div>
+
+      <v-divider v-if="highlightCards.length" />
+
       <div class="history-container">
         <div v-if="entries.length > 1" class="articles">
           <v-list nav density="compact" color="primary">
@@ -78,7 +102,10 @@
 import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useDialogsStore } from '@/stores/dialogs'
+import { useProFeatureGate } from '@/composable/useProFeatureGate'
+import { WHATS_NEW_HIGHLIGHTS, type WhatsNewHighlight } from '@/services/whatsNewHighlights'
 import { closeChangelogDialog } from '@/composable/useWhatsNew'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 
@@ -101,7 +128,24 @@ const { xs } = useDisplay()
 const { t } = useI18n()
 const dialogsStore = useDialogsStore()
 
+const router = useRouter()
+const { trialDaysLeft } = useProFeatureGate()
+
 const selected = ref<ChangelogDialogEntry>(emptyEntry)
+
+const highlightCards = computed(() => {
+  const ids = new Set(dialogsStore.changelog.highlightIds)
+  return WHATS_NEW_HIGHLIGHTS.filter((item) => ids.has(item.id))
+})
+
+function runHighlight(card: WhatsNewHighlight) {
+  closeDialog()
+  if (card.action.kind === 'route') {
+    void router.push(card.action.to)
+  } else {
+    dialogsStore.openPaywall(null)
+  }
+}
 
 const visible = computed({
   get: () => dialogsStore.changelog.show,
@@ -149,6 +193,26 @@ function handleAfterLeave() {
 </script>
 
 <style scoped>
+.highlights__grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.highlights__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.highlights__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .history-container {
   display: flex;
   overflow: hidden;

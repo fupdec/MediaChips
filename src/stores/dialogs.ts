@@ -43,6 +43,8 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       }>,
       markSeenOnClose: false,
       seenVersion: '',
+      /** Ids from WHATS_NEW_HIGHLIGHTS shown above the changelog. */
+      highlightIds: [] as string[],
     },
     mediaCardAction: {
       kind: null as 'copies' | 'originals' | 'relink' | 'history' | 'metadata' | null,

@@ -1114,6 +1114,15 @@ const fr = {
     release_date: 'Date de sortie : {date}',
     empty: 'Aucun journal des modifications disponible pour cette version.',
   },
+  whats_new_highlights: {
+    section_title: 'Essayez les nouveautés',
+    quick_filters_title: 'Filtres rapides',
+    quick_filters_body: 'Recherchez par nom et limitez par durée directement dans le panneau des filtres.',
+    quick_filters_action: 'Ouvrir les médias',
+    pro_trial_title: 'Essai Pro en cours',
+    pro_trial_body: 'Les sources cloud et réseau, la recherche IA, les visages et plus sont débloqués pendant encore {days} jours.',
+    pro_trial_action: 'Voir ce qui est inclus',
+  },
   feature_hints: {
     network_sources_title: 'Ajouter des médias depuis des sources réseau',
     network_sources_body: 'Vous pouvez désormais ajouter des médias depuis un stockage réseau, des services cloud et des liens web. Cliquez sur Ajouter des médias et choisissez une source.',

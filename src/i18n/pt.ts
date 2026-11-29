@@ -1114,6 +1114,15 @@ const pt = {
     release_date: 'Data de lançamento: {date}',
     empty: 'Nenhum changelog disponível para esta versão.',
   },
+  whats_new_highlights: {
+    section_title: 'Experimente as novidades',
+    quick_filters_title: 'Filtros rápidos',
+    quick_filters_body: 'Pesquise por nome e limite por duração direto no painel de filtros.',
+    quick_filters_action: 'Abrir mídia',
+    pro_trial_title: 'Teste do Pro ativo',
+    pro_trial_body: 'Fontes na nuvem e de rede, busca com IA, rostos e mais estão liberados por mais {days} dias.',
+    pro_trial_action: 'Ver o que está incluído',
+  },
   feature_hints: {
     network_sources_title: 'Adicionar mídia de fontes de rede',
     network_sources_body: 'Agora você pode adicionar mídia de armazenamento em rede, serviços de nuvem e links da web. Clique em Adicionar mídia e escolha uma fonte.',

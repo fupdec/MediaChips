@@ -1754,6 +1754,15 @@ const en = {
     release_date: 'Release date: {date}',
     empty: 'No changelog available for this version.',
   },
+  whats_new_highlights: {
+    section_title: 'Try the new features',
+    quick_filters_title: 'Quick filters',
+    quick_filters_body: 'Search by name and limit by duration right in the filters panel.',
+    quick_filters_action: 'Open media',
+    pro_trial_title: 'Pro trial is on',
+    pro_trial_body: 'Cloud and network sources, AI search, faces and more are unlocked for {days} more days.',
+    pro_trial_action: 'See what is included',
+  },
   feature_hints: {
     network_sources_title: 'Add media from network sources',
     network_sources_body: 'You can now add media from network storage, cloud services and web links. Click Add media and choose a source.',

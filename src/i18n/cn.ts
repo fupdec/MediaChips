@@ -1114,6 +1114,15 @@ const cn = {
     release_date: '发布日期：{date}',
     empty: '此版本暂无更新日志。',
   },
+  whats_new_highlights: {
+    section_title: '试试新功能',
+    quick_filters_title: '快速筛选',
+    quick_filters_body: '直接在筛选面板中按名称搜索并限制时长。',
+    quick_filters_action: '打开媒体',
+    pro_trial_title: 'Pro 试用中',
+    pro_trial_body: '云端和网络来源、AI 搜索、人脸识别等功能还可使用 {days} 天。',
+    pro_trial_action: '查看包含内容',
+  },
   feature_hints: {
     network_sources_title: '从网络来源添加媒体',
     network_sources_body: '现在可以从网络存储、云服务和网页链接添加媒体。点击“添加媒体”并选择来源。',

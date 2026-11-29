@@ -1,0 +1,90 @@
+import {compareSemver, normalizeVersion} from '@/utils/changelogParser'
+
+/** What a highlight card does when its button is pressed. */
+export type WhatsNewAction =
+  | {kind: 'route'; to: string}
+  | {kind: 'pro'}
+
+export type WhatsNewHighlight = {
+  id: string
+  /** First release that contains the feature; the card shows for updates that cross it. */
+  sinceVersion: string
+  /** Lower comes first. */
+  priority: number
+  icon: string
+  titleKey: string
+  bodyKey: string
+  actionKey: string
+  action: WhatsNewAction
+  /** Hidden in store builds that strip the adult plugin. */
+  hideInSfw?: boolean
+  /** Only while a Pro trial is running; the body gets `{days}`. */
+  requiresTrial?: boolean
+}
+
+export const MAX_WHATS_NEW_HIGHLIGHTS = 3
+
+/**
+ * Curated "try it" cards for the What's new dialog, separate from the raw changelog.
+ * Add an entry when a release brings something users should discover, not for every fix.
+ */
+export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
+  {
+    id: 'quick-filters',
+    sinceVersion: '2.2.0',
+    priority: 10,
+    icon: 'filter-variant',
+    titleKey: 'whats_new_highlights.quick_filters_title',
+    bodyKey: 'whats_new_highlights.quick_filters_body',
+    actionKey: 'whats_new_highlights.quick_filters_action',
+    action: {kind: 'route', to: '/media'},
+  },
+  {
+    id: 'pro-trial',
+    sinceVersion: '2.2.0',
+    priority: 20,
+    icon: 'star-circle-outline',
+    titleKey: 'whats_new_highlights.pro_trial_title',
+    bodyKey: 'whats_new_highlights.pro_trial_body',
+    actionKey: 'whats_new_highlights.pro_trial_action',
+    action: {kind: 'pro'},
+    requiresTrial: true,
+  },
+]
+
+export type PickHighlightsInput = {
+  /** Version the user last saw the dialog for. */
+  lastSeenVersion: string
+  currentVersion: string
+  isSfw: boolean
+  /** Days left of a running trial; null when there is none (registered, grandfathered, expired). */
+  trialDaysLeft: number | null
+  highlights?: WhatsNewHighlight[]
+  limit?: number
+}
+
+/** Cards for features introduced after `lastSeenVersion` and up to `currentVersion`, best first. */
+export function pickWhatsNewHighlights(input: PickHighlightsInput): WhatsNewHighlight[] {
+  const {
+    lastSeenVersion,
+    currentVersion,
+    isSfw,
+    trialDaysLeft,
+    highlights = WHATS_NEW_HIGHLIGHTS,
+    limit = MAX_WHATS_NEW_HIGHLIGHTS,
+  } = input
+  const last = normalizeVersion(lastSeenVersion)
+  const current = normalizeVersion(currentVersion)
+  if (!last || !current) return []
+
+  return highlights
+    .filter((item) => {
+      const since = normalizeVersion(item.sinceVersion)
+      if (compareSemver(since, last) <= 0 || compareSemver(since, current) > 0) return false
+      if (item.hideInSfw && isSfw) return false
+      if (item.requiresTrial && !(trialDaysLeft != null && trialDaysLeft > 0)) return false
+      return true
+    })
+    .sort((a, b) => a.priority - b.priority)
+    .slice(0, Math.max(0, limit))
+}

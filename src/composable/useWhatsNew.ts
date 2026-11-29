@@ -12,6 +12,18 @@ import {
 } from '@/services/updatePreferences'
 import { normalizeVersion } from '@/utils/changelogParser'
 import { changelogNotesToHtml } from '@/utils/changelogMarkdown'
+import { pickWhatsNewHighlights } from '@/services/whatsNewHighlights'
+import { isSfwBuild } from '@shared/buildFlags'
+import { useRegistrationStore } from '@/stores/registration'
+import { readProAccessConfig } from '@/services/proAccessConfig'
+import { proTrialDaysLeft, trialClockNow } from '@/utils/proAccess'
+
+/** Days left of a running Pro trial; null for registered users and installs without a trial. */
+function activeTrialDaysLeft(): number | null {
+  if (useRegistrationStore().reg) return null
+  const config = readProAccessConfig(useAppStore().config)
+  return proTrialDaysLeft(config.proTrialStartedAt, trialClockNow(config.proTrialLastSeenAt))
+}
 
 export function openChangelogDialog(options: {
   version: string
@@ -33,6 +45,7 @@ export function openChangelogDialog(options: {
     }],
     markSeenOnClose: false,
     seenVersion: '',
+    highlightIds: [],
   }
 }
 
@@ -50,6 +63,7 @@ export function openChangelogEntriesDialog(entries: Array<{
     entries,
     markSeenOnClose: false,
     seenVersion: '',
+    highlightIds: [],
   }
 }
 
@@ -102,6 +116,12 @@ export async function openWhatsNewIfNeeded(isPlayerWindow: boolean): Promise<voi
     entries,
     markSeenOnClose: true,
     seenVersion: currentVersion,
+    highlightIds: pickWhatsNewHighlights({
+      lastSeenVersion,
+      currentVersion,
+      isSfw: isSfwBuild(),
+      trialDaysLeft: activeTrialDaysLeft(),
+    }).map((item) => item.id),
   }
 }
 
@@ -115,6 +135,7 @@ export async function closeChangelogDialog(): Promise<void> {
     entries: [],
     markSeenOnClose: false,
     seenVersion: '',
+    highlightIds: [],
   }
 
   if (markSeenOnClose && seenVersion) {

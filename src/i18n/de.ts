@@ -1114,6 +1114,15 @@ const de = {
     release_date: 'Erscheinungsdatum: {date}',
     empty: 'Für diese Version ist kein Änderungsprotokoll verfügbar.',
   },
+  whats_new_highlights: {
+    section_title: 'Neues ausprobieren',
+    quick_filters_title: 'Schnellfilter',
+    quick_filters_body: 'Suche nach Namen und Begrenzung der Dauer direkt im Filterbereich.',
+    quick_filters_action: 'Medien öffnen',
+    pro_trial_title: 'Pro-Testphase läuft',
+    pro_trial_body: 'Cloud- und Netzwerkquellen, KI-Suche, Gesichter und mehr sind noch {days} Tage freigeschaltet.',
+    pro_trial_action: 'Was enthalten ist',
+  },
   feature_hints: {
     network_sources_title: 'Medien aus Netzwerkquellen hinzufügen',
     network_sources_body: 'Füge jetzt Medien aus Netzwerkspeichern, Cloud-Diensten und Weblinks hinzu. Klicke auf „Medien hinzufügen“ und wähle eine Quelle.',

@@ -1114,6 +1114,15 @@ const ja = {
     release_date: '発売日: {date}',
     empty: 'このバージョンでは利用可能な変更ログがありません。',
   },
+  whats_new_highlights: {
+    section_title: '新機能を試す',
+    quick_filters_title: 'クイックフィルター',
+    quick_filters_body: 'フィルターパネルで名前検索と再生時間の絞り込みができます。',
+    quick_filters_action: 'メディアを開く',
+    pro_trial_title: 'Proトライアル中',
+    pro_trial_body: 'クラウド/ネットワークソース、AI検索、顔認識などをあと{days}日間利用できます。',
+    pro_trial_action: '含まれる機能を見る',
+  },
   feature_hints: {
     network_sources_title: 'ネットワークソースからメディアを追加',
     network_sources_body: 'ネットワークストレージ、クラウドサービス、ウェブリンクからメディアを追加できるようになりました。「メディアを追加」をクリックしてソースを選択してください。',

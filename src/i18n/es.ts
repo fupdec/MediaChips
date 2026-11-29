@@ -1114,6 +1114,15 @@ const es = {
     release_date: 'Fecha de lanzamiento: {date}',
     empty: 'No hay registro de cambios para esta versión.',
   },
+  whats_new_highlights: {
+    section_title: 'Prueba las novedades',
+    quick_filters_title: 'Filtros rápidos',
+    quick_filters_body: 'Busca por nombre y limita por duración directamente en el panel de filtros.',
+    quick_filters_action: 'Abrir medios',
+    pro_trial_title: 'Prueba de Pro activa',
+    pro_trial_body: 'Las fuentes en la nube y de red, la búsqueda con IA, los rostros y más están desbloqueados {days} días más.',
+    pro_trial_action: 'Ver qué incluye',
+  },
   feature_hints: {
     network_sources_title: 'Añadir archivos desde fuentes de red',
     network_sources_body: 'Ahora puedes añadir archivos desde almacenamiento en red, servicios en la nube y enlaces web. Pulsa Añadir archivos y elige una fuente.',
