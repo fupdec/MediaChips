@@ -94,7 +94,7 @@
               size="small"
               icon
             >
-              <v-icon size="18">mdi-eye-settings-outline</v-icon>
+              <v-icon size="18">mdi-tune-variant</v-icon>
             </v-btn>
 
             <v-btn

@@ -93,6 +93,21 @@
       >
         {{ t('filters.quick_favorite') }}
       </v-chip>
+      <v-rating
+        :model-value="quick.ratingMin ?? 0"
+        class="quick-filters__rating"
+        density="compact"
+        :size="22"
+        color="grey-darken-1"
+        active-color="#fbc02d"
+        hover
+        half-increments
+        clearable
+        :disabled="blocked"
+        :aria-label="t('filters.quick_rating')"
+        v-tooltip:top="t('filters.quick_rating')"
+        @update:model-value="(value: string | number) => update({ratingMin: Number(value) > 0 ? Number(value) : null})"
+      />
       <div
         v-if="showDuration"
         class="quick-filters__duration"
@@ -126,21 +141,6 @@
         </template>
       </v-range-slider>
       </div>
-      <v-rating
-        :model-value="quick.ratingMin ?? 0"
-        class="quick-filters__rating"
-        density="compact"
-        :size="22"
-        color="grey-darken-1"
-        active-color="#fbc02d"
-        hover
-        half-increments
-        clearable
-        :disabled="blocked"
-        :aria-label="t('filters.quick_rating')"
-        v-tooltip:top="t('filters.quick_rating')"
-        @update:model-value="(value: string | number) => update({ratingMin: Number(value) > 0 ? Number(value) : null})"
-      />
       <v-btn
         v-if="active"
         variant="tonal"

@@ -54,7 +54,7 @@
             size="small"
             icon
           >
-            <v-icon>mdi-eye-settings-outline</v-icon>
+            <v-icon>mdi-tune-variant</v-icon>
           </v-btn>
         </template>
         <span>

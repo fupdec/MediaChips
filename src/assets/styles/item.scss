@@ -957,7 +957,7 @@
   .no-file {
     .thumb,
     img {
-      filter: saturate(0.1) opacity(50%);
+      filter: saturate(0.45) opacity(75%);
     }
   }
   .v-progress-linear,
@@ -4381,7 +4381,7 @@ body > .video-preview-container.video-preview-container--expanded {
   .thumb,
   img,
   .v-img__img {
-    filter: saturate(0.1) opacity(50%);
+    filter: saturate(0.45) opacity(75%);
     animation: no-file-fade 0.9s ease-out;
   }
 }

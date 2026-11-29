@@ -446,7 +446,7 @@ function handleBodyClick() {
       :deep(.v-img__img),
       :deep(.thumb .v-img__img),
       :deep(.thumb--grid-frame) {
-        filter: saturate(0.1) opacity(50%);
+        filter: saturate(0.45) opacity(75%);
       }
     }
 
