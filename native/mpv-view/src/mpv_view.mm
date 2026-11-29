@@ -12,6 +12,7 @@
 
 #include <dlfcn.h>
 #include <atomic>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -149,7 +150,11 @@ class MpvView : public Napi::ObjectWrap<MpvView> {
       return;
     }
 
-    NSView* host = *reinterpret_cast<NSView* __unsafe_unretained*>(info[0].As<Napi::Buffer<uint8_t>>().Data());
+    // Electron's native window handle is a buffer holding the NSView pointer. Copy it out as a plain
+    // pointer: older clang (Xcode 16) rejects casting the buffer to an ARC object pointer.
+    void* hostPointer = nullptr;
+    std::memcpy(&hostPointer, info[0].As<Napi::Buffer<uint8_t>>().Data(), sizeof(hostPointer));
+    NSView* host = (__bridge NSView*)hostPointer;
 
     clip_ = [[MPVClipView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)];
     clip_.wantsLayer = YES;
