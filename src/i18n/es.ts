@@ -5173,6 +5173,7 @@ const es = {
     cancel: "Cancelar",
   },
   folders_browser: {
+    manage_connections: 'Gestionar conexiones',
     network_connections: 'Conexiones de red',
     roots: "Carpetas de biblioteca",
     forward: "Adelante.",

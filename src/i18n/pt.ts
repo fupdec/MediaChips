@@ -5173,6 +5173,7 @@ const pt = {
     cancel: "Cancelar",
   },
   folders_browser: {
+    manage_connections: 'Gerenciar conexões',
     network_connections: 'Conexões de rede',
     roots: "Pastas de bibliotecas",
     forward: "Avançar",

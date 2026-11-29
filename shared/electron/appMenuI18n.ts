@@ -24,21 +24,12 @@ export const APP_MENU_LOCALE_NATIVE_NAMES: Record<AppMenuLocale, string> = {
   ru: 'Русский',
 }
 
-export const APP_MENU_GAP_SIZE_LABELS: Record<'xs' | 's' | 'm' | 'l' | 'xl', string> = {
-  xs: 'XS',
-  s: 'S',
-  m: 'M',
-  l: 'L',
-  xl: 'XL',
-}
-
 type AppMenuSettingLabels = {
   theme: string
   themeSystem: string
   themeLight: string
   themeDark: string
   language: string
-  gapSize: string
   sfwMode: string
   navigation: string
   navBottomBar: string
@@ -427,7 +418,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'Light',
     themeDark: 'Dark',
     language: 'Language',
-    gapSize: 'Gap Size',
     sfwMode: 'SFW Mode',
     navigation: 'Navigation',
     navBottomBar: 'Bottom Bar',
@@ -448,7 +438,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'Светлая',
     themeDark: 'Тёмная',
     language: 'Язык',
-    gapSize: 'Интервал',
     sfwMode: 'Режим SFW',
     navigation: 'Навигация',
     navBottomBar: 'Нижняя панель',
@@ -469,7 +458,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'Hell',
     themeDark: 'Dunkel',
     language: 'Sprache',
-    gapSize: 'Abstand',
     sfwMode: 'SFW-Modus',
     navigation: 'Navigation',
     navBottomBar: 'Untere Leiste',
@@ -490,7 +478,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'Claro',
     themeDark: 'Oscuro',
     language: 'Idioma',
-    gapSize: 'Espaciado',
     sfwMode: 'Modo SFW',
     navigation: 'Navegación',
     navBottomBar: 'Barra inferior',
@@ -511,7 +498,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'Clair',
     themeDark: 'Sombre',
     language: 'Langue',
-    gapSize: 'Espacement',
     sfwMode: 'Mode SFW',
     navigation: 'Navigation',
     navBottomBar: 'Barre inférieure',
@@ -532,7 +518,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'ライト',
     themeDark: 'ダーク',
     language: '言語',
-    gapSize: '間隔',
     sfwMode: 'SFWモード',
     navigation: 'ナビゲーション',
     navBottomBar: 'ボトムバー',
@@ -553,7 +538,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: 'Claro',
     themeDark: 'Escuro',
     language: 'Idioma',
-    gapSize: 'Espaçamento',
     sfwMode: 'Modo SFW',
     navigation: 'Navegação',
     navBottomBar: 'Barra inferior',
@@ -574,7 +558,6 @@ const SETTING_STRINGS: Record<AppMenuLocale, AppMenuSettingLabels> = {
     themeLight: '浅色',
     themeDark: '深色',
     language: '语言',
-    gapSize: '间距',
     sfwMode: 'SFW 模式',
     navigation: '导航',
     navBottomBar: '底栏',

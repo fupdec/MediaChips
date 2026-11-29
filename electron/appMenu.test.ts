@@ -50,7 +50,6 @@ describe('buildAppMenuTemplate', () => {
         theme: 'dark',
         sfwMode: true,
         locale: 'en',
-        gapSize: 'm',
         playInSystemPlayer: true,
       },
       sendMenuAction: () => {},

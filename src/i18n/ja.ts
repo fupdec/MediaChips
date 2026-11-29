@@ -5173,6 +5173,7 @@ const ja = {
     cancel: "キャンセル",
   },
   folders_browser: {
+    manage_connections: '接続を管理',
     network_connections: 'ネットワーク接続',
     roots: "ライブラリフォルダ",
     forward: "フォワード",

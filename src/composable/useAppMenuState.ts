@@ -13,7 +13,6 @@ export function useAppMenuCheckedState() {
     systemDarkMode: settingsStore.system_dark_mode,
     darkMode: settingsStore.darkMode,
     sfwMode: settingsStore.sfwMode,
-    gapSize: settingsStore.gapSize,
     minimizeToTray: readMinimizeToTrayFromStore(appStore.config),
     playInSystemPlayer: settingsStore.isPlayVideoInSystemPlayer,
     separatePlayerWindow: settingsStore.open_player_in_separate_window,

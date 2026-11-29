@@ -63,6 +63,7 @@ import {
   getCardDescriptionHeight,
   getGridGap,
   getLayoutMetrics,
+  interpolateCardSize,
   LIST_ROW_HEIGHT,
   type GridLayoutOptions,
 } from '@/utils/gridLayout'
@@ -93,7 +94,7 @@ const props = withDefaults(defineProps<{
   viewMode?: FoldersViewMode
 }>(), {
   size: 3,
-  gapSize: 'default',
+  gapSize: 'auto',
   viewMode: 'cards',
 })
 
@@ -111,7 +112,7 @@ const isCards = computed(() => !isList.value && !isIcons.value)
 
 const layoutOptions = computed<GridLayoutOptions>(() => ({
   size: isList.value ? 3 : sizeNumber.value,
-  gapSize: isList.value ? 'compact' : (props.gapSize || 'default'),
+  gapSize: isList.value ? 'compact' : (props.gapSize || 'auto'),
   listGrid: isList.value,
 }))
 
@@ -133,8 +134,8 @@ const skeletonCount = computed(() => {
 
 const cardHeight = computed(() => {
   const size = sizeNumber.value
-  if (isList.value) return LIST_ROW_HEIGHT[size] || LIST_ROW_HEIGHT[3]
-  if (isIcons.value) return ICON_ROW_HEIGHT[size] || ICON_ROW_HEIGHT[3]
+  if (isList.value) return interpolateCardSize(LIST_ROW_HEIGHT, size)
+  if (isIcons.value) return interpolateCardSize(ICON_ROW_HEIGHT, size)
   const width = Number.parseFloat(String(gridStyle.value['--card-width'] || '255')) || 255
   const preview = width * (9 / 16)
   return Math.round(preview + getCardDescriptionHeight(size))
@@ -144,7 +145,7 @@ const containerStyle = computed(() => ({
   ...gridStyle.value,
   '--list-card-height': `${cardHeight.value}px`,
   '--folder-card-body-min': `${isCards.value ? getCardDescriptionHeight(sizeNumber.value) : 0}px`,
-  '--folder-icon-size': `${ICON_GLYPH_SIZE[sizeNumber.value] || ICON_GLYPH_SIZE[3]}px`,
+  '--folder-icon-size': `${Math.round(interpolateCardSize(ICON_GLYPH_SIZE, sizeNumber.value))}px`,
   '--sk-gap-y': `${getGridGap(layoutOptions.value.gapSize).y}px`,
 }))
 </script>

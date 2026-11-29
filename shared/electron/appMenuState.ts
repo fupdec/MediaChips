@@ -5,16 +5,13 @@ import {
 } from './appMenuI18n'
 
 export const APP_MENU_THEMES = ['system', 'light', 'dark'] as const
-export const APP_MENU_GAP_SIZES = ['xs', 's', 'm', 'l', 'xl'] as const
 
 export type AppMenuThemeMode = (typeof APP_MENU_THEMES)[number]
-export type AppMenuGapSize = (typeof APP_MENU_GAP_SIZES)[number]
 
 export type AppMenuCheckedState = {
   locale: AppMenuLocale
   theme: AppMenuThemeMode
   sfwMode: boolean
-  gapSize: AppMenuGapSize
   minimizeToTray: boolean
   playInSystemPlayer: boolean
   separatePlayerWindow: boolean
@@ -29,12 +26,10 @@ export type AppMenuCheckedState = {
 
 export type AppMenuThemeAction = `setTheme:${AppMenuThemeMode}`
 export type AppMenuLocaleAction = `setLocale:${AppMenuLocale}`
-export type AppMenuGapAction = `setGapSize:${AppMenuGapSize}`
 
 export type AppMenuSettingAction =
   | AppMenuThemeAction
   | AppMenuLocaleAction
-  | AppMenuGapAction
   | 'toggleSfwMode'
   | 'toggleMinimizeToTray'
   | 'toggleSystemPlayer'
@@ -47,20 +42,10 @@ export type AppMenuSettingAction =
   | 'toggleSidebar'
   | 'toggleInspector'
 
-const LEGACY_GAP_SIZE: Record<string, AppMenuGapSize> = {
-  '0': 'xs',
-  '1': 's',
-  '2': 'm',
-  '3': 'l',
-  '4': 'xl',
-  '5': 'xl',
-}
-
 export const DEFAULT_APP_MENU_STATE: AppMenuCheckedState = {
   locale: 'en',
   theme: 'system',
   sfwMode: false,
-  gapSize: 'm',
   minimizeToTray: false,
   playInSystemPlayer: false,
   separatePlayerWindow: true,
@@ -85,20 +70,11 @@ export function normalizeAppMenuTheme(input: {
   return isFlagEnabled(input.darkMode) ? 'dark' : 'light'
 }
 
-export function normalizeAppMenuGapSize(value: unknown): AppMenuGapSize {
-  const raw = String(value || '').trim().toLowerCase()
-  if ((APP_MENU_GAP_SIZES as readonly string[]).includes(raw)) {
-    return raw as AppMenuGapSize
-  }
-  return LEGACY_GAP_SIZE[raw] || 'm'
-}
-
 export function appMenuStateFromSettings(input: {
   locale?: unknown
   systemDarkMode?: unknown
   darkMode?: unknown
   sfwMode?: unknown
-  gapSize?: unknown
   minimizeToTray?: unknown
   playInSystemPlayer?: unknown
   separatePlayerWindow?: unknown
@@ -117,7 +93,6 @@ export function appMenuStateFromSettings(input: {
       darkMode: input.darkMode,
     }),
     sfwMode: isFlagEnabled(input.sfwMode),
-    gapSize: normalizeAppMenuGapSize(input.gapSize),
     minimizeToTray: isFlagEnabled(input.minimizeToTray),
     playInSystemPlayer: isFlagEnabled(input.playInSystemPlayer),
     separatePlayerWindow: isFlagEnabled(input.separatePlayerWindow),
@@ -138,7 +113,6 @@ export function parseAppMenuCheckedState(value: unknown): AppMenuCheckedState {
     systemDarkMode: raw.theme === 'system' ? '1' : '0',
     darkMode: raw.theme === 'dark' ? '1' : '0',
     sfwMode: raw.sfwMode,
-    gapSize: raw.gapSize,
     minimizeToTray: raw.minimizeToTray,
     playInSystemPlayer: raw.playInSystemPlayer,
     separatePlayerWindow: raw.separatePlayerWindow,
@@ -170,22 +144,11 @@ export function parseLocaleMenuAction(action: string): AppMenuLocale | null {
     : null
 }
 
-export function parseGapMenuAction(action: string): AppMenuGapSize | null {
-  const prefix = 'setGapSize:'
-  if (!action.startsWith(prefix)) return null
-  const value = action.slice(prefix.length)
-  return (APP_MENU_GAP_SIZES as readonly string[]).includes(value)
-    ? value as AppMenuGapSize
-    : null
-}
-
 export function isAppMenuActionChecked(action: string, state: AppMenuCheckedState): boolean {
   const theme = parseThemeMenuAction(action)
   if (theme) return state.theme === theme
   const locale = parseLocaleMenuAction(action)
   if (locale) return state.locale === locale
-  const gap = parseGapMenuAction(action)
-  if (gap) return state.gapSize === gap
 
   switch (action) {
     case 'toggleSfwMode':

@@ -243,6 +243,7 @@ import {
   estimateRowHeight,
   getCardDescriptionHeight,
   getGridGap,
+  interpolateCardSize,
   LIST_ROW_HEIGHT,
   type GridLayoutOptions,
 } from '@/utils/gridLayout'
@@ -301,7 +302,7 @@ const props = withDefaults(defineProps<{
   browseMode: 'unified',
   ingestingPaths: () => new Set<string>(),
   size: 3,
-  gapSize: 'default',
+  gapSize: 'auto',
   viewMode: undefined,
   list: false,
   folderTags: () => ({}),
@@ -382,7 +383,7 @@ const sizeNumber = computed(() => {
 
 const resolvedLayoutOptions = computed<GridLayoutOptions>(() => ({
   size: isList.value ? 3 : sizeNumber.value,
-  gapSize: isList.value ? 'compact' : (props.gapSize || 'default'),
+  gapSize: isList.value ? 'compact' : (props.gapSize || 'auto'),
   listGrid: isList.value,
 }))
 
@@ -391,7 +392,7 @@ const {gridStyle, containerWidth} = useResponsiveGridLayout(layoutRef, resolvedL
 const folderCardLayout = computed(() => {
   const size = sizeNumber.value
   if (isList.value) {
-    const listCardHeight = LIST_ROW_HEIGHT[size] || LIST_ROW_HEIGHT[3]
+    const listCardHeight = interpolateCardSize(LIST_ROW_HEIGHT, size)
     return {
       size,
       gapSize: 'compact' as const,
@@ -399,10 +400,10 @@ const folderCardLayout = computed(() => {
       rowStride: listCardHeight + getGridGap('compact').y,
     }
   }
-  const gapSize = props.gapSize || 'default'
+  const gapSize = props.gapSize || 'auto'
   const width = containerWidth.value || 0
   if (isIcons.value) {
-    const iconHeight = ICON_ROW_HEIGHT[size] || ICON_ROW_HEIGHT[3]
+    const iconHeight = interpolateCardSize(ICON_ROW_HEIGHT, size)
     return {
       size,
       gapSize,
@@ -452,14 +453,7 @@ const rowStyle = computed(() => ({
 }))
 
 const LIST_FONT_SIZES: Record<number, number> = { 1: 12, 2: 12.5, 3: 13, 4: 14, 5: 15, 6: 16 }
-const CARD_FONT_SIZES: Record<number, string> = {
-  1: '0.78rem',
-  2: '0.9rem',
-  3: '1rem',
-  4: '1.08rem',
-  5: '1.16rem',
-  6: '1.24rem',
-}
+const CARD_FONT_SIZES: Record<number, number> = {1: 0.78, 2: 0.9, 3: 1, 4: 1.08, 5: 1.16, 6: 1.24}
 
 const gridContainerStyle = computed(() => {
   const cardHeight = folderCardLayout.value.cardHeight
@@ -471,10 +465,10 @@ const gridContainerStyle = computed(() => {
     ...gridStyle.value,
     '--list-card-height': `${cardHeight}px`,
     '--list-preview-width': `${previewWidth}px`,
-    '--list-font-size': `${LIST_FONT_SIZES[sizeNumber.value] || LIST_FONT_SIZES[3]}px`,
+    '--list-font-size': `${interpolateCardSize(LIST_FONT_SIZES, sizeNumber.value)}px`,
     '--folder-card-body-min': `${bodyMin}px`,
-    '--folder-card-font-size': CARD_FONT_SIZES[sizeNumber.value] || CARD_FONT_SIZES[3],
-    '--folder-icon-size': `${ICON_GLYPH_SIZE[sizeNumber.value] || ICON_GLYPH_SIZE[3]}px`,
+    '--folder-card-font-size': `${interpolateCardSize(CARD_FONT_SIZES, sizeNumber.value)}rem`,
+    '--folder-icon-size': `${Math.round(interpolateCardSize(ICON_GLYPH_SIZE, sizeNumber.value))}px`,
   }
 })
 

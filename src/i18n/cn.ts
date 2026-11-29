@@ -5173,6 +5173,7 @@ const cn = {
     cancel: "取消",
   },
   folders_browser: {
+    manage_connections: '管理连接',
     network_connections: '网络连接',
     roots: "图书馆文件夹",
     forward: "前进",

@@ -28,6 +28,7 @@
     >
       <div class="folder-pending-tile__preview">
         <v-icon
+          v-if="!cardPlay"
           :icon="typeIcon"
           :size="icons ? undefined : (list ? 18 : 36)"
           :style="icons ? {fontSize: 'var(--folder-icon-size, 88px)'} : undefined"
@@ -53,15 +54,27 @@
           >
             {{ formatSize(entry.size) }}
           </span>
-          <span class="folder-pending-tile__chip">
-            {{ ingesting
-              ? t('folders_browser.adding_to_library')
-              : t('media.adding.browser_addable') }}
+          <span
+            v-if="ingesting"
+            class="folder-pending-tile__chip"
+          >
+            {{ t('folders_browser.adding_to_library') }}
           </span>
         </div>
       </div>
     </button>
-    <FilePreviewButton v-if="!selectMode" class="folder-pending-tile__preview-button" :file="entry" :disabled="ingesting" />
+    <div
+      v-if="cardPlay && !selectMode"
+      class="folder-pending-tile__play-overlay"
+    >
+      <FilePreviewButton class="folder-pending-tile__play" :file="entry" :disabled="ingesting" />
+    </div>
+    <FilePreviewButton
+      v-else-if="!selectMode"
+      class="folder-pending-tile__preview-button"
+      :file="entry"
+      :disabled="ingesting"
+    />
     <button
       v-if="!selectMode"
       type="button"
@@ -104,6 +117,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useFilePreview} from '@/composable/useFilePreview'
 import {getReadableFileSize} from '@/services/formatUtils'
 import FilePreviewButton from '@/components/dialogs/FilePreviewButton.vue'
 import type {FsBrowseEntry} from '@/components/folders/FsBrowseEntry'
@@ -135,6 +149,10 @@ const emit = defineEmits<{
 }>()
 
 const isTagDropTarget = ref(false)
+
+// Card view: the play button takes the place of the thumbnail icon.
+const {canPreview} = useFilePreview()
+const cardPlay = computed(() => !props.list && !props.icons && canPreview(props.entry))
 
 const typeIcon = computed(() => {
   const ext = String(props.entry.extension || '').toLowerCase()
@@ -287,6 +305,7 @@ function onTagDrop(event: DragEvent) {
 
 .folder-pending-tile__body {
   box-sizing: border-box;
+  min-height: var(--folder-card-body-min, 0);
   padding: 10px 12px 12px;
   min-width: 0;
 }
@@ -399,6 +418,36 @@ function onTagDrop(event: DragEvent) {
   cursor: pointer;
   opacity: 0;
   transition: opacity 120ms ease;
+}
+
+.folder-pending-tile__play-overlay {
+  position: absolute;
+  inset: 0 0 var(--folder-card-body-min, 56px) 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.folder-pending-tile__play {
+  pointer-events: auto;
+  width: 56px;
+  height: 56px;
+  color: rgb(var(--v-theme-primary));
+  opacity: 0.85;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.folder-pending-tile__play :deep(.v-icon) {
+  font-size: 44px;
+  width: 44px;
+  height: 44px;
+}
+
+.folder-pending-tile__play:hover {
+  opacity: 1;
+  transform: scale(1.08);
 }
 
 .folder-pending-tile__preview-button {

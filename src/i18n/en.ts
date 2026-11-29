@@ -1253,6 +1253,7 @@ const en = {
   folders_browser: {
     refresh: 'Refresh',
     roots: 'Library folders',
+    manage_connections: 'Manage connections',
     network_connections: 'Network connections',
     up: 'Go up',
     back: 'Back',
