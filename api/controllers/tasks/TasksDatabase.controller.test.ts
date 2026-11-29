@@ -205,7 +205,8 @@ describe('sizes', () => {
     const body = res.body as {sizes: Record<string, number>; backupCounts: Record<string, number>}
     expect(body.backupCounts).toEqual({a: 2, b: 0, 7: 0})
     expect(body.sizes.a).toBeGreaterThanOrEqual(5 + 4 + 6)
-    expect(body.sizes.b).toBe(0)
+    // `du` on Linux counts the empty directory's own block (4096), macOS reports 0.
+    expect(body.sizes.b).toBeLessThanOrEqual(4096)
   })
 
   it('does not measure folders outside the databases folder', async () => {
