@@ -152,7 +152,7 @@ onMounted(async () => {
     <settings-switch
       option="transcodeUnsupportedFormats"
       :title="$t('settings_labels.video_player.transcode_unsupported')"
-      :hint="$t('settings_labels.video_player.transcode_unsupported_hint')"
+      :hint="$t('settings_labels.video_player.transcode_unsupported_hint') + (nativePlayerRunning ? ' ' + $t('settings_labels.video_player.transcode_unsupported_native_hint') : '')"
       :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
     />
 

@@ -1542,6 +1542,7 @@ const pl = {
     video_format_not_supported: 'Ten format nie może być odtworzony bezpośrednio w przeglądarce. Włącz transkodowanie w Ustawienia → Odtwarzacz wideo. Transkodowanie mocno obciąża procesor.',
     audio_format_not_supported: 'Ten format audio nie może być odtworzony bezpośrednio w przeglądarce. Włącz transkodowanie w Ustawienia → Odtwarzacz wideo.',
     video_playback_failed: 'Nie udało się odtworzyć. Transkodowanie na żywo zostało zatrzymane lub FFmpeg jest niedostępny.',
+    native_playback_failed: 'Natywny odtwarzacz (mpv) nie mógł odtworzyć tego pliku. Sprawdź, czy plik istnieje, jest dostępny i nie jest uszkodzony.',
     audio_playback_failed: 'Nie udało się odtworzyć dźwięku. Transkodowanie na żywo zostało zatrzymane lub FFmpeg jest niedostępny.',
     preview_format_unavailable: 'Podgląd wideo jest niedostępny. Wideo nadal można odtworzyć.',
     remote_connecting: 'Łączenie ze zdalnym zasobem…',

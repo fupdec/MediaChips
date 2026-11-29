@@ -1542,6 +1542,7 @@ const ko = {
     video_format_not_supported: '이 형식은 브라우저에서 직접 재생할 수 없습니다. 설정 → 비디오 플레이어에서 트랜스코딩을 켜세요. 트랜스코딩은 CPU를 많이 사용합니다.',
     audio_format_not_supported: '이 오디오 형식은 브라우저에서 직접 재생할 수 없습니다. 설정 → 비디오 플레이어에서 트랜스코딩을 켜세요.',
     video_playback_failed: '재생하지 못했습니다. 실시간 트랜스코딩이 중지되었거나 FFmpeg를 사용할 수 없습니다.',
+    native_playback_failed: '네이티브 플레이어(mpv)가 이 파일을 재생하지 못했습니다. 파일이 존재하고 접근 가능하며 손상되지 않았는지 확인하세요.',
     audio_playback_failed: '오디오를 재생하지 못했습니다. 실시간 트랜스코딩이 중지되었거나 FFmpeg를 사용할 수 없습니다.',
     preview_format_unavailable: '비디오 미리보기를 사용할 수 없습니다. 비디오는 계속 재생할 수 있습니다.',
     remote_connecting: '원격 리소스에 연결하는 중…',

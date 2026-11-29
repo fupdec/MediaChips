@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- With the native player (mpv), a playback error no longer tells you to enable transcoding or that the browser cannot play the format; it names the file problem and shows mpv's reason. The transcoding setting notes that it is not used while mpv runs.
 - **Tabs** — clicking or starting to drag a tab no longer scrolls the tab row to the right when there are more tabs than fit. "Close tabs to the right" now keeps the tab you right-clicked active when the active tab was among the closed ones, instead of falling back to the first tab, and the first tab is no longer highlighted as active when the current page is not one of the tabs.
 - **Remote playback drops** — a network error while streaming a remote or NAS video now reopens the stream from the current position up to twice before showing an error, and the NAS stream gets 60 s (instead of 30 s) to deliver its first byte on slow links.
 - **NAS playback while background work runs** — preview extraction, fingerprinting and copy search now pause while a NAS video is streaming (and a few seconds after), so a freshly added NAS library no longer starves the player.

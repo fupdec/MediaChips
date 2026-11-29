@@ -1542,6 +1542,7 @@ const it = {
     video_format_not_supported: 'Questo formato non può essere riprodotto direttamente nel browser. Attiva la transcodifica in Impostazioni → Lettore video. La transcodifica usa molta CPU.',
     audio_format_not_supported: 'Questo formato audio non può essere riprodotto direttamente nel browser. Attiva la transcodifica in Impostazioni → Lettore video.',
     video_playback_failed: 'Riproduzione non riuscita. La transcodifica in tempo reale potrebbe essersi interrotta oppure FFmpeg non è disponibile.',
+    native_playback_failed: 'Il lettore nativo (mpv) non è riuscito a riprodurre questo file. Controlla che esista, sia raggiungibile e non sia danneggiato.',
     audio_playback_failed: 'Riproduzione audio non riuscita. La transcodifica in tempo reale potrebbe essersi interrotta oppure FFmpeg non è disponibile.',
     preview_format_unavailable: 'Anteprima video non disponibile. Il video può comunque essere riprodotto.',
     remote_connecting: 'Connessione alla risorsa remota…',

@@ -1542,6 +1542,7 @@ const tr = {
     video_format_not_supported: 'Bu biçim tarayıcıda doğrudan oynatılamaz. Ayarlar → Video oynatıcı bölümünden kod dönüştürmeyi açın. Kod dönüştürme işlemciyi yoğun kullanır.',
     audio_format_not_supported: 'Bu ses biçimi tarayıcıda doğrudan oynatılamaz. Ayarlar → Video oynatıcı bölümünden kod dönüştürmeyi açın.',
     video_playback_failed: 'Oynatılamadı. Canlı kod dönüştürme durduruldu veya FFmpeg kullanılamıyor.',
+    native_playback_failed: 'Yerel oynatıcı (mpv) bu dosyayı oynatamadı. Dosyanın var, erişilebilir ve bozuk olmadığını kontrol edin.',
     audio_playback_failed: 'Ses oynatılamadı. Canlı kod dönüştürme durduruldu veya FFmpeg kullanılamıyor.',
     preview_format_unavailable: 'Video önizlemesi kullanılamıyor. Video yine de oynatılabilir.',
     remote_connecting: 'Uzak kaynağa bağlanılıyor…',

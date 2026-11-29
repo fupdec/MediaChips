@@ -149,6 +149,11 @@ export function usePlayerSession() {
     return ext ? ext.slice(1).toUpperCase() : ''
   })
   const formatErrorMessage = computed(() => {
+    // mpv plays any container and never transcodes, so the browser-oriented advice below does not apply.
+    if (playerStore.nativeEngine && !playerStore.transcodeError) {
+      const reason = String(playerStore.player?.error?.message || '').trim()
+      return reason ? `${t('player.native_playback_failed')} (${reason})` : t('player.native_playback_failed')
+    }
     if (isRemoteMediaPath(playerStore.media?.path)) {
       return playerStore.transcodeError || remoteSourceErrorMessage(remoteMediaError(playerStore.player?.error || null), t)
     }

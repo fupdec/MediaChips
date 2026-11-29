@@ -1542,6 +1542,7 @@ const tw = {
     video_format_not_supported: '此格式無法直接在瀏覽器中播放。請在「設定 → 影片播放器」中啟用轉碼。轉碼會大量使用 CPU。',
     audio_format_not_supported: '此音訊格式無法直接在瀏覽器中播放。請在「設定 → 影片播放器」中啟用轉碼。',
     video_playback_failed: '播放失敗。即時轉碼可能已停止，或 FFmpeg 無法使用。',
+    native_playback_failed: '原生播放器 (mpv) 無法播放此檔案。請檢查檔案是否存在、可存取且未損壞。',
     audio_playback_failed: '音訊播放失敗。即時轉碼可能已停止，或 FFmpeg 無法使用。',
     preview_format_unavailable: '無法使用影片預覽。仍可播放影片。',
     remote_connecting: '正在連線至遠端資源…',

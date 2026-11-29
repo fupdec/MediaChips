@@ -197,7 +197,8 @@ export function usePlayerPlayback({
       return
     }
     playerStore.playbackError = true
-    if (isRemoteMediaPath(playerStore.media?.path) && !playerStore.transcodeError) {
+    // With mpv the error code is not a browser MediaError: the native message is shown instead.
+    if (isRemoteMediaPath(playerStore.media?.path) && !playerStore.transcodeError && !playerStore.nativeEngine) {
       playerStore.transcodeError = remoteSourceErrorMessage(remoteMediaError(playerStore.player.error), t)
     }
     playerStore.webVideoFrameReady = false

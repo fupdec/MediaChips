@@ -6,6 +6,10 @@ With transcoding enabled, the player falls back to FFmpeg after a decoding/unsup
 
 Audio is checked separately with the playback browser's `canPlayType()`. An unsupported audio track can otherwise leave working video playing silently, without a media error. If the browser reports that it cannot decode a known audio codec, the player uses FFmpeg when enabled. Unknown codec information does not block an original playback attempt. This fallback currently converts both video and audio; it does not add native support for codecs missing from the browser. The player controls still allow switching transcoding off or enabling it manually for a file that needs it.
 
+## Native player (mpv)
+
+With **Settings → Video Player → Native player (mpv)** running, none of the above applies: mpv opens the original directly, decodes any container, and never remuxes or transcodes, so *Transcode unsupported formats* has no effect. A playback error then shows mpv's own reason instead of the browser-format advice. Previews and the audio player still use the browser.
+
 ## Seeking
 
 Original playback uses byte-range requests and the source file's timeline. A live transcoded stream cannot seek by byte range: a seek outside its buffer opens a new short FFmpeg stream at the requested time. It still requires encoder startup, but it does not decode a fixed 20-second preroll. Standard transcoding uses FFmpeg's accurate input seek to the nearest preceding seek point and discards only the frames needed to reach the target. See the [FFmpeg seeking options](https://ffmpeg.org/ffmpeg.html#Main-options).
