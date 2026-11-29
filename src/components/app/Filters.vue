@@ -577,13 +577,13 @@ const init = () => {
     }
 
     if (isImageMediaType(currentMediaType.value)) {
-      const image = withFilterI18n(cols.image || [], t('media.type_names.image'))
+      const image = withFilterI18n(cols.image || [], "Image")
       image.sort((a, b) => translateFilterText(a) > translateFilterText(b) ? 1 : translateFilterText(b) > translateFilterText(a) ? -1 : 0)
       listByArray = [...listByArray, ...image]
     }
 
     if (isAudioMediaType(currentMediaType.value)) {
-      const audio = withFilterI18n(cols.audio || [], t('media.type_names.audio'))
+      const audio = withFilterI18n(cols.audio || [], "Audio")
       audio.sort((a, b) => translateFilterText(a) > translateFilterText(b) ? 1 : translateFilterText(b) > translateFilterText(a) ? -1 : 0)
       listByArray = [...listByArray, ...audio]
     }
@@ -1264,6 +1264,11 @@ watch(currentMediaType, () => {
   // Keep rows clear of the floating menu / close buttons in the corner.
   .filters-top__panel.filters-top__panel {
     padding-top: 10px;
+  }
+
+  // Quick filters sit on the first line of the panel, so they stop short of the corner buttons too.
+  .filters-top__panel .quick-filters {
+    margin-right: 88px;
   }
 
   // The heading line never runs under the menu / close buttons: it stops short and ends with an ellipsis.

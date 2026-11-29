@@ -217,14 +217,15 @@ const VIDEO_SORT_PARAMS = new Set(['duration', 'bitrate', 'fps', 'codec', 'width
 const AUDIO_SORT_PARAMS = new Set(['duration', 'bitrate', 'codec'])
 const IMAGE_SORT_PARAMS = new Set(['width', 'height'])
 
+/** Section order shared by the sort and group-by menus. */
 export const SORT_GROUP_ORDER = [
+  'Preset meta',
+  'Pinned meta',
   'File',
   'Tag',
   'Video',
   'Image',
   'Audio',
-  'Preset meta',
-  'Pinned meta',
   'Other',
 ] as const
 

@@ -30,3 +30,25 @@ export function itemsSelectionScopeKey(store: SelectionScope): string {
     store.quick ?? null,
   ])
 }
+
+/** Page size value that means "infinite scroll" (see is_infinite_scroll in useItemsPage). */
+const INFINITE_SCROLL_LIMIT = 101
+
+/**
+ * A selection anchor stays valid until the list order or window changes. Infinite scroll bumps
+ * `page` on every scroll/seek without reordering, so `page` is ignored there; otherwise the next
+ * Shift-click lost its anchor and replaced the whole selection with a single card.
+ */
+export function selectionAnchorKey(store: {
+  page: number
+  limit: number
+  sortBy: string
+  sortDir: string
+  groupBy: string
+  groupByMetaId: unknown
+}): string {
+  return JSON.stringify([
+    store.limit === INFINITE_SCROLL_LIMIT ? null : store.page,
+    store.limit, store.sortBy, store.sortDir, store.groupBy, store.groupByMetaId,
+  ])
+}

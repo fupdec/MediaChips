@@ -1386,8 +1386,8 @@ const pl = {
       Image: 'Obraz',
       Audio: 'Audio',
       Tag: 'Tag',
-      'Preset meta': 'Pola wbudowane',
-      'Pinned meta': 'Przypięte pola metadanych',
+      'Preset meta': 'Główne',
+      'Pinned meta': 'Własne',
       Other: 'Inne',
     },
     conditions: {

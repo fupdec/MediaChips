@@ -53,6 +53,7 @@
         </v-btn>
         <slot name="actions" />
         <v-btn
+          v-if="!(mode === 'filter' && !ready)"
           size="small"
           variant="text"
           color="primary"
@@ -63,9 +64,21 @@
           {{ docsLinkLabel }}
         </v-btn>
         <span v-if="!ready" class="text-caption text-medium-emphasis local-ai-assist__hint">
-          <template v-if="mode === 'filter'">
-            {{ t('settings_labels.local_ai.assist_local_hint') }}
-          </template>
+          <span
+            v-if="mode === 'filter'"
+            class="local-ai-assist__hint-help"
+            tabindex="0"
+            :aria-label="t('settings_labels.local_ai.assist_local_hint')"
+          >
+            <v-icon size="18">mdi-information-outline</v-icon>
+            <v-tooltip
+              activator="parent"
+              location="top"
+              max-width="320"
+            >
+              {{ t('settings_labels.local_ai.assist_local_hint') }}
+            </v-tooltip>
+          </span>
           <template v-else>
             {{ notReadyText }}
           </template>
@@ -846,7 +859,7 @@ watch(
 .local-ai-assist__bar {
   margin-bottom: 8px;
 }
-/* Filter mode: goal field + run button + help link share one line; the hint wraps onto its own line below. */
+/* Filter mode: goal field, run button, help link and the settings shortcut share one line; they wrap only when the panel is narrow. */
 .local-ai-assist__bar--filter {
   display: flex;
   flex-wrap: wrap;
@@ -859,13 +872,12 @@ watch(
   display: contents !important;
 }
 .local-ai-assist__bar--filter .local-ai-assist__hint {
-  flex: 1 1 100%;
+  flex: 0 0 auto;
   order: 10;
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  gap: 4px 8px;
-  white-space: normal;
+  gap: 2px;
+  white-space: nowrap;
 }
 .local-ai-assist__bar--filter .local-ai-assist__hint .local-ai-assist__settings-btn {
   margin-inline-start: 0;
@@ -874,7 +886,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
 }
 .local-ai-assist__example {
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
@@ -1020,5 +1032,13 @@ watch(
   color: rgba(var(--v-theme-on-surface), 0.92);
   font-size: 0.85rem;
   word-break: break-all;
+}
+
+.local-ai-assist__hint-help {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  vertical-align: middle;
+  cursor: help;
 }
 </style>

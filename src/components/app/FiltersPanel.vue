@@ -259,18 +259,7 @@
       </template>
 
       <div
-        v-else-if="variant === 'top'"
-        class="filters-panel__empty"
-      >
-        <span class="filters-panel__empty-tile">
-          <v-icon size="22">mdi-filter-variant</v-icon>
-        </span>
-        <div class="filters-panel__empty-title">{{ t('filters.empty_title') }}</div>
-        <div class="filters-panel__empty-hint">{{ t('filters.empty_hint') }}</div>
-      </div>
-
-      <div
-        v-else
+        v-else-if="variant !== 'top'"
         class="text-center py-6 overline"
       >
         <v-img
@@ -322,6 +311,22 @@
       >
         {{ t('filters.describe_with_ai') }}
       </v-btn>
+
+      <span
+        v-if="isEmpty"
+        class="filters-panel__empty-help"
+        tabindex="0"
+        :aria-label="t('filters.empty_hint')"
+      >
+        <v-icon size="18">mdi-help-circle-outline</v-icon>
+        <v-tooltip
+          activator="parent"
+          location="top"
+          max-width="320"
+        >
+          {{ t('filters.empty_hint') }}
+        </v-tooltip>
+      </span>
 
       <v-spacer/>
 
@@ -459,9 +464,9 @@ const showAiBlock = ref(readShowAiBlock())
 const addOpen = ref(false)
 const isEmpty = computed(() => props.filters.length === 0)
 
-const onAddFilter = (params: unknown) => {
+const onAddFilter = (params: unknown, options?: {keepOpen?: boolean}) => {
   emit('add', params)
-  addOpen.value = false
+  if (!options?.keepOpen) addOpen.value = false
 }
 
 const canToggleAiSection = computed(() =>
@@ -634,47 +639,30 @@ function dragItemKey(filter: FilterObject) {
   grid-template-rows: none;
   grid-auto-rows: auto;
 
-  // Empty state: one centered card with the two ways to start.
+  // Empty state: quick filters stay full width, the add buttons follow right below.
   .filters-panel__body--empty {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding: 28px 16px 24px;
-    text-align: center;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px 0 0;
   }
 
-  .filters-panel__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .filters-panel__empty-tile {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    color: rgb(var(--v-theme-primary));
-    background: rgba(var(--v-theme-primary), 0.14);
-  }
-
-  .filters-panel__empty-title {
-    font-size: 1.0625rem;
-    font-weight: 600;
-  }
-
-  .filters-panel__empty-hint {
-    max-width: 420px;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    color: rgba(var(--v-theme-on-surface), 0.6);
+  // Nothing to list yet: drop the empty list so it doesn't add a gap above the buttons.
+  .filters-panel__body--empty .filters-list {
+    display: none;
   }
 
   .filters-panel__bottom--empty {
-    justify-content: center;
-    padding-top: 16px;
+    padding: 0 0 12px;
+  }
+
+  .filters-panel__empty-help {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    cursor: help;
   }
 
   .filters-panel__bottom {

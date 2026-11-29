@@ -18,7 +18,7 @@
       class="filters-picker__search"
       :placeholder="t('common.search')"
       :aria-label="t('filters.add_new_filter')"
-      @keydown.enter.prevent="pickFirst"
+      @keydown="onSearchKeydown"
       @keydown.esc="emit('close')"
     />
 
@@ -31,7 +31,11 @@
       :transition="false"
       content-class="filters-picker-menu"
     >
-      <div class="filters-picker__panel">
+      <div
+        ref="panelEl"
+        class="filters-picker__panel"
+        @mouseover="kbd.onHover"
+      >
         <section
           v-if="visiblePresets.length"
           class="filters-picker__section"
@@ -205,6 +209,8 @@ import groupBy from 'lodash/groupBy'
 import { foundByChars, highlightChars } from '@/services/formatUtils'
 import { getIconDataType } from '@/services/metaTypeUtils'
 import {useSettingsStore} from '@/stores/settings'
+import {SORT_GROUP_ORDER} from '@/utils/mediaSortFilter'
+import {usePickerKeyboard} from '@/composable/pickerKeyboard'
 import type { FilterListParam } from '@/types/common'
 
 interface FilterGroupHeader {
@@ -275,7 +281,12 @@ const acceptFilterItem = (
 
 const filtersGrouped = computed((): FilterGroupedItem[] => {
   const params = props.params.filter((i: FilterListParam) => matchesSearch(getFilterText(i), search.value))
-  const ordered = orderBy(params, [(i: FilterListParam) => getGroupText(i.group), (i: FilterListParam) => getFilterText(i)])
+  // Same section order as the sort and group-by menus; unknown groups go last, alphabetically.
+  const groupRank = (i: FilterListParam) => {
+    const index = (SORT_GROUP_ORDER as readonly string[]).indexOf(String(i.group))
+    return index === -1 ? SORT_GROUP_ORDER.length : index
+  }
+  const ordered = orderBy(params, [groupRank, (i: FilterListParam) => getGroupText(i.group), (i: FilterListParam) => getFilterText(i)])
   const grouped = groupBy(ordered, 'group')
 
   const result: FilterGroupedItem[] = []
@@ -348,15 +359,34 @@ const pickPreset = (preset: FilterPreset) => {
 }
 
 const pickItem = (item: FilterListParam) => {
+  // Inline picker stays open so several fields can be added in a row; only sets close it.
+  if (props.autoOpen) {
+    emit('add', [item], {keepOpen: true})
+    return
+  }
   emit('add', [item])
   search.value = ''
   menuOpen.value = false
 }
 
-const pickFirst = () => {
-  const first = pickerSections.value[0]?.items[0]
-  if (first) pickItem(first)
+const panelEl = ref<HTMLElement | null>(null)
+const kbd = usePickerKeyboard(() => panelEl.value)
+
+// Nothing is marked until the user navigates or types, so a stray Enter never adds a preset.
+const resetKeyboard = () => nextTick(() => kbd.reset(search.value ? 'first' : 'none'))
+
+const onSearchKeydown = (event: KeyboardEvent) => {
+  if (!menuOpen.value) return
+  if (kbd.handle(event, {horizontal: !search.value})) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+  }
 }
+
+watch(search, resetKeyboard)
+watch([pickerSections, visiblePresets], () => nextTick(kbd.refresh))
 
 watch(selectedFilter, (value) => {
   if (value && isGroupHeader(value)) {
@@ -367,8 +397,10 @@ watch(selectedFilter, (value) => {
 })
 
 watch(menuOpen, (open) => {
-  if (open) search.value = ''
-  else if (props.autoOpen) emit('close')
+  if (open) {
+    search.value = ''
+    resetKeyboard()
+  } else if (props.autoOpen) emit('close')
 })
 
 onMounted(() => {

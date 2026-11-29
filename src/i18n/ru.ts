@@ -4700,8 +4700,8 @@ const ru = {
       Image: 'Изображение',
       Audio: 'Аудио',
       Tag: 'Тег',
-      "Preset meta": 'Встроенные поля',
-      "Pinned meta": 'Закрепленные поля метаданных',
+      "Preset meta": 'Основные',
+      "Pinned meta": 'Кастомные',
       Other: 'Прочее',
     },
     conditions: {

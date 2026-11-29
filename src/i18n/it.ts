@@ -1386,8 +1386,8 @@ const it = {
       Image: 'Immagine',
       Audio: 'Audio',
       Tag: 'Tag',
-      'Preset meta': 'Campi integrati',
-      'Pinned meta': 'Campi di metadati fissati',
+      'Preset meta': 'Principali',
+      'Pinned meta': 'Personalizzati',
       Other: 'Altro',
     },
     conditions: {

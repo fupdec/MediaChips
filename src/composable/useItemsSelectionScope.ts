@@ -3,8 +3,9 @@ import {useRouter} from 'vue-router'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
-import {itemsSelectionScopeKey} from '@/utils/itemsSelectionScope'
+import {itemsSelectionScopeKey, selectionAnchorKey} from '@/utils/itemsSelectionScope'
 import {clearMixedGridAnchor} from '@/composable/useBrowserLayoutHotkeys'
+import {isSelectionDebugEnabled, logSelectionChange} from '@/composable/selectionDebug'
 
 const PRESENTATION_QUERY_KEYS = new Set(['page', 'limit', 'size', 'view', 'sortBy', 'sortDir', 'groupBy'])
 
@@ -25,11 +26,24 @@ export function useItemsSelectionScope() {
     clearMixedGridAnchor()
   }, {flush: 'sync'})
 
+  if (isSelectionDebugEnabled()) {
+    console.info('[selection] debug logging enabled')
+    // Sync flush so the stack still points at the code that assigned the selection.
+    watch(() => items.selection, (after, before) => {
+      logSelectionChange({before: before ?? [], after}, {
+        route: router.currentRoute.value.fullPath,
+        page: items.page,
+        loaded: items.itemsOnPage.length,
+        isSelect: items.isSelect,
+      })
+    }, {flush: 'sync'})
+  }
+
   watch(() => items.isSelect, enabled => {
     if (!enabled) clearMixedGridAnchor()
   }, {flush: 'sync'})
 
-  watch(() => JSON.stringify([items.page, items.limit, items.sortBy, items.sortDir, items.groupBy, items.groupByMetaId]), () => {
+  watch(() => selectionAnchorKey(items), () => {
     // An anchor belongs to one page/order; the selected IDs belong to the whole query.
     items.resetSelectionAnchor()
     clearMixedGridAnchor()

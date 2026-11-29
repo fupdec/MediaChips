@@ -4059,8 +4059,8 @@ const pt = {
       Image: 'Imagem',
       Audio: 'Áudio',
       Tag: 'Etiqueta',
-      "Preset meta": 'Campos integrados',
-      "Pinned meta": 'Campos de metadados fixados',
+      "Preset meta": 'Principais',
+      "Pinned meta": 'Personalizados',
       Other: 'Outro',
     },
     conditions: {

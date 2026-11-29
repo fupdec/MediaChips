@@ -1,5 +1,9 @@
 <template>
-  <div class="filters-picker__panel picker-panel">
+  <div
+    ref="panelEl"
+    class="filters-picker__panel picker-panel"
+    @mouseover="kbd.onHover"
+  >
     <v-text-field
       v-if="showSearch"
       v-model="ownQuery"
@@ -14,7 +18,7 @@
       class="mb-2"
       :placeholder="t('common.search')"
       :aria-label="t('common.search')"
-      @keydown.enter.prevent="pickFirst"
+      @keydown="onSearchKeydown"
     />
 
     <section
@@ -74,8 +78,9 @@
 <script setup lang="ts">
 /** Grouped multi-column option grid shared by the header pickers (sort, group by) and "add filter". */
 import '@/assets/styles/picker-panel.scss'
-import {computed, ref} from 'vue'
+import {computed, nextTick, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {usePickerKeyboard} from '@/composable/pickerKeyboard'
 import {highlightPickerMatch, type PickerEntry, type PickerOption} from '@/utils/pagePickerField'
 
 const props = defineProps<{
@@ -122,33 +127,36 @@ function pickFirst() {
   if (first) emit('select', first.value)
 }
 
-defineExpose({pickFirst})
+const panelEl = ref<HTMLElement | null>(null)
+const kbd = usePickerKeyboard(() => panelEl.value)
+
+// Empty query: start on the current value; while searching: on the best (first) match.
+const resetKeyboard = () => nextTick(() => kbd.reset(activeQuery.value.trim() ? 'first' : 'selected'))
+
+/** Handles a key from the host search field; true when the key was consumed. */
+function handleKeydown(event: KeyboardEvent): boolean {
+  const handled = kbd.handle(event, {horizontal: !activeQuery.value})
+  if (handled) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  return handled
+}
+
+function onSearchKeydown(event: KeyboardEvent) {
+  if (handleKeydown(event)) return
+  // Enter on an empty list must not submit anything around the panel.
+  if (event.key === 'Enter') event.preventDefault()
+}
+
+onMounted(resetKeyboard)
+watch(activeQuery, resetKeyboard)
+watch(sections, () => nextTick(kbd.refresh))
+
+defineExpose({pickFirst, handleKeydown, reset: resetKeyboard})
 </script>
 
 <style scoped lang="scss">
-/* Tighter rhythm than "add filter": short labels, many groups. */
-.picker-panel {
-  padding: 4px 6px 8px;
-
-  :deep(.filters-picker__section + .filters-picker__section) {
-    margin-top: 4px;
-  }
-
-  :deep(.filters-picker__title) {
-    padding: 8px 10px 4px;
-  }
-
-  :deep(.filters-picker__grid) {
-    gap: 0 6px;
-  }
-
-  :deep(.filters-picker__item) {
-    height: 28px;
-    padding: 0 10px;
-    gap: 10px;
-  }
-}
-
 .picker-panel__match {
   padding: 0;
   background: rgba(var(--v-theme-primary), 0.22);

@@ -193,12 +193,7 @@ export function buildGroupedGroupByItems(
     grouped.delete('')
   }
 
-  const order = ['Preset meta', 'Pinned meta', 'File', 'Tag', 'Video', 'Image', 'Audio', 'Other', ...SORT_GROUP_ORDER]
-
-  const seen = new Set<string>()
-  for (const group of order) {
-    if (seen.has(group)) continue
-    seen.add(group)
+  for (const group of SORT_GROUP_ORDER) {
     const items = grouped.get(group)
     if (!items?.length) continue
     if (result.length) result.push({divider: true})

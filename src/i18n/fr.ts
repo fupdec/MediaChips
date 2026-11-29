@@ -4059,8 +4059,8 @@ const fr = {
       Image: 'Images',
       Audio: 'Audio',
       Tag: 'Étiquette',
-      "Preset meta": 'Champs intégrés',
-      "Pinned meta": 'Champs de métadonnées épinglés',
+      "Preset meta": 'Principaux',
+      "Pinned meta": 'Personnalisés',
       Other: 'Autre',
     },
     conditions: {

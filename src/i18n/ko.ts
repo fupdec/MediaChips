@@ -1386,8 +1386,8 @@ const ko = {
       Image: '이미지',
       Audio: '오디오',
       Tag: '태그',
-      'Preset meta': '기본 제공 필드',
-      'Pinned meta': '고정된 메타데이터 필드',
+      'Preset meta': '기본',
+      'Pinned meta': '사용자 지정',
       Other: '기타',
     },
     conditions: {

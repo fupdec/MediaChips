@@ -4059,8 +4059,8 @@ const cn = {
       Image: '图片',
       Audio: '音频',
       Tag: '标签',
-      "Preset meta": '内置字段',
-      "Pinned meta": '固定元数据字段',
+      "Preset meta": '主要',
+      "Pinned meta": '自定义',
       Other: '其他',
     },
     conditions: {

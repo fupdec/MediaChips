@@ -1386,8 +1386,8 @@ const tr = {
       Image: 'Görsel',
       Audio: 'Ses',
       Tag: 'Etiket',
-      'Preset meta': 'Yerleşik alanlar',
-      'Pinned meta': 'Sabitlenmiş meta veri alanları',
+      'Preset meta': 'Ana',
+      'Pinned meta': 'Özel',
       Other: 'Diğer',
     },
     conditions: {

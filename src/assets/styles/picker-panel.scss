@@ -11,11 +11,38 @@
 .filters-picker__panel {
   max-height: min(56vh, 420px);
   overflow-y: auto;
-  padding: 6px 10px 10px;
+  padding: 4px 6px 8px;
+}
+
+// Sections: the title sits in a left rail, options fill the rest, hairlines split the sections.
+.filters-picker__section {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  padding: 6px 0;
+
+  & + & {
+    border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  }
+
+  // Untitled leading section: keep options in the right column.
+  > .filters-picker__grid:first-child {
+    grid-column: 2;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    > .filters-picker__grid:first-child {
+      grid-column: 1;
+    }
+  }
 }
 
 .filters-picker__title {
-  padding: 10px 6px 4px;
+  padding: 7px 6px 0 10px;
+  overflow-wrap: anywhere;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -25,17 +52,17 @@
 
 .filters-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 2px 6px;
 }
 
 .filters-picker__item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  height: 32px;
-  padding: 0 8px;
+  height: 28px;
+  padding: 0 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -51,6 +78,7 @@
   }
 
   &:hover,
+  &[data-kbd],
   &:focus-visible {
     outline: 0;
     background: rgba(var(--v-theme-primary), 0.09);
@@ -76,6 +104,7 @@
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
   font-size: 0.6875rem;
+  font-weight: 700;
   line-height: 16px;
 }
 
@@ -90,4 +119,10 @@
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
   font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .filters-picker__title {
+    padding: 4px 10px 2px;
+  }
 }

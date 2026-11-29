@@ -6,6 +6,7 @@
     v-model:search="search"
     v-model:menu="menuModel"
     @keydown.esc="panelOpen = false"
+    @keydown.capture="onFieldKeydown"
         :items="fieldItems"
     item-value="value"
     item-title="title"
@@ -53,6 +54,7 @@
         content-class="filters-picker-menu"
       >
         <PickerPanel
+          ref="panel"
           :items="items"
           :model-value="modelValue"
           :direction="direction && hasDirection ? direction : undefined"
@@ -122,7 +124,7 @@
  * Purely presentational — the page owns the state and reacts to `update:modelValue` / `toggleDirection`.
  */
 import PickerPanel from '@/components/elements/PickerPanel.vue'
-import {computed, onMounted, ref, shallowRef, watch} from 'vue'
+import {computed, nextTick, onMounted, ref, shallowRef, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {
   PICKER_PANEL_THRESHOLD,
@@ -167,6 +169,7 @@ onMounted(() => {
   fieldEl.value = field.value?.$el
 })
 const fieldMenu = ref(false)
+const panel = ref<InstanceType<typeof PickerPanel> | null>(null)
 const panelOpen = ref(false)
 
 // One source of truth per mode: in panel mode the field's own dropdown never opens
@@ -219,6 +222,24 @@ function filterItems(_title: string, queryText: string, item?: {raw: unknown}): 
 }
 
 const highlightParts = (text: string) => highlightPickerMatch(text, search.value)
+
+// Panel mode: the field keeps focus, so its arrows / Enter drive the option grid.
+function onFieldKeydown(event: KeyboardEvent) {
+  if (!panelMode.value) return
+  if (!panelOpen.value) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      panelOpen.value = true
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    return
+  }
+  panel.value?.handleKeydown(event)
+}
+
+watch(panelOpen, (open) => {
+  if (open) nextTick(() => panel.value?.reset())
+})
 
 // Reset the typed query only on a real closed -> open transition (typing re-requests "open" per keystroke).
 watch([panelOpen, fieldMenu], ([panel, field], [prevPanel, prevField]) => {

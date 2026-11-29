@@ -4059,8 +4059,8 @@ const de = {
       Image: 'Bild',
       Audio: 'Audio',
       Tag: 'Etikett',
-      "Preset meta": 'Eingebaute Felder',
-      "Pinned meta": 'Angeheftete Metadatenfelder',
+      "Preset meta": 'Hauptfelder',
+      "Pinned meta": 'Eigene',
       Other: 'Andere',
     },
     conditions: {

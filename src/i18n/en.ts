@@ -4700,8 +4700,8 @@ const en = {
       Image: 'Image',
       Audio: 'Audio',
       Tag: 'Tag',
-      "Preset meta": 'Built-in fields',
-      "Pinned meta": 'Pinned metadata fields',
+      "Preset meta": 'Main',
+      "Pinned meta": 'Custom',
       Other: 'Other',
     },
     conditions: {

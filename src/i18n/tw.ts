@@ -1386,8 +1386,8 @@ const tw = {
       Image: '圖片',
       Audio: '音訊',
       Tag: '標籤',
-      'Preset meta': '內建欄位',
-      'Pinned meta': '已釘選的中繼資料欄位',
+      'Preset meta': '主要',
+      'Pinned meta': '自訂',
       Other: '其他',
     },
     conditions: {

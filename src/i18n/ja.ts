@@ -4059,8 +4059,8 @@ const ja = {
       Image: '画像',
       Audio: 'オーディオ',
       Tag: 'タグ',
-      "Preset meta": '組み込みフィールド',
-      "Pinned meta": '固定されたメタデータ フィールド',
+      "Preset meta": '基本',
+      "Pinned meta": 'カスタム',
       Other: '他の',
     },
     conditions: {
