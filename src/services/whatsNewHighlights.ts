@@ -64,6 +64,7 @@ export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
  */
 export const WHATS_NEW_SKIPPED_CHANGELOG_TITLES: string[] = [
   'What\'s new highlights',
+  'Tabs',
 ]
 
 export type PickHighlightsInput = {

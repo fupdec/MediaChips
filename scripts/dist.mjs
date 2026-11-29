@@ -126,14 +126,23 @@ pruneNativeBinaries(target)
 
 // Native mpv player (macOS): build the addon and bundle libmpv per architecture. Best effort — a
 // missing Homebrew libmpv or an architecture without libraries just ships the app without it.
+// Release CI sets MEDIA_CHIPS_REQUIRE_MPV=1 so a missing player fails the build instead.
 if (process.platform === 'darwin' && (target === 'mac' || readFlag('--mac') || readFlag('--dir'))) {
   const hostArch = process.arch === 'arm64' ? 'arm64' : 'x64'
   const flagged = ['arm64', 'x64'].filter(name => readFlag(`--${name}`))
   const macArchs = flagged.length ? flagged : readFlag('--dir') ? [hostArch] : ['arm64', 'x64']
   const addon = spawnSync('npm', ['run', 'spike:mpv-native:build'], {cwd: root, stdio: 'inherit', shell: true, env: childEnv})
-  if (addon.status !== 0) console.warn('[dist] mpvview.node build failed; the native player will not be bundled')
+  const requireMpv = process.env.MEDIA_CHIPS_REQUIRE_MPV === '1'
+  if (addon.status !== 0) {
+    console.warn('[dist] mpvview.node build failed; the native player will not be bundled')
+    if (requireMpv) process.exit(1)
+  }
   for (const name of macArchs) {
-    spawnSync('node', ['scripts/bundle-libmpv.mjs', '--optional', '--arch', name], {cwd: root, stdio: 'inherit', env: childEnv})
+    const bundle = spawnSync('node', ['scripts/bundle-libmpv.mjs', ...(requireMpv ? [] : ['--optional']), '--arch', name], {cwd: root, stdio: 'inherit', env: childEnv})
+    if (requireMpv && bundle.status !== 0) {
+      console.error(`[dist] native mpv player for ${name} is required but could not be bundled`)
+      process.exit(1)
+    }
   }
 }
 
