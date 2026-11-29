@@ -487,10 +487,10 @@
         <div class="inspector-panel__actions">
           <template v-if="inlineEdit">
             <v-btn
-              color="success"
+              color="primary"
               variant="flat"
               size="small"
-              class="inspector-panel__action-btn"
+              class="inspector-panel__action-btn inspector-panel__save-btn"
               prepend-icon="mdi-content-save"
               :loading="saving"
               :disabled="!formDirty || saving"
@@ -1812,5 +1812,12 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
 .inspector-panel__action-btn {
   flex: 1 1 0;
   min-width: 0;
+}
+
+/* Vuetify tints a disabled flat button with its colour, which read as a pale "success" button. Show a neutral state instead. */
+.inspector-panel__save-btn.v-btn--disabled {
+  opacity: 1;
+  background: rgba(var(--v-theme-on-surface), 0.08) !important;
+  color: rgba(var(--v-theme-on-surface), 0.4) !important;
 }
 </style>

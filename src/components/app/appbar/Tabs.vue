@@ -5,12 +5,22 @@
     hide-slider
     show-arrows
     height="26"
+    :scroll-to-active="false"
+    :mandatory="true"
   >
+    <!-- VTabs defaults to mandatory="force", which highlights the first tab whenever the route matches none. -->
+    <!--
+      v-slide-group treats the only child of its content (this draggable wrapper, not a tab) as the focused
+      "item" and scrolls to its far end on every tab focus, and `scroll-to-active` indexes that wrapper's
+      children wrongly. Both made the row jump right under a click / drag start, so the focus event is not
+      allowed to bubble into the slide group and active-tab scrolling is done by hand (see scrollActiveIntoView).
+    -->
     <Draggable
       v-model="tabs"
       item-key="id"
       class="tabs-draggable"
       v-bind="dragOptions"
+      @focusin.stop
       @start="startDrag"
       @end="endDrag"
     >
@@ -31,8 +41,23 @@
           exact
         >
           <div class="tab-name" :title="element.name">
-            <v-icon size="16">{{ `mdi-${element.icon}` }}</v-icon>
-            {{ element.name }}
+            <img
+              v-if="getTabAvatar(element)"
+              :src="getTabAvatar(element)!"
+              class="tab-avatar"
+              alt=""
+              draggable="false"
+              @error="onAvatarError(element)"
+            >
+            <span
+              v-else-if="showTabInitials(element)"
+              class="tab-initials"
+              aria-hidden="true"
+            >{{ getInitials(element.name) }}</span>
+            <span v-else class="tab-icon">
+              <v-icon size="14">{{ `mdi-${element.icon}` }}</v-icon>
+            </span>
+            <span class="tab-title">{{ element.name }}</span>
           </div>
           <v-btn
             @click="closeTab($event, element.id)"
@@ -49,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch, onMounted, computed, defineAsyncComponent} from 'vue'
+import {ref, watch, onMounted, computed, defineAsyncComponent, nextTick} from 'vue'
 import {useAppStore} from '@/stores/app'
 import {useContextMenu} from '@/stores/contextMenu'
 import {useDialogsStore} from '@/stores/dialogs'
@@ -61,6 +86,7 @@ import {useI18n} from 'vue-i18n'
 import {getTabUrl} from '@/services/routeService'
 import type { Tab } from '@/types/stores'
 import type { LocationQueryValue } from 'vue-router'
+import {resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -78,6 +104,55 @@ const knownTabIds = ref(new Set<number>())
 const newlyAddedTabIds = ref(new Set<number>())
 
 const tabsStore = computed(() => useAppStore().tabs)
+
+// Tag tabs show the tag image instead of the shared category icon so tabs of one category stay distinguishable.
+// Image types are tried in order (avatar, then main); a 404 moves on to the next one. With no image left the
+// tab shows the tag's initials. When the user picked an icon for the tab, that icon is always shown.
+const TAB_IMAGE_TYPES = ['avatar', 'main'] as const
+const failedTabImages = ref(new Set<string>())
+const failedKey = (tabId: number | string | undefined, type: string) => `${tabId}:${type}`
+
+/** Tag tab that still uses its category's icon, i.e. the user did not pick an icon of their own. */
+const isAutoImageTab = (tab: Tab): boolean => {
+  const metaId = Number(tab.metaId)
+  if (!Number(tab.tagId) || !metaId || !useAppStore().dbPath) return false
+  // A tab is created with its category's icon, so a different icon means the user picked one on purpose.
+  const metaIcon = useAppStore().meta.find((entry) => entry.id === metaId)?.icon
+  return !(tab.icon && metaIcon && tab.icon !== metaIcon)
+}
+
+const nextImageType = (tab: Tab) =>
+  TAB_IMAGE_TYPES.find((candidate) => !failedTabImages.value.has(failedKey(tab.id, candidate)))
+
+const getTabAvatar = (tab: Tab): string | null => {
+  if (!isAutoImageTab(tab)) return null
+  const type = nextImageType(tab)
+  if (!type) return null
+  return resolveTagThumbDisplayUrl({
+    dbPath: useAppStore().dbPath,
+    metaId: Number(tab.metaId),
+    tagId: Number(tab.tagId),
+    type,
+  })
+}
+
+const showTabInitials = (tab: Tab): boolean => isAutoImageTab(tab) && !nextImageType(tab) && getInitials(tab.name).length > 0
+
+/** Same rule as the tag card placeholder: first + last word initials, or two letters of a single word. */
+const getInitials = (name: unknown): string => {
+  const words = String(name ?? '').trim().split(/\s+/).filter(Boolean)
+  const letters = words.length > 1
+    ? [words[0], words[words.length - 1]].map((word) => Array.from(word)[0])
+    : Array.from(words[0] ?? '').slice(0, 2)
+  return letters.join('').toUpperCase()
+}
+
+const onAvatarError = (tab: Tab) => {
+  if (tab.id == null) return
+  const type = nextImageType(tab)
+  if (!type) return
+  failedTabImages.value = new Set(failedTabImages.value).add(failedKey(tab.id, type))
+}
 
 const dragOptions = {
   animation: 200,
@@ -130,10 +205,19 @@ watch(
   },
 )
 
+// Replaces v-slide-group's scroll-to-active (disabled above): only moves the row when the tab is clipped.
+const scrollActiveIntoView = (id: unknown) => {
+  if (id == null) return
+  void nextTick(() => {
+    document.getElementById(String(id))?.scrollIntoView({block: 'nearest', inline: 'nearest'})
+  })
+}
+
 watch(
   () => route.query.tabId,
   (id) => {
     active.value = id
+    scrollActiveIntoView(id)
   }
 )
 
@@ -191,7 +275,8 @@ const endDrag = async () => {
 const closeTabsOnRight = async (index: number) => {
   if (index < -1) return
 
-  const indexCurrent = tabs.value.findIndex(tab => tab.id === route.query.tabId)
+  // tab ids are numbers while the route query holds strings, so compare as strings
+  const indexCurrent = tabs.value.findIndex(tab => String(tab.id) === String(route.query.tabId))
   if (indexCurrent > index) {
     changeRoute(index)
   }
@@ -203,7 +288,7 @@ const closeTabsOnRight = async (index: number) => {
 const closeTabsOther = async (tabId: number | string, index: number) => {
   const tabsToClose = tabs.value.filter(tab => tab.id !== tabId)
 
-  if (route.query.tabId && route.query.tabId !== tabId) {
+  if (route.query.tabId && String(route.query.tabId) !== String(tabId)) {
     changeRoute(index)
   }
 
@@ -297,6 +382,58 @@ const showContextMenu = (e: MouseEvent, tabId: number | string, index: number) =
 .tab-name {
   display: flex;
   align-items: center;
+}
+
+.tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Icon on a theme-surface disc with a primary glyph: readable on both the light and the dark bar. */
+.tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  border-radius: 50%;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-surface), 0.45);
+  flex: 0 0 auto;
+}
+
+/* Mirrors the tag card without a photo (.tag-thumb-placeholder in item.scss): soft tile, tinted initials. */
+.tab-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: rgba(var(--v-theme-primary), 0.8);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(var(--v-theme-primary), 0.14), transparent 60%),
+    rgba(var(--v-theme-on-surface), 0.1);
+  user-select: none;
+  flex: 0 0 auto;
+}
+
+.tab-avatar {
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  border-radius: 50%;
+  object-fit: cover;
+  /* Portraits keep the face in the circle. */
+  object-position: top center;
+  flex: 0 0 auto;
 }
 
 :deep(.tab-enter) {

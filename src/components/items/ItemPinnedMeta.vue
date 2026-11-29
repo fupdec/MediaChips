@@ -128,7 +128,10 @@
         :key="`${category.kind}_${category.metaId}_${item.id}`"
         class="category"
       >
-        <div class="category-name d-flex align-center ga-1">
+        <div
+          class="category-name d-flex align-center ga-1"
+          :title="category.kind === 'tags' ? category.items[0].meta.name : category.items[0].name"
+        >
           <v-icon>mdi-{{ category.kind === 'tags' ? category.items[0].meta.icon : category.items[0].icon }}</v-icon>
           {{ category.kind === 'tags' ? category.items[0].meta.name : category.items[0].name }}
         </div>

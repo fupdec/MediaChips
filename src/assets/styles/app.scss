@@ -1039,6 +1039,8 @@ html.dev-text-selection body * {
   }
   .v-tabs-bar {
     margin: -2px;
+    // Side gutters only: vertical padding would change the height of the tabs row.
+    padding: 0 12px;
   }
   .v-tab {
     -webkit-app-region: no-drag;
@@ -1046,17 +1048,33 @@ html.dev-text-selection body * {
     font-weight: normal;
     letter-spacing: 0;
     text-transform: none;
-    line-height: 26px;
-    padding-left: 5px;
-    padding-right: 30px;
-    min-width: 160px;
+    // Full height of the tabs row (v-tabs height is 26px).
+    height: 26px !important;
+    min-height: 26px !important;
+    // Must not exceed the inner height (26px minus the 1px borders): a taller line box overflows downward
+    // and pushes the round image 1px below the centre.
+    line-height: 24px;
+    align-self: center;
+    // 2px + the 1px border = the same 3px gap on the left as above/below the 20px round image.
+    padding-left: 2px;
+    // Space for the close cross is always reserved so the width never changes on hover/click
+    // (a layout shift under the cursor breaks click + drag).
+    // 3px edge gap + 18px cross + 5px gap to the title.
+    padding-right: 26px;
+    min-width: 0;
+    max-width: 170px;
     // border: thin solid !important;
     border-radius: 50px !important;
     margin: 0 2px;
-    background-color: rgba(255, 255, 255, 0.1);
-    transition: background-color 0.3s ease;
+    // on-surface flips with the theme: light tint on dark themes (as before), dark tint on light themes.
+    background-color: rgba(var(--v-theme-on-surface), 0.05);
+    // Transparent border keeps the size identical to the active tab, which gets a primary one.
+    border: 1px solid transparent;
+    box-sizing: border-box;
+    box-shadow: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     &:hover {
-      background-color: rgba(255, 255, 255, 0.2);
+      background-color: rgba(var(--v-theme-on-surface), 0.1);
       &:before {
         display: none;
       }
@@ -1069,14 +1087,22 @@ html.dev-text-selection body * {
       overflow: hidden;
       width: 100%;
       transition: 0.3s all ease;
-      margin-left: 7px;
+      margin-left: 2px;
+      // The round image is inset by the same 2px on every side (tab padding-left is 2px).
+      &:has(.tab-avatar, .tab-initials, .tab-icon) {
+        margin-left: 0;
+      }
       .v-icon {
-        margin-right: 5px;
+        margin-right: 4px;
+      }
+      // Glyph sits centred inside its disc, so no trailing margin.
+      .tab-icon .v-icon {
+        margin-right: 0;
       }
     }
     .close-btn {
       position: absolute;
-      right: 5px;
+      right: 3px;
       height: 18px !important;
       width: 18px !important;
       border-radius: 50px;
@@ -1094,6 +1120,7 @@ html.dev-text-selection body * {
   }
   .v-tab--selected {
     background-color: rgba(255, 255, 255, 0.9);
+    border-color: rgb(var(--v-theme-primary));
     .tab-name {
       color: rgb(var(--v-theme-primary));
     }

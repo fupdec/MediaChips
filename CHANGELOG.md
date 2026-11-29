@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tabs** — tabs opened from a tag show the tag's avatar (or its main image when there is no avatar) instead of the shared category icon; tags without any image show their initials in the same soft style as the tag card, and tabs whose icon was changed by the user keep that icon, drawn on a contrasting round background. Tabs are narrower and more compact, fill the full height of the row, keep a fixed width on hover and have no outline except the active tab, which gets a primary-colour border and a lighter fill. Long names are cut with an ellipsis.
 - **What's new highlights** — the post-update dialog now shows up to three "try it" cards (quick filters, the Pro trial) with a button that opens the feature, above the full changelog. The same cards stay on Home until opened or closed.
 - **Quick filters** at the top of the filters panel for media and tags — search (everywhere or by name only), minimum rating, favorites, added within 7 / 30 days or a year, and for media also unwatched and a duration range slider. They combine with the other filters and stay out of presets and saved views; a chip shows them while the panel is closed. They are unavailable while two or more filters are joined with OR.
 - **Pro features with a 30-day trial** — cloud and network (NAS) sources, Jellyfin/Plex/Emby import, AI search and assistant, face recognition, automatic duplicate merging and multiple libraries. Existing installs keep every feature; new installs get a 30-day trial, with a reminder chip in the last 7 days and a one-time notice when it ends. Pro access state is kept in `pro-access.json` next to `config.json`, so a lost or rebuilt config cannot restart the trial, and setting the system clock back does not extend it.
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Inspector save button** — the disabled "Save" button is now neutral grey instead of a pale green, and uses the primary colour when there are changes to save. Category icons on media cards show the category name on hover.
 - **Folders** — the item size is now a smooth slider like in media and tags (instead of XS–XXL buttons), and the grid always fills the full row width. The unused gap-size entries were removed from the app menu. Not-yet-added files in card view show a centered play button in place of the thumbnail, and the "Can be added" label is gone. While a folder is loading, the address bar already shows the requested path (and is locked) instead of an empty row. The header was reorganized: the path row always sits right under the title, and the All / In library / New switch moved into the filters block, which now has a top border.
 - The free library limit is now 300 items (was 100).
 - Importing from a NAS or cloud account requires Pro once the trial is over; accounts already connected stay listed.
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Tabs** — clicking or starting to drag a tab no longer scrolls the tab row to the right when there are more tabs than fit. "Close tabs to the right" now keeps the tab you right-clicked active when the active tab was among the closed ones, instead of falling back to the first tab, and the first tab is no longer highlighted as active when the current page is not one of the tabs.
 - **Remote playback drops** — a network error while streaming a remote or NAS video now reopens the stream from the current position up to twice before showing an error, and the NAS stream gets 60 s (instead of 30 s) to deliver its first byte on slow links.
 - **NAS playback while background work runs** — preview extraction, fingerprinting and copy search now pause while a NAS video is streaming (and a few seconds after), so a freshly added NAS library no longer starves the player.
 - SFTP playback over long-distance connections is much faster: the NAS file is now read with many requests in flight instead of one at a time, so speed no longer collapses to a few hundred KB/s when the round trip is slow. Opening folders in the NAS file browser also reuses the SFTP connection instead of logging in again for every folder.
