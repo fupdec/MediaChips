@@ -17,8 +17,53 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
 
-  build:
+  # Homebrew no longer installs under Rosetta, so the Intel libmpv bundle is built on a native Intel runner.
+  mpv-x64:
+    name: Bundle libmpv for macOS Intel
     needs: checks
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install libmpv
+        run: |
+          brew install mpv
+          test -f /usr/local/lib/libmpv.2.dylib
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build the addon and bundle libmpv
+        run: |
+          npm run spike:mpv-native:build
+          node scripts/bundle-libmpv.mjs --arch x64
+          # tar keeps modes and symlinks that an artifact zip would drop.
+          tar -C .mpv-build -czf mpv-x64.tar.gz x64
+          ls -la mpv-x64.tar.gz
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpv-bundle-x64
+          path: mpv-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [checks, mpv-x64]
     name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     permissions:
@@ -68,17 +113,25 @@ jobs:
           path: models
           key: mediachips-models-${{ hashFiles('scripts/download-parser-model.ts', 'scripts/download-face-models.ts') }}
 
-      - name: Install libmpv for the macOS native player (arm64 and Intel)
+      - name: Install libmpv for the macOS native player (arm64; Intel comes from the mpv-x64 job)
         if: matrix.os == 'macos-latest'
         run: |
-          # Apple Silicon build: Homebrew in /opt/homebrew.
           brew install mpv
-          # Intel build: a second Homebrew in /usr/local under Rosetta (the runner is arm64).
-          softwareupdate --install-rosetta --agree-to-license || true
-          NONINTERACTIVE=1 arch -x86_64 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-          arch -x86_64 /usr/local/bin/brew install mpv
           test -f /opt/homebrew/lib/libmpv.2.dylib
-          test -f /usr/local/lib/libmpv.2.dylib
+
+      - name: Download the Intel libmpv bundle
+        if: matrix.os == 'macos-latest'
+        uses: actions/download-artifact@v4
+        with:
+          name: mpv-bundle-x64
+
+      - name: Unpack the Intel libmpv bundle
+        if: matrix.os == 'macos-latest'
+        run: |
+          mkdir -p .mpv-build
+          tar -C .mpv-build -xzf mpv-x64.tar.gz
+          test -f .mpv-build/x64/libmpv.2.dylib
+          test -f .mpv-build/x64/mpvview.node
 
       - name: Install dependencies
         run: npm ci
@@ -93,6 +146,7 @@ jobs:
         env:
           # Fail the macOS build instead of shipping an app without the native player.
           MEDIA_CHIPS_REQUIRE_MPV: ${{ matrix.os == 'macos-latest' && '1' || '' }}
+          MEDIA_CHIPS_MPV_PREBUILT_X64: ${{ matrix.os == 'macos-latest' && '1' || '' }}
 
       - name: Build Windows portable
         if: matrix.os == 'windows-latest'

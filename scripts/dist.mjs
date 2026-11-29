@@ -12,7 +12,7 @@
  * Apple notarization env vars — see build/mac-signing.env.example. Without that,
  * builds stay ad-hoc (`identity: "-"` in package.json).
  */
-import {mkdirSync, readFileSync, writeFileSync} from 'fs'
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'fs'
 import {spawnSync} from 'child_process'
 import {dirname, join} from 'path'
 import {fileURLToPath} from 'url'
@@ -137,7 +137,17 @@ if (process.platform === 'darwin' && (target === 'mac' || readFlag('--mac') || r
     console.warn('[dist] mpvview.node build failed; the native player will not be bundled')
     if (requireMpv) process.exit(1)
   }
+  // CI builds the Intel bundle on a native Intel runner (Homebrew does not install under Rosetta).
+  const prebuiltX64 = process.env.MEDIA_CHIPS_MPV_PREBUILT_X64 === '1'
   for (const name of macArchs) {
+    if (name === 'x64' && prebuiltX64) {
+      if (!existsSync(join(root, '.mpv-build', 'x64', 'libmpv.2.dylib'))) {
+        console.error('[dist] MEDIA_CHIPS_MPV_PREBUILT_X64=1 but .mpv-build/x64/libmpv.2.dylib is missing')
+        process.exit(1)
+      }
+      console.log('[dist] using the prebuilt Intel libmpv bundle')
+      continue
+    }
     const bundle = spawnSync('node', ['scripts/bundle-libmpv.mjs', ...(requireMpv ? [] : ['--optional']), '--arch', name], {cwd: root, stdio: 'inherit', env: childEnv})
     if (requireMpv && bundle.status !== 0) {
       console.error(`[dist] native mpv player for ${name} is required but could not be bundled`)
