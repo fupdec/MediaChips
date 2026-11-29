@@ -8,7 +8,7 @@
     class="notification"
     :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden}]"
     :style="notificationSwipeStyle"
-    :elevation="isHidden ? 0 : 3"
+    :elevation="isHidden ? 0 : 1"
   >
     <v-btn :color="notification.color" class="notification__icon" variant="tonal" icon>
       <v-icon>mdi-{{ notification.icon }}</v-icon>
