@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - SFTP playback over long-distance connections is much faster: the NAS file is now read with many requests in flight instead of one at a time, so speed no longer collapses to a few hundred KB/s when the round trip is slow. Opening folders in the NAS file browser also reuses the SFTP connection instead of logging in again for every folder.
 - Rating and favorite controls on video cards no longer disappear when the hover preview starts, so they can be reached and changed.
+- **Remote playback drops** — a network error while streaming a remote or NAS video now reopens the stream from the current position up to twice before showing an error, and the NAS stream gets 60 s (instead of 30 s) to deliver its first byte on slow links.
+- **NAS playback while background work runs** — preview extraction, fingerprinting and copy search now pause while a NAS video is streaming (and a few seconds after), so a freshly added NAS library no longer starves the player.
 - Merging duplicates on a NAS no longer fails to find a copy whose path carries a revision suffix.
 - NAS imports reuse one SFTP session instead of logging in again for every sample.
 - If media statistics are unavailable at startup, the Pro access setup is retried instead of leaving every feature open.

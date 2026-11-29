@@ -12,6 +12,7 @@ import {usePlayerPositionPersistence} from './usePlayerPositionPersistence'
 import {disposeWebVideo} from '@/services/webVideoPlayback'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 import {isNasMediaPath} from '@shared/remoteMedia'
+import {remoteNetworkRetryDelayMs, shouldRetryRemoteNetworkError} from '@/utils/remotePlaybackRetry'
 import {typedApi} from '@/services/typedApi'
 import {usePlayerStore} from '@/stores/player'
 import type {UsePlayerPlaybackOptions} from '@/types/player'
@@ -172,6 +173,8 @@ export function usePlayerPlayback({
     finishCurrentClipSegment()
   }
 
+  let remoteNetworkRetries = 0
+  let remoteRetryKey = ''
   const handleVideoElementError = async () => {
     if (!playerStore.active || !playerStore.player?.src) return
     if (isIgnorablePlaybackError({
@@ -181,6 +184,18 @@ export function usePlayerPlayback({
     })) return
     if (!isRemoteMediaPath(playerStore.media?.path)
       && await liveSession.tryFallbackDirectToLiveTranscode(playerStore.player.error?.code)) return
+    const mediaPath = playerStore.media?.path || ''
+    if (remoteRetryKey !== mediaPath) { remoteRetryKey = mediaPath; remoteNetworkRetries = 0 }
+    if (shouldRetryRemoteNetworkError({remote: isRemoteMediaPath(mediaPath), mediaErrorCode: playerStore.player.error?.code, attempts: remoteNetworkRetries})) {
+      remoteNetworkRetries += 1
+      const attempt = remoteNetworkRetries
+      playerStore.isStreamWaiting = true
+      await new Promise(resolve => window.setTimeout(resolve, remoteNetworkRetryDelayMs(attempt)))
+      // The user may have closed or switched the player while waiting.
+      if (!playerStore.active || playerStore.media?.path !== mediaPath) return
+      await loadSrcSession.reloadWebVideo({fresh: true})
+      return
+    }
     playerStore.playbackError = true
     if (isRemoteMediaPath(playerStore.media?.path) && !playerStore.transcodeError) {
       playerStore.transcodeError = remoteSourceErrorMessage(remoteMediaError(playerStore.player.error), t)
@@ -338,6 +353,7 @@ export function usePlayerPlayback({
       if (hasDataAhead()) playerStore.isStreamWaiting = false
     })
     playerStore.player.addEventListener('playing', () => {
+      remoteNetworkRetries = 0
       void ensureOpeningThumb()
       liveSession.clearDirectSeekStallWatch()
       playerStore.isStreamWaiting = false

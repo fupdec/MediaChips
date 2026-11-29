@@ -12,6 +12,7 @@ import {nasMediaPath, parseNasMediaPath} from '../../../shared/remoteMedia'
 import {driveMediaPath, parseDriveMediaPath, DriveFileIdSchema} from '../../../shared/cloudDrive'
 import {bindSourceProfile, isSourceProfileRemoved} from '../sourceProfiles'
 import {normalizeNasRelativePath} from '../nas/transport'
+import {isNasForegroundBusy, waitForNasForegroundIdle} from '../nas/foregroundActivity'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {copyVerificationMethod} from './copyVerification'
 import {fingerprintCopy, openCopySource, detachMediaCopy, type OpenCopySource} from './copies'
@@ -408,7 +409,7 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
     },
     tick() {
       return runLibraryBackgroundTask(async () => {
-        if (busy || disposed) return
+        if (busy || disposed || isNasForegroundBusy()) return
         const pinned = pinSourceDb(db), current = pinned.db
         const job = current.sqlite.prepare(`SELECT * FROM copyDiscoveryJobs WHERE state IN ${activeStates} ORDER BY rowid LIMIT 1`).get() as JobRow | undefined
         if (!job) return
@@ -450,6 +451,8 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
               assertCurrent()
               updateItem(current, item.id, 'failed', JSON.parse(item.candidateIds), null, null, errorCode(err))
             }
+            // Content comparison reads whole NAS files; give an open player the link first.
+            await waitForNasForegroundIdle(signal)
             await new Promise(resolve => setImmediate(resolve))
           }
           assertCurrent(); updateJob(current, job.id, 'completed')

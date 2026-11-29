@@ -26,6 +26,7 @@ import {NasError, normalizeNasError} from './errors'
 import {mediaFileKind, mediaFileContentType} from '../../../shared/mediaFormats'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {markCatalogSourceDisconnected} from '../mediaCatalogSources'
+import {beginNasForegroundWork} from './foregroundActivity'
 
 type Connector = typeof connectNas
 type PlaybackSession = {library: string; mediaId: number | null; mediaPath: string | null; locationId: string | null; connectionId: string; path: string; size: number; version: string; expires: number}
@@ -387,8 +388,14 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       if (!range) { res.status(416).setHeader('Content-Range', `bytes */${session.size}`); res.end(); return }
       const controller = new AbortController()
       const untrack = track(session.connectionId, controller)
+      // Background NAS workers hold off while a player is reading.
+      const endForeground = beginNasForegroundWork()
       const onClose = () => controller.abort()
       res.once('close', onClose)
+      // Diagnostics for slow/odd NAS playback: one line per stream request with timings and outcome.
+      const startedAt = Date.now()
+      const trace: {statAt?: number; firstByteAt?: number; sent: number; error?: string} = {sent: 0}
+      const rangeText = typeof req.headers.range === 'string' ? req.headers.range : '-'
       let transport: NasTransport | undefined
       let body: Awaited<ReturnType<NasTransport['read']>> | undefined
       let clientClosed = false
@@ -396,7 +403,8 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       res.once('close', () => { clientClosed = true })
       let stalled = false
       const stall = () => { stalled = true; controller.abort() }
-      let timer = setTimeout(stall, 30_000)
+      // Connect + stat + open can take a while on a slow link, so the first byte gets a longer budget than a pause mid-stream.
+      let timer = setTimeout(stall, 60_000)
       const touch = () => {
         if (session.library !== libraryKey(db)) controller.abort()
         clearTimeout(timer); timer = setTimeout(stall, 30_000)
@@ -416,6 +424,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
           transport = await open()
           file = await createNasSourceAdapter(transport).stat(session.path, controller.signal)
         }
+        trace.statAt = Date.now() - startedAt
         if (fileVersion(file) !== session.version) throw new NasError('file_changed', 'The NAS file changed. Open the new version.', 409)
         if (session.library !== libraryKey(db) || !sessions.has(id)) throw new NasError('expired_session', 'Playback session expired.', 410)
         if (mediaId != null) {
@@ -439,13 +448,23 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
         const cancelBody = () => body?.destroy(new NasError('cancelled', 'Playback request cancelled.', 499))
         controller.signal.addEventListener('abort', cancelBody, {once: true})
         if (controller.signal.aborted) cancelBody()
-        body.on('data', touch)
+        body.on('data', (chunk: Buffer) => {
+          trace.firstByteAt ??= Date.now() - startedAt
+          trace.sent += chunk.length
+          touch()
+        })
         await pipeline(body, res)
         failed = false
+      } catch (err) {
+        trace.error = `${(err as {code?: string})?.code || ''} ${(err as Error)?.message || err}`.trim()
+        throw err
       } finally {
+        console.warn(`[nas-stream] ${req.method} ${row.id.slice(0, 8)} ${path.posix.basename(session.path)} range=${rangeText} -> ${res.statusCode}`
+          + ` size=${session.size} sent=${trace.sent} stat=${trace.statAt ?? '-'}ms firstByte=${trace.firstByteAt ?? '-'}ms`
+          + ` total=${Date.now() - startedAt}ms clientClosed=${clientClosed} stalled=${stalled}${trace.error ? ` error="${trace.error}"` : ''}`)
         // A seek makes the player drop the previous response mid-body; that is not a connection fault.
         const reusable = Boolean(transport && transportLife.has(transport) && (!failed || (clientClosed && !stalled)))
-        clearTimeout(timer); untrack(); res.removeListener('close', onClose); controller.abort(); body?.destroy()
+        clearTimeout(timer); untrack(); endForeground(); res.removeListener('close', onClose); controller.abort(); body?.destroy()
         if (transport) { if (reusable) putIdle(session.connectionId, transport); else if (transportLife.has(transport)) closePooled(transport); else transport.close() }
       }
     },

@@ -14,6 +14,7 @@ import {createConcurrencyQueue} from '../concurrencyQueue'
 import {fillCloudMediaMetadata, readCloudMediaMetadata} from '../cloudAccounts/libraryMetadata'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {trackBackgroundWork} from '../backgroundTasks'
+import {isNasForegroundBusy, waitForNasForegroundIdle} from './foregroundActivity'
 import {createNasMediaInput} from './mediaInput'
 import {probeNasMedia, createNasThumbnail} from './mediaProbe'
 import {nasAssetsStatePath, nasThumbnailPath, nasThumbnailVersion, readNasAssetsState, type NasAssetsState} from './mediaAssetsState'
@@ -33,7 +34,7 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
   const controller = new AbortController()
   const cursors = new WeakMap<object, {id: number; nextScan: number}>()
   let ticking = false
-  const ensure = async (id: number): Promise<boolean> => {
+  const ensure = async (id: number, mode: {background?: boolean} = {}): Promise<boolean> => {
     controller.signal.throwIfAborted()
     const pinned = pinSourceDb(db), current = pinned.db
     const resolved = resolveMediaLocation(current, id)
@@ -60,6 +61,8 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
         || latest.connection.config !== resolved.connection.config || latest.connection.credentialRef !== resolved.connection.credentialRef) throw sourceError('source_changed')
     }
     const promise = queue.enqueue(() => trackBackgroundWork('nasAssets', async () => {
+      // Previews are background work: let an open player finish its reads first.
+      if (mode.background) await waitForNasForegroundIdle(controller.signal)
       assertCurrent()
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(100_000)])
       const open = (active: AbortSignal) => (options.open || openSource)(current, resolved.connection.id, active)
@@ -131,7 +134,7 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
     ensure,
     tick() {
       return runLibraryBackgroundTask(async () => {
-        if (ticking || controller.signal.aborted) return
+        if (ticking || controller.signal.aborted || isNasForegroundBusy()) return
         ticking = true
         try {
           const pinned = pinSourceDb(db), current = pinned.db
@@ -143,7 +146,7 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
             AND t.type IN ('video','image','audio') ORDER BY m.id LIMIT 32`).all(cursor.id) as {id: number}[]
           for (const row of rows) {
             pinned.assertCurrent(); if (controller.signal.aborted) return
-            try { await ensure(row.id) } catch { /* Disconnected sources retry later without interrupting the library. */ }
+            try { await ensure(row.id, {background: true}) } catch { /* Disconnected sources retry later without interrupting the library. */ }
           }
           pinned.assertCurrent()
           if (rows.length) cursor.id = rows[rows.length - 1].id

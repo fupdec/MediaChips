@@ -6,6 +6,7 @@ import {onLibraryRestoreStart, runLibraryBackgroundTask} from './libraryMaintena
 import {readDuplicatePolicy} from './duplicateSimilarity'
 import {DEFAULT_SIZE_CANDIDATE_MIN_BYTES} from '../../shared/duplicateSimilarity'
 import {trackBackgroundWork} from './backgroundTasks'
+import {isNasForegroundBusy, waitForNasForegroundIdle} from './nas/foregroundActivity'
 
 export const REMOTE_OSHASH_SETTING = 'remoteOshashBackground'
 const BATCH = 4
@@ -42,7 +43,7 @@ export function createRemoteFingerprintBackground(db: ApiDb, options: {
   return {
     async tick() {
       return runLibraryBackgroundTask(async () => {
-        if (running || disposed) return
+        if (running || disposed || isNasForegroundBusy()) return
         running = true
         try {
           controller = new AbortController()
@@ -52,6 +53,7 @@ export function createRemoteFingerprintBackground(db: ApiDb, options: {
           let seen = attempted.get(current.sqlite)
           if (!seen) { seen = new Set(); attempted.set(current.sqlite, seen) }
           const hash = (row: Parameters<typeof backfillMediaFingerprint>[1]) => trackBackgroundWork('remoteFingerprint', async () => {
+            if (row.path.startsWith('nas://')) await waitForNasForegroundIdle(controller.signal)
             const result = await (options.backfill || backfillMediaFingerprint)(current, row, {
               signal: controller.signal,
               assertCurrent: () => {
