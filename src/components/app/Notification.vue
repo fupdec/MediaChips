@@ -8,7 +8,6 @@
     class="notification"
     :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden}]"
     :style="notificationSwipeStyle"
-    :elevation="isHidden ? 0 : 1"
   >
     <v-btn :color="notification.color" class="notification__icon" variant="tonal" icon>
       <v-icon>mdi-{{ notification.icon }}</v-icon>
@@ -357,6 +356,8 @@ onUnmounted(() => {
   // Swipe uses inline transform; leave slide is driven by the pool transition.
   transition: box-shadow 0.3s ease;
   cursor: grab;
+  // Vuetify's elevation-* utility uses !important and would hide the toast halo
+  // from card.surface, so the card is rendered without an elevation prop.
 
   // Hover overlay is `currentColor` (white in dark theme). During leave
   // transform it composites as a leftover stripe on the left edge.

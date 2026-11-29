@@ -4,114 +4,140 @@
     :timeout="snackbarTimeout"
     vertical
     variant="flat"
-    rounded="lg"
+    rounded="xl"
     :color="snackbarColor"
+    min-width="600"
+    max-width="720"
+    class="updater-snackbar"
+    :style="{ '--updater-accent': `rgb(var(--v-theme-${accent}))` }"
+    elevation="0"
   >
-    <div class="text-body-2">{{ message }}</div>
+    <div class="d-flex align-start ga-3">
+      <v-avatar :color="iconColor" variant="tonal" size="40" class="flex-shrink-0">
+        <v-icon :icon="headerIcon" size="24"></v-icon>
+      </v-avatar>
 
-    <div
-      v-if="showReleaseNotesPreview"
-      class="text-caption text-medium-emphasis mt-2 release-notes-preview"
-    >
-      {{ releaseNotesPreview }}
+      <div class="flex-grow-1 min-width-0">
+        <div v-if="headerTitle" class="text-subtitle-1 font-weight-bold updater-title">{{ headerTitle }}</div>
+
+        <div
+          v-if="showVersionChips"
+          class="d-flex align-center flex-wrap ga-2 mt-2"
+        >
+          <v-chip size="small" variant="outlined">v{{ status.currentVersion }}</v-chip>
+          <v-icon icon="mdi-arrow-right" size="18"></v-icon>
+          <v-chip size="small" color="success" variant="flat">v{{ status.nextVersion }}</v-chip>
+        </div>
+
+        <div class="text-body-2 mt-2 updater-message">{{ message }}</div>
+      </div>
+    </div>
+
+    <div v-if="showReleaseNotesPreview" class="release-notes-box mt-3">
+      <div class="text-overline release-notes-label">{{ t('changelog.whats_new_title') }}</div>
+      <div class="text-body-2 font-weight-medium release-notes-preview">
+        {{ releaseNotesPreview }}
+      </div>
     </div>
 
     <v-progress-linear
       v-if="status.state === 'downloading'"
       :model-value="Number(status.percent || 0)"
       color="success"
-      class="mt-3"
+      class="mt-4"
       rounded
-      height="6"
+      height="8"
     />
 
     <template v-slot:actions>
-      <v-btn
-        v-if="showViewChangelog"
-        @click="handleViewChangelog"
-        color="primary"
-        variant="tonal"
-        class="px-4 mr-2"
-      >
-        <v-icon icon="mdi-text-box-outline" start></v-icon>
-        {{ t('auto_update.view_changelog') }}
-      </v-btn>
+      <div class="updater-actions">
+        <div class="updater-actions__side">
+          <v-btn
+            v-if="showViewChangelog"
+            @click="handleViewChangelog"
+            color="primary"
+            variant="text"
+            prepend-icon="mdi-text-box-outline"
+          >
+            {{ t('auto_update.view_changelog') }}
+          </v-btn>
+        </div>
 
-      <v-btn
-        v-if="showSkipVersion"
-        @click="handleSkipVersion"
-        variant="text"
-        class="px-4 mr-2"
-      >
-        <v-icon icon="mdi-close-circle-outline" start></v-icon>
-        {{ t('auto_update.skip_version') }}
-      </v-btn>
+        <div class="updater-actions__group updater-actions__group--secondary">
+          <v-btn
+            v-if="showSkipVersion"
+            @click="handleSkipVersion"
+            variant="text"
+            class="text-medium-emphasis"
+          >
+            {{ t('auto_update.skip_version') }}
+          </v-btn>
 
-      <v-btn
-        v-if="status.state === 'available' && !status.manualInstall"
-        @click="handleDownload"
-        color="success"
-        variant="flat"
-        class="px-4"
-        :loading="isDownloading"
-      >
-        <v-icon icon="mdi-download" start></v-icon>
-        {{ t('auto_update.download') }}
-      </v-btn>
+          <v-btn
+            v-if="showDismiss"
+            @click="handleDismiss"
+            variant="tonal"
+          >
+            {{ dismissLabel }}
+          </v-btn>
+        </div>
 
-      <v-btn
-        v-if="status.state === 'available-manual' || showManualInstall"
-        @click="handleInstall"
-        color="success"
-        variant="flat"
-        class="px-4"
-      >
-        <v-icon icon="mdi-download" start></v-icon>
-        {{ t('auto_update.download_dmg') }}
-      </v-btn>
+        <div
+          v-if="showPrimaryGroup"
+          class="updater-actions__group"
+        >
+          <v-btn
+            v-if="status.state === 'error'"
+            @click="handleRetry"
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-refresh"
+          >
+            {{ t('auto_update.retry') }}
+          </v-btn>
 
-      <v-btn
-        v-if="status.state === 'downloaded' && !status.manualInstall"
-        @click="handleInstall"
-        color="success"
-        variant="flat"
-        class="px-4"
-      >
-        <v-icon icon="mdi-restart" start></v-icon>
-        {{ t('auto_update.install_now') }}
-      </v-btn>
+          <v-btn
+            v-if="status.state === 'available' && !status.manualInstall"
+            @click="handleDownload"
+            color="success"
+            variant="flat"
+            prepend-icon="mdi-download"
+            :loading="isDownloading"
+          >
+            {{ t('auto_update.download') }}
+          </v-btn>
 
-      <v-btn
-        v-if="status.state === 'error'"
-        @click="handleRetry"
-        color="primary"
-        variant="flat"
-        class="px-4 mr-2"
-      >
-        <v-icon icon="mdi-refresh" start></v-icon>
-        {{ t('auto_update.retry') }}
-      </v-btn>
+          <v-btn
+            v-if="status.state === 'available-manual' || showManualInstall"
+            @click="handleInstall"
+            color="success"
+            variant="flat"
+            prepend-icon="mdi-download"
+          >
+            {{ t('auto_update.download_dmg') }}
+          </v-btn>
 
-      <v-btn
-        v-if="showFallbackDownload"
-        @click="openReleases"
-        color="success"
-        variant="flat"
-        class="px-4 mr-2"
-      >
-        <v-icon icon="mdi-open-in-new" start></v-icon>
-        {{ t('common.download') }}
-      </v-btn>
+          <v-btn
+            v-if="status.state === 'downloaded' && !status.manualInstall"
+            @click="handleInstall"
+            color="success"
+            variant="flat"
+            prepend-icon="mdi-restart"
+          >
+            {{ t('auto_update.install_now') }}
+          </v-btn>
 
-      <v-btn
-        v-if="showDismiss"
-        @click="handleDismiss"
-        variant="text"
-        class="px-4"
-      >
-        <v-icon icon="mdi-close" start></v-icon>
-        {{ dismissLabel }}
-      </v-btn>
+          <v-btn
+            v-if="showFallbackDownload"
+            @click="openReleases"
+            color="success"
+            variant="flat"
+            prepend-icon="mdi-open-in-new"
+          >
+            {{ t('common.download') }}
+          </v-btn>
+        </div>
+      </div>
     </template>
   </v-snackbar>
 </template>
@@ -193,11 +219,40 @@ const message = computed(() => {
   }
 })
 
-const snackbarColor = computed(() => {
+// The toast surface stays neutral; the state is shown by a coloured top stripe.
+const accent = computed(() => {
   if (status.value.state === 'error' && !isSignatureError.value) return 'error'
-  if (['downloaded', 'downloaded-manual'].includes(status.value.state)) return 'success'
-  return undefined
+  if (['downloaded', 'downloaded-manual', 'up-to-date'].includes(status.value.state)) return 'success'
+  return 'primary'
 })
+
+const snackbarColor = 'surface'
+
+const headerIcon = computed(() => {
+  switch (status.value.state) {
+    case 'checking': return 'mdi-refresh'
+    case 'downloading': return 'mdi-cloud-download-outline'
+    case 'downloaded':
+    case 'downloaded-manual':
+    case 'up-to-date': return 'mdi-check-circle-outline'
+    case 'error': return 'mdi-alert-circle-outline'
+    case 'disabled': return 'mdi-information-outline'
+    default: return 'mdi-rocket-launch-outline'
+  }
+})
+
+const iconColor = computed(() => accent.value)
+
+const headerTitle = computed(() => (
+  ['available', 'available-manual'].includes(status.value.state)
+    ? t('auto_update.new_version_available')
+    : t('auto_update.title')
+))
+
+const showVersionChips = computed(() => (
+  ['available', 'available-manual'].includes(status.value.state)
+  && Boolean(status.value.currentVersion) && Boolean(status.value.nextVersion)
+))
 
 const isSignatureError = computed(() => {
   const message = String(status.value.message || '')
@@ -258,6 +313,15 @@ const releaseNotesPreview = computed(() => {
 
 const showReleaseNotesPreview = computed(() => (
   showViewChangelog.value && Boolean(releaseNotesPreview.value)
+))
+
+const showPrimaryGroup = computed(() => (
+  status.value.state === 'error' ||
+  showFallbackDownload.value ||
+  (status.value.state === 'available' && !status.value.manualInstall) ||
+  (status.value.state === 'downloaded' && !status.value.manualInstall) ||
+  status.value.state === 'available-manual' ||
+  showManualInstall.value
 ))
 
 const showFallbackDownload = computed(() => (
@@ -330,10 +394,98 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.updater-snackbar :deep(.v-snackbar__wrapper) {
+  /* Vertical snackbar centres its children and shrinks them to their content;
+     stretch so the progress bar and the notes block span the whole toast. */
+  align-items: stretch;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  /* Large halo so the toast floats above the whole app */
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 0 48px rgba(0, 0, 0, 0.25) !important;
+}
+
+.updater-snackbar :deep(.v-snackbar__wrapper)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--updater-accent);
+}
+
+.updater-snackbar :deep(.v-snackbar__content) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px 18px 8px;
+}
+
+.updater-snackbar :deep(.v-snackbar__actions) {
+  align-self: stretch;
+  margin: 0;
+  padding: 0 14px 14px;
+}
+
+.updater-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+}
+
+.updater-actions__side {
+  display: flex;
+  margin-right: auto;
+}
+
+.updater-actions__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.updater-actions__group--secondary {
+  padding-right: 16px;
+  border-right: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.updater-actions__group--secondary:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.updater-message {
+  line-height: 1.5;
+  opacity: 0.95;
+}
+
+.release-notes-box {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border-left: 4px solid rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-on-surface), 0.07);
+}
+
+.release-notes-label {
+  line-height: 1.2;
+  opacity: 0.75;
+}
+
 .release-notes-preview {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.min-width-0 {
+  min-width: 0;
 }
 </style>

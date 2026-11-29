@@ -3,10 +3,12 @@
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
   border-radius: 12px !important;
+  // Softer than the update toast so toasts float above the app without dominating it.
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 4px 16px rgba(0, 0, 0, 0.12),
-    0 12px 40px rgba(0, 0, 0, 0.14);
+    0 16px 44px rgba(0, 0, 0, 0.28),
+    0 6px 18px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 0 32px rgba(0, 0, 0, 0.14);
 }
 
 @mixin icon {
