@@ -4738,6 +4738,10 @@ body > .video-preview-container.video-preview-container--expanded {
       justify-content: center;
       line-height: 1;
       margin: 0;
+      // Optical centering: the heart's visual mass sits high in its glyph box,
+      // so nudge it down to look centered in the round chip.
+      position: relative;
+      top: calc(var(--item-fav-icon) * 0.04);
       text-shadow: none;
       transition: transform 0.15s ease, color 0.15s ease;
     }
