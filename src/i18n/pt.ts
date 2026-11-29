@@ -1122,6 +1122,7 @@ const pt = {
     pro_trial_title: 'Teste do Pro ativo',
     pro_trial_body: 'Fontes na nuvem e de rede, busca com IA, rostos e mais estão liberados por mais {days} dias.',
     pro_trial_action: 'Ver o que está incluído',
+    dismiss: 'Dispensar',
   },
   feature_hints: {
     network_sources_title: 'Adicionar mídia de fontes de rede',

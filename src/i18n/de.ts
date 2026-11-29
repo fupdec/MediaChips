@@ -1122,6 +1122,7 @@ const de = {
     pro_trial_title: 'Pro-Testphase läuft',
     pro_trial_body: 'Cloud- und Netzwerkquellen, KI-Suche, Gesichter und mehr sind noch {days} Tage freigeschaltet.',
     pro_trial_action: 'Was enthalten ist',
+    dismiss: 'Ausblenden',
   },
   feature_hints: {
     network_sources_title: 'Medien aus Netzwerkquellen hinzufügen',

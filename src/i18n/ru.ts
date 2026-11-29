@@ -1762,6 +1762,7 @@ const ru = {
     pro_trial_title: 'Пробный период Pro',
     pro_trial_body: 'Облачные и сетевые источники, ИИ-поиск, лица и другое доступны ещё {days} дн.',
     pro_trial_action: 'Что входит',
+    dismiss: 'Скрыть',
   },
   feature_hints: {
     network_sources_title: 'Добавление из сетевых источников',

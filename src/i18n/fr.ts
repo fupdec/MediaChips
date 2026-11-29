@@ -1122,6 +1122,7 @@ const fr = {
     pro_trial_title: 'Essai Pro en cours',
     pro_trial_body: 'Les sources cloud et réseau, la recherche IA, les visages et plus sont débloqués pendant encore {days} jours.',
     pro_trial_action: 'Voir ce qui est inclus',
+    dismiss: 'Masquer',
   },
   feature_hints: {
     network_sources_title: 'Ajouter des médias depuis des sources réseau',

@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {
   MAX_WHATS_NEW_HIGHLIGHTS,
+  highlightSeenKey,
+  pickHomeHighlights,
   pickWhatsNewHighlights,
   WHATS_NEW_HIGHLIGHTS,
   type WhatsNewHighlight,
@@ -60,6 +62,31 @@ describe('pickWhatsNewHighlights', () => {
     const picked = pickWhatsNewHighlights({...base, highlights: many, lastSeenVersion: '2.1.0', currentVersion: '2.2.0'})
     expect(ids(picked)).toEqual(['c5', 'c4', 'c3'])
     expect(picked).toHaveLength(MAX_WHATS_NEW_HIGHLIGHTS)
+  })
+})
+
+describe('pickHomeHighlights', () => {
+  const list = [card('a', '2.2.0', 2), card('b', '2.2.1', 1), card('c', '2.1.0', 3), card('d', '2.3.0', 4)]
+  const input = {...base, seenHintIds: [] as string[], highlights: list, currentVersion: '2.2.1'}
+
+  it('shows cards of the running minor release, best first', () => {
+    expect(ids(pickHomeHighlights(input))).toEqual(['b', 'a'])
+  })
+
+  it('hides cards of other minor releases and of newer versions', () => {
+    expect(ids(pickHomeHighlights({...input, currentVersion: '2.2.0'}))).toEqual(['a'])
+    expect(pickHomeHighlights({...input, currentVersion: ''})).toEqual([])
+  })
+
+  it('drops cards that were used or closed', () => {
+    expect(ids(pickHomeHighlights({...input, seenHintIds: [highlightSeenKey('b')]}))).toEqual(['a'])
+  })
+
+  it('applies the SFW and trial rules', () => {
+    const rules = [card('x', '2.2.0', 1, {hideInSfw: true}), card('y', '2.2.0', 2, {requiresTrial: true})]
+    const args = {...input, highlights: rules}
+    expect(pickHomeHighlights({...args, isSfw: true, trialDaysLeft: 5}).map((i) => i.id)).toEqual(['y'])
+    expect(pickHomeHighlights({...args, trialDaysLeft: null}).map((i) => i.id)).toEqual(['x'])
   })
 })
 

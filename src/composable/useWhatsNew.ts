@@ -19,7 +19,7 @@ import { readProAccessConfig } from '@/services/proAccessConfig'
 import { proTrialDaysLeft, trialClockNow } from '@/utils/proAccess'
 
 /** Days left of a running Pro trial; null for registered users and installs without a trial. */
-function activeTrialDaysLeft(): number | null {
+export function activeTrialDaysLeft(): number | null {
   if (useRegistrationStore().reg) return null
   const config = readProAccessConfig(useAppStore().config)
   return proTrialDaysLeft(config.proTrialStartedAt, trialClockNow(config.proTrialLastSeenAt))

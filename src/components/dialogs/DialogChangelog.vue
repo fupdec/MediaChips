@@ -102,9 +102,8 @@
 import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { useDialogsStore } from '@/stores/dialogs'
-import { useProFeatureGate } from '@/composable/useProFeatureGate'
+import { useWhatsNewHighlights } from '@/composable/useWhatsNewHighlights'
 import { WHATS_NEW_HIGHLIGHTS, type WhatsNewHighlight } from '@/services/whatsNewHighlights'
 import { closeChangelogDialog } from '@/composable/useWhatsNew'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -128,8 +127,7 @@ const { xs } = useDisplay()
 const { t } = useI18n()
 const dialogsStore = useDialogsStore()
 
-const router = useRouter()
-const { trialDaysLeft } = useProFeatureGate()
+const { trialDaysLeft, runHighlight: openHighlight } = useWhatsNewHighlights()
 
 const selected = ref<ChangelogDialogEntry>(emptyEntry)
 
@@ -140,11 +138,7 @@ const highlightCards = computed(() => {
 
 function runHighlight(card: WhatsNewHighlight) {
   closeDialog()
-  if (card.action.kind === 'route') {
-    void router.push(card.action.to)
-  } else {
-    dialogsStore.openPaywall(null)
-  }
+  openHighlight(card)
 }
 
 const visible = computed({

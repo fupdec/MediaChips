@@ -1122,6 +1122,7 @@ const ja = {
     pro_trial_title: 'Proトライアル中',
     pro_trial_body: 'クラウド/ネットワークソース、AI検索、顔認識などをあと{days}日間利用できます。',
     pro_trial_action: '含まれる機能を見る',
+    dismiss: '閉じる',
   },
   feature_hints: {
     network_sources_title: 'ネットワークソースからメディアを追加',

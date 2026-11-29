@@ -91,6 +91,8 @@
       <LanPhoneAccessHints/>
     </v-alert>
 
+    <HomeHighlights/>
+
     <div class="d-flex justify-end flex-wrap ga-2 mb-2">
       <v-btn
         color="primary"
@@ -155,6 +157,7 @@ import {findMediaTypeById, isAudioMediaType, isVideoMediaType} from "@/utils/med
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
 import HomeWidgetRenderer from '@/components/widgets/HomeWidgetRenderer.vue'
+import HomeHighlights from '@/components/widgets/HomeHighlights.vue'
 import DialogHomeWidgets from '@/components/dialogs/DialogHomeWidgets.vue'
 import LanPhoneAccessHints from '@/components/app/LanPhoneAccessHints.vue'
 import {setOption} from '@/services/settingsService'

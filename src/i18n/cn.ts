@@ -1122,6 +1122,7 @@ const cn = {
     pro_trial_title: 'Pro 试用中',
     pro_trial_body: '云端和网络来源、AI 搜索、人脸识别等功能还可使用 {days} 天。',
     pro_trial_action: '查看包含内容',
+    dismiss: '关闭',
   },
   feature_hints: {
     network_sources_title: '从网络来源添加媒体',

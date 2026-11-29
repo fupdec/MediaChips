@@ -1762,6 +1762,7 @@ const en = {
     pro_trial_title: 'Pro trial is on',
     pro_trial_body: 'Cloud and network sources, AI search, faces and more are unlocked for {days} more days.',
     pro_trial_action: 'See what is included',
+    dismiss: 'Dismiss',
   },
   feature_hints: {
     network_sources_title: 'Add media from network sources',

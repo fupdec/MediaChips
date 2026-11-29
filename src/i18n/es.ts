@@ -1122,6 +1122,7 @@ const es = {
     pro_trial_title: 'Prueba de Pro activa',
     pro_trial_body: 'Las fuentes en la nube y de red, la búsqueda con IA, los rostros y más están desbloqueados {days} días más.',
     pro_trial_action: 'Ver qué incluye',
+    dismiss: 'Descartar',
   },
   feature_hints: {
     network_sources_title: 'Añadir archivos desde fuentes de red',

@@ -1,8 +1,10 @@
-import {compareSemver, normalizeVersion} from '@/utils/changelogParser'
+import {compareSemver, normalizeVersion, parseVersionParts} from '@/utils/changelogParser'
 
 /** What a highlight card does when its button is pressed. */
 export type WhatsNewAction =
   | {kind: 'route'; to: string}
+  /** The media list of the default media type (the bare /media route renders an empty page). */
+  | {kind: 'media'}
   | {kind: 'pro'}
 
 export type WhatsNewHighlight = {
@@ -40,7 +42,7 @@ export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
     titleKey: 'whats_new_highlights.quick_filters_title',
     bodyKey: 'whats_new_highlights.quick_filters_body',
     actionKey: 'whats_new_highlights.quick_filters_action',
-    action: {kind: 'route', to: '/media'},
+    action: {kind: 'media'},
   },
   {
     id: 'pro-trial',
@@ -93,6 +95,54 @@ export function pickWhatsNewHighlights(input: PickHighlightsInput): WhatsNewHigh
     .filter((item) => {
       const since = normalizeVersion(item.sinceVersion)
       if (compareSemver(since, last) <= 0 || compareSemver(since, current) > 0) return false
+      if (item.hideInSfw && isSfw) return false
+      if (item.requiresTrial && !(trialDaysLeft != null && trialDaysLeft > 0)) return false
+      return true
+    })
+    .sort((a, b) => a.priority - b.priority)
+    .slice(0, Math.max(0, limit))
+}
+
+/** Key stored in `seenFeatureHints` once a card was used or closed, so it leaves Home for good. */
+export function highlightSeenKey(id: string): string {
+  return `whatsnew:${id}`
+}
+
+export type PickHomeHighlightsInput = {
+  currentVersion: string
+  isSfw: boolean
+  trialDaysLeft: number | null
+  /** Contents of `seenFeatureHints`. */
+  seenHintIds: string[]
+  highlights?: WhatsNewHighlight[]
+  limit?: number
+}
+
+/**
+ * Cards for Home: features of the running minor release (2.2.x shows 2.2.0 cards) that were not
+ * opened or closed yet. Unlike the dialog it does not depend on the last seen version, because
+ * closing the dialog already moves that forward.
+ */
+export function pickHomeHighlights(input: PickHomeHighlightsInput): WhatsNewHighlight[] {
+  const {
+    currentVersion,
+    isSfw,
+    trialDaysLeft,
+    seenHintIds,
+    highlights = WHATS_NEW_HIGHLIGHTS,
+    limit = MAX_WHATS_NEW_HIGHLIGHTS,
+  } = input
+  const current = normalizeVersion(currentVersion)
+  if (!current) return []
+  const [major, minor] = parseVersionParts(current)
+  const seen = new Set(seenHintIds)
+
+  return highlights
+    .filter((item) => {
+      const since = normalizeVersion(item.sinceVersion)
+      const [sinceMajor, sinceMinor] = parseVersionParts(since)
+      if (sinceMajor !== major || sinceMinor !== minor || compareSemver(since, current) > 0) return false
+      if (seen.has(highlightSeenKey(item.id))) return false
       if (item.hideInSfw && isSfw) return false
       if (item.requiresTrial && !(trialDaysLeft != null && trialDaysLeft > 0)) return false
       return true
