@@ -133,3 +133,21 @@ test('release builds attest installer provenance with scoped permissions', () =>
   assert.equal(release.jobs.publish.permissions.contents, 'write')
   assert.equal(release.jobs.publish.permissions.attestations, undefined)
 })
+
+test('every new headline feature in the changelog has a What\'s new card or an explicit skip', () => {
+  const changelog = readFileSync('CHANGELOG.md', 'utf8')
+  const sections = changelog.split(/^## /m).slice(1)
+  const bolds = section => {
+    const added = /^### Added\n([\s\S]*?)(?=^### |(?![\s\S]))/m.exec(section)?.[1] ?? ''
+    return [...added.matchAll(/^- \*\*(.+?)\*\*/gm)].map(m => m[1].trim())
+  }
+  // The release being prepared: [Unreleased] while it has headline features, else the newest version.
+  const current = sections.find(s => s.startsWith('[Unreleased]') && bolds(s).length) ?? sections.find(s => !s.startsWith('[Unreleased]'))
+  const source = readFileSync('src/services/whatsNewHighlights.ts', 'utf8')
+  const quoted = text => [...text.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(m => m[1].replace(/\\(.)/g, '$1'))
+  const covered = [...source.matchAll(/changelogTitle:\s*('(?:[^'\\]|\\.)*')/g)].flatMap(m => quoted(m[1]))
+  const skipped = quoted(/WHATS_NEW_SKIPPED_CHANGELOG_TITLES[^=]*=\s*\[([\s\S]*?)\]/.exec(source)?.[1] ?? '')
+  assert.ok(covered.length > 0, 'no changelogTitle found in whatsNewHighlights.ts')
+  const missing = bolds(current).filter(title => ![...covered, ...skipped].includes(title))
+  assert.deepEqual(missing, [], 'add a card to WHATS_NEW_HIGHLIGHTS (changelogTitle) or list the title in WHATS_NEW_SKIPPED_CHANGELOG_TITLES')
+})

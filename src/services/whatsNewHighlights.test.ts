@@ -8,6 +8,7 @@ import {
 
 const card = (id: string, sinceVersion: string, priority: number, extra: Partial<WhatsNewHighlight> = {}): WhatsNewHighlight => ({
   id,
+  changelogTitle: `title ${id}`,
   sinceVersion,
   priority,
   icon: 'star',

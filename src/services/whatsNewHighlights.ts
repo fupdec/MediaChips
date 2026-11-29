@@ -7,6 +7,8 @@ export type WhatsNewAction =
 
 export type WhatsNewHighlight = {
   id: string
+  /** Bold title of the CHANGELOG bullet this card covers; `scripts/release.test.mjs` checks it. */
+  changelogTitle: string
   /** First release that contains the feature; the card shows for updates that cross it. */
   sinceVersion: string
   /** Lower comes first. */
@@ -31,6 +33,7 @@ export const MAX_WHATS_NEW_HIGHLIGHTS = 3
 export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
   {
     id: 'quick-filters',
+    changelogTitle: 'Quick filters',
     sinceVersion: '2.2.0',
     priority: 10,
     icon: 'filter-variant',
@@ -41,6 +44,7 @@ export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
   },
   {
     id: 'pro-trial',
+    changelogTitle: 'Pro features with a 30-day trial',
     sinceVersion: '2.2.0',
     priority: 20,
     icon: 'star-circle-outline',
@@ -50,6 +54,14 @@ export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
     action: {kind: 'pro'},
     requiresTrial: true,
   },
+]
+
+/**
+ * Bold "Added" bullets of the release that deliberately get no card (e.g. the card mechanism
+ * itself). Every other one needs a highlight, or the release test fails.
+ */
+export const WHATS_NEW_SKIPPED_CHANGELOG_TITLES: string[] = [
+  'What\'s new highlights',
 ]
 
 export type PickHighlightsInput = {
