@@ -2,9 +2,10 @@
   <v-menu
     v-if="compact && (isOff || iconMode)"
     v-model="menuOpen"
-    :close-on-content-click="true"
+    :close-on-content-click="!panelMode"
     location="bottom"
     :transition="false"
+    :content-class="panelMode ? 'filters-picker-menu' : undefined"
   >
     <template #activator="{ props: activatorProps }">
       <v-btn
@@ -20,7 +21,16 @@
       </v-btn>
     </template>
 
+    <PickerPanel
+      v-if="panelMode"
+      show-search
+      :items="pickerItems"
+      :model-value="activeValue"
+      @select="updateGroupBy"
+    />
+
     <v-list
+      v-else
       density="compact"
       class="toolbar-group-by-menu"
       max-height="360"
@@ -56,88 +66,24 @@
     </v-list>
   </v-menu>
 
-  <v-autocomplete
+  <PagePickerField
     v-else
     :model-value="activeValue"
-    @update:model-value="updateGroupBy"
-    v-model:search="search"
-    :items="groupedOptionsForMenu"
-    item-value="value"
-    item-title="title"
-    :custom-filter="filterGroupByItems"
-    rounded="xl"
-    variant="outlined"
-    density="compact"
-    min-width="200"
-    :label="compact ? undefined : t('items.group_by')"
-    :placeholder="compact ? t('items.group_by') : undefined"
-    :aria-label="t('items.group_by')"
-    hide-details
-    single-line
-    auto-select-first
+    :items="pickerItems"
+    :deck="compact"
+    :label="t('items.group_by')"
     :disabled="!itemsStore.isFiltersLoaded"
-    :class="[
-      'toolbar-group-by-select',
-      {'toolbar-group-by-select--deck': compact},
-    ]"
-    @update:menu="onMenuToggle"
-  >
-    <template #selection>
-      <div class="toolbar-group-by__selection">
-        <v-icon
-          v-if="selectionIcon"
-          :icon="`mdi-${selectionIcon}`"
-          size="small"
-        />
-        <span class="toolbar-group-by__selection-label">{{ selectionLabel }}</span>
-      </div>
-    </template>
-    <template #item="{ item, props: menuProps }">
-      <template v-if="isGroupByGroupHeader(item.raw)">
-        <v-list-subheader>{{ getGroupText(item.raw.header) }}</v-list-subheader>
-      </template>
-
-      <template v-else-if="isGroupByGroupDivider(item.raw)">
-        <v-divider />
-      </template>
-
-      <v-list-item
-        v-else-if="isGroupByMenuOption(item.raw)"
-        v-bind="menuProps"
-        :title="undefined"
-        :active="activeValue === item.raw.value"
-        color="primary"
-        density="compact"
-      >
-        <template #title>
-          <div class="text-body-2 py-1">
-            <v-icon
-              :icon="`mdi-${item.raw.icon}`"
-              size="small"
-            />
-            <span class="pl-4">
-              <template
-                v-for="(part, index) in highlightParts(getOptionLabel(item.raw))"
-                :key="index"
-              >
-                <mark
-                  v-if="part.match"
-                  class="toolbar-group-by__match"
-                >{{ part.text }}</mark>
-                <template v-else>{{ part.text }}</template>
-              </template>
-            </span>
-          </div>
-        </template>
-      </v-list-item>
-    </template>
-  </v-autocomplete>
+    @update:model-value="updateGroupBy(String($event))"
+  />
 </template>
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
+import PickerPanel from '@/components/elements/PickerPanel.vue'
+import PagePickerField from '@/components/elements/PagePickerField.vue'
+import {PICKER_PANEL_THRESHOLD, pickerOption, type PickerEntry} from '@/utils/pagePickerField'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
@@ -175,7 +121,6 @@ const pageCommands = useItemsPageCommands()
 const {t} = useI18n()
 
 const menuOpen = ref(false)
-const search = ref('')
 
 const currentMediaType = computed(() => {
   if (itemsStore.type !== 'media') return null
@@ -221,27 +166,19 @@ const flatOptions = computed(() =>
 
 const groupedOptions = computed(() => buildGroupedGroupByItems(flatOptions.value))
 
-const groupedOptionsForMenu = computed(() =>
-  groupedOptions.value.map((item) => {
-    if (isGroupByMenuOption(item)) {
-      return {
-        ...item,
-        title: getOptionLabel(item),
-      }
-    }
+const pickerItems = computed<PickerEntry[]>(() =>
+  groupedOptions.value.map((item): PickerEntry => {
     if (isGroupByGroupHeader(item)) {
-      return {
-        ...item,
-        title: getGroupText(item.header),
-        value: `header:${item.header}`,
-      }
+      return {kind: 'header', value: `header:${item.header}`, title: getGroupText(item.header)}
     }
-    return {
-      ...item,
-      title: '',
-      value: 'divider',
-    }
+    if (isGroupByGroupDivider(item)) return {kind: 'divider', value: 'divider', title: ''}
+    const option = item as GroupByMenuOption
+    return pickerOption(option.value, getOptionLabel(option), option.icon)
   }),
+)
+
+const panelMode = computed(() =>
+  pickerItems.value.filter((item) => item.kind === 'option').length >= PICKER_PANEL_THRESHOLD,
 )
 
 const activeValue = computed(() =>
@@ -259,9 +196,6 @@ const activeOption = computed(() =>
 )
 
 const selectionIcon = computed(() => activeOption.value?.icon || 'format-list-bulleted')
-const selectionLabel = computed(() =>
-  activeOption.value ? getOptionLabel(activeOption.value) : t('items.group_by'),
-)
 
 const getGroupText = (group?: string) =>
   t(`filters.groups.${group}`, group || '')
@@ -270,57 +204,6 @@ function getOptionLabel(option: GroupByMenuOption) {
   if (option.label) return option.label
   if (option.textKey) return t(option.textKey)
   return option.value
-}
-
-function filterGroupByItems(
-  _itemTitle: string,
-  queryText: string,
-  item?: {raw: unknown},
-): boolean {
-  const query = String(queryText || '').trim().toLowerCase()
-  if (!query) return true
-  if (!item) return false
-
-  const raw = item.raw
-  if (isGroupByGroupHeader(raw) || isGroupByGroupDivider(raw)) return false
-  if (!isGroupByMenuOption(raw)) return false
-
-  const label = getOptionLabel(raw).toLowerCase()
-  const value = String(raw.value).toLowerCase()
-  return label.includes(query) || value.includes(query)
-}
-
-function highlightParts(text: string): Array<{text: string; match: boolean}> {
-  const query = String(search.value || '').trim()
-  if (!query || !text) return [{text, match: false}]
-
-  const source = String(text)
-  const lowerSource = source.toLowerCase()
-  const lowerQuery = query.toLowerCase()
-  const parts: Array<{text: string; match: boolean}> = []
-  let cursor = 0
-
-  while (cursor < source.length) {
-    const index = lowerSource.indexOf(lowerQuery, cursor)
-    if (index < 0) {
-      parts.push({text: source.slice(cursor), match: false})
-      break
-    }
-    if (index > cursor) {
-      parts.push({text: source.slice(cursor, index), match: false})
-    }
-    parts.push({
-      text: source.slice(index, index + query.length),
-      match: true,
-    })
-    cursor = index + query.length
-  }
-
-  return parts.length ? parts : [{text: source, match: false}]
-}
-
-function onMenuToggle(open: boolean) {
-  if (open) search.value = ''
 }
 
 function emitGroupBy(groupBy: ItemsGroupBy, metaId: number | null = null) {
@@ -372,83 +255,3 @@ watch(
   },
 )
 </script>
-
-<style scoped lang="scss">
-.toolbar-group-by__selection {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.toolbar-group-by__selection-label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.toolbar-group-by__match {
-  padding: 0;
-  background: rgba(var(--v-theme-primary), 0.22);
-  color: inherit;
-  border-radius: 2px;
-}
-
-.toolbar-group-by-select--deck {
-  margin-inline: 0 !important;
-
-  :deep(.v-field) {
-    --v-input-control-height: 40px;
-  }
-
-  :deep(.v-field__input) {
-    min-height: 40px !important;
-    max-height: 40px;
-    flex-wrap: nowrap !important;
-    overflow: hidden;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    padding-inline: 12px 8px !important;
-    align-items: center;
-    font-size: 0.75rem !important;
-    line-height: 1.2 !important;
-  }
-
-  :deep(.v-field__append-inner) {
-    padding-top: 0;
-    padding-inline-start: 0;
-    align-self: center;
-  }
-
-  :deep(.v-field__append-inner .v-icon) {
-    font-size: 16px !important;
-  }
-
-  :deep(.v-autocomplete__selection) {
-    margin-inline-end: 0;
-    margin-inline-start: 2px;
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 0.75rem;
-    line-height: 1.2;
-  }
-
-  .toolbar-group-by__selection {
-    gap: 4px;
-  }
-
-  .toolbar-group-by__selection .v-icon {
-    font-size: 14px !important;
-    width: 14px;
-    height: 14px;
-  }
-
-  .toolbar-group-by__selection-label {
-    font-size: 0.75rem;
-    line-height: 1.2;
-  }
-}
-</style>

@@ -196,6 +196,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/assets/styles/picker-panel.scss'
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -513,92 +514,3 @@ const getTypeText = (type?: string) =>
 }
 </style>
 
-<style lang="scss">
-// The picker menu is teleported out of the component, so it is styled globally.
-.filters-picker-menu {
-  width: min(720px, 92vw);
-  border: 1px solid rgba(var(--v-theme-primary), 0.14);
-  border-radius: 12px;
-  background: rgb(var(--v-theme-surface));
-  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
-  overflow: hidden;
-}
-
-.filters-picker__panel {
-  max-height: min(56vh, 420px);
-  overflow-y: auto;
-  padding: 6px 10px 10px;
-}
-
-.filters-picker__title {
-  padding: 10px 6px 4px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
-}
-
-.filters-picker__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 2px;
-}
-
-.filters-picker__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: rgb(var(--v-theme-on-surface));
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: start;
-  cursor: pointer;
-
-  .v-icon {
-    flex: 0 0 auto;
-    color: rgba(var(--v-theme-primary), 0.85);
-  }
-
-  &:hover,
-  &:focus-visible {
-    outline: 0;
-    background: rgba(var(--v-theme-primary), 0.09);
-    color: rgb(var(--v-theme-primary));
-  }
-}
-
-.filters-picker__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.filters-picker__item--preset {
-  background: rgba(var(--v-theme-primary), 0.06);
-}
-
-.filters-picker__count {
-  margin-inline-start: auto;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: rgba(var(--v-theme-primary), 0.12);
-  color: rgb(var(--v-theme-primary));
-  font-size: 0.6875rem;
-  line-height: 16px;
-}
-
-.filters-picker__empty {
-  padding: 18px 6px;
-  text-align: center;
-  font-size: 0.8125rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-</style>
