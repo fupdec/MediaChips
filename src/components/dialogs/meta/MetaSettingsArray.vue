@@ -30,6 +30,53 @@
         :title="t('meta.settings.preset_meta_in_tags')"
       />
 
+      <div class="category-kind mb-6">
+        <div class="text-subtitle-2 mb-2">{{ t('meta.settings.category_kind') }}</div>
+        <div class="category-kind__options" role="radiogroup" :aria-label="t('meta.settings.category_kind')">
+          <button
+            v-for="kind in CATEGORY_KINDS"
+            :key="kind"
+            type="button"
+            role="radio"
+            class="category-kind__option"
+            :class="{'category-kind__option--active': settings.categoryKind === kind}"
+            :aria-checked="settings.categoryKind === kind"
+            @click="settings.categoryKind = kind"
+          >
+            <v-icon size="26" class="category-kind__icon">
+              {{ kind === 'person' ? 'mdi-account-circle-outline' : 'mdi-shape-outline' }}
+            </v-icon>
+            <span class="category-kind__text">
+              <span class="category-kind__title">{{ t(`meta.settings.category_kind_${kind}`) }}</span>
+              <span class="category-kind__hint">{{ t(`meta.settings.category_kind_${kind}_hint`) }}</span>
+            </span>
+            <v-icon v-if="settings.categoryKind === kind" size="20" color="primary" class="category-kind__check">
+              mdi-check-circle
+            </v-icon>
+          </button>
+        </div>
+
+        <v-expand-transition>
+          <div v-if="settings.categoryKind === 'person'" class="category-kind__details">
+            <v-select
+              v-model="settings.birthDateMetaId"
+              :items="dateMetaItems"
+              item-title="title"
+              item-value="value"
+              :label="t('meta.settings.birth_date_field')"
+              :hint="t('meta.settings.birth_date_field_hint')"
+              prepend-inner-icon="mdi-cake-variant-outline"
+              persistent-hint
+              clearable
+              hide-details="auto"
+              density="comfortable"
+              variant="outlined"
+              rounded="lg"
+            />
+          </div>
+        </v-expand-transition>
+      </div>
+
       <v-row>
         <v-col cols="12" sm="5">
           <v-switch inset v-model="settings.rating">
@@ -399,6 +446,8 @@ import SettingsSection from '@/components/ui/SettingsSection.vue'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import LocalAiAssistPanel from '@/components/regex/LocalAiAssistPanel.vue'
 import {LOCAL_AI_UI_ENABLED} from '@shared/features'
+import {useAppStore} from '@/stores/app'
+import {CATEGORY_KINDS, normalizeCategoryKind} from '@shared/categoryKind'
 import RegexBuilder from '@/components/regex/RegexBuilder.vue'
 import RegexReplaceTemplateEditor from '@/components/regex/RegexReplaceTemplateEditor.vue'
 import {getDefaultPathRegexSample} from '@shared/pathParser/regexGenerator'
@@ -436,6 +485,8 @@ interface MetaSettings {
   bookmark: boolean
   country: boolean
   career: boolean
+  categoryKind: string
+  birthDateMetaId: number | null
   scraper: boolean
   nested: boolean
   marks: boolean
@@ -472,6 +523,15 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
+const appStore = useAppStore()
+
+/** Date fields a person's birth date can come from. */
+const dateMetaItems = computed(() =>
+  appStore.meta
+    .filter(m => m.type === 'date' && m.id)
+    .map(m => ({title: String(m.name || m.id), value: Number(m.id)})),
+)
+
 const settings = ref<MetaSettings>({
   hidden: false,
   parser: true,
@@ -490,6 +550,8 @@ const settings = ref<MetaSettings>({
   bookmark: false,
   country: false,
   career: false,
+  categoryKind: 'generic',
+  birthDateMetaId: null,
   scraper: false,
   nested: false,
   marks: false,
@@ -677,6 +739,8 @@ const initSettings = () => {
     nextSettings.pathRegexEnabled = Boolean(String(nextSettings.pathRegex || '').trim())
   }
 
+  nextSettings.categoryKind = normalizeCategoryKind(props.meta.categoryKind)
+
   settings.value = nextSettings
   syncAspectRatioUi(Number(nextSettings.imageAspectRatio) || 1)
 }
@@ -751,6 +815,76 @@ defineExpose({refreshPinState})
 </script>
 
 <style scoped>
+.category-kind__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.category-kind__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+  border-radius: 14px;
+  background: rgba(var(--v-theme-surface), 0.6);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.category-kind__option:hover {
+  border-color: rgba(var(--v-theme-primary), 0.5);
+}
+
+.category-kind__option:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.category-kind__option--active {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.08);
+  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+}
+
+.category-kind__icon {
+  flex: none;
+  opacity: 0.75;
+}
+
+.category-kind__option--active .category-kind__icon {
+  color: rgb(var(--v-theme-primary));
+  opacity: 1;
+}
+
+.category-kind__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.category-kind__title {
+  font-weight: 600;
+}
+
+.category-kind__hint {
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0.65;
+}
+
+.category-kind__details {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
 .aspect-ratio-cards {
   display: flex;
   flex-wrap: wrap;

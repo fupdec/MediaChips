@@ -923,6 +923,11 @@ const it = {
     quick_filters_loading: 'Preparazione dei filtri rapidi…',
     quick_filters_collapse: 'Nascondi',
     quick_filters_expand: 'Mostra',
+    fields_group_categories: 'Categorie',
+    fields_group_numbers: 'Numeri',
+    fields_group_dates: 'Date',
+    fields_group_ratings: 'Valutazioni',
+    fields_group_other: 'Altro',
   },
   editing: {
     show_media_panel: 'Mostra il pannello dei media',

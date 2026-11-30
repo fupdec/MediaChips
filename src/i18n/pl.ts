@@ -923,6 +923,11 @@ const pl = {
     quick_filters_loading: 'Przygotowywanie szybkich filtrów…',
     quick_filters_collapse: 'Ukryj',
     quick_filters_expand: 'Pokaż',
+    fields_group_categories: 'Kategorie',
+    fields_group_numbers: 'Liczby',
+    fields_group_dates: 'Daty',
+    fields_group_ratings: 'Oceny',
+    fields_group_other: 'Inne',
   },
   editing: {
     show_media_panel: 'Pokaż panel multimediów',

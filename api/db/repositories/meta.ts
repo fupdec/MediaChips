@@ -17,7 +17,7 @@ const META_COLUMNS = new Set([
   'pathRegex', 'pathRegexReplace', 'pathRegexCreateTags', 'pathRegexEnabled',
   'country', 'career',
   'scraper', 'rating', 'favorite', 'chipVariant', 'chipLabel', 'color', 'autoColorFromImage',
-  'imageAspectRatio', 'tagPageDesign', 'measurementUnit', 'isLink', 'ratingIcon', 'ratingIconEmpty', 'ratingIconHalf',
+  'imageAspectRatio', 'tagPageDesign', 'categoryKind', 'birthDateMetaId', 'measurementUnit', 'isLink', 'ratingIcon', 'ratingIconEmpty', 'ratingIconHalf',
   'ratingMax', 'ratingColor', 'ratingHalf', 'sortBy', 'sortDir',
 ])
 

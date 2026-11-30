@@ -218,8 +218,6 @@
     }
 
     &__value {
-      padding: 6px 10px 4px;
-      max-width: 260px;
 
       .v-chip {
         height: 24px !important;
@@ -242,10 +240,8 @@
     }
 
     &__title {
-      padding: 4px 10px 6px;
 
       .v-icon {
-        margin-left: 10px;
         font-size: 18px !important;
       }
     }
@@ -298,8 +294,6 @@
   .tag-page-param {
     border-radius: 10px;
     min-height: 0;
-    background: rgba(var(--v-theme-on-surface), 0.04) !important;
-    backdrop-filter: none;
 
     &__value,
     &__title {
@@ -307,12 +301,10 @@
     }
 
     &__value {
-      padding: 4px 6px 2px;
-      max-width: 150px;
 
       .v-chip {
-        margin-top: 0;
         height: 22px !important;
+        margin-top: 0;
         font-size: 0.72rem !important;
         padding-inline: 8px !important;
       }
@@ -336,7 +328,6 @@
     }
 
     &__title {
-      padding: 2px 6px 4px;
 
       .v-icon {
         font-size: 16px !important;
@@ -426,8 +417,6 @@
       }
 
       &__value {
-        padding: 4px 6px 2px;
-        max-width: 160px;
 
         .v-chip {
           height: 20px !important;
@@ -451,10 +440,8 @@
       }
 
       &__title {
-        padding: 2px 6px 4px;
 
         .v-icon {
-          margin-left: 6px;
           font-size: 14px !important;
         }
       }
@@ -661,7 +648,6 @@
 
   &__active-count {
     min-height: 20px !important;
-    height: 20px !important;
     font-size: 0.6875rem !important;
     padding-inline: 6px !important;
   }
@@ -972,5 +958,64 @@
     > .v-list-item__spacer {
       width: 10px;
     }
+  }
+}
+
+// Visual polish shared by every tag-page panel: one border language with the metadata
+// cards. Tighter paddings only on narrow screens.
+.tag-page {
+  .tag-panel {
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12) !important;
+  }
+
+  .tag-panel__progress,
+  .profile-complete-progress-linear {
+    border-radius: 999px;
+    opacity: 0.85;
+  }
+
+  .tag-play-clips {
+    row-gap: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tag-page {
+    .tag-panel {
+      .v-expansion-panel-text__wrapper,
+      .v-card-text {
+        padding: 10px 12px 12px !important;
+      }
+    }
+
+    .tag-panel__title {
+      padding: 8px 14px !important;
+    }
+
+    .tag-clips-panel > .tag-clips-panel__title {
+      padding: 8px 14px 0 !important;
+    }
+  }
+}
+
+// Same pill as the sidebar menu counts (sidebar-browser__nav-count).
+.tag-tab-count {
+  display: inline-block;
+  min-width: 22px;
+  margin-inline-start: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+
+  .v-tab--selected & {
+    background: rgba(var(--v-theme-primary), 0.16);
+    color: inherit;
   }
 }

@@ -77,3 +77,21 @@ it('refuses a future schema before applying migrations or repairs', async () => 
     expect(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).toEqual([{name: '__drizzle_migrations'}])
   } finally { db.close(); fs.rmSync(root, {recursive: true, force: true}) }
 })
+
+it('gives existing tag categories the generic kind when upgrading', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-category-kind-'))
+  const file = path.join(root, 'db.sqlite')
+  let db = new Database(file)
+  try {
+    db.exec(fs.readFileSync(projectPath('api/db/testUtils/fixtures/v1.12.0.sql'), 'utf8'))
+    db.exec(`INSERT INTO meta(id,type,name,createdAt,updatedAt) VALUES(901,'array','Models','2026','2026')`)
+    db.close()
+    await bootstrapDatabase(file)
+    db = new Database(file)
+    const row = db.prepare('SELECT type, name, categoryKind, birthDateMetaId FROM meta WHERE id=901').get()
+    expect(row).toEqual({type: 'array', name: 'Models', categoryKind: 'generic', birthDateMetaId: null})
+  } finally {
+    db.close()
+    fs.rmSync(root, {recursive: true, force: true})
+  }
+})

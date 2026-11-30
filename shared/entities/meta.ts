@@ -18,6 +18,8 @@ export interface Meta {
   synonyms?: boolean
   imageAspectRatio?: number
   tagPageDesign?: string
+  categoryKind?: string
+  birthDateMetaId?: number | null
   measurementUnit?: string | null
   hidden?: boolean
   order?: number

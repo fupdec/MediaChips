@@ -4326,39 +4326,302 @@ body > .video-preview-container.video-preview-container--expanded {
   }
 }
 
-// tag page
+// tag page: a hero strip with the headline numbers, then field groups rendered as
+// quiet "label — value" tables. Compact sizes apply on narrow screens only.
 .tag-page-params {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tag-page-hero {
+  display: flex;
+  flex-wrap: nowrap;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-surface), 0.45);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+
+// Compact stack (value over label) that stays on one line on wide screens.
+.tag-page-stat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 7px 10px;
+  & + & {
+    border-inline-start: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  }
+
+  &__value {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 26px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.2;
+    small {
+      margin-inline-start: 1px;
+      font-size: 0.75rem;
+      font-weight: 400;
+      opacity: 0.55;
+    }
+    &--text {
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+    .v-icon {
+      font-size: 22px !important;
+    }
+  }
+  &__country {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 1.2;
+    opacity: 0.6;
+    .v-icon {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 700px) {
+  .tag-page-hero {
+    flex-wrap: wrap;
+  }
+  .tag-page-stat {
+    flex: 1 1 30%;
+  }
+}
+
+.tag-page-group {
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    text-align: start;
+  }
+  &__title {
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  &__count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgba(var(--v-theme-on-surface), 0.1);
+    font-size: 11px;
+    line-height: 18px;
+    opacity: 0.8;
+  }
+  &__head .v-icon {
+    margin-inline-start: auto;
+    opacity: 0.6;
+  }
+}
+
+.tag-page-params__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  column-gap: 32px;
+}
+
+.tag-page-param .v-chip.tag-page-chip--copy {
+  cursor: copy;
+}
+
+.tag-page-param .v-chip.tag-page-chip {
+  color: rgb(var(--v-theme-on-surface)) !important;
+  --v-activated-opacity: 0;
+  .v-chip__underlay {
+    background: rgb(var(--v-theme-on-surface));
+    opacity: 0.12;
+  }
 }
 
 .tag-page-param {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 100%;
-  border-radius: 16px;
-  background: none !important;
-  backdrop-filter: blur(1px);
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-surface), 0.45) !important;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  backdrop-filter: blur(6px);
+
   &__value,
   &__title {
     display: flex;
-    justify-content: space-between;
-    opacity: 0.8;
-    font-size: 14px !important;
+    align-items: center;
   }
   &__value {
-    padding: 8px;
-    max-width: 300px;
-  }
-  &__title {
-    padding: 8px 12px;
-    .v-icon {
-      margin-left: 15px;
-      opacity: 0.8;
-      font-size: 22px !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    max-width: none;
+    min-width: 0;
+    // Many chips scroll inside the card instead of stretching the whole row.
+    max-height: 96px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    font-size: 14px !important;
+    .v-chip {
+      max-width: 100%;
+      .v-chip__content {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
+    .v-chip-group {
+      padding: 0;
+    }
+  }
+  // Quiet label: regular weight, normal case.
+  &__title {
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px !important;
+    line-height: 1.3;
+    opacity: 0.6;
+    padding: 0;
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .v-icon {
+      order: -1;
+      flex: none;
+      margin: 0;
+      font-size: 15px !important;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .tag-page-params {
+    gap: 10px;
+
+  }
+
+  .tag-page-param {
+    gap: 2px;
+    padding: 4px 8px 6px;
+    border-radius: 10px;
+
+    &__value {
+      gap: 3px;
+      max-height: 56px;
+      font-size: 12px !important;
+      .v-chip-group .v-chip {
+        margin: 0 4px 0 0;
+      }
+    }
+
+    &__title {
+      gap: 3px;
+      font-size: 10px !important;
+      .v-icon {
+        font-size: 12px !important;
+      }
+    }
+
+    .v-chip.tag-page-chip {
+      height: 20px !important;
+      font-size: 0.72rem !important;
+      padding-inline: 7px !important;
+    }
+  }
+
+}
+
+// Field list: no box per field. One quiet "label — value" row with a hairline divider,
+// so a long list reads as a single table instead of a wall of cards.
+.tag-page-params__fields {
+  // The last row's hairline is clipped: each row overlaps its own bottom border by 1px
+  // and the container hides what sticks out, whatever the column count is.
+  overflow: hidden;
+
+  .tag-page-param {
+    margin-bottom: -1px;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 2px;
+    border: 0;
+    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+    border-radius: 0;
+    background: none !important;
+    backdrop-filter: none;
+    overflow: visible;
+  }
+
+  .tag-page-param__title {
+    flex: 0 0 38%;
+    max-width: 38%;
+  }
+
+  .tag-page-param__value {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    max-height: 72px;
+
+    // Tag groups render through v-chip-group: drop its own spacing so rows align.
+    .v-chip-group {
+      flex: 1 1 auto;
+      justify-content: flex-end;
+      padding: 0;
+      .v-slide-group__content {
+        padding: 0;
+        justify-content: flex-end;
+      }
+      .v-chip {
+        margin: 0 0 0 6px;
+      }
+    }
+  }
+
+  // Many values: span the whole table width so they stay on one line.
+  .tag-page-param--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .tag-page-params__fields {
+    grid-template-columns: 1fr;
   }
 }
 

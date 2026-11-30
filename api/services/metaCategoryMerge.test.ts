@@ -51,6 +51,8 @@ function createTestDb() {
       autoColorFromImage INTEGER DEFAULT 0,
       imageAspectRatio REAL DEFAULT 1,
       tagPageDesign TEXT DEFAULT 'profile',
+      categoryKind TEXT DEFAULT 'generic',
+      birthDateMetaId INTEGER,
       measurementUnit TEXT,
       isLink INTEGER DEFAULT 0,
       ratingIcon TEXT DEFAULT 'star',

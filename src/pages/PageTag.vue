@@ -504,6 +504,10 @@
           >
             <v-icon start>mdi-{{ i.mediaType.icon }}</v-icon>
             {{ getMediaTypeName(i.mediaType, t) }}
+            <span
+              class="tag-tab-count"
+              :title="String(mediaCountsByType[i.mediaType.id] ?? 0)"
+            >{{ (mediaCountsByType[i.mediaType.id] ?? 0).toLocaleString() }}</span>
           </v-tab>
           <v-tab v-for="i in pinnedParentMeta" :key="'meta_tab'+i.id" :value="`tag_${i.id}`">
             <v-icon start>mdi-{{ i.icon }}</v-icon>
@@ -820,6 +824,7 @@ const init = async () => {
     await Promise.all([
       getImages(),
       getPinnedMedia(),
+      getMediaCounts(),
       getPinnedParentMeta(),
       getCompletionStatus(),
       refreshClipCount(),
@@ -986,6 +991,22 @@ const getPinnedMedia = async () => {
     )
   } catch (error) {
     notifyLoadError(error)
+  }
+}
+
+/** Media count of this tag per media type, shown on the tabs (absent type = 0). */
+const mediaCountsByType = ref<Record<number, number>>({})
+
+const getMediaCounts = async () => {
+  const tagId = Number(ENV.value.tag_id ?? tag.value?.id ?? 0)
+  if (!tagId) return
+  try {
+    const res = await typedApi.getMediaCountWithTag(tagId)
+    mediaCountsByType.value = Object.fromEntries(
+      Object.entries(res.data.byMediaType ?? {}).map(([id, count]) => [Number(id), Number(count)]),
+    )
+  } catch {
+    mediaCountsByType.value = {}
   }
 }
 
@@ -1253,6 +1274,7 @@ const handleGetMeta = async () => {
     await getMeta()
     syncMetaInStore(meta.value)
     await getPinnedMedia()
+    await getMediaCounts()
     await getPinnedParentMeta()
     await getCompletionStatus()
     upd.value = Date.now()

@@ -47,6 +47,8 @@ export const MetaSchema = z.object({
   synonyms: z.boolean().optional(),
   imageAspectRatio: optionalNullableCoercedNumberSchema,
   tagPageDesign: optionalNullableStringSchema,
+  categoryKind: optionalNullableStringSchema,
+  birthDateMetaId: z.coerce.number().nullable().optional(),
   hidden: z.boolean().optional(),
   order: optionalNullableCoercedNumberSchema,
   parentMetaId: z.coerce.number().nullable().optional(),

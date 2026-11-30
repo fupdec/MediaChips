@@ -6,99 +6,126 @@
 
     <!-- TAG PAGE -->
     <div v-if="tagPage" class="tag-page-params">
+      <!-- Hero: the headline numbers in one strip -->
+      <div class="tag-page-hero">
+        <div class="tag-page-stat">
+          <div class="tag-page-stat__value">{{ itemRating ?? 0 }}<small>/5</small></div>
+          <div class="tag-page-stat__label">
+            <v-icon size="14">mdi-star-outline</v-icon>
+            <span>{{ $t('meta.default_names.rating') }}</span>
+          </div>
+        </div>
 
-      <!-- Rating -->
-      <div class="tag-page-param">
-        <div class="tag-page-param__value">
-          <v-rating
-            :model-value="itemRating"
-            density="compact"
-            half-increments
-            readonly
-          />
+        <div class="tag-page-stat">
+          <div class="tag-page-stat__value">
+            <v-icon size="26" :color="item.favorite ? 'red' : undefined">
+              mdi-heart{{ item.favorite ? '' : '-outline' }}
+            </v-icon>
+          </div>
+          <div class="tag-page-stat__label">
+            <span>{{ $t('meta.default_names.favorite') }}</span>
+          </div>
         </div>
-        <div class="tag-page-param__title">
-          Rating
-        </div>
-      </div>
 
-      <!-- Favorite -->
-      <div class="tag-page-param">
-        <div class="tag-page-param__value">
-          <v-icon size="24">
-            mdi-heart{{ item.favorite ? '' : '-outline' }}
-          </v-icon>
+        <div v-if="personAge != null" class="tag-page-stat">
+          <div class="tag-page-stat__value">{{ personAge }}</div>
+          <div class="tag-page-stat__label">
+            <v-icon size="14">mdi-cake-variant-outline</v-icon>
+            <span>{{ $t('tags.age_label') }}</span>
+          </div>
         </div>
-        <div class="tag-page-param__title">
-          Favorite
-        </div>
-      </div>
 
-      <!-- PRESET META -->
-      <div
-        v-for="meta in preset_meta"
-        :key="meta.name"
-        class="tag-page-param"
-      >
-        <div class="tag-page-param__value">
-          <v-chip>
-            {{ meta.value || item[meta.name] || 0 }}
-          </v-chip>
-        </div>
-        <div class="tag-page-param__title">
-          <span>{{ meta.text }}</span>
-          <v-icon size="18">mdi-{{ meta.icon }}</v-icon>
-        </div>
-      </div>
-
-      <!-- PINNED FIELDS -->
-      <div
-        v-for="category in pinnedCategoriesComputed"
-        :key="`${category.kind}_${category.metaId}_${item.id}`"
-        class="tag-page-param"
-      >
-        <div v-if="category.kind === 'tags'" class="tag-page-param__value">
-          <v-chip-group column>
-            <span
-              v-for="tag in category.items"
-              :key="`${tag.id}_${item.id}`"
-              class="nested-tag-chip-wrap"
-              :class="{
-                'nested-tag-chip-wrap--active': isNestedTagContextTarget(tag.id),
-                'nested-tag-chip-wrap--label': getMetaChipLabel(tag.meta),
-                'nested-tag-chip-wrap--draggable': canDragTag(tag),
-              }"
-              :draggable="canDragTag(tag)"
-              @dragstart.stop="onTagDragStart($event, tag)"
-              @dragend="onTagDragEnd"
-            >
-              <v-chip
-                v-bind="getTagChipBind(tag)"
-                @click.stop.prevent="openTagPage(tag)"
-                @contextmenu.stop.prevent="showMenu($event, tag)"
-                @mouseenter="onTagHover($event, tag)"
-                @mouseleave="hideHoverImage"
-              >
-                {{ tag.name }}
-              </v-chip>
+        <div v-if="tagCountries.length" class="tag-page-stat">
+          <div class="tag-page-stat__value tag-page-stat__value--text">
+            <span v-for="c in tagCountries" :key="c" class="tag-page-stat__country" :title="c" :aria-label="c">
+              <span class="tag-country-flag">
+                <country-flag :country="getCountryCode(c)" size="normal" />
+              </span>
             </span>
-          </v-chip-group>
+          </div>
+          <div class="tag-page-stat__label">
+            <v-icon size="14">mdi-earth</v-icon>
+            <span>{{ $t('meta.default_names.country') }}</span>
+          </div>
         </div>
 
-        <div v-else class="tag-page-param__value">
-          <v-chip
-            v-for="i in category.items"
-            :key="`${i.name}_${item.id}`"
-            :title="formatMetaValue(i)"
-          >{{ formatMetaValue(i) }}
-          </v-chip>
-        </div>
-
-        <div class="tag-page-param__title">
-          <span>{{ category.kind === 'tags' ? category.items[0].meta.name : category.items[0].name }}</span>
-          <v-icon size="18">mdi-{{ category.kind === 'tags' ? category.items[0].meta.icon : category.items[0].icon }}</v-icon>
+        <div v-for="meta in preset_meta" :key="meta.name" class="tag-page-stat">
+          <div class="tag-page-stat__value">{{ meta.value || item[meta.name] || 0 }}</div>
+          <div class="tag-page-stat__label">
+            <v-icon size="14">mdi-{{ meta.icon }}</v-icon>
+            <span>{{ meta.text }}</span>
+          </div>
         </div>
       </div>
+
+      <!-- Fields grouped by kind; headings only when there is more than one group -->
+      <section v-for="group in tagPageGroups" :key="group.key" class="tag-page-group">
+        <button
+          v-if="tagPageGroups.length > 1"
+          type="button"
+          class="tag-page-group__head"
+          :aria-expanded="!collapsedGroups.includes(group.key)"
+          @click="toggleGroup(group.key)"
+        >
+          <span class="tag-page-group__title">{{ $t(`tags.fields_group_${group.key}`) }}</span>
+          <span class="tag-page-group__count">{{ group.categories.length }}</span>
+          <v-icon size="18">{{ collapsedGroups.includes(group.key) ? 'mdi-chevron-down' : 'mdi-chevron-up' }}</v-icon>
+        </button>
+
+        <div v-show="!collapsedGroups.includes(group.key)" class="tag-page-params__fields">
+          <div
+            v-for="category in group.categories"
+            :key="`${category.kind}_${category.metaId}_${item.id}`"
+            class="tag-page-param"
+            :class="{ 'tag-page-param--wide': category.items.length > 2 }"
+          >
+            <div v-if="category.kind === 'tags'" class="tag-page-param__value">
+              <v-chip-group column>
+                <span
+                  v-for="tag in category.items"
+                  :key="`${tag.id}_${item.id}`"
+                  class="nested-tag-chip-wrap"
+                  :class="{
+                    'nested-tag-chip-wrap--active': isNestedTagContextTarget(tag.id),
+                    'nested-tag-chip-wrap--draggable': canDragTag(tag),
+                  }"
+                  :draggable="canDragTag(tag)"
+                  @dragstart.stop="onTagDragStart($event, tag)"
+                  @dragend="onTagDragEnd"
+                >
+                  <v-chip
+                    v-bind="tagPageChipBind"
+                    :title="tag.name"
+                    @click.stop.prevent="openTagPage(tag)"
+                    @contextmenu.stop.prevent="showMenu($event, tag)"
+                    @mouseenter="onTagHover($event, tag)"
+                    @mouseleave="hideHoverImage"
+                  >
+                    {{ tag.name }}
+                  </v-chip>
+                </span>
+              </v-chip-group>
+            </div>
+
+            <div v-else class="tag-page-param__value">
+              <v-chip
+                v-for="i in category.items"
+                :key="`${i.name}_${item.id}`"
+                v-bind="tagPageChipBind"
+                class="tag-page-chip--copy"
+                :title="formatTagPageValue(i)"
+                @click.stop="copyFieldValue(i)"
+              >{{ formatTagPageValue(i) }}
+              </v-chip>
+            </div>
+
+            <div class="tag-page-param__title">
+              <span>{{ category.kind === 'tags' ? category.items[0].meta.name : category.items[0].name }}</span>
+              <v-icon size="18">mdi-{{ category.kind === 'tags' ? category.items[0].meta.icon : category.items[0].icon }}</v-icon>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- GROUPED -->
@@ -267,6 +294,8 @@ import {isAdultUiAvailable} from '@/services/adultFeatures'
 import {isTmdbUiAvailable, isTmdbPersonCategory} from '@/services/tmdbFeatures'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
 
+import CountryFlag from '@/components/ui/CountryFlagLazy.vue'
+import {parseCountries, getCountryCode} from '@/utils/country'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {reloadTagsCatalog, reloadTabsCatalog} from '@/composable/appCatalogs'
 import {applyTagColorFromMainImage, canPickTagColorFromImage} from '@/composable/tagColorFromMainImage'
@@ -284,6 +313,8 @@ import {getFilterObject, getTagChipTextColor} from '@/services/formatUtils'
 import {isNearWhiteColor} from '@/utils/headerColorUtils'
 import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {copyToClipboard} from '@/utils/copyToClipboard'
+import {calculateAge} from '@shared/age'
+import {normalizeCategoryKind} from '@shared/categoryKind'
 import {
   clearMediaTagDrag,
   writeMediaTagDragPayload,
@@ -376,6 +407,30 @@ const {toggleInTray} = useSessionFocusActions()
 const itemRating = computed((): number | undefined => {
   const rating = props.item.rating
   return typeof rating === 'number' ? rating : undefined
+})
+
+/** Tag country (stored as a delimited string); shown only when the parent meta has the country field enabled. */
+const tagCountries = computed((): string[] => {
+  if (props.type !== 'tag' || props.kind === 'tags') return []
+  const tag = props.item as Tag & { country?: unknown; metaId?: number }
+  const parent = appStore.meta.find(m => m.id === tag.metaId)
+  if (!parent?.country) return []
+  return parseCountries(typeof tag.country === 'string' ? tag.country : undefined)
+})
+
+/** Birth date field of this tag's category when the category is marked as people. */
+const personBirthMetaId = computed((): number | null => {
+  if (props.type !== 'tag' || props.kind === 'tags') return null
+  const category = appStore.meta.find(m => m.id === (props.item as Tag & {metaId?: number}).metaId)
+  if (!category || normalizeCategoryKind(category.categoryKind) !== 'person') return null
+  return Number(category.birthDateMetaId) || null
+})
+
+const personAge = computed((): number | null => {
+  const birthMetaId = personBirthMetaId.value
+  if (!birthMetaId) return null
+  const entry = (props.values || []).find(v => Number(v?.metaId) === birthMetaId)
+  return calculateAge(entry?.value)
 })
 
 const defaultMetaChipVariant = computed((): ChipVariant | undefined =>
@@ -498,6 +553,9 @@ const getValueChipBind = (_meta: Meta) => {
   }
 }
 
+/** Tag page shows every chip (tags, values, country, presets) in one look: no per-meta color/variant/shape. */
+const tagPageChipBind = {variant: 'tonal' as ChipVariant, label: false, class: 'tag-page-chip'}
+
 const getTagChipPrependIcon = (tag: TagWithMeta): string | undefined => {
   if (tag.fromFolder) return 'mdi-folder-outline'
   return tag.meta?.icon ? `mdi-${tag.meta.icon}` : undefined
@@ -527,6 +585,17 @@ const assignmentRows = computed(() => {
 })
 
 /** Chip labels are single-line; keep newlines readable without wrapping the chip. */
+/** Tag page: custom rating metas read as "4 / 5" (value out of the configured maximum). */
+const formatTagPageValue = (meta: ValueWithMeta): string => {
+  const text = formatMetaValue(meta)
+  // The birth date field also shows the age next to the date: "1992-09-12 · 34".
+  if (personAge.value != null && Number(meta.id) === personBirthMetaId.value) {
+    return `${text} · ${personAge.value}`
+  }
+  if (meta.type !== 'rating') return text
+  return `${text} / ${meta.ratingMax || 5}`
+}
+
 const formatMetaValue = (meta: ValueWithMeta): string => {
   const unit = normalizeMeasurementUnit(meta.measurementUnit)
   return formatMeasurementDisplay(meta.value, unit).replace(/\r\n|\r|\n/g, ' ')
@@ -632,6 +701,48 @@ const pinnedFlatComputed = computed((): PinnedFlatEntry[] => {
     {usePinnedMetaId: usePinnedMetaIdKey.value},
   )
 })
+
+type TagPageGroupKey = 'categories' | 'numbers' | 'dates' | 'ratings' | 'other'
+
+const TAG_PAGE_GROUP_ORDER: TagPageGroupKey[] = ['categories', 'numbers', 'dates', 'ratings', 'other']
+
+const tagPageGroupKey = (category: PinnedCategory): TagPageGroupKey => {
+  if (category.kind === 'tags') return 'categories'
+  switch (category.items[0]?.type) {
+    case 'number': return 'numbers'
+    case 'date': return 'dates'
+    case 'rating': return 'ratings'
+    default: return 'other'
+  }
+}
+
+/** Tag page: pinned fields grouped by kind; the pinned order is kept inside each group. */
+const tagPageGroups = computed(() => {
+  const buckets = new Map<TagPageGroupKey, PinnedCategory[]>()
+  for (const category of pinnedCategoriesComputed.value) {
+    const key = tagPageGroupKey(category)
+    const list = buckets.get(key)
+    if (list) list.push(category)
+    else buckets.set(key, [category])
+  }
+  return TAG_PAGE_GROUP_ORDER
+    .filter(key => buckets.has(key))
+    .map(key => ({key, categories: buckets.get(key) as PinnedCategory[]}))
+})
+
+const collapsedGroups = ref<string[]>([])
+
+const toggleGroup = (key: string): void => {
+  collapsedGroups.value = collapsedGroups.value.includes(key)
+    ? collapsedGroups.value.filter(k => k !== key)
+    : [...collapsedGroups.value, key]
+}
+
+const copyFieldValue = (meta: ValueWithMeta): void => {
+  void copyToClipboard(formatTagPageValue(meta), {
+    successText: translate('common.copied', {}, toLocale(settingsStore.locale)),
+  })
+}
 
 const chipsExpanded = ref(false)
 
@@ -1026,6 +1137,22 @@ const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
 </script>
 
 <style scoped>
+/* The flag lib uses negative margins + scale; pin it to the center of a fixed box instead. */
+.tag-country-flag {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 20px;
+  flex: none;
+}
+.tag-country-flag :deep(.flag) {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0 !important;
+  border-radius: 4px;
+  transform: translate(-50%, calc(-50% - 1px)) scale(0.5) !important;
+}
 .tag-chip--from-folder {
   opacity: 0.92;
   border-style: dashed !important;

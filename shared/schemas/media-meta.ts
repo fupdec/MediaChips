@@ -81,6 +81,7 @@ export const VideoMetadataSchema = z.object({
 
 export const MediaCountWithTagSchema = z.object({
   count: z.number(),
+  byMediaType: z.record(z.string(), z.number()).optional(),
 }).passthrough()
 
 export const TagAssignmentCountsSchema = z.object({

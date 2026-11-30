@@ -31,6 +31,10 @@ export const meta = sqliteTable('meta', {
   autoColorFromImage: integer('autoColorFromImage', {mode: 'boolean'}).default(false),
   imageAspectRatio: real('imageAspectRatio').default(1),
   tagPageDesign: text('tagPageDesign').default('profile'),
+  // What the category describes ('generic' | 'person'); lets pages show kind-specific fields.
+  categoryKind: text('categoryKind').default('generic'),
+  // Date field (meta id) holding a person's birth date; the tag page derives age from it.
+  birthDateMetaId: integer('birthDateMetaId'),
   measurementUnit: text('measurementUnit'),
   isLink: integer('isLink', {mode: 'boolean'}).default(false),
   ratingIcon: text('ratingIcon').default('star'),

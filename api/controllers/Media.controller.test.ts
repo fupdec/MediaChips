@@ -9,6 +9,7 @@ const {
   findByZipArchivePrefix,
   getStats,
   countWithTag,
+  countWithTagByMediaType,
   findMediaTypeById,
   loadMediaItems,
   loadFilteredMediaIds,
@@ -26,6 +27,7 @@ const {
   findByZipArchivePrefix: vi.fn(),
   getStats: vi.fn(),
   countWithTag: vi.fn(),
+  countWithTagByMediaType: vi.fn(),
   findMediaTypeById: vi.fn(),
   loadMediaItems: vi.fn(),
   loadFilteredMediaIds: vi.fn(),
@@ -47,6 +49,7 @@ vi.mock('../db/repositories/media', () => ({
     findByZipArchivePrefix,
     getStats,
     countWithTag,
+    countWithTagByMediaType,
   }),
 }))
 
@@ -316,6 +319,7 @@ describe('Media.controller', () => {
 
   it('counts media linked to a tag', () => {
     countWithTag.mockReturnValue(12)
+    countWithTagByMediaType.mockReturnValue({1: 7, 2: 5})
 
     const req = {
       query: {
@@ -328,7 +332,7 @@ describe('Media.controller', () => {
 
     expect(countWithTag).toHaveBeenCalledWith('8')
     expect(res.statusCode).toBe(200)
-    expect(res.body).toEqual({count: 12})
+    expect(res.body).toEqual({count: 12, byMediaType: {1: 7, 2: 5}})
   })
 })
 

@@ -55,6 +55,8 @@ function buildCategoryPayload(source: MetaRow, name: string): Record<string, unk
     autoColorFromImage: source.autoColorFromImage,
     imageAspectRatio: source.imageAspectRatio,
     tagPageDesign: source.tagPageDesign,
+    categoryKind: source.categoryKind,
+    birthDateMetaId: source.birthDateMetaId,
     measurementUnit: source.measurementUnit,
     isLink: source.isLink,
     ratingIcon: source.ratingIcon,

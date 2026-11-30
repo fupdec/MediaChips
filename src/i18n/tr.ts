@@ -923,6 +923,11 @@ const tr = {
     quick_filters_loading: 'Hızlı filtreler hazırlanıyor…',
     quick_filters_collapse: 'Gizle',
     quick_filters_expand: 'Göster',
+    fields_group_categories: 'Kategoriler',
+    fields_group_numbers: 'Sayılar',
+    fields_group_dates: 'Tarihler',
+    fields_group_ratings: 'Puanlar',
+    fields_group_other: 'Diğer',
   },
   editing: {
     show_media_panel: 'Medya panelini göster',

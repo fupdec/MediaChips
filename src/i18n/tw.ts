@@ -923,6 +923,11 @@ const tw = {
     quick_filters_loading: '正在準備快速篩選…',
     quick_filters_collapse: '隱藏',
     quick_filters_expand: '顯示',
+    fields_group_categories: '類別',
+    fields_group_numbers: '數值',
+    fields_group_dates: '日期',
+    fields_group_ratings: '評分',
+    fields_group_other: '其他',
   },
   editing: {
     show_media_panel: '顯示媒體面板',

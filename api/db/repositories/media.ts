@@ -539,16 +539,17 @@ export function createMediaRepository(db: DrizzleClient) {
       return this.countPendingContentHash()
     },
 
-    countWithTag(tagId: unknown): number {
+    /** Media with the tag directly or through a tagged folder, with their media type. */
+    listWithTag(tagId: unknown): Array<{id: number; mediaTypeId: number | null}> {
       const tag = Number(tagId)
-      const ids = new Set<number>()
+      const found = new Map<number, number | null>()
 
-      const direct = db.select({id: media.id})
+      const direct = db.select({id: media.id, mediaTypeId: media.mediaTypeId})
         .from(media)
         .innerJoin(tagsInMedia, eq(tagsInMedia.mediaId, media.id))
         .where(eq(tagsInMedia.tagId, tag))
         .all()
-      for (const row of direct) ids.add(row.id)
+      for (const row of direct) found.set(row.id, row.mediaTypeId)
 
       const folders = db.select({path: folderPaths.path})
         .from(folderPaths)
@@ -560,14 +561,28 @@ export function createMediaRepository(db: DrizzleClient) {
         const patterns = buildFolderPathLikePatterns(folder.path || '')
         if (!patterns.length) continue
 
-        const inherited = db.select({id: media.id})
+        const inherited = db.select({id: media.id, mediaTypeId: media.mediaTypeId})
           .from(media)
           .where(or(...patterns.map((pattern) => like(media.path, pattern))))
           .all()
-        for (const row of inherited) ids.add(row.id)
+        for (const row of inherited) found.set(row.id, row.mediaTypeId)
       }
 
-      return ids.size
+      return [...found].map(([id, mediaTypeId]) => ({id, mediaTypeId}))
+    },
+
+    countWithTag(tagId: unknown): number {
+      return this.listWithTag(tagId).length
+    },
+
+    /** Same set as countWithTag, split by media type id (media without a type are skipped). */
+    countWithTagByMediaType(tagId: unknown): Record<number, number> {
+      const counts: Record<number, number> = {}
+      for (const row of this.listWithTag(tagId)) {
+        if (row.mediaTypeId == null) continue
+        counts[row.mediaTypeId] = (counts[row.mediaTypeId] ?? 0) + 1
+      }
+      return counts
     },
 
     getStats(apiDb: ApiDb): {total: number; filesize: number} {

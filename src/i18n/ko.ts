@@ -923,6 +923,11 @@ const ko = {
     quick_filters_loading: '빠른 필터 준비 중…',
     quick_filters_collapse: '숨기기',
     quick_filters_expand: '표시',
+    fields_group_categories: '카테고리',
+    fields_group_numbers: '숫자',
+    fields_group_dates: '날짜',
+    fields_group_ratings: '평점',
+    fields_group_other: '기타',
   },
   editing: {
     show_media_panel: '미디어 패널 표시',

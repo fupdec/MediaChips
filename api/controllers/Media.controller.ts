@@ -472,7 +472,8 @@ export default function (db: ApiDb) {
   const numberOfMediaWithTag = function (req: ApiRequest, res: ApiResponse) {
     try {
       const count = mediaRepo.countWithTag(req.query.tagId)
-      sendOk(res, {count})
+      const byMediaType = mediaRepo.countWithTagByMediaType(req.query.tagId)
+      sendOk(res, {count, byMediaType})
     } catch (err) {
       sendControllerError(res, err, "Some error occurred while performing query.")
     }

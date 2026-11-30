@@ -309,6 +309,20 @@
       "when": 1782904800000,
       "tag": "0043_copy_relationship",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1782908400000,
+      "tag": "0044_meta_category_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1782912000000,
+      "tag": "0045_meta_birth_date_field",
+      "breakpoints": true
     }
   ]
 }
