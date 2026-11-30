@@ -210,6 +210,28 @@
           </v-menu>
         </div>
 
+        <div v-if="canOperate" class="media-folder-browser__actions">
+          <v-btn
+            size="small" variant="tonal" color="primary" rounded="xl" icon
+            :disabled="loading || disabled || !currentPath"
+            :aria-label="t('folders_browser.new_folder')"
+            v-tooltip:top="`${t('folders_browser.new_folder')} (${modKey}+Shift+N)`"
+            @click="openNameDialog('folder')"
+          >
+            <v-icon size="18" icon="mdi-folder-plus-outline"/>
+          </v-btn>
+          <v-btn
+            v-if="!foldersOnly"
+            size="small" variant="tonal" color="primary" rounded="xl" icon
+            :disabled="loading || disabled || !currentPath"
+            :aria-label="t('folders_browser.new_file')"
+            v-tooltip:top="`${t('folders_browser.new_file')} (${modKey}+Alt+N)`"
+            @click="openNameDialog('file')"
+          >
+            <v-icon size="18" icon="mdi-file-plus-outline"/>
+          </v-btn>
+        </div>
+
         <v-menu
           :disabled="disabled"
           location="bottom end"
@@ -304,7 +326,12 @@
         {{ t('media.adding.browser_truncated') }}
       </v-alert>
 
-      <div class="media-folder-browser__list">
+      <div
+        ref="listEl"
+        class="media-folder-browser__list"
+        tabindex="0"
+        @keydown.capture="onListKeydown"
+      >
         <div
           v-if="!loading && !visibleEntries.length"
           class="media-folder-browser__empty"
@@ -419,8 +446,11 @@
               :key="entry.path"
               :active="selectedPaths.has(entry.path)"
               :disabled="disabled || (entry.inLibrary && !entry.isDirectory && !isFilePicker && !$slots.entryActions)"
+              :data-entry-path="entry.path"
+              :class="{'media-folder-browser__row--cursor': cursorPath === entry.path}"
               rounded="0"
               @click="onEntryActivate(entry)"
+              @contextmenu="onEntryContextMenu($event, entry)"
             >
               <template #prepend>
                 <v-checkbox
@@ -568,6 +598,110 @@
       v-if="enableFolderTags"
       v-model="folderTagsManagerOpen"
     />
+
+    <v-menu
+      v-if="canOperate"
+      v-model="contextMenu.open"
+      :target="[contextMenu.x, contextMenu.y]"
+      :close-on-content-click="true"
+      content-class="media-folder-browser__places-menu"
+    >
+      <v-list density="compact">
+        <v-list-item
+          v-if="contextMenu.entry"
+          prepend-icon="mdi-folder-open-outline"
+          :title="t('folders_browser.open_folder')"
+          slim
+          @click="contextMenu.entry && onEntryActivate(contextMenu.entry)"
+        />
+        <v-list-item
+          v-if="contextMenu.entry"
+          prepend-icon="mdi-pencil-outline"
+          :title="`${t('folders_browser.rename_entry')}  F2`"
+          slim
+          @click="contextMenu.entry && openRename(contextMenu.entry)"
+        />
+        <v-list-item
+          v-if="contextMenu.entry"
+          prepend-icon="mdi-delete-outline"
+          base-color="error"
+          :title="`${t('common.delete')}  Del`"
+          slim
+          @click="contextMenu.entry && requestDelete(contextMenu.entry)"
+        />
+        <v-divider v-if="contextMenu.entry" class="my-1"/>
+        <v-list-item
+          prepend-icon="mdi-folder-plus-outline"
+          :title="t('folders_browser.new_folder')"
+          slim
+          @click="openNameDialog('folder')"
+        />
+        <v-list-item
+          v-if="!foldersOnly"
+          prepend-icon="mdi-file-plus-outline"
+          :title="t('folders_browser.new_file')"
+          slim
+          @click="openNameDialog('file')"
+        />
+      </v-list>
+    </v-menu>
+
+    <v-dialog v-if="canOperate" v-model="nameDialog.open" width="420" :persistent="nameDialog.busy">
+      <v-card rounded="xl">
+        <v-card-title class="pt-4 px-5">{{ nameDialogTitle }}</v-card-title>
+        <v-card-text class="px-5 pb-2">
+          <v-text-field
+            ref="nameInput"
+            v-model="nameDialog.name"
+            density="compact"
+            variant="outlined"
+            rounded="lg"
+            hide-details="auto"
+            autofocus
+            :label="nameDialogLabel"
+            :disabled="nameDialog.busy"
+            :error-messages="nameDialog.error ? [nameDialog.error] : []"
+            @keydown.enter.prevent="submitNameDialog"
+          />
+        </v-card-text>
+        <v-card-actions class="px-5 pb-4">
+          <v-spacer/>
+          <v-btn variant="text" rounded="pill" :disabled="nameDialog.busy" @click="nameDialog.open = false">
+            {{ t('common.cancel') }}
+          </v-btn>
+          <v-btn
+            color="primary" variant="flat" rounded="pill"
+            :loading="nameDialog.busy" :disabled="!nameDialog.name.trim()"
+            @click="submitNameDialog"
+          >
+            {{ nameDialog.mode === 'rename' ? t('folders_browser.rename_entry') : t('common.create') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-if="canOperate" v-model="deleteDialog.open" width="420" :persistent="deleteDialog.busy">
+      <v-card rounded="xl">
+        <v-card-text class="pt-5 px-5">
+          {{ t('folders_browser.delete_selected_confirm', {count: deleteDialog.entries.length}) }}
+          <div v-if="deleteDialog.entries.length === 1" class="text-caption text-medium-emphasis mt-1 text-truncate">
+            {{ deleteDialog.entries[0].name }}
+          </div>
+        </v-card-text>
+        <v-card-actions class="px-5 pb-4">
+          <v-spacer/>
+          <v-btn variant="text" rounded="pill" :disabled="deleteDialog.busy" @click="deleteDialog.open = false">
+            {{ t('common.cancel') }}
+          </v-btn>
+          <v-btn
+            color="error" variant="flat" rounded="pill" autofocus
+            :loading="deleteDialog.busy" @click="confirmDelete"
+          >
+            {{ t('common.delete') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -580,6 +714,7 @@ import {typedApi} from '@/services/typedApi'
 import type {BrowseDirectoryEntry, BrowseDirectoryLoader, BrowseDirectoryResult, BrowsePlace} from '@/services/typedApi/browse'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {getApiErrorMessage} from '@/types/vue'
+import {setNotification} from '@/services/notificationService'
 import FolderTagsMenu from '@/components/dialogs/FolderTagsMenu.vue'
 import DialogFolderTagsManager from '@/components/dialogs/DialogFolderTagsManager.vue'
 import DialogSelectedPaths from '@/components/dialogs/DialogSelectedPaths.vue'
@@ -622,7 +757,10 @@ const props = withDefaults(defineProps<{
   fillHeight?: boolean
   /** Allow editing / viewing tags on folders. */
   enableFolderTags?: boolean
+  /** Rename / create / delete files and folders. Defaults to on for the local file system only. */
+  allowFileOperations?: boolean
 }>(), {
+  allowFileOperations: undefined,
   places: () => [],
   activePlaceId: null,
   foldersOnly: false,
@@ -1021,6 +1159,7 @@ function toggleEntry(entry: BrowseDirectoryEntry, checked: boolean) {
 
 function onEntryActivate(entry: BrowseDirectoryEntry) {
   if (props.disabled || loading.value) return
+  cursorPath.value = entry.path
   if (entry.isDirectory) {
     navigateTo(entry.path)
     return
@@ -1060,6 +1199,257 @@ watch(
 async function refresh() {
   if (!props.disabled) await loadDirectory(currentPath.value || props.path)
 }
+
+/* ---------- keyboard: type-ahead, cursor, file operations ---------- */
+
+const listEl = ref<HTMLElement | null>(null)
+const cursorPath = ref<string | null>(null)
+const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
+const canOperate = computed(() => (props.allowFileOperations ?? !props.directoryLoader) && !props.disabled)
+
+function isTextEntry(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true
+  if (target instanceof HTMLInputElement) return !['checkbox', 'radio', 'button'].includes(target.type)
+  return false
+}
+
+function setCursor(entry: BrowseDirectoryEntry | undefined) {
+  if (!entry) return
+  cursorPath.value = entry.path
+  void nextTick(() => {
+    const rows = listEl.value?.querySelectorAll<HTMLElement>('[data-entry-path]') || []
+    for (const row of rows) {
+      if (row.dataset.entryPath === entry.path) {
+        row.scrollIntoView({block: 'nearest'})
+        break
+      }
+    }
+  })
+}
+
+function cursorIndex(): number {
+  return cursorPath.value ? visibleEntries.value.findIndex((e) => e.path === cursorPath.value) : -1
+}
+
+function moveCursor(delta: number) {
+  const list = visibleEntries.value
+  if (!list.length) return
+  const index = cursorIndex()
+  const next = index < 0 ? (delta > 0 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, index + delta))
+  setCursor(list[next])
+}
+
+function stop(event: KeyboardEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+function onListKeydown(event: KeyboardEvent) {
+  if (props.disabled || event.defaultPrevented || isTextEntry(event.target)) return
+  if (loading.value) return
+  const mod = event.metaKey || event.ctrlKey
+  const list = visibleEntries.value
+  const current = cursorIndex() >= 0 ? list[cursorIndex()] : undefined
+
+  if (canOperate.value && mod && event.shiftKey && !event.altKey && event.code === 'KeyN') {
+    stop(event); openNameDialog('folder'); return
+  }
+  if (canOperate.value && mod && event.altKey && !event.shiftKey && event.code === 'KeyN' && !props.foldersOnly) {
+    stop(event); openNameDialog('file'); return
+  }
+  if (mod && !event.altKey && !event.shiftKey && event.code === 'KeyA' && props.showSelection && !isFilePicker.value) {
+    stop(event); selectAll(); return
+  }
+  if (mod || event.altKey) {
+    if (event.altKey && event.code === 'ArrowUp') { stop(event); goUp() }
+    return
+  }
+
+  switch (event.code) {
+    case 'ArrowDown': stop(event); moveCursor(1); return
+    case 'ArrowUp': stop(event); moveCursor(-1); return
+    case 'PageDown': stop(event); moveCursor(10); return
+    case 'PageUp': stop(event); moveCursor(-10); return
+    case 'Home': stop(event); setCursor(list[0]); return
+    case 'End': stop(event); setCursor(list[list.length - 1]); return
+    case 'F5': stop(event); void refresh(); return
+    case 'F2':
+      if (current && canOperate.value) { stop(event); openRename(current) }
+      return
+    case 'Delete':
+      if (current && canOperate.value) { stop(event); requestDelete(current) }
+      return
+    case 'Enter':
+    case 'NumpadEnter':
+      if (current) { stop(event); onEntryActivate(current) }
+      return
+    case 'Backspace':
+      stop(event)
+      goUp()
+      return
+    default:
+      break
+  }
+
+  if (event.code === 'Space') {
+    if (current && props.showSelection) {
+      stop(event)
+      const entry = current
+      if (!(entry.inLibrary && !entry.isDirectory && !isFilePicker.value)) {
+        toggleEntry(entry, !selectedPaths.value.has(entry.path))
+      }
+    }
+    return
+  }
+}
+
+// Keep the keyboard working right after opening a folder or the dialog.
+watch(loading, async (isLoading) => {
+  if (isLoading) return
+  await nextTick()
+  const active = document.activeElement
+  const root = listEl.value?.parentElement?.parentElement
+  if (!active || active === document.body || (root?.contains(active) && !isTextEntry(active))) {
+    listEl.value?.focus({preventScroll: true})
+  }
+})
+watch(currentPath, () => { cursorPath.value = null })
+
+const contextMenu = ref<{open: boolean; x: number; y: number; entry: BrowseDirectoryEntry | null}>({
+  open: false, x: 0, y: 0, entry: null,
+})
+
+function onEntryContextMenu(event: MouseEvent, entry: BrowseDirectoryEntry) {
+  if (!canOperate.value) return
+  event.preventDefault()
+  cursorPath.value = entry.path
+  contextMenu.value = {open: true, x: event.clientX, y: event.clientY, entry}
+}
+
+const nameDialog = ref({
+  open: false,
+  mode: 'folder' as 'folder' | 'file' | 'rename',
+  name: '',
+  error: '',
+  busy: false,
+  target: null as BrowseDirectoryEntry | null,
+})
+const nameDialogTitle = computed(() => nameDialog.value.mode === 'rename'
+  ? t('folders_browser.rename_entry')
+  : nameDialog.value.mode === 'file' ? t('folders_browser.new_file') : t('folders_browser.new_folder'))
+const nameDialogLabel = computed(() => nameDialog.value.mode === 'rename'
+  ? t('folders_browser.rename_prompt')
+  : nameDialog.value.mode === 'file' ? t('folders_browser.new_file_prompt') : t('folders_browser.new_folder_prompt'))
+
+function openNameDialog(mode: 'folder' | 'file') {
+  if (!canOperate.value || !currentPath.value || (mode === 'file' && props.foldersOnly)) return
+  nameDialog.value = {open: true, mode, name: '', error: '', busy: false, target: null}
+}
+
+function openRename(entry: BrowseDirectoryEntry) {
+  if (!canOperate.value) return
+  nameDialog.value = {open: true, mode: 'rename', name: entry.name, error: '', busy: false, target: entry}
+  // Select the base name only so a quick edit keeps the extension.
+  void nextTick(() => setTimeout(() => {
+    const input = document.querySelector<HTMLInputElement>('.v-dialog--active input, .v-overlay--active input')
+    if (!input || input.value !== entry.name) return
+    const dot = entry.isDirectory ? -1 : entry.name.lastIndexOf('.')
+    input.setSelectionRange(0, dot > 0 ? dot : entry.name.length)
+  }, 60))
+}
+
+function joinPath(parent: string, name: string): string {
+  const sep = parent.includes('\\') ? '\\' : '/'
+  return /[/\\]$/.test(parent) ? `${parent}${name}` : `${parent}${sep}${name}`
+}
+
+async function submitNameDialog() {
+  const dlg = nameDialog.value
+  const name = dlg.name.trim()
+  if (dlg.busy || !currentPath.value) return
+  if (!name || /[/\\]/.test(name) || name === '.' || name === '..') {
+    dlg.error = t('folders_browser.name_invalid')
+    return
+  }
+  dlg.busy = true
+  dlg.error = ''
+  try {
+    let focusPath: string | null = null
+    if (dlg.mode === 'rename' && dlg.target) {
+      if (name !== dlg.target.name) {
+        const {data} = await typedApi.renameEntry(dlg.target.path, name)
+        focusPath = data.renamed
+        if (selectedPaths.value.has(dlg.target.path)) {
+          const next = new Set(selectedPaths.value)
+          next.delete(dlg.target.path)
+          next.add(data.renamed)
+          emitSelection(next)
+        }
+        setNotification({type: 'success', title: t('folders_browser.rename_done', {name})})
+      }
+    } else if (dlg.mode === 'file') {
+      focusPath = joinPath(currentPath.value, name)
+      await typedApi.createFile(focusPath)
+      setNotification({type: 'success', title: t('folders_browser.new_file_done', {name})})
+    } else {
+      focusPath = joinPath(currentPath.value, name)
+      await typedApi.createFolder(focusPath)
+      setNotification({type: 'success', title: t('folders_browser.new_folder_done', {name})})
+    }
+    dlg.open = false
+    await refresh()
+    if (focusPath) {
+      const created = visibleEntries.value.find((e) => e.name === name)
+      if (created) setCursor(created)
+    }
+    void nextTick(() => listEl.value?.focus({preventScroll: true}))
+  } catch (err: unknown) {
+    dlg.error = getApiErrorMessage(err, t('folders_browser.new_folder_error'))
+  } finally {
+    dlg.busy = false
+  }
+}
+
+const deleteDialog = ref({open: false, busy: false, entries: [] as BrowseDirectoryEntry[]})
+
+function requestDelete(entry: BrowseDirectoryEntry) {
+  if (!canOperate.value) return
+  // Deleting a row that is part of a multi-selection deletes the whole selection of this folder.
+  const selectedHere = visibleEntries.value.filter((e) => selectedPaths.value.has(e.path))
+  const entries = selectedHere.length > 1 && selectedPaths.value.has(entry.path) ? selectedHere : [entry]
+  deleteDialog.value = {open: true, busy: false, entries}
+}
+
+async function confirmDelete() {
+  const dlg = deleteDialog.value
+  if (dlg.busy || !dlg.entries.length) return
+  dlg.busy = true
+  try {
+    const {data} = await typedApi.deleteEntries(dlg.entries.map((e) => ({path: e.path, name: e.name})))
+    const deleted = data.deleted?.length || 0
+    const failed = data.failed?.length || 0
+    if (deleted) setNotification({type: 'success', title: t('folders_browser.delete_selected_done', {count: deleted})})
+    if (failed) setNotification({type: 'error', title: t('folders_browser.delete_selected_failed', {count: failed})})
+    if (deleted && selectedPaths.value.size) {
+      const gone = new Set(data.deleted)
+      emitSelection(new Set([...selectedPaths.value].filter((p) => !gone.has(p))))
+    }
+    const index = cursorIndex()
+    dlg.open = false
+    await refresh()
+    const list = visibleEntries.value
+    if (list.length) setCursor(list[Math.min(Math.max(index, 0), list.length - 1)])
+    else cursorPath.value = null
+    void nextTick(() => listEl.value?.focus({preventScroll: true}))
+  } catch (err: unknown) {
+    setNotification({type: 'error', title: getApiErrorMessage(err, t('folders_browser.delete_selected_failed', {count: dlg.entries.length}))})
+  } finally {
+    dlg.busy = false
+  }
+}
+
 defineExpose({refresh})
 watch(visibleEntries, value => emit('visibleEntries', value), {immediate: true})
 watch(loading, value => emit('loading', value), {immediate: true})
@@ -1302,6 +1692,21 @@ watch(showHidden, value => emit('showHidden', value))
 .media-folder-browser__list {
   max-height: 300px;
   overflow: auto;
+  outline: none;
+}
+
+.media-folder-browser__list [data-entry-path] {
+  /* Keep the keyboard cursor clear of the sticky column header. */
+  scroll-margin-top: 36px;
+}
+
+.media-folder-browser__row--cursor {
+  box-shadow: inset 0 0 0 2px rgba(var(--v-theme-primary), 0.55);
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.media-folder-browser__list:not(:focus-within) .media-folder-browser__row--cursor {
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.3);
 }
 
 .media-folder-browser__header {

@@ -2,6 +2,7 @@ import {isCloudMediaPath} from '@shared/cloudAccounts'
 import {apiClient} from './apiClient'
 import {isDriveMediaPath} from '@shared/cloudDrive'
 import {isNasMediaPath} from '@shared/remoteMedia'
+import {isMpvMediaElement} from './mpvMediaElement'
 
 export function captureVideoFrame(video: HTMLVideoElement): string {
   if (video.readyState < 2 || video.seeking || !video.videoWidth || !video.videoHeight) {
@@ -142,13 +143,37 @@ async function captureFrameAtTime(video: HTMLVideoElement, time: number): Promis
   }
 }
 
+/** Scales a screenshot down to the size of the other captured frames (max 640 px). */
+async function shrinkFrame(dataUrl: string | null): Promise<string | null> {
+  if (!dataUrl) return null
+  try {
+    const img = new Image()
+    img.src = dataUrl
+    await img.decode()
+    const scale = Math.min(1, 640 / img.naturalWidth, 640 / img.naturalHeight)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+    canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.85)
+  } catch {
+    return null
+  }
+}
+
 export async function saveWebVideoCurrentFrame({video, mediaId, markId, expectedTime, mediaPath}: {
   video: HTMLVideoElement | null; mediaId: number; markId?: number; expectedTime?: number; mediaPath?: string
 }): Promise<boolean> {
   if (!video || video.seeking || video.readyState < 2) return false
   if (expectedTime != null && (!Number.isFinite(expectedTime) || expectedTime < 0)) return false
   let image: string | null
-  if (expectedTime == null || isNearTime(video, expectedTime)) {
+  if (isMpvMediaElement(video)) {
+    // mpv has no canvas to draw from, and a seek-and-restore would stop the stream: only the frame
+    // on screen is taken, and only when it is the one wanted.
+    if (expectedTime != null && !isNearTime(video, expectedTime)) return false
+    image = await shrinkFrame(await video.captureFrame())
+    if (!image) return false
+  } else if (expectedTime == null || isNearTime(video, expectedTime)) {
     image = captureVideoFrame(video)
   } else {
     // The playhead is elsewhere (edited marker time, drag, long dialog): take the frame at the marker itself.

@@ -1,7 +1,10 @@
 import type { ApiDb } from '../types/db'
 import { sendBadRequest, sendControllerError, sendCreated, sendNotFound, sendOk } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
+import { eq } from 'drizzle-orm'
 import { createMarksRepository } from '../db/repositories/marks'
+import { createTagsInMediaRepository } from '../db/repositories/tagsInMedia'
+import { tags } from '../db/schema/tags'
 import { getMarkFilterMetas, loadMarkItems } from '../services/markItemsLoader'
 import { resolveMarkChaptersForPath } from '../services/markChaptersForPath'
 import { deleteMarkGeneratedAsset } from '../services/localAssetCleanup'
@@ -19,10 +22,27 @@ import { getRequestBody } from '../types/http'
 export default function (db: ApiDb) {
   const marksRepo = createMarksRepository(db.drizzle)
   const getDbPath = () => db.path!
+  const tagsInMediaRepo = createTagsInMediaRepository(db.drizzle)
+
+  /** A tag marker implies the tag on the media itself: link it when it is not there yet (idempotent). */
+  const ensureMediaHasMarkTag = (mediaId: unknown, tagId: unknown) => {
+    const mId = Number(mediaId)
+    const tId = Number(tagId)
+    if (!Number.isFinite(mId) || mId <= 0 || !Number.isFinite(tId) || tId <= 0) return
+    try {
+      const tag = db.drizzle.select({ metaId: tags.metaId }).from(tags).where(eq(tags.id, tId)).get()
+      if (!tag?.metaId) return
+      tagsInMediaRepo.findOrCreate({ mediaId: mId, tagId: tId, metaId: tag.metaId })
+    } catch (err) {
+      // The marker itself is already saved; a failed link must not fail the request.
+      console.warn('Failed to link marker tag to media:', err)
+    }
+  }
 
   const create = function (req: ApiRequest, res: ApiResponse) {
     try {
       const data = marksRepo.create(req.body)
+      ensureMediaHasMarkTag(req.body?.mediaId, req.body?.tagId)
       sendCreated(res, data)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')
@@ -158,6 +178,7 @@ export default function (db: ApiDb) {
       }>
 
       const nextTime = body.time !== undefined ? body.time : existing.time
+      const nextTagId = body.tagId !== undefined ? body.tagId : existing.tagId
       const updated = marksRepo.updateById(markId, {
         type: body.type !== undefined ? body.type : existing.type,
         text: body.text !== undefined ? body.text : existing.text,
@@ -167,6 +188,8 @@ export default function (db: ApiDb) {
         tagId: body.tagId !== undefined ? body.tagId : existing.tagId,
         mediaId: body.mediaId !== undefined ? body.mediaId : existing.mediaId,
       })
+
+      ensureMediaHasMarkTag(updated?.mediaId ?? existing.mediaId, updated?.tagId ?? nextTagId)
 
       if (
         body.time !== undefined

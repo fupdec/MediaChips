@@ -128,6 +128,14 @@ export const browseApi = {
     )
   },
 
+  createFile(targetPath: string) {
+    return apiClient.post<{created: string}>(
+      API_ROUTES.browseCreateFile,
+      {path: targetPath},
+      {timeout: 10000},
+    )
+  },
+
   renameEntry(oldPath: string, newName: string) {
     return apiClient.post<{renamed: string}>(
       API_ROUTES.browseRenameEntry,

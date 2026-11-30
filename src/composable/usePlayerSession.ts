@@ -496,6 +496,22 @@ export function usePlayerSession() {
     updateItemVideo(video.value.id)
   }
 
+  const addMarkTagToMedia = async (tagId: number | string, metaId?: number | string) => {
+    try {
+      await addTagToMedia(tagId, metaId)
+    } catch (e) {
+      // The server links the marker's tag when the marker is saved, so a failure here is not fatal.
+      console.warn('Failed adding marker tag to media', e)
+    }
+  }
+
+  const restorePlayhead = (resume: {time: number; at: number; playing: boolean}) => {
+    if (!playerStore.player || playerStore.webVideoLoading) return
+    const expected = resume.time + (resume.playing ? (Date.now() - resume.at) / 1000 : 0)
+    if (Math.abs(playerStore.currentTime - expected) <= 2) return
+    playerStore.playerJumpTo(expected, {silent: true})
+  }
+
   const getMarkStatusInfo = (mark: PlayerMark | null | undefined, fallback: {icon: string}) => {
     if (!mark) return {icon: fallback.icon, color: null as string | null, details: null as string | null}
     const typeLabel = mark.type === 'favorite'
@@ -523,6 +539,8 @@ export function usePlayerSession() {
     const editId = Number(adding.editId)
     const isEditing = Number.isFinite(editId) && editId > 0
     dialogsStore.setMarkAddingSubmitting(true)
+    // Saving must never move the playhead: remember where it is to put it back if anything seeks.
+    const resume = {time: playerStore.currentTime, at: Date.now(), playing: !playerStore.paused}
 
     const mark = buildMarkPayload({
       adding,
@@ -540,11 +558,11 @@ export function usePlayerSession() {
     try {
       let savedId = isEditing ? editId : null
 
+      // The media gets the marker's tag first (the server links it too, so this is only a fast path with a notice).
+      if (mark.tagId) await addMarkTagToMedia(mark.tagId, Number(adding.meta?.id) || undefined)
+
       if (isEditing) {
         await typedApi.updateMark(editId, mark)
-        if (mark.tagId) {
-          await addTagToMedia(mark.tagId, Number(adding.meta?.id) || undefined)
-        }
         try {
           if (isRemoteMediaPath(video.value.path)) {
             await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: video.value.id, mediaPath: video.value.path,
@@ -573,14 +591,12 @@ export function usePlayerSession() {
             }
           } catch { /* A marker is useful even when its image cannot be captured. */ }
         }
-
-        if (mark.tagId) {
-          await addTagToMedia(mark.tagId, Number(adding.meta?.id) || undefined)
-        }
-
       }
 
       await getMarks(video.value)
+      restorePlayhead(resume)
+      // The tag may have been linked by the server: refresh the card whatever the client call did.
+      if (mark.tagId) updateItemVideo(video.value.id)
       const savedMark = savedId != null
         ? playerStore.marks.find((item) => Number(item.id) === savedId)
         : null

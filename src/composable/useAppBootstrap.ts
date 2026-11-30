@@ -491,6 +491,10 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
 
   function loadPlayerBackgroundData(): void {
     void loadList('mediaTypes')
+    // The standalone player window has its own stores: the mark form's tag picker
+    // needs the tag categories (and the tag catalog for colors/names) or it stays empty.
+    void loadList('meta')
+    void loadList('tags')
     void getMachineId()
   }
 

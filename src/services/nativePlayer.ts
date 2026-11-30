@@ -42,6 +42,7 @@ export function acquireNativeElement(): Promise<HTMLVideoElement | null> {
     if (!result.ok) return null
     const bridge: MpvBridge = {
       command: command => api.command(command),
+      screenshot: () => api.screenshot(),
       setProperty: (name, value) => api.setProperty(name, value),
       onEvent: callback => api.onEvent(callback),
     }

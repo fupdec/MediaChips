@@ -19,7 +19,7 @@ import {
 import { listMediaRoots } from '../../api/services/mediaRoots'
 import { listBrowseDirectory } from '../../api/services/browseDirectory'
 import { listSystemPlaces } from '../../api/services/systemPlaces'
-import { deleteEntries, copyEntries, moveEntries, validateEntries, createFolder, renameEntry } from '../../api/services/browseOperations'
+import { deleteEntries, copyEntries, moveEntries, validateEntries, createFolder, createFile, renameEntry } from '../../api/services/browseOperations'
 import { syncMediaPathsForMoves } from '../../api/services/browseMediaPathSync'
 import { invalidateMediaDerivedCaches } from '../../api/services/mediaCacheInvalidation'
 import { saveConfigFile } from './configFile'
@@ -282,6 +282,21 @@ function registerBuiltinRoutes({
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to create folder'
+      res.status(status).json({message})
+    }
+  })
+
+  app.post('/api/browse/createFile', async (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const targetPath = String(req.body?.path || '').trim()
+      if (!targetPath) {
+        throw Object.assign(new Error('Path is required'), {status: 400})
+      }
+      const result = await createFile(targetPath)
+      res.json(result)
+    } catch (error: unknown) {
+      const status = Number((error as {status?: number})?.status) || 500
+      const message = apiErrorMessage(error) || 'Failed to create file'
       res.status(status).json({message})
     }
   })

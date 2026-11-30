@@ -176,6 +176,7 @@ export const API_ROUTES = {
   browseMoveEntries: '/api/browse/moveEntries',
   browseCreateFolder: '/api/browse/createFolder',
   browseRenameEntry: '/api/browse/renameEntry',
+  browseCreateFile: '/api/browse/createFile',
   taskCreateGrid: '/api/Task/createGrid',
   taskCreateTimeline: '/api/Task/createTimeline',
   taskCreateThumbForVideo: '/api/Task/createThumbForVideo',

@@ -80,7 +80,16 @@
             ref="nativeHostEl"
             class="native-video-host"
             aria-hidden="true"
-          />
+          >
+            <!-- mpv keeps the previous file's last frame until the new one decodes: cover it with the thumb. -->
+            <img
+              v-if="nativePosterVisible && videoPoster"
+              :src="videoPoster"
+              class="native-video-poster"
+              alt=""
+              draggable="false"
+            >
+          </div>
 
           <video
             v-show="!playerStore.nativeEngine"
@@ -389,6 +398,45 @@ useNativeVideoRect(
   computed(() => !isPlayerWindow.value),
 )
 useNativePlayerProps(playerStore, surfaceSize)
+
+// Until the opened file shows its first frame, the native view still holds the previous picture.
+const nativePosterVisible = ref(false)
+let posterRevealTimer = 0
+let detachPosterListeners: (() => void) | null = null
+const hideNativePoster = () => {
+  window.clearTimeout(posterRevealTimer)
+  nativePosterVisible.value = false
+}
+watch(() => [playerStore.nativeEngine, playerStore.media?.id, playerStore.media?.path, playerStore.nowPlaying] as const, ([on]) => {
+  window.clearTimeout(posterRevealTimer)
+  nativePosterVisible.value = Boolean(on)
+  // Safety net: never leave the thumb stuck over the video if no event arrives.
+  if (on) posterRevealTimer = window.setTimeout(hideNativePoster, 8000)
+}, {flush: 'sync'})
+watch(() => playerStore.player, (el) => {
+  detachPosterListeners?.()
+  detachPosterListeners = null
+  if (!el) return
+  // 'playing' fires on the first rendered frame; a paused open only reports loadeddata, a hair earlier than the picture.
+  const onPlaying = () => hideNativePoster()
+  const onLoaded = () => {
+    window.clearTimeout(posterRevealTimer)
+    posterRevealTimer = window.setTimeout(hideNativePoster, 200)
+  }
+  const onError = () => hideNativePoster()
+  el.addEventListener('playing', onPlaying)
+  el.addEventListener('loadeddata', onLoaded)
+  el.addEventListener('error', onError)
+  detachPosterListeners = () => {
+    el.removeEventListener('playing', onPlaying)
+    el.removeEventListener('loadeddata', onLoaded)
+    el.removeEventListener('error', onError)
+  }
+}, {immediate: true})
+onBeforeUnmount(() => {
+  window.clearTimeout(posterRevealTimer)
+  detachPosterListeners?.()
+})
 // The standalone window is transparent as a whole; in the main window only the video area is cut out.
 watch([() => playerStore.nativeEngine, isPlayerWindow], ([on, standalone]) => {
   const classes = document.documentElement.classList

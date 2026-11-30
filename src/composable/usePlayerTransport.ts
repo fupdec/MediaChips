@@ -79,7 +79,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
   const isAudioMode = computed(() => playerStore.isAudioMode)
   const isWebVideo = computed(() => isRemoteMediaPath(video.value?.path))
   const canCaptureFrame = computed(() => !isAudioMode.value && !playerStore.webVideoLoading && !playerStore.playbackError
-    && (!isWebVideo.value || playerStore.webVideoFrameReady))
+    && (!isWebVideo.value || playerStore.nativeEngine || playerStore.webVideoFrameReady))
 
   const refreshWebVideo = () => session?.reloadWebVideo({fresh: true})
   const changeWebVideoQuality = (quality: number | null) => session?.reloadWebVideo({quality})
@@ -295,7 +295,12 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
 
     try {
       if (webVideo) {
-        if (!await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: current.id, mediaPath: current.path})) return
+        if (!await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: current.id, mediaPath: current.path})) {
+          // Never fail silently: the frame was not available (still loading, seeking or no picture).
+          playerStore.changePlayerStatusText({text: t('player.video_thumb_not_updated'), icon: 'image-off', color: '#ef5350'})
+          setNotification({title: t('player.video_thumb_not_updated'), icon: 'image', type: 'error'})
+          return
+        }
       } else await createThumb(time, current.path, imgPath, 320, true)
       emit('updateVideo', current.id)
       invalidateVideoThumbCaches(current.id)
@@ -303,6 +308,8 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
       if (is_separate_window.value && window.electronAPI?.send) {
         window.electronAPI.send('updateVideoFrames', current.id)
       }
+      // App notifications can sit under the native mpv picture: the player's own status line always shows.
+      playerStore.changePlayerStatusText({text: t('player.video_thumb_updated'), icon: 'image-check'})
       setNotification({
         title: t('player.video_thumb_updated'),
         text: isNasMediaPath(current.path) ? current.name || parseNasMediaPath(current.path)?.relativePath || '' : current.path,
@@ -311,6 +318,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
       })
     } catch (e) {
       console.log(e)
+      playerStore.changePlayerStatusText({text: t('player.video_thumb_not_updated'), icon: 'image-off', color: '#ef5350'})
       setNotification({
         title: t('player.video_thumb_not_updated'),
         text: String(e),

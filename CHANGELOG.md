@@ -17,20 +17,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Year in review on Home** — a new widget (enabled by default, configurable in "Customize widgets") summarizing a year of your library: files opened, content time, files added and their size, new tags, opened files by month with the busiest month and day, top tags (click to open) and the most watched files, with a year picker. Counted by the date each file was last opened.
 - **Forgotten treasures on Home** — a new Home widget (enabled by default, configurable in "Customize widgets") with favorites and files rated 4+ that were added over a month ago and not opened for 3 months, with a shuffle button.
 - **Rename files from scrapers** — the TMDB dialog can rename the file on disk after applying data (preview shown, template `{title} ({year})` with `{studio}` / `{id}` configurable in Settings → Plugins → TMDB). The adult/Stash scene auto-apply renames too when "Rename file by default" is on. Existing files are never overwritten.
+- **File browser dialogs** — the built-in file browser (folder pickers, add media, etc.) now has keyboard control: arrows / Home / End / PageUp / PageDown move a cursor, Enter opens, Space toggles selection, Backspace goes up, F5 refreshes. For local folders it can also create folders and files (toolbar, Ctrl/Cmd+Shift+N, Ctrl/Cmd+Alt+N), rename (F2) and delete (Del) from the keyboard or a right-click menu.
+- **Folders explorer** — rename (F2 or the context menu; the extension stays unselected), create empty files (button or Ctrl/Cmd+Alt+N), new folder via Ctrl/Cmd+Shift+N, and delete a focused folder or file with Delete.
 
 ### Changed
-
-- **Updates** — the update notification is larger and easier to read: it has an icon and a heading, version chips (current → new), a clearly readable "What's new" block instead of dim grey text, grouped action buttons and a coloured top stripe for the state instead of a fully tinted toast. Toasts get a larger, softer shadow so they float above the app.
 - **Tinted Home widgets** — a new switch in "Customize widgets" tints the widget cards (statistics, charts, calendar, quick actions, year in review, tag spotlight, moods, recommended colors) with the accent colour. When it is off, the statistics, charts, calendar and quick actions widgets use the same outlined cards as the rest.
 - **Random markers widget** — the title and the tag chip on marker cards share one even inner gutter.
 - **Home widgets settings** — each widget row has "move to top", "move up" and "move down" buttons next to the drag handle, so reordering a long list no longer needs dragging.
 
+- **Image viewer** — the bottom thumbnail strip now fits its content instead of spanning the whole window, so a few images no longer leave a wide empty bar.
 - **Extended statistics on Home** — restyled to match the other widgets: the heading sits outside an outlined card, the figures are tiles with icons that always split evenly, and media types and the largest files are ranked lists with bars.
-## [2.2.0] - 2026-11-29
+- **Updates** — the update notification is larger and easier to read: it has an icon and a heading, version chips (current → new), a clearly readable "What's new" block instead of dim grey text, grouped action buttons and a coloured top stripe for the state instead of a fully tinted toast. Toasts get a larger, softer shadow so they float above the app.
 
 ### Fixed
 
+- **Saving a marker no longer moves the playhead, and its tag always lands on the media** — the player puts the position back if anything seeks while a marker is saved, and the server links a tag marker's tag to the media itself (also for the separate player window).
+- **MPV player shows the opening file** — when the next file opens in the native player, its thumbnail is shown until the first frame appears, instead of the last frame of the previous video.
+- **Tag page: country** — the tag country is now shown among the other metadata on the tag page (with flags) when the tag category has the country field enabled.
+- **No tags in the tag marker picker in the desktop app** — the separate player window never loaded tag categories and tags, so the "Tag" marker select was empty (it worked in the browser).
 - **Duplicate search over thousands of cards could stall with a network error while NAS/WebDAV and cloud files were being probed in the background** — background metadata and preview workers now hold off while a duplicate search is running, the same way they already do for video playback.
+
+## [2.2.0] - 2026-11-29
 
 ### Added
 

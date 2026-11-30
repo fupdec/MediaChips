@@ -1,4 +1,5 @@
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import {BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent} from 'electron'
 import {getPlayerFrame} from './playerFrame'
@@ -333,6 +334,23 @@ export function createMpvNativeController(deps: {
     ipcMain.handle('mpv:tracks', (event: IpcMainInvokeEvent) => {
       const view = views.get(event.sender.id)
       return view ? readTracks(name => view.getProperty(name)) : []
+    })
+    // The picture mpv is showing right now, as a JPEG data URL (null when nothing is shown). Taken
+    // from the player itself so a frame can be saved without pausing or seeking the stream.
+    ipcMain.handle('mpv:screenshot', async (event: IpcMainInvokeEvent) => {
+      const view = views.get(event.sender.id)
+      if (!view) return null
+      const file = path.join(os.tmpdir(), `mediachips-mpv-frame-${process.pid}-${Date.now()}.jpg`)
+      try {
+        const rc = view.command(['screenshot-to-file', file, 'video'])
+        if (rc < 0) return null
+        const data = await fs.promises.readFile(file)
+        return `data:image/jpeg;base64,${data.toString('base64')}`
+      } catch {
+        return null
+      } finally {
+        fs.promises.rm(file, {force: true}).catch(() => {})
+      }
     })
     ipcMain.handle('mpv:destroy', (event: IpcMainInvokeEvent) => destroyView(event.sender.id))
     ipcMain.handle('mpv:command', (event: IpcMainInvokeEvent, command: unknown) => {

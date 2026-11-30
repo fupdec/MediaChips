@@ -3004,6 +3004,18 @@ html.mpv-native-active {
   }
 }
 
+// Thumb of the file being opened, drawn over the native view while it still shows the previous frame.
+html.mpv-native-active .native-video-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  pointer-events: none;
+  user-select: none;
+}
+
 // Standalone player window: nothing is stacked under the video, the whole page is transparent.
 html.mpv-native-window {
   &,

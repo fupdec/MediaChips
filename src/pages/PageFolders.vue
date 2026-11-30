@@ -264,6 +264,17 @@
                 >
                   <v-icon size="18" icon="mdi-folder-plus-outline"/>
                 </v-btn>
+                <v-btn
+                  size="small"
+                  variant="tonal"
+                  rounded="xl"
+                  icon
+                  :disabled="loading"
+                  v-tooltip:top="t('folders_browser.new_file')"
+                  @click="openCreateFileDialog"
+                >
+                  <v-icon size="18" icon="mdi-file-plus-outline"/>
+                </v-btn>
                 <FolderTagsMenu
                   :folder-path="currentPath"
                   v-model:open="currentTagsMenuOpen"
@@ -724,8 +735,8 @@
     >
       <v-card rounded="xl">
         <DialogHeader
-          icon="folder-plus-outline"
-          :header="t('folders_browser.new_folder')"
+          :icon="nameDialogIcon"
+          :header="nameDialogTitle"
           :close-disabled="createFolderBusy"
           closable
           @close="createFolderOpen = false"
@@ -739,7 +750,8 @@
             hide-details="auto"
             rounded="lg"
             autofocus
-            :label="t('folders_browser.new_folder_prompt')"
+            class="folders-page__name-dialog"
+            :label="nameDialogLabel"
             :disabled="createFolderBusy"
             :error-messages="createFolderError ? [createFolderError] : []"
             @keydown.enter.prevent="submitCreateFolder"
@@ -763,7 +775,7 @@
             :disabled="!createFolderName.trim()"
             @click="submitCreateFolder"
           >
-            {{ t('common.create') }}
+            {{ nameDialogMode === 'rename' ? t('folders_browser.rename_entry') : t('common.create') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -926,6 +938,8 @@ import {useFsOperationsQueue} from '@/stores/fsOperationsQueue'
 import {useAppShell} from '@/composable/appShell'
 import useItemContextMenu from '@/composable/ItemContextMenu'
 import {useEventBus} from '@/utils/eventBus'
+import {usePlayerStore} from '@/stores/player'
+import {isBlockingOverlayOpen, isTypingTarget} from '@/utils/keyboardTarget'
 import {typedApi} from '@/services/typedApi'
 import {importRemoteFile, isRemoteFolderPath, isRemoteMediaPath, listRemoteDirectory, listRemotePlaces, resolveRemoteBreadcrumbs} from '@/services/foldersRemote'
 import {remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
@@ -989,7 +1003,8 @@ const tasksStore = useTasksStore()
 const appShell = useAppShell()
 const eventBus = useEventBus()
 const {transferTagToMedia} = useMediaTagTransfer()
-const {setFocus, clearFocus} = useFoldersBrowserFocus()
+const {focused: browserFocus, setFocus, clearFocus} = useFoldersBrowserFocus()
+const playerStore = usePlayerStore()
 const fsSelection = useFsBrowseSelection()
 const fsQueue = useFsOperationsQueue()
 
@@ -1102,6 +1117,9 @@ const folderPickerOperation = ref<'copy' | 'move'>('copy')
 const folderPickerEntries = ref<{path: string; name: string}[]>([])
 
 const createFolderOpen = ref(false)
+/** One name dialog serves "new folder", "new file" and "rename". */
+const nameDialogMode = ref<'folder' | 'file' | 'rename'>('folder')
+const renameTarget = ref<{path: string; name: string} | null>(null)
 const createFolderName = ref('')
 const createFolderBusy = ref(false)
 const createFolderError = ref('')
@@ -1499,11 +1517,47 @@ function joinFsPath(parent: string, name: string) {
 }
 
 function openCreateFolderDialog() {
-  if (!currentPath.value) return
+  if (!currentPath.value || isRemoteBrowse.value) return
+  nameDialogMode.value = 'folder'
   createFolderName.value = ''
   createFolderError.value = ''
   createFolderOpen.value = true
 }
+
+function openCreateFileDialog() {
+  if (!currentPath.value || isRemoteBrowse.value) return
+  nameDialogMode.value = 'file'
+  createFolderName.value = ''
+  createFolderError.value = ''
+  createFolderOpen.value = true
+}
+
+function openRenameDialog(target: {path: string; name: string}) {
+  if (isRemoteBrowse.value || !target.path) return
+  nameDialogMode.value = 'rename'
+  renameTarget.value = target
+  createFolderName.value = target.name
+  createFolderError.value = ''
+  createFolderOpen.value = true
+  // Select the base name only, like Explorer/Finder, so the extension survives a quick edit.
+  void nextTick(() => {
+    const input = document.querySelector<HTMLInputElement>('.folders-page__name-dialog input')
+    if (!input) return
+    const dot = target.name.lastIndexOf('.')
+    input.focus()
+    input.setSelectionRange(0, dot > 0 ? dot : target.name.length)
+  })
+}
+
+const nameDialogTitle = computed(() => nameDialogMode.value === 'rename'
+  ? t('folders_browser.rename_entry')
+  : nameDialogMode.value === 'file' ? t('folders_browser.new_file') : t('folders_browser.new_folder'))
+const nameDialogLabel = computed(() => nameDialogMode.value === 'rename'
+  ? t('folders_browser.rename_prompt')
+  : nameDialogMode.value === 'file' ? t('folders_browser.new_file_prompt') : t('folders_browser.new_folder_prompt'))
+const nameDialogIcon = computed(() => nameDialogMode.value === 'rename'
+  ? 'pencil-outline'
+  : nameDialogMode.value === 'file' ? 'file-plus-outline' : 'folder-plus-outline')
 
 function focusCreateFolderInput() {
   void nextTick(() => {
@@ -1528,12 +1582,39 @@ async function submitCreateFolder() {
   createFolderBusy.value = true
   createFolderError.value = ''
   try {
-    await typedApi.createFolder(joinFsPath(parent, name))
+    if (nameDialogMode.value === 'rename') {
+      const target = renameTarget.value
+      if (!target) return
+      if (name === target.name) {
+        createFolderOpen.value = false
+        return
+      }
+      const {data} = await typedApi.renameEntry(target.path, name)
+      createFolderOpen.value = false
+      const wasFocused = browserFocus.value
+      setNotification({type: 'success', title: t('folders_browser.rename_done', {name})})
+      await loadBrowse()
+      if (wasFocused?.kind === 'folder' && wasFocused.path === target.path) {
+        setFocus({kind: 'folder', path: data.renamed})
+      } else if (wasFocused?.kind === 'pending' && wasFocused.path === target.path) {
+        const entry = pendingFiles.value.find((file) => file.path === data.renamed)
+        if (entry) onFocusPendingFile(entry)
+        else clearFocus()
+      }
+      return
+    }
+    if (nameDialogMode.value === 'file') {
+      await typedApi.createFile(joinFsPath(parent, name))
+    } else {
+      await typedApi.createFolder(joinFsPath(parent, name))
+    }
     createFolderOpen.value = false
     createFolderName.value = ''
     setNotification({
       type: 'success',
-      title: t('folders_browser.new_folder_done', {name}),
+      title: nameDialogMode.value === 'file'
+        ? t('folders_browser.new_file_done', {name})
+        : t('folders_browser.new_folder_done', {name}),
     })
     await loadBrowse()
   } catch (err: unknown) {
@@ -2094,6 +2175,12 @@ function onFolderContextMenu(event: MouseEvent, folderPath: string) {
       icon: 'folder-outline',
       action: () => revealPath(folderPath),
     },
+    {
+      name: t('folders_browser.rename_entry'),
+      type: 'item',
+      icon: 'pencil-outline',
+      action: () => openRenameDialog({path: folderPath, name: folderName}),
+    },
     {type: 'divider' as const},
     {
       name: t('folders_browser.copy_selected'),
@@ -2205,6 +2292,12 @@ function onFsFileContextMenu(_event: MouseEvent, entry: FsBrowseEntry) {
       type: 'item',
       icon: 'content-copy',
       action: () => { void copyToClipboard(entry.name, {successText: t('folders_browser.copy_names_done', {count: 1})}) },
+    },
+    {
+      name: t('folders_browser.rename_entry'),
+      type: 'item',
+      icon: 'pencil-outline',
+      action: () => openRenameDialog({path: entry.path, name: entry.name}),
     },
     {type: 'divider' as const},
     {
@@ -2415,8 +2508,8 @@ async function onCopyNames() {
   })
 }
 
-async function onDeleteSelected() {
-  const entries = fsSelection.selectedEntries.map((e) => ({
+async function onDeleteSelected(entriesOverride?: {path: string; name: string}[]) {
+  const entries = entriesOverride ?? fsSelection.selectedEntries.map((e) => ({
     path: e.path,
     name: e.name,
   }))
@@ -2448,6 +2541,7 @@ async function onDeleteSelected() {
       },
     )
     fsSelection.clearSelection()
+    clearFocus()
   }
   dialogsStore.confirm.show = true
 }
@@ -2771,7 +2865,93 @@ watch(presenceFilter, () => {
   void nextTick().then(recalcClipboardOverflow)
 })
 
+type BrowserEntryRef =
+  | {kind: 'folder'; name: string; path: string}
+  | {kind: 'media'; name: string; id: number; path: string}
+  | {kind: 'pending'; name: string; path: string; entry: FsBrowseEntry}
+
+/** Same order as the grid (folders, library media, files not in the library). */
+const browserEntries = computed<BrowserEntryRef[]>(() => [
+  ...visibleFolders.value.map((f) => ({kind: 'folder' as const, name: f.name, path: f.path})),
+  ...visibleMedia.value.map((m) => ({
+    kind: 'media' as const,
+    name: String(m.basename || (m.path ? String(m.path).split(/[/\\]/).pop() : '') || m.name || ''),
+    id: Number(m.id),
+    path: String(m.path || ''),
+  })),
+  ...fsFiles.value.map((entry) => ({kind: 'pending' as const, name: entry.name, path: entry.path, entry})),
+])
+
+function focusedBrowserIndex(): number {
+  const f = browserFocus.value
+  if (!f) return -1
+  return browserEntries.value.findIndex((e) =>
+    f.kind === 'media' ? e.kind === 'media' && e.id === Number(f.id) : e.kind === f.kind && 'path' in f && e.path === f.path)
+}
+
+function consume(event: KeyboardEvent) {
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
+
+function onBrowserKeyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented || !appStore.localhost) return
+  if (playerStore.active || contextMenuStore.show || isBlockingOverlayOpen() || isTypingTarget(event.target)) return
+  const mod = event.metaKey || event.ctrlKey
+
+  // Shortcuts that work on the folders page regardless of the focused card.
+  if (mod && event.shiftKey && !event.altKey && event.code === 'KeyN') {
+    if (!currentPath.value || isRemoteBrowse.value) return
+    consume(event)
+    openCreateFolderDialog()
+    return
+  }
+  if (mod && event.altKey && !event.shiftKey && event.code === 'KeyN') {
+    if (!currentPath.value || isRemoteBrowse.value) return
+    consume(event)
+    openCreateFileDialog()
+    return
+  }
+
+  if (itemsStore.isSelect || isRemoteBrowse.value) return
+
+  const index = focusedBrowserIndex()
+  const current = index >= 0 ? browserEntries.value[index] : null
+
+  if (event.code === 'F2' && !mod && !event.altKey && current) {
+    consume(event)
+    openRenameDialog({path: current.path, name: current.name})
+    return
+  }
+
+  if (!event.altKey && !event.shiftKey && (event.code === 'Delete' || (mod && event.code === 'Backspace'))) {
+    const selected = fsSelection.selectedEntries
+    if (selected.length) {
+      consume(event)
+      void onDeleteSelected()
+      return
+    }
+    if (current?.kind === 'folder') {
+      consume(event)
+      void deleteFolderWithConfirm(current.path)
+      return
+    }
+    if (current?.kind === 'pending') {
+      consume(event)
+      void onDeleteSelected([{path: current.path, name: current.name}])
+    }
+    // Media keeps its existing delete flow (library delete dialog).
+    return
+  }
+}
+
+onMounted(() => {
+  // Capture phase so these shortcuts win over the app-wide hotkeys.
+  window.addEventListener('keydown', onBrowserKeyDown, true)
+})
+
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onBrowserKeyDown, true)
   eventBus.clearAll()
   clearFocus()
   if (resizeObserver) {

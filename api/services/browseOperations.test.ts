@@ -3,7 +3,7 @@ import fs from 'fs'
 import fsp from 'fs/promises'
 import os from 'os'
 import path from 'path'
-import {copyEntries, deleteEntries, moveEntries} from './browseOperations'
+import {copyEntries, createFile, deleteEntries, moveEntries} from './browseOperations'
 
 describe('browseOperations physical path access', () => {
   const tempDirs: string[] = []
@@ -175,5 +175,21 @@ describe('browseOperations destination conflicts', () => {
     expect(fs.readFileSync(path.join(destination, 'allowed.txt'), 'utf8')).toBe('source allowed')
     expect(fs.existsSync(conflicting)).toBe(true)
     expect(fs.existsSync(allowed)).toBe(operation === 'copy')
+  })
+})
+
+describe('browseOperations createFile', () => {
+  it('creates an empty file and refuses to overwrite an existing one', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'mc-createfile-'))
+    try {
+      const target = path.join(dir, 'note.txt')
+      await createFile(target, dir)
+      expect(await fsp.readFile(target, 'utf8')).toBe('')
+      await fsp.writeFile(target, 'keep')
+      await expect(createFile(target, dir)).rejects.toMatchObject({status: 409})
+      expect(await fsp.readFile(target, 'utf8')).toBe('keep')
+    } finally {
+      await fsp.rm(dir, {recursive: true, force: true})
+    }
   })
 })

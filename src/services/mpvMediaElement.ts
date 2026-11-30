@@ -8,6 +8,8 @@
 
 export type MpvBridge = {
   command: (command: string[]) => Promise<number>
+  /** The frame on screen as a JPEG data URL. */
+  screenshot?: () => Promise<string | null>
   setProperty: (name: string, value: string | number | boolean) => Promise<number>
   onEvent: (callback: (event: Record<string, unknown>) => void) => () => void
 }
@@ -230,6 +232,11 @@ export class MpvMediaElement extends EventTarget {
       return
     }
     this.seekRetryTimer = setTimeout(() => { void this.sendSeek(attempt + 1) }, SEEK_RETRY_MS)
+  }
+
+  /** The picture on screen right now; playback is not touched. */
+  async captureFrame(): Promise<string | null> {
+    return (await this.bridge.screenshot?.()) ?? null
   }
 
   load(): void {

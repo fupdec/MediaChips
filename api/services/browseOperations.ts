@@ -256,6 +256,23 @@ export async function createFolder(
   return {created: targetPath}
 }
 
+/** Creates an empty file; refuses to touch an existing one (flag `wx`). */
+export async function createFile(
+  targetPath: string,
+  envValue?: string,
+): Promise<{created: string}> {
+  const {resolved} = await checkAccess(targetPath, envValue, true)
+  try {
+    await fsp.writeFile(resolved, '', {flag: 'wx'})
+  } catch (err: unknown) {
+    if ((err as NodeJS.ErrnoException)?.code === 'EEXIST') {
+      throw Object.assign(new Error('A file or folder with this name already exists'), {status: 409})
+    }
+    throw err
+  }
+  return {created: targetPath}
+}
+
 export async function renameEntry(
   oldPath: string,
   newName: string,

@@ -45,6 +45,7 @@ export interface MpvBridgeAPI {
   init(options?: {above?: boolean}): Promise<{ok: boolean; error?: string}>
   destroy(): Promise<void>
   tracks(): Promise<Array<{id: number; type: 'video' | 'audio' | 'sub'; lang: string; title: string; codec: string; selected: boolean; default: boolean; forced: boolean; external: boolean}>>
+  screenshot(): Promise<string | null>
   command(command: string[]): Promise<number>
   setProperty(name: string, value: string | number | boolean): Promise<number>
   setRect(rect: Record<string, number>): void
