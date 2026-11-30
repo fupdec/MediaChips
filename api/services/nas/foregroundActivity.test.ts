@@ -29,3 +29,16 @@ describe('nas foreground activity gate', () => {
     await expect(waiting).rejects.toBeTruthy()
   })
 })
+
+describe('generic foreground aliases', () => {
+  it('share one gate with the NAS names', async () => {
+    const {beginForegroundWork, isForegroundBusy} = await import('./foregroundActivity')
+    let t = 2_000_000
+    setNasForegroundClockForTests(() => t)
+    const end = beginForegroundWork()
+    expect(isNasForegroundBusy()).toBe(true)
+    end()
+    t += NAS_FOREGROUND_GRACE_MS + 1
+    expect(isForegroundBusy()).toBe(false)
+  })
+})

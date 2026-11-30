@@ -13,6 +13,7 @@ import {DEFAULT_DRIVE_CONNECTION_ID, DEFAULT_DRIVE_CREDENTIAL_REF} from '../../.
 import {createCloudAdapter} from './providers'
 import {fixtureRequest} from './testFixtures'
 import {fillCloudMediaMetadata} from './libraryMetadata'
+import {beginForegroundWork, resetNasForegroundForTests} from '../nas/foregroundActivity'
 import {createCloudMetadataBackfill, refreshCloudMediaMetadata, CLOUD_METADATA_RETRY_MS} from './metadataBackfill'
 import {importCloudFile} from './library'
 import type {SourceReadAdapter, SourceObject} from '../mediaSources/adapter'
@@ -143,4 +144,16 @@ it.each(['gdrive', 'onedrive', 'dropbox'] as const)('reimport fills missing %s m
   createVideoMetadataRepository(db.drizzle).create({mediaId: id, duration: 90, width: 0, height: 0, time: 8})
   await importCloudFile(db, connectionId, key, source)
   expect(meta(id)).toMatchObject({duration: 90, width: 640, height: 360, time: 8})
+})
+
+it('skips the pass while the user is waiting on foreground work', async () => {
+  const id = add('gdrive'), source = adapter()
+  const service = worker(source)
+  const end = beginForegroundWork()
+  try {
+    await service.tick()
+    expect(source.stat).not.toHaveBeenCalled()
+  } finally { end(); resetNasForegroundForTests() }
+  await service.tick()
+  expect(meta(id)?.duration).toBe(12.5)
 })

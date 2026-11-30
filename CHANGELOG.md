@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.0] - 2026-11-29
 
+### Fixed
+
+- **Duplicate search over thousands of cards could stall with a network error while NAS/WebDAV and cloud files were being probed in the background** — background metadata and preview workers now hold off while a duplicate search is running, the same way they already do for video playback.
+
 ### Added
 
 - **Tabs** — tabs opened from a tag show the tag's avatar (or its main image when there is no avatar) instead of the shared category icon; tags without any image show their initials in the same soft style as the tag card, and tabs whose icon was changed by the user keep that icon, drawn on a contrasting round background. Tabs are narrower and more compact, fill the full height of the row, keep a fixed width on hover and have no outline except the active tab, which gets a primary-colour border and a lighter fill. Long names are cut with an ellipsis.

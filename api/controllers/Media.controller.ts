@@ -65,6 +65,7 @@ import {
   softDeleteMediaMany,
 } from '../services/mediaTrash'
 import { MEDIA_TRASH_RETENTION_DAYS } from '../../shared/mediaTrash'
+import { beginForegroundWork } from '../services/nas/foregroundActivity'
 
 export default function (db: ApiDb) {
   const mediaRepo = createMediaRepository(db.drizzle)
@@ -307,6 +308,8 @@ export default function (db: ApiDb) {
   }
 
   const duplicateGroups = async function (req: ApiRequest, res: ApiResponse) {
+    // The user is waiting on this: background probing (NAS/cloud metadata, previews) holds off until it ends.
+    const endForeground = beginForegroundWork()
     try {
       const body = getRequestBody<MediaDuplicateGroupsPayload>(req)
       const mediaTypeId = body.mediaTypeId == null ? null : Number(body.mediaTypeId)
@@ -375,6 +378,8 @@ export default function (db: ApiDb) {
       // The client stopped the search: nobody is waiting for an answer.
       if (err instanceof Error && err.name === 'AbortError') return
       sendControllerError(res, err, 'Some error occurred while listing duplicate groups.')
+    } finally {
+      endForeground()
     }
   }
 

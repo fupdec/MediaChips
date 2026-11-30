@@ -11,6 +11,7 @@ import {createConcurrencyQueue} from '../concurrencyQueue'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {fillCloudMediaMetadata} from './libraryMetadata'
 import {trackBackgroundWork} from '../backgroundTasks'
+import {isForegroundBusy, waitForForegroundIdle} from '../nas/foregroundActivity'
 
 export const isCloudMetadataPath = (path: unknown) => isCloudMediaPath(path) || isDriveMediaPath(path) || isNasMediaPath(path)
 export const CLOUD_METADATA_RETRY_MS = 15 * 60_000
@@ -20,7 +21,10 @@ const libraries = new WeakMap<object, {pending: Map<string, Promise<boolean>>; a
 /** Metadata API calls only. This never streams or downloads the original. */
 export async function refreshCloudMediaMetadata(db: ApiDb, mediaId: number, options: {
   signal?: AbortSignal; open?: typeof openSource; now?: () => number
+  /** Periodic backfill: holds off while the user is waiting on something else. */
+  background?: boolean
 } = {}): Promise<boolean> {
+  if (options.background) await waitForForegroundIdle(options.signal)
   const pinned = pinSourceDb(db), current = pinned.db
   const nasCard = current.sqlite.prepare('SELECT path FROM media WHERE id = ?').get(mediaId) as {path: string} | undefined
   if (isNasMediaPath(nasCard?.path)) {
@@ -94,7 +98,7 @@ export function createCloudMetadataBackfill(db: ApiDb, options: {
   return {
     tick() {
       return runLibraryBackgroundTask(async () => {
-        if (running || disposed) return
+        if (running || disposed || isForegroundBusy()) return
         running = true
         try {
           const pinned = pinSourceDb(db), current = pinned.db
@@ -106,7 +110,7 @@ export function createCloudMetadataBackfill(db: ApiDb, options: {
           for (let offset = 0; offset < rows.length; offset += 2) {
             pinned.assertCurrent(); if (disposed) return
             await Promise.all(rows.slice(offset, offset + 2).map(async row => {
-              try { await refreshCloudMediaMetadata(db, row.id, {signal: controller.signal, open: options.open, now}) }
+              try { await refreshCloudMediaMetadata(db, row.id, {signal: controller.signal, open: options.open, now, background: true}) }
               catch { /* Offline / pending provider metadata is retried on the next pass. */ }
             }))
             pinned.assertCurrent(); if (disposed) return

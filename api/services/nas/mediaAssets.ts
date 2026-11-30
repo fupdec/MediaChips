@@ -36,6 +36,8 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
   let ticking = false
   const ensure = async (id: number, mode: {background?: boolean} = {}): Promise<boolean> => {
     controller.signal.throwIfAborted()
+    // Wait here, not inside the queue: a waiting background unit would hold the only slot and stall cards the user is looking at.
+    if (mode.background) await waitForNasForegroundIdle(controller.signal)
     const pinned = pinSourceDb(db), current = pinned.db
     const resolved = resolveMediaLocation(current, id)
     if (resolved.provider !== 'nas' || !isNasMediaPath(resolved.card.path) || !current.path) return false
@@ -61,8 +63,6 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
         || latest.connection.config !== resolved.connection.config || latest.connection.credentialRef !== resolved.connection.credentialRef) throw sourceError('source_changed')
     }
     const promise = queue.enqueue(() => trackBackgroundWork('nasAssets', async () => {
-      // Previews are background work: let an open player finish its reads first.
-      if (mode.background) await waitForNasForegroundIdle(controller.signal)
       assertCurrent()
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(100_000)])
       const open = (active: AbortSignal) => (options.open || openSource)(current, resolved.connection.id, active)

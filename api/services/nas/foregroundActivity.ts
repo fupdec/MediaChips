@@ -40,6 +40,14 @@ export async function waitForNasForegroundIdle(signal?: AbortSignal, maxWaitMs =
   signal?.throwIfAborted()
 }
 
+/**
+ * The gate is not NAS-specific: any work the user is waiting on (a duplicate search over thousands of cards, a player
+ * stream) should push background probing and previews out of the way. These names are for callers outside NAS code.
+ */
+export const beginForegroundWork = beginNasForegroundWork
+export const isForegroundBusy = isNasForegroundBusy
+export const waitForForegroundIdle = waitForNasForegroundIdle
+
 export function setNasForegroundClockForTests(next: (() => number) | null): void {
   clock = next ?? Date.now
 }
