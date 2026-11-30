@@ -1887,6 +1887,7 @@ const cn = {
     },
   },
   scene_scraper: {
+    rename_file: '将文件重命名为“{name}”',
     title: '在 ThePornDB 搜索场景',
     search_placeholder: '场景标题或关键词',
     no_results: '未找到与此查询匹配的场景。',

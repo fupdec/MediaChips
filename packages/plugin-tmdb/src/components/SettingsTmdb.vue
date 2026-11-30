@@ -37,6 +37,30 @@
         </div>
       </section>
 
+      <section class="plugin-scraper-settings__block">
+        <div class="text-subtitle-1 font-weight-medium mb-1">File renaming</div>
+        <div class="text-body-2 text-medium-emphasis mb-3">
+          Optionally rename the file on disk after applying scraper data. Placeholders:
+          {title} {year} {studio} {id}. Existing files are never overwritten.
+        </div>
+        <v-text-field
+          density="compact"
+          v-model="renameTemplate"
+          @blur="saveRenameTemplate"
+          label="File name template"
+          variant="outlined"
+          rounded
+          hide-details
+          class="tmdb-field mb-2"
+        />
+        <v-checkbox
+          v-model="renameByDefault"
+          label="Rename file by default"
+          density="compact"
+          hide-details
+          @update:model-value="saveRenameByDefault"
+        />
+      </section>
 
       <section class="plugin-scraper-settings__block">
         <div class="text-subtitle-1 font-weight-medium mb-1">Video fields</div>
@@ -159,6 +183,7 @@ import type {Meta} from '@/types/stores'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
 import {getTmdbStatus} from '../services/tmdbApi'
+import {DEFAULT_SCRAPER_FILE_NAME_TEMPLATE} from '@shared/scraperFileName'
 
 const DialogTmdbScraperConfig = defineAsyncComponent(() =>
   import('./DialogTmdbScraperConfig.vue'),
@@ -171,6 +196,8 @@ const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 
 const apiKey = ref('')
+const renameTemplate = ref('')
+const renameByDefault = ref(false)
 const showKey = ref(false)
 const configured = ref(false)
 const selectedVideoMediaType = ref<MediaType | undefined>()
@@ -187,6 +214,14 @@ const arrayMetas = computed(() =>
 function saveKey() {
   setOption(apiKey.value, 'tmdbApiKey')
   configured.value = apiKey.value.trim().length > 0
+}
+
+function saveRenameTemplate() {
+  setOption(renameTemplate.value.trim() || DEFAULT_SCRAPER_FILE_NAME_TEMPLATE, 'scraperRenameTemplate')
+}
+
+function saveRenameByDefault(value: boolean | null) {
+  setOption(value ? '1' : '0', 'scraperRenameByDefault')
 }
 
 function savePersonMeta() {
@@ -206,6 +241,8 @@ function onPersonFieldsCreated(meta: Meta) {
 
 onMounted(async () => {
   apiKey.value = settingsStore.tmdbApiKey || ''
+  renameTemplate.value = settingsStore.scraperRenameTemplate || DEFAULT_SCRAPER_FILE_NAME_TEMPLATE
+  renameByDefault.value = String(settingsStore.scraperRenameByDefault) === '1'
   selectedVideoMediaType.value = videoMediaTypes.value[0]
   const storedPersonId = Number(settingsStore.tmdbPersonMetaId)
   if (Number.isFinite(storedPersonId) && storedPersonId > 0) {

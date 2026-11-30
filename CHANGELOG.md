@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Rename files from scrapers** — the TMDB dialog can rename the file on disk after applying data (preview shown, template `{title} ({year})` with `{studio}` / `{id}` configurable in Settings → Plugins → TMDB). The adult/Stash scene auto-apply renames too when "Rename file by default" is on. Existing files are never overwritten.
+
 ### Changed
 
 - **Updates** — the update notification is larger and easier to read: it has an icon and a heading, version chips (current → new), a clearly readable "What's new" block instead of dim grey text, grouped action buttons and a coloured top stripe for the state instead of a fully tinted toast. Toasts get a larger, softer shadow so they float above the app.

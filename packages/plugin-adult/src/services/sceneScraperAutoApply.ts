@@ -5,6 +5,7 @@ import { applyScenePosterToVideoThumb } from './sceneScraperPoster'
 import { applySceneMarkersFromTpdb } from './sceneScraperApi'
 import { applySelectedSceneMarkers } from './sceneScraperMarkers'
 import { useSettingsStore } from '@/stores/settings'
+import { isScraperRenameDefaultOn, renameMediaFromScraper } from '@/services/scraperRename'
 import { buildSceneTransferFields } from '../utils/buildSceneTransferFields'
 import { buildSceneSearchQueryFromFilename } from '@/utils/sceneSearchQuery'
 import { applyTransferAllToFields } from '../utils/sceneTransferApply'
@@ -34,6 +35,8 @@ export interface SceneAutoApplyResult {
   mediaTags?: ItemTagRef[]
   mediaValues?: ItemValueRef[]
   posterFailed?: boolean
+  /** Set when the "rename file" setting is on and the original was renamed. */
+  renamedPath?: string
   error?: SceneAutoApplyError
 }
 
@@ -524,11 +527,24 @@ export async function autoApplySceneToMedia({
       }
     }
 
+    // Non-fatal: metadata is already saved; a name clash just leaves the file as is.
+    let renamedPath: string | undefined
+    if (isScraperRenameDefaultOn()) {
+      const renamed = await renameMediaFromScraper(media, {
+        title: scene.title,
+        releaseDate: scene.release_date ?? scene.date,
+        studio: scene.studio?.name,
+        id: scene.id,
+      })
+      if (renamed.renamed) renamedPath = renamed.newPath
+    }
+
     const relations = await readMediaCardRelations(mediaId)
 
     return {
       success: true,
       mediaId,
+      renamedPath,
       mediaName: typeof vals.name === 'string' ? vals.name : media.name,
       mediaBookmark: typeof vals.bookmark === 'string' || vals.bookmark == null
         ? (vals.bookmark as string | null)

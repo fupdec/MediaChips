@@ -204,6 +204,10 @@ export type SettingsState = {
   tpdbApiKey: string
   tmdbApiKey: string
   tmdbPersonMetaId: string
+  /** Template for renaming the original file after a scraper apply, e.g. "{title} ({year})". */
+  scraperRenameTemplate: string
+  /** '1' = scraper dialogs pre-tick "Rename file". */
+  scraperRenameByDefault: string
   jellyfinBaseUrl: string
   jellyfinApiKey: string
   jellyfinLibraryIds: string
@@ -372,6 +376,8 @@ export const defaultSettingsState = (): SettingsState => ({
   tpdbApiKey: '',
   tmdbApiKey: '',
   tmdbPersonMetaId: '',
+  scraperRenameTemplate: '{title} ({year})',
+  scraperRenameByDefault: '0',
   jellyfinBaseUrl: '',
   jellyfinApiKey: '',
   jellyfinLibraryIds: '[]',

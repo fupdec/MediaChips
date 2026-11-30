@@ -2532,6 +2532,7 @@ const en = {
     search_placeholder: 'Scene title or keywords',
     no_results: 'No scenes found for this query.',
     untitled: 'Untitled scene',
+    rename_file: 'Rename file to "{name}"',
     studio: 'Studio',
     date: 'Date',
     duration: 'Duration',

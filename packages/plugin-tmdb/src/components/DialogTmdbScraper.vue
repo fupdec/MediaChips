@@ -105,6 +105,17 @@
             density="compact"
             hide-details
           />
+          <v-checkbox
+            v-model="renameFile"
+            label="Rename file on disk"
+            density="compact"
+            hide-details
+            :disabled="!renamePreview"
+          />
+          <div v-if="renamePreview" class="text-caption text-medium-emphasis ml-8">
+            {{ currentBasename }} → <strong class="text-high-emphasis">{{ renamePreview }}</strong>
+            <span class="ml-1">(template: {{ renameTemplate }}, change in Settings → Plugins → TMDB)</span>
+          </div>
         </template>
       </v-card-text>
 
@@ -151,6 +162,12 @@ import {typedApi} from '@/services/typedApi'
 import {useItemsStore} from '@/stores/items'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {parseMediaFilePath} from '@shared/mediaPath'
+import {
+  getScraperRenameTemplate,
+  isScraperRenameDefaultOn,
+  planScraperRename,
+  renameMediaFromScraper,
+} from '@/services/scraperRename'
 
 const emit = defineEmits<{close: []}>()
 const dialogsStore = useDialogsStore()
@@ -170,6 +187,20 @@ const extras = ref<TmdbExtras | null>(null)
 const selectedFields = ref<TmdbApplyFieldKey[]>([])
 
 const media = computed(() => dialogsStore.tmdbScraper.media)
+const renameFile = ref(isScraperRenameDefaultOn())
+const renameTemplate = computed(() => getScraperRenameTemplate())
+const currentBasename = computed(() => parseMediaFilePath(media.value?.path || '').basename)
+const renamePreview = computed(() => {
+  const data = extras.value
+  if (!data || !media.value?.path) return ''
+  const next = planScraperRename(media.value.path, {
+    title: data.title,
+    releaseDate: data.release_date,
+    studio: data.studio,
+    id: data.tmdbId,
+  })
+  return next ? parseMediaFilePath(next).basename : ''
+})
 
 function searchQueryFromMedia(item: NonNullable<typeof media.value>): string {
   // Use the real filename (no extension) so each episode/file stays distinct.
@@ -371,8 +402,31 @@ async function apply() {
       return
     }
 
+    let renameError = ''
+    if (renameFile.value && renamePreview.value && media.value) {
+      const renamed = await renameMediaFromScraper(media.value, {
+        title: extras.value.title,
+        releaseDate: extras.value.release_date,
+        studio: extras.value.studio,
+        id: extras.value.tmdbId,
+      })
+      if (renamed.error) renameError = `Metadata applied, but the file was not renamed: ${renamed.error}`
+      if (renamed.renamed && renamed.newPath) {
+        const patch = {path: renamed.newPath, basename: parseMediaFilePath(renamed.newPath).basename}
+        itemsStore.updateItem({id: mediaId, item: patch})
+        dialogsStore.tmdbScraper.media = {...media.value, ...patch}
+        if (dialogsStore.mediaEditing.media?.id === mediaId) {
+          dialogsStore.mediaEditing.media = {...dialogsStore.mediaEditing.media, ...patch}
+        }
+      }
+    }
+
     await refreshAfterApply(mediaId, Boolean(selectedFields.value.includes('poster')))
 
+    if (renameError) {
+      error.value = renameError
+      return
+    }
     if (result.posterFailed) {
       error.value = 'Metadata applied, but poster download failed.'
       return

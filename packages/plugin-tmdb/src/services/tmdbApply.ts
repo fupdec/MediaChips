@@ -17,6 +17,7 @@ export interface TmdbExtras {
   cast: string[]
   genres: string[]
   image: string | null
+  tmdbId?: number | string | null
   /** @deprecated server may still send adult-style keys */
   performers?: string[]
   tags?: string[]
@@ -58,6 +59,7 @@ export function normalizeTmdbExtras(raw: Partial<TmdbExtras> | null | undefined)
     cast: cast.map((name) => String(name || '').trim()).filter(Boolean),
     genres: genres.map((name) => String(name || '').trim()).filter(Boolean),
     image: raw?.image ?? null,
+    tmdbId: raw?.tmdbId ?? null,
   }
 }
 

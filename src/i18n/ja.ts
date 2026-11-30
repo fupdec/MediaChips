@@ -1887,6 +1887,7 @@ const ja = {
     },
   },
   scene_scraper: {
+    rename_file: 'ファイル名を「{name}」に変更',
     title: 'ThePornDB でシーンを検索',
     search_placeholder: 'シーンのタイトルやキーワード',
     no_results: 'このクエリにはシーンが見つかりませんでした。',

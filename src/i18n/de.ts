@@ -1887,6 +1887,7 @@ const de = {
     },
   },
   scene_scraper: {
+    rename_file: 'Datei umbenennen in „{name}“',
     title: 'Szene auf ThePornDB durchsuchen',
     search_placeholder: 'Szenentitel oder Schlüsselwörter',
     no_results: 'Für diese Abfrage wurden keine Szenen gefunden.',

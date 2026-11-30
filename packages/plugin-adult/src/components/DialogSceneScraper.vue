@@ -116,6 +116,14 @@
             />
 
             <v-card-text>
+              <v-checkbox
+                v-if="renamePreview"
+                v-model="renameFile"
+                :label="t('scene_scraper.rename_file', {name: renamePreview})"
+                density="compact"
+                hide-details
+                class="mb-2"
+              />
               <SceneScraperDataTransfer
                 v-if="selectedScene && transferContextKey"
                 :key="transferContextKey"
@@ -155,6 +163,12 @@ import {
   getCurrentMediaType,
   getMediaDeleteAssetFolder,
 } from '@/utils/mediaType'
+import {
+  isScraperRenameDefaultOn,
+  planScraperRename,
+  renameMediaFromScraper,
+} from '@/services/scraperRename'
+import {parseMediaFilePath} from '@shared/mediaPath'
 import type {SceneScraperScene} from '../types/sceneScraper'
 
 interface DialogHeaderButton {
@@ -179,6 +193,23 @@ const selectedScene = ref<SceneScraperScene | null>(null)
 const dialogDataTransfer = ref(false)
 const transferInProgress = ref(false)
 const searchGeneration = ref(0)
+const renameFile = ref(isScraperRenameDefaultOn())
+
+function sceneRenameData(scene: SceneScraperScene) {
+  return {
+    title: scene.title,
+    releaseDate: scene.release_date ?? scene.date,
+    studio: scene.studio?.name,
+    id: scene.id,
+  }
+}
+
+const renamePreview = computed(() => {
+  const media = dialogsStore.sceneScraper.media
+  if (!media?.path || !selectedScene.value) return ''
+  const next = planScraperRename(media.path, sceneRenameData(selectedScene.value))
+  return next ? parseMediaFilePath(next).basename : ''
+})
 
 const query = computed({
   get: () => sceneScraperStore.query,
@@ -364,6 +395,18 @@ async function transferScrapedInfo() {
       dialogDataTransfer.value = false
       closeDialog()
       return
+    }
+
+    // Non-fatal: scene data is already saved; a name clash just leaves the file as is.
+    if (renameFile.value && renamePreview.value && selectedScene.value) {
+      const renamed = await renameMediaFromScraper(media, sceneRenameData(selectedScene.value))
+      if (renamed.renamed && renamed.newPath) {
+        const patch = {path: renamed.newPath, basename: parseMediaFilePath(renamed.newPath).basename}
+        itemsStore.updateItem({id: Number(media.id), item: patch})
+        if (dialogsStore.mediaEditing.media?.id === media.id) {
+          dialogsStore.mediaEditing.media = {...dialogsStore.mediaEditing.media, ...patch}
+        }
+      }
     }
 
     syncMediaEditingCopy(Number(media.id), {
