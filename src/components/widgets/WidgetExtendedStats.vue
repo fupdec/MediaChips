@@ -1,120 +1,111 @@
 <template>
-  <v-card class="rounded-lg widget-extended-stats mb-8" color="primary" variant="tonal">
-    <v-card-text class="pa-3 pb-2">
-      <div class="d-flex align-center justify-space-between mb-1">
-        <div class="d-flex align-center text-body-1 font-weight-medium">
-          <v-icon class="mr-2" size="20">mdi-chart-box-outline</v-icon>
-          {{ t('home.widgets.extended_stats_title') }}
-        </div>
-
-        <v-btn
-          v-tooltip:top="collapsed
-            ? t('home.widgets.extended_stats_expand')
-            : t('home.widgets.extended_stats_collapse')"
-          @click="toggleCollapsed"
-          :aria-label="collapsed
-            ? t('home.widgets.extended_stats_expand')
-            : t('home.widgets.extended_stats_collapse')"
-          icon
-          size="small"
-          variant="text"
-        >
-          <v-icon>{{ collapsed ? 'mdi-chevron-down' : 'mdi-chevron-up' }}</v-icon>
-        </v-btn>
+  <section class="widget-extended-stats mb-6">
+    <div class="d-flex align-center justify-space-between mb-3">
+      <div class="d-flex align-center text-h6 min-width-0">
+        <v-icon class="mr-2 flex-shrink-0" size="24">mdi-chart-box-outline</v-icon>
+        <span class="text-truncate">{{ t('home.widgets.extended_stats_title') }}</span>
       </div>
-    </v-card-text>
+
+      <v-btn
+        v-tooltip:top="collapsed
+          ? t('home.widgets.extended_stats_expand')
+          : t('home.widgets.extended_stats_collapse')"
+        @click="toggleCollapsed"
+        :aria-label="collapsed
+          ? t('home.widgets.extended_stats_expand')
+          : t('home.widgets.extended_stats_collapse')"
+        icon
+        size="small"
+        variant="text"
+        color="primary"
+      >
+        <v-icon>{{ collapsed ? 'mdi-chevron-down' : 'mdi-chevron-up' }}</v-icon>
+      </v-btn>
+    </div>
 
     <v-expand-transition>
-      <v-card-text v-show="!collapsed" class="pa-3 pt-0">
-        <v-row dense class="mb-2">
+      <v-card
+        v-show="!collapsed"
+        variant="outlined"
+        rounded="lg"
+        class="widget-extended-stats__card"
+      >
+        <div class="widget-extended-stats__stats">
           <template v-if="loading">
-            <v-col
+            <div
               v-for="index in 6"
               :key="`ext-skel-${index}`"
-              cols="6"
-              sm="4"
-              md="3"
+              class="widget-extended-stats__stat widget-extended-stats__stat--skel"
+              aria-hidden="true"
             >
-              <div class="widget-extended-stats__chip widget-extended-stats__chip--skel" aria-hidden="true">
-                <v-skeleton-loader type="text" width="70%"/>
-                <v-skeleton-loader type="heading" width="40%" class="mt-1"/>
-              </div>
-            </v-col>
+              <v-skeleton-loader type="heading" width="60%"/>
+            </div>
           </template>
           <template v-else>
-            <v-col
-              v-for="item in summaryCards"
-              :key="item.id"
-              cols="6"
-              sm="4"
-              md="3"
-            >
-              <div class="widget-extended-stats__chip">
-                <div class="text-caption text-medium-emphasis">{{ item.label }}</div>
-                <div class="text-body-2 font-weight-medium">{{ item.value }}</div>
-              </div>
-            </v-col>
-          </template>
-        </v-row>
-
-        <template v-if="!loading">
-          <div v-if="stats.byType.length" class="mb-3">
-            <div class="text-caption text-medium-emphasis mb-2">
-              {{ t('home.widgets.extended_stats_by_type') }}
-            </div>
-            <div class="d-flex flex-wrap ga-2">
-              <v-chip
-                v-for="typeRow in stats.byType"
-                :key="typeRow.mediaTypeId"
-                size="small"
-                variant="tonal"
-              >
-                <v-icon start size="14">mdi-{{ typeRow.icon || 'file' }}</v-icon>
-                {{ formatTypeName(typeRow) }}: {{ typeRow.count }}
-              </v-chip>
-            </div>
-          </div>
-
-          <div v-if="stats.largestFiles.length">
-            <div class="text-caption text-medium-emphasis mb-2">
-              {{ t('home.widgets.extended_stats_largest') }}
-            </div>
-            <div
-              v-for="file in stats.largestFiles"
-              :key="file.id"
-              class="widget-extended-stats__file text-caption d-flex justify-space-between ga-2"
-            >
-              <span class="text-truncate">{{ file.name || file.basename }}</span>
-              <span class="text-medium-emphasis text-no-wrap">
-                {{ formatFilesize(file.filesize ?? 0) }}
+            <div v-for="item in summaryCards" :key="item.id" class="widget-extended-stats__stat">
+              <span class="widget-extended-stats__stat-icon">
+                <v-icon size="18">{{ item.icon }}</v-icon>
               </span>
+              <div class="min-width-0">
+                <div class="widget-extended-stats__value">{{ item.value }}</div>
+                <div class="widget-extended-stats__label text-truncate" :title="item.label">{{ item.label }}</div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <template v-if="!loading && (stats.byType.length || stats.largestFiles.length)">
+          <v-divider/>
+
+          <div class="widget-extended-stats__body">
+            <div v-if="stats.byType.length" class="widget-extended-stats__types">
+              <div class="widget-extended-stats__heading">{{ t('home.widgets.extended_stats_by_type') }}</div>
+              <ol class="widget-extended-stats__ranking">
+                <li v-for="(typeRow, index) in stats.byType" :key="typeRow.mediaTypeId">
+                  <div class="widget-extended-stats__rank-head">
+                    <v-icon size="16" color="primary" class="widget-extended-stats__rank-icon">
+                      mdi-{{ typeRow.icon || 'file' }}
+                    </v-icon>
+                    <span class="widget-extended-stats__rank-name text-truncate">{{ formatTypeName(typeRow) }}</span>
+                    <span class="widget-extended-stats__rank-size">{{ typeRow.count }}</span>
+                  </div>
+                  <span class="widget-extended-stats__rank-track">
+                    <span class="widget-extended-stats__rank-fill" :style="{width: `${typeRatios[index] * 100}%`}"/>
+                  </span>
+                </li>
+              </ol>
+            </div>
+
+            <div v-if="stats.largestFiles.length" class="widget-extended-stats__files">
+              <div class="widget-extended-stats__heading">{{ t('home.widgets.extended_stats_largest') }}</div>
+              <ol class="widget-extended-stats__ranking">
+                <li v-for="(file, index) in stats.largestFiles" :key="file.id">
+                  <div class="widget-extended-stats__rank-head">
+                    <span class="widget-extended-stats__rank-index">{{ index + 1 }}</span>
+                    <span class="widget-extended-stats__rank-name text-truncate" :title="file.name || file.basename">
+                      {{ file.name || file.basename }}
+                    </span>
+                    <span class="widget-extended-stats__rank-size">{{ formatFilesize(file.filesize ?? 0) }}</span>
+                  </div>
+                  <span class="widget-extended-stats__rank-track">
+                    <span class="widget-extended-stats__rank-fill" :style="{width: `${fileRatios[index] * 100}%`}"/>
+                  </span>
+                </li>
+              </ol>
             </div>
           </div>
         </template>
+
         <div
-          v-else
+          v-else-if="loading"
           class="widget-extended-stats__skeleton-lists"
           aria-hidden="true"
         >
-          <v-skeleton-loader type="text" width="28%" class="mb-2"/>
-          <div class="d-flex flex-wrap ga-2 mb-3">
-            <v-skeleton-loader
-              v-for="index in 4"
-              :key="`type-skel-${index}`"
-              type="chip"
-            />
-          </div>
-          <v-skeleton-loader type="text" width="28%" class="mb-2"/>
-          <v-skeleton-loader
-            v-for="index in 3"
-            :key="`file-skel-${index}`"
-            type="list-item"
-            class="widget-extended-stats__skel-file"
-          />
+          <v-skeleton-loader type="paragraph"/>
         </div>
-      </v-card-text>
+      </v-card>
     </v-expand-transition>
-  </v-card>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -148,6 +139,7 @@ const summaryCards = computed(() => {
   return [
     {
       id: 'rating',
+      icon: 'mdi-star-outline',
       label: t('home.widgets.extended_stats_avg_rating'),
       value: stats.value.averageRating > 0
         ? stats.value.averageRating.toFixed(1)
@@ -155,30 +147,47 @@ const summaryCards = computed(() => {
     },
     {
       id: 'tags',
+      icon: 'mdi-tag-outline',
       label: t('home.widgets.extended_stats_with_tags'),
       value: percent(stats.value.withTags),
     },
     {
       id: 'rated',
+      icon: 'mdi-star-check-outline',
       label: t('home.widgets.extended_stats_rated'),
       value: percent(stats.value.rated),
     },
     {
       id: 'favorites',
+      icon: 'mdi-heart-outline',
       label: t('home.widgets.extended_stats_favorites'),
       value: percent(stats.value.favorites),
     },
     {
       id: 'week',
+      icon: 'mdi-calendar-week',
       label: t('home.widgets.extended_stats_added_week'),
       value: String(stats.value.addedLast7Days),
     },
     {
       id: 'month',
+      icon: 'mdi-calendar-month',
       label: t('home.widgets.extended_stats_added_month'),
       value: String(stats.value.addedLast30Days),
     },
   ]
+})
+
+/** Bar length of each largest file relative to the biggest one. */
+const typeRatios = computed(() => {
+  const counts = stats.value.byType.map((row) => Number(row.count) || 0)
+  const max = Math.max(0, ...counts)
+  return counts.map((count) => (max > 0 ? count / max : 0))
+})
+const fileRatios = computed(() => {
+  const sizes = stats.value.largestFiles.map((file) => Number(file.filesize) || 0)
+  const max = Math.max(0, ...sizes)
+  return sizes.map((size) => (max > 0 ? size / max : 0))
 })
 
 function syncCollapsedState() {
@@ -233,44 +242,155 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .widget-extended-stats {
-  &__chip {
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: rgba(var(--v-theme-on-surface), 0.04);
-    min-height: 52px;
+  &__card {
+    border-color: rgba(var(--v-theme-on-surface), 0.12);
+    container-type: inline-size;
+  }
 
-    &--skel {
-      :deep(.v-skeleton-loader) {
-        background: transparent !important;
-        padding: 0 !important;
-      }
+  // Six tiles always split evenly: 2 x 3, 3 x 2 or one row of 6, depending on the card width.
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px;
 
-      :deep(.v-skeleton-loader__bone) {
-        margin-block: 2px;
-      }
+    @container (min-width: 520px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @container (min-width: 1100px) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 
-  &__file {
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+  &__stat {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(var(--v-theme-on-surface), 0.04);
 
-    &:last-child {
-      border-bottom: none;
+    &--skel :deep(.v-skeleton-loader) {
+      background: transparent !important;
+      width: 100%;
     }
+  }
+
+  &__stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: rgb(var(--v-theme-primary));
+    background: rgba(var(--v-theme-primary), 0.12);
+  }
+
+  &__value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__label {
+    font-size: 12px;
+    line-height: 1.3;
+    color: rgba(var(--v-theme-on-surface), 0.7);
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-items: start;
+    gap: 16px 40px;
+    padding: 16px;
+  }
+
+  &__types,
+  &__files {
+    min-width: 0;
+  }
+
+  &__heading {
+    margin-bottom: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(var(--v-theme-on-surface), 0.6);
+  }
+
+  &__ranking {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__rank-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  &__rank-index {
+    flex: 0 0 18px;
+    font-size: 11px;
+    text-align: right;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__rank-icon {
+    flex: 0 0 18px;
+  }
+
+  &__rank-name {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__rank-size {
+    flex: 0 0 auto;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__rank-track {
+    display: block;
+    height: 4px;
+    margin: 4px 0 0 26px;
+    border-radius: 2px;
+    background: rgba(var(--v-theme-on-surface), 0.08);
+    overflow: hidden;
+  }
+
+  &__rank-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: rgb(var(--v-theme-primary));
   }
 
   &__skeleton-lists {
+    padding: 16px;
+
     :deep(.v-skeleton-loader) {
       background: transparent !important;
-    }
-  }
-
-  &__skel-file {
-    padding: 0 !important;
-
-    :deep(.v-skeleton-loader__bone) {
-      margin-block: 4px;
     }
   }
 }
