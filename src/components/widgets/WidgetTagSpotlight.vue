@@ -32,7 +32,7 @@
     </div>
 
     <div v-if="loading && !spotlight?.tag" class="widget-tag-spotlight__card" aria-hidden="true">
-      <div class="widget-tag-spotlight__layout">
+      <div class="widget-tag-spotlight__layout widget-tag-spotlight__top">
         <div class="widget-tag-spotlight__skel-thumb"/>
         <div class="widget-tag-spotlight__body widget-tag-spotlight__skel-copy">
           <div class="d-flex align-start justify-space-between ga-2 mb-2">
@@ -71,7 +71,7 @@
         </div>
       </div>
 
-      <div class="widget-tag-spotlight__media mt-3">
+      <div class="widget-tag-spotlight__media widget-tag-spotlight__section">
         <div class="d-flex align-center justify-space-between mb-2">
           <div class="widget-tag-spotlight__bone widget-tag-spotlight__bone--section-label"/>
           <div class="widget-tag-spotlight__bone widget-tag-spotlight__bone--link"/>
@@ -85,7 +85,7 @@
         </div>
       </div>
 
-      <div class="widget-tag-spotlight__related mt-3">
+      <div class="widget-tag-spotlight__related widget-tag-spotlight__section">
         <div class="widget-tag-spotlight__bone widget-tag-spotlight__bone--section-label mb-2"/>
         <div class="d-flex flex-wrap ga-1">
           <span
@@ -121,7 +121,7 @@
       class="widget-tag-spotlight__card"
     >
       <div
-        class="widget-tag-spotlight__layout"
+        class="widget-tag-spotlight__layout widget-tag-spotlight__top"
         @contextmenu="showSpotlightTagContextMenu"
       >
         <button
@@ -235,7 +235,7 @@
           </div>
 
           <div v-if="tips.length" class="widget-tag-spotlight__tips mb-3">
-            <div class="text-caption font-weight-medium mb-1">
+            <div class="widget-tag-spotlight__heading">
               {{ t('home.widgets.tag_spotlight_tips') }}
             </div>
             <div class="d-flex flex-wrap ga-2">
@@ -296,10 +296,10 @@
 
       <div
         v-if="sampleMedia.length"
-        class="widget-tag-spotlight__media mt-3"
+        class="widget-tag-spotlight__media widget-tag-spotlight__section"
       >
         <div class="d-flex align-center justify-space-between mb-2">
-          <div class="text-caption font-weight-medium">
+          <div class="widget-tag-spotlight__heading widget-tag-spotlight__heading--inline">
             {{ t('home.widgets.tag_spotlight_sample_media') }}
           </div>
           <v-btn
@@ -326,9 +326,9 @@
 
       <div
         v-if="relatedTags.length"
-        class="widget-tag-spotlight__related mt-3"
+        class="widget-tag-spotlight__related widget-tag-spotlight__section"
       >
-        <div class="text-caption font-weight-medium mb-2">
+        <div class="widget-tag-spotlight__heading">
           {{ t('home.widgets.tag_spotlight_related') }}
         </div>
         <div class="d-flex flex-wrap ga-1">
@@ -757,11 +757,34 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .widget-tag-spotlight {
+  // Same card as the other statistics widgets: outlined, 8px radius, sections split by hairlines.
   &__card {
     border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-    border-radius: 16px;
-    padding: 14px;
-    background: rgba(var(--v-theme-on-surface), 0.02);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  &__top {
+    padding: 16px;
+  }
+
+  &__section {
+    padding: 14px 16px 16px;
+    border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  }
+
+  &__heading {
+    margin-bottom: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(var(--v-theme-on-surface), 0.6);
+
+    &--inline {
+      margin-bottom: 0;
+    }
   }
 
   &__layout {
@@ -780,7 +803,7 @@ onBeforeUnmount(() => {
     width: 112px;
     flex: 0 0 112px;
     aspect-ratio: 3 / 4;
-    border-radius: 12px;
+    border-radius: 8px;
     overflow: hidden;
     border: 0;
     padding: 0;

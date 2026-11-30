@@ -126,6 +126,10 @@ const widgetMeta = computed(() => ({
     title: t('home.widgets.rediscover'),
     icon: 'mdi-treasure-chest-outline',
   },
+  moods: {
+    title: t('home.widgets.moods'),
+    icon: 'mdi-emoticon-outline',
+  },
   yearRecap: {
     title: t('home.widgets.year_recap'),
     icon: 'mdi-trophy-outline',

@@ -136,6 +136,13 @@
   </WidgetLazyMount>
 
   <WidgetLazyMount
+    v-else-if="widgetId === 'moods'"
+    min-height="140px"
+  >
+    <WidgetMoods/>
+  </WidgetLazyMount>
+
+  <WidgetLazyMount
     v-else-if="widgetId === 'yearRecap'"
     min-height="260px"
   >
@@ -183,6 +190,7 @@ const WidgetTopTags = defineAsyncComponent(() => import('@/components/widgets/Wi
 const WidgetTagSpotlight = defineAsyncComponent(() => import('@/components/widgets/WidgetTagSpotlight.vue'))
 const WidgetRandomMarkers = defineAsyncComponent(() => import('@/components/widgets/WidgetRandomMarkers.vue'))
 const WidgetRediscover = defineAsyncComponent(() => import('@/components/widgets/WidgetRediscover.vue'))
+const WidgetMoods = defineAsyncComponent(() => import('@/components/widgets/WidgetMoods.vue'))
 const WidgetYearRecap = defineAsyncComponent(() => import('@/components/widgets/WidgetYearRecap.vue'))
 const WidgetHealthAlerts = defineAsyncComponent(() => import('@/components/widgets/WidgetHealthAlerts.vue'))
 const WidgetHomeSimilar = defineAsyncComponent(() => import('@/components/widgets/WidgetHomeSimilar.vue'))
