@@ -3,6 +3,8 @@ import { sendControllerError, sendOk } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
 import { getHomeMedia } from '../services/homeMedia'
 import { getRandomMarks } from '../services/homeMarkers'
+import { getRediscoverMedia } from '../services/homeDiscovery'
+import { getYearRecap } from '../services/homeYearRecap'
 import { getHomeHealth, getHomeHealthLite } from '../services/homeHealth'
 import { getHomeExtendedStats } from '../services/homeExtendedStats'
 import { createDbTtlCache } from '../services/dbTtlCache'
@@ -59,6 +61,24 @@ export default (db: ApiDb) => {
       sendOk(res, {marks})
     } catch (err) {
       sendControllerError(res, err, 'Some error occurred while retrieving home markers.')
+    }
+  }
+
+  const getRediscover = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const limit = parseClampedLimit(req.query.limit, 12, 24)
+      const items = await getRediscoverMedia(db, limit)
+      sendOk(res, {items})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while retrieving forgotten treasures.')
+    }
+  }
+
+  const getYearRecapHandler = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      sendOk(res, await getYearRecap(db, req.query.year))
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while building the year recap.')
     }
   }
 
@@ -204,6 +224,8 @@ export default (db: ApiDb) => {
   return {
     getMedia,
     getMarkers,
+    getYearRecap: getYearRecapHandler,
+    getRediscover,
     getHealth,
     getHealthLite,
     getExtendedStats,

@@ -150,6 +150,20 @@ function clampHomeLimit(value: unknown, fallback: number, max = 24): number {
   return Math.min(Math.max(Math.floor(n), 1), max)
 }
 
+/** Home cards for specific ids, in the given order. */
+async function getHomeMediaByIds(db: ApiDb, ids: number[]) {
+  if (!ids.length) return []
+  const placeholders = ids.map(() => '?').join(',')
+  const rows = db.sqlite.prepare(`${MEDIA_HOME_SELECT}
+     ${MEDIA_HOME_FROM}
+     WHERE media.id IN (${placeholders})`).all(...ids) as AnyRecord[]
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  return ids
+    .map((id) => byId.get(id))
+    .filter((row): row is AnyRecord => row != null)
+    .map(mapHomeItem)
+}
+
 async function getHomeMedia(db: ApiDb, limits: AnyRecord = {}): Promise<ParsedHomeMediaResponse> {
   const continueLimit = clampHomeLimit(limits.continue, 12)
   const favoritesLimit = clampHomeLimit(limits.favorites, 12)
@@ -173,6 +187,7 @@ async function getHomeMedia(db: ApiDb, limits: AnyRecord = {}): Promise<ParsedHo
 
 export {
   getHomeMedia,
+  getHomeMediaByIds,
   getContinueWatching,
   getFavoriteMedia,
   getTopViewedMedia,

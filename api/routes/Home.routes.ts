@@ -7,6 +7,7 @@ import {
   GlobalSearchRequestSchema,
   HomeMediaQuerySchema,
   HomeMarkersQuerySchema,
+  HomeYearRecapQuerySchema,
   HomeChartStatsQuerySchema,
   HomeCreatedCalendarQuerySchema,
   HomeTagSpotlightQuerySchema,
@@ -21,6 +22,8 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   router.get('/media', validateQuery(HomeMediaQuerySchema), Home.getMedia)
   router.get('/markers', validateQuery(HomeMarkersQuerySchema), Home.getMarkers)
+  router.get('/year-recap', validateQuery(HomeYearRecapQuerySchema), Home.getYearRecap)
+  router.get('/rediscover', validateQuery(HomeMarkersQuerySchema), Home.getRediscover)
   router.get('/similar', validateQuery(HomeMarkersQuerySchema), Home.getSimilar)
   router.get('/tag-spotlight', validateQuery(HomeTagSpotlightQuerySchema), Home.getTagSpotlight)
   router.get('/health', Home.getHealth)

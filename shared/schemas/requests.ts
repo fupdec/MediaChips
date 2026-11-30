@@ -579,6 +579,10 @@ export const HomeMarkersQuerySchema = z.object({
   limit: optionalCoercedNumber,
 }).passthrough()
 
+export const HomeYearRecapQuerySchema = z.object({
+  year: optionalCoercedNumber,
+}).passthrough()
+
 export const HomeTagSpotlightQuerySchema = z.object({
   excludeTagId: optionalCoercedNumber,
 }).passthrough()

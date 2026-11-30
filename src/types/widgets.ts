@@ -75,3 +75,27 @@ export interface TopTagsCategory {
 }
 
 export type HomeWidgetLimits = Partial<Record<HomeWidgetWithLimit, number>>
+
+export interface YearRecapTag {
+  id: number
+  name: string
+  color: string | null
+  metaId: number | null
+  count: number
+}
+
+export interface YearRecapResponse {
+  year: number
+  years: number[]
+  added: number
+  addedBytes: number
+  newTags: number
+  opened: number
+  openedSeconds: number
+  openedByMonth: number[]
+  addedByMonth: number[]
+  busiestMonth: number | null
+  busiestDay: {day: string; count: number} | null
+  topTags: YearRecapTag[]
+  topMedia: MediaItem[]
+}

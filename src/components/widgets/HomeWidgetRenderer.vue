@@ -126,6 +126,23 @@
   </WidgetLazyMount>
 
   <WidgetLazyMount
+    v-else-if="widgetId === 'rediscover'"
+    min-height="220px"
+  >
+    <WidgetRediscover
+      :limit="limits?.rediscover ?? 12"
+      @open="onOpenMedia"
+    />
+  </WidgetLazyMount>
+
+  <WidgetLazyMount
+    v-else-if="widgetId === 'yearRecap'"
+    min-height="260px"
+  >
+    <WidgetYearRecap @open-media="onOpenMedia"/>
+  </WidgetLazyMount>
+
+  <WidgetLazyMount
     v-else-if="widgetId === 'health'"
     min-height="120px"
   >
@@ -165,6 +182,8 @@ import type {MediaItem} from '@/types/stores'
 const WidgetTopTags = defineAsyncComponent(() => import('@/components/widgets/WidgetTopTags.vue'))
 const WidgetTagSpotlight = defineAsyncComponent(() => import('@/components/widgets/WidgetTagSpotlight.vue'))
 const WidgetRandomMarkers = defineAsyncComponent(() => import('@/components/widgets/WidgetRandomMarkers.vue'))
+const WidgetRediscover = defineAsyncComponent(() => import('@/components/widgets/WidgetRediscover.vue'))
+const WidgetYearRecap = defineAsyncComponent(() => import('@/components/widgets/WidgetYearRecap.vue'))
 const WidgetHealthAlerts = defineAsyncComponent(() => import('@/components/widgets/WidgetHealthAlerts.vue'))
 const WidgetHomeSimilar = defineAsyncComponent(() => import('@/components/widgets/WidgetHomeSimilar.vue'))
 

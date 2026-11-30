@@ -10,6 +10,8 @@ export const HOME_WIDGET_IDS = [
   'favorites',
   'topViews',
   'markers',
+  'rediscover',
+  'yearRecap',
   'health',
   'topTags',
   'tagSpotlight',
@@ -25,6 +27,7 @@ export const HOME_WIDGETS_WITH_LIMIT = [
   'favorites',
   'topViews',
   'markers',
+  'rediscover',
   'topTags',
 ] as const
 
@@ -48,6 +51,8 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
     'continue',
     'similar',
     'favorites',
+    'rediscover',
+    'yearRecap',
     'stats',
     'extendedStats',
     'topViews',
@@ -69,6 +74,8 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
     favorites: true,
     topViews: false,
     markers: false,
+    rediscover: true,
+    yearRecap: true,
     health: true,
     topTags: false,
   },
@@ -79,6 +86,7 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
     favorites: 12,
     topViews: 12,
     markers: 8,
+    rediscover: 12,
     topTags: 10,
   },
   collapsed: {

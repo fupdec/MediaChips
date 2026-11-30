@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Year in review on Home** — a new widget (enabled by default, configurable in "Customize widgets") summarizing a year of your library: files opened, content time, files added and their size, new tags, opened files by month with the busiest month and day, top tags (click to open) and the most watched files, with a year picker. Counted by the date each file was last opened.
+- **Forgotten treasures on Home** — a new Home widget (enabled by default, configurable in "Customize widgets") with favorites and files rated 4+ that were added over a month ago and not opened for 3 months, with a shuffle button.
 - **Rename files from scrapers** — the TMDB dialog can rename the file on disk after applying data (preview shown, template `{title} ({year})` with `{studio}` / `{id}` configurable in Settings → Plugins → TMDB). The adult/Stash scene auto-apply renames too when "Rename file by default" is on. Existing files are never overwritten.
 
 ### Changed

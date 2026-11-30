@@ -131,6 +131,8 @@ export const API_ROUTES = {
   tagCount: '/api/Tag/count',
   tagSortedIds: '/api/Tag/sortedIds',
   homeMarkers: '/api/home/markers',
+  homeRediscover: '/api/home/rediscover',
+  homeYearRecap: '/api/home/year-recap',
   homeHealth: '/api/home/health',
   homeHealthLite: '/api/home/health-lite',
   homeSimilar: '/api/home/similar',

@@ -122,6 +122,14 @@ const widgetMeta = computed(() => ({
     title: t('home.widgets.random_markers'),
     icon: 'mdi-tooltip-outline',
   },
+  rediscover: {
+    title: t('home.widgets.rediscover'),
+    icon: 'mdi-treasure-chest-outline',
+  },
+  yearRecap: {
+    title: t('home.widgets.year_recap'),
+    icon: 'mdi-trophy-outline',
+  },
   health: {
     title: t('home.widgets.health_title'),
     icon: 'mdi-heart-pulse',

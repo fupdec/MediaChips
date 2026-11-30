@@ -3,6 +3,7 @@ import { apiClient } from '../apiClient'
 import { API_ROUTES } from '@shared/api/routes'
 import type { HomeMediaResponse } from '@shared/api/responses'
 import type { AxiosRequestConfig } from 'axios'
+import type { YearRecapResponse } from '@/types/widgets'
 import {
   parseExtendedStats,
   parseHomeNavCounts,
@@ -94,6 +95,14 @@ export const homeApi = {
       ...res,
       data: validated(parseHomeMarkers, res.data),
     }))
+  },
+
+  getHomeRediscover(params?: Record<string, unknown>) {
+    return apiClient.get<{items?: HomeMediaResponse['favorites']}>(API_ROUTES.homeRediscover, { params })
+  },
+
+  getHomeYearRecap(params?: Record<string, unknown>) {
+    return apiClient.get<YearRecapResponse>(API_ROUTES.homeYearRecap, { params })
   },
 
   getHomeHealth() {
