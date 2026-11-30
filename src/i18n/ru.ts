@@ -2239,6 +2239,7 @@ const ru = {
       shuffle: 'Случайно',
     },
     play_selected_clips: 'Воспроизвести клипы ({count})',
+    on_media: 'Маркеры',
     export_selected_clips: 'Экспорт клипов ({count})',
     export_selected_folder: 'Экспорт папки ({count})',
     export_mode_concat: 'Один MP4 reel',

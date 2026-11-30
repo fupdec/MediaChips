@@ -1594,6 +1594,7 @@ const pt = {
       video_name: 'Nome do vídeo',
       tag_name: 'Nome da etiqueta',
       type: 'Tipo',
+    on_media: 'Marcadores',
       id: 'ID',
       shuffle: 'Embaralhar',
     },

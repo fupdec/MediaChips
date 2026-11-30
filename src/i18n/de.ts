@@ -1594,6 +1594,7 @@ const de = {
       video_name: 'Videoname',
       tag_name: 'Tag-Name',
       type: 'Typ',
+    on_media: 'Marker',
       id: 'Ausweis',
       shuffle: 'Mischen',
     },

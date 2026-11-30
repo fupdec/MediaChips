@@ -2239,6 +2239,7 @@ const en = {
       shuffle: 'Shuffle',
     },
     play_selected_clips: 'Play clips ({count})',
+    on_media: 'Markers',
     export_selected_clips: 'Export clips ({count})',
     export_selected_folder: 'Export folder ({count})',
     export_mode_concat: 'Single MP4 reel',

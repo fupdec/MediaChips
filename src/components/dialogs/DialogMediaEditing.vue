@@ -27,6 +27,7 @@
             <MediaCopies v-if="media" ref="mediaCopies" :media-id="media.id" class="mt-2">
               <template #source><MediaCatalogSourceInfo :media="media" /></template>
             </MediaCopies>
+            <MediaMarks v-if="isVideoMedia && media" :media-id="media.id" :video-path="media.path" class="mt-2" />
           </template>
           <template v-if="!isAudioMedia && !isTextMedia && (isVideoMedia || thumb)" #rail-media>
             <EditDialogMediaPanel
@@ -123,6 +124,7 @@ import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import EditPinnedMetaValues from "@/components/items/EditPinnedMetaValues.vue"
 import MediaCopies from '@/components/items/MediaCopies.vue'
+import MediaMarks from '@/components/items/MediaMarks.vue'
 import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import EditDialogMediaPanel from "@/components/items/EditDialogMediaPanel.vue"
 import EditDialogShell from '@/components/dialogs/editing/EditDialogShell.vue'

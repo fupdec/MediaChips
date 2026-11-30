@@ -1594,6 +1594,7 @@ const es = {
       video_name: 'Nombre del video',
       tag_name: 'Nombre de la etiqueta',
       type: 'Tipo',
+    on_media: 'Marcadores',
       id: 'ID',
       shuffle: 'Aleatorio',
     },

@@ -1594,6 +1594,7 @@ const ja = {
       video_name: 'ビデオ名',
       tag_name: 'タグ名',
       type: 'タイプ',
+    on_media: 'マーカー',
       id: 'ID',
       shuffle: 'シャッフル',
     },

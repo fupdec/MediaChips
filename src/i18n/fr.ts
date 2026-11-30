@@ -1594,6 +1594,7 @@ const fr = {
       video_name: 'Nom de la vidéo',
       tag_name: 'Nom de la balise',
       type: 'Tapez',
+    on_media: 'Marqueurs',
       id: 'ID',
       shuffle: 'Mélanger',
     },

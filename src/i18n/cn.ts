@@ -1594,6 +1594,7 @@ const cn = {
       video_name: '视频名称',
       tag_name: '标签名称',
       type: '类型',
+    on_media: '标记',
       id: 'ID',
       shuffle: '随机',
     },
