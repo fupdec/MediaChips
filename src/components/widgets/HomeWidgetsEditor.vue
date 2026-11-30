@@ -6,8 +6,8 @@
     handle=".home-widget-drag"
     class="d-flex flex-column ga-2"
   >
-    <template #item="{ element: widget }">
-      <v-card rounded="lg" variant="outlined" class="pa-3">
+    <template #item="{ element: widget, index }">
+      <v-card rounded="lg" variant="outlined" class="px-3 py-2">
         <div class="d-flex align-center ga-2">
           <v-btn
             v-tooltip:top="t('settings_labels.appearance.drag_to_change_order')"
@@ -34,20 +34,51 @@
             {{ widget.title }}
           </div>
 
-          <v-text-field
-            v-if="widget.hasLimit"
-            v-model.number="widget.limit"
-            @change="saveConfig"
-            type="number"
-            min="4"
-            max="24"
-            density="compact"
-            hide-details
-            variant="outlined"
-            rounded="lg"
-            style="max-width: 88px"
-            :label="t('settings_labels.general.home_widgets_limit')"
-          />
+          <div class="home-widget-limit flex-shrink-0">
+            <v-text-field
+              v-if="widget.hasLimit"
+              v-model.number="widget.limit"
+              @change="saveConfig"
+              type="number"
+              min="4"
+              max="24"
+              density="compact"
+              hide-details
+              variant="outlined"
+              rounded="lg"
+              :label="t('settings_labels.general.home_widgets_limit')"
+            />
+          </div>
+
+          <div class="d-flex flex-shrink-0">
+            <v-btn
+              v-tooltip:top="t('settings_labels.appearance.move_to_top')"
+              icon="mdi-arrow-collapse-up"
+              size="x-small"
+              variant="text"
+              :disabled="index === 0"
+              :aria-label="t('settings_labels.appearance.move_to_top')"
+              @click="moveWidget(index, 0)"
+            />
+            <v-btn
+              v-tooltip:top="t('settings_labels.appearance.move_up')"
+              icon="mdi-chevron-up"
+              size="x-small"
+              variant="text"
+              :disabled="index === 0"
+              :aria-label="t('settings_labels.appearance.move_up')"
+              @click="moveWidget(index, index - 1)"
+            />
+            <v-btn
+              v-tooltip:top="t('settings_labels.appearance.move_down')"
+              icon="mdi-chevron-down"
+              size="x-small"
+              variant="text"
+              :disabled="index === widgets.length - 1"
+              :aria-label="t('settings_labels.appearance.move_down')"
+              @click="moveWidget(index, index + 1)"
+            />
+          </div>
         </div>
       </v-card>
     </template>
@@ -177,6 +208,14 @@ watch(
   {deep: true},
 )
 
+/** Buttons complement drag-and-drop, which is tedious in a long list. */
+function moveWidget(from: number, to: number) {
+  if (from === to || to < 0 || to >= widgets.value.length) return
+  const [item] = widgets.value.splice(from, 1)
+  widgets.value.splice(to, 0, item)
+  void saveConfig()
+}
+
 async function saveConfig() {
   const current = parseHomeWidgetsConfig(settingsStore.home_widgets_config)
   const enabled: Partial<HomeWidgetsConfig['enabled']> = {}
@@ -194,8 +233,17 @@ async function saveConfig() {
     enabled,
     limits,
     collapsed: current.collapsed,
+    tonal: current.tonal,
   } as Partial<HomeWidgetsConfig>)
   settingsStore.home_widgets_config = serialized
   await setOption(serialized, 'home_widgets_config')
 }
 </script>
+
+<style scoped>
+/* Fixed slot keeps the move buttons aligned whether or not a widget has a limit. */
+.home-widget-limit {
+  width: 104px;
+  min-height: 40px;
+}
+</style>

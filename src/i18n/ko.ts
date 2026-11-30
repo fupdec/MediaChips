@@ -1127,6 +1127,8 @@ const ko = {
       home_widget_stats: '데이터베이스 통계',
       home_widget_extended_stats: '확장 통계',
       home_widget_chart_stats: '라이브러리 활동',
+      home_widgets_tonal: '색조 위젯',
+      home_widgets_tonal_hint: '위젯 카드에 강조 색을 입힙니다(토널 스타일).',
       home_widget_created_calendar: '추가한 날짜 달력',
       home_widget_quick_actions: '빠른 작업',
       home_widget_top_tags: '조회수 상위 태그',

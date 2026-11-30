@@ -1,5 +1,5 @@
 <template>
-  <v-card class="rounded-lg widget-created-calendar mb-8" color="primary" variant="tonal">
+  <v-card class="rounded-lg widget-created-calendar mb-8" :class="{'home-widget-plain': !tonal}" :color="tonal ? 'primary' : undefined" :variant="tonal ? 'tonal' : 'outlined'">
     <v-card-text class="pa-3">
       <div class="widget-created-calendar__toolbar mb-3">
         <div class="d-flex align-center text-body-1 font-weight-medium">
@@ -161,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import {useHomeWidgets} from '@/composable/useHomeWidgets'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
@@ -172,6 +173,8 @@ import {
 } from '@/utils/homeMediaListFilters'
 import {shiftCalendarMonth} from '@shared/calendarMonth'
 import type {ParsedCreatedCalendarMonth} from '@shared/schemas/home'
+
+const {tonal} = useHomeWidgets()
 
 const {t, locale} = useI18n()
 const {openMediaList} = useOpenMediaList()

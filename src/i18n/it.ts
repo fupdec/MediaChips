@@ -1127,6 +1127,8 @@ const it = {
       home_widget_stats: 'Statistiche del database',
       home_widget_extended_stats: 'Statistiche estese',
       home_widget_chart_stats: 'Attività della libreria',
+      home_widgets_tonal: 'Widget colorati',
+      home_widgets_tonal_hint: 'Colora le schede dei widget con il colore d’accento (stile tonal).',
       home_widget_created_calendar: 'Calendario delle date di aggiunta',
       home_widget_quick_actions: 'Azioni rapide',
       home_widget_top_tags: 'Tag più visti',

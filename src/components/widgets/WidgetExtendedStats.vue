@@ -28,7 +28,7 @@
         v-show="!collapsed"
         variant="outlined"
         rounded="lg"
-        class="widget-extended-stats__card"
+        class="widget-extended-stats__card home-widget-surface"
       >
         <div class="widget-extended-stats__stats">
           <template v-if="loading">

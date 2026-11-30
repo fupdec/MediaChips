@@ -44,7 +44,7 @@
     <v-card
       variant="outlined"
       rounded="lg"
-      class="widget-year-recap__card"
+      class="widget-year-recap__card home-widget-surface"
       :class="{'widget-year-recap__card--busy': loading && recap}"
     >
       <template v-if="recap">

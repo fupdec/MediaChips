@@ -1,5 +1,5 @@
 <template>
-  <v-container>
+  <v-container :class="{'home-widgets--tonal': tonal}">
     <v-card
       v-if="settingsStore.show_salutation === '1'"
       class="home-welcome rounded-lg mb-6"
@@ -172,7 +172,7 @@ const {on: onEventBus, clearAll: clearEventBusListeners} = useEventBus()
   const appShell = useAppShell()
 const {t} = useI18n()
 const {openMediaList} = useOpenMediaList()
-const {orderedEnabledWidgets, limits, isWidgetEnabled} = useHomeWidgets()
+const {orderedEnabledWidgets, limits, tonal, isWidgetEnabled} = useHomeWidgets()
 const { loadHomeMedia } = useHomeMedia()
 
 const showWidgetsDialog = ref(false)
@@ -343,6 +343,19 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+// Outlined (non-tonal) cards look like the mood tiles: a quiet hairline, 8px radius, no fill.
+:deep(.home-widget-plain) {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 8px !important; // beats the rounded-* utility classes
+  background: transparent;
+}
+
+// "Tonal" widgets: cards that carry the home-widget-surface class get a tint of the primary colour.
+.home-widgets--tonal :deep(.home-widget-surface) {
+  background: rgba(var(--v-theme-primary), 0.08);
+  border-color: rgba(var(--v-theme-primary), 0.28);
+}
+
 .home-welcome {
   overflow: hidden;
   // Logo palette: magenta-violet → amber-gold

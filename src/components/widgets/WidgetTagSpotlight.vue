@@ -31,7 +31,7 @@
       </v-btn>
     </div>
 
-    <div v-if="loading && !spotlight?.tag" class="widget-tag-spotlight__card" aria-hidden="true">
+    <div v-if="loading && !spotlight?.tag" class="widget-tag-spotlight__card home-widget-surface" aria-hidden="true">
       <div class="widget-tag-spotlight__layout widget-tag-spotlight__top">
         <div class="widget-tag-spotlight__skel-thumb"/>
         <div class="widget-tag-spotlight__body widget-tag-spotlight__skel-copy">
@@ -118,7 +118,7 @@
 
     <div
       v-else
-      class="widget-tag-spotlight__card"
+      class="widget-tag-spotlight__card home-widget-surface"
     >
       <div
         class="widget-tag-spotlight__layout widget-tag-spotlight__top"
@@ -231,7 +231,9 @@
               color="pink"
               variant="tonal"
               prepend-icon="mdi-heart"
-            />
+            >
+              {{ t('meta.default_names.favorite') }}
+            </v-chip>
           </div>
 
           <div v-if="tips.length" class="widget-tag-spotlight__tips mb-3">
@@ -243,12 +245,18 @@
                 v-for="tip in tips"
                 :key="tip.id"
                 size="small"
-                rounded
-                :variant="tip.id === tips[0]?.id ? 'flat' : 'tonal'"
-                :color="tipTone(tip.id)"
-                :prepend-icon="tipIcon(tip.id)"
+                rounded="lg"
+                class="widget-tag-spotlight__tip"
+                :class="{'widget-tag-spotlight__tip--primary': tip.id === tips[0]?.id}"
+                :variant="tip.id === tips[0]?.id ? 'flat' : 'outlined'"
+                :color="tip.id === tips[0]?.id ? 'primary' : undefined"
                 @click="runTip(tip)"
               >
+                <v-icon
+                  start
+                  size="18"
+                  :color="tip.id === tips[0]?.id ? undefined : tipTone(tip.id)"
+                >{{ tipIcon(tip.id) }}</v-icon>
                 {{ tipLabel(tip.id) }}
               </v-btn>
             </div>
@@ -336,8 +344,13 @@
             v-for="related in relatedTags"
             :key="related.id"
             size="small"
-            variant="outlined"
-            :style="related.color ? {borderColor: related.color} : undefined"
+            :variant="muteTagColors ? 'flat' : 'tonal'"
+            :color="muteTagColors ? undefined : related.color || undefined"
+            :class="{
+              'widget-tag-spotlight__chip--muted': muteTagColors,
+              'widget-tag-spotlight__chip--colored': muteTagColors && related.color,
+            }"
+            :style="muteTagColors ? {'--related-tag-accent': related.color || 'rgb(var(--v-theme-on-surface))'} : undefined"
             @click="openRelatedTag(related)"
             @contextmenu="showRelatedTagContextMenu($event, related)"
           >
@@ -361,6 +374,7 @@ import {useAppShell} from '@/composable/appShell'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
+import {useSettingsStore} from '@/stores/settings'
 import WidgetMediaCard from '@/components/widgets/WidgetMediaCard.vue'
 import HomeCardSkeleton from '@/components/widgets/HomeCardSkeleton.vue'
 import {openItemContextMenu} from '@/composable/openItemContextMenu'
@@ -400,6 +414,10 @@ let loadSeq = 0
 
 const mediaCount = computed(() => Number(spotlight.value?.mediaCount) || 0)
 const tips = computed(() => spotlight.value?.tips || [])
+const settingsStore = useSettingsStore()
+// Same rule as the tag chips on media cards: colours are softened unless the user turned that off.
+const muteTagColors = computed(() => settingsStore.mute_card_tag_colors !== '0')
+
 const relatedTags = computed(() => {
   const nestedRaw = Array.isArray(spotlight.value?.tag?.tags)
     ? spotlight.value!.tag!.tags as Array<Record<string, unknown>>
@@ -757,6 +775,31 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .widget-tag-spotlight {
+  // Tips are real buttons: one filled primary action, the rest quiet outlined buttons whose
+  // border lights up on hover (they used to look like the read-only chips above them).
+  &__tip.v-btn {
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 500;
+    border-color: rgba(var(--v-theme-on-surface), 0.2);
+    transition: border-color 160ms ease, background-color 160ms ease;
+
+    &:hover:not(.widget-tag-spotlight__tip--primary) {
+      border-color: rgb(var(--v-theme-primary));
+      background: rgba(var(--v-theme-primary), 0.06);
+    }
+  }
+
+  // Muted chip: surface tinted with 10% of the tag colour (32% when the tag has one), like on cards.
+  &__chip--muted.v-chip {
+    background: color-mix(in srgb, rgb(var(--v-theme-surface)), var(--related-tag-accent, rgb(var(--v-theme-on-surface))) 10%);
+    color: rgb(var(--v-theme-on-surface));
+  }
+
+  &__chip--colored.v-chip {
+    background: color-mix(in srgb, rgb(var(--v-theme-surface)), var(--related-tag-accent) 32%);
+  }
+
   // Same card as the other statistics widgets: outlined, 8px radius, sections split by hairlines.
   &__card {
     border: 1px solid rgba(var(--v-theme-on-surface), 0.12);

@@ -143,16 +143,17 @@ watch(() => props.limit, () => loadMarks())
         border-radius: 0;
       }
 
+      // One 10px gutter for title and chip, so both start on the same line as the card edge.
       .v-card-subtitle {
-        margin-top: 8px !important;
+        margin-top: 0 !important;
+        padding: 10px 10px 0;
         font-size: 0.75rem;
-        line-height: 1.2;
+        line-height: 16px;
       }
 
       .v-card-text {
         flex: 1 1 auto;
-        padding-top: 4px;
-        padding-bottom: 8px;
+        padding: 8px 10px 10px;
       }
 
       .time {

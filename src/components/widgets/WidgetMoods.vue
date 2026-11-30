@@ -22,7 +22,7 @@
         v-for="mood in MOOD_PRESETS"
         :key="mood.id"
         type="button"
-        class="widget-moods__tile"
+        class="widget-moods__tile home-widget-surface"
         @click="openMood(mood)"
       >
         <span class="widget-moods__icon">

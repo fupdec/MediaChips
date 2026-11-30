@@ -6,7 +6,7 @@
       cols="6"
       md="3"
     >
-      <v-card class="rounded-lg card-total" color="primary" variant="tonal">
+      <v-card class="rounded-lg card-total" :class="{'home-widget-plain': !tonal}" :color="tonal ? 'primary' : undefined" :variant="tonal ? 'tonal' : 'outlined'">
         <v-card-text class="card-total-content">
           <template v-if="loading">
             <div
@@ -32,11 +32,14 @@
 </template>
 
 <script setup lang="ts">
+import {useHomeWidgets} from '@/composable/useHomeWidgets'
 import {ref, computed, onMounted, watch, type Ref} from "vue"
 import {typedApi} from '@/services/typedApi'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {useAppStore} from "@/stores/app"
 import {useI18n} from 'vue-i18n'
+
+const {tonal} = useHomeWidgets()
 
 const store = useAppStore()
 const {t} = useI18n()

@@ -1127,6 +1127,8 @@ const tr = {
       home_widget_stats: 'Veritabanı istatistikleri',
       home_widget_extended_stats: 'Genişletilmiş istatistikler',
       home_widget_chart_stats: 'Kütüphane etkinliği',
+      home_widgets_tonal: 'Renkli pencere öğeleri',
+      home_widgets_tonal_hint: 'Öğe kartlarını vurgu rengiyle boyar (tonal stil).',
       home_widget_created_calendar: 'Eklenme tarihi takvimi',
       home_widget_quick_actions: 'Hızlı eylemler',
       home_widget_top_tags: 'Görüntülenmeye göre en iyi etiketler',

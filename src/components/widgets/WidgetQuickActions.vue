@@ -1,5 +1,5 @@
 <template>
-  <v-card class="rounded-xl mb-6" variant="tonal" color="primary">
+  <v-card class="rounded-xl mb-6" :class="{'home-widget-plain': !tonal}" :variant="tonal ? 'tonal' : 'outlined'" :color="tonal ? 'primary' : undefined">
     <v-card-text class="pa-4">
       <div class="d-flex flex-wrap ga-2 mb-4">
         <v-btn
@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import {useHomeWidgets} from '@/composable/useHomeWidgets'
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -107,6 +108,8 @@ import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import {getMetaName} from '@/utils/metaI18n'
 import {collectDroppedPaths, containsDroppedFiles, startDroppedMediaAdding} from '@/utils/mediaDrop'
 import {setNotification} from '@/services/notificationService'
+
+const {tonal} = useHomeWidgets()
 
 const {t} = useI18n()
 const appStore = useAppStore()

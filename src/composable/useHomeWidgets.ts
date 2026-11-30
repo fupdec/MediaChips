@@ -13,6 +13,8 @@ export function useHomeWidgets() {
     config.value.order.filter((id: string) => config.value.enabled[id as keyof typeof config.value.enabled] !== false),
   )
 
+  const tonal = computed(() => config.value.tonal)
+
   const limits = computed(() => config.value.limits)
 
   const isWidgetEnabled = (id: string) => config.value.enabled[id as keyof typeof config.value.enabled] !== false
@@ -21,6 +23,7 @@ export function useHomeWidgets() {
     config,
     orderedEnabledWidgets,
     limits,
+    tonal,
     isWidgetEnabled,
   }
 }

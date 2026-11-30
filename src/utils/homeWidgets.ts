@@ -39,6 +39,8 @@ export interface HomeWidgetsConfig {
   enabled: Record<HomeWidgetId, boolean>
   limits: Record<HomeWidgetWithLimit, number>
   collapsed: Record<string, boolean>
+  /** Tints the widget cards with the primary colour (Vuetify's "tonal" look). */
+  tonal: boolean
 }
 
 export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
@@ -95,6 +97,7 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
   collapsed: {
     extendedStats: false,
   },
+  tonal: false,
 }
 
 function cloneDefaultConfig(): HomeWidgetsConfig {
@@ -103,6 +106,7 @@ function cloneDefaultConfig(): HomeWidgetsConfig {
     enabled: { ...DEFAULT_HOME_WIDGETS_CONFIG.enabled },
     limits: { ...DEFAULT_HOME_WIDGETS_CONFIG.limits },
     collapsed: { ...DEFAULT_HOME_WIDGETS_CONFIG.collapsed },
+    tonal: DEFAULT_HOME_WIDGETS_CONFIG.tonal,
   }
 }
 
@@ -157,7 +161,9 @@ export function mergeHomeWidgetsConfig(parsed: Partial<HomeWidgetsConfig> = {}):
     }
   }
 
-  return { order, enabled, limits, collapsed }
+  const tonal = typeof parsed.tonal === 'boolean' ? parsed.tonal : base.tonal
+
+  return { order, enabled, limits, collapsed, tonal }
 }
 
 export function serializeHomeWidgetsConfig(config: Partial<HomeWidgetsConfig>): string {

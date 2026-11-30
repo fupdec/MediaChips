@@ -1,5 +1,5 @@
 <template>
-  <v-card class="rounded-lg widget-chart-stats mb-8" color="primary" variant="tonal">
+  <v-card class="rounded-lg widget-chart-stats mb-8" :class="{'home-widget-plain': !tonal}" :color="tonal ? 'primary' : undefined" :variant="tonal ? 'tonal' : 'outlined'">
     <v-card-text class="pa-3">
       <div class="widget-chart-stats__toolbar mb-3">
         <div class="d-flex align-center text-body-1 font-weight-medium widget-chart-stats__title">
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import {useHomeWidgets} from '@/composable/useHomeWidgets'
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -83,6 +84,8 @@ import {
 } from 'chart.js'
 import {typedApi} from '@/services/typedApi'
 import type {ParsedChartActivitySeries, ParsedChartStats} from '@shared/schemas/home'
+
+const {tonal} = useHomeWidgets()
 
 ChartJS.register(
   CategoryScale,

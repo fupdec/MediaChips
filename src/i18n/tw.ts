@@ -1127,6 +1127,8 @@ const tw = {
       home_widget_stats: '資料庫統計',
       home_widget_extended_stats: '擴充統計',
       home_widget_chart_stats: '媒體庫活動',
+      home_widgets_tonal: '著色小工具',
+      home_widgets_tonal_hint: '以強調色為小工具卡片著色（色調樣式）。',
       home_widget_created_calendar: '新增日期日曆',
       home_widget_quick_actions: '快速動作',
       home_widget_top_tags: '觀看次數最多的標籤',

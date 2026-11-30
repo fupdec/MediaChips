@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Updates** — the update notification is larger and easier to read: it has an icon and a heading, version chips (current → new), a clearly readable "What's new" block instead of dim grey text, grouped action buttons and a coloured top stripe for the state instead of a fully tinted toast. Toasts get a larger, softer shadow so they float above the app.
+- **Tinted Home widgets** — a new switch in "Customize widgets" tints the widget cards (statistics, charts, calendar, quick actions, year in review, tag spotlight, moods, recommended colors) with the accent colour. When it is off, the statistics, charts, calendar and quick actions widgets use the same outlined cards as the rest.
+- **Random markers widget** — the title and the tag chip on marker cards share one even inner gutter.
+- **Home widgets settings** — each widget row has "move to top", "move up" and "move down" buttons next to the drag handle, so reordering a long list no longer needs dragging.
 
 - **Extended statistics on Home** — restyled to match the other widgets: the heading sits outside an outlined card, the figures are tiles with icons that always split evenly, and media types and the largest files are ranked lists with bars.
 ## [2.2.0] - 2026-11-29

@@ -1127,6 +1127,8 @@ const pl = {
       home_widget_stats: 'Statystyki bazy danych',
       home_widget_extended_stats: 'Rozszerzone statystyki',
       home_widget_chart_stats: 'Aktywność w bibliotece',
+      home_widgets_tonal: 'Zabarwione widżety',
+      home_widgets_tonal_hint: 'Koloruje karty widżetów kolorem akcentu (styl tonal).',
       home_widget_created_calendar: 'Kalendarz dat dodania',
       home_widget_quick_actions: 'Szybkie akcje',
       home_widget_top_tags: 'Najpopularniejsze tagi według wyświetleń',
