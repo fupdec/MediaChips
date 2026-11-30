@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Previous / next card in the media edit dialog** — round buttons on both sides of the dialog (or Alt+←/Alt+→) switch to the neighbouring card of the current list without closing the dialog; unsaved changes are saved first.
 - **Media counts on tag page tabs** — each media type tab on a tag page now shows how many of its media carry the tag (directly or through a tagged folder).
 - **Category kind** — a tag category can now be marked as "People" (or left generic) in its settings under Built-in fields on tag pages. It prepares kind-specific details such as age; existing categories stay generic. For "People" you can pick the date field with the birth date, and the tag page then shows the age in its top strip.
 - **Markers in the video edit dialog** — the edit dialog of a video now lists its markers (type icon, time or range, label) under the overview, so you can see them without opening the player.

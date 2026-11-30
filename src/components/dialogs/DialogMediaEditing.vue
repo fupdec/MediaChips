@@ -103,11 +103,37 @@
             </div>
           </template>
         </EditPinnedMetaValues>
+    <template #dialogs>
+      <div v-if="navList.length > 1" class="media-nav media-nav--prev">
+        <v-btn
+          icon="mdi-chevron-left"
+          size="large"
+          variant="flat"
+          color="surface"
+          :disabled="!hasPrev || navigating"
+          :title="`${t('common.previous')} (Alt+←)`"
+          :aria-label="t('common.previous')"
+          @click="goTo(-1)"
+        />
+      </div>
+      <div v-if="navList.length > 1" class="media-nav media-nav--next">
+        <v-btn
+          icon="mdi-chevron-right"
+          size="large"
+          variant="flat"
+          color="surface"
+          :disabled="!hasNext || navigating"
+          :title="`${t('common.next')} (Alt+→)`"
+          :aria-label="t('common.next')"
+          @click="goTo(1)"
+        />
+      </div>
+    </template>
   </EditDialogShell>
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, watch, defineAsyncComponent} from 'vue'
+import {ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent} from 'vue'
 import type {MediaItem} from '@/types/stores'
 import type {MediaType} from '@/types/media'
 import {useI18n} from 'vue-i18n'
@@ -207,6 +233,41 @@ const isAudioMedia = computed(() => isAudioMediaType(currentMediaType.value))
 const isImageMedia = computed(() => isImageMediaType(currentMediaType.value))
 const isTextMedia = computed(() => isTextMediaType(currentMediaType.value))
 const isVideoMedia = computed(() => isVideoMediaType(currentMediaType.value))
+
+const navList = computed(() => itemsStore.itemsOnPage)
+const navIndex = computed(() => {
+  const id = media.value?.id
+  return id == null ? -1 : navList.value.findIndex(item => item.id === id)
+})
+const hasPrev = computed(() => navIndex.value > 0)
+const hasNext = computed(() => navIndex.value >= 0 && navIndex.value < navList.value.length - 1)
+const navigating = ref(false)
+
+/** Flip to the neighbouring card of the current list; unsaved edits are saved first. */
+async function goTo(offset: -1 | 1) {
+  if (navigating.value || saving.value) return
+  const target = navList.value[navIndex.value + offset]
+  if (!target) return
+  navigating.value = true
+  try {
+    if (formDirty.value) {
+      const saved = await editingComponent.value?.save?.()
+      if (!saved) return
+      const savedId = media.value?.id
+      if (savedId != null) listSync.getItemsFromDb({ids: [savedId], type: 'media'})
+    }
+    dialogsStore.editMedia(itemsStore.getItemById(target.id) ?? target)
+  } finally {
+    navigating.value = false
+  }
+}
+
+function onNavKey(event: KeyboardEvent) {
+  if (!dialogsStore.mediaEditing.show || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  void goTo(event.key === 'ArrowLeft' ? -1 : 1)
+}
 
 function initButtons() {
   buttons.value = [{
@@ -382,9 +443,12 @@ function deleteMedia() {
 }
 
 onMounted(() => {
+  window.addEventListener('keydown', onNavKey)
   initButtons()
   void getImage()
 })
+
+onBeforeUnmount(() => window.removeEventListener('keydown', onNavKey))
 
 watch(() => media.value?.id, (mediaId, previousId) => {
   if (mediaId == null || mediaId === previousId) return
@@ -426,3 +490,17 @@ watch(
 )
 </script>
 
+<style scoped>
+/* Sit just outside the dialog card; the overlay content is the positioning context. */
+.media-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+.media-nav--prev { right: 100%; margin-right: 8px; }
+.media-nav--next { left: 100%; margin-left: 8px; }
+@media (max-width: 1100px) {
+  .media-nav { display: none; }
+}
+</style>
