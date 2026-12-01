@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Inspector save button** — the disabled "Save" button is now neutral grey instead of a pale green, and uses the primary colour when there are changes to save. Category icons on media cards show the category name on hover.
+- **Scraper image galleries use the built-in image viewer** — the ThePornDB / scraper image galleries now open in MediaChips' own viewer (zoom, rotate, filmstrip) instead of the third-party one, which has been removed from the app.
 - **Folders** — the item size is now a smooth slider like in media and tags (instead of XS–XXL buttons), and the grid always fills the full row width. The unused gap-size entries were removed from the app menu. Not-yet-added files in card view show a centered play button in place of the thumbnail, and the "Can be added" label is gone. While a folder is loading, the address bar already shows the requested path (and is locked) instead of an empty row. The header was reorganized: the path row always sits right under the title, and the All / In library / New switch moved into the filters block, which now has a top border.
 - The sort and group-by menus now list their sections in the same order: preset meta, pinned meta, file, tag, video, image, audio, other.
 - The free library limit is now 300 items (was 100).

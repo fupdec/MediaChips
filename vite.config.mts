@@ -340,12 +340,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           if (id.includes('node_modules/vue-advanced-cropper')) {
             return 'cropper-vendor'
           }
-          if (
-            id.includes('node_modules/viewerjs') ||
-            id.includes('node_modules/v-viewer')
-          ) {
-            return 'viewer-vendor'
-          }
           if (id.includes('node_modules/vuetify')) {
             return 'vuetify-vendor'
           }

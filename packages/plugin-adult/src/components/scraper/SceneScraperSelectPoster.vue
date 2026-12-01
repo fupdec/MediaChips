@@ -83,8 +83,7 @@ import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useSceneScraperStore} from '../../stores/sceneScraper'
 import {pickBestSceneImage} from '../../utils/sceneScraperPoster'
-import 'viewerjs/dist/viewer.css'
-import {api as viewerApi} from 'v-viewer'
+import {useEventBus} from '@/utils/eventBus'
 import type {SceneScraperScene} from '../../types/sceneScraper'
 
 const props = defineProps<{
@@ -93,6 +92,7 @@ const props = defineProps<{
 
 const sceneScraperStore = useSceneScraperStore()
 const {t} = useI18n()
+const eventBus = useEventBus()
 
 const selectedIndex = ref<number | null>(null)
 
@@ -138,10 +138,9 @@ function clearSelection() {
 function openGallery() {
   if (!imageUrls.value.length) return
 
-  viewerApi({
-    images: imageUrls.value,
-    zIndex: 5000,
-  } as Parameters<typeof viewerApi>[0])
+  eventBus.emit('viewImage', {
+    sources: imageUrls.value.map((src) => ({src})),
+  })
 }
 
 watch(selectedIndex, (index) => {

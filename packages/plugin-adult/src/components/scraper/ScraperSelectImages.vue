@@ -110,8 +110,7 @@ import {ref, computed, watch, reactive} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDialogsStore} from '@/stores/dialogs'
 import {getReadableFileSize} from '@/services/formatUtils'
-import 'viewerjs/dist/viewer.css'
-import {api as viewerApi} from 'v-viewer'
+import {useEventBus} from '@/utils/eventBus'
 import {
   SCRAPER_IMAGE_SLOTS,
   type ScraperImageAssignment,
@@ -134,6 +133,7 @@ const props = withDefaults(defineProps<{
 
 const dialogsStore = useDialogsStore()
 const {t} = useI18n()
+const eventBus = useEventBus()
 
 const assignments = ref<ScraperImageAssignment[]>([])
 const probedDims = reactive<Record<string, {width: number; height: number}>>({})
@@ -179,10 +179,13 @@ function clearUrl(url: string) {
 }
 
 function showGallery() {
-  viewerApi({
-    images: images.value.map((poster) => poster.url),
-    zIndex: 5000,
-  } as Parameters<typeof viewerApi>[0])
+  eventBus.emit('viewImage', {
+    sources: images.value.map((poster) => ({
+      src: poster.url,
+      width: poster.width,
+      height: poster.height,
+    })),
+  })
 }
 
 function probeMissingDimensions() {
