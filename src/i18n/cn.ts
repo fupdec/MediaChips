@@ -2637,6 +2637,8 @@ const cn = {
       scene_auto_apply_only_empty_hint: '自动和后台查找只填充仍为空的字段并添加新标签或演员；您输入的标题、描述等值会保留。关闭后将覆盖所有内容。',
       scene_performer_enrich: '自动补全新演员信息',
       scene_performer_enrich_hint: '当场景查找创建了新演员时，从 ThePornDB 获取其资料（图片、别名、国家、详情）。仅使用姓名或别名完全匹配的结果；否则该演员只保留名字。',
+      scene_auto_apply_poster: '自动使用场景海报作为封面',
+      scene_auto_apply_poster_hint: '自动和后台查找会用场景海报替换视频封面。若要保留您的封面请关闭：MediaChips 无法区分您选择的封面和自动生成的封面。封面始终可以手动设置。',
       scene_import_markers: '向播放器添加标记',
       scene_import_markers_hint: '将场景标记导入为视频时间线上的点。',
       scene_marker_meta: '标记标签所用字段',

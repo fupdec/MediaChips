@@ -199,6 +199,14 @@
         />
 
         <settings-switch
+          :title="t('settings_labels.tools.scene_auto_apply_poster')"
+          :hint="t('settings_labels.tools.scene_auto_apply_poster_hint')"
+          option="sceneAutoApplyPoster"
+          icon-text="image-outline"
+          class="mt-2"
+        />
+
+        <settings-switch
           :title="t('settings_labels.tools.scene_import_markers')"
           :hint="t('settings_labels.tools.scene_import_markers_hint')"
           option="sceneScraperImportMarkers"

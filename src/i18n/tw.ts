@@ -1709,6 +1709,8 @@ const tw = {
       scene_auto_apply_only_empty_hint: '自動與背景查詢只會填入仍為空白的欄位並新增標籤或演員；您輸入的標題、說明等值會保留。關閉後將覆寫所有內容。',
       scene_performer_enrich: '自動補全新演員資料',
       scene_performer_enrich_hint: '場景查詢建立新演員時，從 ThePornDB 取得其資料（圖片、別名、國家、詳細資訊）。僅使用姓名或別名完全相符的結果；否則該演員只保留名字。',
+      scene_auto_apply_poster: '自動使用場景海報作為封面',
+      scene_auto_apply_poster_hint: '自動與背景查詢會用場景海報取代影片封面。若要保留您的封面請關閉：MediaChips 無法區分您選擇的封面與自動產生的封面。封面隨時可手動設定。',
       scene_import_markers: '將標記新增到播放器',
       scene_import_markers_hint: '將場景標記匯入為影片時間軸上的點。',
       scene_marker_meta: '標記標籤的欄位',

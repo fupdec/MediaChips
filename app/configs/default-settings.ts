@@ -238,6 +238,10 @@ const Settings = [
     "value": 1
   },
   {
+    "option": "sceneAutoApplyPoster",
+    "value": 1
+  },
+  {
     "option": "sceneScraperImportMarkers",
     "value": 1
   },

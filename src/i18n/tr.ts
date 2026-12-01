@@ -1709,6 +1709,8 @@ const tr = {
       scene_auto_apply_only_empty_hint: 'Otomatik ve arka plandaki aramalar yalnızca boş alanları doldurur ve yeni etiket veya oyuncu ekler; girdiğiniz başlık, açıklama ve diğer değerler korunur. Her şeyin üzerine yazması için kapatın.',
       scene_performer_enrich: 'Yeni oyuncuları otomatik zenginleştir',
       scene_performer_enrich_hint: 'Bir sahne araması yeni bir oyuncu oluşturduğunda, profilini ThePornDB\'den al (görsel, takma adlar, ülke, ayrıntılar). Yalnızca ad veya takma adın tam eşleşmesi kullanılır; aksi halde oyuncu yalnızca ad olarak kalır.',
+      scene_auto_apply_poster: 'Sahne posterini otomatik olarak kapak yap',
+      scene_auto_apply_poster_hint: 'Otomatik ve arka plandaki aramalar video kapağını sahne posteriyle değiştirir. Kendi kapaklarınızı korumak için kapatın: MediaChips sizin seçtiğiniz kapağı otomatik olandan ayıramaz. Kapaklar her zaman elle ayarlanabilir.',
       scene_import_markers: 'Oynatıcıya işaretçi ekle',
       scene_import_markers_hint: 'Sahne işaretçilerini video zaman çizelgesinde noktalar olarak içe aktarın.',
       scene_marker_meta: 'İşaretçi etiketleri için alan',

@@ -230,6 +230,7 @@ export type SettingsState = {
   sceneAutoIdentifyNewMedia: string
   sceneAutoApplyOnlyEmpty: string
   scenePerformerEnrich: string
+  sceneAutoApplyPoster: string
   sceneScraperImportMarkers: string
   sceneScraperMarkerMetaId: string
   sfwMode: string
@@ -404,6 +405,7 @@ export const defaultSettingsState = (): SettingsState => ({
   sceneAutoIdentifyNewMedia: '0',
   sceneAutoApplyOnlyEmpty: '1',
   scenePerformerEnrich: '1',
+  sceneAutoApplyPoster: '1',
   sceneScraperImportMarkers: '1',
   sceneScraperMarkerMetaId: '',
   sfwMode: '0',

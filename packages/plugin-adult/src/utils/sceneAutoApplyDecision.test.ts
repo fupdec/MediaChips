@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {decideSceneAutoApply} from './sceneAutoApplyDecision'
+import {decideSceneAutoApply, shouldApplyAutoPoster} from './sceneAutoApplyDecision'
 
 const a = {id: 'a', title: 'A'}
 const b = {id: 'b', title: 'B'}
@@ -70,5 +70,14 @@ describe('decideSceneAutoApply', () => {
       requireExactOshash: false,
       autoApplyTextMatches: false,
     })).toEqual({kind: 'apply', scene: a})
+  })
+})
+
+describe('shouldApplyAutoPoster', () => {
+  it('applies the poster unless the setting is off or the caller opts out', () => {
+    expect(shouldApplyAutoPoster('1')).toBe(true)
+    expect(shouldApplyAutoPoster(undefined)).toBe(true)
+    expect(shouldApplyAutoPoster('0')).toBe(false)
+    expect(shouldApplyAutoPoster('1', false)).toBe(false)
   })
 })

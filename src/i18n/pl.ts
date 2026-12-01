@@ -1709,6 +1709,8 @@ const pl = {
       scene_auto_apply_only_empty_hint: 'Wyszukiwanie automatyczne i w tle wypełnia tylko puste pola oraz dodaje nowe tagi lub wykonawców; wpisane przez Ciebie tytuły, opisy i inne wartości zostają. Wyłącz, aby nadpisywało wszystko.',
       scene_performer_enrich: 'Automatycznie uzupełniaj nowych wykonawców',
       scene_performer_enrich_hint: 'Gdy wyszukanie sceny tworzy nowego wykonawcę, pobierz jego profil z ThePornDB (zdjęcie, aliasy, kraj, szczegóły). Używane jest tylko dokładne dopasowanie imienia lub aliasu; w przeciwnym razie wykonawca zostaje tylko z imieniem.',
+      scene_auto_apply_poster: 'Automatycznie używaj plakatu sceny jako okładki',
+      scene_auto_apply_poster_hint: 'Wyszukiwanie automatyczne i w tle zastępuje okładkę filmu plakatem sceny. Wyłącz, aby zachować swoje okładki: MediaChips nie odróżnia wybranej przez Ciebie okładki od automatycznej. Okładkę zawsze można ustawić ręcznie.',
       scene_import_markers: 'Dodaj znaczniki do odtwarzacza',
       scene_import_markers_hint: 'Importuj znaczniki scen jako punkty na osi czasu wideo.',
       scene_marker_meta: 'Pole dla tagów znaczników',

@@ -61,3 +61,11 @@ export function decideSceneAutoApply({
 
   return candidates.length ? {kind: 'review', candidates} : {kind: 'no_match'}
 }
+
+/**
+ * Whether an automatic apply may replace the video cover with the scene poster. Covers carry no
+ * "set by the user" marker, so the only reliable protection is this switch (on by default).
+ */
+export function shouldApplyAutoPoster(setting: string | null | undefined, applyPoster = true): boolean {
+  return applyPoster && setting !== '0'
+}

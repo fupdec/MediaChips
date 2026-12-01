@@ -10,7 +10,11 @@ import { buildSceneTransferFields } from '../utils/buildSceneTransferFields'
 import { buildSceneSearchQueryFromFilename } from '@/utils/sceneSearchQuery'
 import { applyTransferAllToFields, applyTransferToEmptyFields } from '../utils/sceneTransferApply'
 import { pickBestSceneImage } from '../utils/sceneScraperPoster'
-import { decideSceneAutoApply, type SceneReviewCandidate } from '../utils/sceneAutoApplyDecision'
+import {
+  decideSceneAutoApply,
+  shouldApplyAutoPoster,
+  type SceneReviewCandidate,
+} from '../utils/sceneAutoApplyDecision'
 import { recordSceneIdentifications } from './sceneIdentifications'
 import { sortPinnedAssignmentItems } from '@/utils/pinnedMetaOrder'
 import { parseMetaBooleanValue, serializeMetaBooleanValue } from '@shared/schemas/coercion'
@@ -536,7 +540,7 @@ export async function autoApplySceneToMedia({
     const createdPerformers = await applyTransferredFieldsToMediaValues({fields, vals, allTags, assignedItems})
 
     let posterFailed = false
-    if (applyPoster) {
+    if (shouldApplyAutoPoster(settings.sceneAutoApplyPoster, applyPoster)) {
       const poster = pickBestSceneImage(scene.images)
       if (poster?.url) {
         const posterResult = await applyScenePosterToVideoThumb({

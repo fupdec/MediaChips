@@ -1709,6 +1709,8 @@ const ko = {
       scene_auto_apply_only_empty_hint: '자동 및 백그라운드 검색은 아직 비어 있는 필드만 채우고 새 태그나 출연자를 추가합니다. 직접 입력한 제목, 설명 등은 유지됩니다. 끄면 모두 덮어씁니다.',
       scene_performer_enrich: '새 출연자 정보 자동 보완',
       scene_performer_enrich_hint: '장면 검색으로 새 출연자가 만들어지면 ThePornDB에서 프로필(이미지, 별칭, 국가, 세부 정보)을 가져옵니다. 이름이나 별칭이 정확히 일치할 때만 사용하며, 그렇지 않으면 이름만 남습니다.',
+      scene_auto_apply_poster: '장면 포스터를 자동으로 커버로 사용',
+      scene_auto_apply_poster_hint: '자동 및 백그라운드 검색은 동영상 커버를 장면 포스터로 교체합니다. 직접 고른 커버를 유지하려면 끄세요. MediaChips는 직접 고른 커버와 자동 커버를 구분하지 못합니다. 커버는 언제든 수동으로 설정할 수 있습니다.',
       scene_import_markers: '플레이어에 마커 추가',
       scene_import_markers_hint: '장면 마커를 동영상 타임라인의 지점으로 가져옵니다.',
       scene_marker_meta: '마커 태그용 필드',
