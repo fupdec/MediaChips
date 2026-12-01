@@ -401,6 +401,7 @@ export type DuplicateMenuMode = {
 /** Modes available for the current media type (review dialog / app-bar menu). */
 export function getDuplicateMenuModes(
   mediaType: MediaType | null | undefined,
+  {scene = false}: {scene?: boolean} = {},
 ): DuplicateMenuMode[] {
   if (isImageMediaType(mediaType)) {
     return [
@@ -412,6 +413,8 @@ export function getDuplicateMenuModes(
     return [
       {value: 'fingerprint', labelKey: 'filters.duplicates_menu_fingerprint', icon: 'mdi-fingerprint'},
       {value: 'visualHash', labelKey: 'filters.duplicates_menu_visual', icon: 'mdi-view-grid-outline'},
+      // Needs scene lookups on record, so only offered where the adult plugin is on.
+      ...(scene ? [{value: 'scene', labelKey: 'filters.duplicates_menu_scene', icon: 'mdi-movie-search-outline'}] : []),
       {value: 'filesize', labelKey: 'filters.duplicates_menu_filesize', icon: 'mdi-harddisk'},
       {value: 'path', labelKey: 'filters.duplicates_menu_path', icon: 'mdi-folder'},
     ]
@@ -467,6 +470,11 @@ export function getDuplicatesModeLabelKey(
     return within
       ? 'filters.show_only_duplicates_by_visual_within_filter'
       : 'filters.show_only_duplicates_by_visual'
+  }
+  if (key === 'scene') {
+    return within
+      ? 'filters.show_only_duplicates_by_scene_within_filter'
+      : 'filters.show_only_duplicates_by_scene'
   }
   if (key === 'path') {
     return within

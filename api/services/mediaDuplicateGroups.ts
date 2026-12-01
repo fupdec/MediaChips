@@ -4,7 +4,8 @@ import type {VisualMatchEvidence} from './visualHashSimilarity'
 import type {ApiDb} from '../types/db'
 import {chunkArray} from '../db/utils/chunk'
 import {queryAll} from '../db/utils/rawQuery'
-import {resolveDuplicateColumn} from './mediaDuplicatesFilterSql'
+import {isSceneDuplicatesMode, resolveDuplicateColumn} from './mediaDuplicatesFilterSql'
+import {SCENE_PROVIDER_TPDB} from '../../shared/sceneIdentification'
 import {findVisualNearDuplicateClusters} from './visualHashBackfill'
 
 export type MediaDuplicateGroup = {
@@ -182,6 +183,70 @@ function listVisualDuplicateGroups(
     .filter((group) => group.itemIds.length >= 2)
 }
 
+/**
+ * Pure: files matched to the same scene. A shared scene is strong evidence of the same content but
+ * not proof (multi-part files, different cuts), so groups are "possible" and never bulk-merged.
+ * `scope` restricts the candidates; `targets` keeps only groups holding a target, target first.
+ */
+export function groupSceneRows(
+  rows: Array<{sceneId?: string | null, id?: number | null}>,
+  {scope = null, targets = null}: {scope?: number[] | null, targets?: number[] | null} = {},
+): MediaDuplicateGroup[] {
+  const scoped = scope == null ? null : new Set(scope)
+  const bySceneId = new Map<string, number[]>()
+
+  for (const row of rows) {
+    const id = Number(row.id)
+    const sceneId = String(row.sceneId ?? '')
+    if (!sceneId || !Number.isFinite(id) || id <= 0) continue
+    if (scoped && !scoped.has(id)) continue
+    const list = bySceneId.get(sceneId)
+    if (list) {
+      if (!list.includes(id)) list.push(id)
+    } else {
+      bySceneId.set(sceneId, [id])
+    }
+  }
+
+  const wanted = targets == null ? null : new Set(targets)
+  return [...bySceneId.entries()]
+    .filter(([, ids]) => ids.length >= 2)
+    .filter(([, ids]) => wanted == null || ids.some((id) => wanted.has(id)))
+    .map(([sceneId, ids]): MediaDuplicateGroup => {
+      const sorted = [...ids].sort((a, b) => a - b)
+      const lead = wanted ? sorted.find((id) => wanted.has(id)) : undefined
+      return {
+        key: sceneId,
+        confidence: 'possible',
+        itemIds: lead == null ? sorted : [lead, ...sorted.filter((id) => id !== lead)],
+      }
+    })
+    .sort((a, b) => b.itemIds.length - a.itemIds.length)
+    .slice(0, MAX_GROUPS)
+}
+
+function listSceneDuplicateGroups(
+  db: ApiDb,
+  mediaTypeId?: number | null,
+  mediaIds?: number[] | null,
+  targetMediaIds?: number[] | null,
+): MediaDuplicateGroup[] {
+  const scope = normalizeMediaIds(mediaIds)
+  if (scope != null && !scope.length) return []
+
+  const typeId = Number(mediaTypeId)
+  const hasMediaTypeId = Number.isFinite(typeId) && typeId > 0
+  const rows = queryAll<{sceneId?: string | null, id?: number | null}>(db, `
+    SELECT si.sceneId AS sceneId, si.mediaId AS id
+    FROM sceneIdentifications si
+    JOIN media ON media.id = si.mediaId
+    WHERE si.provider = :provider AND si.status = 'matched' AND si.sceneId IS NOT NULL
+      ${hasMediaTypeId ? 'AND media.mediaTypeId = :mediaTypeId' : ''}
+  `, hasMediaTypeId ? {provider: SCENE_PROVIDER_TPDB, mediaTypeId: typeId} : {provider: SCENE_PROVIDER_TPDB})
+
+  return groupSceneRows(rows, {scope, targets: targetMediaIds == null ? null : targetMediaIds})
+}
+
 /** SQL for the exact-value duplicates of one media item (same column value, same media type). */
 export function buildTargetExactDuplicatesSql(duplicatesBy: string): string {
   const column = resolveDuplicateColumn(duplicatesBy)
@@ -227,6 +292,9 @@ function listDuplicateGroupsForTarget(
   }
   if (isVisualDuplicatesMode(duplicatesBy)) {
     return listVisualDuplicateGroups(db, resolvedTypeId, null, [targetId]).map(withTargetFirst)
+  }
+  if (isSceneDuplicatesMode(duplicatesBy)) {
+    return listSceneDuplicateGroups(db, resolvedTypeId, null, [targetId])
   }
 
   const rows = queryAll<{key?: string, id?: number}>(db, buildTargetExactDuplicatesSql(duplicatesBy), {targetId})
@@ -301,6 +369,11 @@ function listDuplicateGroupsForTargets(
     return groups
   }
 
+  if (isSceneDuplicatesMode(duplicatesBy)) {
+    // A file has one scene, so groups cannot share a card: no need for the `accept` bookkeeping.
+    return listSceneDuplicateGroups(db, mediaTypeId, null, existingIds)
+  }
+
   if (isVisualDuplicatesMode(duplicatesBy)) {
     const idsByType = new Map<number | null, number[]>()
     for (const id of existingIds) {
@@ -364,9 +437,11 @@ export function listMediaDuplicateGroups(
   }
   const mediaIds = normalizeMediaIds(input.mediaIds)
   if (duplicatesBy === 'similarity') return {groups: listSimilarityGroups(db, input.mediaTypeId, mediaIds)}
-  const groups = isVisualDuplicatesMode(duplicatesBy)
-    ? listVisualDuplicateGroups(db, input.mediaTypeId, mediaIds)
-    : listExactDuplicateGroups(db, duplicatesBy, input.mediaTypeId, mediaIds)
+  const groups = isSceneDuplicatesMode(duplicatesBy)
+    ? listSceneDuplicateGroups(db, input.mediaTypeId, mediaIds)
+    : isVisualDuplicatesMode(duplicatesBy)
+      ? listVisualDuplicateGroups(db, input.mediaTypeId, mediaIds)
+      : listExactDuplicateGroups(db, duplicatesBy, input.mediaTypeId, mediaIds)
 
   return {groups}
 }

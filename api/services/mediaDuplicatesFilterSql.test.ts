@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {
   buildDuplicateMatchClauses,
   buildDuplicateValuesSubquery,
+  isSceneDuplicatesMode,
   resolveDuplicateColumn,
 } from './mediaDuplicatesFilterSql'
 
@@ -26,5 +27,19 @@ describe('mediaDuplicatesFilterSql', () => {
       'media.filesize IN (SELECT 1)',
     ])
     expect(buildDuplicateMatchClauses('path', 'SELECT 1')[0]).toContain('media.path IS NOT NULL')
+  })
+
+  it('groups by the matched scene id instead of a media column', () => {
+    expect(isSceneDuplicatesMode('scene')).toBe(true)
+    expect(isSceneDuplicatesMode('filesize')).toBe(false)
+
+    const sql = buildDuplicateValuesSubquery('scene', '', 'media.mediaTypeId = :mediaTypeId')
+    expect(sql).toContain('sceneIdentifications')
+    expect(sql).toContain("si.status = 'matched'")
+    expect(sql).toContain('HAVING COUNT(*) > 1')
+
+    const clauses = buildDuplicateMatchClauses('scene', 'SELECT 1')
+    expect(clauses).toHaveLength(2)
+    expect(clauses[1]).toContain('IN (SELECT 1)')
   })
 })

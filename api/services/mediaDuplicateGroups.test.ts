@@ -6,6 +6,7 @@ import type {ApiDb} from '../types/db'
 import {createTestDb as createSharedTestDb, closeTestDb} from '../db/testUtils/createTestDb'
 import {
   buildExactDuplicateGroupsSql,
+  groupSceneRows,
   isVisualDuplicatesMode,
   listMediaDuplicateGroups,
   parseGroupedIdCsv,
@@ -205,5 +206,57 @@ describe('mediaDuplicateGroups', () => {
       seed()
       expect(listMediaDuplicateGroups(db, {duplicatesBy: 'visualHash', targetMediaIds: [1, 3, 7]}).groups).toEqual([])
     })
+  })
+})
+
+describe('scene duplicates', () => {
+  it('groups files that share a matched scene and marks them possible', () => {
+    const groups = groupSceneRows([
+      {sceneId: 's1', id: 3},
+      {sceneId: 's1', id: 1},
+      {sceneId: 's2', id: 2},
+      {sceneId: 's3', id: 4},
+      {sceneId: 's3', id: 5},
+      {sceneId: 's3', id: 6},
+      {sceneId: '', id: 7},
+      {sceneId: 's4', id: 7},
+    ])
+
+    expect(groups.map((group) => [group.key, group.itemIds, group.confidence])).toEqual([
+      ['s3', [4, 5, 6], 'possible'],
+      ['s1', [1, 3], 'possible'],
+    ])
+  })
+
+  it('restricts to a scope and puts the target first', () => {
+    const rows = [
+      {sceneId: 's1', id: 1}, {sceneId: 's1', id: 2}, {sceneId: 's1', id: 3},
+      {sceneId: 's2', id: 4}, {sceneId: 's2', id: 5},
+    ]
+    expect(groupSceneRows(rows, {scope: [1, 2, 4]}).map((group) => group.itemIds)).toEqual([[1, 2]])
+    expect(groupSceneRows(rows, {targets: [3]}).map((group) => group.itemIds)).toEqual([[3, 1, 2]])
+  })
+
+  it('lists groups from recorded lookups of one media type', () => {
+    const db = createTestDb()
+    db.sqlite.exec(`
+      INSERT INTO media (id, path, mediaTypeId, createdAt, updatedAt) VALUES
+        (1, '/a.mp4', 1, '2026', '2026'), (2, '/b.mp4', 1, '2026', '2026'),
+        (3, '/c.mp4', 1, '2026', '2026'), (4, '/d.mp4', 1, '2026', '2026'),
+        (5, '/e.mp4', 2, '2026', '2026');
+      INSERT INTO sceneIdentifications (mediaId, provider, status, sceneId, checkedAt) VALUES
+        (1, 'tpdb', 'matched', 'scene-1', '2026'),
+        (2, 'tpdb', 'matched', 'scene-1', '2026'),
+        (3, 'tpdb', 'not_found', NULL, '2026'),
+        (4, 'tpdb', 'matched', 'scene-2', '2026'),
+        (5, 'tpdb', 'matched', 'scene-1', '2026');
+    `)
+
+    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1}).groups).toEqual([
+      {key: 'scene-1', confidence: 'possible', itemIds: [1, 2]},
+    ])
+    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1, targetMediaId: 2}).groups)
+      .toEqual([{key: 'scene-1', confidence: 'possible', itemIds: [2, 1]}])
+    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1, targetMediaId: 4}).groups).toEqual([])
   })
 })

@@ -100,6 +100,7 @@ import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SettingsGroupLabel from '@/components/settings/SettingsGroupLabel.vue'
 import {useAppStore} from '@/stores/app'
+import {usePluginsStore} from '@/stores/plugins'
 import {useDialogsStore} from '@/stores/dialogs'
 import {
   getDefaultMediaTypeId,
@@ -109,6 +110,7 @@ import {getDuplicateMenuModes, getDuplicatesGroupKey} from '@/utils/mediaSortFil
 
 const {t} = useI18n()
 const appStore = useAppStore()
+const pluginsStore = usePluginsStore()
 const dialogsStore = useDialogsStore()
 
 const mediaTypeId = ref<number | null>(getDefaultMediaTypeId(appStore.mediaTypes))
@@ -127,7 +129,7 @@ const selectedMediaType = computed(() =>
 )
 
 const modeItems = computed(() =>
-  [{value: 'similarity', title: t('duplicateSimilarity.title')}, ...getDuplicateMenuModes(selectedMediaType.value).map((mode) => ({
+  [{value: 'similarity', title: t('duplicateSimilarity.title')}, ...getDuplicateMenuModes(selectedMediaType.value, {scene: pluginsStore.isAdultEnabled}).map((mode) => ({
     value: mode.value,
     title: t(mode.labelKey),
   }))],
