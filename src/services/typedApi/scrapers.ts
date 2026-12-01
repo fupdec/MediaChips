@@ -3,6 +3,7 @@ import {API_ROUTES} from '@shared/api/routes'
 import {
   parseCamGirlFinderSearchResponse,
   parseSceneScraperMarkersApplyResult,
+  parseSceneScraperMatchBatchResponse,
   parseSceneScraperMarkersResponse,
   parseSceneScraperSearchResponse,
   parseScraperPerformerSearchResponse,
@@ -24,7 +25,14 @@ export const scrapersApi = {
     }))
   },
 
-  matchScraperScenes(body: {mediaId: number; query?: string; limit?: number}) {
+  matchScraperScenesBatch(body: {mediaIds: number[]}) {
+    return apiClient.post(API_ROUTES.scraperMatchScenesBatch, body).then((res) => ({
+      ...res,
+      data: validated(parseSceneScraperMatchBatchResponse, res.data),
+    }))
+  },
+
+  matchScraperScenes(body: {mediaId: number; query?: string; limit?: number; skipFingerprint?: boolean}) {
     return apiClient.post(API_ROUTES.scraperMatchScenes, body).then((res) => ({
       ...res,
       data: validated(parseSceneScraperSearchResponse, res.data),

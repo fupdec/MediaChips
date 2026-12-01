@@ -250,6 +250,7 @@ export const API_ROUTES = {
   scraperSearchPerformers: '/api/scraper/performers',
   scraperSearchScenes: '/api/scraper/scenes/search',
   scraperMatchScenes: '/api/scraper/scenes/match',
+  scraperMatchScenesBatch: '/api/scraper/scenes/match-batch',
   scraperScenesStatus: '/api/scraper/scenes/status',
   scraperSceneMarkers: '/api/scraper/scenes/markers',
   scraperSceneMarkersApply: '/api/scraper/scenes/markers/apply',

@@ -10,6 +10,7 @@ import { buildSceneTransferFields } from '../utils/buildSceneTransferFields'
 import { buildSceneSearchQueryFromFilename } from '@/utils/sceneSearchQuery'
 import { applyTransferAllToFields } from '../utils/sceneTransferApply'
 import { pickBestSceneImage } from '../utils/sceneScraperPoster'
+import { decideSceneAutoApply, type SceneReviewCandidate } from '../utils/sceneAutoApplyDecision'
 import { sortPinnedAssignmentItems } from '@/utils/pinnedMetaOrder'
 import { parseMetaBooleanValue, serializeMetaBooleanValue } from '@shared/schemas/coercion'
 import type { AssignedMeta } from '@shared/entities/meta'
@@ -20,6 +21,7 @@ import type { ScraperPinnedItem, ScraperTransferField } from '../types/scraper'
 
 export type SceneAutoApplyError =
   | 'not_exact_match'
+  | 'needs_review'
   | 'not_found'
   | 'no_config'
   | 'save_failed'
@@ -37,6 +39,8 @@ export interface SceneAutoApplyResult {
   posterFailed?: boolean
   /** Set when the "rename file" setting is on and the original was renamed. */
   renamedPath?: string
+  /** Set with `error: 'needs_review'`: candidates for the review queue, best first. */
+  reviewCandidates?: SceneReviewCandidate[]
   error?: SceneAutoApplyError
 }
 
@@ -567,6 +571,24 @@ export async function autoApplySceneToMedia({
   }
 }
 
+/** Apply a scene the user picked in the review queue, with the same field mapping as auto-apply. */
+export async function applySceneChoiceToMedia({
+  media,
+  scene,
+  allTags,
+  mediaPath,
+  mediaTypeFolder = 'videos',
+}: {
+  media: MediaItem
+  scene: SceneScraperScene
+  allTags: Tag[]
+  mediaPath: string
+  mediaTypeFolder?: string
+}): Promise<SceneAutoApplyResult> {
+  const assignedItems = await loadAssignedMetaForMedia(media)
+  return autoApplySceneToMedia({media, scene, assignedItems, allTags, mediaPath, mediaTypeFolder})
+}
+
 export async function matchAndAutoApplySceneToMedia({
   media,
   allTags,
@@ -574,6 +596,8 @@ export async function matchAndAutoApplySceneToMedia({
   mediaTypeFolder = 'videos',
   applyPoster = true,
   requireExactOshash = true,
+  autoApplyTextMatches = false,
+  prefetchedFingerprintScenes,
 }: {
   media: MediaItem
   allTags: Tag[]
@@ -581,6 +605,13 @@ export async function matchAndAutoApplySceneToMedia({
   mediaTypeFolder?: string
   applyPoster?: boolean
   requireExactOshash?: boolean
+  /** Apply a file-name match without review when it is confident and clearly ahead. */
+  autoApplyTextMatches?: boolean
+  /**
+   * Result of a batch fingerprint lookup: scenes = hit (no request needed), `[]` = confirmed
+   * miss (go straight to the text search), undefined = unknown (ask the server as usual).
+   */
+  prefetchedFingerprintScenes?: SceneScraperScene[]
 }): Promise<SceneAutoApplyResult> {
   const mediaId = Number(media.id)
   const assignedItems = await loadAssignedMetaForMedia(media)
@@ -596,11 +627,14 @@ export async function matchAndAutoApplySceneToMedia({
 
   let matchResult
   try {
-    matchResult = await matchScraperScenes({
-      mediaId,
-      query: buildSearchQuery(media),
-      limit: 1,
-    })
+    matchResult = prefetchedFingerprintScenes?.length
+      ? {matchMethod: 'oshash' as const, data: prefetchedFingerprintScenes}
+      : await matchScraperScenes({
+        mediaId,
+        query: buildSearchQuery(media),
+        limit: 1,
+        skipFingerprint: prefetchedFingerprintScenes?.length === 0,
+      })
   } catch (error) {
     console.error('Scene match failed:', error)
     return {
@@ -611,8 +645,7 @@ export async function matchAndAutoApplySceneToMedia({
     }
   }
 
-  const scenes = matchResult.data || []
-  if (!scenes.length) {
+  if (!(matchResult.data || []).length) {
     return {
       success: false,
       mediaId,
@@ -621,7 +654,23 @@ export async function matchAndAutoApplySceneToMedia({
     }
   }
 
-  if (requireExactOshash && !isExactOshashMatch(matchResult.matchMethod, scenes.length)) {
+  const decision = decideSceneAutoApply({
+    response: matchResult,
+    requireExactOshash,
+    autoApplyTextMatches,
+  })
+
+  if (decision.kind === 'review') {
+    return {
+      success: false,
+      mediaId,
+      mediaName: media.name,
+      error: 'needs_review',
+      reviewCandidates: decision.candidates,
+    }
+  }
+
+  if (decision.kind === 'no_match') {
     return {
       success: false,
       mediaId,
@@ -632,7 +681,7 @@ export async function matchAndAutoApplySceneToMedia({
 
   return autoApplySceneToMedia({
     media,
-    scene: scenes[0],
+    scene: decision.scene,
     assignedItems,
     allTags,
     mediaPath,

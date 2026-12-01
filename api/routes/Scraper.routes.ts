@@ -4,6 +4,7 @@ import express from 'express'
 import { validateBody } from '../middleware/validateBody'
 import {
   SceneMatchRequestSchema,
+  SceneMatchBatchRequestSchema,
   SceneSearchRequestSchema,
   SceneMarkersApplyRequestSchema,
   SceneMarkersRequestSchema,
@@ -19,6 +20,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.get('/scenes/status', Scraper.status)
   router.post('/scenes/search', validateBody(SceneSearchRequestSchema), Scraper.searchScenes)
   router.post('/scenes/match', validateBody(SceneMatchRequestSchema), Scraper.matchScenes)
+  router.post('/scenes/match-batch', validateBody(SceneMatchBatchRequestSchema), Scraper.matchScenesBatch)
   router.post('/scenes/markers', validateBody(SceneMarkersRequestSchema), Scraper.getSceneMarkers)
   router.post('/scenes/markers/apply', validateBody(SceneMarkersApplyRequestSchema), Scraper.applySceneMarkers)
   router.post('/camgirlfinder/search', validateBody(CamGirlFinderSearchRequestSchema), Scraper.searchCamGirlFinder)

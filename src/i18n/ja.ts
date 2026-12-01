@@ -1890,6 +1890,7 @@ const ja = {
     measurement_unit_prompt_confirm: '記憶して続行',
     retry_failed: '再試行に失敗しました',
     status: {
+      review: '要確認',
       pending: '待っている',
       searching: '検索して申し込む',
       matched: '一致しました: {name}',
@@ -1898,6 +1899,7 @@ const ja = {
       cancelled: 'キャンセル',
     },
     bulk_status: {
+      review: '要確認 · {count}',
       total: '合計 · {count}',
       pending: '待機中 · {count}',
       searching: '進行中 · {count}',
@@ -1987,7 +1989,18 @@ const ja = {
     markers_none_on_tpdb: 'ThePornDB にはマーカーがありません',
     markers_applied_summary: '{total} マーカーのうち {imported} 個がインポートされました',
     markers_apply_done: 'シーンマーカー',
+    review: {
+      start: '確認 ({count})',
+      progress: '{current} / {total}',
+      accept: '適用',
+      skip: 'スキップ',
+      back: '結果に戻る',
+      hotkeys: '1–3 選択 · Enter 適用 · S スキップ',
+      match: '一致度 {percent}%',
+      failed: 'このシーンを適用できませんでした',
+    },
     auto_scrape_error: {
+      needs_review: '候補が複数あり、確認が必要です',
       not_exact_match: 'ThePornDB に正確に一致する oshash はありません',
       not_found: 'ThePornDB にシーンが見つかりません',
       no_config: 'シーン スクレーパーはこのメディア タイプ用に構成されていません',
@@ -2611,6 +2624,8 @@ const ja = {
       scrape_all_scenes_confirm: 'fingerprint と完全に一致するすべての {count} ビデオのシーンを検索しますか?',
       scene_auto_apply: '完全一致を自動的に適用する',
       scene_auto_apply_hint: 'fingerprint によってビデオが見つかった場合は、質問せずに入力してください。',
+      scene_auto_apply_text: 'ファイル名による確実な一致を自動で適用',
+      scene_auto_apply_text_hint: 'fingerprint で見つからない場合、スタジオ・日付・長さが一致するファイル名の候補を確認なしで入力します。確度の低い候補は確認待ちになります。',
       scene_import_markers: 'プレーヤーにマーカーを追加する',
       scene_import_markers_hint: 'シーン マーカーをビデオ タイムライン上のポイントとしてインポートします。',
       scene_marker_meta: 'マーカータグのフィールド',

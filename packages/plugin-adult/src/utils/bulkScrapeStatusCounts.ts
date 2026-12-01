@@ -4,6 +4,7 @@ export interface BulkScrapeStatusCounts {
   searching: number
   done: number
   notFound: number
+  review: number
   error: number
   cancelled: number
 }
@@ -17,6 +18,7 @@ export function countBulkScrapeStatuses(
     searching: 0,
     done: 0,
     notFound: 0,
+    review: 0,
     error: 0,
     cancelled: 0,
   }
@@ -36,6 +38,9 @@ export function countBulkScrapeStatuses(
         break
       case 'not_found':
         counts.notFound += 1
+        break
+      case 'review':
+        counts.review += 1
         break
       case 'error':
         counts.error += 1

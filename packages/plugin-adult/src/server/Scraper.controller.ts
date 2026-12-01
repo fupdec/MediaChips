@@ -5,14 +5,18 @@ import { apiErrorMessage } from '../../../../api/types/errors'
 import type { ApiRequest, ApiResponse } from '../../../../api/types/http'
 import { getRequestBody } from '../../../../api/types/http'
 import { createMediaRepository } from '../../../../api/db/repositories/media'
+import { createVideoMetadataRepository } from '../../../../api/db/repositories/videoMetadata'
 import { computeOshashForPath } from '../../../../api/services/oshash'
 import { applyTpdbSceneMarkersToMedia } from '../../../../api/services/sceneScraperMarkers'
 import {
   findTpdbScenesByOshash,
+  findTpdbScenesByOshashBatch,
   fetchTpdbSceneMarkers,
   searchTpdbPerformers,
   searchTpdbScenes,
+  type TpdbScene,
 } from './theporndbApi'
+import { buildSceneSearchTerms, parseMediaFilename, rankTextMatches } from './sceneMatchCascade'
 import {
   getCamGirlFinderSimilar,
   searchCamGirlFinderByImage,
@@ -41,6 +45,11 @@ interface SceneMatchRequestBody {
   mediaId?: number | string
   query?: string
   limit?: number
+  skipFingerprint?: boolean
+}
+
+interface SceneMatchBatchRequestBody {
+  mediaIds?: Array<number | string>
 }
 
 interface SceneMarkersRequestBody {
@@ -120,6 +129,7 @@ function rejectIfKeyMissing(db: ApiDb, res: ApiResponse): boolean {
 
 export default function (db: ApiDb) {
   const mediaRepo = createMediaRepository(db.drizzle)
+  const videoMetaRepo = createVideoMetadataRepository(db.drizzle)
   const tpdbCtx = {db}
 
   const searchPerformers = async function (req: ApiRequest, res: ApiResponse) {
@@ -198,18 +208,85 @@ export default function (db: ApiDb) {
       }
 
       const oshash = await resolveMediaOshash(db, media)
-      let scenes = oshash ? await findTpdbScenesByOshash(oshash, tpdbCtx) : []
-      let matchMethod: 'oshash' | 'search' = scenes.length ? 'oshash' : 'search'
+      const hashScenes = oshash && !body.skipFingerprint
+        ? await findTpdbScenesByOshash(oshash, tpdbCtx)
+        : []
 
-      if (!scenes.length && query) {
-        scenes = await searchTpdbScenes(query, {limit}, tpdbCtx)
-        matchMethod = 'search'
+      if (hashScenes.length) {
+        res.status(200).send({
+          matchMethod: 'oshash',
+          oshash,
+          data: hashScenes.slice(0, limit),
+        })
+        return
       }
 
+      // No fingerprint hit: search by the parsed file name and rank by confidence.
+      const parsed = parseMediaFilename(media)
+      let found: TpdbScene[] = []
+      for (const term of buildSceneSearchTerms(parsed, query)) {
+        found = await searchTpdbScenes(term, {limit}, tpdbCtx)
+        if (found.length) break
+      }
+
+      const ranked = rankTextMatches({
+        scenes: found,
+        parsed,
+        durationSec: videoMetaRepo.findByMediaId(mediaId)?.duration,
+        limit,
+      })
+
       res.status(200).send({
-        matchMethod,
+        matchMethod: 'search',
         oshash,
-        data: scenes.slice(0, limit),
+        data: ranked.data,
+        matches: ranked.matches,
+        autoApplySceneId: ranked.autoApplySceneId,
+      })
+    } catch (err: unknown) {
+      res.status(500).send({
+        message: apiErrorMessage(err) || 'Failed to match scenes on ThePornDB.',
+      })
+    }
+  }
+
+  const matchScenesBatch = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      if (rejectIfPluginDisabled(db, res)) return
+      if (rejectIfKeyMissing(db, res)) return
+
+      const body = getRequestBody<SceneMatchBatchRequestBody>(req)
+      const mediaIds = [...new Set((body.mediaIds || []).map(Number))]
+        .filter((id) => Number.isFinite(id) && id > 0)
+        .slice(0, 50)
+
+      if (!mediaIds.length) {
+        res.status(400).send({message: 'mediaIds is required'})
+        return
+      }
+
+      const hashes: Array<{mediaId: number; oshash: string}> = []
+      const unknown: number[] = []
+      for (const mediaId of mediaIds) {
+        const media = mediaRepo.findById(mediaId)
+        const oshash = media ? await resolveMediaOshash(db, media) : null
+        if (oshash) hashes.push({mediaId, oshash})
+        else unknown.push(mediaId)
+      }
+
+      const groups = hashes.length
+        ? await findTpdbScenesByOshashBatch(hashes.map((item) => item.oshash), tpdbCtx)
+        : []
+
+      res.status(200).send({
+        results: [
+          ...hashes.map(({mediaId, oshash}, index) => ({
+            mediaId,
+            oshash,
+            data: groups ? groups[index] : null,
+          })),
+          ...unknown.map((mediaId) => ({mediaId, oshash: null, data: null})),
+        ],
       })
     } catch (err: unknown) {
       res.status(500).send({
@@ -413,6 +490,7 @@ export default function (db: ApiDb) {
     searchPerformers,
     searchScenes,
     matchScenes,
+    matchScenesBatch,
     status,
     getSceneMarkers,
     applySceneMarkers,

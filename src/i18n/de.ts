@@ -1890,6 +1890,7 @@ const de = {
     measurement_unit_prompt_confirm: 'Merken und fortfahren',
     retry_failed: 'Wiederholungsversuch fehlgeschlagen',
     status: {
+      review: 'Prüfung nötig',
       pending: 'Warten',
       searching: 'Suchen und bewerben',
       matched: 'Übereinstimmung: {name}',
@@ -1898,6 +1899,7 @@ const de = {
       cancelled: 'Abgesagt',
     },
     bulk_status: {
+      review: 'Prüfung nötig · {count}',
       total: 'Gesamt · {count}',
       pending: 'Warten · {count}',
       searching: 'In Bearbeitung · {count}',
@@ -1987,7 +1989,18 @@ const de = {
     markers_none_on_tpdb: 'Keine Markierungen auf ThePornDB',
     markers_applied_summary: '{imported} von {total} Markern importiert',
     markers_apply_done: 'Szenenmarkierungen',
+    review: {
+      start: 'Prüfen ({count})',
+      progress: '{current} von {total}',
+      accept: 'Anwenden',
+      skip: 'Überspringen',
+      back: 'Zurück zu den Ergebnissen',
+      hotkeys: '1–3 wählen · Enter anwenden · S überspringen',
+      match: 'Übereinstimmung {percent} %',
+      failed: 'Diese Szene konnte nicht angewendet werden',
+    },
     auto_scrape_error: {
+      needs_review: 'Mehrere mögliche Szenen, Prüfung nötig',
       not_exact_match: 'Keine genaue oshash-Übereinstimmung mit ThePornDB',
       not_found: 'Szene nicht auf ThePornDB gefunden',
       no_config: 'Der Szenen-Scraper ist für diesen Medientyp nicht konfiguriert',
@@ -2611,6 +2624,8 @@ const de = {
       scrape_all_scenes_confirm: 'Für alle {count} Videos nach Szenen mit exakter fingerprint-Übereinstimmung suchen?',
       scene_auto_apply: 'Exakte Übereinstimmungen automatisch anwenden',
       scene_auto_apply_hint: 'Wenn fingerprint ein Video findet, füllen Sie es ohne Nachfrage aus.',
+      scene_auto_apply_text: 'Sichere Treffer anhand des Dateinamens automatisch anwenden',
+      scene_auto_apply_text_hint: 'Wird per Fingerprint nichts gefunden, wird ein Treffer über den Dateinamen mit gleichem Studio, Datum und gleicher Länge ohne Nachfrage übernommen. Unsicherere Treffer warten auf Prüfung.',
       scene_import_markers: 'Markierungen zum Player hinzufügen',
       scene_import_markers_hint: 'Importieren Sie Szenenmarkierungen als Punkte auf der Video-Timeline.',
       scene_marker_meta: 'Feld für Markierungs-Tags',

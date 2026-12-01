@@ -1890,6 +1890,7 @@ const es = {
     measurement_unit_prompt_confirm: 'Recordar y continuar',
     retry_failed: 'Reintentar fallidos',
     status: {
+      review: 'Requiere revisión',
       pending: 'En espera',
       searching: 'Buscando y aplicando',
       matched: 'Coincidencia: {name}',
@@ -1898,6 +1899,7 @@ const es = {
       cancelled: 'Cancelado',
     },
     bulk_status: {
+      review: 'Requiere revisión · {count}',
       total: 'Total · {count}',
       pending: 'En espera · {count}',
       searching: 'En curso · {count}',
@@ -1987,7 +1989,18 @@ const es = {
     markers_none_on_tpdb: 'No hay marcadores en ThePornDB',
     markers_applied_summary: '{imported} de {total} marcadores importados',
     markers_apply_done: 'Marcadores de escena',
+    review: {
+      start: 'Revisar ({count})',
+      progress: '{current} de {total}',
+      accept: 'Aplicar',
+      skip: 'Omitir',
+      back: 'Volver a los resultados',
+      hotkeys: '1–3 elegir · Enter aplicar · S omitir',
+      match: 'Coincidencia {percent} %',
+      failed: 'No se pudo aplicar esta escena',
+    },
     auto_scrape_error: {
+      needs_review: 'Varias escenas posibles, requiere revisión',
       not_exact_match: 'No hay coincidencia exacta de oshash en ThePornDB',
       not_found: 'Escena no encontrada en ThePornDB',
       no_config: 'El extractor de escenas no está configurado para este tipo de medio',
@@ -2611,6 +2624,8 @@ const es = {
       scrape_all_scenes_confirm: '¿Buscar escenas para los {count} vídeos con coincidencia exacta de huella?',
       scene_auto_apply: 'Aplicar coincidencias exactas automáticamente',
       scene_auto_apply_hint: 'Si un vídeo se encuentra por huella, rellenarlo sin preguntar.',
+      scene_auto_apply_text: 'Aplicar automáticamente coincidencias fiables por nombre de archivo',
+      scene_auto_apply_text_hint: 'Si no se encuentra nada por huella, una coincidencia por nombre de archivo con el mismo estudio, fecha y duración se rellena sin preguntar. Las menos seguras esperan revisión.',
       scene_import_markers: 'Añadir marcadores al reproductor',
       scene_import_markers_hint: 'Importar marcadores de escena como puntos en la línea de tiempo del vídeo.',
       scene_marker_meta: 'Campo para etiquetas de marcadores',

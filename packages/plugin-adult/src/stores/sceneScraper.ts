@@ -3,12 +3,18 @@ import { useAppStore } from '@/stores/app'
 import { useDialogsStore } from '@/stores/dialogs'
 import { useTasksStore } from '@/stores/tasks'
 import { useSettingsStore } from '@/stores/settings'
-import { matchScraperScenes, searchScraperScenes, fetchSceneMarkers } from '../services/sceneScraperApi'
+import {
+  matchScraperScenes,
+  matchScraperScenesBatch,
+  searchScraperScenes,
+  fetchSceneMarkers,
+} from '../services/sceneScraperApi'
 import {
   annotateSceneMarkersWithExisting,
 } from '../services/sceneScraperMarkers'
 import { typedApi } from '@/services/typedApi'
 import {
+  applySceneChoiceToMedia,
   matchAndAutoApplySceneToMedia,
   type SceneAutoApplyResult,
 } from '../services/sceneScraperAutoApply'
@@ -19,9 +25,22 @@ import type { SceneScraperScene, SceneScraperMarkerEntry } from '../types/sceneS
 import type { ScraperPinnedItem, ScraperTransferField } from '../types/scraper'
 import type { MediaItem } from '@/types/stores'
 import type { AutoScrapeBatchOutcome } from '../types/autoScrapeBatch'
+import type { SceneReviewCandidate } from '../utils/sceneAutoApplyDecision'
+
+export interface SceneReviewQueueEntry {
+  media: MediaItem
+  candidates: SceneReviewCandidate[]
+}
 
 export type SceneScraperMatchMethod = 'oshash' | 'search' | null
 export type AutoSceneScrapeResult = SceneAutoApplyResult
+
+const FINGERPRINT_PREFETCH_CHUNK = 25
+
+function findBatchItem(mediaId: number) {
+  return useDialogsStore().sceneScraperMultiple.items
+    .find((item) => Number(item.media.id) === Number(mediaId))
+}
 
 export const useSceneScraperStore = defineStore('useSceneScraperStore', {
   state: () => ({
@@ -43,6 +62,8 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
     autoScrapeInProgress: false,
     autoScrapeCancelled: false,
     batchTaskId: null as string | null,
+    /** Files a batch could not decide on; the review queue works through them. */
+    reviewQueue: [] as SceneReviewQueueEntry[],
   }),
   actions: {
     setQueryFromFilename(filename: string) {
@@ -208,6 +229,59 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
     cancelAutoScrape() {
       this.autoScrapeCancelled = true
     },
+    clearReviewQueue() {
+      this.reviewQueue = []
+    },
+    /** Drop a file from the review queue; its batch row becomes "not found". */
+    skipReview(mediaId: number) {
+      const index = this.reviewQueue.findIndex((entry) => Number(entry.media.id) === Number(mediaId))
+      if (index < 0) return
+      this.reviewQueue.splice(index, 1)
+      const item = findBatchItem(mediaId)
+      if (item) {
+        item.status = 'not_found'
+        item.error = 'not_found'
+      }
+    },
+    async applyReviewCandidate({
+      mediaId,
+      sceneId,
+    }: {
+      mediaId: number
+      sceneId: string
+    }): Promise<AutoSceneScrapeResult> {
+      const failed = (): AutoSceneScrapeResult => ({success: false, mediaId, error: 'not_found'})
+      const index = this.reviewQueue.findIndex((entry) => Number(entry.media.id) === Number(mediaId))
+      if (index < 0) return failed()
+
+      const {media, candidates} = this.reviewQueue[index]
+      const candidate = candidates.find((item) => item.scene.id === sceneId)
+      if (!candidate) return failed()
+
+      const appStore = useAppStore()
+      const mediaType = getCurrentMediaType(appStore.mediaTypes, media.mediaTypeId)
+      const result = await applySceneChoiceToMedia({
+        media,
+        scene: candidate.scene,
+        allTags: appStore.tags || [],
+        mediaPath: appStore.mediaPath,
+        mediaTypeFolder: getMediaDeleteAssetFolder(mediaType) || 'videos',
+      })
+
+      if (result.success) {
+        this.reviewQueue.splice(
+          this.reviewQueue.findIndex((entry) => Number(entry.media.id) === Number(mediaId)),
+          1,
+        )
+        const item = findBatchItem(mediaId)
+        if (item) {
+          item.status = 'done'
+          item.error = undefined
+          item.sceneTitle = result.sceneTitle
+        }
+      }
+      return result
+    },
     clearBatchTask() {
       if (!this.batchTaskId) return
       useTasksStore().removeTask(this.batchTaskId)
@@ -216,9 +290,11 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
     async autoScrapeMedia({
       media,
       requireExactOshash = true,
+      prefetchedFingerprintScenes,
     }: {
       media: MediaItem
       requireExactOshash?: boolean
+      prefetchedFingerprintScenes?: SceneScraperScene[]
     }): Promise<AutoSceneScrapeResult> {
       const appStore = useAppStore()
       const mediaType = getCurrentMediaType(appStore.mediaTypes, media.mediaTypeId)
@@ -233,6 +309,8 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
         mediaPath: appStore.mediaPath,
         mediaTypeFolder,
         requireExactOshash,
+        autoApplyTextMatches: useSettingsStore().sceneAutoApplyTextMatches === '1',
+        prefetchedFingerprintScenes,
       })
     },
     async autoScrapeMediaItems({
@@ -251,12 +329,14 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
 
       const results: AutoSceneScrapeResult[] = []
       let cancelled = false
+      let prefetched = new Map<number, SceneScraperScene[]>()
 
       const openBatchDialog = () => {
         dialogsStore.sceneScraperMultiple.show = true
       }
 
       this.clearBatchTask()
+      this.clearReviewQueue()
       this.autoScrapeInProgress = true
       this.autoScrapeCancelled = false
       dialogsStore.sceneScraperMultiple.items = mediaItems.map((media) => ({
@@ -290,11 +370,24 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
             break
           }
 
+          // One request answers the fingerprint lookup for a whole chunk of files.
+          if (index % FINGERPRINT_PREFETCH_CHUNK === 0) {
+            prefetched = await matchScraperScenesBatch(
+              mediaItems
+                .slice(index, index + FINGERPRINT_PREFETCH_CHUNK)
+                .map((item) => Number(item.id)),
+            )
+          }
+
           const media = mediaItems[index]
           const entry = dialogsStore.sceneScraperMultiple.items[index]
           entry.status = 'searching'
 
-          const result = await this.autoScrapeMedia({ media, requireExactOshash })
+          const result = await this.autoScrapeMedia({
+            media,
+            requireExactOshash,
+            prefetchedFingerprintScenes: prefetched.get(Number(media.id)),
+          })
           if (this.autoScrapeCancelled) {
             cancelled = true
             entry.status = 'error'
@@ -305,6 +398,10 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
           entry.sceneTitle = result.sceneTitle
           if (result.success) {
             entry.status = 'done'
+          } else if (result.error === 'needs_review' && result.reviewCandidates?.length) {
+            entry.status = 'review'
+            entry.error = result.error
+            this.reviewQueue.push({media, candidates: result.reviewCandidates})
           } else if (result.error === 'not_found' || result.error === 'not_exact_match') {
             entry.status = 'not_found'
             entry.error = result.error

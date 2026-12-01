@@ -47,6 +47,23 @@ export const SceneScraperSearchResponseSchema = z.object({
   data: z.array(SceneScraperSceneSchema).optional(),
   matchMethod: z.enum(['oshash', 'search']).optional(),
   oshash: z.string().nullable().optional(),
+  /** Text-search only: confidence per scene, same order as `data`. */
+  matches: z.array(z.object({
+    sceneId: z.string(),
+    score: z.number(),
+    confidence: z.enum(['high', 'medium', 'low']),
+  })).optional(),
+  /** Text-search only: the one scene that is safe to apply without review. */
+  autoApplySceneId: z.string().nullable().optional(),
+}).passthrough()
+
+export const SceneScraperMatchBatchResponseSchema = z.object({
+  results: z.array(z.object({
+    mediaId: z.number(),
+    oshash: z.string().nullable().optional(),
+    /** Fingerprint hits; `[]` is a confirmed miss, `null` means "unknown, ask individually". */
+    data: z.array(SceneScraperSceneSchema).nullable(),
+  }).passthrough()),
 }).passthrough()
 
 export const SceneScraperMarkerSchema = z.object({

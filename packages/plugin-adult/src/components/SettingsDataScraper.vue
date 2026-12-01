@@ -156,6 +156,14 @@
         />
 
         <settings-switch
+          :title="t('settings_labels.tools.scene_auto_apply_text')"
+          :hint="t('settings_labels.tools.scene_auto_apply_text_hint')"
+          option="sceneAutoApplyTextMatches"
+          icon-text="text-search-variant"
+          class="mt-2"
+        />
+
+        <settings-switch
           :title="t('settings_labels.tools.scene_import_markers')"
           :hint="t('settings_labels.tools.scene_import_markers_hint')"
           option="sceneScraperImportMarkers"

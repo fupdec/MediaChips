@@ -226,6 +226,7 @@ export type SettingsState = {
   stashLastPushSummary: string
   scraperPerformerGender: string
   sceneAutoApplyOnExactMatch: string
+  sceneAutoApplyTextMatches: string
   sceneScraperImportMarkers: string
   sceneScraperMarkerMetaId: string
   sfwMode: string
@@ -396,6 +397,7 @@ export const defaultSettingsState = (): SettingsState => ({
   stashLastPushSummary: '',
   scraperPerformerGender: 'Female',
   sceneAutoApplyOnExactMatch: '0',
+  sceneAutoApplyTextMatches: '0',
   sceneScraperImportMarkers: '1',
   sceneScraperMarkerMetaId: '',
   sfwMode: '0',

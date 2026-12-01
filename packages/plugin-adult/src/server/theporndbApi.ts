@@ -225,6 +225,36 @@ export async function findTpdbScenesByOshash(
   return flattenFingerprintMatches(response.data?.findScenesBySceneFingerprints)
 }
 
+/**
+ * The provider answers one scene list per fingerprint group, in request order. If the
+ * counts differ we cannot tell which list belongs to which file, so the caller must not
+ * trust any of them (returns null instead of guessing).
+ */
+export function alignFingerprintGroups(
+  groups: TpdbScene[][] | null | undefined,
+  expected: number,
+): TpdbScene[][] | null {
+  if (!Array.isArray(groups) || groups.length !== expected) return null
+  return groups.map((group) => flattenFingerprintMatches([group || []]))
+}
+
+/** One request for many files. Result index i belongs to `oshashes[i]`; null = unknown. */
+export async function findTpdbScenesByOshashBatch(
+  oshashes: string[],
+  ctx?: TpdbRequestContext,
+): Promise<TpdbScene[][] | null> {
+  const hashes = oshashes.map(normalizeOshash)
+  if (!hashes.length || hashes.some((hash) => !hash)) return null
+
+  const response = await postTpdbGraphql<TpdbFingerprintGraphqlResponse>(
+    FIND_SCENES_BY_FINGERPRINTS_QUERY,
+    {fingerprints: hashes.map((hash) => [{hash, algorithm: 'OSHASH'}])},
+    ctx,
+  )
+
+  return alignFingerprintGroups(response.data?.findScenesBySceneFingerprints, hashes.length)
+}
+
 export function normalizeTpdbMarkerTime(value: unknown): number | null {
   if (value == null || value === '') return null
 

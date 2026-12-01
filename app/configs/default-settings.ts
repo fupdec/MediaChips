@@ -222,6 +222,10 @@ const Settings = [
     "value": 0
   },
   {
+    "option": "sceneAutoApplyTextMatches",
+    "value": 0
+  },
+  {
     "option": "sceneScraperImportMarkers",
     "value": 1
   },

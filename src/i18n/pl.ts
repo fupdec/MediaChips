@@ -4591,6 +4591,16 @@ const pl = {
     markers_none_on_tpdb: 'Brak znaczników w ThePornDB',
     markers_applied_summary: 'Zaimportowano {imported} z {total} znaczników',
     markers_apply_done: 'Znaczniki scen',
+    review: {
+      start: 'Przejrzyj ({count})',
+      progress: '{current} z {total}',
+      accept: 'Zastosuj',
+      skip: 'Pomiń',
+      back: 'Wróć do wyników',
+      hotkeys: '1–3 wybierz · Enter zastosuj · S pomiń',
+      match: 'Dopasowanie {percent}%',
+      failed: 'Nie udało się zastosować tej sceny',
+    },
     auto_scrape_error: {
       needs_review: 'Kilka możliwych scen, wymagany przegląd',
       not_exact_match: 'Brak dokładnego dopasowania oshash w ThePornDB',

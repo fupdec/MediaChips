@@ -4591,6 +4591,16 @@ const it = {
     markers_none_on_tpdb: 'Nessun marcatore su ThePornDB',
     markers_applied_summary: '{imported} marcatori su {total} importati',
     markers_apply_done: 'Marcatori della scena',
+    review: {
+      start: 'Rivedi ({count})',
+      progress: '{current} di {total}',
+      accept: 'Applica',
+      skip: 'Salta',
+      back: 'Torna ai risultati',
+      hotkeys: '1–3 scegli · Invio applica · S salta',
+      match: 'Corrispondenza {percent}%',
+      failed: 'Impossibile applicare questa scena',
+    },
     auto_scrape_error: {
       needs_review: 'Più scene possibili, serve una revisione',
       not_exact_match: 'Nessuna corrispondenza esatta di oshash su ThePornDB',

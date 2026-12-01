@@ -1890,6 +1890,7 @@ const fr = {
     measurement_unit_prompt_confirm: 'Mémoriser et continuer',
     retry_failed: 'La nouvelle tentative a échoué',
     status: {
+      review: 'À vérifier',
       pending: 'En attente',
       searching: 'Rechercher et postuler',
       matched: 'Correspondance : {name}',
@@ -1898,6 +1899,7 @@ const fr = {
       cancelled: 'Annulé',
     },
     bulk_status: {
+      review: 'À vérifier · {count}',
       total: 'Total · {count}',
       pending: 'En attente · {count}',
       searching: 'En cours · {count}',
@@ -1987,7 +1989,18 @@ const fr = {
     markers_none_on_tpdb: 'Aucun marqueur sur ThePornDB',
     markers_applied_summary: '{imported} des marqueurs {total} importés',
     markers_apply_done: 'Marqueurs de scène',
+    review: {
+      start: 'Vérifier ({count})',
+      progress: '{current} sur {total}',
+      accept: 'Appliquer',
+      skip: 'Passer',
+      back: 'Retour aux résultats',
+      hotkeys: '1–3 choisir · Entrée appliquer · S passer',
+      match: 'Correspondance {percent} %',
+      failed: 'Impossible d\'appliquer cette scène',
+    },
     auto_scrape_error: {
+      needs_review: 'Plusieurs scènes possibles, vérification nécessaire',
       not_exact_match: 'Aucune correspondance exacte avec oshash sur ThePornDB',
       not_found: 'Scène introuvable sur ThePornDB',
       no_config: 'Le grattoir de scène n\'est pas configuré pour ce type de média',
@@ -2611,6 +2624,8 @@ const fr = {
       scrape_all_scenes_confirm: 'Rechercher des scènes pour toutes les vidéos {count} avec une correspondance exacte avec fingerprint ?',
       scene_auto_apply: 'Appliquer automatiquement les correspondances exactes',
       scene_auto_apply_hint: 'Si une vidéo est trouvée par fingerprint, remplissez-la sans demander.',
+      scene_auto_apply_text: 'Appliquer automatiquement les correspondances fiables par nom de fichier',
+      scene_auto_apply_text_hint: 'Si rien n\'est trouvé par fingerprint, une correspondance par nom de fichier avec le même studio, la même date et la même durée est remplie sans demander. Les moins sûres attendent une vérification.',
       scene_import_markers: 'Ajouter des marqueurs au joueur',
       scene_import_markers_hint: 'Importez des marqueurs de scène en tant que points sur la chronologie vidéo.',
       scene_marker_meta: 'Champ pour les balises de marqueur',

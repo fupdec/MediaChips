@@ -4591,6 +4591,16 @@ const tw = {
     markers_none_on_tpdb: 'ThePornDB 上沒有標記',
     markers_applied_summary: '已匯入 {imported} / {total} 個標記',
     markers_apply_done: '場景標記',
+    review: {
+      start: '審核 ({count})',
+      progress: '第 {current} / {total} 個',
+      accept: '套用',
+      skip: '略過',
+      back: '返回結果',
+      hotkeys: '1–3 選擇 · Enter 套用 · S 略過',
+      match: '相符度 {percent}%',
+      failed: '無法套用此場景',
+    },
     auto_scrape_error: {
       needs_review: '有多個可能的場景，需要檢視',
       not_exact_match: '在 ThePornDB 上沒有完全相符的 oshash',

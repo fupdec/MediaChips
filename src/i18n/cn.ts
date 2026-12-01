@@ -1890,6 +1890,7 @@ const cn = {
     measurement_unit_prompt_confirm: '记住并继续',
     retry_failed: '重试失败项',
     status: {
+      review: '需要审核',
       pending: '等待中',
       searching: '搜索并应用中',
       matched: '匹配：{name}',
@@ -1898,6 +1899,7 @@ const cn = {
       cancelled: '已取消',
     },
     bulk_status: {
+      review: '需要审核 · {count}',
       total: '总计 · {count}',
       pending: '等待中 · {count}',
       searching: '进行中 · {count}',
@@ -1987,7 +1989,18 @@ const cn = {
     markers_none_on_tpdb: 'ThePornDB 上没有标记',
     markers_applied_summary: '已导入 {imported} / {total} 个标记',
     markers_apply_done: '场景标记',
+    review: {
+      start: '审核 ({count})',
+      progress: '第 {current} / {total} 个',
+      accept: '应用',
+      skip: '跳过',
+      back: '返回结果',
+      hotkeys: '1–3 选择 · Enter 应用 · S 跳过',
+      match: '匹配度 {percent}%',
+      failed: '无法应用此场景',
+    },
     auto_scrape_error: {
+      needs_review: '有多个可能的场景，需要审核',
       not_exact_match: 'ThePornDB 上没有精确的 oshash 匹配',
       not_found: '在 ThePornDB 上未找到场景',
       no_config: '此媒体类型未配置场景抓取器',
@@ -2611,6 +2624,8 @@ const cn = {
       scrape_all_scenes_confirm: '为全部 {count} 个有精确指纹匹配的视频搜索场景？',
       scene_auto_apply: '自动应用精确匹配',
       scene_auto_apply_hint: '若视频通过指纹找到，则直接填充，不再询问。',
+      scene_auto_apply_text: '自动应用可靠的文件名匹配',
+      scene_auto_apply_text_hint: '若指纹未找到结果，则文件名匹配且工作室、日期和时长一致的结果将直接填充，不再询问。把握较低的结果等待审核。',
       scene_import_markers: '向播放器添加标记',
       scene_import_markers_hint: '将场景标记导入为视频时间线上的点。',
       scene_marker_meta: '标记标签所用字段',

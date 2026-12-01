@@ -152,6 +152,12 @@ export const SceneMatchRequestSchema = z.object({
   mediaId: z.union([z.number(), z.string()]),
   query: z.string().trim().optional(),
   limit: optionalCoercedNumber,
+  /** The caller already looked the fingerprint up (batch) and got no hit. */
+  skipFingerprint: z.boolean().optional(),
+}).passthrough()
+
+export const SceneMatchBatchRequestSchema = z.object({
+  mediaIds: z.array(z.union([z.number(), z.string()])).min(1).max(50),
 }).passthrough()
 
 export const SceneMarkersRequestSchema = z.object({

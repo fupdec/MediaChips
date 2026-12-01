@@ -1890,6 +1890,7 @@ const pt = {
     measurement_unit_prompt_confirm: 'Memorizar e continuar',
     retry_failed: 'Falha na nova tentativa',
     status: {
+      review: 'Requer revisão',
       pending: 'Esperando',
       searching: 'Pesquisando e aplicando',
       matched: 'Correspondente: {name}',
@@ -1898,6 +1899,7 @@ const pt = {
       cancelled: 'Cancelado',
     },
     bulk_status: {
+      review: 'Requer revisão · {count}',
       total: 'Total · {count}',
       pending: 'Esperando · {count}',
       searching: 'Em andamento · {count}',
@@ -1987,7 +1989,18 @@ const pt = {
     markers_none_on_tpdb: 'Sem marcadores em ThePornDB',
     markers_applied_summary: '{imported} de marcadores {total} importados',
     markers_apply_done: 'Marcadores de cena',
+    review: {
+      start: 'Revisar ({count})',
+      progress: '{current} de {total}',
+      accept: 'Aplicar',
+      skip: 'Ignorar',
+      back: 'Voltar aos resultados',
+      hotkeys: '1–3 escolher · Enter aplicar · S ignorar',
+      match: 'Correspondência {percent}%',
+      failed: 'Não foi possível aplicar esta cena',
+    },
     auto_scrape_error: {
+      needs_review: 'Várias cenas possíveis, requer revisão',
       not_exact_match: 'Nenhuma correspondência exata de oshash em ThePornDB',
       not_found: 'Cena não encontrada em ThePornDB',
       no_config: 'O raspador de cena não está configurado para este tipo de mídia',
@@ -2611,6 +2624,8 @@ const pt = {
       scrape_all_scenes_confirm: 'Pesquisar cenas para todos os vídeos {count} com uma correspondência exata de impressão digital?',
       scene_auto_apply: 'Aplicar correspondências exatas automaticamente',
       scene_auto_apply_hint: 'Se um vídeo for encontrado por impressão digital, preencha-o sem perguntar.',
+      scene_auto_apply_text: 'Aplicar automaticamente correspondências confiáveis pelo nome do arquivo',
+      scene_auto_apply_text_hint: 'Se nada for encontrado por impressão digital, uma correspondência pelo nome do arquivo com o mesmo estúdio, data e duração é preenchida sem perguntar. As menos seguras aguardam revisão.',
       scene_import_markers: 'Adicione marcadores ao player',
       scene_import_markers_hint: 'Importe marcadores de cena como pontos na linha do tempo do vídeo.',
       scene_marker_meta: 'Campo para tags de marcador',

@@ -4591,6 +4591,16 @@ const tr = {
     markers_none_on_tpdb: "ThePornDB'de işaretçi yok",
     markers_applied_summary: '{total} işaretçiden {imported} tanesi içe aktarıldı',
     markers_apply_done: 'Sahne işaretçileri',
+    review: {
+      start: 'İncele ({count})',
+      progress: '{current} / {total}',
+      accept: 'Uygula',
+      skip: 'Atla',
+      back: 'Sonuçlara dön',
+      hotkeys: '1–3 seç · Enter uygula · S atla',
+      match: 'Eşleşme %{percent}',
+      failed: 'Bu sahne uygulanamadı',
+    },
     auto_scrape_error: {
       needs_review: 'Birden fazla olası sahne var, inceleme gerekli',
       not_exact_match: "ThePornDB'de tam oshash eşleşmesi yok",

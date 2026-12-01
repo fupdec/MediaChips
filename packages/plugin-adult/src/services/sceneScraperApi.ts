@@ -5,6 +5,7 @@ import {
   parseSceneScraperSearchResponse,
 } from '../schemas/sceneScraper'
 import type {
+  SceneScraperScene,
   SceneScraperMarkersApplyResult,
   SceneScraperMarkersResponse,
   SceneScraperSearchResponse,
@@ -33,17 +34,37 @@ export async function searchScraperScenes(
   }
 }
 
+/** Fingerprint hits for many files in one request: mediaId -> scenes (`[]` miss, absent = unknown). */
+export async function matchScraperScenesBatch(
+  mediaIds: number[],
+): Promise<Map<number, SceneScraperScene[]>> {
+  const out = new Map<number, SceneScraperScene[]>()
+  if (!mediaIds.length) return out
+  try {
+    const {data} = await typedApi.matchScraperScenesBatch({mediaIds})
+    for (const item of data.results) {
+      if (item.data) out.set(item.mediaId, item.data as SceneScraperScene[])
+    }
+  } catch (error) {
+    // Prefetch is an optimisation only: every file still falls back to its own lookup.
+    console.warn('Batch fingerprint lookup failed:', extractApiErrorMessage(error))
+  }
+  return out
+}
+
 export async function matchScraperScenes({
   mediaId,
   query,
   limit = 24,
+  skipFingerprint = false,
 }: {
   mediaId: number
   query?: string
   limit?: number
+  skipFingerprint?: boolean
 }): Promise<SceneScraperSearchResponse> {
   try {
-    const {data} = await typedApi.matchScraperScenes({mediaId, query, limit})
+    const {data} = await typedApi.matchScraperScenes({mediaId, query, limit, skipFingerprint})
     return parseSceneScraperSearchResponse(data)
   } catch (error) {
     throw new Error(extractApiErrorMessage(error), {cause: error})

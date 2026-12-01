@@ -4591,6 +4591,16 @@ const ko = {
     markers_none_on_tpdb: 'ThePornDB에 마커 없음',
     markers_applied_summary: '마커 {total}개 중 {imported}개를 가져왔습니다',
     markers_apply_done: '장면 마커',
+    review: {
+      start: '검토 ({count})',
+      progress: '{current} / {total}',
+      accept: '적용',
+      skip: '건너뛰기',
+      back: '결과로 돌아가기',
+      hotkeys: '1–3 선택 · Enter 적용 · S 건너뛰기',
+      match: '일치도 {percent}%',
+      failed: '이 장면을 적용할 수 없습니다',
+    },
     auto_scrape_error: {
       needs_review: '가능한 장면이 여러 개여서 검토가 필요합니다',
       not_exact_match: 'ThePornDB에 정확히 일치하는 oshash가 없습니다',

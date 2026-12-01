@@ -39,6 +39,15 @@
       {{ t('scraper.bulk_status.not_found', { count: counts.notFound }) }}
     </v-chip>
     <v-chip
+      v-if="counts.review"
+      size="small"
+      color="primary"
+      variant="tonal"
+      class="bulk-scrape-process-status__chip"
+    >
+      {{ t('scraper.bulk_status.review', { count: counts.review }) }}
+    </v-chip>
+    <v-chip
       v-if="counts.error"
       size="small"
       color="error"

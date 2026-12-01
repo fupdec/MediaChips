@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Smarter batch scene scraping** — when a file is not found by fingerprint, the scene scraper now reads the studio, date and title from the file name and ranks ThePornDB candidates by title, length, studio and date. Files with several or uncertain candidates get a "Needs review" status, and a new Review view in the batch dialog lets you pick the right scene with the keyboard (1–3 choose, Enter apply, S skip). A new setting, "Apply confident file-name matches automatically" (off by default), fills clear-cut matches without asking.
 - **Suggest tag images from your library** — the tag image editor has a new "Suggest from library" button: the local CLIP model matches the tag name against your indexed images and video frames and shows the best matches; pick one to load it into the cropper (for videos, the exact matching frame). Needs AI search to have indexed the library; nothing new is downloaded.
 - **Page number field in the pager is easier to use** — it now has a tooltip and widens as you type, so multi-digit page numbers fit even when the current page has one digit.
 - **Two ways to pick a thumbnail image** — the thumbnail editor now has "Choose file…" (the system file dialog) and "Browse in MediaChips…" (the built-in file browser, showing only images). Only JPG, PNG, WebP, GIF, AVIF and BMP are accepted by every method (including drag-and-drop), and the file must actually decode as an image.
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Folders explorer** — rename (F2 or the context menu; the extension stays unselected), create empty files (button or Ctrl/Cmd+Alt+N), new folder via Ctrl/Cmd+Shift+N, and delete a focused folder or file with Delete.
 
 ### Changed
+- **Faster batch scene scraping** — fingerprints of 25 files at a time are looked up on ThePornDB in one request instead of one request per file; files without a fingerprint hit go straight to the file-name search.
 - **Locked NAS connection fields explained** — when editing a saved NAS connection, a hint under the locked server, port, root folder and user fields says to create a new connection to change them.
 - **Italian, Korean, Polish, Turkish and Traditional Chinese fully translated** — these five interface languages were only partially translated and showed English for the rest of the app (settings, scraper, duplicates, sources, faces and more); every string is now localized, and the locale test requires complete key sets for all 13 languages.
 - **Tinted Home widgets** — a new switch in "Customize widgets" tints the widget cards (statistics, charts, calendar, quick actions, year in review, tag spotlight, moods, recommended colors) with the accent colour. When it is off, the statistics, charts, calendar and quick actions widgets use the same outlined cards as the rest.

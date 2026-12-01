@@ -2536,6 +2536,7 @@ const ru = {
     measurement_unit_prompt_confirm: 'Запомнить и продолжить',
     retry_failed: 'Повторить неудачные',
     status: {
+      review: 'Нужна проверка',
       pending: 'Ожидание',
       searching: 'Поиск и применение',
       matched: 'Найдено: {name}',
@@ -2544,6 +2545,7 @@ const ru = {
       cancelled: 'Отменено',
     },
     bulk_status: {
+      review: 'Нужна проверка · {count}',
       total: 'Всего · {count}',
       pending: 'Ожидание · {count}',
       searching: 'В процессе · {count}',
@@ -2633,7 +2635,18 @@ const ru = {
     markers_none_on_tpdb: 'Метки на ThePornDB не найдены',
     markers_applied_summary: 'Импортировано меток: {imported} из {total}',
     markers_apply_done: 'Метки сцены',
+    review: {
+      start: 'Проверить ({count})',
+      progress: '{current} из {total}',
+      accept: 'Применить',
+      skip: 'Пропустить',
+      back: 'К результатам',
+      hotkeys: '1–3 выбрать · Enter применить · S пропустить',
+      match: 'Совпадение {percent}%',
+      failed: 'Не удалось применить эту сцену',
+    },
     auto_scrape_error: {
+      needs_review: 'Несколько возможных сцен, нужна проверка',
       not_exact_match: 'Точное совпадение oshash на ThePornDB не найдено',
       not_found: 'Сцена на ThePornDB не найдена',
       no_config: 'Scene scraper не настроен для этого типа видео',
@@ -3257,6 +3270,8 @@ const ru = {
       scrape_all_scenes_confirm: 'Искать сцены для всех {count} видео с точным совпадением отпечатка?',
       scene_auto_apply: 'Применять точные совпадения сразу',
       scene_auto_apply_hint: 'Если видео найдено по отпечатку, заполнить его без лишних вопросов.',
+      scene_auto_apply_text: 'Применять уверенные совпадения по имени файла',
+      scene_auto_apply_text_hint: 'Если по отпечатку ничего не найдено, совпадение по имени файла с той же студией, датой и длительностью заполняется без вопросов. Менее уверенные ждут проверки.',
       scene_import_markers: 'Добавлять маркеры в плеер',
       scene_import_markers_hint: 'Импортировать маркеры сцены как точки на таймлайне видео.',
       scene_marker_meta: 'Поле для тегов маркеров',

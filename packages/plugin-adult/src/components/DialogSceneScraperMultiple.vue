@@ -19,6 +19,12 @@
         class="mb-0"
       />
 
+      <SceneReviewPanel
+        v-if="reviewMode && sceneScraperStore.reviewQueue.length"
+        @back="reviewMode = false"
+      />
+
+      <template v-else>
       <BulkScrapeProcessStatus :counts="statusCounts" />
 
       <v-card-text class="pa-0">
@@ -43,6 +49,7 @@
                 <span v-else-if="item.status === 'done'">
                   {{ t('scraper.status.matched', { name: item.sceneTitle || '' }) }}
                 </span>
+                <span v-else-if="item.status === 'review'">{{ t('scraper.status.review') }}</span>
                 <span v-else-if="item.status === 'not_found'">{{ t('scraper.status.not_found') }}</span>
                 <span v-else-if="item.error === 'cancelled'">{{ t('scraper.status.cancelled') }}</span>
                 <span v-else-if="item.status === 'error'">{{ t('scraper.status.error') }}</span>
@@ -52,17 +59,19 @@
           </template>
         </v-virtual-scroll>
       </v-card-text>
+      </template>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
-import {computed, ref, onMounted} from 'vue'
+import {computed, ref, onMounted, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useSceneScraperStore} from '../stores/sceneScraper'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import BulkScrapeProcessStatus from './scraper/BulkScrapeProcessStatus.vue'
+import SceneReviewPanel from './scraper/SceneReviewPanel.vue'
 import {countBulkScrapeStatuses} from '../utils/bulkScrapeStatusCounts'
 import type { SceneScraperBatchItem } from '../types/sceneScraper'
 
@@ -70,6 +79,12 @@ const {t} = useI18n()
 const dialogsStore = useDialogsStore()
 const sceneScraperStore = useSceneScraperStore()
 const dialog = ref(false)
+const reviewMode = ref(false)
+
+// Leave review mode as soon as nothing is left, so a later batch does not open it by itself.
+watch(() => sceneScraperStore.reviewQueue.length, (length) => {
+  if (!length) reviewMode.value = false
+})
 
 const items = computed(() =>
   dialogsStore.sceneScraperMultiple.items as SceneScraperBatchItem[],
@@ -87,22 +102,33 @@ const listHeight = computed(() => {
   return Math.min(count * ITEM_HEIGHT, MAX_LIST_HEIGHT)
 })
 
-const headerButtons = computed(() => (
-  sceneScraperStore.autoScrapeInProgress
-    ? [{
+const headerButtons = computed(() => {
+  if (sceneScraperStore.autoScrapeInProgress) {
+    return [{
       icon: 'stop',
       text: t('common.cancel'),
       color: 'error',
       outlined: false,
       action: () => sceneScraperStore.cancelAutoScrape(),
     }]
-    : []
-))
+  }
+  if (sceneScraperStore.reviewQueue.length && !reviewMode.value) {
+    return [{
+      icon: 'eye-check-outline',
+      text: t('scene_scraper.review.start', {count: sceneScraperStore.reviewQueue.length}),
+      color: 'primary',
+      outlined: false,
+      action: () => { reviewMode.value = true },
+    }]
+  }
+  return []
+})
 
 function statusColor(status?: SceneScraperBatchItem['status']) {
   if (status === 'done') return 'success'
   if (status === 'searching') return 'primary'
   if (status === 'not_found') return 'warning'
+  if (status === 'review') return 'primary'
   if (status === 'error') return 'error'
   return undefined
 }
@@ -111,6 +137,7 @@ function statusIcon(status?: SceneScraperBatchItem['status']) {
   if (status === 'done') return 'mdi-check-circle'
   if (status === 'searching') return 'mdi-loading'
   if (status === 'not_found') return 'mdi-help-circle'
+  if (status === 'review') return 'mdi-eye-check-outline'
   if (status === 'error') return 'mdi-alert-circle'
   return 'mdi-clock-outline'
 }

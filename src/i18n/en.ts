@@ -2536,6 +2536,7 @@ const en = {
     measurement_unit_prompt_confirm: 'Remember and continue',
     retry_failed: 'Retry failed',
     status: {
+      review: 'Needs review',
       pending: 'Waiting',
       searching: 'Searching and applying',
       matched: 'Matched: {name}',
@@ -2544,6 +2545,7 @@ const en = {
       cancelled: 'Cancelled',
     },
     bulk_status: {
+      review: 'Needs review · {count}',
       total: 'Total · {count}',
       pending: 'Waiting · {count}',
       searching: 'In progress · {count}',
@@ -2633,7 +2635,18 @@ const en = {
     markers_none_on_tpdb: 'No markers on ThePornDB',
     markers_applied_summary: '{imported} of {total} markers imported',
     markers_apply_done: 'Scene markers',
+    review: {
+      start: 'Review ({count})',
+      progress: '{current} of {total}',
+      accept: 'Apply',
+      skip: 'Skip',
+      back: 'Back to results',
+      hotkeys: '1–3 choose · Enter apply · S skip',
+      match: 'Match {percent}%',
+      failed: 'Could not apply this scene',
+    },
     auto_scrape_error: {
+      needs_review: 'Several possible scenes, review needed',
       not_exact_match: 'No exact oshash match on ThePornDB',
       not_found: 'Scene not found on ThePornDB',
       no_config: 'Scene scraper is not configured for this media type',
@@ -3257,6 +3270,8 @@ const en = {
       scrape_all_scenes_confirm: 'Search scenes for all {count} videos with an exact fingerprint match?',
       scene_auto_apply: 'Apply exact matches automatically',
       scene_auto_apply_hint: 'If a video is found by fingerprint, fill it without asking.',
+      scene_auto_apply_text: 'Apply confident file-name matches automatically',
+      scene_auto_apply_text_hint: 'If nothing is found by fingerprint, a file-name match with the same studio, date and length is filled without asking. Less certain matches wait for review.',
       scene_import_markers: 'Add markers to the player',
       scene_import_markers_hint: 'Import scene markers as points on the video timeline.',
       scene_marker_meta: 'Field for marker tags',

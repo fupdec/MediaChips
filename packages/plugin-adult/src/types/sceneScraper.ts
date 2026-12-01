@@ -42,11 +42,13 @@ export interface SceneScraperSearchResponse {
   data?: SceneScraperScene[]
   matchMethod?: 'oshash' | 'search'
   oshash?: string | null
+  matches?: Array<{sceneId: string; score: number; confidence: 'high' | 'medium' | 'low'}>
+  autoApplySceneId?: string | null
 }
 
 export interface SceneScraperBatchItem {
   media: { id: number; name?: string | null }
-  status?: 'pending' | 'searching' | 'applying' | 'done' | 'error' | 'not_found' | 'skipped'
+  status?: 'pending' | 'searching' | 'applying' | 'done' | 'error' | 'not_found' | 'skipped' | 'review'
   error?: string
   sceneTitle?: string | null
 }

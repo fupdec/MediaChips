@@ -166,7 +166,7 @@ export function useAutoSceneScrapeBatch() {
       return result
     }
 
-    if (result.error === 'not_exact_match' && openManualOnMiss) {
+    if ((result.error === 'not_exact_match' || result.error === 'needs_review') && openManualOnMiss) {
       const { useDialogsStore } = await import('@/stores/dialogs')
       const dialogsStore = useDialogsStore()
       dialogsStore.sceneScraper.media = {...media}
