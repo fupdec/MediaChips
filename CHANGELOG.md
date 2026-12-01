@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Folders explorer** — rename (F2 or the context menu; the extension stays unselected), create empty files (button or Ctrl/Cmd+Alt+N), new folder via Ctrl/Cmd+Shift+N, and delete a focused folder or file with Delete.
 
 ### Changed
+- **Batch scene scraping dialog** — the dialog has an icon, each row shows the video's thumbnail with a status badge, and the review view compares your file's thumbnail with the poster of the selected candidate side by side.
 - **Scraper settings are easier to scan** — the plugin settings are one readable column of separate sections: CamGirlFinder, API key, Video, "Automation" (exact fingerprint matches, file-name matches, new videos), "What gets filled in" (only empty fields, cover, performers, markers) and Actors. The long list of switches no longer sits inside the Video card.
 - **Faster batch scene scraping** — fingerprints of 25 files at a time are looked up on ThePornDB in one request instead of one request per file; files without a fingerprint hit go straight to the file-name search.
 - **Locked NAS connection fields explained** — when editing a saved NAS connection, a hint under the locked server, port, root folder and user fields says to create a new connection to change them.

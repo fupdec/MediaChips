@@ -4616,6 +4616,8 @@ const ko = {
       skip: '건너뛰기',
       back: '결과로 돌아가기',
       hotkeys: '1–3 선택 · Enter 적용 · S 건너뛰기',
+      your_file: '내 파일',
+      scene: '장면',
       match: '일치도 {percent}%',
       failed: '이 장면을 적용할 수 없습니다',
     },

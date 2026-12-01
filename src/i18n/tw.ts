@@ -4616,6 +4616,8 @@ const tw = {
       skip: '略過',
       back: '返回結果',
       hotkeys: '1–3 選擇 · Enter 套用 · S 略過',
+      your_file: '您的檔案',
+      scene: '場景',
       match: '相符度 {percent}%',
       failed: '無法套用此場景',
     },

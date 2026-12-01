@@ -4616,6 +4616,8 @@ const tr = {
       skip: 'Atla',
       back: 'Sonuçlara dön',
       hotkeys: '1–3 seç · Enter uygula · S atla',
+      your_file: 'Dosyanız',
+      scene: 'Sahne',
       match: 'Eşleşme %{percent}',
       failed: 'Bu sahne uygulanamadı',
     },

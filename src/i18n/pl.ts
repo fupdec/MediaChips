@@ -4616,6 +4616,8 @@ const pl = {
       skip: 'Pomiń',
       back: 'Wróć do wyników',
       hotkeys: '1–3 wybierz · Enter zastosuj · S pomiń',
+      your_file: 'Twój plik',
+      scene: 'Scena',
       match: 'Dopasowanie {percent}%',
       failed: 'Nie udało się zastosować tej sceny',
     },

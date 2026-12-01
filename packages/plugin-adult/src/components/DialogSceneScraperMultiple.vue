@@ -9,6 +9,7 @@
       <DialogHeader
         @close="close"
         :header="t('scene_scraper.auto_scrape_multiple')"
+        icon="movie-search-outline"
         :buttons="headerButtons"
         closable
       />
@@ -36,15 +37,25 @@
           class="virtual-scroller bulk-scrape-results"
         >
           <template #default="{ item }">
-            <v-list-item density="compact" class="bulk-scrape-results__item">
+            <v-list-item class="bulk-scrape-results__item">
               <template #prepend>
-                <v-icon :color="statusColor(item.status)">
-                  {{ statusIcon(item.status) }}
-                </v-icon>
+                <SceneMediaThumb :media-id="item.media.id" class="mr-4">
+                  <span class="bulk-scrape-results__badge">
+                    <v-icon
+                      size="14"
+                      :color="statusColor(item.status)"
+                      :class="{'bulk-scrape-results__spin': item.status === 'searching'}"
+                    >
+                      {{ statusIcon(item.status) }}
+                    </v-icon>
+                  </span>
+                </SceneMediaThumb>
               </template>
 
-              <v-list-item-title>{{ item.media.name || `#${item.media.id}` }}</v-list-item-title>
-              <v-list-item-subtitle>
+              <v-list-item-title class="font-weight-medium">
+                {{ item.media.name || `#${item.media.id}` }}
+              </v-list-item-title>
+              <v-list-item-subtitle :class="statusTextClass(item.status)">
                 <span v-if="item.status === 'searching'">{{ t('scraper.status.searching') }}</span>
                 <span v-else-if="item.status === 'done'">
                   {{ t('scraper.status.matched', { name: item.sceneTitle || '' }) }}
@@ -72,6 +83,7 @@ import {useSceneScraperStore} from '../stores/sceneScraper'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import BulkScrapeProcessStatus from './scraper/BulkScrapeProcessStatus.vue'
 import SceneReviewPanel from './scraper/SceneReviewPanel.vue'
+import SceneMediaThumb from './scraper/SceneMediaThumb.vue'
 import {countBulkScrapeStatuses} from '../utils/bulkScrapeStatusCounts'
 import type { SceneScraperBatchItem } from '../types/sceneScraper'
 
@@ -93,7 +105,7 @@ const progress = computed(() => dialogsStore.sceneScraperMultiple.progress)
 
 const statusCounts = computed(() => countBulkScrapeStatuses(items.value))
 
-const ITEM_HEIGHT = 56
+const ITEM_HEIGHT = 72
 const MAX_LIST_HEIGHT = 420
 
 const listHeight = computed(() => {
@@ -142,6 +154,14 @@ function statusIcon(status?: SceneScraperBatchItem['status']) {
   return 'mdi-clock-outline'
 }
 
+function statusTextClass(status?: SceneScraperBatchItem['status']) {
+  if (status === 'done') return 'text-success'
+  if (status === 'review') return 'text-primary'
+  if (status === 'not_found') return 'text-warning'
+  if (status === 'error') return 'text-error'
+  return undefined
+}
+
 function hide() {
   dialogsStore.sceneScraperMultiple.show = false
 }
@@ -163,6 +183,29 @@ onMounted(() => {
 
 <style scoped>
 .bulk-scrape-results__item {
-  min-height: 56px;
+  min-height: 72px;
+  padding-inline: 16px;
+}
+
+.bulk-scrape-results__badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-surface), 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.bulk-scrape-results__spin {
+  animation: bulk-scrape-spin 1s linear infinite;
+}
+
+@keyframes bulk-scrape-spin {
+  to { transform: rotate(360deg); }
 }
 </style>

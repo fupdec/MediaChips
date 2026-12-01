@@ -12,6 +12,27 @@
       </v-chip>
     </div>
 
+    <div class="scene-review__compare">
+      <figure class="scene-review__side">
+        <SceneMediaThumb :media-id="entry.media.id" :width="260" :height="146"/>
+        <figcaption>{{ t('scene_scraper.review.your_file') }}</figcaption>
+      </figure>
+      <v-icon class="scene-review__vs" size="28">mdi-arrow-left-right</v-icon>
+      <figure class="scene-review__side">
+        <img
+          v-if="selectedPoster"
+          :src="selectedPoster"
+          class="scene-review__big-poster"
+          referrerpolicy="no-referrer"
+          alt=""
+        >
+        <div v-else class="scene-review__big-poster scene-review__big-poster--empty">
+          <v-icon size="28">mdi-image-off-outline</v-icon>
+        </div>
+        <figcaption>{{ t('scene_scraper.review.scene') }}</figcaption>
+      </figure>
+    </div>
+
     <v-list class="scene-review__list" lines="three" density="comfortable">
       <v-list-item
         v-for="(candidate, index) in candidates"
@@ -79,6 +100,7 @@ import {useSceneScraperStore} from '../../stores/sceneScraper'
 import {applySceneScrapeResultToCard} from '../../services/sceneScraperCardRefresh'
 import {pickBestSceneImage} from '../../utils/sceneScraperPoster'
 import type {SceneReviewCandidate} from '../../utils/sceneAutoApplyDecision'
+import SceneMediaThumb from './SceneMediaThumb.vue'
 
 const MAX_CANDIDATES = 3
 
@@ -97,6 +119,11 @@ const total = ref(store.reviewQueue.length)
 const entry = computed(() => store.reviewQueue[0] ?? null)
 const candidates = computed(() => (entry.value?.candidates ?? []).slice(0, MAX_CANDIDATES))
 const current = computed(() => Math.min(total.value, total.value - store.reviewQueue.length + 1))
+
+const selectedPoster = computed(() => {
+  const candidate = candidates.value[selected.value]
+  return candidate ? posterUrl(candidate) : ''
+})
 
 watch(() => entry.value?.media.id, () => {
   selected.value = 0
@@ -192,6 +219,45 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .scene-review__file {
   min-width: 0;
   flex: 1;
+}
+
+.scene-review__compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 0 12px;
+}
+
+.scene-review__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.65);
+}
+
+.scene-review__big-poster {
+  display: block;
+  width: 260px;
+  height: 146px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.scene-review__big-poster--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
+}
+
+.scene-review__vs {
+  opacity: 0.55;
 }
 
 .scene-review__list {

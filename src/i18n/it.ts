@@ -4616,6 +4616,8 @@ const it = {
       skip: 'Salta',
       back: 'Torna ai risultati',
       hotkeys: '1–3 scegli · Invio applica · S salta',
+      your_file: 'Il tuo file',
+      scene: 'Scena',
       match: 'Corrispondenza {percent}%',
       failed: 'Impossibile applicare questa scena',
     },
