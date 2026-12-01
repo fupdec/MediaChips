@@ -1702,6 +1702,8 @@ const tw = {
       scene_auto_apply_text_hint: '若以指紋找不到結果，則會直接填入工作室、日期與長度皆相同的檔名比對結果，不再詢問。較不確定的比對結果會等待檢視。',
       scene_auto_identify_new: '自動辨識新影片',
       scene_auto_identify_new_hint: '新增影片後立即在背景於 ThePornDB 搜尋。檔案指紋與檔名將傳送到 ThePornDB。需要決定的檔案會在審核佇列中等待。',
+      scene_auto_apply_only_empty: '自動僅填入空白欄位',
+      scene_auto_apply_only_empty_hint: '自動與背景查詢只會填入仍為空白的欄位並新增標籤或演員；您輸入的標題、說明等值會保留。關閉後將覆寫所有內容。',
       scene_import_markers: '將標記新增到播放器',
       scene_import_markers_hint: '將場景標記匯入為影片時間軸上的點。',
       scene_marker_meta: '標記標籤的欄位',

@@ -1702,6 +1702,8 @@ const pl = {
       scene_auto_apply_text_hint: 'Jeśli nie znaleziono nic po odcisku, dopasowanie nazwy pliku z tym samym studiem, datą i długością jest wypełniane bez pytania. Mniej pewne dopasowania czekają na przegląd.',
       scene_auto_identify_new: 'Automatycznie rozpoznawaj nowe filmy',
       scene_auto_identify_new_hint: 'Zaraz po dodaniu filmów wyszukuj je w tle w ThePornDB. Odciski i nazwy plików są wysyłane do ThePornDB. Pliki wymagające decyzji czekają w kolejce przeglądu.',
+      scene_auto_apply_only_empty: 'Automatycznie wypełniaj tylko puste pola',
+      scene_auto_apply_only_empty_hint: 'Wyszukiwanie automatyczne i w tle wypełnia tylko puste pola oraz dodaje nowe tagi lub wykonawców; wpisane przez Ciebie tytuły, opisy i inne wartości zostają. Wyłącz, aby nadpisywało wszystko.',
       scene_import_markers: 'Dodaj znaczniki do odtwarzacza',
       scene_import_markers_hint: 'Importuj znaczniki scen jako punkty na osi czasu wideo.',
       scene_marker_meta: 'Pole dla tagów znaczników',

@@ -8,7 +8,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { isScraperRenameDefaultOn, renameMediaFromScraper } from '@/services/scraperRename'
 import { buildSceneTransferFields } from '../utils/buildSceneTransferFields'
 import { buildSceneSearchQueryFromFilename } from '@/utils/sceneSearchQuery'
-import { applyTransferAllToFields } from '../utils/sceneTransferApply'
+import { applyTransferAllToFields, applyTransferToEmptyFields } from '../utils/sceneTransferApply'
 import { pickBestSceneImage } from '../utils/sceneScraperPoster'
 import { decideSceneAutoApply, type SceneReviewCandidate } from '../utils/sceneAutoApplyDecision'
 import { recordSceneIdentifications } from './sceneIdentifications'
@@ -66,6 +66,12 @@ interface ValueInMediaPayload {
   value: unknown
   mediaId: number
   metaId: number
+}
+
+/** Names a card may still carry from the file itself (with and without the extension). */
+function fileNameVariants(media: MediaItem): string[] {
+  const file = String(media.basename || media.path?.split(/[\\/]/).pop() || '')
+  return [file, file.replace(/\.[a-z0-9]{2,4}$/i, '')]
 }
 
 export function isExactOshashMatch(
@@ -494,13 +500,19 @@ export async function autoApplySceneToMedia({
 
     const pinned = assignedItems.filter((item) => item.scraper) as ScraperPinnedItem[]
     const currentValues = await loadMediaValues(media, assignedItems)
-    const fields = applyTransferAllToFields(buildSceneTransferFields({
+    const settings = useSettingsStore()
+    const transferFields = buildSceneTransferFields({
       scene,
       pinned,
       currentValues,
       tags: allTags,
-      performerGender: useSettingsStore().scraperPerformerGender,
-    }))
+      performerGender: settings.scraperPerformerGender,
+    })
+    const fields = settings.sceneAutoApplyOnlyEmpty === '0'
+      ? applyTransferAllToFields(transferFields)
+      : applyTransferToEmptyFields(transferFields, {
+        placeholderNames: fileNameVariants(media),
+      })
 
     const vals = {...currentValues}
     await applyTransferredFieldsToMediaValues({fields, vals, allTags, assignedItems})

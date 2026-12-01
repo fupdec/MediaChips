@@ -3276,6 +3276,8 @@ const en = {
       scene_auto_apply_text_hint: 'If nothing is found by fingerprint, a file-name match with the same studio, date and length is filled without asking. Less certain matches wait for review.',
       scene_auto_identify_new: 'Identify new videos automatically',
       scene_auto_identify_new_hint: 'Right after videos are added, look them up on ThePornDB in the background. File fingerprints and names are sent to ThePornDB. Files that need a decision wait in the review queue.',
+      scene_auto_apply_only_empty: 'Only fill empty fields automatically',
+      scene_auto_apply_only_empty_hint: 'Automatic and background lookups only fill fields that are still empty and add new tags or performers; titles, descriptions and other values you entered are kept. Turn off to let them overwrite everything.',
       scene_import_markers: 'Add markers to the player',
       scene_import_markers_hint: 'Import scene markers as points on the video timeline.',
       scene_marker_meta: 'Field for marker tags',

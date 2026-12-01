@@ -230,6 +230,10 @@ const Settings = [
     "value": 0
   },
   {
+    "option": "sceneAutoApplyOnlyEmpty",
+    "value": 1
+  },
+  {
     "option": "sceneScraperImportMarkers",
     "value": 1
   },

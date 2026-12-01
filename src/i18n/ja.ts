@@ -2630,6 +2630,8 @@ const ja = {
       scene_auto_apply_text_hint: 'fingerprint で見つからない場合、スタジオ・日付・長さが一致するファイル名の候補を確認なしで入力します。確度の低い候補は確認待ちになります。',
       scene_auto_identify_new: '新しい動画を自動で識別',
       scene_auto_identify_new_hint: '動画の追加直後に、バックグラウンドで ThePornDB を検索します。ファイルの指紋とファイル名が ThePornDB に送信されます。判断が必要なファイルは確認キューで待機します。',
+      scene_auto_apply_only_empty: '空のフィールドだけを自動で入力',
+      scene_auto_apply_only_empty_hint: '自動およびバックグラウンドの検索は、まだ空のフィールドだけを埋め、新しいタグや出演者を追加します。入力済みのタイトルや説明などは保持されます。オフにするとすべて上書きします。',
       scene_import_markers: 'プレーヤーにマーカーを追加する',
       scene_import_markers_hint: 'シーン マーカーをビデオ タイムライン上のポイントとしてインポートします。',
       scene_marker_meta: 'マーカータグのフィールド',

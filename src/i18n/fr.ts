@@ -2630,6 +2630,8 @@ const fr = {
       scene_auto_apply_text_hint: 'Si rien n\'est trouvé par fingerprint, une correspondance par nom de fichier avec le même studio, la même date et la même durée est remplie sans demander. Les moins sûres attendent une vérification.',
       scene_auto_identify_new: 'Identifier automatiquement les nouvelles vidéos',
       scene_auto_identify_new_hint: 'Dès l\'ajout des vidéos, les rechercher sur ThePornDB en arrière-plan. Les empreintes et noms de fichiers sont envoyés à ThePornDB. Les fichiers nécessitant une décision attendent dans la file de vérification.',
+      scene_auto_apply_only_empty: 'Remplir automatiquement uniquement les champs vides',
+      scene_auto_apply_only_empty_hint: 'Les recherches automatiques et en arrière-plan ne remplissent que les champs encore vides et ajoutent de nouveaux tags ou acteurs ; les titres, descriptions et autres valeurs saisis sont conservés. Désactivez pour tout écraser.',
       scene_import_markers: 'Ajouter des marqueurs au joueur',
       scene_import_markers_hint: 'Importez des marqueurs de scène en tant que points sur la chronologie vidéo.',
       scene_marker_meta: 'Champ pour les balises de marqueur',

@@ -2630,6 +2630,8 @@ const cn = {
       scene_auto_apply_text_hint: '若指纹未找到结果，则文件名匹配且工作室、日期和时长一致的结果将直接填充，不再询问。把握较低的结果等待审核。',
       scene_auto_identify_new: '自动识别新视频',
       scene_auto_identify_new_hint: '添加视频后立即在后台到 ThePornDB 查找。文件指纹和文件名将发送到 ThePornDB。需要决定的文件会等待在审核队列中。',
+      scene_auto_apply_only_empty: '自动仅填充空字段',
+      scene_auto_apply_only_empty_hint: '自动和后台查找只填充仍为空的字段并添加新标签或演员；您输入的标题、描述等值会保留。关闭后将覆盖所有内容。',
       scene_import_markers: '向播放器添加标记',
       scene_import_markers_hint: '将场景标记导入为视频时间线上的点。',
       scene_marker_meta: '标记标签所用字段',

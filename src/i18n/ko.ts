@@ -1702,6 +1702,8 @@ const ko = {
       scene_auto_apply_text_hint: '지문으로 찾지 못한 경우, 스튜디오·날짜·길이가 같은 파일 이름 일치 결과를 묻지 않고 채웁니다. 확실도가 낮은 일치 결과는 검토를 기다립니다.',
       scene_auto_identify_new: '새 동영상 자동 식별',
       scene_auto_identify_new_hint: '동영상을 추가한 직후 백그라운드에서 ThePornDB를 검색합니다. 파일 지문과 파일 이름이 ThePornDB로 전송됩니다. 결정이 필요한 파일은 검토 대기열에서 기다립니다.',
+      scene_auto_apply_only_empty: '비어 있는 필드만 자동으로 채우기',
+      scene_auto_apply_only_empty_hint: '자동 및 백그라운드 검색은 아직 비어 있는 필드만 채우고 새 태그나 출연자를 추가합니다. 직접 입력한 제목, 설명 등은 유지됩니다. 끄면 모두 덮어씁니다.',
       scene_import_markers: '플레이어에 마커 추가',
       scene_import_markers_hint: '장면 마커를 동영상 타임라인의 지점으로 가져옵니다.',
       scene_marker_meta: '마커 태그용 필드',

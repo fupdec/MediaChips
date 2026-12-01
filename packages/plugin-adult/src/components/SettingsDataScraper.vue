@@ -183,6 +183,14 @@
         />
 
         <settings-switch
+          :title="t('settings_labels.tools.scene_auto_apply_only_empty')"
+          :hint="t('settings_labels.tools.scene_auto_apply_only_empty_hint')"
+          option="sceneAutoApplyOnlyEmpty"
+          icon-text="shield-check-outline"
+          class="mt-2"
+        />
+
+        <settings-switch
           :title="t('settings_labels.tools.scene_import_markers')"
           :hint="t('settings_labels.tools.scene_import_markers_hint')"
           option="sceneScraperImportMarkers"

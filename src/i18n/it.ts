@@ -1702,6 +1702,8 @@ const it = {
       scene_auto_apply_text_hint: 'Se non viene trovato nulla tramite impronta, una corrispondenza del nome del file con stesso studio, data e durata viene compilata senza chiedere. Le corrispondenze meno certe attendono la revisione.',
       scene_auto_identify_new: 'Identifica automaticamente i nuovi video',
       scene_auto_identify_new_hint: 'Subito dopo l\'aggiunta, cerca i video su ThePornDB in background. Le impronte e i nomi dei file vengono inviati a ThePornDB. I file che richiedono una decisione attendono nella coda di revisione.',
+      scene_auto_apply_only_empty: 'Compila automaticamente solo i campi vuoti',
+      scene_auto_apply_only_empty_hint: 'Le ricerche automatiche e in background compilano solo i campi ancora vuoti e aggiungono nuovi tag o interpreti; titoli, descrizioni e altri valori inseriti da te restano. Disattiva per sovrascrivere tutto.',
       scene_import_markers: 'Aggiungi marcatori al lettore',
       scene_import_markers_hint: 'Importa i marcatori di scena come punti sulla timeline del video.',
       scene_marker_meta: 'Campo per i tag dei marcatori',
