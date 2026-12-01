@@ -37,9 +37,13 @@ export function normalizeScraperPoster(
 
 export function getOrderedScraperPosters(posters: unknown[] = []): ScraperPoster[] {
   const normalized: ScraperPoster[] = []
+  const seen = new Set<string>()
   for (let index = 0; index < posters.length; index++) {
     const poster = normalizeScraperPoster(posters[index], index)
-    if (poster) normalized.push(poster)
+    // Slots are keyed by URL, so duplicates would highlight together.
+    if (!poster || seen.has(poster.url)) continue
+    seen.add(poster.url)
+    normalized.push(poster)
   }
   return normalized
 }
@@ -109,7 +113,7 @@ export function assignmentsFromPosterUrls(
   for (const url of urls) {
     if (assignments.length >= limit) break
     const trimmed = String(url || '').trim()
-    if (!trimmed) continue
+    if (!trimmed || assignments.some((item) => item.url === trimmed)) continue
     const slot = SCRAPER_IMAGE_SLOTS[assignments.length]
     if (!slot) break
     assignments.push({url: trimmed, type: slot})

@@ -58,6 +58,8 @@ import {subscribeElectronIpc} from '@/utils/electronIpc'
 import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {useIdleAutoLock} from '@/composable/useIdleAutoLock'
 
+const MARK_IMAGE_BROADCAST_CHANNEL = 'mediachips-mark-image-update'
+
 interface UseAppBootstrapOptions {
   isPlayerWindow: Ref<boolean>
   appZoom: ReturnType<typeof useAppZoom> | null
@@ -369,6 +371,8 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let unsubscribePlayerUpdateVideoFrames: (() => void) | void | undefined
   let unsubscribeRemoveEntitiesFromState: (() => void) | void | undefined
   let thumbBroadcastChannel: BroadcastChannel | null = null
+  let markImageChannel: BroadcastChannel | null = null
+  let unbindMarkImageRelay: (() => void) | null = null
   let playerElectronListenersRegistered = false
 
   function lockApp(): void {
@@ -481,6 +485,33 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     // reliably while the main BrowserWindow is still hidden (show: false).
     notifyMainWindowReady()
     await waitForPaintFrame()
+  }
+
+  // Marker pictures saved in the standalone player must refresh the marker cards in the main window:
+  // the event bus is per window, so the player forwards `updateMarkImage` over a BroadcastChannel.
+  function bindMarkImageRelay(): void {
+    if (typeof BroadcastChannel === 'undefined' || markImageChannel) return
+    markImageChannel = new BroadcastChannel(MARK_IMAGE_BROADCAST_CHANNEL)
+    if (isPlayerWindow.value) {
+      const forward: Handler = (markId) => markImageChannel?.postMessage({markId})
+      eventBus.on('updateMarkImage', forward)
+      unbindMarkImageRelay = () => eventBus.off('updateMarkImage', forward)
+    } else {
+      markImageChannel.addEventListener('message', handleMarkImageBroadcast)
+      unbindMarkImageRelay = () => markImageChannel?.removeEventListener('message', handleMarkImageBroadcast)
+    }
+  }
+
+  function handleMarkImageBroadcast(event: MessageEvent<{markId?: number | string}>): void {
+    const markId = event?.data?.markId
+    if (markId != null) eventBus.emit('updateMarkImage', markId)
+  }
+
+  function unbindMarkImageChannel(): void {
+    unbindMarkImageRelay?.()
+    unbindMarkImageRelay = null
+    markImageChannel?.close()
+    markImageChannel = null
   }
 
   function notifyPlayerReady(): void {
@@ -615,6 +646,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
 
   async function bootstrapPlayerWindow(): Promise<void> {
     setupPlayerElectronListeners()
+    bindMarkImageRelay()
     store.is_app_ready = true
     isAppReady.value = true
     notifyPlayerReady()
@@ -704,6 +736,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       enableWatcherEvents()
 
       bindMainAppEventBus()
+      bindMarkImageRelay()
 
       if (typeof BroadcastChannel !== 'undefined') {
         thumbBroadcastChannel = new BroadcastChannel(THUMB_BROADCAST_CHANNEL)
@@ -739,6 +772,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     cleanupMediaAdding?.()
     stopNativeMenuStateSync?.()
     unbindMainAppEventBus()
+    unbindMarkImageChannel()
     thumbBroadcastChannel?.removeEventListener('message', handleThumbBroadcast)
     thumbBroadcastChannel?.close()
     thumbBroadcastChannel = null

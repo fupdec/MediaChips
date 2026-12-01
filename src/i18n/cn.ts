@@ -804,7 +804,7 @@ const cn = {
   },
   browser_layout: {
     all_tags: '全部标签',
-    tags_search: '搜索标签…',
+    tags_search: '查找或添加标签…',
     clear_search: '清除搜索',
     tags_empty: '还没有标签分类',
     no_matching_tags: '没有匹配的标签',
@@ -5193,6 +5193,7 @@ const cn = {
     show_password: "显示输入的密码",
     hide_password: "隐藏输入的密码",
     webdav_hint: "仅支持 HTTPS，并验证证书。请输入解码后的 WebDAV 路径，例如 /remote.php/dav/files/USERNAME/。Nextcloud 请使用应用密码。",
+    identity_hint: "如需更改服务器、账户或根文件夹，请新建连接。",
     root_hint: "NAS 上的绝对路径，例如 /volume1/video 或 /",
     auth: "认证",
     private_key: "SSH 私钥",

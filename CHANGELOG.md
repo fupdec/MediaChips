@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Folders explorer** — rename (F2 or the context menu; the extension stays unselected), create empty files (button or Ctrl/Cmd+Alt+N), new folder via Ctrl/Cmd+Shift+N, and delete a focused folder or file with Delete.
 
 ### Changed
+- **Locked NAS connection fields explained** — when editing a saved NAS connection, a hint under the locked server, port, root folder and user fields says to create a new connection to change them.
 - **Tinted Home widgets** — a new switch in "Customize widgets" tints the widget cards (statistics, charts, calendar, quick actions, year in review, tag spotlight, moods, recommended colors) with the accent colour. When it is off, the statistics, charts, calendar and quick actions widgets use the same outlined cards as the rest.
 - **Random markers widget** — the title and the tag chip on marker cards share one even inner gutter.
 - **Home widgets settings** — each widget row has "move to top", "move up" and "move down" buttons next to the drag handle, so reordering a long list no longer needs dragging.
@@ -34,9 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Saving a marker no longer moves the playhead, and its tag always lands on the media** — the player puts the position back if anything seeks while a marker is saved, and the server links a tag marker's tag to the media itself (also for the separate player window).
 - **Image drop in dialogs on Windows** — dragging a file over the app no longer shows the page-level "drop media" overlay while a dialog is open, so the thumbnail editor now has its own drop area (FilePond was removed): drop an image anywhere on the dialog or paste it with Ctrl+V.
 - **Marker pictures from the separate player window** — a marker image saved or refreshed in the standalone player now also refreshes the marker cards in the main window.
+- **Saving a marker no longer moves the playhead, and its tag always lands on the media** — the player puts the position back if anything seeks while a marker is saved, and the server links a tag marker's tag to the media itself (also for the separate player window).
 - **MPV player shows the opening file** — when the next file opens in the native player, its thumbnail is shown until the first frame appears, instead of the last frame of the previous video.
 - **Tag page: country** — the tag country is now shown among the other metadata on the tag page (with flags) when the tag category has the country field enabled.
 - **No tags in the tag marker picker in the desktop app** — the separate player window never loaded tag categories and tags, so the "Tag" marker select was empty (it worked in the browser).
@@ -56,8 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Inspector save button** — the disabled "Save" button is now neutral grey instead of a pale green, and uses the primary colour when there are changes to save. Category icons on media cards show the category name on hover.
 - **Scraper image galleries use the built-in image viewer** — the ThePornDB / scraper image galleries now open in MediaChips' own viewer (zoom, rotate, filmstrip) instead of the third-party one, which has been removed from the app.
+- **Inspector save button** — the disabled "Save" button is now neutral grey instead of a pale green, and uses the primary colour when there are changes to save. Category icons on media cards show the category name on hover.
 - **Folders** — the item size is now a smooth slider like in media and tags (instead of XS–XXL buttons), and the grid always fills the full row width. The unused gap-size entries were removed from the app menu. Not-yet-added files in card view show a centered play button in place of the thumbnail, and the "Can be added" label is gone. While a folder is loading, the address bar already shows the requested path (and is locked) instead of an empty row. The header was reorganized: the path row always sits right under the title, and the All / In library / New switch moved into the filters block, which now has a top border.
 - The sort and group-by menus now list their sections in the same order: preset meta, pinned meta, file, tag, video, image, audio, other.
 - The free library limit is now 300 items (was 100).

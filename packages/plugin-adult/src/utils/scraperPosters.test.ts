@@ -17,6 +17,18 @@ const posters: ScraperPoster[] = [
 ]
 
 describe('scraperPosters', () => {
+  it('drops posters with a repeated url', () => {
+    const result = getOrderedScraperPosters([
+      { id: 'a', url: 'https://example.com/a.jpg', size: 0 },
+      { id: 'b', url: 'https://example.com/a.jpg', size: 0 },
+      { id: 'c', url: 'https://example.com/c.jpg', size: 0 },
+    ])
+    expect(result.map((item) => item.url)).toEqual([
+      'https://example.com/a.jpg',
+      'https://example.com/c.jpg',
+    ])
+  })
+
   it('keeps API order and skips posters without urls', () => {
     expect(getOrderedScraperPosters(posters).map((poster) => poster.id)).toEqual([1, 2])
   })

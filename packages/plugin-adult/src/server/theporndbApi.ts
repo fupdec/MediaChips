@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { ApiDb } from '../../../../api/types/db'
-import { resolveTpdbApiKey } from './tpdbApiKey'
+import { cleanTpdbApiKey, resolveTpdbApiKey } from './tpdbApiKey'
 
 const TPDB_GRAPHQL_URL = 'https://theporndb.net/graphql'
 const TPDB_REST_URL = 'https://api.theporndb.net'
@@ -130,7 +130,7 @@ type TpdbRequestContext = {
 }
 
 function resolveApiKey(ctx?: TpdbRequestContext): string {
-  const explicit = String(ctx?.apiKey || '').trim()
+  const explicit = cleanTpdbApiKey(ctx?.apiKey)
   if (explicit) return explicit
   return resolveTpdbApiKey(ctx?.db).key
 }
@@ -178,7 +178,9 @@ async function postTpdbGraphql<T>(
       },
       validateStatus: (status) => status >= 200 && status < 300,
     },
-  )
+  ).catch((err) => {
+    throw toTpdbError(err)
+  })
 
   const graphqlErrors = response.data?.errors
   if (graphqlErrors?.length) {
@@ -268,18 +270,36 @@ async function getTpdbRest<T>(path: string, ctx?: TpdbRequestContext): Promise<T
     throw new Error('ThePornDB API key is not configured')
   }
 
-  const response = await axios.get<T>(
-    `${TPDB_REST_URL}${path}`,
-    {
-      timeout: 30000,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
+  try {
+    const response = await axios.get<T>(
+      `${TPDB_REST_URL}${path}`,
+      {
+        timeout: 30000,
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: 'application/json',
+        },
+        validateStatus: (status) => status >= 200 && status < 300,
       },
-      validateStatus: (status) => status >= 200 && status < 300,
-    },
-  )
+    )
 
-  return response.data
+    return response.data
+  } catch (err) {
+    throw toTpdbError(err)
+  }
+}
+
+/** Turns upstream auth failures into an actionable message instead of a bare axios status line. */
+export function toTpdbError(err: unknown): Error {
+  const status = axios.isAxiosError(err) ? err.response?.status : undefined
+  if (status === 401 || status === 403) {
+    const error = new Error(
+      `ThePornDB rejected the API key (HTTP ${status}). Check that the key in Settings → Adult is valid and has not expired.`,
+    )
+    ;(error as Error & {cause?: unknown}).cause = err
+    return error
+  }
+  return err instanceof Error ? err : new Error(String(err))
 }
 
 export function buildTpdbPerformersPath(params: TpdbPerformerSearchParams = {}): string {

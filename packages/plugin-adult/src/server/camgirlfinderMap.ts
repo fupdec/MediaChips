@@ -50,6 +50,18 @@ function posterFromUrl(url: unknown, id: string | number): ScraperPoster | null 
   return {id, url: href, size: 0}
 }
 
+/** CGF often returns the same crop for face/full and for persons[0]; drop repeats so slots stay unambiguous. */
+function uniquePosters(posters: Array<ScraperPoster | null>): ScraperPoster[] {
+  const seen = new Set<string>()
+  const out: ScraperPoster[] = []
+  for (const poster of posters) {
+    if (!poster || seen.has(poster.url)) continue
+    seen.add(poster.url)
+    out.push(poster)
+  }
+  return out
+}
+
 function buildBio(lines: string[]): string {
   const filtered = lines.map((line) => line.trim()).filter(Boolean)
   if (!filtered.length) return ''
@@ -81,11 +93,11 @@ export function mapFaceSearchJobToPerformers(
     const gender = mapGender(prediction.gender)
     const face = prediction.urls?.faceImage || prediction.urls?.fullImage || job.urls?.faceImage
     const fullImage = prediction.urls?.fullImage || prediction.urls?.faceImage || job.urls?.fullImage
-    const posters = [
+    const posters = uniquePosters([
       posterFromUrl(prediction.urls?.faceImage, `${prediction.platform}-${prediction.model}-face`),
       posterFromUrl(prediction.urls?.fullImage, `${prediction.platform}-${prediction.model}-full`),
       posterFromUrl(job.urls?.faceImage, `${job.id}-query-face`),
-    ].filter(Boolean) as ScraperPoster[]
+    ])
 
     const related = predictions
       .filter((item) => item.probability === 'high' || item === prediction)
@@ -161,14 +173,14 @@ export function mapNameSearchAccountsToPerformers(
       || account.persons?.[0]?.urls?.faceImage
       || similar[0]?.urls?.fullImage
 
-    const posters = [
+    const posters = uniquePosters([
       posterFromUrl(personFace, `${platform}-${name}-face`),
       posterFromUrl(personFull, `${platform}-${name}-full`),
       ...((account.persons || []).slice(0, 3).flatMap((person, personIndex) => ([
         posterFromUrl(person.urls?.faceImage, `${platform}-${name}-p${personIndex}-face`),
         posterFromUrl(person.urls?.fullImage, `${platform}-${name}-p${personIndex}-full`),
       ]))),
-    ].filter(Boolean) as ScraperPoster[]
+    ])
 
     const bio = buildBio([
       `${platformLabel(platform)} / ${name}`,

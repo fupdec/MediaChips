@@ -804,7 +804,7 @@ const de = {
   },
   browser_layout: {
     all_tags: 'Alle Tags',
-    tags_search: 'Tags suchen…',
+    tags_search: 'Tag suchen oder hinzufügen…',
     clear_search: 'Suche löschen',
     tags_empty: 'Noch keine Tag-Kategorien',
     no_matching_tags: 'Keine passenden Tags',
@@ -5194,6 +5194,7 @@ const de = {
     show_password: "Eingegebenes Passwort anzeigen",
     hide_password: "Eingegebenes Passwort ausblenden",
     webdav_hint: "Nur HTTPS mit Zertifikatsprüfung. Geben Sie den decodierten WebDAV-Pfad ein, z. B. /remote.php/dav/files/USERNAME/. Verwenden Sie für Nextcloud ein App-Passwort.",
+    identity_hint: "Um Server, Konto oder Stammordner zu ändern, erstellen Sie eine neue Verbindung.",
     root_hint: "Absoluter Pfad auf dem NAS, z. B. /volume1/video oder /",
     auth: "Authentifizierung",
     private_key: "Privater SSH-Schlüssel",

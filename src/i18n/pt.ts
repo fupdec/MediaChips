@@ -804,7 +804,7 @@ const pt = {
   },
   browser_layout: {
     all_tags: 'Todas as tags',
-    tags_search: 'Pesquisar tags…',
+    tags_search: 'Encontrar ou adicionar tag…',
     clear_search: 'Limpar pesquisa',
     tags_empty: 'Ainda não há categorias de tags',
     no_matching_tags: 'Nenhuma tag correspondente',
@@ -5193,6 +5193,7 @@ const pt = {
     show_password: "Mostrar a senha inserida",
     hide_password: "Ocultar senha digitada",
     webdav_hint: "Somente HTTPS, com validação do certificado. Informe o caminho WebDAV decodificado, por exemplo /remote.php/dav/files/USERNAME/. Para Nextcloud, use uma senha de aplicativo.",
+    identity_hint: "Para alterar o servidor, a conta ou a pasta raiz, crie uma nova conexão.",
     root_hint: "Caminho absoluto no NAS, por exemplo /volume1/video ou /",
     auth: "Autenticação",
     private_key: "Chave privada SSH",

@@ -120,6 +120,7 @@
                 <v-text-field v-model.number="draft.port" :label="t('nas.port')" type="number" :disabled="saving || !!editId" variant="outlined" />
               </div>
               <v-text-field v-model="draft.root" :label="t('nas.root')" :disabled="saving || !!editId" :hint="t(draft.protocol === 'webdav' ? 'nas.webdav_hint' : 'nas.root_hint')" persistent-hint variant="outlined" />
+              <v-alert v-if="editId" type="info" variant="tonal" density="compact" rounded="lg" class="text-caption">{{ t('nas.identity_hint') }}</v-alert>
               <v-select v-if="draft.protocol === 'sftp'" v-model="authMode" :items="authModes" :label="t('nas.auth')" :disabled="saving" variant="outlined" />
               <div class="nas-source-editor__credentials">
                 <v-text-field v-model="draft.username" :label="t('nas.username')" :disabled="saving || !!editId" autocomplete="off" variant="outlined" />
@@ -623,6 +624,7 @@ defineExpose({refreshConnections: loadConnections, canSubmit, busy: computed(() 
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
 }
 

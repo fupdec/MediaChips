@@ -16,6 +16,8 @@ export interface EditDialogHeaderButton {
   disabled?: boolean
   loading?: boolean
   order?: number
+  /** Consecutive buttons sharing a group render as one joined segmented control. */
+  group?: string
   action?: () => void | Promise<void>
 }
 

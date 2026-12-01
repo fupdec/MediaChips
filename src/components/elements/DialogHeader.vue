@@ -109,12 +109,13 @@
           :size="isCompact ? 'small' : undefined"
           :disabled="btn.disabled"
           :loading="btn.loading"
-          :title="btn.title || btn.text"
+          :title="btn.text ? (btn.title || btn.text) : undefined"
           :aria-label="btn.title || btn.text"
           :class="{
             'dialog-header__action--icon-only': !!btn.icon,
             'dialog-header__action--quiet': kindOf(btn) === 'quiet' && !!btn.icon,
             'dialog-header__action--collapsed': isCollapsed(btn),
+            ...groupClasses(index),
           }"
           @click="run(btn)"
         >
@@ -132,6 +133,11 @@
             v-if="btn.shortcut"
             class="dialog-header__kbd"
           >{{ formatShortcut(btn.shortcut) }}</kbd>
+          <v-tooltip
+            v-if="!btn.text && (btn.title || isCollapsed(btn))"
+            activator="parent"
+            location="bottom"
+          >{{ btn.title }}</v-tooltip>
         </v-btn>
       </div>
 
@@ -190,6 +196,8 @@ interface DialogHeaderButton {
   disabled?: boolean
   loading?: boolean
   order?: number
+  /** Consecutive buttons with the same group are joined into one segmented control. */
+  group?: string
   action?: () => void
   function?: () => void
 }
@@ -246,6 +254,18 @@ const mainButton = computed(() => {
   const candidates = buttonsOrdered.value.filter(b => !b.kind && b.color !== 'error')
   return candidates.filter(b => !b.outlined).at(-1) ?? candidates.at(-1)
 })
+
+const groupClasses = (index: number) => {
+  const list = buttonsOrdered.value
+  const group = list[index].group
+  if (!group) return {}
+  const joinedPrev = list[index - 1]?.group === group
+  const joinedNext = list[index + 1]?.group === group
+  return {
+    'dialog-header__action--joined-prev': joinedPrev,
+    'dialog-header__action--joined-next': joinedNext,
+  }
+}
 
 const kindOf = (btn: DialogHeaderButton): DialogHeaderButtonKind => {
   if (btn.kind) return btn.kind
@@ -611,6 +631,18 @@ onBeforeUnmount(resetPosition)
 
     .v-btn {
       border-radius: 10px;
+    }
+
+    /* Segmented group: square the inner corners and pull neighbours together. */
+    .v-btn.dialog-header__action--joined-next {
+      border-start-end-radius: 3px;
+      border-end-end-radius: 3px;
+    }
+
+    .v-btn.dialog-header__action--joined-prev {
+      border-start-start-radius: 3px;
+      border-end-start-radius: 3px;
+      margin-inline-start: -6px;
     }
   }
 

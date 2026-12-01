@@ -7,7 +7,7 @@
     scrollable
   >
     <v-card rounded="xl">
-      <DialogHeader @close="dialogsStore.scraper.show = false" :header="t('actions.scrape_info')" closable/>
+      <DialogHeader @close="dialogsStore.scraper.show = false" icon="search-web" :header="t('actions.scrape_info')" closable/>
 
       <v-card-text class="pa-4">
         <form @submit.prevent="searchPerformer()">
@@ -40,6 +40,18 @@
             />
           </div>
         </form>
+
+        <v-alert
+          v-if="searchError"
+          type="error"
+          variant="tonal"
+          density="compact"
+          closable
+          class="my-4"
+          @click:close="searchError = ''"
+        >
+          {{ searchError }}
+        </v-alert>
 
         <v-pagination
           v-if="performers.length && (pagination.last_page ?? 0) > 1"
@@ -153,6 +165,7 @@ const eventBus = useEventBus()
 const {t} = useI18n()
 
 const searchInProgress = ref(false)
+const searchError = ref('')
 const dialogDataTransfer = ref(false)
 const performers = ref<ScraperPerformer[]>([])
 const pagination = ref<ScraperPagination>({})
@@ -194,6 +207,7 @@ const query = computed({
 
 async function searchPerformer(page = 1) {
   searchInProgress.value = true
+  searchError.value = ''
   try {
     const result = await scraperStore.searchPerformer({
       page: page,
@@ -204,7 +218,7 @@ async function searchPerformer(page = 1) {
     performers.value = []
     pagination.value = {}
     console.error('searchPerformer error', error)
-    window.alert(error instanceof Error ? error.message : 'Performer search failed')
+    searchError.value = error instanceof Error ? error.message : 'Performer search failed'
   } finally {
     searchInProgress.value = false
   }

@@ -14,37 +14,35 @@
         closable
       />
 
-      <v-card-text class="py-5">
+      <v-card-text class="pa-4 pt-3">
         <v-alert
           v-if="hintVisible"
           type="info"
           variant="tonal"
           density="compact"
-          rounded="xl"
-          class="mb-4 cgf-hint"
+          rounded="lg"
+          class="mb-3 cgf-hint"
           closable
           @click:close="hintVisible = false"
         >
           {{ t('camgirlfinder.hint') }}
         </v-alert>
 
-        <div class="d-flex flex-wrap ga-3 mb-4 align-start">
-          <v-btn-toggle
+        <div class="cgf-toolbar mb-3">
+          <v-tabs
             v-model="mode"
             mandatory
-            density="comfortable"
-            color="primary"
-            rounded="xl"
-            divided
-            class="cgf-mode-toggle"
+            density="compact"
+            hide-slider
+            class="cgf-tabs"
           >
-            <v-btn value="face" :disabled="!cropPath && !hasFaceSearch">
+            <v-tab value="face" :disabled="!cropPath && !hasFaceSearch">
               {{ t('camgirlfinder.mode_face') }}
-            </v-btn>
-            <v-btn value="name">
+            </v-tab>
+            <v-tab value="name">
               {{ t('camgirlfinder.mode_name') }}
-            </v-btn>
-          </v-btn-toggle>
+            </v-tab>
+          </v-tabs>
 
           <form class="cgf-search-form flex-grow-1" @submit.prevent="runSearch()">
             <v-text-field
@@ -54,28 +52,20 @@
               :placeholder="t('camgirlfinder.query_placeholder')"
               append-inner-icon="mdi-magnify"
               hide-details
-              density="comfortable"
-              variant="outlined"
+              density="compact"
+              variant="solo-filled"
+              flat
               rounded="lg"
+              clearable
+              class="cgf-search"
               @click:append-inner="runSearch()"
             />
           </form>
-
-          <v-btn
-            color="primary"
-            rounded="xl"
-            variant="flat"
-            :loading="searchInProgress"
-            :disabled="!canSearch"
-            @click="runSearch()"
-          >
-            {{ t('camgirlfinder.search') }}
-          </v-btn>
         </div>
 
         <div
           v-if="performers.length"
-          class="d-flex flex-wrap align-center justify-space-between ga-3 mb-3"
+          class="d-flex flex-wrap align-center justify-space-between ga-2 mb-3"
         >
           <div
             v-if="showMatchScores"
@@ -91,7 +81,7 @@
               <v-progress-circular
                 :model-value="item.percent"
                 :color="item.color"
-                :size="16"
+                :size="14"
                 :width="2.5"
                 bg-color="surface-variant"
               />
@@ -100,24 +90,28 @@
           </div>
           <v-spacer v-else/>
 
-          <v-btn-toggle
+          <v-tabs
             v-model="previewMode"
             mandatory
             density="compact"
-            color="secondary"
-            rounded
-            divided
-            class="cgf-preview-toggle"
+            hide-slider
+            class="cgf-tabs"
           >
-            <v-btn value="face" :title="t('camgirlfinder.preview_face')">
-              <v-icon start icon="mdi-face-recognition"/>
+            <v-tab
+              value="face"
+              prepend-icon="mdi-face-recognition"
+              :title="t('camgirlfinder.preview_face')"
+            >
               {{ t('camgirlfinder.preview_face') }}
-            </v-btn>
-            <v-btn value="scene" :title="t('camgirlfinder.preview_scene')">
-              <v-icon start icon="mdi-image-area"/>
+            </v-tab>
+            <v-tab
+              value="scene"
+              prepend-icon="mdi-image-area"
+              :title="t('camgirlfinder.preview_scene')"
+            >
               {{ t('camgirlfinder.preview_scene') }}
-            </v-btn>
-          </v-btn-toggle>
+            </v-tab>
+          </v-tabs>
         </div>
 
         <v-alert
@@ -125,8 +119,8 @@
           type="error"
           variant="tonal"
           density="compact"
-          rounded="xl"
-          class="mb-4"
+          rounded="lg"
+          class="mb-3"
         >
           {{ error }}
         </v-alert>
@@ -136,36 +130,36 @@
           type="warning"
           variant="tonal"
           density="compact"
-          rounded="xl"
-          class="mb-4"
+          rounded="lg"
+          class="mb-3"
         >
           {{ emptyMessage }}
         </v-alert>
 
-        <v-row v-if="performers.length">
+        <v-row v-if="performers.length" dense class="cgf-grid">
           <v-col
             v-for="item in performers"
             :key="item.id"
-            cols="6"
-            sm="4"
-            md="3"
+            cols="4"
+            sm="3"
+            md="2"
           >
             <v-card
               height="100%"
-              variant="outlined"
-              rounded="xl"
+              variant="flat"
+              rounded="lg"
               class="cgf-card"
               @click="openTransfer(item)"
             >
               <div class="cgf-card__preview">
                 <v-img
                   :src="cardImage(item)"
-                  height="160"
+                  :aspect-ratio="1"
                   cover
                 >
                   <template #placeholder>
-                    <div class="d-flex align-center justify-center fill-height">
-                      <v-icon icon="mdi-account" size="36"/>
+                    <div class="cgf-card__placeholder">
+                      <span>{{ initial(item) }}</span>
                     </div>
                   </template>
                 </v-img>
@@ -174,7 +168,7 @@
                   class="cgf-card__score"
                   :model-value="scorePercent(matchConfidence(item))"
                   :color="scoreColor(item)"
-                  :size="34"
+                  :size="30"
                   :width="3.5"
                   bg-color="surface-variant"
                   :title="scoreTooltip(item)"
@@ -184,11 +178,13 @@
                   </span>
                 </v-progress-circular>
               </div>
-              <div class="pa-2 text-body-2 text-truncate">
-                {{ item.name }}
-              </div>
-              <div class="px-2 pb-2 text-caption text-medium-emphasis d-flex align-center ga-1">
-                <span v-if="item.platformLabel" class="text-truncate">{{ item.platformLabel }}</span>
+              <div class="cgf-card__body">
+                <div class="cgf-card__name text-truncate" :title="item.name || undefined">
+                  {{ item.name }}
+                </div>
+                <div v-if="item.platformLabel" class="cgf-card__platform text-truncate">
+                  {{ item.platformLabel }}
+                </div>
               </div>
             </v-card>
           </v-col>
@@ -275,7 +271,7 @@ const {t} = useI18n()
 
 const mode = ref<'face' | 'name'>('name')
 const hintVisible = ref(true)
-const previewMode = ref<'face' | 'scene'>('face')
+const previewMode = ref<'face' | 'scene'>('scene')
 const query = ref('')
 const searchInProgress = ref(false)
 const searched = ref(false)
@@ -291,7 +287,7 @@ const hasFaceSearch = computed(() => Boolean(cropPath.value))
 const canSearch = computed(() => {
   if (searchInProgress.value) return false
   if (mode.value === 'face') return hasFaceSearch.value
-  return query.value.trim().length >= 3
+  return String(query.value ?? '').trim().length >= 3
 })
 const canApply = computed(() => {
   return Boolean(
@@ -420,6 +416,10 @@ function close() {
   dialogsStore.closeCamGirlFinder()
 }
 
+function initial(item: CamGirlFinderMappedPerformer) {
+  return String(item.name || '?').trim().charAt(0).toUpperCase() || '?'
+}
+
 function cardImage(item: CamGirlFinderMappedPerformer) {
   if (previewMode.value === 'scene') {
     return item.fullImage || item.face || emptyImg
@@ -450,7 +450,7 @@ async function runSearch() {
           }
         : {
             mode: 'name',
-            query: query.value.trim(),
+            query: String(query.value ?? '').trim(),
             includeSimilar: true,
             limit: 24,
           },
@@ -553,7 +553,7 @@ watch(
     dialogDataTransfer.value = false
     error.value = ''
     searched.value = false
-    if (cropPath.value || query.value.length >= 3) {
+    if (cropPath.value || String(query.value ?? '').length >= 3) {
       void runSearch()
     }
   },
@@ -563,7 +563,7 @@ onMounted(() => {
   if (dialogsStore.camgirlFinder.show) {
     query.value = String(dialogsStore.camgirlFinder.query || '').trim()
     mode.value = cropPath.value ? 'face' : 'name'
-    if (cropPath.value || query.value.length >= 3) {
+    if (cropPath.value || String(query.value ?? '').length >= 3) {
       void runSearch()
     }
   }
@@ -572,7 +572,7 @@ onMounted(() => {
 
 <style scoped>
 .cgf-hint {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   line-height: 1.35;
 }
 
@@ -581,21 +581,44 @@ onMounted(() => {
   line-height: inherit;
 }
 
-.cgf-mode-toggle {
+.cgf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Compact variant of the global segmented v-tabs style. */
+.cgf-tabs.v-tabs.v-slide-group {
   flex: 0 0 auto;
+  margin-block: 0;
+  min-height: 0;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.cgf-tabs.v-tabs.v-slide-group :deep(.v-tab.v-btn) {
+  height: 28px;
+  padding-inline: 12px;
+  font-size: 0.8rem;
+  border-radius: 8px !important;
 }
 
 .cgf-search-form {
+  flex: 1 1 14rem;
   min-width: 14rem;
 }
 
 .cgf-legend {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1rem;
+  gap: 0.35rem 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.05);
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   line-height: 1.2;
 }
 
@@ -610,37 +633,70 @@ onMounted(() => {
   gap: 0.35rem;
 }
 
-.cgf-preview-toggle {
-  flex: 0 0 auto;
-}
-
 .cgf-card {
   cursor: pointer;
   overflow: hidden;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .cgf-card:hover {
-  border-color: rgb(var(--v-theme-primary));
+  transform: translateY(-2px);
+  border-color: rgba(var(--v-theme-primary), 0.55);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
 }
 
 .cgf-card__preview {
   position: relative;
 }
 
+.cgf-card__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    145deg,
+    rgba(var(--v-theme-primary), 0.18),
+    rgba(var(--v-theme-secondary), 0.1)
+  );
+  color: rgba(var(--v-theme-primary), 0.75);
+  font-size: 2rem;
+  font-weight: 300;
+}
+
 .cgf-card__score {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 6px;
+  bottom: 6px;
   background: rgba(var(--v-theme-surface), 0.92);
   border-radius: 999px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
 }
 
 .cgf-card__score-text {
-  font-size: 0.55rem;
+  font-size: 0.5rem;
   font-weight: 700;
   line-height: 1;
   color: rgba(var(--v-theme-on-surface), 0.85);
+}
+
+.cgf-card__body {
+  padding: 0.45rem 0.6rem 0.55rem;
+}
+
+.cgf-card__name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cgf-card__platform {
+  margin-top: 0.1rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 </style>

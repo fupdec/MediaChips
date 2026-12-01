@@ -804,7 +804,7 @@ const ja = {
   },
   browser_layout: {
     all_tags: 'すべてのタグ',
-    tags_search: 'タグを検索…',
+    tags_search: 'タグを検索または追加…',
     clear_search: '検索をクリア',
     tags_empty: 'タグカテゴリがまだありません',
     no_matching_tags: '一致するタグがありません',
@@ -5193,6 +5193,7 @@ const ja = {
     show_password: "入力したパスワードを表示する",
     hide_password: "入力したパスワードを隠す",
     webdav_hint: "HTTPS のみ対応し、証明書を検証します。/remote.php/dav/files/USERNAME/ のように、デコード済みの WebDAV パスを入力してください。Nextcloud ではアプリパスワードを使います。",
+    identity_hint: "サーバー、アカウント、ルートフォルダーを変更するには、新しい接続を作成してください。",
     root_hint: "NAS 上の絶対パス。例: /volume1/video または /",
     auth: "認証",
     private_key: "SSH 秘密キー",

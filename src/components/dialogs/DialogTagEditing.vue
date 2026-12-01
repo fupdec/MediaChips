@@ -189,7 +189,17 @@ const initButtons = () => {
       text: t('actions.scrape_info'),
       color: 'info',
       variant: 'flat',
+      group: 'tpdb',
       action: openScraper
+    })
+    buttons.value.push({
+      icon: 'cloud-download',
+      // Icon-only inside the TPDB group: the label would repeat "TPDB"; the tooltip keeps it.
+      title: t('actions.auto_scrape_info'),
+      color: 'info',
+      variant: 'tonal',
+      group: 'tpdb',
+      action: autoScrape
     })
     buttons.value.push({
       icon: 'face-recognition',
@@ -197,13 +207,6 @@ const initButtons = () => {
       color: 'info',
       variant: 'tonal',
       action: openCamGirlFinder
-    })
-    buttons.value.push({
-      icon: 'cloud-download',
-      text: t('actions.auto_scrape_info'),
-      color: 'info',
-      variant: 'tonal',
-      action: autoScrape
     })
   }
 

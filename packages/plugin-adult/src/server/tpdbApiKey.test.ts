@@ -1,10 +1,17 @@
 import {describe, expect, it} from 'vitest'
-import {pickTpdbApiKey} from './tpdbApiKey'
+import {cleanTpdbApiKey, pickTpdbApiKey} from './tpdbApiKey'
 import {buildTpdbPerformersPath} from './theporndbApi'
 
 describe('pickTpdbApiKey', () => {
-  it('prefers global config over database and environment', () => {
+  it('prefers database settings over global config and environment', () => {
     expect(pickTpdbApiKey('config-key', 'db-key', 'env-key')).toEqual({
+      key: 'db-key',
+      source: 'settings',
+    })
+  })
+
+  it('uses global config when the database has no key', () => {
+    expect(pickTpdbApiKey('config-key', '', 'env-key')).toEqual({
       key: 'config-key',
       source: 'settings',
     })
@@ -44,5 +51,22 @@ describe('buildTpdbPerformersPath', () => {
 
   it('omits empty params', () => {
     expect(buildTpdbPerformersPath({})).toBe('/performers')
+  })
+})
+
+describe('toTpdbError', () => {
+  it('maps upstream 401/403 to an actionable message', async () => {
+    const {AxiosError} = await import('axios')
+    const {toTpdbError} = await import('./theporndbApi')
+    const err = new AxiosError('Request failed with status code 401', 'ERR_BAD_REQUEST', undefined, undefined, {status: 401} as never)
+    expect(toTpdbError(err).message).toContain('rejected the API key (HTTP 401)')
+  })
+})
+
+describe('cleanTpdbApiKey', () => {
+  it('strips quotes and Bearer prefix', () => {
+    expect(cleanTpdbApiKey(' "Bearer abc123" ')).toBe('abc123')
+    expect(cleanTpdbApiKey('bearer abc123')).toBe('abc123')
+    expect(cleanTpdbApiKey(null)).toBe('')
   })
 })

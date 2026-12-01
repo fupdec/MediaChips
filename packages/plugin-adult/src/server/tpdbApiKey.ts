@@ -4,22 +4,32 @@ import { BUILTIN_PLUGIN_IDS } from '../../../../shared/plugins/types'
 
 export type TpdbApiKeySource = 'settings' | 'env' | null
 
+/** Users often paste the key with quotes or a "Bearer " prefix, which TPDB rejects with 401. */
+export function cleanTpdbApiKey(value?: string | null): string {
+  return String(value || '')
+    .trim()
+    .replace(/^(['"`])(.*)\1$/, '$2')
+    .replace(/^bearer\s+/i, '')
+    .trim()
+}
+
 export function pickTpdbApiKey(
   configValue?: string | null,
   dbValue?: string | null,
   envValue?: string | null,
 ): {key: string; source: TpdbApiKeySource} {
-  const fromConfig = String(configValue || '').trim()
-  if (fromConfig) {
-    return {key: fromConfig, source: 'settings'}
-  }
-
-  const fromDb = String(dbValue || '').trim()
+  // The key saved in the app settings wins: a stale value in config.json must not silently override it.
+  const fromDb = cleanTpdbApiKey(dbValue)
   if (fromDb) {
     return {key: fromDb, source: 'settings'}
   }
 
-  const fromEnv = String(envValue || '').trim()
+  const fromConfig = cleanTpdbApiKey(configValue)
+  if (fromConfig) {
+    return {key: fromConfig, source: 'settings'}
+  }
+
+  const fromEnv = cleanTpdbApiKey(envValue)
   if (fromEnv) {
     return {key: fromEnv, source: 'env'}
   }
