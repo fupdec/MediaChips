@@ -13,6 +13,7 @@ import {
   annotateSceneMarkersWithExisting,
 } from '../services/sceneScraperMarkers'
 import { typedApi } from '@/services/typedApi'
+import { recordSceneIdentifications } from '../services/sceneIdentifications'
 import {
   applySceneChoiceToMedia,
   matchAndAutoApplySceneToMedia,
@@ -269,6 +270,13 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       })
 
       if (result.success) {
+        void recordSceneIdentifications([{
+          mediaId: Number(mediaId),
+          status: 'matched',
+          sceneId: candidate.scene.id,
+          method: 'review',
+          confidence: candidate.score,
+        }])
         this.reviewQueue.splice(
           this.reviewQueue.findIndex((entry) => Number(entry.media.id) === Number(mediaId)),
           1,
@@ -316,9 +324,12 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
     async autoScrapeMediaItems({
       mediaItems,
       requireExactOshash = true,
+      silent = false,
     }: {
       mediaItems: MediaItem[]
       requireExactOshash?: boolean
+      /** Background run: no dialog pops up and files already waiting for review stay in the queue. */
+      silent?: boolean
     }): Promise<AutoScrapeBatchOutcome<AutoSceneScrapeResult>> {
       const dialogsStore = useDialogsStore()
       const tasksStore = useTasksStore()
@@ -336,7 +347,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       }
 
       this.clearBatchTask()
-      this.clearReviewQueue()
+      if (!silent) this.clearReviewQueue()
       this.autoScrapeInProgress = true
       this.autoScrapeCancelled = false
       dialogsStore.sceneScraperMultiple.items = mediaItems.map((media) => ({
@@ -344,7 +355,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
         status: 'pending',
       }))
       dialogsStore.sceneScraperMultiple.progress = 0
-      dialogsStore.sceneScraperMultiple.show = true
+      if (!silent) dialogsStore.sceneScraperMultiple.show = true
 
       this.batchTaskId = tasksStore.setTask({
         title: t('scene_scraper.auto_scrape_multiple'),

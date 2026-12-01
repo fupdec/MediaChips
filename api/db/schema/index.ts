@@ -33,6 +33,8 @@ export {sourceConnections, mediaLocations, sourceCatalogRoots, sourceCatalogEntr
 
 export {verifiedMediaCopies, mediaCopyPreferences} from './mediaCopies'
 
+export {sceneIdentifications} from './sceneIdentifications'
+
 export {copyDiscoveryJobs, copyDiscoveryItems, copyDiscoveryIgnored} from './copyDiscovery'
 
 export {copyDiscoveryAutoRoots, copyDiscoveryAutoRequests} from './copyDiscoveryAutomation'

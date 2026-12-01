@@ -146,6 +146,17 @@
             <v-icon start>mdi-cloud-download</v-icon>
             {{ t('settings_labels.tools.scrape_all_scenes', { count: allVideosCount }) }}
           </v-btn>
+
+          <v-btn
+            :disabled="!selectedVideoMediaType || sceneScraperStore.autoScrapeInProgress || unidentifiedCount === 0"
+            color="primary"
+            rounded
+            variant="tonal"
+            @click="confirmIdentifyUnidentified"
+          >
+            <v-icon start>mdi-database-search-outline</v-icon>
+            {{ t('settings_labels.tools.identify_unidentified', { count: unidentifiedCount }) }}
+          </v-btn>
         </div>
 
         <settings-switch
@@ -160,6 +171,14 @@
           :hint="t('settings_labels.tools.scene_auto_apply_text_hint')"
           option="sceneAutoApplyTextMatches"
           icon-text="text-search-variant"
+          class="mt-2"
+        />
+
+        <settings-switch
+          :title="t('settings_labels.tools.scene_auto_identify_new')"
+          :hint="t('settings_labels.tools.scene_auto_identify_new_hint')"
+          option="sceneAutoIdentifyNewMedia"
+          icon-text="database-sync-outline"
           class="mt-2"
         />
 
@@ -304,6 +323,7 @@ import {useScraperStore} from "../stores/scraper"
 import {useSceneScraperStore} from "../stores/sceneScraper"
 import {useAutoScrapeBatch} from "../composables/useAutoScrapeBatch"
 import {useAutoSceneScrapeBatch, getAllVideoMediaForType} from "../composables/useAutoSceneScrapeBatch"
+import {fetchUnidentifiedMediaIds} from "../services/sceneIdentifications"
 import {openAdultOnboarding} from "@/composable/useAdultOnboarding"
 import {getAllTagsForMeta} from "@/utils/resolveSelectedTags"
 import {isVideoMediaType} from "@/utils/mediaType"
@@ -328,7 +348,7 @@ const settingsStore = useSettingsStore()
 const scraperStore = useScraperStore()
 const sceneScraperStore = useSceneScraperStore()
 const { runForAll } = useAutoScrapeBatch()
-const { runForAll: runSceneScrapeForAll } = useAutoSceneScrapeBatch()
+const { runForAll: runSceneScrapeForAll, runForUnidentified } = useAutoSceneScrapeBatch()
 const {t} = useI18n()
 
 const selected_meta = ref<Meta | undefined>(undefined)
@@ -379,6 +399,21 @@ const allTagsCount = computed(() => {
 })
 
 const allVideosCount = ref(0)
+const unidentifiedCount = ref(0)
+
+async function refreshUnidentifiedCount() {
+  if (!selectedVideoMediaType.value?.id) {
+    unidentifiedCount.value = 0
+    return
+  }
+
+  try {
+    unidentifiedCount.value = (await fetchUnidentifiedMediaIds(selectedVideoMediaType.value.id)).length
+  } catch {
+    // The button simply stays disabled when the server cannot answer.
+    unidentifiedCount.value = 0
+  }
+}
 
 async function refreshAllVideosCount() {
   if (!selectedVideoMediaType.value?.id) {
@@ -444,6 +479,18 @@ async function confirmScrapeAllScenes() {
   await runSceneScrapeForAll(selectedVideoMediaType.value.id)
 }
 
+async function confirmIdentifyUnidentified() {
+  if (!selectedVideoMediaType.value || unidentifiedCount.value === 0) return
+
+  const confirmed = window.confirm(
+    t('settings_labels.tools.identify_unidentified_confirm', { count: unidentifiedCount.value }),
+  )
+  if (!confirmed) return
+
+  await runForUnidentified(selectedVideoMediaType.value.id)
+  void refreshUnidentifiedCount()
+}
+
 async function updateSettings(meta: Meta) {
   const allMeta = store.meta || []
   for (const item of allMeta) {
@@ -469,10 +516,12 @@ onMounted(async () => {
   selectedVideoMediaType.value = videoMediaTypes.value[0]
   syncSelectedMarkerMeta()
   await refreshAllVideosCount()
+  await refreshUnidentifiedCount()
 })
 
 watch(selectedVideoMediaType, () => {
   void refreshAllVideosCount()
+  void refreshUnidentifiedCount()
 })
 
 watch(

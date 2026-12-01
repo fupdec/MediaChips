@@ -226,6 +226,10 @@ const Settings = [
     "value": 0
   },
   {
+    "option": "sceneAutoIdentifyNewMedia",
+    "value": 0
+  },
+  {
     "option": "sceneScraperImportMarkers",
     "value": 1
   },

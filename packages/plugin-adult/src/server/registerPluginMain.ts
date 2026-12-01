@@ -5,6 +5,7 @@ import {validateBody} from '../../../../api/middleware/validateBody'
 import {
   SceneMatchRequestSchema,
   SceneMatchBatchRequestSchema,
+  SceneIdentificationsRequestSchema,
   SceneSearchRequestSchema,
   SceneMarkersApplyRequestSchema,
   SceneMarkersRequestSchema,
@@ -25,6 +26,8 @@ export default function registerAdultPluginMain(app: Express, db: ApiDb): void {
   scraperRouter.post('/scenes/search', validateBody(SceneSearchRequestSchema), Scraper.searchScenes)
   scraperRouter.post('/scenes/match', validateBody(SceneMatchRequestSchema), Scraper.matchScenes)
   scraperRouter.post('/scenes/match-batch', validateBody(SceneMatchBatchRequestSchema), Scraper.matchScenesBatch)
+  scraperRouter.post('/scenes/identifications', validateBody(SceneIdentificationsRequestSchema), Scraper.recordIdentifications)
+  scraperRouter.get('/scenes/unidentified', Scraper.getUnidentified)
   scraperRouter.post('/scenes/markers', validateBody(SceneMarkersRequestSchema), Scraper.getSceneMarkers)
   scraperRouter.post(
     '/scenes/markers/apply',

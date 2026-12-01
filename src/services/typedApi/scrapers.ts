@@ -4,6 +4,7 @@ import {
   parseCamGirlFinderSearchResponse,
   parseSceneScraperMarkersApplyResult,
   parseSceneScraperMatchBatchResponse,
+  parseSceneScraperUnidentifiedResponse,
   parseSceneScraperMarkersResponse,
   parseSceneScraperSearchResponse,
   parseScraperPerformerSearchResponse,
@@ -22,6 +23,31 @@ export const scrapersApi = {
     return apiClient.post(API_ROUTES.scraperSearchScenes, body).then((res) => ({
       ...res,
       data: validated(parseSceneScraperSearchResponse, res.data),
+    }))
+  },
+
+  recordSceneIdentifications(body: {
+    items: Array<{
+      mediaId: number
+      status: 'matched' | 'not_found'
+      sceneId?: string | null
+      method?: 'oshash' | 'search' | 'review' | 'manual' | null
+      confidence?: number | null
+    }>
+  }) {
+    return apiClient.post(API_ROUTES.scraperSceneIdentifications, body)
+  },
+
+  getSceneScraperStatus() {
+    return apiClient.get<{configured: boolean; source: string | null}>(API_ROUTES.scraperScenesStatus)
+  },
+
+  getUnidentifiedScenes(params: {mediaTypeId: number; includeNotFound?: boolean}) {
+    return apiClient.get(API_ROUTES.scraperScenesUnidentified, {
+      params: {mediaTypeId: params.mediaTypeId, includeNotFound: params.includeNotFound ? 1 : 0},
+    }).then((res) => ({
+      ...res,
+      data: validated(parseSceneScraperUnidentifiedResponse, res.data),
     }))
   },
 

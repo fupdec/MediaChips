@@ -375,6 +375,7 @@ async function transferScrapedInfo() {
       selectedPosterUrl: sceneScraperStore.selectedPosterUrl,
       markers: sceneScraperStore.markers || [],
       sceneTitle: selectedScene.value?.title || null,
+      sceneId: selectedScene.value?.id || null,
     })
 
     if (!result.success) {

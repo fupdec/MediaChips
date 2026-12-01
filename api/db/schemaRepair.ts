@@ -251,6 +251,12 @@ const MISSING_TABLE_DDL: Record<string, string> = {
   mediaCopyPreferences: `CREATE TABLE "mediaCopyPreferences" (
     "mediaId" integer PRIMARY KEY NOT NULL REFERENCES "media"("id") ON DELETE CASCADE, "copyId" text NOT NULL
   )`,
+  sceneIdentifications: `CREATE TABLE "sceneIdentifications" (
+    "mediaId" integer NOT NULL REFERENCES "media"("id") ON DELETE CASCADE,
+    "provider" text NOT NULL, "status" text NOT NULL, "sceneId" text, "method" text,
+    "confidence" real, "checkedAt" text NOT NULL,
+    PRIMARY KEY ("mediaId", "provider")
+  )`,
   mediaLocations: `CREATE TABLE "mediaLocations" (
     "id" text PRIMARY KEY NOT NULL,
     "mediaId" integer NOT NULL REFERENCES "media"("id") ON DELETE CASCADE,

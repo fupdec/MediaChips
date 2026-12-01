@@ -1,4 +1,5 @@
 import { typedApi } from '@/services/typedApi'
+import { fetchUnidentifiedMediaIds } from '../services/sceneIdentifications'
 import { useItemsStore } from '@/stores/items'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useSettingsStore } from '@/stores/settings'
@@ -34,6 +35,18 @@ export async function getAllVideoMediaForType(mediaTypeId: number): Promise<Medi
   return basics.data.items || []
 }
 
+/** Videos of a media type that were never looked up (or, on retry, not found last time). */
+export async function getUnidentifiedVideoMediaForType(
+  mediaTypeId: number,
+  options: { includeNotFound?: boolean } = {},
+): Promise<MediaItem[]> {
+  const ids = await fetchUnidentifiedMediaIds(mediaTypeId, options)
+  if (!ids.length) return []
+
+  const basics = await typedApi.getMediaBasics({ ids })
+  return basics.data.items || []
+}
+
 export function useAutoSceneScrapeBatch() {
   const itemsStore = useItemsStore()
   const sceneScraperStore = useSceneScraperStore()
@@ -44,8 +57,10 @@ export function useAutoSceneScrapeBatch() {
 
   async function runBatch(mediaItems: MediaItem[], {
     clearSelection = true,
+    silent = false,
   }: {
     clearSelection?: boolean
+    silent?: boolean
   } = {}) {
     const videos = filterSceneScrapeMediaItems(mediaItems, appStore.mediaTypes || [])
     if (!videos.length) return []
@@ -57,6 +72,7 @@ export function useAutoSceneScrapeBatch() {
     const { results, cancelled, total } = await sceneScraperStore.autoScrapeMediaItems({
       mediaItems: videos,
       requireExactOshash: true,
+      silent,
     })
 
     const successCount = results.filter((item) => item.success).length
@@ -131,6 +147,42 @@ export function useAutoSceneScrapeBatch() {
     return runBatch(mediaItems, { clearSelection: false })
   }
 
+  async function runForUnidentified(mediaTypeId: number, options: { includeNotFound?: boolean } = {}) {
+    const mediaItems = await getUnidentifiedVideoMediaForType(mediaTypeId, options)
+    return runBatch(mediaItems, { clearSelection: false })
+  }
+
+  /**
+   * Background identification of freshly added files (opt-in setting). Quiet by design: it does
+   * nothing when the setting is off, ThePornDB is not configured or another run is active, and
+   * it never opens a dialog; files that need a decision wait in the review queue.
+   */
+  async function runForNewMedia(ids: number[]) {
+    if (settingsStore.sceneAutoIdentifyNewMedia !== '1') return
+    if (sceneScraperStore.autoScrapeInProgress || !ids.length) return
+
+    try {
+      const {data: status} = await typedApi.getSceneScraperStatus()
+      if (!status?.configured) return
+
+      const basics = await typedApi.getMediaBasics({ ids })
+      const videos = filterSceneScrapeMediaItems(basics.data.items || [], appStore.mediaTypes || [])
+
+      const typeIds = [...new Set(videos.map((media) => Number(media.mediaTypeId)).filter(Boolean))]
+      const open = new Set<number>()
+      for (const typeId of typeIds) {
+        for (const id of await fetchUnidentifiedMediaIds(typeId)) open.add(id)
+      }
+
+      await runBatch(videos.filter((media) => open.has(Number(media.id))), {
+        clearSelection: false,
+        silent: true,
+      })
+    } catch (error) {
+      console.warn('Automatic identification of new media failed:', error)
+    }
+  }
+
   async function runForMedia(media: MediaItem, {
     openManualOnMiss = true,
   }: {
@@ -187,6 +239,8 @@ export function useAutoSceneScrapeBatch() {
     runBatch,
     runForSelection,
     runForAll,
+    runForUnidentified,
+    runForNewMedia,
     runForMedia,
   }
 }

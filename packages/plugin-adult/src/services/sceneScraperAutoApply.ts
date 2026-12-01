@@ -11,6 +11,7 @@ import { buildSceneSearchQueryFromFilename } from '@/utils/sceneSearchQuery'
 import { applyTransferAllToFields } from '../utils/sceneTransferApply'
 import { pickBestSceneImage } from '../utils/sceneScraperPoster'
 import { decideSceneAutoApply, type SceneReviewCandidate } from '../utils/sceneAutoApplyDecision'
+import { recordSceneIdentifications } from './sceneIdentifications'
 import { sortPinnedAssignmentItems } from '@/utils/pinnedMetaOrder'
 import { parseMetaBooleanValue, serializeMetaBooleanValue } from '@shared/schemas/coercion'
 import type { AssignedMeta } from '@shared/entities/meta'
@@ -372,6 +373,7 @@ export async function applyManualSceneTransferToMedia({
   selectedPosterUrl = null,
   markers = [],
   sceneTitle = null,
+  sceneId = null,
 }: {
   media: MediaItem
   fields: ScraperTransferField[]
@@ -381,6 +383,8 @@ export async function applyManualSceneTransferToMedia({
   selectedPosterUrl?: string | null
   markers?: SceneScraperMarkerEntry[]
   sceneTitle?: string | null
+  /** Provider id of the scene the user picked; recorded so the file counts as identified. */
+  sceneId?: string | null
 }): Promise<SceneAutoApplyResult> {
   const mediaId = Number(media.id)
 
@@ -429,6 +433,10 @@ export async function applyManualSceneTransferToMedia({
 
     // Re-read relations from DB so the card update matches what was persisted.
     const relations = await readMediaCardRelations(mediaId)
+
+    if (sceneId) {
+      void recordSceneIdentifications([{mediaId, status: 'matched', sceneId, method: 'manual'}])
+    }
 
     return {
       success: true,
@@ -646,6 +654,7 @@ export async function matchAndAutoApplySceneToMedia({
   }
 
   if (!(matchResult.data || []).length) {
+    void recordSceneIdentifications([{mediaId, status: 'not_found'}])
     return {
       success: false,
       mediaId,
@@ -671,6 +680,8 @@ export async function matchAndAutoApplySceneToMedia({
   }
 
   if (decision.kind === 'no_match') {
+    // Only weak candidates: nothing credible to apply, remember it so the file is not retried blindly.
+    void recordSceneIdentifications([{mediaId, status: 'not_found'}])
     return {
       success: false,
       mediaId,
@@ -679,7 +690,7 @@ export async function matchAndAutoApplySceneToMedia({
     }
   }
 
-  return autoApplySceneToMedia({
+  const applied = await autoApplySceneToMedia({
     media,
     scene: decision.scene,
     assignedItems,
@@ -688,4 +699,19 @@ export async function matchAndAutoApplySceneToMedia({
     mediaTypeFolder,
     applyPoster,
   })
+
+  if (applied.success) {
+    const isFingerprint = matchResult.matchMethod === 'oshash'
+    void recordSceneIdentifications([{
+      mediaId,
+      status: 'matched',
+      sceneId: decision.scene.id,
+      method: isFingerprint ? 'oshash' : 'search',
+      confidence: isFingerprint
+        ? 1
+        : matchResult.matches?.find((entry) => entry.sceneId === decision.scene.id)?.score ?? null,
+    }])
+  }
+
+  return applied
 }

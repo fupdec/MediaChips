@@ -227,6 +227,7 @@ export type SettingsState = {
   scraperPerformerGender: string
   sceneAutoApplyOnExactMatch: string
   sceneAutoApplyTextMatches: string
+  sceneAutoIdentifyNewMedia: string
   sceneScraperImportMarkers: string
   sceneScraperMarkerMetaId: string
   sfwMode: string
@@ -398,6 +399,7 @@ export const defaultSettingsState = (): SettingsState => ({
   scraperPerformerGender: 'Female',
   sceneAutoApplyOnExactMatch: '0',
   sceneAutoApplyTextMatches: '0',
+  sceneAutoIdentifyNewMedia: '0',
   sceneScraperImportMarkers: '1',
   sceneScraperMarkerMetaId: '',
   sfwMode: '0',

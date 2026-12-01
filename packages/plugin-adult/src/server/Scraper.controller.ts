@@ -6,6 +6,8 @@ import type { ApiRequest, ApiResponse } from '../../../../api/types/http'
 import { getRequestBody } from '../../../../api/types/http'
 import { createMediaRepository } from '../../../../api/db/repositories/media'
 import { createVideoMetadataRepository } from '../../../../api/db/repositories/videoMetadata'
+import { createSceneIdentificationsRepository } from '../../../../api/db/repositories/sceneIdentifications'
+import { SCENE_PROVIDER_TPDB } from '../utils/sceneProvider'
 import { computeOshashForPath } from '../../../../api/services/oshash'
 import { applyTpdbSceneMarkersToMedia } from '../../../../api/services/sceneScraperMarkers'
 import {
@@ -46,6 +48,16 @@ interface SceneMatchRequestBody {
   query?: string
   limit?: number
   skipFingerprint?: boolean
+}
+
+interface SceneIdentificationsRequestBody {
+  items?: Array<{
+    mediaId?: number | string
+    status?: 'matched' | 'not_found'
+    sceneId?: string | null
+    method?: string | null
+    confidence?: number | null
+  }>
 }
 
 interface SceneMatchBatchRequestBody {
@@ -130,6 +142,7 @@ function rejectIfKeyMissing(db: ApiDb, res: ApiResponse): boolean {
 export default function (db: ApiDb) {
   const mediaRepo = createMediaRepository(db.drizzle)
   const videoMetaRepo = createVideoMetadataRepository(db.drizzle)
+  const identificationsRepo = createSceneIdentificationsRepository(db.drizzle)
   const tpdbCtx = {db}
 
   const searchPerformers = async function (req: ApiRequest, res: ApiResponse) {
@@ -292,6 +305,57 @@ export default function (db: ApiDb) {
       res.status(500).send({
         message: apiErrorMessage(err) || 'Failed to match scenes on ThePornDB.',
       })
+    }
+  }
+
+  /** Remember lookup outcomes so "identify the rest" skips files that were already handled. */
+  const recordIdentifications = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      if (rejectIfPluginDisabled(db, res)) return
+
+      const body = getRequestBody<SceneIdentificationsRequestBody>(req)
+      const items = (body.items || [])
+        .map((item) => ({
+          mediaId: Number(item.mediaId),
+          provider: SCENE_PROVIDER_TPDB,
+          status: item.status === 'matched' ? 'matched' as const : 'not_found' as const,
+          // A "not found" outcome has no scene.
+          sceneId: item.status === 'matched' ? item.sceneId ?? null : null,
+          method: item.method ?? null,
+          confidence: item.confidence ?? null,
+        }))
+        .filter((item) => Number.isFinite(item.mediaId) && item.mediaId > 0)
+        // Ignore ids that no longer exist instead of failing the whole batch on the foreign key.
+        .filter((item) => mediaRepo.findById(item.mediaId))
+
+      identificationsRepo.upsertMany(items)
+      res.status(200).send({recorded: items.length})
+    } catch (err: unknown) {
+      res.status(500).send({message: apiErrorMessage(err) || 'Failed to record scene lookups.'})
+    }
+  }
+
+  const getUnidentified = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      if (rejectIfPluginDisabled(db, res)) return
+
+      const query = req.query || {}
+      const mediaTypeId = Number(query.mediaTypeId)
+      if (!Number.isFinite(mediaTypeId) || mediaTypeId <= 0) {
+        res.status(400).send({message: 'mediaTypeId is required'})
+        return
+      }
+
+      const includeNotFound = String(query.includeNotFound ?? '') === '1'
+      res.status(200).send({
+        ids: identificationsRepo.findUnidentifiedMediaIds({
+          provider: SCENE_PROVIDER_TPDB,
+          mediaTypeId,
+          includeNotFound,
+        }),
+      })
+    } catch (err: unknown) {
+      res.status(500).send({message: apiErrorMessage(err) || 'Failed to list unidentified media.'})
     }
   }
 
@@ -491,6 +555,8 @@ export default function (db: ApiDb) {
     searchScenes,
     matchScenes,
     matchScenesBatch,
+    recordIdentifications,
+    getUnidentified,
     status,
     getSceneMarkers,
     applySceneMarkers,

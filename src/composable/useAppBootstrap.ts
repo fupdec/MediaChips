@@ -10,6 +10,7 @@ import {refreshServerConfig, updateConfig} from '@/services/configService'
 import {getWatchedFolders} from '@/services/watcherService'
 import {getActiveWatchedFolders} from '@/services/watcherUtils'
 import {useWatcher} from '@/composable/Watcher'
+import {useAutoIdentifyNewMedia} from '@/composable/useAutoIdentifyNewMedia'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore, THUMB_BROADCAST_CHANNEL} from '@/stores/items'
@@ -106,6 +107,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let cleanupMediaAdding: (() => void) | null = null
 
   const {updateWatcher, refreshWatcher, rescanWatcher, enableWatcherEvents} = useWatcher(store.localhost)
+  useAutoIdentifyNewMedia()
 
   function startWatcherIfEnabled(): void {
     if (settingsStore.watchFolders !== '1') {

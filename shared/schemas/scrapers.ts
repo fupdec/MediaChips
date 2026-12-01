@@ -66,6 +66,10 @@ export const SceneScraperMatchBatchResponseSchema = z.object({
   }).passthrough()),
 }).passthrough()
 
+export const SceneScraperUnidentifiedResponseSchema = z.object({
+  ids: z.array(z.number()),
+}).passthrough()
+
 export const SceneScraperMarkerSchema = z.object({
   title: z.string(),
   time: z.number(),

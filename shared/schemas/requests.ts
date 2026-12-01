@@ -156,6 +156,16 @@ export const SceneMatchRequestSchema = z.object({
   skipFingerprint: z.boolean().optional(),
 }).passthrough()
 
+export const SceneIdentificationsRequestSchema = z.object({
+  items: z.array(z.object({
+    mediaId: z.union([z.number(), z.string()]),
+    status: z.enum(['matched', 'not_found']),
+    sceneId: z.string().trim().min(1).nullable().optional(),
+    method: z.enum(['oshash', 'search', 'review', 'manual']).nullable().optional(),
+    confidence: z.number().min(0).max(1).nullable().optional(),
+  }).passthrough()).min(1).max(500),
+}).passthrough()
+
 export const SceneMatchBatchRequestSchema = z.object({
   mediaIds: z.array(z.union([z.number(), z.string()])).min(1).max(50),
 }).passthrough()
