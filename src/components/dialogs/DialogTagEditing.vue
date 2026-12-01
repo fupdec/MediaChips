@@ -27,6 +27,7 @@
         <EditDialogMediaPanel
           rail
           mode="tag"
+          :suggest-query="suggestQuery"
           :images="images"
           :current-index="currentIndex"
           @edited="onImageEdited"
@@ -39,6 +40,7 @@
         <div class="tag-edit-media">
           <EditDialogMediaPanel
             mode="tag"
+            :suggest-query="suggestQuery"
             :images="images"
             :current-index="currentIndex"
             @update:current-index="currentIndex = $event"
@@ -104,6 +106,7 @@ import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {refreshPageTag} from '@/composable/pageTagLayoutRemount'
 import {invalidateTagHoverCache} from '@/services/tagHoverCache'
 import DialogConfirm from "@/components/dialogs/DialogConfirm.vue"
+import {buildSuggestionQuery} from '@/utils/tagImageSuggestions'
 import type {ImageEditedPayload} from '@/components/dialogs/DialogImageEditing.vue'
 import {
   TAG_AVATAR_SAVE_WIDTH,
@@ -161,6 +164,7 @@ const {formDirty, unsavedConfirm, forceClose, requestClose, onVisibilityChange: 
 })
 
 const tag = computed(() => dialogsStore.tagEditing.tag)
+const suggestQuery = computed(() => buildSuggestionQuery(tag.value?.name, tag.value?.synonyms))
 const meta = computed(() => dialogsStore.tagEditing.meta)
 
 const isTagPage = computed(() => checkCurrentPage(router.currentRoute.value, 'tag'))

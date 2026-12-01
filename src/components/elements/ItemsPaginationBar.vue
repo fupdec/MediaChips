@@ -33,15 +33,18 @@
             type="text"
             inputmode="numeric"
             autocomplete="off"
-            :style="{ width: digits + 'ch' }"
+            :style="{ width: inputWidth + 'ch' }"
             :aria-label="`Page ${page} of ${pages}`"
-            @focus="inputRef?.select()"
-            @blur="reset"
-            @input="draft = draft.replace(/\D+/g, '')"
+            @focus="onFocus"
+            @blur="onBlur"
+            @input="onInput"
             @keydown.up.prevent="step(1, $event)"
             @keydown.down.prevent="step(-1, $event)"
             @keydown.esc.prevent="inputRef?.blur()"
           />
+          <v-tooltip activator="parent" location="top" :disabled="focused">
+            {{ t('items.jump_to_page_hint') }}
+          </v-tooltip>
         </form>
         <button
           v-else
@@ -54,7 +57,7 @@
       </template>
 
       <button
-        v-if="page < pages"
+        v-if="!lastPageVisible"
         type="button"
         class="items-pagination__page items-pagination__last"
         :aria-label="`Page ${pages}`"
@@ -87,6 +90,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { isBlockingOverlayOpen, isTypingTarget } from '@/utils/keyboardTarget'
 
 const props = defineProps({
@@ -101,9 +105,12 @@ const props = defineProps({
 
 const emit = defineEmits(['update:page', 'update:jumpPage', 'change', 'jump'])
 
+const { t } = useI18n()
 const inputRef = ref<HTMLInputElement | null>(null)
 const draft = ref(String(props.page))
 const digits = computed(() => Math.max(String(props.pages).length, 1))
+// Grows with what is typed (and never narrower than the page count), so multi-digit jumps stay visible.
+const inputWidth = computed(() => Math.max(digits.value, draft.value.length, 2) + 0.5)
 
 // Window of nearest pages centered on the current one.
 const visiblePages = computed(() => {
@@ -113,8 +120,29 @@ const visiblePages = computed(() => {
   return Array.from({ length: size }, (_, i) => start + i)
 })
 
+// The "/ N" jump is redundant once the last page is already among the numbers.
+const lastPageVisible = computed(() => visiblePages.value.includes(props.pages))
+
+const focused = ref(false)
+
 const reset = () => {
   draft.value = String(props.page)
+}
+
+// Digits only; anything above the last page snaps to the last page right away.
+const onInput = () => {
+  const digitsOnly = draft.value.replace(/\D+/g, '')
+  draft.value = digitsOnly && Number(digitsOnly) > props.pages ? String(props.pages) : digitsOnly
+}
+
+const onFocus = () => {
+  focused.value = true
+  inputRef.value?.select()
+}
+
+const onBlur = () => {
+  focused.value = false
+  reset()
 }
 
 watch(

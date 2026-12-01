@@ -11,6 +11,7 @@
       :image="railImage.src"
       :options="railImage.options"
       :image-path="railImage.path"
+      :suggest-query="suggestQuery"
       :min-width="railImage.minWidth"
       :min-height="railImage.minHeight"
       @edited="$emit('edited', $event)"
@@ -201,6 +202,7 @@
                 detached
                 compact
                 :image="currentImage.src || ''"
+                :suggest-query="suggestQuery"
                 :options="tagCropperOptions"
                 :image-path="currentImage.path"
                 :min-width="currentImage.width"
@@ -273,6 +275,11 @@ interface CropperOptions {
 }
 
 const props = defineProps({
+  /** Tag name for "suggest from library" in the tag image editor. */
+  suggestQuery: {
+    type: String,
+    default: '',
+  },
   mode: {
     type: String as PropType<'media' | 'tag'>,
     default: 'media',

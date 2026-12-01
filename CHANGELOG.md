@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Suggest tag images from your library** — the tag image editor has a new "Suggest from library" button: the local CLIP model matches the tag name against your indexed images and video frames and shows the best matches; pick one to load it into the cropper (for videos, the exact matching frame). Needs AI search to have indexed the library; nothing new is downloaded.
+- **Page number field in the pager is easier to use** — it now has a tooltip and widens as you type, so multi-digit page numbers fit even when the current page has one digit.
+- **Two ways to pick a thumbnail image** — the thumbnail editor now has "Choose file…" (the system file dialog) and "Browse in MediaChips…" (the built-in file browser, showing only images). Only JPG, PNG, WebP, GIF, AVIF and BMP are accepted by every method (including drag-and-drop), and the file must actually decode as an image.
 - **Previous / next card in the media edit dialog** — round buttons on both sides of the dialog (or Alt+←/Alt+→) switch to the neighbouring card of the current list without closing the dialog; unsaved changes are saved first.
 - **Media counts on tag page tabs** — each media type tab on a tag page now shows how many of its media carry the tag (directly or through a tagged folder).
 - **Category kind** — a tag category can now be marked as "People" (or left generic) in its settings under Built-in fields on tag pages. It prepares kind-specific details such as age; existing categories stay generic. For "People" you can pick the date field with the birth date, and the tag page then shows the age in its top strip.
@@ -32,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Saving a marker no longer moves the playhead, and its tag always lands on the media** — the player puts the position back if anything seeks while a marker is saved, and the server links a tag marker's tag to the media itself (also for the separate player window).
+- **Image drop in dialogs on Windows** — dragging a file over the app no longer shows the page-level "drop media" overlay while a dialog is open, so the thumbnail editor now has its own drop area (FilePond was removed): drop an image anywhere on the dialog or paste it with Ctrl+V.
+- **Marker pictures from the separate player window** — a marker image saved or refreshed in the standalone player now also refreshes the marker cards in the main window.
 - **MPV player shows the opening file** — when the next file opens in the native player, its thumbnail is shown until the first frame appears, instead of the last frame of the previous video.
 - **Tag page: country** — the tag country is now shown among the other metadata on the tag page (with flags) when the tag category has the country field enabled.
 - **No tags in the tag marker picker in the desktop app** — the separate player window never loaded tag categories and tags, so the "Tag" marker select was empty (it worked in the browser).

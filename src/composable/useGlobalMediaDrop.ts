@@ -24,7 +24,7 @@ const EXCLUDED_DROP_SELECTORS = [
   'textarea',
   '[contenteditable="true"]',
   '.home-dropzone',
-  '.filepond--root',
+  '[data-image-drop]',
   '.meta-assignment-board',
   '.media-type-preview-card__drop-slot',
 ]
@@ -32,6 +32,11 @@ const EXCLUDED_DROP_SELECTORS = [
 function isExcludedDropTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false
   return EXCLUDED_DROP_SELECTORS.some((selector) => target.closest(selector))
+}
+
+/** A dialog owns drops while open (e.g. the thumbnail editor); the page overlay sits below it. */
+function isDialogOpen(): boolean {
+  return Boolean(document.querySelector('.v-dialog.v-overlay--active'))
 }
 
 function requestMainWindowFocus() {
@@ -76,7 +81,7 @@ export function useGlobalMediaDrop() {
   }
 
   const showDropzone = () => {
-    if (isOutboundMediaDragActive()) {
+    if (isOutboundMediaDragActive() || isDialogOpen()) {
       resetDropzone()
       return
     }
@@ -120,6 +125,10 @@ export function useGlobalMediaDrop() {
       return
     }
     if (!containsDroppedFiles(event)) return
+    if (isDialogOpen()) {
+      resetDropzone()
+      return
+    }
     event.preventDefault()
     showDropzone()
     requestMainWindowFocus()
@@ -133,6 +142,10 @@ export function useGlobalMediaDrop() {
       return
     }
     if (!containsDroppedFiles(event)) return
+    if (isDialogOpen()) {
+      resetDropzone()
+      return
+    }
     event.preventDefault()
     if (event.dataTransfer) {
       event.dataTransfer.dropEffect = 'copy'
@@ -157,7 +170,7 @@ export function useGlobalMediaDrop() {
       return
     }
     if (!isElectronApp || !containsDroppedFiles(event)) return
-    if (isExcludedDropTarget(event.target)) return
+    if (isExcludedDropTarget(event.target) || isDialogOpen()) return
 
     event.preventDefault()
     event.stopPropagation()
@@ -202,7 +215,7 @@ export function useGlobalMediaDrop() {
       unsubscribeHover = window.mediaDragAPI.onHoverChange((active) => {
         if (active) {
           showDropzone()
-          if (!isOutboundMediaDragActive()) requestMainWindowFocus()
+          if (!isOutboundMediaDragActive() && !isDialogOpen()) requestMainWindowFocus()
         } else {
           resetDropzone()
         }
