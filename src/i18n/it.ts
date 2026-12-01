@@ -1704,6 +1704,8 @@ const it = {
       scene_auto_identify_new_hint: 'Subito dopo l\'aggiunta, cerca i video su ThePornDB in background. Le impronte e i nomi dei file vengono inviati a ThePornDB. I file che richiedono una decisione attendono nella coda di revisione.',
       scene_auto_apply_only_empty: 'Compila automaticamente solo i campi vuoti',
       scene_auto_apply_only_empty_hint: 'Le ricerche automatiche e in background compilano solo i campi ancora vuoti e aggiungono nuovi tag o interpreti; titoli, descrizioni e altri valori inseriti da te restano. Disattiva per sovrascrivere tutto.',
+      scene_performer_enrich: 'Arricchisci automaticamente i nuovi interpreti',
+      scene_performer_enrich_hint: 'Quando una ricerca di scena crea un nuovo interprete, ne recupera il profilo da ThePornDB (immagine, alias, paese, dettagli). Viene usata solo una corrispondenza esatta di nome o alias; altrimenti l\'interprete resta solo un nome.',
       scene_import_markers: 'Aggiungi marcatori al lettore',
       scene_import_markers_hint: 'Importa i marcatori di scena come punti sulla timeline del video.',
       scene_marker_meta: 'Campo per i tag dei marcatori',

@@ -1704,6 +1704,8 @@ const tw = {
       scene_auto_identify_new_hint: '新增影片後立即在背景於 ThePornDB 搜尋。檔案指紋與檔名將傳送到 ThePornDB。需要決定的檔案會在審核佇列中等待。',
       scene_auto_apply_only_empty: '自動僅填入空白欄位',
       scene_auto_apply_only_empty_hint: '自動與背景查詢只會填入仍為空白的欄位並新增標籤或演員；您輸入的標題、說明等值會保留。關閉後將覆寫所有內容。',
+      scene_performer_enrich: '自動補全新演員資料',
+      scene_performer_enrich_hint: '場景查詢建立新演員時，從 ThePornDB 取得其資料（圖片、別名、國家、詳細資訊）。僅使用姓名或別名完全相符的結果；否則該演員只保留名字。',
       scene_import_markers: '將標記新增到播放器',
       scene_import_markers_hint: '將場景標記匯入為影片時間軸上的點。',
       scene_marker_meta: '標記標籤的欄位',

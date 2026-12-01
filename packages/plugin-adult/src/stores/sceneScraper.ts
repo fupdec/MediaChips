@@ -14,6 +14,8 @@ import {
 } from '../services/sceneScraperMarkers'
 import { typedApi } from '@/services/typedApi'
 import { recordSceneIdentifications } from '../services/sceneIdentifications'
+import { useScraperStore } from './scraper'
+import { resolvePerformerEnrichTargets } from '../utils/performerEnrichTargets'
 import {
   applySceneChoiceToMedia,
   matchAndAutoApplySceneToMedia,
@@ -230,6 +232,34 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
     cancelAutoScrape() {
       this.autoScrapeCancelled = true
     },
+    /**
+     * Give performers created by a scene apply their ThePornDB profile (image, aliases, country...).
+     * Strict matching only: with no exact name/alias hit the tag stays name-only rather than
+     * receiving a stranger's data. Failures are silent; the scene itself is already saved.
+     */
+    async enrichCreatedPerformers(result: AutoSceneScrapeResult): Promise<number> {
+      if (!result.success || !result.createdPerformers?.length) return 0
+      if (useSettingsStore().scenePerformerEnrich === '0') return 0
+
+      const appStore = useAppStore()
+      const targets = resolvePerformerEnrichTargets(
+        result.createdPerformers,
+        appStore.tags || [],
+        appStore.meta || [],
+      )
+
+      let enriched = 0
+      const scraperStore = useScraperStore()
+      for (const {tag, meta} of targets) {
+        try {
+          const outcome = await scraperStore.autoScrapeTag({tag, meta, strict: true})
+          if (outcome.success) enriched += 1
+        } catch (error) {
+          console.warn('Performer enrichment failed:', error)
+        }
+      }
+      return enriched
+    },
     clearReviewQueue() {
       this.reviewQueue = []
     },
@@ -270,6 +300,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       })
 
       if (result.success) {
+        await this.enrichCreatedPerformers(result)
         void recordSceneIdentifications([{
           mediaId: Number(mediaId),
           status: 'matched',
@@ -311,7 +342,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       // Use the live store list (not a snapshot). findOrCreateTagByName pushes
       // newly created performers/tags onto this array so later media in a batch
       // reuse them instead of inserting duplicates.
-      return matchAndAutoApplySceneToMedia({
+      const result = await matchAndAutoApplySceneToMedia({
         media,
         allTags: appStore.tags || [],
         mediaPath: appStore.mediaPath,
@@ -320,6 +351,8 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
         autoApplyTextMatches: useSettingsStore().sceneAutoApplyTextMatches === '1',
         prefetchedFingerprintScenes,
       })
+      await this.enrichCreatedPerformers(result)
+      return result
     },
     async autoScrapeMediaItems({
       mediaItems,

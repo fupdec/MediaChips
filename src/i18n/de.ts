@@ -2632,6 +2632,8 @@ const de = {
       scene_auto_identify_new_hint: 'Direkt nach dem Hinzufügen werden Videos im Hintergrund bei ThePornDB nachgeschlagen. Fingerprints und Dateinamen werden an ThePornDB gesendet. Dateien, die eine Entscheidung brauchen, warten in der Prüfliste.',
       scene_auto_apply_only_empty: 'Automatisch nur leere Felder füllen',
       scene_auto_apply_only_empty_hint: 'Automatische und Hintergrundabfragen füllen nur noch leere Felder und ergänzen neue Tags oder Darsteller; von Ihnen eingegebene Titel, Beschreibungen und andere Werte bleiben erhalten. Ausschalten, um alles zu überschreiben.',
+      scene_performer_enrich: 'Neue Darsteller automatisch anreichern',
+      scene_performer_enrich_hint: 'Legt eine Szenenabfrage einen neuen Darsteller an, wird sein Profil von ThePornDB geholt (Bild, Aliase, Land, Details). Es zählt nur ein exakter Namens- oder Alias-Treffer; sonst bleibt der Darsteller nur ein Name.',
       scene_import_markers: 'Markierungen zum Player hinzufügen',
       scene_import_markers_hint: 'Importieren Sie Szenenmarkierungen als Punkte auf der Video-Timeline.',
       scene_marker_meta: 'Feld für Markierungs-Tags',

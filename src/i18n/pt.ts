@@ -2632,6 +2632,8 @@ const pt = {
       scene_auto_identify_new_hint: 'Logo após adicionar vídeos, pesquisá-los no ThePornDB em segundo plano. As impressões digitais e os nomes dos arquivos são enviados ao ThePornDB. Arquivos que exigem uma decisão aguardam na fila de revisão.',
       scene_auto_apply_only_empty: 'Preencher automaticamente apenas campos vazios',
       scene_auto_apply_only_empty_hint: 'As pesquisas automáticas e em segundo plano só preenchem campos ainda vazios e adicionam novas tags ou atores; títulos, descrições e outros valores que você inseriu são mantidos. Desative para sobrescrever tudo.',
+      scene_performer_enrich: 'Enriquecer automaticamente novos atores',
+      scene_performer_enrich_hint: 'Quando uma busca de cena cria um novo ator, o perfil é obtido do ThePornDB (imagem, apelidos, país, detalhes). Só uma correspondência exata de nome ou apelido é usada; caso contrário, o ator fica apenas com o nome.',
       scene_import_markers: 'Adicione marcadores ao player',
       scene_import_markers_hint: 'Importe marcadores de cena como pontos na linha do tempo do vídeo.',
       scene_marker_meta: 'Campo para tags de marcador',

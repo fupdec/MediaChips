@@ -20,6 +20,12 @@ import type { ItemTagRef, ItemValueRef, MediaItem, Tag } from '@/types/stores'
 import type { SceneScraperMarkerEntry, SceneScraperScene } from '../types/sceneScraper'
 import type { ScraperPinnedItem, ScraperTransferField } from '../types/scraper'
 
+/** A performer tag created while applying a scene; it has a name only so far. */
+export interface CreatedPerformerTag {
+  tagId: number
+  metaId: number
+}
+
 export type SceneAutoApplyError =
   | 'not_exact_match'
   | 'needs_review'
@@ -40,6 +46,8 @@ export interface SceneAutoApplyResult {
   posterFailed?: boolean
   /** Set when the "rename file" setting is on and the original was renamed. */
   renamedPath?: string
+  /** Performer tags this apply created (names only) - the caller may enrich them. */
+  createdPerformers?: CreatedPerformerTag[]
   /** Set with `error: 'needs_review'`: candidates for the review queue, best first. */
   reviewCandidates?: SceneReviewCandidate[]
   error?: SceneAutoApplyError
@@ -230,7 +238,8 @@ async function applyTransferredFieldsToMediaValues({
   vals: MediaValues
   allTags: Tag[]
   assignedItems: AssignedMeta[]
-}) {
+}): Promise<CreatedPerformerTag[]> {
+  const createdPerformers: CreatedPerformerTag[] = []
   for (const field of fields) {
     if (!field.isTransfered) continue
 
@@ -250,17 +259,26 @@ async function applyTransferredFieldsToMediaValues({
 
     if (field.dataType === 'array') {
       // valueCurrent is the authoritative name list from the transfer UI.
+      const tagsBefore = allTags.length
       vals[storageKey] = await applySceneScrapedTagNames({
         metaId,
         names: field.valueCurrent,
         currentTagIds: [],
         allTags,
       })
+      if (field.key === 'performers') {
+        // Tags created just now carry only a name; they are candidates for enrichment.
+        for (const tag of allTags.slice(tagsBefore)) {
+          createdPerformers.push({tagId: Number(tag.id), metaId})
+        }
+      }
       continue
     }
 
     vals[storageKey] = field.valueCurrent as MediaFieldValue
   }
+
+  return createdPerformers
 }
 
 async function saveMediaValues(
@@ -515,7 +533,7 @@ export async function autoApplySceneToMedia({
       })
 
     const vals = {...currentValues}
-    await applyTransferredFieldsToMediaValues({fields, vals, allTags, assignedItems})
+    const createdPerformers = await applyTransferredFieldsToMediaValues({fields, vals, allTags, assignedItems})
 
     let posterFailed = false
     if (applyPoster) {
@@ -576,6 +594,7 @@ export async function autoApplySceneToMedia({
       sceneTitle: scene.title,
       markersImported,
       posterFailed,
+      createdPerformers,
       mediaTags: relations.mediaTags,
       mediaValues: relations.mediaValues,
     }

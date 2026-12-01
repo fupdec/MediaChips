@@ -229,6 +229,7 @@ export type SettingsState = {
   sceneAutoApplyTextMatches: string
   sceneAutoIdentifyNewMedia: string
   sceneAutoApplyOnlyEmpty: string
+  scenePerformerEnrich: string
   sceneScraperImportMarkers: string
   sceneScraperMarkerMetaId: string
   sfwMode: string
@@ -402,6 +403,7 @@ export const defaultSettingsState = (): SettingsState => ({
   sceneAutoApplyTextMatches: '0',
   sceneAutoIdentifyNewMedia: '0',
   sceneAutoApplyOnlyEmpty: '1',
+  scenePerformerEnrich: '1',
   sceneScraperImportMarkers: '1',
   sceneScraperMarkerMetaId: '',
   sfwMode: '0',

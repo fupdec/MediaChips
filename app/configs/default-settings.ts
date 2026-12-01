@@ -234,6 +234,10 @@ const Settings = [
     "value": 1
   },
   {
+    "option": "scenePerformerEnrich",
+    "value": 1
+  },
+  {
     "option": "sceneScraperImportMarkers",
     "value": 1
   },

@@ -50,3 +50,33 @@ export function findBestMatchingPerformer(
 
   return sorted[0] || null
 }
+
+function getAliases(performer: ScraperPerformer): string[] {
+  const aliases = performer.aliases
+  return Array.isArray(aliases)
+    ? aliases.map((alias) => normalizeQuery(String(alias ?? ''))).filter(Boolean)
+    : []
+}
+
+/**
+ * Strict variant for unattended enrichment: only a performer whose slug, name or alias is the
+ * queried name qualifies. `findBestMatchingPerformer` falls back to "most posters", which is fine
+ * when the user confirms the result but would attach a stranger's data to a new tag.
+ */
+export function findConfidentPerformerMatch(
+  query: string,
+  performers: ScraperPerformer[] = [],
+): ScraperPerformer | null {
+  const normalizedQuery = normalizeQuery(query)
+  if (!normalizedQuery) return null
+
+  const slug = toSlug(query)
+  const matches = performers.filter((performer) => {
+    const performerSlug = typeof performer.slug === 'string' ? performer.slug.toLowerCase() : ''
+    return (performerSlug && performerSlug === slug)
+      || normalizeQuery(getPerformerName(performer)) === normalizedQuery
+      || getAliases(performer).includes(normalizedQuery)
+  })
+
+  return orderBy(matches, [getPosterCount], ['desc'])[0] || null
+}

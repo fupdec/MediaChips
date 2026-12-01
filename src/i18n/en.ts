@@ -3278,6 +3278,8 @@ const en = {
       scene_auto_identify_new_hint: 'Right after videos are added, look them up on ThePornDB in the background. File fingerprints and names are sent to ThePornDB. Files that need a decision wait in the review queue.',
       scene_auto_apply_only_empty: 'Only fill empty fields automatically',
       scene_auto_apply_only_empty_hint: 'Automatic and background lookups only fill fields that are still empty and add new tags or performers; titles, descriptions and other values you entered are kept. Turn off to let them overwrite everything.',
+      scene_performer_enrich: 'Enrich new performers automatically',
+      scene_performer_enrich_hint: 'When a scene lookup creates a new performer, fetch the performer\'s profile from ThePornDB (image, aliases, country, details). Only an exact name or alias match is used; otherwise the performer stays as a name.',
       scene_import_markers: 'Add markers to the player',
       scene_import_markers_hint: 'Import scene markers as points on the video timeline.',
       scene_marker_meta: 'Field for marker tags',

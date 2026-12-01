@@ -191,6 +191,14 @@
         />
 
         <settings-switch
+          :title="t('settings_labels.tools.scene_performer_enrich')"
+          :hint="t('settings_labels.tools.scene_performer_enrich_hint')"
+          option="scenePerformerEnrich"
+          icon-text="account-details-outline"
+          class="mt-2"
+        />
+
+        <settings-switch
           :title="t('settings_labels.tools.scene_import_markers')"
           :hint="t('settings_labels.tools.scene_import_markers_hint')"
           option="sceneScraperImportMarkers"

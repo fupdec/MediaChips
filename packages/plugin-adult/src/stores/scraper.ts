@@ -7,7 +7,7 @@ import { useSettingsStore } from '@/stores/settings'
 import translate, { type Locale } from '@/utils/translate'
 import { searchScraperPerformers } from '../services/scraperApi'
 import { autoApplyScrapedTagData } from '../services/scraperAutoApply'
-import { findBestMatchingPerformer } from '../utils/scraperMatch'
+import { findBestMatchingPerformer, findConfidentPerformerMatch } from '../utils/scraperMatch'
 import { resolveScraperPerformerGenderParam } from '../utils/scraperPerformerGender'
 import { refreshTagThumbDisplay } from '@/utils/tagThumbRefresh'
 import type {
@@ -49,11 +49,13 @@ export const useScraperStore = defineStore('useScraperStore', {
         q,
       })
     },
-    async getOnePerformerByQueryString(query: string) {
+    async getOnePerformerByQueryString(query: string, { strict = false }: { strict?: boolean } = {}) {
       try {
         const result = await this.searchPerformer({ page: 1, query })
         if (!result?.data?.length) return null
-        return findBestMatchingPerformer(query, result.data)
+        return strict
+          ? findConfidentPerformerMatch(query, result.data)
+          : findBestMatchingPerformer(query, result.data)
       } catch (error) {
         console.error('getOnePerformerByQueryString error', error)
         return null
@@ -63,10 +65,13 @@ export const useScraperStore = defineStore('useScraperStore', {
       tag,
       meta,
       query,
+      strict = false,
     }: {
       tag: Tag
       meta: Meta
       query?: string
+      /** Accept only an exact name/slug/alias match (unattended runs). */
+      strict?: boolean
     }): Promise<AutoScrapeTagResult> {
       const searchQueries = [query || tag.name || '']
       if (tag.synonyms) {
@@ -83,7 +88,7 @@ export const useScraperStore = defineStore('useScraperStore', {
 
       for (const candidate of searchQueries) {
         if (!candidate) continue
-        performer = await this.getOnePerformerByQueryString(candidate)
+        performer = await this.getOnePerformerByQueryString(candidate, { strict })
         if (performer) {
           searchQuery = candidate
           break
