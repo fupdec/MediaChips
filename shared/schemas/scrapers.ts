@@ -66,6 +66,23 @@ export const SceneScraperMatchBatchResponseSchema = z.object({
   }).passthrough()),
 }).passthrough()
 
+export const SceneScraperIdentificationStatsSchema = z.object({
+  totalMedia: z.number(),
+  matched: z.number(),
+  notFound: z.number(),
+  byMethod: z.object({
+    oshash: z.number(),
+    search: z.number(),
+    review: z.number(),
+    manual: z.number(),
+  }),
+  confidence: z.object({
+    search: z.array(z.number()),
+    review: z.array(z.number()),
+  }),
+  lastCheckedAt: z.string().nullable(),
+}).passthrough()
+
 export const SceneScraperUnidentifiedResponseSchema = z.object({
   ids: z.array(z.number()),
 }).passthrough()

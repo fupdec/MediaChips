@@ -5,6 +5,7 @@ import {
   parseSceneScraperMarkersApplyResult,
   parseSceneScraperMatchBatchResponse,
   parseSceneScraperUnidentifiedResponse,
+  parseSceneScraperIdentificationStats,
   parseSceneScraperMarkersResponse,
   parseSceneScraperSearchResponse,
   parseScraperPerformerSearchResponse,
@@ -36,6 +37,13 @@ export const scrapersApi = {
     }>
   }) {
     return apiClient.post(API_ROUTES.scraperSceneIdentifications, body)
+  },
+
+  getSceneIdentificationStats(params: {mediaTypeId?: number} = {}) {
+    return apiClient.get(API_ROUTES.scraperIdentificationStats, {params}).then((res) => ({
+      ...res,
+      data: validated(parseSceneScraperIdentificationStats, res.data),
+    }))
   },
 
   getSceneScraperStatus() {

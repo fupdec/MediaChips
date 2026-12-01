@@ -73,6 +73,7 @@ import {
 } from './system'
 import {
   CamGirlFinderSearchResponseSchema,
+  SceneScraperIdentificationStatsSchema,
   SceneScraperUnidentifiedResponseSchema,
   SceneScraperMatchBatchResponseSchema,
   SceneScraperMarkersApplyResultSchema,
@@ -638,6 +639,7 @@ export {
 
 export {
   CamGirlFinderSearchResponseSchema,
+  SceneScraperIdentificationStatsSchema,
   SceneScraperUnidentifiedResponseSchema,
   SceneScraperMatchBatchResponseSchema,
   SceneScraperMarkersApplyResultSchema,
@@ -708,6 +710,10 @@ export function parseMachineId(data: unknown) {
 
 export function parseScraperPerformerSearchResponse(data: unknown) {
   return ScraperPerformerSearchResponseSchema.parse(data)
+}
+
+export function parseSceneScraperIdentificationStats(data: unknown) {
+  return SceneScraperIdentificationStatsSchema.parse(data)
 }
 
 export function parseSceneScraperUnidentifiedResponse(data: unknown) {

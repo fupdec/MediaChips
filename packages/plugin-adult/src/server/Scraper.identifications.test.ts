@@ -69,6 +69,22 @@ describe('scene identification endpoints', () => {
     closeTestDb({sqlite, dbPath})
   })
 
+  it('reports statistics for one media type or the whole library', async () => {
+    const {controller, repo, sqlite, dbPath} = setup()
+    repo.upsertMany([
+      {mediaId: 1, provider: 'tpdb', status: 'matched', sceneId: 's', method: 'oshash', confidence: 1},
+      {mediaId: 2, provider: 'tpdb', status: 'not_found'},
+    ])
+
+    const all = await call(controller.getIdentificationStats, {query: {}})
+    expect(all.status).toBe(200)
+    expect(all.body).toMatchObject({totalMedia: 3, matched: 1, notFound: 1, byMethod: {oshash: 1}})
+
+    const typed = await call(controller.getIdentificationStats, {query: {mediaTypeId: '10'}})
+    expect(typed.body).toMatchObject({totalMedia: 3, matched: 1})
+    closeTestDb({sqlite, dbPath})
+  })
+
   it('requires a media type', async () => {
     const {controller, sqlite, dbPath} = setup()
     expect((await call(controller.getUnidentified, {query: {}})).status).toBe(400)
@@ -80,6 +96,7 @@ describe('scene identification endpoints', () => {
     sqlite.exec(`INSERT INTO settings (option, value, createdAt, updatedAt) VALUES ('enabledPlugins', '[]', '2024', '2024')`)
     expect((await call(controller.recordIdentifications, {body: {items: [{mediaId: 1, status: 'matched'}]}})).status).toBe(503)
     expect((await call(controller.getUnidentified, {query: {mediaTypeId: '10'}})).status).toBe(503)
+    expect((await call(controller.getIdentificationStats, {query: {}})).status).toBe(503)
     closeTestDb({sqlite, dbPath})
   })
 })

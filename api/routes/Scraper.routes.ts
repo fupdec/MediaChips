@@ -24,6 +24,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.post('/scenes/match-batch', validateBody(SceneMatchBatchRequestSchema), Scraper.matchScenesBatch)
   router.post('/scenes/identifications', validateBody(SceneIdentificationsRequestSchema), Scraper.recordIdentifications)
   router.get('/scenes/unidentified', Scraper.getUnidentified)
+  router.get('/scenes/identification-stats', Scraper.getIdentificationStats)
   router.post('/scenes/markers', validateBody(SceneMarkersRequestSchema), Scraper.getSceneMarkers)
   router.post('/scenes/markers/apply', validateBody(SceneMarkersApplyRequestSchema), Scraper.applySceneMarkers)
   router.post('/camgirlfinder/search', validateBody(CamGirlFinderSearchRequestSchema), Scraper.searchCamGirlFinder)

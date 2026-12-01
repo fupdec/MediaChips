@@ -253,6 +253,7 @@ export const API_ROUTES = {
   scraperMatchScenesBatch: '/api/scraper/scenes/match-batch',
   scraperSceneIdentifications: '/api/scraper/scenes/identifications',
   scraperScenesUnidentified: '/api/scraper/scenes/unidentified',
+  scraperIdentificationStats: '/api/scraper/scenes/identification-stats',
   scraperScenesStatus: '/api/scraper/scenes/status',
   scraperSceneMarkers: '/api/scraper/scenes/markers',
   scraperSceneMarkersApply: '/api/scraper/scenes/markers/apply',

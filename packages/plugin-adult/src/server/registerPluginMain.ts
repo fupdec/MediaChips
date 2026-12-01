@@ -28,6 +28,7 @@ export default function registerAdultPluginMain(app: Express, db: ApiDb): void {
   scraperRouter.post('/scenes/match-batch', validateBody(SceneMatchBatchRequestSchema), Scraper.matchScenesBatch)
   scraperRouter.post('/scenes/identifications', validateBody(SceneIdentificationsRequestSchema), Scraper.recordIdentifications)
   scraperRouter.get('/scenes/unidentified', Scraper.getUnidentified)
+  scraperRouter.get('/scenes/identification-stats', Scraper.getIdentificationStats)
   scraperRouter.post('/scenes/markers', validateBody(SceneMarkersRequestSchema), Scraper.getSceneMarkers)
   scraperRouter.post(
     '/scenes/markers/apply',

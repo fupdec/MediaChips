@@ -160,6 +160,13 @@
 
 
       <section class="plugin-scraper-settings__block">
+        <SceneIdentificationStats
+          ref="identificationStats"
+          :media-type-id="selectedVideoMediaType?.id ?? null"
+        />
+      </section>
+
+      <section class="plugin-scraper-settings__block">
         <div class="text-subtitle-1 font-weight-medium mb-4">
           {{ t('settings_labels.tools.scene_group_automation') }}
         </div>
@@ -356,6 +363,7 @@ import {useSceneScraperStore} from "../stores/sceneScraper"
 import {useAutoScrapeBatch} from "../composables/useAutoScrapeBatch"
 import {useAutoSceneScrapeBatch, getAllVideoMediaForType} from "../composables/useAutoSceneScrapeBatch"
 import {fetchUnidentifiedMediaIds} from "../services/sceneIdentifications"
+import SceneIdentificationStats from "./scraper/SceneIdentificationStats.vue"
 import {openAdultOnboarding} from "@/composable/useAdultOnboarding"
 import {getAllTagsForMeta} from "@/utils/resolveSelectedTags"
 import {isVideoMediaType} from "@/utils/mediaType"
@@ -432,6 +440,7 @@ const allTagsCount = computed(() => {
 
 const allVideosCount = ref(0)
 const unidentifiedCount = ref(0)
+const identificationStats = ref<InstanceType<typeof SceneIdentificationStats> | null>(null)
 
 async function refreshUnidentifiedCount() {
   if (!selectedVideoMediaType.value?.id) {
@@ -509,6 +518,7 @@ async function confirmScrapeAllScenes() {
   if (!confirmed) return
 
   await runSceneScrapeForAll(selectedVideoMediaType.value.id)
+  void identificationStats.value?.refresh()
 }
 
 async function confirmIdentifyUnidentified() {
@@ -521,6 +531,7 @@ async function confirmIdentifyUnidentified() {
 
   await runForUnidentified(selectedVideoMediaType.value.id)
   void refreshUnidentifiedCount()
+  void identificationStats.value?.refresh()
 }
 
 async function updateSettings(meta: Meta) {

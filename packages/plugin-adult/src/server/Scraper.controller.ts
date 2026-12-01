@@ -359,6 +359,20 @@ export default function (db: ApiDb) {
     }
   }
 
+  const getIdentificationStats = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      if (rejectIfPluginDisabled(db, res)) return
+
+      const mediaTypeId = Number((req.query || {}).mediaTypeId)
+      res.status(200).send(identificationsRepo.getStats({
+        provider: SCENE_PROVIDER_TPDB,
+        mediaTypeId: Number.isFinite(mediaTypeId) && mediaTypeId > 0 ? mediaTypeId : null,
+      }))
+    } catch (err: unknown) {
+      res.status(500).send({message: apiErrorMessage(err) || 'Failed to read identification statistics.'})
+    }
+  }
+
   const status = function (_req: ApiRequest, res: ApiResponse) {
     if (rejectIfPluginDisabled(db, res)) return
 
@@ -557,6 +571,7 @@ export default function (db: ApiDb) {
     matchScenesBatch,
     recordIdentifications,
     getUnidentified,
+    getIdentificationStats,
     status,
     getSceneMarkers,
     applySceneMarkers,

@@ -67,4 +67,27 @@ describe('scene identifications repository', () => {
     expect(repo.findByMediaId(1, 'tpdb')).toBeUndefined()
     closeTestDb({sqlite, dbPath})
   })
+
+  it('summarises coverage, methods and the confidence spread', () => {
+    const {repo, sqlite, dbPath} = setup()
+    repo.upsertMany([
+      {mediaId: 1, provider: 'tpdb', status: 'matched', sceneId: 'a', method: 'oshash', confidence: 1},
+      {mediaId: 2, provider: 'tpdb', status: 'matched', sceneId: 'b', method: 'search', confidence: 0.9},
+      {mediaId: 3, provider: 'tpdb', status: 'not_found'},
+      {mediaId: 4, provider: 'tpdb', status: 'matched', sceneId: 'c', method: 'review', confidence: 0.6},
+    ], '2024-05-05')
+
+    const all = repo.getStats({provider: 'tpdb'})
+    expect(all).toMatchObject({
+      totalMedia: 4, matched: 3, notFound: 1, lastCheckedAt: '2024-05-05',
+      byMethod: {oshash: 1, search: 1, review: 1, manual: 0},
+    })
+    expect(all.confidence.search).toEqual([0, 0, 0, 1, 0])
+    expect(all.confidence.review).toEqual([0, 1, 0, 0, 0])
+
+    // Only the videos (media type 10) count; the image is not "unchecked".
+    expect(repo.getStats({provider: 'tpdb', mediaTypeId: 10})).toMatchObject({totalMedia: 3, matched: 2, notFound: 1})
+    expect(repo.getStats({provider: 'stashdb'})).toMatchObject({totalMedia: 4, matched: 0, notFound: 0, lastCheckedAt: null})
+    closeTestDb({sqlite, dbPath})
+  })
 })
