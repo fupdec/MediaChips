@@ -133,6 +133,10 @@ const widgetMeta = computed(() => ({
     title: t('home.widgets.inbox'),
     icon: 'mdi-inbox-arrow-down',
   },
+  unidentified: {
+    title: t('home.widgets.unidentified'),
+    icon: 'mdi-database-search-outline',
+  },
   continue: {
     title: t('home.widgets.continue_watching'),
     icon: 'mdi-history',

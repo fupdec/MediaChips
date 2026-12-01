@@ -61,6 +61,13 @@
   </WidgetLazyMount>
 
   <WidgetLazyMount
+    v-else-if="widgetId === 'unidentified'"
+    min-height="72px"
+  >
+    <WidgetUnidentified/>
+  </WidgetLazyMount>
+
+  <WidgetLazyMount
     v-else-if="widgetId === 'continue'"
     min-height="220px"
     @activate="ensureHomeMediaLoaded"
@@ -191,6 +198,7 @@ const WidgetTagSpotlight = defineAsyncComponent(() => import('@/components/widge
 const WidgetRandomMarkers = defineAsyncComponent(() => import('@/components/widgets/WidgetRandomMarkers.vue'))
 const WidgetRediscover = defineAsyncComponent(() => import('@/components/widgets/WidgetRediscover.vue'))
 const WidgetMoods = defineAsyncComponent(() => import('@/components/widgets/WidgetMoods.vue'))
+const WidgetUnidentified = defineAsyncComponent(() => import('@/components/widgets/WidgetUnidentified.vue'))
 const WidgetYearRecap = defineAsyncComponent(() => import('@/components/widgets/WidgetYearRecap.vue'))
 const WidgetHealthAlerts = defineAsyncComponent(() => import('@/components/widgets/WidgetHealthAlerts.vue'))
 const WidgetHomeSimilar = defineAsyncComponent(() => import('@/components/widgets/WidgetHomeSimilar.vue'))
