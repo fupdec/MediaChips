@@ -35,6 +35,22 @@
     <div class="plugin-scraper-settings__grid">
       <section class="plugin-scraper-settings__block">
         <div class="text-subtitle-1 font-weight-medium mb-1">
+          {{ t('camgirlfinder.title') }}
+        </div>
+        <div class="text-body-2 text-medium-emphasis mb-2">
+          {{ t('camgirlfinder.hint') }}
+        </div>
+        <div class="text-body-2 text-medium-emphasis">
+          <a
+            href="https://api.camgirlfinder.to/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >api.camgirlfinder.to</a>
+        </div>
+      </section>
+
+      <section class="plugin-scraper-settings__block">
+        <div class="text-subtitle-1 font-weight-medium mb-1">
           {{ t('settings_labels.tools.tpdb_api_key') }}
         </div>
         <div class="text-body-2 text-medium-emphasis mb-4">
@@ -64,24 +80,6 @@
           class="scraper-field"
         />
       </section>
-
-
-      <section class="plugin-scraper-settings__block">
-        <div class="text-subtitle-1 font-weight-medium mb-1">
-          {{ t('camgirlfinder.title') }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis mb-2">
-          {{ t('camgirlfinder.hint') }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis">
-          <a
-            href="https://api.camgirlfinder.to/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >api.camgirlfinder.to</a>
-        </div>
-      </section>
-
 
       <section class="plugin-scraper-settings__block">
         <div class="text-subtitle-1 font-weight-medium mb-1">
@@ -158,7 +156,13 @@
             {{ t('settings_labels.tools.identify_unidentified', { count: unidentifiedCount }) }}
           </v-btn>
         </div>
+      </section>
 
+
+      <section class="plugin-scraper-settings__block">
+        <div class="text-subtitle-1 font-weight-medium mb-4">
+          {{ t('settings_labels.tools.scene_group_automation') }}
+        </div>
         <settings-switch
           :title="t('settings_labels.tools.scene_auto_apply')"
           :hint="t('settings_labels.tools.scene_auto_apply_hint')"
@@ -181,12 +185,24 @@
           icon-text="database-sync-outline"
           class="mt-2"
         />
+      </section>
 
+      <section class="plugin-scraper-settings__block">
+        <div class="text-subtitle-1 font-weight-medium mb-4">
+          {{ t('settings_labels.tools.scene_group_apply') }}
+        </div>
         <settings-switch
           :title="t('settings_labels.tools.scene_auto_apply_only_empty')"
           :hint="t('settings_labels.tools.scene_auto_apply_only_empty_hint')"
           option="sceneAutoApplyOnlyEmpty"
           icon-text="shield-check-outline"
+        />
+
+        <settings-switch
+          :title="t('settings_labels.tools.scene_auto_apply_poster')"
+          :hint="t('settings_labels.tools.scene_auto_apply_poster_hint')"
+          option="sceneAutoApplyPoster"
+          icon-text="image-outline"
           class="mt-2"
         />
 
@@ -195,14 +211,6 @@
           :hint="t('settings_labels.tools.scene_performer_enrich_hint')"
           option="scenePerformerEnrich"
           icon-text="account-details-outline"
-          class="mt-2"
-        />
-
-        <settings-switch
-          :title="t('settings_labels.tools.scene_auto_apply_poster')"
-          :hint="t('settings_labels.tools.scene_auto_apply_poster_hint')"
-          option="sceneAutoApplyPoster"
-          icon-text="image-outline"
           class="mt-2"
         />
 
@@ -575,5 +583,11 @@ watch(
 <style scoped>
 .scraper-field {
   max-width: 36rem;
+}
+
+/* One readable column: every block is its own section with a heading. */
+.plugin-scraper-settings__grid {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 56rem;
 }
 </style>

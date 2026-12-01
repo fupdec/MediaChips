@@ -2639,6 +2639,8 @@ const es = {
       scene_performer_enrich_hint: 'Cuando una búsqueda de escena crea un intérprete nuevo, se obtiene su perfil de ThePornDB (imagen, alias, país, detalles). Solo se usa una coincidencia exacta de nombre o alias; si no, el intérprete queda solo con el nombre.',
       scene_auto_apply_poster: 'Usar automáticamente el póster de la escena como portada',
       scene_auto_apply_poster_hint: 'Las búsquedas automáticas y en segundo plano sustituyen la portada del vídeo por el póster de la escena. Desactívelo para conservar sus portadas: MediaChips no distingue una portada elegida por usted de una automática. Las portadas siempre se pueden fijar a mano.',
+      scene_group_automation: 'Automatización',
+      scene_group_apply: 'Qué se rellena',
       scene_import_markers: 'Añadir marcadores al reproductor',
       scene_import_markers_hint: 'Importar marcadores de escena como puntos en la línea de tiempo del vídeo.',
       scene_marker_meta: 'Campo para etiquetas de marcadores',

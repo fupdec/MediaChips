@@ -2639,6 +2639,8 @@ const ja = {
       scene_performer_enrich_hint: 'シーン検索で新しい出演者が作成されたら、ThePornDB からプロフィール（画像、別名、国、詳細）を取得します。名前または別名が完全一致した場合のみ使用し、それ以外は名前のみのままです。',
       scene_auto_apply_poster: 'シーンのポスターを自動でカバーに使用',
       scene_auto_apply_poster_hint: '自動およびバックグラウンドの検索は、動画のカバーをシーンのポスターに置き換えます。自分で選んだカバーを残したい場合はオフにしてください。MediaChips は自分で選んだカバーと自動のカバーを区別できません。カバーはいつでも手動で設定できます。',
+      scene_group_automation: '自動化',
+      scene_group_apply: '入力される内容',
       scene_import_markers: 'プレーヤーにマーカーを追加する',
       scene_import_markers_hint: 'シーン マーカーをビデオ タイムライン上のポイントとしてインポートします。',
       scene_marker_meta: 'マーカータグのフィールド',

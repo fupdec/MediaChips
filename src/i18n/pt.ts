@@ -2639,6 +2639,8 @@ const pt = {
       scene_performer_enrich_hint: 'Quando uma busca de cena cria um novo ator, o perfil é obtido do ThePornDB (imagem, apelidos, país, detalhes). Só uma correspondência exata de nome ou apelido é usada; caso contrário, o ator fica apenas com o nome.',
       scene_auto_apply_poster: 'Usar automaticamente o pôster da cena como capa',
       scene_auto_apply_poster_hint: 'As pesquisas automáticas e em segundo plano substituem a capa do vídeo pelo pôster da cena. Desative para manter suas capas: o MediaChips não distingue uma capa escolhida por você de uma automática. As capas sempre podem ser definidas manualmente.',
+      scene_group_automation: 'Automação',
+      scene_group_apply: 'O que é preenchido',
       scene_import_markers: 'Adicione marcadores ao player',
       scene_import_markers_hint: 'Importe marcadores de cena como pontos na linha do tempo do vídeo.',
       scene_marker_meta: 'Campo para tags de marcador',

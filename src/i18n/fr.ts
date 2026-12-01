@@ -2639,6 +2639,8 @@ const fr = {
       scene_performer_enrich_hint: 'Quand une recherche de scène crée un nouvel acteur, son profil est récupéré sur ThePornDB (image, alias, pays, détails). Seule une correspondance exacte du nom ou d\'un alias est utilisée ; sinon l\'acteur reste un simple nom.',
       scene_auto_apply_poster: 'Utiliser automatiquement l\'affiche de la scène comme couverture',
       scene_auto_apply_poster_hint: 'Les recherches automatiques et en arrière-plan remplacent la couverture de la vidéo par l\'affiche de la scène. Désactivez pour conserver vos couvertures : MediaChips ne distingue pas une couverture choisie d\'une couverture automatique. Les couvertures peuvent toujours être définies à la main.',
+      scene_group_automation: 'Automatisation',
+      scene_group_apply: 'Ce qui est rempli',
       scene_import_markers: 'Ajouter des marqueurs au joueur',
       scene_import_markers_hint: 'Importez des marqueurs de scène en tant que points sur la chronologie vidéo.',
       scene_marker_meta: 'Champ pour les balises de marqueur',

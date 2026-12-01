@@ -1711,6 +1711,8 @@ const it = {
       scene_performer_enrich_hint: 'Quando una ricerca di scena crea un nuovo interprete, ne recupera il profilo da ThePornDB (immagine, alias, paese, dettagli). Viene usata solo una corrispondenza esatta di nome o alias; altrimenti l\'interprete resta solo un nome.',
       scene_auto_apply_poster: 'Usa automaticamente il poster della scena come copertina',
       scene_auto_apply_poster_hint: 'Le ricerche automatiche e in background sostituiscono la copertina del video con il poster della scena. Disattiva per mantenere le tue copertine: MediaChips non distingue una copertina scelta da te da una automatica. Le copertine si possono sempre impostare a mano.',
+      scene_group_automation: 'Automazione',
+      scene_group_apply: 'Cosa viene compilato',
       scene_import_markers: 'Aggiungi marcatori al lettore',
       scene_import_markers_hint: 'Importa i marcatori di scena come punti sulla timeline del video.',
       scene_marker_meta: 'Campo per i tag dei marcatori',

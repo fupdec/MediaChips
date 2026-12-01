@@ -2639,6 +2639,8 @@ const de = {
       scene_performer_enrich_hint: 'Legt eine Szenenabfrage einen neuen Darsteller an, wird sein Profil von ThePornDB geholt (Bild, Aliase, Land, Details). Es zählt nur ein exakter Namens- oder Alias-Treffer; sonst bleibt der Darsteller nur ein Name.',
       scene_auto_apply_poster: 'Szenenposter automatisch als Cover verwenden',
       scene_auto_apply_poster_hint: 'Automatische und Hintergrundabfragen ersetzen das Videocover durch das Szenenposter. Ausschalten, um Ihre Cover zu behalten: MediaChips kann ein selbst gewähltes Cover nicht von einem automatischen unterscheiden. Cover lassen sich jederzeit manuell setzen.',
+      scene_group_automation: 'Automatisierung',
+      scene_group_apply: 'Was ausgefüllt wird',
       scene_import_markers: 'Markierungen zum Player hinzufügen',
       scene_import_markers_hint: 'Importieren Sie Szenenmarkierungen als Punkte auf der Video-Timeline.',
       scene_marker_meta: 'Feld für Markierungs-Tags',
