@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Locked NAS connection fields explained** — when editing a saved NAS connection, a hint under the locked server, port, root folder and user fields says to create a new connection to change them.
+- **Italian, Korean, Polish, Turkish and Traditional Chinese fully translated** — these five interface languages were only partially translated and showed English for the rest of the app (settings, scraper, duplicates, sources, faces and more); every string is now localized, and the locale test requires complete key sets for all 13 languages.
 - **Tinted Home widgets** — a new switch in "Customize widgets" tints the widget cards (statistics, charts, calendar, quick actions, year in review, tag spotlight, moods, recommended colors) with the accent colour. When it is off, the statistics, charts, calendar and quick actions widgets use the same outlined cards as the rest.
 - **Random markers widget** — the title and the tag chip on marker cards share one even inner gutter.
 - **Home widgets settings** — each widget row has "move to top", "move up" and "move down" buttons next to the drag handle, so reordering a long list no longer needs dragging.

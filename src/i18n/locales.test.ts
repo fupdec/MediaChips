@@ -33,16 +33,14 @@ function flattenStrings(messages: Messages, prefix = '', out: Record<string, str
   return out
 }
 
-const placeholders = (text: string) => (text.match(/\{[^}]+\}/g) ?? []).sort()
+// Unique names: plural forms (`a | b | c`) legitimately repeat a placeholder a different number of times per language.
+const placeholders = (text: string) => [...new Set(text.match(/\{[^}]+\}/g) ?? [])].sort()
 
 const reference = new Set(flattenKeys(en))
 const enStrings = flattenStrings(en)
 
-// Fully translated locales: every key of en must exist.
-const fullLocales: Record<string, Messages> = {ru, de, es, fr, ja, pt, cn}
-// Partial locales: only the core UI is translated, the rest falls back to en (vue-i18n fallbackLocale).
-const partialLocales: Record<string, Messages> = {ko, pl, tr, it: itLocale, tw}
-const PARTIAL_MIN_KEYS = 1400
+// Every locale is fully translated: every key of en must exist.
+const fullLocales: Record<string, Messages> = {ru, de, es, fr, ja, pt, cn, ko, pl, tr, it: itLocale, tw}
 
 describe('i18n locales match en keys', () => {
   it.each(Object.keys(fullLocales))('%s has no missing or extra keys', (locale) => {
@@ -53,15 +51,9 @@ describe('i18n locales match en keys', () => {
   })
 })
 
-describe('partial i18n locales', () => {
-  it.each(Object.keys(partialLocales))('%s has no extra keys and covers the core UI', (locale) => {
-    const keys = flattenKeys(partialLocales[locale])
-    expect(keys.filter(key => !reference.has(key))).toEqual([])
-    expect(keys.length).toBeGreaterThanOrEqual(PARTIAL_MIN_KEYS)
-  })
-
-  it.each(Object.keys(partialLocales))('%s keeps the same {placeholders} as en', (locale) => {
-    const bad = Object.entries(flattenStrings(partialLocales[locale]))
+describe('i18n locales keep the same {placeholders} as en', () => {
+  it.each(Object.keys(fullLocales))('%s', (locale) => {
+    const bad = Object.entries(flattenStrings(fullLocales[locale]))
       .filter(([key, text]) => key in enStrings && placeholders(text).join() !== placeholders(enStrings[key]).join())
       .map(([key]) => key)
     expect(bad).toEqual([])
