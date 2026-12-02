@@ -144,8 +144,16 @@
     }
   }
   &.favorite {
-    // No pink glow/outline around a favorite card: it is marked only by the
-    // pink dot in the heart's place (see "Favorite dot" below).
+    // A pink shadow (no border) makes favorites stand out at a glance; the
+    // pink dot in the heart's place (see "Favorite dot" below) stays as well.
+    // Tag chips (tag view 2; media view 2 is the video timeline card),
+    // image-only cards (view 4) and list rows (view 5) are marked in their
+    // own sections.
+    &:not(.item-tag.item-view-2):not(.item-view-4):not(.item-view-5) > .item_wrapper {
+      box-shadow:
+        0 0 0 1px rgba(255, 0, 75, 0.25),
+        0 0 18px 3px rgba(255, 0, 75, 0.45);
+    }
     .main-img:before {
       opacity: 1;
     }
@@ -1940,6 +1948,19 @@ body > .video-preview-container.video-preview-container--expanded {
     display: none;
   }
 
+  // The wrapper is transparent, so the pink shadow of a favorite goes on the thumbnail
+  // itself; the wrapper must not clip it (the thumbnail clips its own image).
+  // !important: the virtual grid's "cards clip their content" rule is more specific.
+  &.favorite .item_wrapper {
+    overflow: visible !important;
+  }
+
+  &.favorite .item_preview {
+    box-shadow:
+      0 0 0 1px rgba(255, 0, 75, 0.25),
+      0 0 18px 3px rgba(255, 0, 75, 0.45);
+  }
+
   .description {
     display: none;
   }
@@ -2077,6 +2098,12 @@ body > .video-preview-container.video-preview-container--expanded {
 
   .item_wrapper:hover {
     background-color: rgba(var(--v-theme-on-surface), 0.05);
+  }
+
+  // Flat rows get no shadow: a favorite row is marked by a pink stripe on the left and a faint tint.
+  &.favorite .item_wrapper {
+    box-shadow: inset 4px 0 0 #ff004b;
+    background-image: linear-gradient(90deg, rgba(255, 0, 75, 0.18), rgba(255, 0, 75, 0.04) 70%);
   }
 
   // Preview fills the row's full height, flush against the edge. Rounding
@@ -3090,10 +3117,14 @@ body > .video-preview-container.video-preview-container--expanded {
   }
   .favorite {
     .tag-chip-view {
-      box-shadow: 0 0 0 1px #ff004b;
+      box-shadow:
+        0 0 0 1px #ff004b,
+        0 0 12px 1px rgba(255, 0, 75, 0.45);
 
       &:hover {
-        box-shadow: 0 0 0 1px #ff004b;
+        box-shadow:
+          0 0 0 1px #ff004b,
+          0 0 12px 1px rgba(255, 0, 75, 0.45);
       }
     }
   }
