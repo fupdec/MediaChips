@@ -737,6 +737,20 @@ onBeforeUnmount(() => {
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
 }
 
+/*
+ * A card whose file is missing has a grayed-out thumb in the grid; on stage show its real colors,
+ * and gray it again on the way home so it lands matching the grid card.
+ */
+.context-menu-stage-card .no-file :is(.thumb, img, .v-img__img, canvas) {
+  filter: none !important;
+  animation: none !important;
+  transition: filter 0.28s ease !important;
+}
+
+.context-menu-stage-card.is-closing .no-file :is(.thumb, img, .v-img__img, canvas) {
+  filter: saturate(0.45) opacity(75%) !important;
+}
+
 .context-menu-stage-card > .item .item_wrapper {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
   transition: box-shadow 0.28s ease;
@@ -806,11 +820,42 @@ onBeforeUnmount(() => {
  * it carries duration, resolution and the rest. Rating and favorite stay where the settings put
  * them on grid cards — on the preview, or in the description (then the detail card shows them).
  */
-.context-menu-stage-card .item_preview > :is(.bookmark, .custom1-img-button, .custom2-img-button),
-.context-menu-stage-card .item_preview :is(.duration, .resolution, .image-resolution),
-.context-menu-stage-card .item-menu-btn,
-.context-menu-stage-card .bookmark {
+.context-menu-stage-card:not(.is-closing) .item_preview > :is(.bookmark, .custom1-img-button, .custom2-img-button),
+.context-menu-stage-card:not(.is-closing) .item_preview :is(.duration, .resolution, .image-resolution),
+.context-menu-stage-card:not(.is-closing) .item-menu-btn,
+.context-menu-stage-card:not(.is-closing) .bookmark {
   display: none !important;
+}
+
+/* On the way home they fade back in, so the copy already looks like the grid card when it lands. */
+.context-menu-stage-card.is-closing .item_preview > :is(.bookmark, .custom1-img-button, .custom2-img-button),
+.context-menu-stage-card.is-closing .item_preview :is(.duration, .resolution, .image-resolution),
+.context-menu-stage-card.is-closing .item-menu-btn,
+.context-menu-stage-card.is-closing .bookmark {
+  animation: ctx-stage-badge-in 0.24s ease both;
+}
+
+@keyframes ctx-stage-badge-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The details unfold right under the preview, so its bottom corners stay square on stage. Where the
+ * preview fills the whole card (image cards, the image-only view) the card itself rounds and clips
+ * them in the grid; they come back on the way home.
+ */
+.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top,
+.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top .item_wrapper,
+.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top .item_wrapper > :is(.v-card__overlay, .v-card__underlay),
+.context-menu-stage-card:not(.is-closing) .context-menu-stage-top .item_preview,
+.context-menu-stage-card:not(.is-closing) .context-menu-stage-top .item_preview :is(
+  .image-preview-wrap, .image-preview-container, .v-responsive, .v-img, .thumb, img, canvas,
+  .video-preview-host, .video-preview-container
+) {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
 }
 
 /* The lifted card on top of the selection stack. */
@@ -855,6 +900,9 @@ onBeforeUnmount(() => {
 
 .context-menu-stage-card.is-closing .context-menu-stage-stack {
   transform: none;
+  /* Fold back within the card's own return, not after it has landed. */
+  transition-duration: 0.24s;
+  transition-delay: 0s;
 }
 
 /* How many cards the menu acts on, on the lifted card's corner. */

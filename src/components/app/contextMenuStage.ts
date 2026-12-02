@@ -28,6 +28,26 @@ export interface StageSelection {
 
 const MAX_STACKED = 3
 
+/**
+ * Card sizing the grid hands down through custom properties on its container (see getGridLayoutStyle in
+ * utils/gridLayout.ts and `.items-page-grid` in item.scss). A copy appended to <body> loses them and
+ * falls back to the per-size defaults: bigger text and chips, a different title cut, chips wrapping
+ * elsewhere — and a jump when the real card replaces it.
+ */
+const INHERITED_CARD_VARS = [
+  '--card-width',
+  '--card-flag-scale',
+  '--card-font-size',
+  '--card-description-font-size',
+  '--card-description-height',
+  '--card-rating-icon',
+  '--card-fav-icon',
+  '--card-star-gap',
+  '--card-title-scale',
+  '--card-chip-inset-factor',
+  '--chip-unit-fluid',
+]
+
 const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -76,6 +96,11 @@ function cloneCard(source: HTMLElement, origin: StageRect): HTMLElement {
   clone.style.width = `${origin.width}px`
   clone.style.height = `${origin.height}px`
   clone.style.margin = '0'
+  const sourceStyle = window.getComputedStyle(source)
+  for (const name of INHERITED_CARD_VARS) {
+    const value = sourceStyle.getPropertyValue(name).trim()
+    if (value) clone.style.setProperty(name, value)
+  }
   freezeMediaFrames(source, clone)
   // Over the dimmed page a transparent (or faintly tinted) card would show the backdrop through.
   const sourceWrapper = source.querySelector('.item_wrapper')
