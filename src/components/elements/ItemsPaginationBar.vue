@@ -25,6 +25,7 @@
           v-if="n === page"
           class="items-pagination__counter"
           @submit.prevent="submit"
+          @click="inputRef?.focus()"
         >
           <input
             ref="inputRef"
@@ -42,6 +43,21 @@
             @keydown.down.prevent="step(-1, $event)"
             @keydown.esc.prevent="inputRef?.blur()"
           />
+          <v-icon
+            v-if="!focused"
+            class="items-pagination__edit-icon"
+            icon="mdi-pencil-outline"
+            size="12"
+          />
+          <button
+            v-else
+            type="submit"
+            class="items-pagination__go"
+            :aria-label="t('items.jump_to_page_hint')"
+            @mousedown.prevent
+          >
+            <v-icon icon="mdi-keyboard-return" size="14" />
+          </button>
           <v-tooltip activator="parent" location="top" :disabled="focused">
             {{ t('items.jump_to_page_hint') }}
           </v-tooltip>
@@ -238,18 +254,46 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 
   &__counter {
     display: inline-flex;
-    padding: 2px 10px;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px 2px 10px;
     border-radius: 999px;
     background: rgba(var(--v-theme-primary), 0.14);
     font-size: 0.95rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     cursor: text;
-    transition: box-shadow 0.15s;
+    // Visible field outline so the current page reads as an editable "go to page" box.
+    box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.5);
+    transition: box-shadow 0.15s, background 0.15s;
+
+    &:hover {
+      background: rgba(var(--v-theme-primary), 0.2);
+    }
 
     &:focus-within {
+      background: rgb(var(--v-theme-surface));
       box-shadow: 0 0 0 1.5px rgb(var(--v-theme-primary));
     }
+  }
+
+  &__edit-icon {
+    color: rgb(var(--v-theme-primary));
+    opacity: 0.7;
+  }
+
+  &__go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(var(--v-theme-primary));
+    color: rgb(var(--v-theme-on-primary));
+    cursor: pointer;
   }
 
   &__input {
