@@ -122,6 +122,7 @@ import type {PropType} from 'vue'
 import {useDisplay, useLayout} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useTasksStore} from '@/stores/tasks'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {useAppStore} from '@/stores/app'
 import {isImageMediaType, combineMediaTypeExtensions, resolveTargetMediaTypesForAdding} from '@/utils/mediaType'
 import MediaImportTypes from './MediaImportTypes.vue'
@@ -276,6 +277,8 @@ const isDialogVisible = computed({
 // Computed свойства
 const isElectron = computed(() => appStore.isElectron)
 const mediaAddingState = computed(() => tasksStore.mediaAdding)
+// Links and remote sources run through the remote import process; local paths through media adding.
+const {blocked: heavyBlocked} = useHeavyTaskLock(() => activeSource.value === 'local' ? 'mediaAdding' : 'remoteImport')
 const headerButtons = computed(() => [
   ...(activeSource.value === 'local' ? [
     ...(isElectron.value ? [
@@ -283,10 +286,10 @@ const headerButtons = computed(() => [
       {text: t('media.adding.select_folders'), icon: 'folder-open-outline', outlined: true, disabled: sourceBusy.value, action: selectMultipleDirectories},
     ] : []),
     {text: t('media.adding.scan_duplicates'), icon: 'content-copy', outlined: true,
-      disabled: !canSubmit.value || sourceBusy.value, action: scanDuplicates},
+      disabled: !canSubmit.value || sourceBusy.value || heavyBlocked.value, action: scanDuplicates},
   ] : []),
   {text: t('common.add'), icon: 'plus', color: 'primary', loading: sourceBusy.value,
-    disabled: !canSubmit.value || sourceBusy.value || tasksStore.mediaAdding.active, action: submitActiveSource},
+    disabled: !canSubmit.value || sourceBusy.value || tasksStore.mediaAdding.active || heavyBlocked.value, action: submitActiveSource},
 ])
 
 const selectedMediaTypeIds = computed({
@@ -472,6 +475,7 @@ const startMediaAddingProcess = async () => {
 
   const {useFreeLibraryGate} = await import('@/composable/useFreeLibraryGate')
   if (!(await useFreeLibraryGate().ensureCanImportMedia())) return
+  if (!tasksStore.ensureHeavyTaskFree('mediaAdding')) return
 
   // Активируем задачу и показываем диалог процесса
   tasksStore.mediaAdding.paths = String(normalizePastedFilePathsText(tasksStore.mediaAdding.paths || '') ?? '')
@@ -485,6 +489,7 @@ const startMediaAddingProcess = async () => {
 
 const startDuplicateScanProcess = async () => {
   if (!selectionCount.value) return
+  if (!tasksStore.ensureHeavyTaskFree('mediaAdding')) return
 
   tasksStore.mediaAdding.paths = String(normalizePastedFilePathsText(tasksStore.mediaAdding.paths || '') ?? '')
   tasksStore.mediaAdding.excluded = String(normalizePastedFilePathsText(tasksStore.mediaAdding.excluded || '') ?? '')

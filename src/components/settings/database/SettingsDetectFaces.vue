@@ -43,7 +43,7 @@
           size="small"
           class="pr-3"
           :loading="nextStep.loading"
-          :disabled="importing || (busy && !nextStep.allowWhileBusy)"
+          :disabled="importing || (startBusy && !nextStep.allowWhileBusy)"
           @click="nextStep.action"
         >
           <v-icon :icon="nextStep.icon" start/>
@@ -106,7 +106,7 @@
               rounded
               variant="flat"
               class="pr-4"
-              :disabled="busy || !selectedPerformerMeta || !modelReady"
+              :disabled="startBusy || !selectedPerformerMeta || !modelReady"
               @click="startEnrollment(false)"
             >
               <v-icon icon="mdi-account-box-multiple" start/>
@@ -118,7 +118,7 @@
               rounded
               variant="outlined"
               class="pr-4"
-              :disabled="busy || !selectedPerformerMeta || !modelReady"
+              :disabled="startBusy || !selectedPerformerMeta || !modelReady"
               @click="startEnrollment(true)"
             >
               <v-icon icon="mdi-refresh" start/>
@@ -200,7 +200,7 @@
               rounded
               variant="flat"
               class="pr-4"
-              :disabled="busy || !statusLoaded || !modelReady || !canDetect"
+              :disabled="startBusy || !statusLoaded || !modelReady || !canDetect"
               @click="startDetection(false)"
             >
               <v-icon icon="mdi-play" start/>
@@ -211,7 +211,7 @@
               rounded
               variant="outlined"
               class="pr-4"
-              :disabled="busy || !statusLoaded || !modelReady || status.total === 0"
+              :disabled="startBusy || !statusLoaded || !modelReady || status.total === 0"
               @click="startDetection(true)"
             >
               <v-icon icon="mdi-refresh" start/>
@@ -262,7 +262,7 @@
               rounded
               variant="flat"
               class="pr-4"
-              :disabled="busy || matchStatusView.enrolledTags === 0 || matchStatusView.faces === 0"
+              :disabled="startBusy || matchStatusView.enrolledTags === 0 || matchStatusView.faces === 0"
               @click="startMatching(false)"
             >
               <v-icon icon="mdi-link-variant" start/>
@@ -481,6 +481,7 @@
         </v-expansion-panel-text>
       </v-expansion-panel>
     </v-expansion-panels>
+    <HeavyTaskBlockedHint kind="faceDetection" :active="activeJob !== null"/>
   </div>
   </SettingsHealthTask>
 </template>
@@ -502,6 +503,8 @@ import SettingsHealthSectionHeader from '@/components/settings/database/Settings
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import {setNotification} from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {
   ensureModelsDownloaded,
   MODEL_DOWNLOAD_SIZES_MB,
@@ -630,6 +633,9 @@ const matchStatusView = ref({
 const arrayMetas = computed(() => leafCategoryOptions(appStore.meta || []))
 
 const busy = computed(() => Boolean(activeJob.value) || statusLoading.value || modelDownloading.value || embedDownloading.value)
+const {blocked: heavyBlocked} = useHeavyTaskLock('faceDetection')
+/** Start buttons also wait for conflicting heavy tasks started elsewhere. */
+const startBusy = computed(() => busy.value || heavyBlocked.value)
 const modelReady = computed(() => ['downloaded', 'loaded'].includes(modelStatus.value))
 const embedReady = computed(() => ['downloaded', 'loaded'].includes(embedStatus.value))
 const modelsReady = computed(() => modelReady.value && embedReady.value)
@@ -1030,6 +1036,8 @@ const runStreamJob = async (options: {
 }) => {
   if (activeJob.value) return
   if (!proGate.requirePro('faces')) return
+  const heavyToken = tasksStore.acquireHeavyTask('faceDetection')
+  if (!heavyToken) return
   activeJob.value = options.job
   progress.value = 0
   currentPath.value = ''
@@ -1121,6 +1129,7 @@ const runStreamJob = async (options: {
       })
     }
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     if (taskId.value) {
       tasksStore.removeTask(taskId.value)
       taskId.value = null

@@ -109,6 +109,7 @@
         <v-icon icon="mdi-tag-search-outline" start/>
         {{ t('settings_labels.library.parse_library_tags_start') }}
       </v-btn>
+      <HeavyTaskBlockedHint kind="parseLibraryTags" :active="active" class="w-100"/>
     </div>
 
     <v-dialog
@@ -331,6 +332,8 @@ import TagsPanel from '@/components/settings/library/parseLibraryTags/TagsPanel.
 import MediaPanel from '@/components/settings/library/parseLibraryTags/MediaPanel.vue'
 import { typedApi } from '@/services/typedApi'
 import { setNotification } from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import { useHeavyTaskLock } from '@/composable/useHeavyTaskLock'
 import { setOption } from '@/services/settingsService'
 import { useAppStore } from '@/stores/app'
 import { useSettingsStore } from '@/stores/settings'
@@ -392,6 +395,7 @@ const { xs, xl, smAndDown } = useDisplay()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const tasksStore = useTasksStore()
+const { blocked: heavyBlocked } = useHeavyTaskLock('parseLibraryTags')
 
 const status = ref<ParseLibraryTagsStatus>({
   totalMedia: 0,
@@ -450,7 +454,7 @@ const clearParseLibraryTagsTask = () => {
 }
 
 const hasParserMetas = computed(() => status.value.parserMetas.length > 0)
-const canStart = computed(() => statusLoaded.value && hasParserMetas.value && !active.value)
+const canStart = computed(() => statusLoaded.value && hasParserMetas.value && !active.value && !heavyBlocked.value)
 
 type MatchPrecisionPreset = 'strict' | 'balanced' | 'permissive'
 
@@ -809,6 +813,8 @@ const stopParsing = () => {
 
 const startParsing = async () => {
   if (!canStart.value) return
+  const heavyToken = tasksStore.acquireHeavyTask('parseLibraryTags')
+  if (!heavyToken) return
 
   dialog.value = true
   active.value = true
@@ -930,6 +936,7 @@ const startParsing = async () => {
     }
     scanFinished.value = true
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     active.value = false
     abortController = null
     if (items.value.length > 0 && selectedGlobalTagKeys.value.length === 0) {

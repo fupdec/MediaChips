@@ -9,6 +9,7 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useOperationsStore} from '@/stores/operations'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useTasksStore} from '@/stores/tasks'
+import type {HeavyTaskKind} from '@/services/heavyTaskConflict'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {reloadTagsCatalog, reloadTabsCatalog} from '@/composable/appCatalogs'
@@ -89,6 +90,9 @@ export default function useItemContextMenu(
   const itemsStore = useItemsStore()
   const settingsStore = useSettingsStore()
   const tasksStore = useTasksStore()
+  const heavyBusy = (kind: HeavyTaskKind) => tasksStore.heavyConflict(kind) !== null
+  /** Batch runs over several selected items take a heavy-task slot; a single item does not. */
+  const batchHeavyBusy = (kind: HeavyTaskKind) => isSelectMode() && itemsStore.selection.length > 1 && heavyBusy(kind)
 
   const eventBus = useEventBus()
   const listSync = useItemsListSync()
@@ -278,7 +282,7 @@ export default function useItemContextMenu(
           name: t('context_menu.bulk_auto_scrape'),
           type: 'item',
           icon: 'cloud-download',
-          disabled: itemsStore.selection.length === 0 || scraperStore.autoScrapeInProgress,
+          disabled: itemsStore.selection.length === 0 || scraperStore.autoScrapeInProgress || heavyBusy('scraperBatch'),
           action: () => {
             if (!meta) return
             void runForSelection(meta)
@@ -291,7 +295,7 @@ export default function useItemContextMenu(
           name: t('context_menu.bulk_tmdb_auto_scrape'),
           type: 'item',
           icon: 'movie-search-outline',
-          disabled: itemsStore.selection.length === 0 || tmdbPersonBatch.isInProgress(),
+          disabled: itemsStore.selection.length === 0 || tmdbPersonBatch.isInProgress() || heavyBusy('tmdbPersonBatch'),
           action: () => {
             if (!meta) return
             void tmdbPersonBatch.runForSelection(meta)
@@ -304,7 +308,7 @@ export default function useItemContextMenu(
           name: t('context_menu.bulk_auto_scrape_scenes'),
           type: 'item',
           icon: 'cloud-download',
-          disabled: itemsStore.selection.length === 0 || sceneScraperStore.autoScrapeInProgress,
+          disabled: itemsStore.selection.length === 0 || sceneScraperStore.autoScrapeInProgress || heavyBusy('sceneScraperBatch'),
           action: () => {
             void runSceneScrapeForSelection()
           },
@@ -425,7 +429,7 @@ export default function useItemContextMenu(
           name: t('context_menu.detect_faces'),
           type: 'item',
           icon: 'face-recognition',
-          disabled: !is_file_exists || selectionEmpty,
+          disabled: !is_file_exists || selectionEmpty || batchHeavyBusy('faceDetection'),
           action: detectFacesForSelection,
         })
         toolsMenu.push({
@@ -439,7 +443,7 @@ export default function useItemContextMenu(
           name: t('context_menu.generate_chapters'),
           type: 'item',
           icon: 'bookmark-multiple-outline',
-          disabled: !is_file_exists || selectionEmpty,
+          disabled: !is_file_exists || selectionEmpty || batchHeavyBusy('autoChapters'),
           action: generateChaptersForSelection,
         })
 
@@ -1333,6 +1337,9 @@ export default function useItemContextMenu(
 
     const locale = settingsStore.locale as Locale
     const tr = (key: string, params: Record<string, string | number> = {}) => translate(key, params, locale)
+    // A single video is quick; only batches take the auto-chapters slot.
+    const heavyToken = ids.length > 1 ? tasksStore.acquireHeavyTask('autoChapters') : null
+    if (ids.length > 1 && !heavyToken) return
     const controller = new AbortController()
     const taskId = tasksStore.setTask({
       title: tr('context_menu.generate_chapters'),
@@ -1418,6 +1425,8 @@ export default function useItemContextMenu(
         title: tr('context_menu.generate_chapters'),
         text: message,
       })
+    } finally {
+      tasksStore.releaseHeavyTask(heavyToken)
     }
   }
 

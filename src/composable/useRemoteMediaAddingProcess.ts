@@ -35,6 +35,8 @@ export function useRemoteMediaAddingProcess(t: Translate) {
     phase?: RemoteMediaAddingProcess['phase']
   }) {
     if (tasks.mediaAdding.active) return null
+    const heavyToken = tasks.acquireHeavyTask('remoteImport')
+    if (!heavyToken) return null
     release?.()
     const oldTaskId = tasks.mediaAdding.notificationTaskId
     if (oldTaskId) tasks.removeTask(oldTaskId)
@@ -45,6 +47,12 @@ export function useRemoteMediaAddingProcess(t: Translate) {
     })
     tasks.mediaAdding.remoteImport = state
     const ownsRun = () => tasks.mediaAdding.remoteImport === state
+    // The slot lives exactly as long as this run is the active one (finish, stop, library switch).
+    const stopLeaseWatch = watch(() => ownsRun() && tasks.mediaAdding.active, (running) => {
+      if (running) return
+      tasks.releaseHeavyTask(heavyToken)
+      stopLeaseWatch()
+    }, {flush: 'sync'})
     const taskId = tasks.setTask({
       title: t('media.adding.title'), icon: 'file-plus',
       click: () => { if (ownsRun()) tasks.mediaAdding.dialogProcess = true },

@@ -106,6 +106,7 @@
                 rounded
                 variant="flat"
                 prepend-icon="mdi-auto-fix"
+                :disabled="healthFixBlocked"
                 @click="fixSafeIssues"
               >
                 {{ primaryFixLabel }}
@@ -127,6 +128,7 @@
                 {{ actionsEtaLabel }}
               </span>
             </template>
+            <HeavyTaskBlockedHint kind="libraryHealthFix" :active="healthFix.state.value.running" class="w-100"/>
 
             <v-btn
               color="primary"
@@ -261,6 +263,8 @@ import type {HealthAlertItem, HomeHealthData} from '@/types/widgets'
 import {emptyHomeHealthUi, toHomeHealthUi} from '@/types/widgets'
 import type {HomeHealthQueueItemUi} from '@shared/entities/widgets-ui'
 import type {Locale} from '@/utils/translate'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 
 const {t, locale} = useI18n()
 const router = useRouter()
@@ -268,6 +272,7 @@ const tasksStore = useTasksStore()
 const settingsStore = useSettingsStore()
 const appShell = useAppShell()
 const healthFix = useLibraryHealthFixQueue()
+const {blocked: healthFixBlocked} = useHeavyTaskLock('libraryHealthFix')
 
 const autoCheckEnabled = computed(() =>
   isStartupHealthNotificationsEnabled(settingsStore.startupHealthNotifications),

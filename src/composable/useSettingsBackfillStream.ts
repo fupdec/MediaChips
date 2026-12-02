@@ -1,6 +1,8 @@
 import {ref, computed, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useTasksStore} from '@/stores/tasks'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
+import type {HeavyTaskKind} from '@/services/heavyTaskConflict'
 import {setNotification} from '@/services/notificationService'
 import {
   ensureModelsDownloaded,
@@ -161,6 +163,8 @@ function formatComplete(
 export function useSettingsBackfillStream(config: SettingsBackfillConfig) {
   const {t} = useI18n()
   const tasksStore = useTasksStore()
+  const heavyKind: HeavyTaskKind = `backfill:${config.kind}`
+  const {blocked: heavyBlocked} = useHeavyTaskLock(heavyKind)
 
   const status = ref<BackfillStatus>({total: 0, pending: 0, done: 0})
   const statusLoaded = ref(false)
@@ -273,6 +277,9 @@ export function useSettingsBackfillStream(config: SettingsBackfillConfig) {
         console.error('Failed to ensure CLIP model before backfill:', error)
       }
     }
+
+    const heavyToken = tasksStore.acquireHeavyTask(heavyKind)
+    if (!heavyToken) return
 
     clearRemoveTaskTimer()
     active.value = true
@@ -414,6 +421,7 @@ export function useSettingsBackfillStream(config: SettingsBackfillConfig) {
         scheduleRemoveTask(taskId, 800)
       }
     } finally {
+      tasksStore.releaseHeavyTask(heavyToken)
       active.value = false
       abortController = null
       currentPath.value = ''
@@ -438,10 +446,11 @@ export function useSettingsBackfillStream(config: SettingsBackfillConfig) {
       if (!lastSummary.value || lastSummary.value.missing <= 0) return ''
       return t(dbKey(config, '_missing_hint'), {count: lastSummary.value.missing})
     }),
+    heavyKind,
     canStart: computed(() =>
-      statusLoaded.value && status.value.pending > 0 && status.value.total > 0,
+      statusLoaded.value && status.value.pending > 0 && status.value.total > 0 && !heavyBlocked.value,
     ),
-    canRecalculate: computed(() => statusLoaded.value && status.value.total > 0),
+    canRecalculate: computed(() => statusLoaded.value && status.value.total > 0 && !heavyBlocked.value),
     refreshStatus,
     startBackfill,
     stopBackfill,

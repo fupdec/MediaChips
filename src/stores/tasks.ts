@@ -3,6 +3,24 @@ import { getRandomId } from '@/services/formatUtils'
 import type { TaskItem } from '@/types/stores'
 import { scheduleDesktopChromeSync } from '@/services/desktopChrome'
 import { normalizeMdiIconName } from '@/utils/mdiIcon'
+import { findHeavyTaskConflict, type HeavyTaskKind } from '@/services/heavyTaskConflict'
+import { setNotification } from '@/services/notificationService'
+
+/** A running user-started heavy operation; `token` releases exactly this run. */
+export interface HeavyTaskLease {
+  token: string
+  kind: HeavyTaskKind
+}
+
+export interface HeavyTaskCheckOptions {
+  /** Tell the user what is in the way (default true). */
+  notify?: boolean
+  ignoreSameKind?: boolean
+}
+
+export function heavyTaskI18nKey(kind: HeavyTaskKind): string {
+  return `heavy_tasks.kinds.${kind.replace(':', '_')}`
+}
 
 export interface AddedMediaEntry {
   path: string
@@ -79,9 +97,25 @@ export interface MediaAddingState {
   watchFolderAfterImport: string | null
 }
 
+/** Loaded lazily: the tasks store is imported almost everywhere and must not pull in i18n. */
+async function notifyHeavyTaskBusy(blocking: HeavyTaskKind) {
+  const [{translate}, {useSettingsStore}] = await Promise.all([
+    import('@/utils/translate'),
+    import('@/stores/settings'),
+  ])
+  const locale = (useSettingsStore().locale || 'en') as import('@/utils/translate').Locale
+  setNotification({
+    type: 'warning',
+    icon: 'timer-sand',
+    title: translate('heavy_tasks.busy_title', {}, locale),
+    text: translate('heavy_tasks.busy_text', {task: translate(heavyTaskI18nKey(blocking), {}, locale)}, locale),
+  })
+}
+
 export const useTasksStore = defineStore('useTasksStore', {
   state: () => ({
     list: [] as TaskItem[],
+    heavy: [] as HeavyTaskLease[],
     mediaAdding: {
       remoteImport: null,
       paths: '',
@@ -123,7 +157,41 @@ export const useTasksStore = defineStore('useTasksStore', {
       watchFolderAfterImport: null,
     } as MediaAddingState,
   }),
+  getters: {
+    /**
+     * The running kind that blocks `kind`, or null when it may start now.
+     * `ignoreSameKind` is for work that queues behind its own kind (file moves).
+     */
+    heavyConflict: (state) => (kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): HeavyTaskKind | null =>
+      findHeavyTaskConflict(
+        state.heavy.map(lease => lease.kind).filter(running => !options.ignoreSameKind || running !== kind),
+        kind,
+      ),
+  },
   actions: {
+    /**
+     * Claims a slot for a heavy operation. Returns null (and tells the user what is in the way,
+     * unless `notify` is false) when a conflicting operation is already running.
+     * Release the returned token in a `finally`.
+     */
+    acquireHeavyTask(kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): string | null {
+      if (!this.ensureHeavyTaskFree(kind, options)) return null
+      const token = `heavy_${getRandomId()}`
+      this.heavy.push({token, kind})
+      return token
+    },
+    /** True when `kind` may start now; otherwise tells the user what is in the way (unless `notify` is false). */
+    ensureHeavyTaskFree(kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): boolean {
+      const blocking = this.heavyConflict(kind, options)
+      if (!blocking) return true
+      if (options.notify !== false) void notifyHeavyTaskBusy(blocking)
+      return false
+    },
+    releaseHeavyTask(token: string | null | undefined) {
+      if (!token) return
+      const x = this.heavy.findIndex(lease => lease.token === token)
+      if (x > -1) this.heavy.splice(x, 1)
+    },
     setTask(data: Partial<TaskItem> = {}) {
       const id = `task_${getRandomId()}`
       const {icon, ...rest} = data

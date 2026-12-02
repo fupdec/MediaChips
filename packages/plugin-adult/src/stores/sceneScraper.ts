@@ -379,6 +379,10 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
         dialogsStore.sceneScraperMultiple.show = true
       }
 
+      // A background run skips quietly; a user-started one says what is in the way.
+      const heavyToken = tasksStore.acquireHeavyTask('sceneScraperBatch', { notify: !silent })
+      if (!heavyToken) return { results, cancelled: false, total: 0, blocked: true }
+
       this.clearBatchTask()
       if (!silent) this.clearReviewQueue()
       this.autoScrapeInProgress = true
@@ -466,6 +470,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
           })
         }
       } finally {
+        tasksStore.releaseHeavyTask(heavyToken)
         this.autoScrapeInProgress = false
         cancelled = cancelled || this.autoScrapeCancelled
         this.autoScrapeCancelled = false

@@ -321,7 +321,7 @@
               class="mb-1"
               @click="runSafeEnhance"
               :loading="smartWizardRunning"
-              :disabled="!canMakeLibrarySmart || smartWizardRunning"
+              :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
               color="primary"
               rounded
               variant="flat"
@@ -569,7 +569,7 @@
                     <v-btn
                       @click="runSmartLibraryWizard"
                       :loading="smartWizardRunning"
-                      :disabled="!canRunSmartWizard || smartWizardRunning"
+                      :disabled="!canRunSmartWizard || smartWizardRunning || smartWizardBlocked"
                       color="primary"
                       rounded
                       variant="tonal"
@@ -581,7 +581,7 @@
                     <v-btn
                       @click="runEverythingPossible"
                       :loading="smartWizardRunning"
-                      :disabled="!canMakeLibrarySmart || smartWizardRunning"
+                      :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
                       color="primary"
                       rounded
                       variant="text"
@@ -690,7 +690,7 @@
               v-if="canDetectFaces && faceModelReady"
               @click="detectFacesInAddedVideos"
               :loading="task.detectingFaces"
-              :disabled="task.detectingFaces"
+              :disabled="task.detectingFaces || faceDetectionBlocked"
               color="secondary"
               rounded
               size="small"
@@ -753,6 +753,7 @@ import {useMediaAdding} from '@/composable/AddingMedia'
 import {useMediaAddingModelStatus} from '@/composable/useMediaAddingModelStatus'
 import {deleteLocalFile} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {
   ensureModelsDownloaded,
   isModelStatusReady,
@@ -834,6 +835,8 @@ const {t} = useI18n()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const tasksStore = useTasksStore()
+const {blocked: smartWizardBlocked} = useHeavyTaskLock('smartLibraryWizard')
+const {blocked: faceDetectionBlocked} = useHeavyTaskLock('faceDetection')
 const itemsStore = useItemsStore()
 const operationsStore = useOperationsStore()
 const {runBatch: runSceneScrapeBatch} = useAutoSceneScrapeBatch()
@@ -1518,6 +1521,8 @@ const detectFacesInAddedVideos = async () => {
     })
     return
   }
+  const heavyToken = tasksStore.acquireHeavyTask('faceDetection')
+  if (!heavyToken) return
 
   task.value.detectingFaces = true
   task.value.faceDetectionProgress = 0
@@ -1658,6 +1663,7 @@ const detectFacesInAddedVideos = async () => {
       })
     }
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     if (faceDetectionAbort === controller) faceDetectionAbort = null
     task.value.status = previousStatus
     task.value.detectingFaces = false
@@ -1677,6 +1683,8 @@ const runSmartLibraryWizard = async () => {
   if (isAddedVideo.value && sceneScrapeAvailable.value && smartWizard.value.scrape) steps.push('scrape')
   if (smartWizard.value.organize) steps.push('organize')
   if (!steps.length) return
+  const heavyToken = tasksStore.acquireHeavyTask('smartLibraryWizard')
+  if (!heavyToken) return
 
   smartWizardRunning.value = true
   smartWizardProgress.value = 0
@@ -1971,6 +1979,8 @@ const runSmartLibraryWizard = async () => {
       }
 
       if (step === 'organize') {
+        // Moving files takes its own slot, which would conflict with ours.
+        tasksStore.releaseHeavyTask(heavyToken)
         smartWizardStatus.value = t('media.adding.make_library_smart_organize')
         tasksStore.updateTask(trayTaskId, {
           subtitle: t('media.adding.make_library_smart_organize'),
@@ -2094,6 +2104,7 @@ const runSmartLibraryWizard = async () => {
       })
     }
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     if (smartWizardAbort === controller) smartWizardAbort = null
     if (smartWizardTaskId === trayTaskId) smartWizardTaskId = null
     smartWizardRunning.value = false

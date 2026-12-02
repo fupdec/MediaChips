@@ -126,6 +126,8 @@ export function useLibraryHealthFixQueue() {
     if (state.value.running) return false
     const uniqueStages = [...new Set(stages.filter(Boolean))]
     if (!uniqueStages.length) return false
+    const heavyToken = tasksStore.acquireHeavyTask('libraryHealthFix')
+    if (!heavyToken) return false
 
     const health = options.health || null
     const mediaIds = Array.isArray(options.mediaIds)
@@ -302,6 +304,7 @@ export function useLibraryHealthFixQueue() {
       })
       return false
     } finally {
+      tasksStore.releaseHeavyTask(heavyToken)
       state.value.running = false
       state.value.stage = null
       state.value.etaSeconds = null

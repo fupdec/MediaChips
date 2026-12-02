@@ -47,7 +47,7 @@
               variant="tonal"
               size="small"
               class="pr-3 library-reset__action"
-              :disabled="busy"
+              :disabled="busy || heavyBlocked"
               @click="openMediaType(mediaType)"
             >
               <v-icon icon="mdi-delete-outline" start size="18"/>
@@ -75,7 +75,7 @@
               variant="tonal"
               size="small"
               class="pr-3 library-reset__action"
-              :disabled="busy"
+              :disabled="busy || heavyBlocked"
               @click="openAllMedia"
             >
               <v-icon icon="mdi-delete-outline" start size="18"/>
@@ -122,7 +122,7 @@
               variant="tonal"
               size="small"
               class="pr-3 library-reset__action"
-              :disabled="busy"
+              :disabled="busy || heavyBlocked"
               @click="openCategory(category)"
             >
               <v-icon icon="mdi-delete-outline" start size="18"/>
@@ -150,7 +150,7 @@
               variant="tonal"
               size="small"
               class="pr-3 library-reset__action"
-              :disabled="busy"
+              :disabled="busy || heavyBlocked"
               @click="openAllTags"
             >
               <v-icon icon="mdi-delete-outline" start size="18"/>
@@ -179,6 +179,7 @@
         @close="pending = null"
         @delete="runPending"
       />
+      <HeavyTaskBlockedHint kind="libraryReset" :active="busy"/>
     </div>
   </SettingsHealthTask>
 </template>
@@ -192,6 +193,8 @@ import SettingsHealthSectionHeader from '@/components/settings/database/Settings
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {useAppStore} from '@/stores/app'
 import {useTasksStore} from '@/stores/tasks'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
@@ -222,6 +225,7 @@ function escapeHtml(value: string) {
 const {t} = useI18n()
 const appStore = useAppStore()
 const tasksStore = useTasksStore()
+const {blocked: heavyBlocked} = useHeavyTaskLock('libraryReset')
 const listSync = useItemsListSync()
 const eventBus = useEventBus()
 
@@ -418,6 +422,8 @@ async function runPending() {
   const deleteFiles = withFile.value
   pending.value = null
   if (!action || busy.value) return
+  const heavyToken = tasksStore.acquireHeavyTask('libraryReset')
+  if (!heavyToken) return
 
   busy.value = true
   const abort = new AbortController()
@@ -523,6 +529,7 @@ async function runPending() {
       text: message,
     })
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     window.setTimeout(() => tasksStore.removeTask(taskId), 1600)
     busy.value = false
   }

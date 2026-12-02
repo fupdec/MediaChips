@@ -3,6 +3,7 @@ import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useSettingsStore} from '@/stores/settings'
+import {useTasksStore} from '@/stores/tasks'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
@@ -20,6 +21,7 @@ export function useTmdbPersonAutoScrapeBatch() {
   const dialogsStore = useDialogsStore()
   const notificationsStore = useNotificationsStore()
   const settingsStore = useSettingsStore()
+  const tasksStore = useTasksStore()
   const listSync = useItemsListSync()
 
   async function runBatch(tags: Tag[], meta: Meta, {
@@ -28,6 +30,8 @@ export function useTmdbPersonAutoScrapeBatch() {
     clearSelection?: boolean
   } = {}) {
     if (!tags.length || !meta || autoScrapeInProgress) return []
+    const heavyToken = tasksStore.acquireHeavyTask('tmdbPersonBatch')
+    if (!heavyToken) return []
 
     const locale = settingsStore.locale as Locale
     const t = (key: string, params: Record<string, string | number> = {}) =>
@@ -63,6 +67,7 @@ export function useTmdbPersonAutoScrapeBatch() {
         }
       }
     } finally {
+      tasksStore.releaseHeavyTask(heavyToken)
       dialogsStore.process.show = false
       dialogsStore.process.text = null
       autoScrapeInProgress = false

@@ -50,7 +50,7 @@
         rounded
         variant="flat"
         class="pr-4"
-        :disabled="!statusLoaded || statusLoading || status.pending === 0"
+        :disabled="!statusLoaded || statusLoading || status.pending === 0 || heavyBlocked"
         @click="startGeneration(false)"
       >
         <v-icon icon="mdi-play" start/>
@@ -63,7 +63,7 @@
         rounded
         variant="outlined"
         class="pr-4"
-        :disabled="!statusLoaded || statusLoading || status.total === 0"
+        :disabled="!statusLoaded || statusLoading || status.total === 0 || heavyBlocked"
         @click="startGeneration(true)"
       >
         <v-icon icon="mdi-refresh" start/>
@@ -82,6 +82,7 @@
         {{ t('common.stop') }}
       </v-btn>
     </div>
+    <HeavyTaskBlockedHint kind="autoChapters" :active="running"/>
   </div>
   </SettingsHealthTask>
 </template>
@@ -92,12 +93,15 @@ import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
 import {useTasksStore} from '@/stores/tasks'
 import {setNotification} from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import SettingsHealthProgress from '@/components/settings/database/SettingsHealthProgress.vue'
 
 const {t, locale} = useI18n()
 const tasksStore = useTasksStore()
+const {blocked: heavyBlocked} = useHeavyTaskLock('autoChapters')
 
 const status = ref({total: 0, withChapters: 0, pending: 0})
 const statusLoaded = ref(false)
@@ -152,6 +156,8 @@ function stopGeneration() {
 
 async function startGeneration(force: boolean) {
   if (running.value) return
+  const heavyToken = tasksStore.acquireHeavyTask('autoChapters')
+  if (!heavyToken) return
   running.value = true
   progress.value = 0
   currentPath.value = ''
@@ -263,6 +269,7 @@ async function startGeneration(force: boolean) {
       })
     }
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     running.value = false
     abortController = null
     taskId = null

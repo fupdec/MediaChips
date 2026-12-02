@@ -106,6 +106,8 @@ export async function runMarkClipsExport(options: {
   const {scope, sort = 'time', mode = 'concat', t} = options
   const countHint = Math.max(1, Number(options.countHint) || 1)
   const tasksStore = useTasksStore()
+  // Ask before the save dialog so the user does not pick a path for nothing.
+  if (!tasksStore.ensureHeavyTaskFree('markClipsExport')) return false
 
   const picked = mode === 'folder'
     ? await pickExportOutputFolder()
@@ -140,6 +142,9 @@ export async function runMarkClipsExport(options: {
     })
     return false
   }
+
+  const heavyToken = tasksStore.acquireHeavyTask('markClipsExport')
+  if (!heavyToken) return false
 
   const controller = new AbortController()
   const taskId = tasksStore.setTask({
@@ -239,5 +244,7 @@ export async function runMarkClipsExport(options: {
       tasksStore.removeTask(taskId)
     }
     return false
+  } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
   }
 }

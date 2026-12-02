@@ -224,6 +224,12 @@ export const useMediaAdding = () => {
       task.value.dialogProcess = false
       return
     }
+    const heavyToken = tasksStore.acquireHeavyTask('mediaAdding')
+    if (!heavyToken) {
+      task.value.active = false
+      task.value.dialogProcess = false
+      return
+    }
 
     addMediaInProgress = true
 
@@ -275,6 +281,7 @@ export const useMediaAdding = () => {
         text: t('media.adding.media_type_not_found'),
       })
       addMediaInProgress = false
+      tasksStore.releaseHeavyTask(heavyToken)
       return
     }
 
@@ -862,6 +869,7 @@ export const useMediaAdding = () => {
       task.value.status = null
       task.value.errors.push(message)
     } finally {
+      tasksStore.releaseHeavyTask(heavyToken)
       addMediaInProgress = false
       task.value.active = false
       task.value.finished = true

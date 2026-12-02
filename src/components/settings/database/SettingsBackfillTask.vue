@@ -100,6 +100,7 @@
           {{ t('common.stop') }}
         </v-btn>
       </div>
+      <HeavyTaskBlockedHint :kind="heavyKind" :active="active"/>
 
       <div v-if="$slots.default" class="backfill-task__extra">
         <slot/>
@@ -117,6 +118,7 @@ import {useI18n} from 'vue-i18n'
 import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import SettingsHealthProgress from '@/components/settings/database/SettingsHealthProgress.vue'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
 import {
   useSettingsBackfillStream,
   type SettingsBackfillConfig,
@@ -152,6 +154,7 @@ const {
   missingHint,
   canStart,
   canRecalculate,
+  heavyKind,
   refreshStatus,
   startBackfill,
   stopBackfill,

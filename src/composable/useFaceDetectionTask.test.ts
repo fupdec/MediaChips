@@ -11,6 +11,8 @@ const {
   setTask,
   updateTask,
   removeTask,
+  acquireHeavyTask,
+  releaseHeavyTask,
   openFaceResults,
 } = vi.hoisted(() => ({
   getFacesForMedia: vi.fn(),
@@ -26,6 +28,8 @@ const {
   setTask: vi.fn(() => 'task-1'),
   updateTask: vi.fn(),
   removeTask: vi.fn(),
+  acquireHeavyTask: vi.fn((): string | null => 'heavy-1'),
+  releaseHeavyTask: vi.fn(),
   openFaceResults: vi.fn(),
 }))
 
@@ -62,7 +66,7 @@ vi.mock('@/stores/dialogs', () => ({
 }))
 
 vi.mock('@/stores/tasks', () => ({
-  useTasksStore: () => ({setTask, updateTask, removeTask}),
+  useTasksStore: () => ({setTask, updateTask, removeTask, acquireHeavyTask, releaseHeavyTask}),
 }))
 
 vi.mock('@/utils/translate', () => ({

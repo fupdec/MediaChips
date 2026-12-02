@@ -69,11 +69,12 @@ export function useAutoSceneScrapeBatch() {
     const t = (key: string, params: Record<string, string | number> = {}) =>
       translate(key, params, locale)
 
-    const { results, cancelled, total } = await sceneScraperStore.autoScrapeMediaItems({
+    const { results, cancelled, total, blocked } = await sceneScraperStore.autoScrapeMediaItems({
       mediaItems: videos,
       requireExactOshash: true,
       silent,
     })
+    if (blocked) return []
 
     const successCount = results.filter((item) => item.success).length
     const successfulIds = results.filter((item) => item.success).map((item) => item.mediaId)

@@ -64,7 +64,7 @@
         <v-btn
           v-if="!active"
           @click="confirmDialog = true"
-          :disabled="!statusLoaded || statusLoading"
+          :disabled="!statusLoaded || statusLoading || heavyBlocked"
           :loading="statusLoading"
           color="primary"
           rounded
@@ -87,6 +87,7 @@
           {{ t('common.stop') }}
         </v-btn>
       </div>
+      <HeavyTaskBlockedHint kind="tagImageUpscale" :active="active"/>
 
       <DialogConfirm
         v-if="confirmDialog"
@@ -107,6 +108,8 @@ import {useTasksStore} from '@/stores/tasks'
 import {typedApi} from '@/services/typedApi'
 import {getErrorStatus} from '@/types/vue'
 import {setNotification} from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {getReadableDuration} from '@/services/formatUtils'
 import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
@@ -114,6 +117,7 @@ import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 
 const {t} = useI18n()
 const tasksStore = useTasksStore()
+const {blocked: heavyBlocked} = useHeavyTaskLock('tagImageUpscale')
 
 /** Hidden until status says the one-time upgrade is still needed. */
 const visible = ref(false)
@@ -258,6 +262,8 @@ const onConfirmStart = () => {
 
 const startUpscale = async () => {
   if (active.value) return
+  const heavyToken = tasksStore.acquireHeavyTask('tagImageUpscale')
+  if (!heavyToken) return
 
   active.value = true
   progress.value = 0
@@ -385,6 +391,7 @@ const startUpscale = async () => {
     }
     await refreshStatus()
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     active.value = false
     if (taskId != null) {
       tasksStore.removeTask(taskId)

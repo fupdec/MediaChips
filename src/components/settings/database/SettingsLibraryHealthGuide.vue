@@ -114,6 +114,7 @@
               rounded
               variant="flat"
               prepend-icon="mdi-auto-fix"
+              :disabled="healthFixBlocked"
               @click="fixSafeIssues"
             >
               {{ primaryFixLabel }}
@@ -136,6 +137,7 @@
               {{ actionsEtaLabel }}
             </span>
           </div>
+          <HeavyTaskBlockedHint kind="libraryHealthFix" :active="healthFix.state.value.running" class="w-100"/>
 
           <div v-if="healthFix.state.value.running" class="health-guide__fix-progress">
             <div class="text-caption text-medium-emphasis mb-1">{{ fixProgressLabel }}</div>
@@ -248,7 +250,7 @@
 
                 <v-btn
                   v-if="phase.autoFixable"
-                  :disabled="healthFix.state.value.running || loading"
+                  :disabled="healthFix.state.value.running || healthFixBlocked || loading"
                   :aria-describedby="`${phaseDomId(phase.id)}-title`"
                   size="small"
                   color="primary"
@@ -359,12 +361,15 @@ import {formatLibrarySetupEta} from '@/composable/librarySetupEta'
 import type {HomeHealthData} from '@/types/widgets'
 import {emptyHomeHealthUi, toHomeHealthUi} from '@/types/widgets'
 import type {Locale} from '@/utils/translate'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 
 const {t, locale} = useI18n()
 const route = useRoute()
 const router = useRouter()
 const settingsStore = useSettingsStore()
 const healthFix = useLibraryHealthFixQueue()
+const {blocked: healthFixBlocked} = useHeavyTaskLock('libraryHealthFix')
 
 const checked = ref(false)
 const checkFailed = ref(false)

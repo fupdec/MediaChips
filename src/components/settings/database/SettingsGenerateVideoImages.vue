@@ -101,6 +101,7 @@
           {{ t('common.stop') }}
         </v-btn>
       </div>
+      <HeavyTaskBlockedHint kind="videoImages" :active="activeId !== null"/>
     </div>
   </SettingsHealthTask>
 </template>
@@ -115,6 +116,8 @@ import SettingsHealthSectionHeader from '@/components/settings/database/Settings
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import SettingsHealthProgress from '@/components/settings/database/SettingsHealthProgress.vue'
 import {setNotification} from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 
 type MediaTypeId = 'preview' | 'grid' | 'marks' | 'image_thumbs'
 type VideoTypeId = 'preview' | 'grid' | 'marks'
@@ -171,6 +174,7 @@ interface GenerationEvent {
 
 const {t} = useI18n()
 const tasksStore = useTasksStore()
+const {blocked: heavyBlocked} = useHeavyTaskLock('videoImages')
 
 const mediaTypes: MediaTypeConfig[] = [
   {
@@ -270,7 +274,7 @@ function taskStatusOf(id: MediaTypeId): 'idle' | 'pending' | 'done' {
 }
 
 function canStart(id: MediaTypeId, force: boolean): boolean {
-  if (!statusLoaded.value || statusLoading.value || activeId.value) return false
+  if (!statusLoaded.value || statusLoading.value || activeId.value || heavyBlocked.value) return false
   const item = statusOf(id)
   return force ? item.total > 0 : item.pending > 0
 }
@@ -339,6 +343,8 @@ const startGeneration = async (id: MediaTypeId, force = false) => {
 
   const config = mediaTypes.find((item) => item.id === id)
   if (!config) return
+  const heavyToken = tasksStore.acquireHeavyTask('videoImages')
+  if (!heavyToken) return
 
   activeId.value = id
   progress.value = 0
@@ -462,6 +468,7 @@ const startGeneration = async (id: MediaTypeId, force = false) => {
       })
     }
   } finally {
+    tasksStore.releaseHeavyTask(heavyToken)
     activeId.value = null
     abortController = null
     currentPath.value = ''

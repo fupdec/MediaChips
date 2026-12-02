@@ -81,6 +81,7 @@
           {{ t('settings_labels.database.find_missing_media_start') }}
         </v-btn>
       </div>
+      <HeavyTaskBlockedHint kind="findMissing" :active="active"/>
     </v-form>
 
     <div v-if="active" class="search-status mt-4">
@@ -219,6 +220,8 @@ import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import {normalizePastedFilePathsText} from '@/utils/filePathInput'
 import {showOpenDialog} from '@/services/electronDialogService'
 import {setNotification} from '@/services/notificationService'
+import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import type {
   MissingMediaMatch,
   MissingMediaSearchEvent,
@@ -228,6 +231,7 @@ import type {
 const {t} = useI18n()
 const appStore = useAppStore()
 const tasksStore = useTasksStore()
+const {blocked: heavyBlocked} = useHeavyTaskLock('findMissing')
 
 const originalFolder = ref('')
 const searchPaths = ref('')
@@ -262,7 +266,8 @@ let taskId: string | null = null
 const canStart = computed(() => (
   originalFolder.value.trim().length > 0 &&
   searchFolders.value.length > 0 &&
-  !relinking.value
+  !relinking.value &&
+  !heavyBlocked.value
 ))
 
 const hasKnownProgress = computed(() => currentPhase.value === 'loading_missing' && progress.value > 0)
@@ -329,6 +334,8 @@ const startSearch = async () => {
   const folders = searchFolders.value
   const previousFolder = originalFolder.value.trim()
   if (!canStart.value || !folders.length || active.value) return
+  const heavyToken = tasksStore.acquireHeavyTask('findMissing')
+  if (!heavyToken) return
 
   active.value = true
   searchError.value = ''
@@ -449,6 +456,7 @@ const startSearch = async () => {
         })
       }
     }
+    tasksStore.releaseHeavyTask(heavyToken)
     stopping.value = false
     taskId = null
     active.value = false

@@ -397,6 +397,12 @@ export const useOperationsStore = defineStore('useOperationsStore', {
         : (this.moving.ids || []).map(id => ({ id, folder: this.moving.folderPath }))
 
       if (!items.length) return
+      // Moves wait for each other in the fs queue; only other heavy work blocks one.
+      const tasks = useTasksStore()
+      if (!tasks.ensureHeavyTaskFree('moving', {ignoreSameKind: true})) {
+        this.moving.items = null
+        return
+      }
 
       // Lazy-import to avoid circular deps
       const {useFsOperationsQueue} = await import('@/stores/fsOperationsQueue')
@@ -404,7 +410,13 @@ export const useOperationsStore = defineStore('useOperationsStore', {
 
       return queue.enqueue(
         {label: `Move ${items.length} item(s)`, kind: 'move', entryCount: items.length},
-        async () => {
+        async (): Promise<MovingRunResult> => {
+          // Something conflicting may have started while this move waited in the queue.
+          const heavyToken = tasks.acquireHeavyTask('moving', {ignoreSameKind: true})
+          if (!heavyToken) {
+            this.moving.items = null
+            return {success: false, aborted: true, reason: 'busy'}
+          }
           try {
             const operations: OriginalOperation[] = []
             for (const item of items) {
@@ -414,7 +426,10 @@ export const useOperationsStore = defineStore('useOperationsStore', {
                 ...(info.provider === 'gdrive' ? {name: info.name} : {})}})
             }
             return await this.runOriginalOperations(operations)
-          } finally { this.moving.items = null }
+          } finally {
+            tasks.releaseHeavyTask(heavyToken)
+            this.moving.items = null
+          }
         },
       )
     },

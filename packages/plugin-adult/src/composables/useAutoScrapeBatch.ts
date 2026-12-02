@@ -26,7 +26,8 @@ export function useAutoScrapeBatch() {
     const t = (key: string, params: Record<string, string | number> = {}) =>
       translate(key, params, locale)
 
-    const { results, cancelled, total } = await scraperStore.autoScrapeTags({ tags, meta })
+    const { results, cancelled, total, blocked } = await scraperStore.autoScrapeTags({ tags, meta })
+    if (blocked) return []
 
     const successCount = results.filter((item) => item.success).length
     const successfulIds = results.filter((item) => item.success).map((item) => item.tagId)

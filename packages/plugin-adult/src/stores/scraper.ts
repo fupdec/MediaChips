@@ -158,6 +158,9 @@ export const useScraperStore = defineStore('useScraperStore', {
         dialogsStore.scraperMultiple.show = true
       }
 
+      const heavyToken = tasksStore.acquireHeavyTask('scraperBatch')
+      if (!heavyToken) return { results, cancelled: false, total: 0, blocked: true }
+
       this.clearBatchTask()
       this.autoScrapeInProgress = true
       this.autoScrapeCancelled = false
@@ -230,6 +233,7 @@ export const useScraperStore = defineStore('useScraperStore', {
           onProgress?.(progress, performerEntry)
         }
       } finally {
+        tasksStore.releaseHeavyTask(heavyToken)
         this.autoScrapeInProgress = false
         cancelled = cancelled || this.autoScrapeCancelled
         this.autoScrapeCancelled = false
