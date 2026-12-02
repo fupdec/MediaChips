@@ -484,13 +484,6 @@
       </v-container>
     </v-responsive>
 
-    <TagPhotoStrip
-      v-if="is_init && tag.id && photoCount > 0 && tab !== PHOTOS_TAB"
-      :tag-id="Number(tag.id)"
-      :version="photoCount"
-      @more="changeTab(PHOTOS_TAB)"
-    />
-
     <div v-if="pinnedMedia.length > 0 || pinnedParentMeta.length > 0 || showPhotosTab || showGalleriesTab">
       <div v-show="pinnedMedia.length + pinnedParentMeta.length + (showPhotosTab ? 1 : 0) + (showGalleriesTab ? 1 : 0) > 1">
         <v-tabs
@@ -583,7 +576,7 @@
             :tag-id="Number(tag.id)"
             :meta-id="Number(meta.id)"
             :card-aspect-ratio="meta?.imageAspectRatio"
-            @count="photoCount = $event"
+            @count="onPhotoCountChanged"
             @cover-changed="onCoverChanged"
           />
         </v-window-item>
@@ -614,13 +607,12 @@ import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import {typedApi} from '@/services/typedApi'
 import {loadTagClipsForPlayback} from '@/services/tagClipsPlayback'
 import {runMarkClipsExport} from '@/services/exportMarkClipsUi'
-import {resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
+import {resolveTagPhotoUrl, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {checkFileExists} from '@/services/fileService'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'
 import TagPageGallery, {type TagPageGalleryImage} from '@/components/tags/TagPageGallery.vue'
 import TagPhotos from '@/components/tags/TagPhotos.vue'
-import TagPhotoStrip from '@/components/tags/TagPhotoStrip.vue'
 import TagGalleries from '@/components/galleries/TagGalleries.vue'
 import TagSimilarMoments from '@/components/tags/TagSimilarMoments.vue'
 import {markerMomentsEnabled} from '@/services/markerMomentPreferences'
@@ -652,6 +644,7 @@ import type { Meta, Tag, AssignedMeta } from '@/types/stores'
 import type { MediaType } from '@/types/media'
 import type { MetaInMediaTypeAssignment } from '@/types/metaAssignment'
 import type { TagInTagEntry, ValueInTagEntry } from '@shared/api/responses'
+import {favoritesFirst, type TagPhoto} from '@shared/tagPhotos'
 
 type PinnedMediaTab = MetaInMediaTypeAssignment & { mediaType: MediaType }
 
@@ -683,6 +676,8 @@ const upd_tag = ref<string | number>(0)
 const PHOTOS_TAB = 'photos'
 const tab = ref<string | null>(null)
 const photoCount = ref(0)
+/** The tag's photos, shown in the header carousel after the main image. */
+const headerPhotos = ref<TagPhoto[]>([])
 const GALLERIES_TAB = 'galleries'
 const galleryCount = ref(0)
 const is_init = ref(false)
@@ -803,7 +798,7 @@ const headerBackgroundStyle = computed(() => {
   }
 })
 const galleryImages = computed((): TagPageGalleryImage[] => {
-  return TAG_GALLERY_IMAGE_TYPES.flatMap((type) => {
+  const covers = TAG_GALLERY_IMAGE_TYPES.flatMap((type) => {
     if (!galleryFileExists.value[type] || !images.value[type]) {
       return []
     }
@@ -813,6 +808,12 @@ const galleryImages = computed((): TagPageGalleryImage[] => {
       src: images.value[type]!,
     }]
   })
+  const photos = favoritesFirst(headerPhotos.value)
+    .map((photo) => ({
+      type: `photo-${photo.id}`,
+      src: resolveTagPhotoUrl(appStore.dbPath, photo.id),
+    }))
+  return [...covers, ...photos]
 })
 const hasGalleryImages = computed(() => galleryImages.value.length > 0)
 /** Performer-style categories always get the Photos tab; other tags only once they have photos. */
@@ -1043,10 +1044,19 @@ const loadPhotoCount = async () => {
   if (!tag.value.id) return
   try {
     const res = await typedApi.listTagPhotos(Number(tag.value.id))
-    photoCount.value = res.data.photos?.length ?? 0
+    headerPhotos.value = res.data.photos ?? []
+    photoCount.value = headerPhotos.value.length
   } catch {
+    headerPhotos.value = []
     photoCount.value = 0
   }
+}
+
+/** Photos were added or removed on the Photos tab: refresh the header carousel too. */
+const onPhotoCountChanged = (count: number) => {
+  if (count === photoCount.value) return
+  photoCount.value = count
+  void loadPhotoCount()
 }
 
 /** The main image, avatar or header was just made from a photo: show the new file. */

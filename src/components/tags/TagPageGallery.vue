@@ -12,8 +12,8 @@
         v-model="currentIndex"
         class="tag-page-gallery__carousel"
         height="100%"
-        :show-arrows="false"
-        hide-delimiter-background
+        show-arrows="hover"
+        hide-delimiters
       >
         <v-carousel-item
           v-for="item in images"
