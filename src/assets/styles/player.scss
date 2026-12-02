@@ -526,6 +526,18 @@ $player-track-inactive-thickness: 4px;
     position: relative;
   }
 
+  // Empty space around the trim bar / mark form must reach the video (click to pause),
+  // so the control layer itself lets clicks through and only its real parts take them.
+  &,
+  .controls-inner {
+    pointer-events: none;
+  }
+
+  .controls-inner > .timeline,
+  .controls-inner > .buttons {
+    pointer-events: auto;
+  }
+
   .player-trim-studio {
     width: 100%;
     padding: 0 0 12px;
