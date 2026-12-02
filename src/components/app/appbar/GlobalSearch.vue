@@ -19,6 +19,7 @@ import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {usePlayerStore} from '@/stores/player'
 import {useContextMenu} from '@/stores/contextMenu'
+import {anchorRectFromEvent, tagCardMenuFields} from '@/components/app/contextMenuDetail'
 import {useImageViewerStore} from '@/stores/imageViewer'
 import {useSettingsStore} from '@/stores/settings'
 import {useNotificationsStore} from '@/stores/notifications'
@@ -1522,6 +1523,9 @@ async function showResultContextMenu(event: MouseEvent, row: FlatResultRow, inde
   hideHoverImage()
 
   if (row.kind !== 'item') return
+  // Tag results show the tag's card next to the menu; read the row before the awaits below.
+  const tagCard = row.group.is_media ? {} : tagCardMenuFields(event, row.item as GlobalSearchTag)
+  const anchorRect = anchorRectFromEvent(event)
 
   selectedIndex.value = index
 
@@ -1562,6 +1566,8 @@ async function showResultContextMenu(event: MouseEvent, row: FlatResultRow, inde
     y: event.clientY,
     tagMeta,
     targetItemId: Number(item.id) || null,
+    ...tagCard,
+    ...(isMedia ? {detailMedia: item as MediaItem, anchorRect} : {}),
   })
 }
 

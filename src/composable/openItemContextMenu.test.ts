@@ -48,6 +48,8 @@ describe('openItemContextMenu', () => {
       y: 80,
       tagMeta: null,
       targetItemId: 42,
+      detailMedia: item,
+      anchorRect: null,
     })
   })
 
@@ -74,8 +76,10 @@ describe('openItemContextMenu', () => {
     )
     expect(showContextMenu).toHaveBeenCalledWith(
       expect.objectContaining({
-        tagMeta: meta,
+        // The tag row (not the category) goes to the menu so it can show the tag's card.
+        tagMeta: {id: 7, metaId: 3, name: 'Actor'},
         targetItemId: 7,
+        targetNestedTagId: 7,
       }),
     )
   })

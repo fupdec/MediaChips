@@ -9,6 +9,32 @@
     />
   </Teleport>
 
+  <!-- Detail card next to the menu: the body under a lifted card, or a whole tag card for a chip. -->
+  <Teleport to="body">
+    <Transition name="context-menu-detail">
+      <div
+        v-if="detail"
+        ref="detailRoot"
+        class="context-menu-detail"
+        :class="[
+          `context-menu-detail--${detail.mode}`,
+          {'context-menu-detail--measuring': detail.measuring, 'context-menu-detail--glide': detail.glide},
+        ]"
+        :style="detailStyle"
+        @mousedown.stop
+        @contextmenu.prevent.stop
+      >
+        <ContextMenuDetailCard
+          :source="detail.source"
+          :width="detail.width"
+          :with-header="detail.mode === 'chip'"
+          :surface="detail.surface"
+          :max-height="detail.maxHeight"
+        />
+      </div>
+    </Transition>
+  </Teleport>
+
   <v-bottom-sheet
     v-if="xs"
     v-model="contextMenu.show"
@@ -58,6 +84,7 @@
       v-if="contextMenu.show"
       ref="menuRoot"
       class="app-context-menu"
+      :class="stagedSide && ['app-context-menu--staged', `app-context-menu--card-${stagedSide}`]"
       :style="menuStyle"
       @mousedown.stop
       @contextmenu.prevent.stop
@@ -107,6 +134,39 @@ import {useDisplay} from 'vuetify'
 import {useContextMenu} from '@/stores/contextMenu'
 import ContextMenuNested from '@/components/elements/ContextMenuNested.vue'
 import type {ContextMenuEntry} from '@/types/stores'
+import {computeContextMenuStageLayout, type StageLayout} from './contextMenuStageLayout'
+import {createContextMenuStage, type StageSelection} from './contextMenuStage'
+import ContextMenuDetailCard from './ContextMenuDetailCard.vue'
+import {
+  TAG_CHIP_DETAIL_MIN_WIDTH,
+  opaqueCardBackground,
+  tagChipDetailWidth,
+  tagDetailSourceFromMenu,
+  type ContextMenuDetailSource,
+} from './contextMenuDetail'
+import {useItemsStore} from '@/stores/items'
+import {useAppStore} from '@/stores/app'
+import {loadPinnedChildMetaForHover, loadTagForHover} from '@/services/tagHoverCache'
+import {loadMediaForHover} from '@/services/mediaHoverCache'
+import type {MediaItem, Tag} from '@/types/stores'
+
+interface DetailState {
+  mode: 'card' | 'chip'
+  source: ContextMenuDetailSource
+  width: number
+  surface: string | null
+  left: number
+  top: number
+  minHeight: number
+  maxHeight: number | null
+  /** Rendered invisibly at the final width to learn its height before anything is placed. */
+  measuring: boolean
+  /** Point (relative to the card) a chip's tag card grows out of. */
+  originX: number
+  originY: number
+  /** Animate `top`: only when a placed card is lifted, never on the jump from the measuring spot. */
+  glide?: boolean
+}
 
 const CONTEXT_MENU_Z_INDEX = 30000
 // Keep dimming under app bar / sticky items deck / nav chrome (~950–1000).
@@ -127,6 +187,26 @@ const spotlightRect = ref<{
 } | null>(null)
 
 const menu = computed(() => contextMenu)
+const itemsStore = useItemsStore()
+const appStore = useAppStore()
+const stage = createContextMenuStage()
+/** Side the lifted card sits on next to the menu; null while the menu is in its plain cursor mode. */
+const stagedSide = ref<'left' | 'right' | null>(null)
+const detail = ref<DetailState | null>(null)
+const detailRoot = ref<HTMLElement | null>(null)
+let stageToken = 0
+
+const detailStyle = computed(() => {
+  const state = detail.value
+  if (!state) return {}
+  return {
+    left: `${state.left}px`,
+    top: `${state.top}px`,
+    width: `${state.width}px`,
+    minHeight: state.minHeight ? `${state.minHeight}px` : undefined,
+    '--ctx-detail-origin': `${state.originX}px ${state.originY}px`,
+  }
+})
 
 // Nested tags use the quick-filter active chip treatment instead of a spotlight hole.
 const hasSpotlightTarget = computed(() =>
@@ -134,7 +214,7 @@ const hasSpotlightTarget = computed(() =>
 )
 
 const spotlightVisible = computed(() =>
-  contextMenu.show && hasSpotlightTarget.value && spotlightRect.value != null,
+  contextMenu.show && hasSpotlightTarget.value && spotlightRect.value != null && stagedSide.value == null,
 )
 
 const menuStyle = computed(() => ({
@@ -224,6 +304,263 @@ const updateSpotlight = async () => {
   }
 }
 
+const VIEWPORT_PAD = 16
+const TAG_LOAD_WAIT_MS = 300
+
+/** The live item behind the target card, when it belongs to the current list. */
+const findTargetItem = (id: number): MediaItem | Tag | null =>
+  (itemsStore.itemsOnPage.find((item) => Number(item.id) === id)
+    ?? itemsStore.entities.find((item) => Number(item.id) === id)
+    ?? null) as MediaItem | Tag | null
+
+/** The media item the menu was opened with, when it is the target (cards outside the items list). */
+const menuDetailMedia = (): MediaItem | null => {
+  const media = contextMenu.detailMedia
+  return media && Number(media.id) === Number(contextMenu.targetItemId) ? media : null
+}
+
+const cardDetailSource = (item: MediaItem | Tag): ContextMenuDetailSource | null => {
+  if (itemsStore.type === 'media') return {kind: 'media', item: item as MediaItem}
+  const metaId = Number((item as Tag).metaId ?? itemsStore.meta?.id)
+  if (!Number.isFinite(metaId) || metaId <= 0) return null
+  return {kind: 'tag', tagId: Number(item.id), metaId, item: item as Tag}
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+/** Renders the detail card invisibly at its final width and returns its natural height. */
+const measureDetail = async (state: Omit<DetailState, 'measuring'>): Promise<number> => {
+  detail.value = {...state, measuring: true}
+  await nextTick()
+  return detailRoot.value?.offsetHeight ?? 0
+}
+
+/**
+ * Lifts the target card next to the menu and unfolds its details under the preview when there is
+ * room; otherwise (list rows, small windows) returns null and the menu stays at the cursor.
+ */
+const tryStageCard = async (
+  token: number,
+  menuWidth: number,
+  menuHeight: number,
+): Promise<StageLayout | null> => {
+  if (!hasSpotlightTarget.value) return null
+  const el = document.querySelector('.item.item--context-target') as HTMLElement | null
+  const wrapper = el?.querySelector('.item_wrapper') as HTMLElement | null
+  if (!el || !wrapper || el.classList.contains('item-view-5')) return null
+
+  const box = el.getBoundingClientRect()
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  if (box.bottom <= 0 || box.top >= vh || box.right <= 0 || box.left >= vw) return null
+
+  const origin = {left: box.left, top: box.top, width: box.width, height: box.height}
+  const input = {
+    card: origin,
+    menu: {width: menuWidth, height: menuHeight},
+    viewport: {width: vw, height: vh},
+    pad: VIEWPORT_PAD,
+    cursor: {x: contextMenu.x, y: contextMenu.y},
+  }
+  let layout = computeContextMenuStageLayout(input)
+  if (!layout) return null
+
+  const media = menuDetailMedia()
+  const item = contextMenu.targetItemId == null ? null : findTargetItem(contextMenu.targetItemId)
+  const source: ContextMenuDetailSource | null = media
+    ? {kind: 'media', item: media}
+    : item ? cardDetailSource(item) : null
+  if (source) {
+    // The details replace everything under the preview, so they start at its bottom edge.
+    const previewBox = el.querySelector('.item_preview')?.getBoundingClientRect()
+    const bodyOffset = previewBox && previewBox.height > 0
+      ? Math.min(Math.max(previewBox.bottom - box.top, 0), box.height)
+      : box.height
+    const scale = layout.scale
+    const coverHeight = (box.height - bodyOffset) * scale
+    const state = {
+      mode: 'card' as const,
+      source,
+      width: layout.card.width,
+      surface: opaqueCardBackground(window.getComputedStyle(wrapper).backgroundColor),
+      left: 0,
+      top: 0,
+      minHeight: coverHeight,
+      maxHeight: null,
+      originX: 0,
+      originY: 0,
+    }
+    const bodyHeight = await measureDetail(state)
+    if (token !== stageToken) return null
+    layout = computeContextMenuStageLayout({
+      ...input,
+      stageHeight: bodyOffset * scale + Math.max(bodyHeight, coverHeight),
+    }) ?? layout
+    const bodyTop = layout.card.top + bodyOffset * scale
+    detail.value = {
+      ...state,
+      left: layout.card.left,
+      top: bodyTop,
+      // Room down to the window edge, not just the measured height: tag counts arrive later.
+      maxHeight: Math.max(coverHeight, vh - VIEWPORT_PAD - bodyTop),
+      measuring: false,
+    }
+  } else {
+    detail.value = null
+  }
+
+  stage.open(el, origin, layout, selectionStack(el))
+  return layout
+}
+
+/**
+ * Targets with no grid card to lift (tag chips, tabs, search results, widgets, folder rows): the
+ * item's card grows out of the clicked element next to the menu.
+ */
+const tryStageStandalone = async (
+  token: number,
+  menuWidth: number,
+  menuHeight: number,
+): Promise<StageLayout | null> => {
+  const anchor = contextMenu.anchorRect
+  const media = menuDetailMedia()
+  const source: ContextMenuDetailSource | null = tagDetailSourceFromMenu(contextMenu.tagMeta, contextMenu.targetNestedTagId)
+    ?? (media ? {kind: 'media', item: media} : null)
+  if (!anchor || !source) return null
+
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const imageAspectRatio = source.kind === 'tag' ? appStore.getMetaById(source.metaId)?.imageAspectRatio : 16 / 9
+  const width = Math.min(tagChipDetailWidth(imageAspectRatio), vw - VIEWPORT_PAD * 2 - menuWidth - 16)
+  if (width < TAG_CHIP_DETAIL_MIN_WIDTH) return null
+
+  // Measure with the chips and fields in place, not just the name: usually they are cached from the
+  // hover preview; otherwise wait a moment (the card re-fits if they arrive later).
+  const loading = source.kind === 'tag'
+    ? Promise.all([loadTagForHover(source.metaId, source.tagId), loadPinnedChildMetaForHover(source.metaId)])
+    : source.item.tags?.length || !(Number(source.item.mediaTypeId) > 0)
+      ? Promise.resolve()
+      : loadMediaForHover(Number(source.item.mediaTypeId), source.item.id)
+  await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, TAG_LOAD_WAIT_MS))])
+  if (token !== stageToken) return null
+
+  const state = {
+    mode: 'chip' as const,
+    source,
+    width,
+    surface: null,
+    left: 0,
+    top: 0,
+    minHeight: 0,
+    maxHeight: null,
+    originX: 0,
+    originY: 0,
+  }
+  const height = await measureDetail(state)
+  if (token !== stageToken) return null
+
+  const centerX = anchor.left + anchor.width / 2
+  const centerY = anchor.top + anchor.height / 2
+  const cardHeight = Math.min(height, vh - VIEWPORT_PAD * 2)
+  const layout = computeContextMenuStageLayout({
+    card: {left: centerX - width / 2, top: centerY - cardHeight / 2, width, height: cardHeight},
+    menu: {width: menuWidth, height: menuHeight},
+    viewport: {width: vw, height: vh},
+    pad: VIEWPORT_PAD,
+    targetCardWidth: width,
+    maxScale: 1,
+    stageHeight: height,
+    cursor: {x: contextMenu.x, y: contextMenu.y},
+  })
+  if (!layout) {
+    detail.value = null
+    return null
+  }
+
+  detail.value = {
+    ...state,
+    left: layout.card.left,
+    top: layout.card.top,
+    // The tag may still be loading; let the card grow down to the window edge when it arrives.
+    maxHeight: vh - VIEWPORT_PAD - layout.card.top,
+    // Grow out of the click itself: wide rows (search results, folder lists) are centred far from it.
+    originX: clamp(contextMenu.x, anchor.left, anchor.left + anchor.width) - layout.card.left,
+    originY: clamp(contextMenu.y, anchor.top, anchor.top + anchor.height) - layout.card.top,
+    measuring: false,
+  }
+  stage.openBackdrop()
+  return layout
+}
+
+/** Menu position when staged, null for the plain cursor menu, 'stale' when a newer layout started. */
+/**
+ * A chip's tag card can grow after it is shown (its data arrives late). Lift it so it stays whole on
+ * screen; it only scrolls inside when it is taller than the window.
+ */
+const refitChipDetail = () => {
+  const state = detail.value
+  const card = detailRoot.value?.firstElementChild as HTMLElement | null
+  if (!state || state.mode !== 'chip' || state.measuring || !card) return
+  const vh = window.innerHeight
+  const height = Math.min(card.scrollHeight, vh - VIEWPORT_PAD * 2)
+  const top = Math.min(state.top, vh - VIEWPORT_PAD - height)
+  if (Math.abs(top - state.top) < 1) return
+  // Keep the grow origin on the chip: it is relative to the card, which just moved.
+  detail.value = {
+    ...state,
+    top,
+    maxHeight: vh - VIEWPORT_PAD - top,
+    originY: state.originY + state.top - top,
+    glide: true,
+  }
+}
+
+let detailObserver: ResizeObserver | null = null
+watch(detailRoot, (el) => {
+  detailObserver?.disconnect()
+  detailObserver = null
+  const card = el?.firstElementChild
+  if (!card || typeof ResizeObserver === 'undefined') return
+  detailObserver = new ResizeObserver(() => refitChipDetail())
+  // Observe the content too: the card itself is capped by max-height and stops growing.
+  detailObserver.observe(card)
+  for (const child of Array.from(card.children)) detailObserver.observe(child)
+})
+
+const tryStage = async (
+  menuWidth: number,
+  menuHeight: number,
+): Promise<{x: number, y: number} | null | 'stale'> => {
+  const token = ++stageToken
+  // A grid card is lifted when there is one; otherwise the item's card grows out of the click.
+  let layout = hasSpotlightTarget.value ? await tryStageCard(token, menuWidth, menuHeight) : null
+  if (!layout && token === stageToken) layout = await tryStageStandalone(token, menuWidth, menuHeight)
+  if (token !== stageToken || !contextMenu.show) return 'stale'
+  if (!layout) return null
+  stagedSide.value = layout.cardSide
+  return {x: layout.menu.left, y: layout.menu.top}
+}
+
+/** In select mode the menu acts on the whole selection: show the other selected cards behind. */
+const selectionStack = (el: HTMLElement): StageSelection | null => {
+  if (!itemsStore.isSelect || itemsStore.selection.length < 2) return null
+  const targetId = Number(contextMenu.targetItemId)
+  const others = itemsStore.selection
+    .filter((id) => Number(id) !== targetId)
+    .slice(0, 3)
+    .map((id) => {
+      const card = document.querySelector(`.item[data-item-id="${Number(id)}"]`) as HTMLElement | null
+      return card && card !== el && card.querySelector('.item_wrapper') ? card : null
+    })
+  return {others, count: itemsStore.selection.length}
+}
+
+const leaveStage = () => {
+  stage.close()
+  stagedSide.value = null
+  detail.value = null
+}
+
 const clampToViewport = async () => {
   const cursorX = menu.value.x || 0
   const cursorY = menu.value.y || 0
@@ -244,6 +581,16 @@ const clampToViewport = async () => {
   const h = el.offsetHeight
   const vw = window.innerWidth
   const vh = window.innerHeight
+
+  const staged = await tryStage(w, h)
+  if (staged === 'stale') return
+  if (staged) {
+    adjustedPos.value = staged
+    await nextTick()
+    isPositioned.value = true
+    return
+  }
+  leaveStage()
 
   let x = cursorX
   let y = cursorY
@@ -272,7 +619,7 @@ const onPointerDownOutside = (event: PointerEvent) => {
   const target = event.target
   // Nested submenus are separate body Teleports (.app-context-menu--nested),
   // so they are not inside menuRoot — treat any context-menu panel as inside.
-  if (target instanceof Element && target.closest('.app-context-menu')) return
+  if (target instanceof Element && target.closest('.app-context-menu, .context-menu-detail')) return
   if (target instanceof Node && menuRoot.value?.contains(target)) return
   contextMenu.show = false
 }
@@ -284,8 +631,17 @@ const onKeyDown = (event: KeyboardEvent) => {
 }
 
 const onViewportChange = () => {
-  if (!contextMenu.show || !hasSpotlightTarget.value) return
+  if (!contextMenu.show || !hasSpotlightTarget.value || stagedSide.value) return
   void updateSpotlight()
+}
+
+const onResize = () => {
+  // The lifted card is laid out for one window size; close rather than reshuffle it mid-resize.
+  if (contextMenu.show && stagedSide.value) {
+    contextMenu.show = false
+    return
+  }
+  onViewportChange()
 }
 
 watch(
@@ -295,12 +651,13 @@ watch(
       isPositioned.value = false
       contextMenu.targetItemId = null
       contextMenu.targetNestedTagId = null
+      contextMenu.anchorRect = null
+      contextMenu.detailMedia = null
       clearSpotlight()
-      return
+      leaveStage()
     }
-    await updateSpotlight()
-    if (xs.value) return
-    await clampToViewport()
+    // Opening is handled by the watcher below: it sees `show` too, and laying out twice at once
+    // would restart the stage animations.
   },
 )
 
@@ -323,7 +680,7 @@ watch(
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', onPointerDownOutside, true)
   window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('resize', onViewportChange)
+  window.addEventListener('resize', onResize)
   window.addEventListener('scroll', onViewportChange, true)
 }
 
@@ -331,8 +688,10 @@ onBeforeUnmount(() => {
   if (typeof window === 'undefined') return
   window.removeEventListener('pointerdown', onPointerDownOutside, true)
   window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('resize', onViewportChange)
+  window.removeEventListener('resize', onResize)
   window.removeEventListener('scroll', onViewportChange, true)
+  detailObserver?.disconnect()
+  stage.finish()
 })
 </script>
 
@@ -352,6 +711,228 @@ onBeforeUnmount(() => {
   min-width: 180px;
   max-width: min(320px, calc(100vw - 16px));
   pointer-events: auto;
+}
+
+/* Staged mode: the target card is lifted and enlarged next to the menu over a dimmed page. */
+.context-menu-stage-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29980;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(6px) saturate(0.9);
+  -webkit-backdrop-filter: blur(6px) saturate(0.9);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.context-menu-stage-backdrop.is-open {
+  opacity: 1;
+}
+
+.context-menu-stage-card {
+  position: fixed;
+  z-index: 29990;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+
+.context-menu-stage-card > .item .item_wrapper {
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: box-shadow 0.28s ease;
+}
+
+.context-menu-detail {
+  position: fixed;
+  z-index: 29995;
+  display: flex;
+  flex-direction: column;
+}
+
+.context-menu-detail > * {
+  flex: 1 1 auto;
+}
+
+.context-menu-detail--measuring {
+  visibility: hidden;
+  left: 0 !important;
+  top: 0 !important;
+  pointer-events: none;
+}
+
+/* Card details unfold downward from the preview once the card has landed. */
+.context-menu-detail--card:not(.context-menu-detail--measuring) {
+  animation: ctx-detail-unfold 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+
+/* A chip's tag card grows out of the chip (and glides up if its content arrives late). */
+.context-menu-detail--chip:not(.context-menu-detail--measuring) {
+  transform-origin: var(--ctx-detail-origin, 50% 50%);
+  animation: ctx-detail-grow 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Not on the base rule: the card would slide in from the top-left measuring spot. */
+.context-menu-detail--glide {
+  transition: top 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.context-menu-detail-leave-active {
+  transition: opacity 0.14s ease;
+}
+
+.context-menu-detail-leave-to {
+  opacity: 0;
+}
+
+@keyframes ctx-detail-unfold {
+  /* Sides and bottom reach past the box so the shadow is not cut; the top edge meets the preview. */
+  from {
+    clip-path: inset(0 -60px 100% -60px);
+  }
+  to {
+    clip-path: inset(0 -60px -60px -60px);
+  }
+}
+
+@keyframes ctx-detail-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+
+/*
+ * A clean picture on stage: file badges and buttons of the preview are hidden, the detail card under
+ * it carries duration, resolution and the rest. Rating and favorite stay where the settings put
+ * them on grid cards — on the preview, or in the description (then the detail card shows them).
+ */
+.context-menu-stage-card .item_preview > :is(.bookmark, .custom1-img-button, .custom2-img-button),
+.context-menu-stage-card .item_preview :is(.duration, .resolution, .image-resolution),
+.context-menu-stage-card .item-menu-btn,
+.context-menu-stage-card .bookmark {
+  display: none !important;
+}
+
+/* The lifted card on top of the selection stack. */
+.context-menu-stage-card > .context-menu-stage-top {
+  position: relative;
+  z-index: 1;
+}
+
+/* Other selected cards fanned out behind it: their tops show around the preview. */
+.context-menu-stage-stack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 17px;
+  transform-origin: 50% 100%;
+  transition: transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s, filter 0.36s ease;
+  filter: brightness(0.9);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.context-menu-stage-stack > .item {
+  pointer-events: none;
+}
+
+.context-menu-stage-stack--blank {
+  background: rgb(var(--v-theme-surface));
+}
+
+.context-menu-stage-card.is-open .context-menu-stage-stack--1 {
+  transform: rotate(-4deg) translate(-3%, -2%);
+}
+
+.context-menu-stage-card.is-open .context-menu-stage-stack--2 {
+  transform: rotate(4deg) translate(3%, -3%);
+  filter: brightness(0.8);
+}
+
+.context-menu-stage-card.is-open .context-menu-stage-stack--3 {
+  transform: rotate(-8deg) translate(-6%, -4%);
+  filter: brightness(0.7);
+}
+
+.context-menu-stage-card.is-closing .context-menu-stage-stack {
+  transform: none;
+}
+
+/* How many cards the menu acts on, on the lifted card's corner. */
+.context-menu-stage-count {
+  position: absolute;
+  top: calc(10px / var(--stage-scale, 1));
+  left: calc(10px / var(--stage-scale, 1));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px / var(--stage-scale, 1));
+  padding: calc(4px / var(--stage-scale, 1)) calc(10px / var(--stage-scale, 1));
+  border-radius: 999px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  font-size: calc(13px / var(--stage-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.context-menu-stage-card.is-closing .context-menu-stage-count {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.context-menu-stage-card.is-closing > .item .item_wrapper {
+  box-shadow: none;
+}
+
+/*
+ * Inner parts of the card (preview containers, rating…) have `transition: all`, which also catches
+ * the inherited visibility: they would stay visible for the length of their transition, so the card
+ * left the grid only as the lifted copy landed. Hide it at once.
+ */
+.item[data-context-lifted],
+.item[data-context-lifted] * {
+  visibility: hidden;
+  transition: none !important;
+}
+
+.app-context-menu--staged {
+  --ctx-stage-shift: 0px;
+}
+
+/*
+ * Animate the frosted panel itself, not the wrapper: an opacity/transform animation on an ancestor
+ * makes it the backdrop root, so the panel's backdrop-filter would blur nothing.
+ */
+.app-context-menu--staged > .context-menu {
+  animation: ctx-stage-menu-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.app-context-menu--card-left {
+  --ctx-stage-shift: -14px;
+}
+
+.app-context-menu--card-right {
+  --ctx-stage-shift: 14px;
+}
+
+@keyframes ctx-stage-menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--ctx-stage-shift)) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .context-menu-stage-backdrop,
+  .context-menu-stage-card,
+  .context-menu-stage-stack,
+  .context-menu-detail,
+  .app-context-menu--staged > .context-menu {
+    transition: none;
+    animation: none;
+  }
 }
 
 .context-menu-spotlight {

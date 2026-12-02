@@ -891,6 +891,7 @@ import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useRegistrationStore} from '@/stores/registration'
 import {useContextMenu} from '@/stores/contextMenu'
+import {anchorRectFromEvent} from '@/components/app/contextMenuDetail'
 import {useDialogsStore} from '@/stores/dialogs'
 import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
@@ -2597,6 +2598,9 @@ function onMediaContextMenu(event: MouseEvent, item: MediaItem) {
     x: event.clientX,
     y: event.clientY,
     targetItemId: item.id,
+    // List and icon rows have no grid card to lift: the media card grows out of the row.
+    detailMedia: item,
+    anchorRect: anchorRectFromEvent(event),
   })
 }
 

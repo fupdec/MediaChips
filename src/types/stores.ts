@@ -123,6 +123,23 @@ export interface ContextMenuPayload {
   targetItemId?: number | null
   /** Nested tag chip inside the card (requires targetItemId of that card). */
   targetNestedTagId?: number | null
+  /**
+   * Screen box of the chip the menu was opened on. With a tag in `tagMeta` the menu shows that
+   * tag's detail card growing out of this box.
+   */
+  anchorRect?: ContextMenuAnchorRect | null
+  /**
+   * The media item the menu is for. Lets the menu show its details anywhere — next to a lifted grid
+   * card outside the items list (folders), or as a card grown out of `anchorRect` (search, widgets).
+   */
+  detailMedia?: MediaItem | null
+}
+
+export interface ContextMenuAnchorRect {
+  left: number
+  top: number
+  width: number
+  height: number
 }
 
 export interface TaskItem {

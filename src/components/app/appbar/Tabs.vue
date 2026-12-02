@@ -87,6 +87,7 @@ import {getTabUrl} from '@/services/routeService'
 import type { Tab } from '@/types/stores'
 import type { LocationQueryValue } from 'vue-router'
 import {resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
+import {tagCardMenuFields} from '@/components/app/contextMenuDetail'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -313,6 +314,9 @@ const changeRoute = (tabIndex: number) => {
 
 const showContextMenu = (e: MouseEvent, tabId: number | string, index: number) => {
   e.preventDefault()
+  // A tag tab shows that tag's card next to its menu, grown out of the tab.
+  const tab = tabs.value[index]
+  const tagCard = tab ? tagCardMenuFields(e, {id: tab.tagId, metaId: tab.metaId, name: tab.name}) : {}
 
   const contextMenu = [
     {
@@ -364,6 +368,7 @@ const showContextMenu = (e: MouseEvent, tabId: number | string, index: number) =
     x: e.clientX,
     y: e.clientY,
     content: contextMenu,
+    ...tagCard,
   })
 }
 </script>

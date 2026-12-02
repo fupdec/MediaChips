@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { getRandomId } from '@/services/formatUtils'
 import { cloneContextMenuPayload } from '@/utils/contextMenuClone'
-import type { ContextMenuEntry, ContextMenuPayload } from '@/types/stores'
+import type { ContextMenuAnchorRect, ContextMenuEntry, ContextMenuPayload, MediaItem } from '@/types/stores'
 
 export const useContextMenu = defineStore('contextMenu', {
   state: () => ({
@@ -10,6 +10,8 @@ export const useContextMenu = defineStore('contextMenu', {
     tagMeta: null as unknown,
     targetItemId: null as number | null,
     targetNestedTagId: null as number | null,
+    anchorRect: null as ContextMenuAnchorRect | null,
+    detailMedia: null as MediaItem | null,
     x: 0,
     y: 0,
   }),
@@ -50,6 +52,9 @@ export const useContextMenu = defineStore('contextMenu', {
         this.tagMeta = contextMenu.tagMeta || null
         this.targetItemId = Number.isFinite(targetItemId) ? targetItemId : null
         this.targetNestedTagId = Number.isFinite(targetNestedTagId) ? targetNestedTagId : null
+        this.anchorRect = contextMenu.anchorRect ? {...contextMenu.anchorRect} : null
+        // A shallow copy: the card reads it while the menu is open, the list owns the original.
+        this.detailMedia = contextMenu.detailMedia ? {...contextMenu.detailMedia} : null
         this.show = true
       }, 10)
     },

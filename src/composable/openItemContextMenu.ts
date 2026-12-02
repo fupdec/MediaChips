@@ -1,6 +1,7 @@
 import useItemContextMenu, {type ItemContextMenuOptions} from '@/composable/ItemContextMenu'
 import {useContextMenu} from '@/stores/contextMenu'
-import type {ContextMenuEntry, Meta} from '@/types/stores'
+import {anchorRectFromEvent, tagCardMenuFields} from '@/components/app/contextMenuDetail'
+import type {ContextMenuEntry, MediaItem, Meta} from '@/types/stores'
 import type {PageItem} from '@/utils/pageItem'
 
 /**
@@ -17,6 +18,11 @@ export function openItemContextMenu(
 ) {
   event.preventDefault()
   event.stopPropagation()
+  // Tags show their card next to the menu; read the clicked element before anything else.
+  const tagCard = type === 'tag' ? tagCardMenuFields(event, item, meta?.id) : {}
+  const mediaCard = type === 'media'
+    ? {detailMedia: item as MediaItem, anchorRect: anchorRectFromEvent(event)}
+    : {}
 
   const {getContextMenu} = useItemContextMenu(
     item,
@@ -33,5 +39,7 @@ export function openItemContextMenu(
     y: event.clientY,
     tagMeta: meta,
     targetItemId: Number(item.id) || null,
+    ...tagCard,
+    ...mediaCard,
   })
 }

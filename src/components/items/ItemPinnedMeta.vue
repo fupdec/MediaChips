@@ -313,6 +313,7 @@ import {getFilterObject, getTagChipTextColor} from '@/services/formatUtils'
 import {isNearWhiteColor} from '@/utils/headerColorUtils'
 import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {copyToClipboard} from '@/utils/copyToClipboard'
+import {anchorRectFromEvent} from '@/components/app/contextMenuDetail'
 import {calculateAge} from '@shared/age'
 import {normalizeCategoryKind} from '@shared/categoryKind'
 import {
@@ -984,6 +985,8 @@ const autoScrapeTmdbTag = async (tag: TagWithMeta): Promise<void> => {
 
 const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
   hideHoverImage()
+  // The menu grows the tag card out of this chip; currentTarget is only set during dispatch.
+  const anchorRect = anchorRectFromEvent(e)
 
   const locale = toLocale(settingsStore.locale)
   const t = (key: string, params: Record<string, string | number> = {}) => translate(key, params, locale)
@@ -1132,6 +1135,7 @@ const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
     tagMeta: tag,
     targetItemId: props.item.id,
     targetNestedTagId: tag.id,
+    anchorRect,
   })
 }
 </script>

@@ -1010,6 +1010,8 @@ const showContextMenu = (e: MouseEvent) => {
     y: e.clientY,
     tagMeta: props.meta,
     targetItemId: props.item.id,
+    // Lets the menu show the media details for cards outside the items list (folder browser).
+    detailMedia: props.type === 'media' ? props.item as MediaItem : null,
   })
 }
 

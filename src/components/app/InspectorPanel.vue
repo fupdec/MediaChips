@@ -551,7 +551,6 @@ import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {getApiErrorMessage} from '@/types/vue'
 import {computed, defineAsyncComponent, onUnmounted, ref, watch} from 'vue'
 import path from 'path-browserify'
-import dayjs from 'dayjs'
 import {useI18n} from 'vue-i18n'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'
@@ -567,13 +566,8 @@ import {isWinElectronUi} from '@/utils/electronUi'
 import {setOption} from '@/services/settingsService'
 import {checkFileExists, buildLocalFileUrl} from '@/services/fileService'
 import {typedApi} from '@/services/typedApi'
-import {
-  getReadableBitrate,
-  getReadableDuration,
-  getReadableFileSize,
-} from '@/services/formatUtils'
+import {getReadableFileSize} from '@/services/formatUtils'
 import {parseCountries} from '@/utils/country'
-import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import {
   isAudioMediaType,
   isImageMediaType,
@@ -589,6 +583,7 @@ import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {setNotification} from '@/services/notificationService'
 import type {MediaItem, Tag} from '@/types/stores'
+import {buildMediaFacts, buildTagAssignmentFacts, type ItemFact} from '@/utils/itemFacts'
 
 const props = withDefaults(defineProps<{
   width?: number
@@ -599,11 +594,7 @@ const props = withDefaults(defineProps<{
 const TAG_GALLERY_TYPES = ['main'] as const
 type TagGalleryType = typeof TAG_GALLERY_TYPES[number]
 
-type InspectorFact = {
-  key: string
-  label: string
-  value: string
-}
+type InspectorFact = ItemFact
 
 type EditComponentInstance = {
   save?: (options?: {itemId?: number}) => Promise<boolean>
@@ -822,86 +813,22 @@ const mediaHeight = computed(() => {
   return detectedHeight.value
 })
 
-function formatInspectorDate(value: unknown): string {
-  if (value == null || value === '') return ''
-  const parsed = dayjs(String(value))
-  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm') : String(value)
-}
-
-function pushFact(facts: InspectorFact[], key: string, label: string, value: unknown): void {
-  if (value == null || value === '') return
-  const text = String(value)
-  if (!text.trim()) return
-  facts.push({key, label, value: text})
-}
-
 const mediaFacts = computed((): InspectorFact[] => {
   const media = focusedMedia.value
   if (!media) return []
-
-  const facts: InspectorFact[] = []
-  if (mediaWidth.value > 0 && mediaHeight.value > 0) {
-    pushFact(
-      facts,
-      'resolution',
-      t('settings_labels.appearance.resolution'),
-      `${mediaWidth.value}×${mediaHeight.value}`,
-    )
-  }
-
-  const duration = Number(media.duration)
-  if (Number.isFinite(duration) && duration > 0) {
-    pushFact(facts, 'duration', t('settings_labels.appearance.duration'), getReadableDuration(duration))
-  }
-
-  const filesize = Number(media.filesize)
-  if (Number.isFinite(filesize) && filesize > 0) {
-    pushFact(facts, 'filesize', t('settings_labels.appearance.filesize'), getReadableFileSize(filesize))
-  }
-
-  pushFact(facts, 'ext', t('settings_labels.appearance.extension'), media.ext)
-
-  if (mediaType.value) {
-    pushFact(facts, 'mediaType', t('meta.settings.assignment_anchor_media'), getMediaTypeName(mediaType.value, t))
-  }
-
-  pushFact(facts, 'codec', t('settings_labels.appearance.codec'), media.codec)
-
-  const bitrate = Number(media.bitrate)
-  if (Number.isFinite(bitrate) && bitrate > 0) {
-    pushFact(facts, 'bitrate', t('settings_labels.appearance.bitrate'), getReadableBitrate(bitrate))
-  }
-
-  const fps = Number(media.fps)
-  if (Number.isFinite(fps) && fps > 0) {
-    pushFact(facts, 'fps', t('settings_labels.appearance.framerate'), `${fps}`)
-  }
-
-  // Views stay editable in the form — don't duplicate them in edit-mode facts.
-  if (!inlineEdit.value) {
-    const views = Number(media.views)
-    if (Number.isFinite(views) && views > 0) {
-      pushFact(facts, 'views', t('settings_labels.appearance.number_of_views'), String(views))
-    }
-  }
-
-  pushFact(facts, 'mediaCreatedAt', t('editing.media_created'), formatInspectorDate(media.mediaCreatedAt))
-  pushFact(facts, 'createdAt', t('editing.added'), formatInspectorDate(media.createdAt))
-  pushFact(facts, 'updatedAt', t('editing.last_edit'), formatInspectorDate(media.updatedAt))
-  pushFact(facts, 'viewedAt', t('editing.last_view'), formatInspectorDate(media.viewedAt))
-
-  return facts
+  return buildMediaFacts(media, {
+    t,
+    mediaType: mediaType.value,
+    fallbackWidth: detectedWidth.value,
+    fallbackHeight: detectedHeight.value,
+    // Views stay editable in the form — don't duplicate them in edit-mode facts.
+    includeViews: !inlineEdit.value,
+  })
 })
 
 const tagFacts = computed((): InspectorFact[] => {
   if (!isTag.value || !focusedTag.value) return []
-  const counts = tagAssignmentCounts.value
-  if (!counts) return []
-
-  const facts: InspectorFact[] = []
-  pushFact(facts, 'mediaAssignments', t('browser_layout.tag_assignments_media'), String(counts.media))
-  pushFact(facts, 'tagAssignments', t('browser_layout.tag_assignments_tags'), String(counts.tags))
-  return facts
+  return buildTagAssignmentFacts(tagAssignmentCounts.value, t)
 })
 
 const inspectorFacts = computed((): InspectorFact[] => (
