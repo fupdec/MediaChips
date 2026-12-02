@@ -100,6 +100,7 @@
                   ]"
                   :disabled="chip.id === pageTagId"
                   @click="toggleChip(group.metaId, chip.id)"
+                  @contextmenu.prevent.stop="onChipContextMenu($event, group, chip)"
                   @mouseover.stop="onChipHover($event, group.metaId, chip.id)"
                   @mouseleave.stop="hideHoverImage()"
                 >
@@ -128,7 +129,16 @@ import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {resolveTagChipColor} from '@shared/tagChipColor'
 import {toChipVariant, type ChipVariant} from '@/utils/chipVariant'
 import {isNearWhiteColor} from '@/utils/headerColorUtils'
-import type {Meta} from '@/types/stores'
+import {useRouter} from 'vue-router'
+import {useContextMenu} from '@/stores/contextMenu'
+import {useDialogsStore} from '@/stores/dialogs'
+import {useSessionFocusStore} from '@/stores/sessionFocus'
+import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
+import {reloadTabsCatalog} from '@/composable/appCatalogs'
+import {loadTagForHover} from '@/services/tagHoverCache'
+import {copyToClipboard} from '@/utils/copyToClipboard'
+import {anchorRectFromEvent} from '@/components/app/contextMenuDetail'
+import type {ContextMenuEntry, Meta} from '@/types/stores'
 
 interface CooccurringTag {
   id: number
@@ -164,6 +174,11 @@ const appStore = useAppStore()
 const itemsStore = useItemsStore()
 const settingsStore = useSettingsStore()
 const pageCommands = useItemsPageCommands()
+const router = useRouter()
+const contextMenuStore = useContextMenu()
+const dialogsStore = useDialogsStore()
+const sessionFocusStore = useSessionFocusStore()
+const {toggleInTray} = useSessionFocusActions()
 
 const tags = ref<CooccurringTag[]>([])
 const selections = ref<Record<number, number[]>>({})
@@ -380,6 +395,91 @@ function onChipHover(event: MouseEvent, metaId: number, tagId: number): void {
     imageAspectRatio: typeof meta?.imageAspectRatio === 'number'
       ? meta.imageAspectRatio
       : undefined,
+  })
+}
+
+function tagPagePath(metaId: number, tagId: number): string {
+  return `/tag?metaId=${metaId}&tagId=${tagId}&mediaTypeId=${props.mediaTypeId ?? ''}`
+}
+
+/** Tag actions for a co-occurring tag; the menu also shows that tag's card next to it. */
+function onChipContextMenu(event: MouseEvent, group: QuickFilterGroup, chip: QuickFilterChip): void {
+  hideHoverImage()
+  const metaId = group.metaId
+  const tagId = chip.id
+  const color = tags.value.find((tag) => tag.id === tagId)?.color ?? null
+  const inTray = sessionFocusStore.hasTag(tagId)
+  const path = tagPagePath(metaId, tagId)
+
+  const content: ContextMenuEntry[] = [
+    {
+      name: t('context_menu.edit_tag'),
+      type: 'item',
+      icon: 'pencil',
+      action: () => {
+        void loadTagForHover(metaId, tagId).then((tag) => {
+          if (tag) dialogsStore.editTag(tag, group.meta)
+        })
+      },
+    },
+    {
+      name: t('context_menu.copy_tag'),
+      type: 'item',
+      icon: 'content-copy',
+      action: () => {
+        void copyToClipboard(chip.name, {successText: t('common.copied')})
+      },
+    },
+    {
+      name: inTray ? t('session_focus.remove_from_tray') : t('session_focus.add_to_tray'),
+      type: 'item',
+      icon: inTray ? 'bullseye-arrow' : 'bullseye',
+      action: () => {
+        toggleInTray({
+          tagId,
+          metaId,
+          name: chip.name,
+          icon: group.meta.icon ? String(group.meta.icon) : null,
+          color,
+        })
+      },
+    },
+    {type: 'divider'},
+    {
+      name: t('context_menu.open_page'),
+      type: 'item',
+      icon: 'open-in-app',
+      disabled: path === router.currentRoute.value.fullPath,
+      action: () => {
+        void router.push(path)
+      },
+    },
+    {
+      name: t('context_menu.open_in_new_tab'),
+      type: 'item',
+      icon: 'tab',
+      action: () => {
+        typedApi.createTab({
+          name: chip.name,
+          icon: group.meta.icon,
+          url: '/tag',
+          tagId,
+          mediaTypeId: props.mediaTypeId ?? undefined,
+          metaId,
+        })
+          .then(() => reloadTabsCatalog())
+          .catch((error) => console.error(error))
+      },
+    },
+  ]
+
+  contextMenuStore.showContextMenu({
+    x: event.clientX,
+    y: event.clientY,
+    content,
+    tagMeta: {id: tagId, metaId, name: chip.name},
+    targetNestedTagId: tagId,
+    anchorRect: anchorRectFromEvent(event),
   })
 }
 

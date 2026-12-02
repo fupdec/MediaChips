@@ -526,12 +526,16 @@
         </v-tabs>
       </div>
 
-      <TagPageQuickFilters
+      <v-container
         v-if="is_init && activeMediaTypeId != null && tag.id"
-        :tag-id="Number(tag.id)"
-        :media-type-id="activeMediaTypeId"
-        :page-tag-id="Number(tag.id)"
-      />
+        class="tag-quick-filters-container py-0"
+      >
+        <TagPageQuickFilters
+          :tag-id="Number(tag.id)"
+          :media-type-id="activeMediaTypeId"
+          :page-tag-id="Number(tag.id)"
+        />
+      </v-container>
 
       <v-window v-if="is_init" v-model="tab" class="fullwidth-tabs transparent-tabs-only">
         <template v-for="i in pinnedMedia" :key="'media_type_tab_item'+i.mediaType.id">

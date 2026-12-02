@@ -640,9 +640,18 @@
   }
 }
 
+// Quick filters line up with the header content instead of spanning the whole window.
+.tag-quick-filters-container {
+  padding-inline: 16px;
+}
+
+.tag-page--minimal .tag-quick-filters-container {
+  max-width: 1200px;
+}
+
 .tag-quick-filters {
   overflow: visible;
-  margin: 0 16px 12px;
+  margin: 0 0 12px;
 
   &__shell {
     width: 100%;
