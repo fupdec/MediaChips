@@ -117,6 +117,12 @@ export function detectGalleryPerformers(
  * keep their title, details, rating and tags, only their image list is refreshed. A gallery the
  * user hid stays hidden, and one that no longer has enough images is removed.
  */
+function sameIds(a: number[] | undefined, b: number[]): boolean {
+  if (!a || a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
 export function syncGalleries(db: ApiDb, options: GallerySyncOptions = {}): GallerySyncResult {
   const minImages = options.minImages ?? GALLERY_MIN_IMAGES
   const repo = createGalleriesRepository(db.drizzle)
@@ -129,6 +135,7 @@ export function syncGalleries(db: ApiDb, options: GallerySyncOptions = {}): Gall
 
   const groups = groupImagesIntoGalleries(images, minImages)
   const existingByPath = new Map(repo.listAutoPaths().map((row) => [row.path, row]))
+  const existingImages = repo.listAutoImageIds()
   const result: GallerySyncResult = {created: 0, updated: 0, removed: 0, linked: 0}
   const toDetect: Array<{id: number; path: string | null; kind: string}> = []
 
@@ -138,12 +145,14 @@ export function syncGalleries(db: ApiDb, options: GallerySyncOptions = {}): Gall
       existingByPath.delete(group.path)
       if (existing?.hidden) continue
       if (existing) {
-        repo.replaceImages(existing.id, group.mediaIds)
-        const row = repo.findById(existing.id)
-        if (row && (row.coverMediaId == null || !group.mediaIds.includes(row.coverMediaId))) {
+        // Most scans find nothing new: rewriting every gallery's image order each time was the slow part.
+        if (!sameIds(existingImages.get(existing.id), group.mediaIds)) {
+          repo.replaceImages(existing.id, group.mediaIds)
+          result.updated += 1
+        }
+        if (existing.coverMediaId == null || !group.mediaIds.includes(existing.coverMediaId)) {
           repo.update(existing.id, {coverMediaId: group.mediaIds[0]})
         }
-        result.updated += 1
         if (options.detect === 'untagged' && !repo.listTagIds(existing.id).length) {
           toDetect.push({id: existing.id, path: group.path, kind: group.kind})
         }

@@ -969,6 +969,8 @@ const ko = {
     favorites: '즐겨찾기',
     no_matches: '필터와 일치하는 갤러리가 없습니다.',
     library_empty: '아직 갤러리가 없습니다. 이미지가 두 장 이상인 폴더나 zip은 자동으로 감지됩니다.',
+    performers_title: '출연자',
+    images_title: '이미지',
     sort_newest: '최신순',
     sort_title: '제목',
     sort_rating: '평점',

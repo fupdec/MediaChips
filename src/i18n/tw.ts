@@ -969,6 +969,8 @@ const tw = {
     favorites: '我的最愛',
     no_matches: '沒有符合篩選條件的圖庫。',
     library_empty: '還沒有圖庫。包含至少兩張圖片的資料夾或 zip 會被自動發現。',
+    performers_title: '演員',
+    images_title: '圖片',
     sort_newest: '最新',
     sort_title: '標題',
     sort_rating: '評分',

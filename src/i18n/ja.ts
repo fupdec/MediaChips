@@ -1680,6 +1680,8 @@ const ja = {
     favorites: 'お気に入り',
     no_matches: 'フィルターに一致するギャラリーはありません。',
     library_empty: 'ギャラリーはまだありません。画像が2枚以上あるフォルダやzipは自動的に検出されます。',
+    performers_title: '出演者',
+    images_title: '画像',
     sort_newest: '新しい順',
     sort_title: 'タイトル',
     sort_rating: '評価',

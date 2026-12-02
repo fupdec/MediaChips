@@ -1680,6 +1680,8 @@ const de = {
     favorites: 'Favoriten',
     no_matches: 'Keine Galerien passen zu den Filtern.',
     library_empty: 'Noch keine Galerien. Ordner oder Zip-Archive mit mindestens zwei Bildern werden automatisch gefunden.',
+    performers_title: 'Darsteller',
+    images_title: 'Bilder',
     sort_newest: 'Neueste',
     sort_title: 'Titel',
     sort_rating: 'Bewertung',

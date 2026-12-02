@@ -87,7 +87,7 @@ import {useAppStore} from '@/stores/app'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
-import {ensureGalleriesSynced} from '@/utils/gallerySync'
+import {ensureGalleriesSynced, gallerySyncChangedList} from '@/utils/gallerySync'
 import {getTagImagesPref} from '@/utils/galleryPrefs'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import type {GalleryListItem} from '@shared/galleries'
@@ -128,19 +128,32 @@ function notifyError(error: unknown) {
   })
 }
 
+async function fetchList(tagId: number) {
+  const res = await typedApi.listGalleries({tagId, limit: 500})
+  if (props.tagId !== tagId) return
+  items.value = res.data.items
+  emit('count', res.data.total)
+}
+
 async function load() {
-  if (!props.tagId) return
+  const tagId = props.tagId
+  if (!tagId) return
   loading.value = true
+  // The folder scan runs behind the list; it is re-read only when the scan changed something.
+  const changes = ensureGalleriesSynced()
   try {
-    await ensureGalleriesSynced()
-    const res = await typedApi.listGalleries({tagId: props.tagId, limit: 500})
-    items.value = res.data.items
-    emit('count', res.data.total)
+    await fetchList(tagId)
   } catch (error) {
     notifyError(error)
   } finally {
     loading.value = false
     loaded.value = true
+  }
+  if (!gallerySyncChangedList(await changes)) return
+  try {
+    await fetchList(tagId)
+  } catch (error) {
+    notifyError(error)
   }
 }
 

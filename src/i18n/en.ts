@@ -2326,6 +2326,8 @@ const en = {
     favorites: 'Favorites',
     no_matches: 'No galleries match the filters.',
     library_empty: 'No galleries yet. Folders or zip archives with at least two images are found automatically.',
+    performers_title: 'Performers',
+    images_title: 'Images',
     sort_newest: 'Newest',
     sort_title: 'Title',
     sort_rating: 'Rating',

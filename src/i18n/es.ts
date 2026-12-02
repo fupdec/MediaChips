@@ -1680,6 +1680,8 @@ const es = {
     favorites: 'Favoritos',
     no_matches: 'Ninguna galería coincide con los filtros.',
     library_empty: 'Aún no hay galerías. Las carpetas o archivos zip con al menos dos imágenes se detectan automáticamente.',
+    performers_title: 'Intérpretes',
+    images_title: 'Imágenes',
     sort_newest: 'Más recientes',
     sort_title: 'Título',
     sort_rating: 'Valoración',

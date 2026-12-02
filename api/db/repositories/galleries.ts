@@ -142,14 +142,23 @@ export function createGalleriesRepository(db: DrizzleClient) {
           .map((row) => [row.id, Number(row.count)] as const),
       )
 
-      // Cover = the chosen image, else the first image of the gallery.
+      // Cover = the chosen image, else the first image of the gallery. Only the first image of each
+      // gallery without a cover is read: loading every image of a page of big galleries was the slow part.
       const firstImage = new Map<number, number>()
-      for (const row of db.select({galleryId: galleryImages.galleryId, mediaId: galleryImages.mediaId})
-        .from(galleryImages)
-        .where(inArray(galleryImages.galleryId, ids))
-        .orderBy(asc(galleryImages.sortOrder), asc(galleryImages.mediaId))
-        .all()) {
-        if (!firstImage.has(row.galleryId)) firstImage.set(row.galleryId, row.mediaId)
+      const withoutCover = rows.filter((row) => row.coverMediaId == null).map((row) => row.id)
+      if (withoutCover.length) {
+        const firstRows = db.all<{galleryId: number; mediaId: number}>(sql`
+          SELECT galleryId, mediaId FROM (
+            SELECT ${galleryImages.galleryId} AS galleryId, ${galleryImages.mediaId} AS mediaId,
+              ROW_NUMBER() OVER (
+                PARTITION BY ${galleryImages.galleryId}
+                ORDER BY ${galleryImages.sortOrder}, ${galleryImages.mediaId}
+              ) AS rn
+            FROM ${galleryImages}
+            WHERE ${inArray(galleryImages.galleryId, withoutCover)}
+          ) WHERE rn = 1
+        `)
+        for (const row of firstRows) firstImage.set(Number(row.galleryId), Number(row.mediaId))
       }
       const coverIds = rows.map((row) => row.coverMediaId ?? firstImage.get(row.id)).filter((id): id is number => id != null)
       const coverPaths = new Map(
@@ -403,10 +412,37 @@ export function createGalleriesRepository(db: DrizzleClient) {
     },
 
     /** Auto galleries (folder/zip) the user has not hidden, as `path -> id`. */
-    listAutoPaths(): Array<{id: number; path: string; hidden: boolean}> {
-      return db.select({id: galleries.id, path: galleries.path, hidden: galleries.hidden}).from(galleries)
+    listAutoPaths(): Array<{id: number; path: string; hidden: boolean; coverMediaId: number | null}> {
+      return db.select({
+        id: galleries.id,
+        path: galleries.path,
+        hidden: galleries.hidden,
+        coverMediaId: galleries.coverMediaId,
+      }).from(galleries)
         .where(sql`${galleries.kind} <> 'manual' AND ${galleries.path} IS NOT NULL`)
-        .all().map((row) => ({id: row.id, path: row.path as string, hidden: Boolean(row.hidden)}))
+        .all().map((row) => ({
+          id: row.id,
+          path: row.path as string,
+          hidden: Boolean(row.hidden),
+          coverMediaId: row.coverMediaId ?? null,
+        }))
+    },
+
+    /** Ordered image ids of every folder/zip gallery in one query, so a scan can skip unchanged ones. */
+    listAutoImageIds(): Map<number, number[]> {
+      const result = new Map<number, number[]>()
+      const rows = db.select({galleryId: galleryImages.galleryId, mediaId: galleryImages.mediaId})
+        .from(galleryImages)
+        .innerJoin(galleries, eq(galleries.id, galleryImages.galleryId))
+        .where(sql`${galleries.kind} <> 'manual'`)
+        .orderBy(asc(galleryImages.galleryId), asc(galleryImages.sortOrder), asc(galleryImages.mediaId))
+        .all()
+      for (const row of rows) {
+        const list = result.get(row.galleryId)
+        if (list) list.push(row.mediaId)
+        else result.set(row.galleryId, [row.mediaId])
+      }
+      return result
     },
   }
 }

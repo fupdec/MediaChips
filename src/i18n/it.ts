@@ -969,6 +969,8 @@ const it = {
     favorites: 'Preferiti',
     no_matches: 'Nessuna galleria corrisponde ai filtri.',
     library_empty: 'Ancora nessuna galleria. Cartelle o archivi zip con almeno due immagini vengono rilevati automaticamente.',
+    performers_title: 'Interpreti',
+    images_title: 'Immagini',
     sort_newest: 'Più recenti',
     sort_title: 'Titolo',
     sort_rating: 'Valutazione',

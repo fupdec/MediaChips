@@ -47,6 +47,19 @@ describe('galleries', () => {
     expect(beach.coverPath).toBe('/pics/beach/a.jpg')
   })
 
+  it('leaves unchanged galleries alone on a repeated scan', () => {
+    syncGalleries(db)
+    const before = handle.sqlite.prepare('SELECT galleryId, mediaId, sortOrder FROM galleryImages ORDER BY galleryId, mediaId').all()
+    expect(syncGalleries(db)).toEqual({created: 0, updated: 0, removed: 0, linked: 0})
+    expect(handle.sqlite.prepare('SELECT galleryId, mediaId, sortOrder FROM galleryImages ORDER BY galleryId, mediaId').all()).toEqual(before)
+  })
+
+  it('uses the first image as the cover when none is chosen', () => {
+    const manual = repo.create({title: 'picked', kind: 'manual'})
+    repo.addImages(manual.id, [5, 2, 4])
+    expect(repo.list({kind: 'manual'})[0]).toMatchObject({coverMediaId: 5, coverPath: '/pics/set.zip!/02.jpg', imageCount: 3})
+  })
+
   it('keeps user edits and tags across scans and refreshes the images', () => {
     syncGalleries(db)
     const beach = repo.list().find((item) => item.title === 'beach')!
@@ -54,7 +67,8 @@ describe('galleries', () => {
     repo.setTags(beach.id, [5])
     addImage(8, '/pics/beach/c.jpg')
 
-    expect(syncGalleries(db)).toEqual({created: 0, updated: 2, removed: 0, linked: 0})
+    // Only the gallery whose folder changed is rewritten; the zip is untouched.
+    expect(syncGalleries(db)).toEqual({created: 0, updated: 1, removed: 0, linked: 0})
 
     const after = repo.findById(beach.id)!
     expect(after).toMatchObject({title: 'Holiday', rating: 4})

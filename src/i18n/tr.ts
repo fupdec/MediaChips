@@ -969,6 +969,8 @@ const tr = {
     favorites: 'Favoriler',
     no_matches: 'Filtrelerle eşleşen galeri yok.',
     library_empty: 'Henüz galeri yok. En az iki görsel içeren klasörler veya zip arşivleri otomatik bulunur.',
+    performers_title: 'Oyuncular',
+    images_title: 'Görseller',
     sort_newest: 'En yeni',
     sort_title: 'Başlık',
     sort_rating: 'Puan',

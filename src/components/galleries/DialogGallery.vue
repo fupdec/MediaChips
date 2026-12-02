@@ -17,64 +17,98 @@
       />
 
       <v-card-text class="dialog-gallery__body pa-4">
-        <v-text-field
-          v-model="title"
-          :placeholder="t('galleries.title_label')"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          class="mb-4"
-          @blur="saveTitle"
-          @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
-        />
-
-        <div class="dialog-gallery__meta text-medium-emphasis">
-          <span v-if="gallery.path" class="dialog-gallery__path" :title="gallery.path">{{ gallery.path }}</span>
-        </div>
-
-        <div class="dialog-gallery__tag-images">
-          <v-checkbox
-            v-model="tagImages"
-            :label="t('galleries.tag_images')"
-            density="compact"
-            hide-details
-          />
-          <v-btn
-            v-if="gallery.tagIds.length"
-            variant="text"
-            size="small"
-            prepend-icon="mdi-tag-multiple-outline"
-            :loading="tagging"
-            @click="tagImagesNow"
-          >
-            {{ t('galleries.tag_images_now') }}
-          </v-btn>
-        </div>
-
-        <div class="dialog-gallery__performers">
-          <v-chip
-            v-for="tagId in gallery.tagIds"
-            :key="tagId"
-            closable
-            size="small"
-            @click:close="removeTag(tagId)"
-          >
-            {{ tagName(tagId) }}
-          </v-chip>
-          <v-autocomplete
-            v-model="addedTag"
-            :items="performerOptions"
-            item-title="name"
-            item-value="id"
-            :label="t('galleries.add_performer')"
-            density="compact"
+        <section class="dialog-gallery__details">
+          <v-text-field
+            v-model="title"
+            :placeholder="t('galleries.title_label')"
+            :aria-label="t('galleries.title_label')"
+            prepend-inner-icon="mdi-pencil-outline"
             variant="outlined"
+            density="compact"
+            color="primary"
+            bg-color="surface"
+            rounded="lg"
             hide-details
-            clearable
-            class="dialog-gallery__add-performer"
-            @update:model-value="addTag"
+            single-line
+            class="dialog-gallery__title"
+            @blur="saveTitle"
+            @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
           />
+
+          <div v-if="gallery.path" class="dialog-gallery__path" :title="gallery.path">
+            <v-icon size="16">{{ gallery.kind === 'zip' ? 'mdi-folder-zip-outline' : 'mdi-folder-outline' }}</v-icon>
+            <span class="text-truncate">{{ gallery.path }}</span>
+          </div>
+
+          <div class="dialog-gallery__section">
+            <div class="dialog-gallery__label">
+              <v-icon size="16">mdi-account-multiple-outline</v-icon>
+              {{ t('galleries.performers_title') }}
+            </div>
+            <div class="dialog-gallery__performers">
+              <v-chip
+                v-for="tagId in gallery.tagIds"
+                :key="tagId"
+                color="primary"
+                variant="tonal"
+                prepend-icon="mdi-account"
+                closable
+                @click:close="removeTag(tagId)"
+              >
+                {{ tagName(tagId) }}
+              </v-chip>
+              <v-autocomplete
+                v-model="addedTag"
+                :items="performerOptions"
+                item-title="name"
+                item-value="id"
+                :placeholder="t('galleries.add_performer')"
+                :aria-label="t('galleries.add_performer')"
+                prepend-inner-icon="mdi-account-plus-outline"
+                density="compact"
+                variant="outlined"
+                color="primary"
+                bg-color="surface"
+                rounded="lg"
+                hide-details
+                single-line
+                clearable
+                class="dialog-gallery__add-performer"
+                @update:model-value="addTag"
+              />
+            </div>
+          </div>
+
+          <div class="dialog-gallery__tag-images">
+            <v-switch
+              v-model="tagImages"
+              :label="t('galleries.tag_images')"
+              color="primary"
+              density="compact"
+              inset
+              hide-details
+            />
+            <v-btn
+              v-if="gallery.tagIds.length"
+              color="primary"
+              variant="tonal"
+              size="small"
+              rounded="xl"
+              prepend-icon="mdi-tag-multiple-outline"
+              :loading="tagging"
+              @click="tagImagesNow"
+            >
+              {{ t('galleries.tag_images_now') }}
+            </v-btn>
+          </div>
+        </section>
+
+        <div class="dialog-gallery__images-head">
+          <div class="dialog-gallery__label">
+            <v-icon size="16">mdi-image-multiple-outline</v-icon>
+            {{ t('galleries.images_title') }}
+          </div>
+          <span class="items-page-header__meta">{{ total.toLocaleString() }}</span>
         </div>
 
         <div class="dialog-gallery__grid">
@@ -460,26 +494,49 @@ watch(() => [props.modelValue, props.galleryId] as const, ([open]) => {
 </script>
 
 <style scoped>
-.dialog-gallery__meta {
+.dialog-gallery__details {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.14);
+  border-radius: 16px;
+  background:
+    linear-gradient(110deg, rgba(var(--v-theme-primary), 0.06), rgba(var(--v-theme-primary), 0.015)),
+    rgb(var(--v-theme-surface));
+}
+
+.dialog-gallery__title :deep(input) {
+  font-weight: 600;
 }
 
 .dialog-gallery__path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-.dialog-gallery__tag-images {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  min-width: 0;
+  margin-top: -4px;
+  padding-inline: 4px;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.dialog-gallery__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog-gallery__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .dialog-gallery__performers {
@@ -487,11 +544,33 @@ watch(() => [props.modelValue, props.galleryId] as const, ([open]) => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
 }
 
 .dialog-gallery__add-performer {
-  max-width: 260px;
+  flex: 0 1 260px;
+  min-width: 200px;
+}
+
+.dialog-gallery__tag-images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(var(--v-theme-primary), 0.12);
+}
+
+.dialog-gallery__tag-images :deep(.v-switch) {
+  flex: 0 1 auto;
+}
+
+.dialog-gallery__images-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-inline: 4px;
 }
 
 .dialog-gallery__grid {

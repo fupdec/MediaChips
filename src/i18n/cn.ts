@@ -1680,6 +1680,8 @@ const cn = {
     favorites: '收藏',
     no_matches: '没有符合筛选条件的图库。',
     library_empty: '还没有图库。包含至少两张图片的文件夹或 zip 会被自动发现。',
+    performers_title: '演员',
+    images_title: '图片',
     sort_newest: '最新',
     sort_title: '标题',
     sort_rating: '评分',

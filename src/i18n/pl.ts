@@ -969,6 +969,8 @@ const pl = {
     favorites: 'Ulubione',
     no_matches: 'Żadna galeria nie pasuje do filtrów.',
     library_empty: 'Brak galerii. Foldery i archiwa zip z co najmniej dwoma obrazami są wykrywane automatycznie.',
+    performers_title: 'Wykonawcy',
+    images_title: 'Obrazy',
     sort_newest: 'Najnowsze',
     sort_title: 'Tytuł',
     sort_rating: 'Ocena',

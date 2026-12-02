@@ -203,7 +203,7 @@ import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
 import {pickerOption} from '@/utils/pagePickerField'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
-import {ensureGalleriesSynced} from '@/utils/gallerySync'
+import {ensureGalleriesSynced, gallerySyncChangedList} from '@/utils/gallerySync'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import DialogGallery from '@/components/galleries/DialogGallery.vue'
 import DialogPickImages from '@/components/galleries/DialogPickImages.vue'
@@ -300,7 +300,7 @@ function notifyError(error: unknown) {
   })
 }
 
-async function fetchPage(offset: number) {
+async function fetchPage(offset: number, limit = PAGE_SIZE) {
   const seq = ++requestSeq
   loading.value = true
   try {
@@ -309,7 +309,7 @@ async function fetchPage(offset: number) {
       tagId: tagId.value ?? undefined,
       sort: sort.value,
       favorite: favoritesOnly.value,
-      limit: PAGE_SIZE,
+      limit,
       offset,
     })
     if (seq !== requestSeq) return
@@ -327,6 +327,8 @@ async function fetchPage(offset: number) {
 
 const reload = () => fetchPage(0)
 const loadMore = () => fetchPage(items.value.length)
+/** Reload as many galleries as are shown now, so a background refresh does not cut the list short. */
+const reloadKeepingCount = () => fetchPage(0, Math.max(items.value.length, PAGE_SIZE))
 
 async function rescan() {
   scanning.value = true
@@ -387,13 +389,12 @@ onMounted(async () => {
     itemsStore.clearSelection()
     itemsStore.type = ''
   }
+  // Show what the database already has right away; the folder scan runs behind it and the
+  // list is reloaded only when the scan actually changed something.
   syncing.value = true
-  try {
-    await ensureGalleriesSynced()
-  } finally {
-    syncing.value = false
-  }
+  const changes = ensureGalleriesSynced().finally(() => { syncing.value = false })
   await reload()
+  if (gallerySyncChangedList(await changes)) await reloadKeepingCount()
 })
 onBeforeUnmount(() => {
   dialogsStore.galleryCreate.show = false
