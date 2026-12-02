@@ -91,15 +91,8 @@
         title="PageDown (Shift: +10)"
         @click="go(page + 1)"
       />
-      <v-btn
-        v-if="page < pages"
-        icon="mdi-page-last"
-        variant="text"
-        size="x-small"
-        aria-label="Last page"
-        title="Last page"
-        @click="go(pages)"
-      />
+      <!-- No separate "last page" button: the last page is always reachable,
+           either as a number in the window or through the "/ N" jump. -->
     </div>
   </div>
 </template>

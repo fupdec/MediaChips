@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Folders explorer** — rename (F2 or the context menu; the extension stays unselected), create empty files (button or Ctrl/Cmd+Alt+N), new folder via Ctrl/Cmd+Shift+N, and delete a focused folder or file with Delete.
 
 ### Changed
+- **No separate "last page" button in pagination** — the last page is already one click away as a page number or the "/ N" jump, so the extra arrow next to "next page" is gone.
 - **Quick filters match the page width** — on the tag page the quick filters panel lines up with the header content instead of stretching across the whole window.
 - **Nicer copy-name button on the tag page** — the button next to the tag name is now a small frosted pill that brightens when the name is hovered and briefly turns into a green check mark after copying.
 - **Galleries open faster** — the Galleries page and a performer's Galleries tab show the saved list right away and scan folders in the background (the list refreshes only if the scan found something). A scan no longer rewrites galleries whose images did not change, and a page of galleries reads only each gallery's first image for the cover instead of all of them.
