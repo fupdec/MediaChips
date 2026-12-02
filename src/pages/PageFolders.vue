@@ -3,598 +3,559 @@
     v-if="appStore.localhost && appStore.is_app_ready"
     class="folders-page items-layout-container"
   >
-    <div
-      ref="controlDeckSentinel"
-      class="items-control-deck-sentinel"
-      aria-hidden="true"
-    />
-    <div
-      class="items-control-deck items-control-deck--browser folders-control-deck"
-      :class="controlDeckClass"
+    <PageControlDeck
+      class="folders-control-deck"
+      icon="folder-outline"
+      :title="pageTitle"
     >
-      <div class="items-control-deck__surface items-control-deck__surface--card">
-        <div class="items-page-header items-control-deck__header items-page-header--deck d-flex align-center justify-space-between flex-nowrap ga-2">
-          <button
-            type="button"
-            class="items-control-deck__sticky-pin"
-            :class="{'items-control-deck__sticky-pin--active': stickyControlDeck}"
-            :aria-pressed="stickyControlDeck ? 'true' : 'false'"
-            :aria-label="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            v-tooltip:top="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            @click="toggleStickyControlDeck"
+      <template v-if="!loading && entryCount > 0" #badges>
+        <span class="items-page-header__meta">
+          {{ entryCount }}
+        </span>
+      </template>
+
+      <template #controls>
+        <DeckSortPicker
+          v-model="sortParam"
+          :items="pickerOptions"
+          :direction="sort === 'name-asc' ? 'asc' : 'desc'"
+          :has-direction="sortHasDirection"
+          @toggle-direction="toggleSortDir"
+        />
+
+        <v-btn
+          @click="showAppearancePanel = !showAppearancePanel"
+          v-tooltip:top="t('appbar.buttons.customize_appearance')"
+          color="primary"
+          :variant="showAppearancePanel ? 'flat' : 'tonal'"
+          size="small"
+          icon
+        >
+          <v-icon size="18">mdi-tune-variant</v-icon>
+        </v-btn>
+
+        <v-btn
+          @click="showFiltersPanel = !showFiltersPanel"
+          v-tooltip:top="t('appbar.buttons.filter')"
+          color="primary"
+          :variant="showFiltersPanel ? 'flat' : 'tonal'"
+          size="small"
+          icon
+        >
+          <v-badge
+            v-if="activeFiltersCount > 0"
+            :content="activeFiltersCount"
+            color="secondary"
+            floating
           >
-            <span class="items-control-deck__sticky-pin-glyph" aria-hidden="true">
-              <v-icon size="16" icon="mdi-pin"/>
-            </span>
-          </button>
+            <v-icon size="18">mdi-filter-outline</v-icon>
+          </v-badge>
+          <v-icon
+            v-else
+            size="18"
+          >
+            mdi-filter-outline
+          </v-icon>
+        </v-btn>
+      </template>
 
-          <div class="items-page-header__title min-width-0">
-            <div class="items-page-header__heading min-width-0">
-              <v-icon class="items-page-header__icon" start>
-                mdi-folder-outline
-              </v-icon>
-              <span class="items-page-header__name text-truncate">
-                {{ pageTitle }}
-              </span>
-            </div>
-            <div
-              v-if="!loading && entryCount > 0"
-              class="items-page-header__badges"
+
+
+      <div class="folders-page__explorer">
+        <div class="folders-page__nav">
+          <div class="folders-page__nav-cluster">
+            <button
+              type="button"
+              class="folders-page__nav-btn"
+              :disabled="!canGoBack"
+              :aria-label="t('folders_browser.back')"
+              @click="goHistoryBack"
             >
-              <span class="items-page-header__meta">
-                {{ entryCount }}
-              </span>
-            </div>
-          </div>
-
-          <div class="d-flex align-center flex-nowrap ga-2 items-control-deck__controls">
-            <PagePickerField
-              :placeholder="t('filters.sort_by')"
-              v-model="sortParam"
-              :items="pickerOptions"
-              :direction="sort === 'name-asc' ? 'asc' : 'desc'"
-              :has-direction="sortHasDirection"
-              @toggle-direction="toggleSortDir"
+              <v-icon size="16" icon="mdi-arrow-left"/>
+            </button>
+            <button
+              type="button"
+              class="folders-page__nav-btn"
+              :disabled="!canGoForward"
+              :aria-label="t('folders_browser.forward')"
+              @click="goHistoryForward"
+            >
+              <v-icon size="16" icon="mdi-arrow-right"/>
+            </button>
+            <button
+              type="button"
+              class="folders-page__nav-btn"
+              :disabled="!canGoUp"
+              :aria-label="t('folders_browser.up')"
+              @click="goUp"
+            >
+              <v-icon size="16" icon="mdi-arrow-up"/>
+            </button>
+            <span
+              class="folders-page__nav-divider"
+              aria-hidden="true"
             />
-
-            <v-btn
-              @click="showAppearancePanel = !showAppearancePanel"
-              v-tooltip:top="t('appbar.buttons.customize_appearance')"
-              color="primary"
-              :variant="showAppearancePanel ? 'flat' : 'tonal'"
-              size="small"
-              icon
+            <v-menu
+              location="bottom start"
+              content-class="folders-page__more-menu folders-page__places-menu"
             >
-              <v-icon size="18">mdi-tune-variant</v-icon>
-            </v-btn>
-
-            <v-btn
-              @click="showFiltersPanel = !showFiltersPanel"
-              v-tooltip:top="t('appbar.buttons.filter')"
-              color="primary"
-              :variant="showFiltersPanel ? 'flat' : 'tonal'"
-              size="small"
-              icon
-            >
-              <v-badge
-                v-if="activeFiltersCount > 0"
-                :content="activeFiltersCount"
-                color="secondary"
-                floating
-              >
-                <v-icon size="18">mdi-filter-outline</v-icon>
-              </v-badge>
-              <v-icon
-                v-else
-                size="18"
-              >
-                mdi-filter-outline
-              </v-icon>
-            </v-btn>
-          </div>
-        </div>
-
-
-        <div class="folders-page__explorer">
-          <div class="folders-page__nav">
-            <div class="folders-page__nav-cluster">
-              <button
-                type="button"
-                class="folders-page__nav-btn"
-                :disabled="!canGoBack"
-                :aria-label="t('folders_browser.back')"
-                @click="goHistoryBack"
-              >
-                <v-icon size="16" icon="mdi-arrow-left"/>
-              </button>
-              <button
-                type="button"
-                class="folders-page__nav-btn"
-                :disabled="!canGoForward"
-                :aria-label="t('folders_browser.forward')"
-                @click="goHistoryForward"
-              >
-                <v-icon size="16" icon="mdi-arrow-right"/>
-              </button>
-              <button
-                type="button"
-                class="folders-page__nav-btn"
-                :disabled="!canGoUp"
-                :aria-label="t('folders_browser.up')"
-                @click="goUp"
-              >
-                <v-icon size="16" icon="mdi-arrow-up"/>
-              </button>
-              <span
-                class="folders-page__nav-divider"
-                aria-hidden="true"
-              />
-              <v-menu
-                location="bottom start"
-                content-class="folders-page__more-menu folders-page__places-menu"
-              >
-                <template #activator="{props: menuProps}">
-                  <button
-                    v-bind="menuProps"
-                    type="button"
-                    class="folders-page__nav-btn"
-                    :class="{'folders-page__nav-btn--on': Boolean(activePlaceId)}"
-                    :aria-label="t('media.adding.browser_places')"
-                    v-tooltip:top="t('media.adding.browser_places')"
-                  >
-                    <v-icon size="16" icon="mdi-dots-horizontal"/>
-                  </button>
-                </template>
-                <v-list density="compact">
-                  <v-list-item
-                    prepend-icon="mdi-folder-home-outline"
-                    :title="t('folders_browser.roots')"
-                    :active="activePlaceId === LIBRARY_PLACE_ID"
-                    slim
-                    @click="onSelectPlace(null)"
-                  />
-                  <template v-if="places.length">
-                    <v-divider class="my-1"/>
-                    <v-list-item
-                      v-for="place in places"
-                      :key="place.id"
-                      :prepend-icon="place.icon || 'mdi-folder'"
-                      :title="placeLabel(place)"
-                      :active="activePlaceId === place.id"
-                      slim
-                      @click="onSelectPlace(place.path)"
-                    />
-                  </template>
-                  <template v-if="remotePlaces.length">
-                    <v-divider class="my-1"/>
-                    <v-list-subheader>{{ t('folders_browser.network_connections') }}</v-list-subheader>
-                    <v-list-item
-                      v-for="place in remotePlaces"
-                      :key="place.id"
-                      :prepend-icon="place.icon"
-                      :title="place.name"
-                      :active="activePlaceId === place.id"
-                      slim
-                      @click="onSelectPlace(place.path)"
-                    />
-                  </template>
-                </v-list>
-              </v-menu>
-            </div>
-
-            <nav
-              class="folders-page__path"
-              :aria-label="t('navigation.folders')"
-            >
-              <template
-                v-for="(crumb, index) in shownCrumbs"
-                :key="crumb.path"
-              >
-                <v-icon
-                  v-if="index > 0"
-                  icon="mdi-chevron-right"
-                  size="14"
-                  class="folders-page__path-sep"
-                />
+              <template #activator="{props: menuProps}">
                 <button
+                  v-bind="menuProps"
                   type="button"
-                  class="folders-page__path-seg"
-                  :class="{'folders-page__path-seg--current': crumb.path === shownCurrentPath}"
-                  :disabled="loading"
-                  :title="crumb.path"
-                  @click="navigateTo(crumb.path)"
+                  class="folders-page__nav-btn"
+                  :class="{'folders-page__nav-btn--on': Boolean(activePlaceId)}"
+                  :aria-label="t('media.adding.browser_places')"
+                  v-tooltip:top="t('media.adding.browser_places')"
                 >
-                  {{ crumb.name }}
+                  <v-icon size="16" icon="mdi-dots-horizontal"/>
                 </button>
               </template>
-            </nav>
-
-            <div
-              v-if="currentPath && currentFolderTags.length"
-              class="folders-page__current-tags"
-            >
-              <span
-                v-for="chip in currentFolderTags"
-                :key="chip.tagId"
-                class="folders-page__tag-pill"
-                :style="chip.color ? {background: chip.color} : undefined"
-              >
-                {{ chip.name }}
-              </span>
-            </div>
-            <div class="folders-page__actions">
-              <template v-if="currentPath && !isRemoteBrowse">
-                <v-btn
-                  size="small"
-                  variant="flat"
-                  color="success"
-                  rounded="xl"
-                  :icon="mdAndDown"
-                  :disabled="loading || !addablePendingCount"
-                  v-tooltip:top="addablePendingCount
-                    ? t('folders_browser.add_to_library')
-                    : t('folders_browser.no_addable_files')"
-                  @click="addCurrentFolder"
-                >
-                  <v-icon
-                    size="18"
-                    :start="!mdAndDown"
-                    icon="mdi-plus"
+              <v-list density="compact">
+                <v-list-item
+                  prepend-icon="mdi-folder-home-outline"
+                  :title="t('folders_browser.roots')"
+                  :active="activePlaceId === LIBRARY_PLACE_ID"
+                  slim
+                  @click="onSelectPlace(null)"
+                />
+                <template v-if="places.length">
+                  <v-divider class="my-1"/>
+                  <v-list-item
+                    v-for="place in places"
+                    :key="place.id"
+                    :prepend-icon="place.icon || 'mdi-folder'"
+                    :title="placeLabel(place)"
+                    :active="activePlaceId === place.id"
+                    slim
+                    @click="onSelectPlace(place.path)"
                   />
-                  <span v-if="!mdAndDown">{{ t('folders_browser.add_new') }}</span>
-                  <span
-                    v-if="!mdAndDown && addablePendingCount"
-                    class="folders-page__cta-count"
-                  >
-                    {{ addablePendingCount }}
-                  </span>
-                </v-btn>
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  rounded="xl"
-                  icon
-                  :disabled="loading"
-                  v-tooltip:top="t('folders_browser.new_folder')"
-                  @click="openCreateFolderDialog"
-                >
-                  <v-icon size="18" icon="mdi-folder-plus-outline"/>
-                </v-btn>
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  rounded="xl"
-                  icon
-                  :disabled="loading"
-                  v-tooltip:top="t('folders_browser.new_file')"
-                  @click="openCreateFileDialog"
-                >
-                  <v-icon size="18" icon="mdi-file-plus-outline"/>
-                </v-btn>
-                <FolderTagsMenu
-                  :folder-path="currentPath"
-                  v-model:open="currentTagsMenuOpen"
-                  @saved="reloadFolderTags"
-                >
-                  <template #activator="{props: menuProps}">
-                    <v-btn
-                      v-bind="menuProps"
-                      size="small"
-                      variant="tonal"
-                      color="primary"
-                      rounded="xl"
-                      icon
-                      v-tooltip:top="t('media.adding.folder_tags_edit')"
-                    >
-                      <v-icon size="18" icon="mdi-tag-multiple-outline"/>
-                    </v-btn>
-                  </template>
-                </FolderTagsMenu>
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  color="primary"
-                  rounded="xl"
-                  icon
-                  v-tooltip:top="t('folders_browser.reveal')"
-                  @click="revealPath(currentPath)"
-                >
-                  <v-icon size="18" icon="mdi-folder-open-outline"/>
-                </v-btn>
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  color="primary"
-                  rounded="xl"
-                  icon
-                  :disabled="!visibleMedia.length"
-                  v-tooltip:top="t('folders_browser.play_all')"
-                  @click="playAllInPath(currentPath)"
-                >
-                  <v-icon size="18" icon="mdi-play"/>
-                </v-btn>
-              </template>
+                </template>
+                <template v-if="remotePlaces.length">
+                  <v-divider class="my-1"/>
+                  <v-list-subheader>{{ t('folders_browser.network_connections') }}</v-list-subheader>
+                  <v-list-item
+                    v-for="place in remotePlaces"
+                    :key="place.id"
+                    :prepend-icon="place.icon"
+                    :title="place.name"
+                    :active="activePlaceId === place.id"
+                    slim
+                    @click="onSelectPlace(place.path)"
+                  />
+                </template>
+              </v-list>
+            </v-menu>
+          </div>
+
+          <nav
+            class="folders-page__path"
+            :aria-label="t('navigation.folders')"
+          >
+            <template
+              v-for="(crumb, index) in shownCrumbs"
+              :key="crumb.path"
+            >
+              <v-icon
+                v-if="index > 0"
+                icon="mdi-chevron-right"
+                size="14"
+                class="folders-page__path-sep"
+              />
+              <button
+                type="button"
+                class="folders-page__path-seg"
+                :class="{'folders-page__path-seg--current': crumb.path === shownCurrentPath}"
+                :disabled="loading"
+                :title="crumb.path"
+                @click="navigateTo(crumb.path)"
+              >
+                {{ crumb.name }}
+              </button>
+            </template>
+          </nav>
+
+          <div
+            v-if="currentPath && currentFolderTags.length"
+            class="folders-page__current-tags"
+          >
+            <span
+              v-for="chip in currentFolderTags"
+              :key="chip.tagId"
+              class="folders-page__tag-pill"
+              :style="chip.color ? {background: chip.color} : undefined"
+            >
+              {{ chip.name }}
+            </span>
+          </div>
+          <div class="folders-page__actions">
+            <template v-if="currentPath && !isRemoteBrowse">
               <v-btn
-                v-else-if="!currentPath"
                 size="small"
                 variant="flat"
                 color="success"
                 rounded="xl"
                 :icon="mdAndDown"
-                v-tooltip:top="mdAndDown ? t('commandPalette.actions.add_media') : undefined"
-                @click="openAddMedia"
+                :disabled="loading || !addablePendingCount"
+                v-tooltip:top="addablePendingCount
+                  ? t('folders_browser.add_to_library')
+                  : t('folders_browser.no_addable_files')"
+                @click="addCurrentFolder"
               >
                 <v-icon
                   size="18"
                   :start="!mdAndDown"
                   icon="mdi-plus"
                 />
-                <span v-if="!mdAndDown">{{ t('commandPalette.actions.add_media') }}</span>
+                <span v-if="!mdAndDown">{{ t('folders_browser.add_new') }}</span>
+                <span
+                  v-if="!mdAndDown && addablePendingCount"
+                  class="folders-page__cta-count"
+                >
+                  {{ addablePendingCount }}
+                </span>
               </v-btn>
-              <v-menu
-                location="bottom end"
-                content-class="folders-page__more-menu"
+              <v-btn
+                size="small"
+                variant="tonal"
+                rounded="xl"
+                icon
+                :disabled="loading"
+                v-tooltip:top="t('folders_browser.new_folder')"
+                @click="openCreateFolderDialog"
+              >
+                <v-icon size="18" icon="mdi-folder-plus-outline"/>
+              </v-btn>
+              <v-btn
+                size="small"
+                variant="tonal"
+                rounded="xl"
+                icon
+                :disabled="loading"
+                v-tooltip:top="t('folders_browser.new_file')"
+                @click="openCreateFileDialog"
+              >
+                <v-icon size="18" icon="mdi-file-plus-outline"/>
+              </v-btn>
+              <FolderTagsMenu
+                :folder-path="currentPath"
+                v-model:open="currentTagsMenuOpen"
+                @saved="reloadFolderTags"
               >
                 <template #activator="{props: menuProps}">
                   <v-btn
                     v-bind="menuProps"
                     size="small"
-                    :variant="showHidden ? 'tonal' : 'text'"
-                    :color="showHidden ? 'primary' : undefined"
+                    variant="tonal"
+                    color="primary"
                     rounded="xl"
                     icon
-                    v-tooltip:top="t('common.more')"
+                    v-tooltip:top="t('media.adding.folder_tags_edit')"
                   >
-                    <v-icon size="18" icon="mdi-dots-horizontal"/>
+                    <v-icon size="18" icon="mdi-tag-multiple-outline"/>
                   </v-btn>
                 </template>
-                <v-list
-                  density="compact"
-                  class="folders-page__more-list"
+              </FolderTagsMenu>
+              <v-btn
+                size="small"
+                variant="tonal"
+                color="primary"
+                rounded="xl"
+                icon
+                v-tooltip:top="t('folders_browser.reveal')"
+                @click="revealPath(currentPath)"
+              >
+                <v-icon size="18" icon="mdi-folder-open-outline"/>
+              </v-btn>
+              <v-btn
+                size="small"
+                variant="tonal"
+                color="primary"
+                rounded="xl"
+                icon
+                :disabled="!visibleMedia.length"
+                v-tooltip:top="t('folders_browser.play_all')"
+                @click="playAllInPath(currentPath)"
+              >
+                <v-icon size="18" icon="mdi-play"/>
+              </v-btn>
+            </template>
+            <v-btn
+              v-else-if="!currentPath"
+              size="small"
+              variant="flat"
+              color="success"
+              rounded="xl"
+              :icon="mdAndDown"
+              v-tooltip:top="mdAndDown ? t('commandPalette.actions.add_media') : undefined"
+              @click="openAddMedia"
+            >
+              <v-icon
+                size="18"
+                :start="!mdAndDown"
+                icon="mdi-plus"
+              />
+              <span v-if="!mdAndDown">{{ t('commandPalette.actions.add_media') }}</span>
+            </v-btn>
+            <v-menu
+              location="bottom end"
+              content-class="folders-page__more-menu"
+            >
+              <template #activator="{props: menuProps}">
+                <v-btn
+                  v-bind="menuProps"
+                  size="small"
+                  :variant="showHidden ? 'tonal' : 'text'"
+                  :color="showHidden ? 'primary' : undefined"
+                  rounded="xl"
+                  icon
+                  v-tooltip:top="t('common.more')"
                 >
-                  <v-list-item
-                    v-if="currentPath"
-                    :prepend-icon="showHidden ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
-                    :title="t('folders_browser.show_hidden')"
-                    :active="showHidden"
-                    slim
-                    @click="showHidden = !showHidden"
-                  />
-                  <v-list-item
-                    prepend-icon="mdi-folder-multiple-outline"
-                    :title="t('media.adding.folder_tags_manager_open')"
-                    slim
-                    @click="folderTagsManagerOpen = true"
-                  />
-                </v-list>
-              </v-menu>
+                  <v-icon size="18" icon="mdi-dots-horizontal"/>
+                </v-btn>
+              </template>
+              <v-list
+                density="compact"
+                class="folders-page__more-list"
+              >
+                <v-list-item
+                  v-if="currentPath"
+                  :prepend-icon="showHidden ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+                  :title="t('folders_browser.show_hidden')"
+                  :active="showHidden"
+                  slim
+                  @click="showHidden = !showHidden"
+                />
+                <v-list-item
+                  prepend-icon="mdi-folder-multiple-outline"
+                  :title="t('media.adding.folder_tags_manager_open')"
+                  slim
+                  @click="folderTagsManagerOpen = true"
+                />
+              </v-list>
+            </v-menu>
+          </div>
+        </div>
+      </div>
+
+        <div
+          v-if="showAppearancePanel"
+          class="items-control-deck__appearance items-control-deck__section folders-page__appearance-section"
+        >
+          <div class="items-control-deck__appearance-close">
+            <v-btn
+              @click="showAppearancePanel = false"
+              size="x-small"
+              icon
+              variant="text"
+              color="primary"
+              :aria-label="t('common.close')"
+            >
+              <v-icon size="16">mdi-close</v-icon>
+            </v-btn>
+          </div>
+          <div class="folders-page__appearance-deck">
+            <div class="toolbar-appearance__deck-group">
+              <span class="toolbar-appearance__deck-label">{{ t('settings_labels.appearance.item_size') }}</span>
+              <PillSlider
+                :model-value="itemsStore.size"
+                :min="1"
+                :max="6"
+                :step="foldersViewMode === 'cards' ? 0.01 : 1"
+                :aria-label="t('settings_labels.appearance.item_size')"
+                class="folders-page__size-slider"
+                @update:model-value="itemsStore.size = $event"
+              />
+            </div>
+
+            <div class="toolbar-appearance__deck-group">
+              <span class="toolbar-appearance__deck-label">{{ t('items.view_type') }}</span>
+              <div class="items-view-track">
+                <button
+                  type="button"
+                  class="items-view-opt"
+                  :class="{'items-view-opt--active': foldersViewMode === 'cards'}"
+                  @click="foldersViewMode = 'cards'"
+                >
+                  <v-icon size="15">mdi-view-module</v-icon>
+                  <span>{{ t('folders_browser.view_cards') }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="items-view-opt"
+                  :class="{'items-view-opt--active': foldersViewMode === 'icons'}"
+                  @click="foldersViewMode = 'icons'"
+                >
+                  <v-icon size="15">mdi-view-grid-outline</v-icon>
+                  <span>{{ t('folders_browser.view_icons') }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="items-view-opt"
+                  :class="{'items-view-opt--active': foldersViewMode === 'list'}"
+                  @click="foldersViewMode = 'list'"
+                >
+                  <v-icon size="15">mdi-view-list</v-icon>
+                  <span>{{ t('folders_browser.view_list') }}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
+        <div
+          v-if="showFiltersPanel"
+          class="folders-page__toolbar"
+        >
           <div
-            v-if="showAppearancePanel"
-            class="items-control-deck__appearance items-control-deck__section folders-page__appearance-section"
+            class="folders-page__mode-track"
+            v-tooltip:top="t('folders_browser.presence_tooltip')"
           >
-            <div class="items-control-deck__appearance-close">
-              <v-btn
-                @click="showAppearancePanel = false"
-                size="x-small"
-                icon
-                variant="text"
-                color="primary"
-                :aria-label="t('common.close')"
-              >
-                <v-icon size="16">mdi-close</v-icon>
-              </v-btn>
-            </div>
-            <div class="folders-page__appearance-deck">
-              <div class="toolbar-appearance__deck-group">
-                <span class="toolbar-appearance__deck-label">{{ t('settings_labels.appearance.item_size') }}</span>
-                <PillSlider
-                  :model-value="itemsStore.size"
-                  :min="1"
-                  :max="6"
-                  :step="foldersViewMode === 'cards' ? 0.01 : 1"
-                  :aria-label="t('settings_labels.appearance.item_size')"
-                  class="folders-page__size-slider"
-                  @update:model-value="itemsStore.size = $event"
-                />
-              </div>
-
-              <div class="toolbar-appearance__deck-group">
-                <span class="toolbar-appearance__deck-label">{{ t('items.view_type') }}</span>
-                <div class="items-view-track">
-                  <button
-                    type="button"
-                    class="items-view-opt"
-                    :class="{'items-view-opt--active': foldersViewMode === 'cards'}"
-                    @click="foldersViewMode = 'cards'"
-                  >
-                    <v-icon size="15">mdi-view-module</v-icon>
-                    <span>{{ t('folders_browser.view_cards') }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="items-view-opt"
-                    :class="{'items-view-opt--active': foldersViewMode === 'icons'}"
-                    @click="foldersViewMode = 'icons'"
-                  >
-                    <v-icon size="15">mdi-view-grid-outline</v-icon>
-                    <span>{{ t('folders_browser.view_icons') }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="items-view-opt"
-                    :class="{'items-view-opt--active': foldersViewMode === 'list'}"
-                    @click="foldersViewMode = 'list'"
-                  >
-                    <v-icon size="15">mdi-view-list</v-icon>
-                    <span>{{ t('folders_browser.view_list') }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            v-if="showFiltersPanel"
-            class="folders-page__toolbar"
-          >
-            <div
-              class="folders-page__mode-track"
-              v-tooltip:top="t('folders_browser.presence_tooltip')"
+            <button
+              v-for="option in presenceOptions"
+              :key="option.value"
+              type="button"
+              class="folders-page__mode-opt"
+              :class="{'folders-page__mode-opt--active': presenceFilter === option.value}"
+              @click="presenceFilter = option.value"
             >
+              <v-icon
+                size="14"
+                :icon="option.icon"
+              />
+              <span>{{ option.title }}</span>
+              <span
+                v-if="option.value === 'new' && addablePendingCount > 0"
+                class="folders-page__mode-badge"
+              >
+                {{ addablePendingCount }}
+              </span>
+            </button>
+          </div>
+          <v-text-field
+            v-model="searchQuery"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            rounded="xl"
+            prepend-inner-icon="mdi-magnify"
+            :placeholder="t('folders_browser.search_placeholder')"
+            class="folders-page__search"
+            @keydown.esc.stop="searchQuery = ''"
+          />
+
+          <div class="folders-page__filters">
+            <div class="folders-page__chip-rail">
               <button
-                v-for="option in presenceOptions"
-                :key="option.value"
                 type="button"
-                class="folders-page__mode-opt"
-                :class="{'folders-page__mode-opt--active': presenceFilter === option.value}"
-                @click="presenceFilter = option.value"
+                class="folders-page__filter-chip"
+                :class="{'folders-page__filter-chip--on': mediaTypeId == null}"
+                @click="setMediaTypeFilter(null)"
+              >
+                {{ t('folders_browser.all_types') }}
+              </button>
+              <button
+                v-for="mediaType in visibleMediaTypes"
+                :key="mediaType.id"
+                type="button"
+                class="folders-page__filter-chip"
+                :class="{'folders-page__filter-chip--on': mediaTypeId === mediaType.id}"
+                @click="setMediaTypeFilter(mediaType.id)"
               >
                 <v-icon
-                  size="14"
-                  :icon="option.icon"
+                  size="13"
+                  :icon="`mdi-${mediaType.icon || 'file'}`"
                 />
-                <span>{{ option.title }}</span>
-                <span
-                  v-if="option.value === 'new' && addablePendingCount > 0"
-                  class="folders-page__mode-badge"
-                >
-                  {{ addablePendingCount }}
-                </span>
+                <span>{{ mediaTypeTitle(mediaType) }}</span>
               </button>
             </div>
-            <v-text-field
-              v-model="searchQuery"
-              density="compact"
-              variant="outlined"
-              hide-details
-              clearable
-              rounded="xl"
-              prepend-inner-icon="mdi-magnify"
-              :placeholder="t('folders_browser.search_placeholder')"
-              class="folders-page__search"
-              @keydown.esc.stop="searchQuery = ''"
-            />
 
-            <div class="folders-page__filters">
-              <div class="folders-page__chip-rail">
-                <button
-                  type="button"
-                  class="folders-page__filter-chip"
-                  :class="{'folders-page__filter-chip--on': mediaTypeId == null}"
-                  @click="setMediaTypeFilter(null)"
-                >
-                  {{ t('folders_browser.all_types') }}
-                </button>
-                <button
-                  v-for="mediaType in visibleMediaTypes"
-                  :key="mediaType.id"
-                  type="button"
-                  class="folders-page__filter-chip"
-                  :class="{'folders-page__filter-chip--on': mediaTypeId === mediaType.id}"
-                  @click="setMediaTypeFilter(mediaType.id)"
-                >
-                  <v-icon
-                    size="13"
-                    :icon="`mdi-${mediaType.icon || 'file'}`"
-                  />
-                  <span>{{ mediaTypeTitle(mediaType) }}</span>
-                </button>
-              </div>
-
-              <div
-                v-if="uniqueFolderTagChips.length"
-                class="folders-page__chip-rail folders-page__chip-rail--tags"
+            <div
+              v-if="uniqueFolderTagChips.length"
+              class="folders-page__chip-rail folders-page__chip-rail--tags"
+            >
+              <button
+                type="button"
+                class="folders-page__filter-chip folders-page__filter-chip--tag"
+                :class="{'folders-page__filter-chip--on': tagFilterId == null}"
+                @click="tagFilterId = null"
               >
-                <button
-                  type="button"
-                  class="folders-page__filter-chip folders-page__filter-chip--tag"
-                  :class="{'folders-page__filter-chip--on': tagFilterId == null}"
-                  @click="tagFilterId = null"
-                >
-                  <v-icon size="13" icon="mdi-tag-multiple-outline"/>
-                  <span>{{ t('folders_browser.all_tags') }}</span>
-                </button>
-                <button
-                  v-for="chip in uniqueFolderTagChips"
-                  :key="chip.tagId"
-                  type="button"
-                  class="folders-page__filter-chip folders-page__filter-chip--tag"
-                  :class="{'folders-page__filter-chip--on': tagFilterId === chip.tagId}"
-                  :style="chip.color && tagFilterId === chip.tagId
-                    ? {'--chip-accent': chip.color}
-                    : undefined"
-                  @click="tagFilterId = tagFilterId === chip.tagId ? null : chip.tagId"
-                >
-                  {{ chip.name }}
-                </button>
-              </div>
+                <v-icon size="13" icon="mdi-tag-multiple-outline"/>
+                <span>{{ t('folders_browser.all_tags') }}</span>
+              </button>
+              <button
+                v-for="chip in uniqueFolderTagChips"
+                :key="chip.tagId"
+                type="button"
+                class="folders-page__filter-chip folders-page__filter-chip--tag"
+                :class="{'folders-page__filter-chip--on': tagFilterId === chip.tagId}"
+                :style="chip.color && tagFilterId === chip.tagId
+                  ? {'--chip-accent': chip.color}
+                  : undefined"
+                @click="tagFilterId = tagFilterId === chip.tagId ? null : chip.tagId"
+              >
+                {{ chip.name }}
+              </button>
             </div>
-
           </div>
 
-        <v-progress-linear
-          v-if="loading"
-          indeterminate
-          color="primary"
-          height="2"
-          class="folders-page__progress"
-        />
+        </div>
 
-        <v-alert
-          v-if="fsError"
-          type="error"
-          variant="tonal"
-          density="compact"
-          rounded="lg"
-          class="ma-2 text-caption"
+      <v-progress-linear
+        v-if="loading"
+        indeterminate
+        color="primary"
+        height="2"
+        class="folders-page__progress"
+      />
+
+      <v-alert
+        v-if="fsError"
+        type="error"
+        variant="tonal"
+        density="compact"
+        rounded="lg"
+        class="ma-2 text-caption"
+      >
+        {{ fsError }}
+        <div
+          v-if="isRemoteBrowse"
+          class="folders-page__error-actions"
         >
-          {{ fsError }}
-          <div
-            v-if="isRemoteBrowse"
-            class="folders-page__error-actions"
+          <v-btn
+            v-for="place in remotePlaces"
+            :key="place.id"
+            size="x-small"
+            variant="tonal"
+            :prepend-icon="place.icon"
+            :disabled="loading"
+            @click="onSelectPlace(place.path)"
           >
-            <v-btn
-              v-for="place in remotePlaces"
-              :key="place.id"
-              size="x-small"
-              variant="tonal"
-              :prepend-icon="place.icon"
-              :disabled="loading"
-              @click="onSelectPlace(place.path)"
-            >
-              {{ place.name }}
-            </v-btn>
-            <v-btn
-              size="x-small"
-              variant="outlined"
-              prepend-icon="mdi-lan-connect"
-              @click="router.push({path: '/settings', query: {tab: 'connections'}})"
-            >
-              {{ t('folders_browser.manage_connections') }}
-            </v-btn>
-          </div>
-        </v-alert>
+            {{ place.name }}
+          </v-btn>
+          <v-btn
+            size="x-small"
+            variant="outlined"
+            prepend-icon="mdi-lan-connect"
+            @click="router.push({path: '/settings', query: {tab: 'connections'}})"
+          >
+            {{ t('folders_browser.manage_connections') }}
+          </v-btn>
+        </div>
+      </v-alert>
 
-        <v-alert
-          v-if="fsTruncated"
-          type="warning"
-          variant="tonal"
-          density="compact"
-          rounded="lg"
-          class="ma-2 text-caption"
-        >
-          {{ t('folders_browser.browser_truncated', {limit: 2000}) }}
-        </v-alert>
-      </div>
-    </div>
+      <v-alert
+        v-if="fsTruncated"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        rounded="lg"
+        class="ma-2 text-caption"
+      >
+        {{ t('folders_browser.browser_truncated', {limit: 2000}) }}
+      </v-alert>
+    </PageControlDeck>
 
     <div
       v-if="loading"
@@ -918,7 +879,7 @@ import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
-import PagePickerField from '@/components/elements/PagePickerField.vue'
+import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
 import {pickerOption} from '@/utils/pagePickerField'
 import PillSlider from '@/components/ui/PillSlider.vue'
 import FoldersBrowseSkeleton from '@/components/folders/FoldersBrowseSkeleton.vue'
@@ -931,7 +892,7 @@ import {useItemsStore} from '@/stores/items'
 import {useRegistrationStore} from '@/stores/registration'
 import {useContextMenu} from '@/stores/contextMenu'
 import {useDialogsStore} from '@/stores/dialogs'
-import {useStickyControlDeck} from '@/composable/useStickyControlDeck'
+import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useFsOperationsQueue} from '@/stores/fsOperationsQueue'
@@ -1008,12 +969,6 @@ const playerStore = usePlayerStore()
 const fsSelection = useFsBrowseSelection()
 const fsQueue = useFsOperationsQueue()
 
-const {
-  controlDeckSentinel,
-  controlDeckClass,
-  stickyControlDeck,
-  toggleStickyControlDeck,
-} = useStickyControlDeck()
 
 const loading = ref(false)
 const currentPath = ref<string | null>(null)
@@ -2962,7 +2917,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.folders-control-deck :deep(.items-control-deck__surface--card) {
+.folders-page :deep(.folders-control-deck .items-control-deck__surface--card) {
   background:
     radial-gradient(120% 80% at 0% -20%, rgba(var(--v-theme-primary), 0.1), transparent 46%),
     rgb(var(--v-theme-surface));

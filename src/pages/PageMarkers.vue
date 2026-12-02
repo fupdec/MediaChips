@@ -6,242 +6,205 @@
       'markers-page--clip-studio': clipStudioMode,
     }"
   >
-    <div
-      ref="controlDeckSentinel"
-      class="items-control-deck-sentinel"
-      aria-hidden="true"
-    />
-    <div
-      class="items-control-deck items-control-deck--browser markers-control-deck"
-      :class="controlDeckClass"
+    <PageControlDeck
+      class="markers-control-deck"
+      icon="tooltip-outline"
+      :title="t('navigation.markers')"
+      controls-class="markers-control-deck__controls"
     >
-      <div class="items-control-deck__surface items-control-deck__surface--card">
-        <div
-          class="items-page-header items-control-deck__header items-page-header--deck d-flex align-center justify-space-between flex-nowrap ga-2"
-        >
-          <button
-            type="button"
-            class="items-control-deck__sticky-pin"
-            :class="{'items-control-deck__sticky-pin--active': stickyControlDeck}"
-            :aria-pressed="stickyControlDeck ? 'true' : 'false'"
-            :aria-label="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            v-tooltip:top="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            @click="toggleStickyControlDeck"
-          >
-            <span class="items-control-deck__sticky-pin-glyph" aria-hidden="true">
-              <v-icon size="16" icon="mdi-pin"/>
-            </span>
-          </button>
+      <template v-if="!marksStore.isLoading && marksStore.totalFiltered > 0" #badges>
+        <span class="items-page-header__meta">
+          <template v-if="marksStore.totalFiltered !== marksStore.total">
+            {{ marksStore.totalFiltered }} of {{ marksStore.total }}
+          </template>
+          <template v-else>
+            {{ marksStore.totalFiltered }}
+          </template>
+        </span>
+      </template>
 
-          <div class="items-page-header__title min-width-0">
-            <div class="items-page-header__heading min-width-0">
-              <v-icon class="items-page-header__icon" start>mdi-tooltip-outline</v-icon>
-              <span class="items-page-header__name text-truncate">{{ t('navigation.markers') }}</span>
-            </div>
-            <div
-              v-if="!marksStore.isLoading && marksStore.totalFiltered > 0"
-              class="items-page-header__badges"
+      <template #controls>
+        <PillSlider
+          v-if="!smAndDown"
+          :model-value="itemsStore.size"
+          :min="1"
+          :max="6"
+          :step="0.01"
+          :aria-label="t('settings_labels.appearance.item_size')"
+          v-tooltip:top="t('settings_labels.appearance.item_size')"
+          class="markers-control-deck__size-slider"
+          @update:model-value="onSizeChange"
+        />
+
+        <DeckSortPicker
+          :model-value="marksStore.sortBy"
+          :items="markSortOptions"
+          :direction="marksStore.sortDir === 'desc' ? 'desc' : 'asc'"
+          :disabled="marksStore.isLoading"
+          @update:model-value="onSortChange"
+          @toggle-direction="toggleSortDir"
+        />
+
+        <v-btn
+          color="primary"
+          :variant="clipStudioMode ? 'flat' : 'tonal'"
+          size="small"
+          rounded="xl"
+          class="markers-control-deck__studio-toggle"
+          v-tooltip:top="clipStudioMode ? t('markers.clip_studio_mode_on') : t('markers.clip_studio_mode')"
+          @click="toggleClipStudioMode"
+        >
+          <v-icon size="18" :start="!smAndDown">mdi-movie-open-outline</v-icon>
+          <span v-if="!smAndDown">{{ t('markers.clip_studio_mode') }}</span>
+        </v-btn>
+
+        <v-btn
+          @click="showFiltersPanel = !showFiltersPanel"
+          v-tooltip:top="t('appbar.buttons.filter')"
+          color="primary"
+          :variant="showFiltersPanel ? 'flat' : 'tonal'"
+          size="small"
+          icon
+        >
+          <v-badge
+            v-if="activeFiltersCount > 0"
+            :content="activeFiltersCount"
+            color="secondary"
+            floating
+          >
+            <v-icon size="18">mdi-filter-outline</v-icon>
+          </v-badge>
+          <v-icon
+            v-else
+            size="18"
+          >
+            mdi-filter-outline
+          </v-icon>
+        </v-btn>
+      </template>
+
+
+      <v-expand-transition>
+        <div
+          v-if="clipStudioMode"
+          class="items-control-deck__section markers-control-deck__studio"
+        >
+          <div class="markers-control-deck__studio-hint text-caption text-medium-emphasis">
+            {{ t('markers.clip_studio_subtitle') }}
+            · {{ t('markers.select_ranged_hint') }}
+            <span class="ml-1">{{ t('markers.select_range_hint') }}</span>
+          </div>
+          <div class="markers-control-deck__studio-row d-flex align-center flex-wrap ga-2">
+            <v-btn
+              :variant="clipSort === 'selection' ? 'flat' : 'tonal'"
+              color="primary"
+              size="small"
+              :icon="smAndDown"
+              :rounded="smAndDown ? undefined : 'xl'"
+              class="markers-control-deck__studio-action"
+              v-tooltip:top="t('tags.play_clips_in_order')"
+              @click="setReelOrderMode"
             >
-              <span class="items-page-header__meta">
-                <template v-if="marksStore.totalFiltered !== marksStore.total">
-                  {{ marksStore.totalFiltered }} of {{ marksStore.total }}
-                </template>
-                <template v-else>
-                  {{ marksStore.totalFiltered }}
-                </template>
+              <v-icon size="18" :start="!smAndDown">mdi-sort-clock-ascending-outline</v-icon>
+              <span v-if="!smAndDown">{{ t('tags.play_clips_in_order') }}</span>
+            </v-btn>
+            <v-btn
+              :variant="clipSort === 'shuffle' ? 'flat' : 'tonal'"
+              color="primary"
+              size="small"
+              :icon="smAndDown"
+              :rounded="smAndDown ? undefined : 'xl'"
+              class="markers-control-deck__studio-action"
+              v-tooltip:top="t('tags.play_clips_shuffle')"
+              @click="shuffleReelOrder"
+            >
+              <v-icon size="18" :start="!smAndDown">mdi-shuffle-variant</v-icon>
+              <span v-if="!smAndDown">{{ t('tags.play_clips_shuffle') }}</span>
+            </v-btn>
+            <v-spacer/>
+            <v-btn
+              color="secondary"
+              variant="tonal"
+              size="small"
+              :icon="smAndDown"
+              :rounded="smAndDown ? undefined : 'xl'"
+              class="markers-control-deck__select-all"
+              :disabled="!rangedIdsOnPage.length"
+              v-tooltip:top="t('markers.select_all_clips', {count: rangedIdsOnPage.length})"
+              @click="selectAllRangedOnPage"
+            >
+              <v-icon size="18" :start="!smAndDown">mdi-checkbox-multiple-marked-outline</v-icon>
+              <span v-if="!smAndDown" class="markers-control-deck__select-all-label">
+                {{ t('markers.select_all_clips', {count: rangedIdsOnPage.length}) }}
               </span>
-            </div>
-          </div>
-
-          <div class="d-flex align-center flex-nowrap ga-2 items-control-deck__controls markers-control-deck__controls">
-            <PillSlider
-              v-if="!smAndDown"
-              :model-value="itemsStore.size"
-              :min="1"
-              :max="6"
-              :step="0.01"
-              :aria-label="t('settings_labels.appearance.item_size')"
-              v-tooltip:top="t('settings_labels.appearance.item_size')"
-              class="markers-control-deck__size-slider"
-              @update:model-value="onSizeChange"
-            />
-
-            <PagePickerField
-              :placeholder="t('filters.sort_by')"
-              :model-value="marksStore.sortBy"
-              :items="markSortOptions"
-              :direction="marksStore.sortDir === 'desc' ? 'desc' : 'asc'"
-              :disabled="marksStore.isLoading"
-              @update:model-value="onSortChange"
-              @toggle-direction="toggleSortDir"
-            />
-
-            <v-btn
-              color="primary"
-              :variant="clipStudioMode ? 'flat' : 'tonal'"
-              size="small"
-              rounded="xl"
-              class="markers-control-deck__studio-toggle"
-              v-tooltip:top="clipStudioMode ? t('markers.clip_studio_mode_on') : t('markers.clip_studio_mode')"
-              @click="toggleClipStudioMode"
-            >
-              <v-icon size="18" :start="!smAndDown">mdi-movie-open-outline</v-icon>
-              <span v-if="!smAndDown">{{ t('markers.clip_studio_mode') }}</span>
-            </v-btn>
-
-            <v-btn
-              @click="showFiltersPanel = !showFiltersPanel"
-              v-tooltip:top="t('appbar.buttons.filter')"
-              color="primary"
-              :variant="showFiltersPanel ? 'flat' : 'tonal'"
-              size="small"
-              icon
-            >
-              <v-badge
-                v-if="activeFiltersCount > 0"
-                :content="activeFiltersCount"
-                color="secondary"
-                floating
-              >
-                <v-icon size="18">mdi-filter-outline</v-icon>
-              </v-badge>
-              <v-icon
-                v-else
-                size="18"
-              >
-                mdi-filter-outline
-              </v-icon>
             </v-btn>
           </div>
         </div>
+      </v-expand-transition>
 
-        <v-expand-transition>
-          <div
-            v-if="clipStudioMode"
-            class="items-control-deck__section markers-control-deck__studio"
-          >
-            <div class="markers-control-deck__studio-hint text-caption text-medium-emphasis">
-              {{ t('markers.clip_studio_subtitle') }}
-              · {{ t('markers.select_ranged_hint') }}
-              <span class="ml-1">{{ t('markers.select_range_hint') }}</span>
-            </div>
-            <div class="markers-control-deck__studio-row d-flex align-center flex-wrap ga-2">
-              <v-btn
-                :variant="clipSort === 'selection' ? 'flat' : 'tonal'"
-                color="primary"
-                size="small"
-                :icon="smAndDown"
-                :rounded="smAndDown ? undefined : 'xl'"
-                class="markers-control-deck__studio-action"
-                v-tooltip:top="t('tags.play_clips_in_order')"
-                @click="setReelOrderMode"
-              >
-                <v-icon size="18" :start="!smAndDown">mdi-sort-clock-ascending-outline</v-icon>
-                <span v-if="!smAndDown">{{ t('tags.play_clips_in_order') }}</span>
-              </v-btn>
-              <v-btn
-                :variant="clipSort === 'shuffle' ? 'flat' : 'tonal'"
-                color="primary"
-                size="small"
-                :icon="smAndDown"
-                :rounded="smAndDown ? undefined : 'xl'"
-                class="markers-control-deck__studio-action"
-                v-tooltip:top="t('tags.play_clips_shuffle')"
-                @click="shuffleReelOrder"
-              >
-                <v-icon size="18" :start="!smAndDown">mdi-shuffle-variant</v-icon>
-                <span v-if="!smAndDown">{{ t('tags.play_clips_shuffle') }}</span>
-              </v-btn>
-              <v-spacer/>
-              <v-btn
-                color="secondary"
-                variant="tonal"
-                size="small"
-                :icon="smAndDown"
-                :rounded="smAndDown ? undefined : 'xl'"
-                class="markers-control-deck__select-all"
-                :disabled="!rangedIdsOnPage.length"
-                v-tooltip:top="t('markers.select_all_clips', {count: rangedIdsOnPage.length})"
-                @click="selectAllRangedOnPage"
-              >
-                <v-icon size="18" :start="!smAndDown">mdi-checkbox-multiple-marked-outline</v-icon>
-                <span v-if="!smAndDown" class="markers-control-deck__select-all-label">
-                  {{ t('markers.select_all_clips', {count: rangedIdsOnPage.length}) }}
-                </span>
-              </v-btn>
-            </div>
-          </div>
-        </v-expand-transition>
-
-        <div
-          v-if="showFiltersPanel"
-          class="items-control-deck__section markers-control-deck__filters"
+      <div
+        v-if="showFiltersPanel"
+        class="items-control-deck__section markers-control-deck__filters"
+      >
+        <v-text-field
+          v-model="searchInput"
+          :placeholder="t('markers.search_placeholder')"
+          :aria-label="t('markers.search_placeholder')"
+          prepend-inner-icon="mdi-magnify"
+          variant="outlined"
+          density="compact"
+          color="primary"
+          bg-color="surface"
+          rounded="lg"
+          clearable
+          hide-details
+          single-line
+          class="markers-control-deck__search"
+          @click:clear="applySearch('')"
+          @keydown.enter="applySearch(searchInput)"
+          @blur="applySearch(searchInput)"
+        />
+        <v-chip
+          size="small"
+          :color="marksStore.clipsOnly || clipStudioMode ? 'primary' : undefined"
+          :variant="marksStore.clipsOnly || clipStudioMode ? 'flat' : 'tonal'"
+          :prepend-icon="clipStudioMode ? 'mdi-lock' : 'mdi-movie-open-play-outline'"
+          :class="{'markers-control-deck__clips-locked': clipStudioMode}"
+          v-tooltip:top="clipStudioMode ? t('markers.clips_only_locked') : undefined"
+          @click="toggleClipsOnly"
         >
-          <v-text-field
-            v-model="searchInput"
-            :placeholder="t('markers.search_placeholder')"
-            :aria-label="t('markers.search_placeholder')"
-            prepend-inner-icon="mdi-magnify"
-            variant="outlined"
-            density="compact"
-            color="primary"
-            bg-color="surface"
-            rounded="lg"
-            clearable
-            hide-details
-            single-line
-            class="markers-control-deck__search"
-            @click:clear="applySearch('')"
-            @keydown.enter="applySearch(searchInput)"
-            @blur="applySearch(searchInput)"
-          />
-          <v-chip
-            size="small"
-            :color="marksStore.clipsOnly || clipStudioMode ? 'primary' : undefined"
-            :variant="marksStore.clipsOnly || clipStudioMode ? 'flat' : 'tonal'"
-            :prepend-icon="clipStudioMode ? 'mdi-lock' : 'mdi-movie-open-play-outline'"
-            :class="{'markers-control-deck__clips-locked': clipStudioMode}"
-            v-tooltip:top="clipStudioMode ? t('markers.clips_only_locked') : undefined"
-            @click="toggleClipsOnly"
-          >
-            {{ t('markers.clips_only') }}
+          {{ t('markers.clips_only') }}
+        </v-chip>
+        <v-chip-group
+          :model-value="marksStore.selectedTypes"
+          @update:model-value="onTypesChange"
+          color="primary"
+          class="markers-control-deck__filter-chips"
+          multiple
+        >
+          <v-chip value="favorite" size="small">
+            <v-icon icon="mdi-heart" size="small" start/>
+            {{ t('meta.default_names.favorite') }}
           </v-chip>
-          <v-chip-group
-            :model-value="marksStore.selectedTypes"
-            @update:model-value="onTypesChange"
-            color="primary"
-            class="markers-control-deck__filter-chips"
-            multiple
-          >
-            <v-chip value="favorite" size="small">
-              <v-icon icon="mdi-heart" size="small" start/>
-              {{ t('meta.default_names.favorite') }}
-            </v-chip>
-            <v-chip value="bookmark" size="small">
-              <v-icon icon="mdi-bookmark" size="small" start/>
-              {{ t('meta.default_names.bookmark') }}
-            </v-chip>
-            <v-chip value="chapter" size="small">
-              <v-icon icon="mdi-movie-open-outline" size="small" start/>
-              {{ t('player.auto_chapters') }}
-            </v-chip>
-            <v-chip
-              v-for="meta in marksStore.filterMetas"
-              :key="meta.id"
-              :value="String(meta.id)"
-              size="small"
-              :prepend-icon="`mdi-${String(meta.icon || 'tag')}`"
-              :text="String(meta.name ?? '')"
-            />
-          </v-chip-group>
-        </div>
-      
+          <v-chip value="bookmark" size="small">
+            <v-icon icon="mdi-bookmark" size="small" start/>
+            {{ t('meta.default_names.bookmark') }}
+          </v-chip>
+          <v-chip value="chapter" size="small">
+            <v-icon icon="mdi-movie-open-outline" size="small" start/>
+            {{ t('player.auto_chapters') }}
+          </v-chip>
+          <v-chip
+            v-for="meta in marksStore.filterMetas"
+            :key="meta.id"
+            :value="String(meta.id)"
+            size="small"
+            :prepend-icon="`mdi-${String(meta.icon || 'tag')}`"
+            :text="String(meta.name ?? '')"
+          />
+        </v-chip-group>
       </div>
-    </div>
+    </PageControlDeck>
 
     <Loading v-if="marksStore.isLoading"/>
 
@@ -495,13 +458,13 @@ import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import {MARK_SORT_PARAMS} from '@/utils/markSort'
 import {scrollMainTo} from '@/utils/mainScroll'
 import useMarkImageGenerator from '@/composable/GeneratingThumbsForMarks'
-import {useStickyControlDeck} from '@/composable/useStickyControlDeck'
+import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
 import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
 import ItemMarker from '@/components/items/ItemMarker.vue'
 import PillSlider from '@/components/ui/PillSlider.vue'
 import Loading from '@/components/elements/Loading.vue'
-import PagePickerField from '@/components/elements/PagePickerField.vue'
+import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
 import {pickerOption} from '@/utils/pagePickerField'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import {typedApi} from '@/services/typedApi'
@@ -593,12 +556,6 @@ const activeFiltersCount = computed(() => {
   return count
 })
 
-const {
-  controlDeckSentinel,
-  controlDeckClass,
-  stickyControlDeck,
-  toggleStickyControlDeck,
-} = useStickyControlDeck()
 
 const {mainScrollOverflowing} = useMainScrollOverflow({
   watchSources: [
@@ -1053,11 +1010,13 @@ onBeforeUnmount(() => {
   }
 }
 
-.markers-control-deck {
+/* The deck and its controls row are rendered by PageControlDeck, so they do not carry this
+   component's scope id: reach them through :deep from the page root. */
+.markers-layout-container {
   /* Match LayoutItems / ToolbarSort deck control metrics exactly. */
   --markers-deck-control-h: 40px;
 
-  &__controls {
+  :deep(.markers-control-deck__controls) {
     flex: 1 1 auto;
     justify-content: flex-end;
     align-items: center;
@@ -1067,7 +1026,9 @@ onBeforeUnmount(() => {
     padding: 10px 10px 0 0;
     margin: -10px -10px 0 0;
   }
+}
 
+.markers-control-deck {
   &__size-slider {
     width: 222px;
     flex: 0 0 auto;

@@ -1,71 +1,129 @@
 <template>
-  <v-container class="page-galleries">
-    <div class="page-galleries__header">
-      <div class="items-page-header__heading min-width-0">
-        <v-icon class="items-page-header__icon" start>mdi-image-album</v-icon>
-        <span class="items-page-header__name text-truncate">{{ t('navigation.galleries') }}</span>
-        <span v-if="loaded" class="items-page-header__meta ms-3">{{ total.toLocaleString() }}</span>
+  <v-container class="page-galleries items-layout-container">
+    <PageControlDeck
+      class="page-galleries__deck"
+      icon="image-album"
+      :title="t('navigation.galleries')"
+      :loading="scanning || syncing"
+    >
+      <template v-if="loaded && total > 0" #badges>
+        <span class="items-page-header__meta">
+          <AnimatedNumber :value="total"/>
+        </span>
+      </template>
+
+      <template #controls>
+        <!-- Each gallery sort has a fixed order, so the direction is shown but cannot be flipped. -->
+        <DeckSortPicker
+          :model-value="sort"
+          :items="sortOptions"
+          :direction="sort === 'title' ? 'asc' : 'desc'"
+          :has-direction="false"
+          @update:model-value="sort = $event as GallerySort"
+        />
+
+        <v-btn
+          v-tooltip:top="t('galleries.rescan')"
+          :aria-label="t('galleries.rescan')"
+          :loading="scanning"
+          color="primary"
+          variant="tonal"
+          size="small"
+          icon
+          @click="rescan"
+        >
+          <v-icon size="18">mdi-refresh</v-icon>
+        </v-btn>
+
+        <v-btn
+          v-tooltip:top="t('appbar.buttons.filter')"
+          :aria-label="t('appbar.buttons.filter')"
+          :aria-pressed="filtersOpen ? 'true' : 'false'"
+          color="primary"
+          :variant="filtersOpen ? 'flat' : 'tonal'"
+          size="small"
+          icon
+          @click="filtersOpen = !filtersOpen"
+        >
+          <v-badge
+            v-if="activeFiltersCount > 0"
+            :content="activeFiltersCount"
+            color="secondary"
+            floating
+          >
+            <v-icon size="18">mdi-filter-outline</v-icon>
+          </v-badge>
+          <v-icon v-else size="18">mdi-filter-outline</v-icon>
+        </v-btn>
+      </template>
+
+      <!-- No expand-transition: panels in the control deck open instantly (as on media/tags). -->
+      <div v-if="filtersOpen" class="items-control-deck__section page-galleries__filters">
+        <v-text-field
+          v-model="query"
+          :placeholder="t('galleries.search')"
+          :aria-label="t('galleries.search')"
+          prepend-inner-icon="mdi-magnify"
+          variant="outlined"
+          density="compact"
+          color="primary"
+          bg-color="surface"
+          rounded="lg"
+          hide-details
+          single-line
+          clearable
+          class="page-galleries__search"
+        />
+        <v-autocomplete
+          v-model="tagId"
+          :items="performerOptions"
+          item-title="name"
+          item-value="id"
+          :placeholder="t('galleries.performer')"
+          :aria-label="t('galleries.performer')"
+          prepend-inner-icon="mdi-account-outline"
+          variant="outlined"
+          density="compact"
+          color="primary"
+          bg-color="surface"
+          rounded="lg"
+          hide-details
+          single-line
+          clearable
+          class="page-galleries__performer"
+        />
+        <v-chip
+          :color="favoritesOnly ? 'error' : undefined"
+          :variant="favoritesOnly ? 'flat' : 'tonal'"
+          :prepend-icon="favoritesOnly ? 'mdi-heart' : 'mdi-heart-outline'"
+          @click="favoritesOnly = !favoritesOnly"
+        >
+          {{ t('galleries.favorites') }}
+        </v-chip>
+        <v-btn
+          v-if="hasFilters"
+          variant="text"
+          size="small"
+          prepend-icon="mdi-filter-remove-outline"
+          @click="resetFilters"
+        >
+          {{ t('common.reset') }}
+        </v-btn>
       </div>
-      <v-spacer />
-      <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="newOpen = true">
-        {{ t('galleries.new') }}
-      </v-btn>
-      <v-btn
-        variant="tonal"
-        prepend-icon="mdi-refresh"
-        :loading="scanning"
-        @click="rescan"
-      >
-        {{ t('galleries.rescan') }}
-      </v-btn>
+    </PageControlDeck>
+
+    <div
+      v-if="showSkeletons"
+      class="page-galleries__grid"
+      :aria-busy="true"
+    >
+      <div v-for="n in SKELETON_COUNT" :key="n" class="page-galleries__card page-galleries__card--skeleton">
+        <v-skeleton-loader type="image" class="page-galleries__cover page-galleries__skeleton-cover"/>
+        <v-skeleton-loader type="text" class="page-galleries__skeleton-text"/>
+      </div>
     </div>
 
-    <div class="page-galleries__filters">
-      <v-text-field
-        v-model="query"
-        :label="t('galleries.search')"
-        prepend-inner-icon="mdi-magnify"
-        variant="outlined"
-        density="comfortable"
-        hide-details
-        clearable
-        class="page-galleries__search"
-      />
-      <v-autocomplete
-        v-model="tagId"
-        :items="performerOptions"
-        item-title="name"
-        item-value="id"
-        :label="t('galleries.performer')"
-        variant="outlined"
-        density="comfortable"
-        hide-details
-        clearable
-        class="page-galleries__performer"
-      />
-      <v-select
-        v-model="sort"
-        :items="sortOptions"
-        item-title="title"
-        item-value="value"
-        :label="t('galleries.sort')"
-        variant="outlined"
-        density="comfortable"
-        hide-details
-        class="page-galleries__sort"
-      />
-      <v-btn
-        :color="favoritesOnly ? 'error' : undefined"
-        :prepend-icon="favoritesOnly ? 'mdi-heart' : 'mdi-heart-outline'"
-        :variant="favoritesOnly ? 'tonal' : 'outlined'"
-        height="48"
-        @click="favoritesOnly = !favoritesOnly"
-      >
-        {{ t('galleries.favorites') }}
-      </v-btn>
-    </div>
-
-    <div v-if="loaded && !items.length" class="page-galleries__empty text-medium-emphasis">
+    <div v-else-if="loaded && !items.length" class="page-galleries__empty text-medium-emphasis">
       <v-icon size="48">mdi-image-album</v-icon>
       <div>{{ hasFilters ? t('galleries.no_matches') : t('galleries.library_empty') }}</div>
     </div>
@@ -132,11 +190,17 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 import {useAppStore} from '@/stores/app'
+import {useDialogsStore} from '@/stores/dialogs'
+import {useItemsStore} from '@/stores/items'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import PageControlDeck from '@/components/elements/PageControlDeck.vue'
+import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
+import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
+import {pickerOption} from '@/utils/pagePickerField'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 import {ensureGalleriesSynced} from '@/utils/gallerySync'
@@ -146,9 +210,12 @@ import DialogPickImages from '@/components/galleries/DialogPickImages.vue'
 import {GALLERY_SORTS, type GalleryListItem, type GallerySort} from '@shared/galleries'
 
 const PAGE_SIZE = 60
+const SKELETON_COUNT = 18
 
 const {t} = useI18n()
 const appStore = useAppStore()
+const dialogsStore = useDialogsStore()
+const itemsStore = useItemsStore()
 const {smAndDown} = useDisplay()
 
 const items = ref<GalleryListItem[]>([])
@@ -156,12 +223,19 @@ const total = ref(0)
 const loaded = ref(false)
 const loading = ref(false)
 const scanning = ref(false)
+/** First-visit sync of folder/zip galleries before the list can be loaded. */
+const syncing = ref(false)
 const query = ref('')
 const tagId = ref<number | null>(null)
 const sort = ref<GallerySort>('newest')
 const favoritesOnly = ref(false)
 const dialog = ref(false)
-const newOpen = ref(false)
+/** The "New gallery" button lives in the app bar, so the dialog flag is in the dialogs store. */
+const newOpen = computed({
+  get: () => dialogsStore.galleryCreate.show,
+  set: (value: boolean) => { dialogsStore.galleryCreate.show = value },
+})
+const filtersOpen = ref(false)
 const newPicker = ref(false)
 const newTitle = ref('')
 const newMediaIds = ref<number[]>([])
@@ -180,8 +254,26 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null
 // Guards against a slow earlier request overwriting the result of a newer filter.
 let requestSeq = 0
 
-const sortOptions = computed(() => GALLERY_SORTS.map((value) => ({value, title: t(`galleries.sort_${value}`)})))
-const hasFilters = computed(() => Boolean(query.value.trim() || tagId.value || favoritesOnly.value))
+const SORT_ICONS: Record<GallerySort, string> = {
+  newest: 'clock-outline',
+  title: 'sort-alphabetical-variant',
+  rating: 'star-outline',
+  images: 'image-multiple-outline',
+  date: 'calendar-blank-outline',
+}
+const sortOptions = computed(() =>
+  GALLERY_SORTS.map((value) => pickerOption(value, t(`galleries.sort_${value}`), SORT_ICONS[value])))
+const activeFiltersCount = computed(() =>
+  [query.value.trim(), tagId.value, favoritesOnly.value].filter(Boolean).length)
+const hasFilters = computed(() => activeFiltersCount.value > 0)
+/** Placeholder cards while nothing is shown yet (first load, or a rescan of an empty list). */
+const showSkeletons = computed(() => !items.value.length && (!loaded.value || loading.value || scanning.value))
+
+function resetFilters() {
+  query.value = ''
+  tagId.value = null
+  favoritesOnly.value = false
+}
 
 const performerOptions = computed(() => {
   const personMetaIds = new Set(
@@ -290,33 +382,48 @@ watch(query, () => {
 watch([tagId, sort, favoritesOnly], reload)
 
 onMounted(async () => {
-  await ensureGalleriesSynced()
+  // The app bar picks its buttons by the items type; galleries are not an items page.
+  if (itemsStore.type) {
+    itemsStore.clearSelection()
+    itemsStore.type = ''
+  }
+  syncing.value = true
+  try {
+    await ensureGalleriesSynced()
+  } finally {
+    syncing.value = false
+  }
   await reload()
+})
+onBeforeUnmount(() => {
+  dialogsStore.galleryCreate.show = false
 })
 </script>
 
 <style scoped>
-.page-galleries__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
 .page-galleries__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--deck-pad-x, 14px);
 }
 
 .page-galleries__search {
-  flex: 2 1 220px;
+  flex: 1 1 240px;
+  max-width: 360px;
 }
 
-.page-galleries__performer,
-.page-galleries__sort {
-  flex: 1 1 180px;
+.page-galleries__performer {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+@media (max-width: 959px) {
+  .page-galleries__search,
+  .page-galleries__performer {
+    max-width: none;
+  }
 }
 
 .page-galleries__grid {
@@ -329,6 +436,23 @@ onMounted(async () => {
   cursor: pointer;
   border-radius: 12px;
   outline: none;
+}
+
+.page-galleries__card--skeleton {
+  cursor: default;
+}
+
+.page-galleries__skeleton-cover {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+
+.page-galleries__skeleton-cover :deep(.v-skeleton-loader__image) {
+  height: 100%;
+}
+
+.page-galleries__skeleton-text {
+  background: transparent;
 }
 
 .page-galleries__card:focus-visible {

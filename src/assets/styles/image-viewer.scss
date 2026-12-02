@@ -432,6 +432,12 @@
     > * {
       pointer-events: auto;
     }
+
+    // VAlert has `flex: 1 1`: in this full-height column it would stretch over the whole stage.
+    > .v-alert {
+      flex: 0 0 auto;
+      max-width: min(480px, 100%);
+    }
   }
 
   &__info {

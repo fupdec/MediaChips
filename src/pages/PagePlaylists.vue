@@ -3,79 +3,42 @@
     ref="container"
     class="playlists-layout-container"
   >
-    <div
-      ref="controlDeckSentinel"
-      class="items-control-deck-sentinel"
-      aria-hidden="true"
-    />
-    <div
-      class="items-control-deck items-control-deck--browser playlists-control-deck"
-      :class="controlDeckClass"
+    <PageControlDeck
+      class="playlists-control-deck"
+      icon="format-list-bulleted"
+      :title="t('navigation.playlists')"
     >
-      <div class="items-control-deck__surface items-control-deck__surface--card">
-        <div
-          class="items-page-header items-control-deck__header items-page-header--deck d-flex align-center justify-space-between flex-nowrap ga-2"
+      <template v-if="playlists.length || dynamicPlaylists.length" #badges>
+        <span class="items-page-header__meta">
+          {{ playlists.length + dynamicPlaylists.length }}
+        </span>
+      </template>
+
+      <template #controls>
+        <v-btn
+          v-if="smAndDown"
+          color="success"
+          variant="flat"
+          size="small"
+          icon
+          v-tooltip:top="t('playlists.add_new_playlist')"
+          @click="dialogPlaylistAdd = true"
         >
-          <button
-            type="button"
-            class="items-control-deck__sticky-pin"
-            :class="{'items-control-deck__sticky-pin--active': stickyControlDeck}"
-            :aria-pressed="stickyControlDeck ? 'true' : 'false'"
-            :aria-label="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            v-tooltip:top="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            @click="toggleStickyControlDeck"
-          >
-            <span class="items-control-deck__sticky-pin-glyph" aria-hidden="true">
-              <v-icon size="16" icon="mdi-pin"/>
-            </span>
-          </button>
-
-          <div class="items-page-header__title min-width-0">
-            <div class="items-page-header__heading min-width-0">
-              <v-icon class="items-page-header__icon" start>mdi-format-list-bulleted</v-icon>
-              <span class="items-page-header__name text-truncate">{{ t('navigation.playlists') }}</span>
-            </div>
-            <div
-              v-if="playlists.length || dynamicPlaylists.length"
-              class="items-page-header__badges"
-            >
-              <span class="items-page-header__meta">
-                {{ playlists.length + dynamicPlaylists.length }}
-              </span>
-            </div>
-          </div>
-
-          <div class="d-flex align-center flex-nowrap ga-2 items-control-deck__controls">
-            <v-btn
-              v-if="smAndDown"
-              color="success"
-              variant="flat"
-              size="small"
-              icon
-              v-tooltip:top="t('playlists.add_new_playlist')"
-              @click="dialogPlaylistAdd = true"
-            >
-              <v-icon size="18">mdi-playlist-plus</v-icon>
-            </v-btn>
-            <v-btn
-              v-else
-              color="success"
-              variant="flat"
-              size="small"
-              rounded="xl"
-              @click="dialogPlaylistAdd = true"
-            >
-              <v-icon size="18" start>mdi-playlist-plus</v-icon>
-              {{ t('playlists.add_new_playlist') }}
-            </v-btn>
-          </div>
-        </div>
-      </div>
-    </div>
+          <v-icon size="18">mdi-playlist-plus</v-icon>
+        </v-btn>
+        <v-btn
+          v-else
+          color="success"
+          variant="flat"
+          size="small"
+          rounded="xl"
+          @click="dialogPlaylistAdd = true"
+        >
+          <v-icon size="18" start>mdi-playlist-plus</v-icon>
+          {{ t('playlists.add_new_playlist') }}
+        </v-btn>
+      </template>
+    </PageControlDeck>
 
     <section class="smart-playlists-section">
       <div class="playlists-section-title d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
@@ -308,7 +271,7 @@ import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {usePlayerStore} from '@/stores/player'
 import {useSettingsStore} from '@/stores/settings'
-import {useStickyControlDeck} from '@/composable/useStickyControlDeck'
+import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {typedApi} from '@/services/typedApi'
 import DialogPlaylistAdd from "@/components/dialogs/DialogPlaylistAdd.vue"
 import DialogPlaylistEdit from "@/components/dialogs/DialogPlaylistEdit.vue"
@@ -356,12 +319,6 @@ const {t} = useI18n()
 const {width, smAndDown} = useDisplay()
 const appShell = useAppShell()
 
-const {
-  controlDeckSentinel,
-  controlDeckClass,
-  stickyControlDeck,
-  toggleStickyControlDeck,
-} = useStickyControlDeck()
 
 const container = ref<HTMLElement | null>(null)
 const playlists = ref<PagePlaylist[]>([])

@@ -4,147 +4,104 @@
     class="items-layout-container"
   >
 
-    <div
-      ref="controlDeckSentinel"
-      class="items-control-deck-sentinel"
-      aria-hidden="true"
-    />
-    <div
+    <PageControlDeck
       id="items-control-deck"
-      class="items-control-deck items-control-deck--browser"
-      :class="controlDeckClass"
+      :icon="ITEMS.icon"
+      :title="pageTitle"
     >
-      <div class="items-control-deck__surface items-control-deck__surface--card">
-        <div
-          class="items-page-header items-control-deck__header items-page-header--deck d-flex align-center justify-space-between flex-nowrap ga-2"
+      <template v-if="shownTotal > 0 || shownFilesize" #badges>
+        <span
+          v-if="shownTotal > 0"
+          class="items-page-header__meta"
         >
-          <button
-            type="button"
-            class="items-control-deck__sticky-pin"
-            :class="{'items-control-deck__sticky-pin--active': stickyControlDeck}"
-            :aria-pressed="stickyControlDeck ? 'true' : 'false'"
-            :aria-label="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            v-tooltip:top="stickyControlDeck
-              ? t('settings_labels.appearance.sticky_control_deck_unpin')
-              : t('settings_labels.appearance.sticky_control_deck_pin')"
-            @click="toggleStickyControlDeck"
+          <i18n-t
+            v-if="shownTotal != shownTotalInDb"
+            keypath="tasks_text.of_total"
+            tag="span"
+            scope="global"
           >
-            <span class="items-control-deck__sticky-pin-glyph" aria-hidden="true">
-              <v-icon size="16" icon="mdi-pin"/>
-            </span>
-          </button>
+            <template #completed><AnimatedNumber :value="shownTotal"/></template>
+            <template #total><AnimatedNumber :value="shownTotalInDb"/></template>
+          </i18n-t>
+          <AnimatedNumber v-else :value="shownTotal"/>
+        </span>
+        <span
+          v-if="shownFilesize"
+          class="items-page-header__meta"
+        >
+          <AnimatedNumber :value="shownFilesize" :format="getReadableFileSize"/>
+        </span>
+      </template>
 
-          <div class="items-page-header__title min-width-0">
-            <div class="items-page-header__heading min-width-0">
-              <v-icon class="items-page-header__icon" start>mdi-{{ ITEMS.icon }}</v-icon>
-              <span class="items-page-header__name text-truncate">{{ pageTitle }}</span>
-            </div>
-            <div
-              v-if="shownTotal > 0 || shownFilesize"
-              class="items-page-header__badges"
-            >
-              <span
-                v-if="shownTotal > 0"
-                class="items-page-header__meta"
-              >
-                <i18n-t
-                  v-if="shownTotal != shownTotalInDb"
-                  keypath="tasks_text.of_total"
-                  tag="span"
-                  scope="global"
-                >
-                  <template #completed><AnimatedNumber :value="shownTotal"/></template>
-                  <template #total><AnimatedNumber :value="shownTotalInDb"/></template>
-                </i18n-t>
-                <AnimatedNumber v-else :value="shownTotal"/>
-              </span>
-              <span
-                v-if="shownFilesize"
-                class="items-page-header__meta"
-              >
-                <AnimatedNumber :value="shownFilesize" :format="getReadableFileSize"/>
-              </span>
-            </div>
-          </div>
+      <template #controls>
+        <ToolbarSort/>
 
-          <div class="d-flex align-center flex-nowrap ga-2 items-control-deck__controls">
-            <ToolbarSort
-              deck
-              :class="smAndDown
-                ? 'items-control-deck__sort-icon'
-                : 'items-control-deck__field items-control-deck__sort'"
-            />
+        <ToolbarGroupBy
+          v-if="advancedUi"
+          compact
+          :class="isGroupByOff || smAndDown
+            ? 'items-control-deck__group-by-icon'
+            : 'items-control-deck__field items-control-deck__group-by'"
+        />
 
-            <ToolbarGroupBy
-              v-if="advancedUi"
-              compact
-              :class="isGroupByOff || smAndDown
-                ? 'items-control-deck__group-by-icon'
-                : 'items-control-deck__field items-control-deck__group-by'"
-            />
+        <v-btn
+          v-if="advancedUi"
+          @click="toggleCustomization"
+          v-tooltip:top="t('appbar.buttons.customize_appearance')"
+          color="primary"
+          :variant="toolbarStore.appearance.show ? 'flat' : 'tonal'"
+          size="small"
+          icon
+        >
+          <v-icon size="18">mdi-tune-variant</v-icon>
+        </v-btn>
 
+        <v-btn
+          @click="toggleFiltersPanel"
+          v-tooltip:top="t('appbar.buttons.filter')"
+          color="primary"
+          :variant="filtersPanelOpen ? 'flat' : 'tonal'"
+          size="small"
+          icon
+        >
+          <v-badge
+            v-if="activeFiltersCount > 0"
+            :content="activeFiltersCount"
+            color="secondary"
+            floating
+          >
+            <v-icon size="18">mdi-filter-outline</v-icon>
+          </v-badge>
+          <v-icon v-else size="18">mdi-filter-outline</v-icon>
+        </v-btn>
+      </template>
+
+      <!-- No expand-transition: panels in the control deck open instantly. -->
+        <div
+          v-if="advancedUi && toolbarStore.appearance.show"
+          id="items-control-deck-appearance"
+          class="items-control-deck__appearance items-control-deck__section"
+        >
+          <div class="items-control-deck__appearance-close">
             <v-btn
-              v-if="advancedUi"
               @click="toggleCustomization"
-              v-tooltip:top="t('appbar.buttons.customize_appearance')"
-              color="primary"
-              :variant="toolbarStore.appearance.show ? 'flat' : 'tonal'"
-              size="small"
+              size="x-small"
               icon
-            >
-              <v-icon size="18">mdi-tune-variant</v-icon>
-            </v-btn>
-
-            <v-btn
-              @click="toggleFiltersPanel"
-              v-tooltip:top="t('appbar.buttons.filter')"
+              variant="text"
               color="primary"
-              :variant="filtersPanelOpen ? 'flat' : 'tonal'"
-              size="small"
-              icon
+              :aria-label="t('common.close')"
             >
-              <v-badge
-                v-if="activeFiltersCount > 0"
-                :content="activeFiltersCount"
-                color="secondary"
-                floating
-              >
-                <v-icon size="18">mdi-filter-outline</v-icon>
-              </v-badge>
-              <v-icon v-else size="18">mdi-filter-outline</v-icon>
+              <v-icon size="18">mdi-close</v-icon>
             </v-btn>
           </div>
+          <ToolbarAppearance embedded/>
         </div>
 
-        <!-- No expand-transition: panels in the control deck open instantly. -->
-          <div
-            v-if="advancedUi && toolbarStore.appearance.show"
-            id="items-control-deck-appearance"
-            class="items-control-deck__appearance items-control-deck__section"
-          >
-            <div class="items-control-deck__appearance-close">
-              <v-btn
-                @click="toggleCustomization"
-                size="x-small"
-                icon
-                variant="text"
-                color="primary"
-                :aria-label="t('common.close')"
-              >
-                <v-icon size="18">mdi-close</v-icon>
-              </v-btn>
-            </div>
-            <ToolbarAppearance embedded/>
-          </div>
-
-        <div
-          id="items-filters-top-host"
-          class="items-filters-top-host items-control-deck__filters-host"
-        ></div>
-      </div>
-    </div>
+      <div
+        id="items-filters-top-host"
+        class="items-filters-top-host items-control-deck__filters-host"
+      ></div>
+    </PageControlDeck>
 
     <!-- Quick filters are hidden by default: only active ones are shown here as
          removable chips. The full set lives inside the filters panel. -->
@@ -629,7 +586,7 @@ import {useItemsThumbPrefetch} from '@/composable/useItemsThumbPrefetch'
 import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
 import {useItemsFiltersController} from '@/composable/itemsFiltersController'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
-import {useStickyControlDeck} from '@/composable/useStickyControlDeck'
+import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useProgressiveItems} from '@/composable/useProgressiveItems'
 import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
 import {remountPageTagLayoutItems} from '@/composable/pageTagLayoutRemount'
@@ -701,12 +658,6 @@ const colorFilter = ref<string | null>(
 if (settingsStore.showColorFilter !== '1' && itemsStore.colorFilter) {
   itemsStore.colorFilter = null
 }
-const {
-  controlDeckSentinel,
-  controlDeckClass,
-  stickyControlDeck,
-  toggleStickyControlDeck,
-} = useStickyControlDeck()
 
 const {
   isFiltersReady,

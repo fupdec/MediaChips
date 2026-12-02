@@ -114,6 +114,8 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     },
     playlistAdd: { show: false, mediaIds: [] as number[] },
     galleryAdd: { show: false, mediaIds: [] as number[] },
+    /** "New gallery" dialog of the Galleries page, opened from the app bar. */
+    galleryCreate: { show: false },
     tagPhotoAdd: { show: false, mediaIds: [] as number[] },
     process: { show: false, text: null as string | null },
     tabEditing: { show: false, tab: null as Tab | null },
@@ -396,6 +398,9 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     openPlaylistAdd(mediaIds: number[] = []) {
       this.playlistAdd.mediaIds = mediaIds
       this.playlistAdd.show = true
+    },
+    openGalleryCreate() {
+      this.galleryCreate.show = true
     },
     openAddToGallery(mediaIds: number[]) {
       this.galleryAdd.mediaIds = mediaIds

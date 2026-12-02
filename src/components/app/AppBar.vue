@@ -133,6 +133,18 @@
       </div>
 
       <div
+        v-else-if="isGalleriesRoute && !itemsStore.isSelect"
+        class="d-flex align-center"
+        style="height: 40px;"
+      >
+        <AppBarButton
+          :action="() => dialogsStore.openGalleryCreate()"
+          :text="t('galleries.new')"
+          icon="plus"
+        />
+      </div>
+
+      <div
         v-else-if="showAddMediaButton && !itemsStore.isSelect"
         class="d-flex align-center"
         style="height: 40px;"
@@ -302,6 +314,8 @@ const isCardSelectPage = computed(() =>
   || itemsStore.type === 'playlist'
   || isFoldersRoute(route.path),
 )
+
+const isGalleriesRoute = computed(() => route.path === '/galleries')
 
 const isTagsSurface = computed(() => {
   const path = route.path
