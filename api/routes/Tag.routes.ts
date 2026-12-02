@@ -12,6 +12,11 @@ import {
   MergeTagsRequestSchema,
   MoveTagsToCategoryRequestSchema,
   TagItemsRequestSchema,
+  TagImageSlotSetRequestSchema,
+  TagPhotoAddRequestSchema,
+  TagPhotoFromLibraryRequestSchema,
+  TagPhotoUpdateRequestSchema,
+  TagPhotosReorderRequestSchema,
   TagSortedIdsRequestSchema,
   TagThumbsRequestSchema,
 } from '../../shared/schemas/requests'
@@ -31,6 +36,15 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.post('/trash/restore', validateBody(MediaTrashIdsRequestSchema), Tag.restoreTrash)
   router.post('/trash/purge', validateBody(MediaTrashIdsRequestSchema), Tag.purgeTrash)
   router.post('/trash/purgeExpired', Tag.purgeExpiredTrash)
+  router.get('/:id/images', Tag.listImageSlots)
+  router.put('/:id/images/:slot', validateBody(TagImageSlotSetRequestSchema), Tag.setImageSlot)
+  router.delete('/:id/images/:slot', Tag.clearImageSlot)
+  router.get('/:id/photos', Tag.listPhotos)
+  router.post('/:id/photos', validateBody(TagPhotoAddRequestSchema), Tag.addPhoto)
+  router.post('/:id/photos/from-library', validateBody(TagPhotoFromLibraryRequestSchema), Tag.addPhotosFromLibrary)
+  router.put('/:id/photos/:photoId', validateBody(TagPhotoUpdateRequestSchema), Tag.updatePhoto)
+  router.post('/:id/photos/reorder', validateBody(TagPhotosReorderRequestSchema), Tag.reorderPhotos)
+  router.delete('/:id/photos/:photoId', Tag.deletePhoto)
   router.get('/:id/cooccurring', Tag.getCooccurring)
   router.get('/:id/assignmentCounts', Tag.getAssignmentCounts)
   router.get('/:id', Tag.findOne)

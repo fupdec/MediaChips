@@ -7,6 +7,8 @@ import * as schema from '../db/schema'
 import {tags} from '../db/schema/tags'
 import {tagsInMedia} from '../db/schema/tagsInMedia'
 import {tagsInTags} from '../db/schema/tagsInTag'
+import {tagPhotos} from '../db/schema/tagPhotos'
+import {tagsInGalleries} from '../db/schema/galleries'
 import {tagsInFilterRows} from '../db/schema/tagsInFilterRows'
 import {valuesInTags} from '../db/schema/valuesInTag'
 import {marks} from '../db/schema/marks'
@@ -38,6 +40,26 @@ function createTestDb() {
       trashOriginalName TEXT,
       createdAt TEXT NOT NULL,
       updatedAt TEXT NOT NULL
+    );
+    CREATE TABLE tagsInGalleries (
+      galleryId INTEGER NOT NULL,
+      tagId INTEGER NOT NULL,
+      metaId INTEGER NOT NULL,
+      PRIMARY KEY (galleryId, tagId, metaId)
+    );
+    CREATE TABLE tagPhotos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tagId INTEGER NOT NULL,
+      sortOrder INTEGER NOT NULL DEFAULT 0,
+      source TEXT NOT NULL DEFAULT 'upload',
+      width INTEGER NOT NULL DEFAULT 0,
+      height INTEGER NOT NULL DEFAULT 0,
+      favorite INTEGER NOT NULL DEFAULT 0,
+      caption TEXT,
+      year INTEGER,
+      sourceMediaId INTEGER,
+      phash TEXT,
+      createdAt TEXT NOT NULL
     );
     CREATE TABLE tagsInMedia (
       mediaId INTEGER NOT NULL,
@@ -172,6 +194,38 @@ describe('mergeTagsInCategory', () => {
       updatedAt: now,
     }).returning().get()
   }
+
+  it('moves photos of merged tags onto the survivor', async () => {
+    const survivor = insertTag('Alice', 1, null)
+    const source = insertTag('alice', 1, null)
+    const now = '2026-01-01T00:00:00.000Z'
+    db.drizzle.insert(tagPhotos).values([
+      {tagId: survivor.id, sortOrder: 0, createdAt: now},
+      {tagId: source.id, sortOrder: 0, createdAt: now},
+    ]).run()
+
+    await mergeTagsInCategory(db, {metaId: 1, survivorId: survivor.id, sourceIds: [source.id]})
+
+    expect(db.drizzle.select().from(tagPhotos).all().map((row) => row.tagId)).toEqual([survivor.id, survivor.id])
+  })
+
+  it('moves gallery links of merged tags onto the survivor without duplicates', async () => {
+    const survivor = insertTag('Alice', 1, null)
+    const source = insertTag('alice', 1, null)
+    db.drizzle.insert(tagsInGalleries).values([
+      {galleryId: 1, tagId: survivor.id, metaId: 1},
+      {galleryId: 1, tagId: source.id, metaId: 1},
+      {galleryId: 2, tagId: source.id, metaId: 1},
+    ]).run()
+
+    await mergeTagsInCategory(db, {metaId: 1, survivorId: survivor.id, sourceIds: [source.id]})
+
+    expect(db.drizzle.select().from(tagsInGalleries).all()).toEqual(expect.arrayContaining([
+      {galleryId: 1, tagId: survivor.id, metaId: 1},
+      {galleryId: 2, tagId: survivor.id, metaId: 1},
+    ]))
+    expect(db.drizzle.select().from(tagsInGalleries).all()).toHaveLength(2)
+  })
 
   it('merges links, values, marks and deletes source tags', async () => {
     const survivor = insertTag('Alice', 1, 'Ali')

@@ -10,6 +10,7 @@ import { createPinnedMetaRepository } from '../db/repositories/pinnedMeta'
 import { mergeTagCategories } from '../services/metaCategoryMerge'
 import { duplicateTagCategory } from '../services/metaCategoryDuplicate'
 import { applyMeasurementUnitChange } from '../services/measurementUnitChange'
+import { rerenderCategorySlots } from '../services/tagCovers'
 import {
   chipRecipeDiscordInfo,
   exportChipRecipe,
@@ -115,7 +116,14 @@ export default function (db: ApiDb) {
       const conversion = Object.prototype.hasOwnProperty.call(body, 'measurementUnit')
         ? applyMeasurementUnitChange(db.drizzle, metaId, body.measurementUnit)
         : null
+      const ratioBefore = Object.prototype.hasOwnProperty.call(body, 'imageAspectRatio')
+        ? (db.sqlite.prepare('SELECT imageAspectRatio FROM meta WHERE id = ?').get(metaId) as {imageAspectRatio: number | null} | undefined)?.imageAspectRatio
+        : undefined
       metaRepo.updateById(metaId, body as Record<string, unknown>)
+      // Main images made from a photo are cut again for the new card shape; the others keep their file.
+      if (ratioBefore !== undefined && Number(ratioBefore) !== Number(body.imageAspectRatio)) {
+        void rerenderCategorySlots(db, metaId).catch(() => undefined)
+      }
       sendOk(res, conversion ? {conversion} : {})
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')

@@ -38,8 +38,8 @@
       </template>
       <template #media>
         <div class="tag-edit-media">
-          <EditDialogMediaPanel
-            mode="tag"
+          <TagImagesEditor
+            :tag-id="Number(tag.id)"
             :suggest-query="suggestQuery"
             :images="images"
             :current-index="currentIndex"
@@ -99,6 +99,7 @@ import EditDialogHistoryAction from '@/components/dialogs/editing/EditDialogHist
 import {useEditDialogGuard, type EditDialogHeaderButton} from '@/composable/useEditDialog'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import EditDialogMediaPanel from '@/components/items/EditDialogMediaPanel.vue'
+import TagImagesEditor from '@/components/tags/TagImagesEditor.vue'
 import TagEnrollmentQuality from '@/components/tags/TagEnrollmentQuality.vue'
 import {useEventBus} from "@/utils/eventBus"
 import {useItemsListSync} from '@/composable/itemsListSync'
@@ -243,9 +244,6 @@ const getImages = async ({cacheBust = false}: {cacheBust?: boolean} = {}) => {
 
   const imageTypes = [
     {type: 'main', aspectRatio: meta.value.imageAspectRatio || 1, width: TAG_IMAGE_SAVE_WIDTH},
-    {type: 'alt', aspectRatio: meta.value.imageAspectRatio || 1, width: TAG_IMAGE_SAVE_WIDTH},
-    {type: 'custom1', aspectRatio: meta.value.imageAspectRatio || 1, width: TAG_IMAGE_SAVE_WIDTH},
-    {type: 'custom2', aspectRatio: meta.value.imageAspectRatio || 1, width: TAG_IMAGE_SAVE_WIDTH},
     {type: 'avatar', aspectRatio: 1, width: TAG_AVATAR_SAVE_WIDTH},
     {type: 'header', aspectRatio: 2.3, width: TAG_HEADER_SAVE_WIDTH},
   ]

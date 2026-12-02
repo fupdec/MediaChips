@@ -48,6 +48,11 @@ import {
   mapWithConcurrency,
   readImageAsDataUrl,
 } from '../services/thumbEncoding'
+import { addTagPhoto, addTagPhotosFromLibrary, deleteTagPhoto, removeTagPhotoFiles, updateTagPhoto, type AddTagPhotoInput } from '../services/tagPhotos'
+import { createTagPhotosRepository } from '../db/repositories/tagPhotos'
+import { clearTagImageSlot, listTagImageSlots, setTagImageFromPhoto, setTagImageFromSource } from '../services/tagCovers'
+import { migrateTagSlotsToPhotos } from '../services/tagSlotMigration'
+import { isTagImageSlot, normalizeTagCrop } from '../../shared/tagCover'
 import path from 'path'
 
 export default function (db: ApiDb) {
@@ -68,6 +73,7 @@ export default function (db: ApiDb) {
       if (tag.metaId) {
         await deleteTagGeneratedAssets(getDbPath(), tag.metaId, target.id)
       }
+      removeTagPhotoFiles(db, target.id)
       tagsRepo.deleteById(target.id)
       deletedIds.push(target.id)
     }
@@ -359,6 +365,7 @@ export default function (db: ApiDb) {
 
       await deleteTagGeneratedAssets(getDbPath(), assetMetaId, id)
 
+      removeTagPhotoFiles(db, id)
       tagsRepo.deleteById(id)
       sendOk(res, {deletedIds: [id], softDeleted: false})
     } catch (err) {
@@ -426,7 +433,7 @@ export default function (db: ApiDb) {
       const requestedTypes = Array.isArray(body.types) && body.types.length
         ? body.types.filter((type) => /^[A-Za-z0-9_-]+$/.test(String(type)))
         : null
-      const types = requestedTypes ?? ['main', 'avatar', 'alt', 'custom1', 'custom2']
+      const types = requestedTypes ?? ['main', 'avatar']
       const metaDir = path.join(getDbPath(), 'meta', String(metaId))
 
       const entries = await mapWithConcurrency(ids, 6, async (id) => {
@@ -459,6 +466,125 @@ export default function (db: ApiDb) {
     }
   }
 
+  const tagPhotosRepo = createTagPhotosRepository(db.drizzle)
+
+  const parsePositiveId = (value: unknown): number | null => {
+    const id = Number(Array.isArray(value) ? value[0] : value)
+    return Number.isInteger(id) && id > 0 ? id : null
+  }
+
+  const listPhotos = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      if (!tagId) return sendBadRequest(res, 'Invalid tag id')
+      // Old images of this tag (alt, extras, a cover that is not linked yet) become photos on first look.
+      await migrateTagSlotsToPhotos(db, tagId).catch(() => undefined)
+      sendOk(res, {photos: tagPhotosRepo.listByTagId(tagId)})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while retrieving tag photos.')
+    }
+  }
+
+  const listImageSlots = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      if (!tagId) return sendBadRequest(res, 'Invalid tag id')
+      await migrateTagSlotsToPhotos(db, tagId).catch(() => undefined)
+      sendOk(res, {slots: listTagImageSlots(db, tagId)})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while retrieving tag images.')
+    }
+  }
+
+  const setImageSlot = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      const slot = Array.isArray(req.params.slot) ? req.params.slot[0] : req.params.slot
+      if (!tagId || !isTagImageSlot(slot)) return sendBadRequest(res, 'Invalid tag id or image slot')
+      const body = getRequestBody<AddTagPhotoInput & {photoId?: number; crop?: unknown}>(req)
+      const crop = normalizeTagCrop(body.crop)
+      if (body.photoId) {
+        const info = await setTagImageFromPhoto(db, tagId, slot, body.photoId, crop)
+        return sendOk(res, {slot: info, photoId: body.photoId, created: false})
+      }
+      sendOk(res, await setTagImageFromSource(db, tagId, slot, body, crop))
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while saving the tag image.')
+    }
+  }
+
+  const clearImageSlot = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      const slot = Array.isArray(req.params.slot) ? req.params.slot[0] : req.params.slot
+      if (!tagId || !isTagImageSlot(slot)) return sendBadRequest(res, 'Invalid tag id or image slot')
+      clearTagImageSlot(db, tagId, slot)
+      sendOk(res, {slot})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while removing the tag image.')
+    }
+  }
+
+  const addPhoto = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      if (!tagId) return sendBadRequest(res, 'Invalid tag id')
+      const photo = await addTagPhoto(db, tagId, getRequestBody<AddTagPhotoInput>(req))
+      sendCreated(res, {photo})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while adding the photo.')
+    }
+  }
+
+  const addPhotosFromLibrary = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      if (!tagId) return sendBadRequest(res, 'Invalid tag id')
+      const {mediaIds} = getRequestBody<{mediaIds: number[]}>(req)
+      const result = await addTagPhotosFromLibrary(db, tagId, mediaIds)
+      sendOk(res, result)
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while adding photos from the library.')
+    }
+  }
+
+  const updatePhoto = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      const photoId = parsePositiveId(req.params.photoId)
+      if (!tagId || !photoId) return sendBadRequest(res, 'Invalid id')
+      const photo = updateTagPhoto(db, tagId, photoId, getRequestBody<{favorite?: boolean; caption?: string | null; year?: number | null}>(req))
+      if (!photo) return sendNotFound(res, 'Photo not found')
+      sendOk(res, {photo})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while updating the photo.')
+    }
+  }
+
+  const reorderPhotos = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      if (!tagId) return sendBadRequest(res, 'Invalid tag id')
+      const {ids} = getRequestBody<{ids: number[]}>(req)
+      tagPhotosRepo.reorder(tagId, ids)
+      sendOk(res, {photos: tagPhotosRepo.listByTagId(tagId)})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while reordering photos.')
+    }
+  }
+
+  const deletePhoto = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      const photoId = parsePositiveId(req.params.photoId)
+      if (!tagId || !photoId) return sendBadRequest(res, 'Invalid id')
+      if (!deleteTagPhoto(db, tagId, photoId)) return sendNotFound(res, 'Photo not found')
+      sendOk(res, {deletedId: photoId})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while deleting the photo.')
+    }
+  }
+
   return {
     create,
     getCount,
@@ -478,6 +604,15 @@ export default function (db: ApiDb) {
     restoreTrash,
     purgeTrash,
     purgeExpiredTrash,
+    listImageSlots,
+    setImageSlot,
+    clearImageSlot,
+    listPhotos,
+    addPhoto,
+    addPhotosFromLibrary,
+    updatePhoto,
+    reorderPhotos,
+    deletePhoto,
   }
 }
 

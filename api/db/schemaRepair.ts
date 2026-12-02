@@ -46,6 +46,11 @@ const SCHEMA_REPAIRS: ColumnRepairSpec[] = [
   {table: 'sourceConnections', column: 'provider', definition: "text NOT NULL DEFAULT 'nas'"},
   {table: 'mediaLocations', column: 'availability', definition: "text NOT NULL DEFAULT 'unknown'"},
   {table: 'mediaLocations', column: 'lastVerifiedAt', definition: 'text'},
+  {table: 'tagPhotos', column: 'favorite', definition: 'integer NOT NULL DEFAULT 0'},
+  {table: 'tagPhotos', column: 'caption', definition: 'text'},
+  {table: 'tagPhotos', column: 'year', definition: 'integer'},
+  {table: 'tagPhotos', column: 'sourceMediaId', definition: 'integer'},
+  {table: 'tagPhotos', column: 'phash', definition: 'text'},
   {table: 'meta', column: 'icon', definition: 'text'},
   {table: 'meta', column: 'hint', definition: 'text'},
   {table: 'meta', column: 'order', definition: 'integer'},
@@ -250,6 +255,40 @@ const MISSING_TABLE_DDL: Record<string, string> = {
   )`,
   mediaCopyPreferences: `CREATE TABLE "mediaCopyPreferences" (
     "mediaId" integer PRIMARY KEY NOT NULL REFERENCES "media"("id") ON DELETE CASCADE, "copyId" text NOT NULL
+  )`,
+  galleries: `CREATE TABLE "galleries" (
+    "id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "title" text NOT NULL, "kind" text NOT NULL DEFAULT 'manual',
+    "path" text, "coverMediaId" integer REFERENCES "media"("id") ON DELETE SET NULL, "date" text, "details" text,
+    "rating" integer NOT NULL DEFAULT 0, "favorite" integer NOT NULL DEFAULT 0, "hidden" integer NOT NULL DEFAULT 0,
+    "createdAt" text NOT NULL, "updatedAt" text NOT NULL
+  )`,
+  galleryImages: `CREATE TABLE "galleryImages" (
+    "galleryId" integer NOT NULL REFERENCES "galleries"("id") ON DELETE CASCADE,
+    "mediaId" integer NOT NULL REFERENCES "media"("id") ON DELETE CASCADE,
+    "sortOrder" integer NOT NULL DEFAULT 0,
+    PRIMARY KEY ("galleryId", "mediaId")
+  )`,
+  tagsInGalleries: `CREATE TABLE "tagsInGalleries" (
+    "galleryId" integer NOT NULL REFERENCES "galleries"("id") ON DELETE CASCADE,
+    "tagId" integer NOT NULL REFERENCES "tags"("id") ON DELETE CASCADE,
+    "metaId" integer NOT NULL,
+    PRIMARY KEY ("galleryId", "tagId", "metaId")
+  )`,
+  tagPhotos: `CREATE TABLE "tagPhotos" (
+    "id" integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    "tagId" integer NOT NULL REFERENCES "tags"("id") ON DELETE CASCADE,
+    "sortOrder" integer NOT NULL DEFAULT 0, "source" text NOT NULL DEFAULT 'upload',
+    "width" integer NOT NULL DEFAULT 0, "height" integer NOT NULL DEFAULT 0,
+    "favorite" integer NOT NULL DEFAULT 0, "caption" text, "year" integer, "sourceMediaId" integer, "phash" text,
+    "createdAt" text NOT NULL
+  )`,
+  tagImageSlots: `CREATE TABLE "tagImageSlots" (
+    "tagId" integer NOT NULL REFERENCES "tags"("id") ON DELETE CASCADE,
+    "slot" text NOT NULL,
+    "photoId" integer REFERENCES "tagPhotos"("id") ON DELETE SET NULL,
+    "cropX" real, "cropY" real, "cropW" real, "cropH" real,
+    "updatedAt" text NOT NULL,
+    PRIMARY KEY ("tagId", "slot")
   )`,
   sceneIdentifications: `CREATE TABLE "sceneIdentifications" (
     "mediaId" integer NOT NULL REFERENCES "media"("id") ON DELETE CASCADE,

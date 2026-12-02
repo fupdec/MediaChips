@@ -6,6 +6,7 @@ import {
   collectEnrollmentSourcePaths,
   collectExistingEmbeddings,
   filterPendingEnrollmentPaths,
+  findTagImageEntries,
   findTagImagePaths,
   orderFoundTagImages,
   resolveAbsoluteCropPath,
@@ -101,6 +102,26 @@ describe('findTagImagePaths / resolveAbsoluteCropPath', () => {
       path.join(dir, '3_header.jpg'),
       path.join(dir, '3_extra.jpg'),
     ])
+  })
+
+  it('appends existing tag photos after the fixed images, in the given order', () => {
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'face-enroll-photos-'))
+    const dir = path.join(tmpRoot, 'meta', '7')
+    const photos = path.join(tmpRoot, 'media', 'tag-photos')
+    fs.mkdirSync(dir, {recursive: true})
+    fs.mkdirSync(photos, {recursive: true})
+    fs.writeFileSync(path.join(dir, '3_main.jpg'), 'x')
+    fs.writeFileSync(path.join(photos, '5.jpg'), 'x')
+    fs.writeFileSync(path.join(photos, '2.jpg'), 'x')
+
+    const entries = findTagImageEntries(tmpRoot, 7, 3, [5, 99, 2])
+
+    expect(entries.map((entry) => entry.type)).toEqual(['main', 'photo-5', 'photo-2'])
+    expect(entries[1]).toMatchObject({
+      absolutePath: path.join(photos, '5.jpg'),
+      sourcePath: 'media/tag-photos/5.jpg',
+    })
+    expect(findTagImagePaths(tmpRoot, 7, 3)).toEqual([path.join(dir, '3_main.jpg')])
   })
 
   it('resolves relative crop paths against the db root', () => {

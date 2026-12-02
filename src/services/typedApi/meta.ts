@@ -1,4 +1,7 @@
 import { apiClient } from '../apiClient'
+import type {TagPhoto, TagPhotoSource} from '@shared/tagPhotos'
+import type {TagCrop, TagImageSlot, TagImageSlotInfo} from '@shared/tagCover'
+import type {GalleryKind, GalleryListItem, GallerySort} from '@shared/galleries'
 import {
   API_ROUTES,
   apiChipRecipeCatalogFile,
@@ -503,6 +506,122 @@ export const metaApi = {
 
   updateMediaType(id: number, data: MediaTypeWritePayload) {
     return apiClient.put(apiMediaType(id), data)
+  },
+
+  /** `detect: 'untagged'` also finds performers for scanned galleries that have none yet. */
+  syncGalleries(body: {detect?: 'new' | 'untagged'} = {}) {
+    return apiClient.post<{created: number; updated: number; removed: number; linked: number}>(`${API_ROUTES.gallery}/sync`, body)
+  },
+
+  listGalleries(params: {tagId?: number; q?: string; sort?: GallerySort; kind?: GalleryKind; favorite?: boolean; limit?: number; offset?: number} = {}) {
+    return apiClient.get<{items: GalleryListItem[]; total: number}>(API_ROUTES.gallery, {
+      params: {...params, favorite: params.favorite ? '1' : undefined},
+    })
+  },
+
+  listGalleryCandidates(params: {q?: string; tagId?: number; limit?: number; offset?: number} = {}) {
+    return apiClient.get<{items: Array<{id: number; path: string}>; total: number}>(
+      `${API_ROUTES.gallery}/candidates`,
+      {params},
+    )
+  },
+
+  createGallery(body: {title: string; mediaIds?: number[]; tagIds?: number[]}) {
+    return apiClient.post<{gallery: GalleryListItem}>(API_ROUTES.gallery, body)
+  },
+
+  createGalleryFromTag(tagId: number, title?: string) {
+    return apiClient.post<{gallery: GalleryListItem}>(`${API_ROUTES.gallery}/from-tag`, {tagId, title})
+  },
+
+  addGalleryImages(id: number, mediaIds: number[], applyTags = false) {
+    return apiClient.post<{added: number; tagged: number; gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}/images`, {mediaIds, applyTags})
+  },
+
+  reorderGalleryImages(id: number, mediaIds: number[]) {
+    return apiClient.post<{gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}/images/reorder`, {mediaIds})
+  },
+
+  removeGalleryImages(id: number, mediaIds: number[]) {
+    return apiClient.post<{removed: number; gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}/images/remove`, {mediaIds})
+  },
+
+  getGallery(id: number) {
+    return apiClient.get<{gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}`)
+  },
+
+  updateGallery(id: number, body: {
+    title?: string
+    date?: string | null
+    details?: string | null
+    rating?: number
+    favorite?: boolean
+    coverMediaId?: number | null
+  }) {
+    return apiClient.put<{gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}`, body)
+  },
+
+  deleteGallery(id: number) {
+    return apiClient.delete(`${API_ROUTES.gallery}/${id}`)
+  },
+
+  listGalleryImages(id: number, params: {limit?: number; offset?: number} = {}) {
+    return apiClient.get<{images: Array<{mediaId: number; path: string; sortOrder: number}>; total: number}>(
+      `${API_ROUTES.gallery}/${id}/images`,
+      {params},
+    )
+  },
+
+  setGalleryTags(id: number, tagIds: number[], applyToImages = false) {
+    return apiClient.put<{tagged: number; gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}/tags`, {tagIds, applyToImages})
+  },
+
+  applyGalleryTags(id: number) {
+    return apiClient.post<{tagged: number}>(`${API_ROUTES.gallery}/${id}/apply-tags`)
+  },
+
+  listTagImageSlots(tagId: number) {
+    return apiClient.get<{slots: TagImageSlotInfo[]}>(`${API_ROUTES.tag}/${tagId}/images`)
+  },
+
+  /** Makes the main image, avatar or header from a photo of the tag, or from a new picture (added to the photos). */
+  setTagImageSlot(
+    tagId: number,
+    slot: TagImageSlot,
+    body: {photoId?: number; url?: string; image?: string; source?: TagPhotoSource; crop?: TagCrop | null},
+  ) {
+    return apiClient.put<{slot: TagImageSlotInfo; photoId: number; created: boolean}>(`${API_ROUTES.tag}/${tagId}/images/${slot}`, body)
+  },
+
+  clearTagImageSlot(tagId: number, slot: TagImageSlot) {
+    return apiClient.delete(`${API_ROUTES.tag}/${tagId}/images/${slot}`)
+  },
+
+  listTagPhotos(tagId: number) {
+    return apiClient.get<{photos: TagPhoto[]}>(`${API_ROUTES.tag}/${tagId}/photos`)
+  },
+
+  addTagPhoto(tagId: number, body: {url?: string; image?: string; source?: TagPhotoSource}) {
+    return apiClient.post<{photo: TagPhoto}>(`${API_ROUTES.tag}/${tagId}/photos`, body)
+  },
+
+  addTagPhotosFromLibrary(tagId: number, mediaIds: number[]) {
+    return apiClient.post<{added: TagPhoto[]; duplicates: number; skipped: number; limitReached: boolean}>(
+      `${API_ROUTES.tag}/${tagId}/photos/from-library`,
+      {mediaIds},
+    )
+  },
+
+  updateTagPhoto(tagId: number, photoId: number, body: {favorite?: boolean; caption?: string | null; year?: number | null}) {
+    return apiClient.put<{photo: TagPhoto}>(`${API_ROUTES.tag}/${tagId}/photos/${photoId}`, body)
+  },
+
+  reorderTagPhotos(tagId: number, ids: number[]) {
+    return apiClient.post<{photos: TagPhoto[]}>(`${API_ROUTES.tag}/${tagId}/photos/reorder`, {ids})
+  },
+
+  deleteTagPhoto(tagId: number, photoId: number) {
+    return apiClient.delete(`${API_ROUTES.tag}/${tagId}/photos/${photoId}`)
   },
 
   postTagThumbs(body: Record<string, unknown>) {

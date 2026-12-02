@@ -803,7 +803,6 @@ import {useSceneScraperStore} from '@mediachips/plugin-adult/stores/sceneScraper
 import {useEventBus} from '@/utils/eventBus'
 import {parseCountries, serializeCountries} from '@/utils/country'
 import {typedApi} from '@/services/typedApi'
-import {createImage, createUnavailableImage, checkFileExists} from '@/services/fileService'
 import {refreshMediaFileInfo} from '@/services/mediaFileInfoService'
 import {setNotification} from '@/services/notificationService'
 import {setOption} from '@/services/settingsService'
@@ -840,15 +839,9 @@ import {
 import {getCachedThumb, tagThumbKey} from '@/utils/thumbDisplayCache'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
 import {isThumbUnavailable, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
-import {
-  TAG_AVATAR_SAVE_WIDTH,
-  TAG_HEADER_SAVE_WIDTH,
-  TAG_IMAGE_SAVE_WIDTH,
-} from '@shared/tagImages'
 import type {PresetMetaProps} from '@/types/itemsPage'
 import type {
   ScraperImageAssignment,
-  ScraperImageSlot,
   ScraperPinnedItem,
   ScraperTransferField,
 } from '@mediachips/plugin-adult/types/scraper'
@@ -2069,15 +2062,30 @@ const transferSceneScrapedInfo = async () => {
   await loadEditingState()
 }
 
-function saveSizesForScraperSlot(type: ScraperImageSlot, metaAspectRatio: number) {
-  if (type === 'avatar') {
-    return {width: TAG_AVATAR_SAVE_WIDTH, height: TAG_AVATAR_SAVE_WIDTH}
+/** Adds the pictures marked "add to photos" in the scraper dialog to the tag's photos. */
+async function addScrapedPhotos() {
+  const urls = [...new Set(dialogsStore.scraper?.photoUrls ?? [])].filter(Boolean)
+  dialogsStore.scraper.photoUrls = []
+  if (!urls.length || !props.tag) return
+  let added = 0
+  for (const url of urls) {
+    try {
+      await typedApi.addTagPhoto(Number(props.tag.id), {url, source: 'scraper'})
+      added += 1
+    } catch {
+      // Already one of the photos, or unreachable: counted below.
+    }
   }
-  if (type === 'header') {
-    return {width: TAG_HEADER_SAVE_WIDTH, height: TAG_HEADER_SAVE_WIDTH / 2.3}
+  if (added) {
+    setNotification({type: 'success', text: t('scraper.photos_import_done', {count: added}, added)})
   }
-  const ar = Number(metaAspectRatio) || 1
-  return {width: TAG_IMAGE_SAVE_WIDTH, height: TAG_IMAGE_SAVE_WIDTH / ar}
+  if (added < urls.length) {
+    setNotification({
+      type: added ? 'warning' : 'error',
+      title: t('scraper.error'),
+      text: t('scraper.photos_import_partial', {failed: urls.length - added, total: urls.length}),
+    })
+  }
 }
 
 const transferScrapedInfo = async () => {
@@ -2088,8 +2096,6 @@ const transferScrapedInfo = async () => {
       Boolean(item?.url)
       && isScraperImageSlot(item?.type)
     ))
-  const ar = Number(props.meta.imageAspectRatio) || 1
-  const mainSizes = saveSizesForScraperSlot('main', ar)
   const mainImagePath = path.join(
     appStore.dbPath,
     'meta',
@@ -2102,23 +2108,13 @@ const transferScrapedInfo = async () => {
   if (images.length > 0) {
     let failedCount = 0
 
+    // Every picture also becomes a photo of the tag; the slot is cut from that photo.
     for (const assignment of images) {
-      const imagePath = path.join(
-        appStore.dbPath,
-        'meta',
-        `${props.meta.id}`,
-        `${props.tag.id}_${assignment.type}.jpg`,
-      )
-
-      const res = await createImage(
-        assignment.url,
-        imagePath,
-        saveSizesForScraperSlot(assignment.type, ar),
-      )
-      if (res.status != 201) {
+      try {
+        await typedApi.setTagImageSlot(Number(props.tag.id), assignment.type, {url: assignment.url, source: 'scraper'})
+        if (assignment.type === 'main') mainSaved = true
+      } catch {
         ++failedCount
-      } else if (assignment.type === 'main') {
-        mainSaved = true
       }
     }
 
@@ -2134,13 +2130,7 @@ const transferScrapedInfo = async () => {
     }
   }
 
-  if (!mainSaved) {
-    const alreadyHasMain = await checkFileExists(mainImagePath)
-    if (!alreadyHasMain) {
-      const fallback = await createUnavailableImage(mainImagePath, mainSizes)
-      mainSaved = fallback.status === 201
-    }
-  }
+  await addScrapedPhotos()
 
   if (
     mainSaved

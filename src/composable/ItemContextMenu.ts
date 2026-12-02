@@ -12,6 +12,7 @@ import {useTasksStore} from '@/stores/tasks'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {reloadTagsCatalog, reloadTabsCatalog} from '@/composable/appCatalogs'
+import {openTagPhotosViewer} from '@/composable/openTagPhotos'
 import {useMoveTagsToCategory} from '@/composable/useMoveTagsToCategory'
 import {applyTagColorFromMainImage, canPickTagColorFromImage} from '@/composable/tagColorFromMainImage'
 import {flattenTagCategories} from '@/utils/tagCategoryTree'
@@ -163,6 +164,16 @@ export default function useItemContextMenu(
             },
           })
         }
+        contextMenu.push({
+          name: t('tags.photos_quick_view'),
+          type: 'item',
+          icon: 'image-multiple-outline',
+          action: () => {
+            void openTagPhotosViewer({dbPath: store.dbPath, metaId: meta.id, tagId: item.id, t}).then((shown) => {
+              if (!shown) setNotification({type: 'info', text: t('tags.photos_empty_quick')})
+            })
+          },
+        })
         contextMenu.push({
           name: t('common.duplicate'),
           type: 'item',
@@ -712,6 +723,30 @@ export default function useItemContextMenu(
           icon: 'playlist-plus',
           menu: menuPlaylists,
           disabled: isSelectMode() && itemsStore.selection.length === 0,
+        })
+      }
+
+      if (isImageMediaType(currentMediaType.value)) {
+        if (isSelectMode()) {
+          contextMenu.push({type: 'divider'})
+        }
+        contextMenu.push({
+          name: t('galleries.add_to_gallery'),
+          type: 'item',
+          icon: 'image-album',
+          disabled: isSelectMode() && itemsStore.selection.length === 0,
+          action: () => {
+            dialogsStore.openAddToGallery(isSelectMode() ? [...itemsStore.selection] : [item.id])
+          },
+        })
+        contextMenu.push({
+          name: t('tags.photos_add_to_tag'),
+          type: 'item',
+          icon: 'account-box-outline',
+          disabled: isSelectMode() && itemsStore.selection.length === 0,
+          action: () => {
+            dialogsStore.openAddToTagPhotos(isSelectMode() ? [...itemsStore.selection] : [item.id])
+          },
         })
       }
 

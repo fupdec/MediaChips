@@ -1,9 +1,5 @@
 import path from 'path-browserify'
 import { typedApi } from '@/services/typedApi'
-import { createImage, createUnavailableImage, checkFileExists, isCreateImageSuccessStatus } from '@/services/fileService'
-import { setNotification } from '@/services/notificationService'
-import { useSettingsStore } from '@/stores/settings'
-import translate, { type Locale } from '@/utils/translate'
 import { parseCountries, serializeCountries } from '@/utils/country'
 import { sortPinnedAssignmentItems } from '@/utils/pinnedMetaOrder'
 import { buildScraperTransferFields, collectPerformerScraperValues, mergeBookmarkValues, mergeCountryValues, mergeSynonymValues } from '../utils/scraperTransferFields'
@@ -15,7 +11,6 @@ import {
   isDefaultTagColor,
 } from '@/utils/colorFromImage'
 import { parseMetaBooleanValue, serializeMetaBooleanValue } from '@shared/schemas/coercion'
-import { TAG_IMAGE_SAVE_WIDTH } from '@shared/tagImages'
 import {
   isMeasurementScraperKey,
   normalizeMeasurementUnit,
@@ -77,6 +72,32 @@ function getDefaultMetaValue(type?: string): MetaFieldValue {
   return null
 }
 
+const MAX_SCRAPED_EXTRA_PHOTOS = 8
+
+async function addExtraPosterPhotos(tagId: number, posters: ScraperPoster[]): Promise<void> {
+  if (!tagId || !posters.length) return
+  for (const poster of posters.slice(0, MAX_SCRAPED_EXTRA_PHOTOS)) {
+    if (!poster.url) continue
+    try {
+      await typedApi.addTagPhoto(tagId, {url: poster.url, source: 'scraper'})
+    } catch {
+      // One unreachable picture must not stop the rest or the scrape itself.
+    }
+  }
+}
+
+async function tagHasPhotos(tagId: number): Promise<boolean> {
+  try {
+    return Boolean((await typedApi.listTagPhotos(tagId)).data.photos?.length)
+  } catch {
+    return true
+  }
+}
+
+/**
+ * The first picture that can be downloaded becomes the main image (it is kept as a photo and
+ * cut for the card). The other pictures are added as photos, but only when the tag has none yet.
+ */
 async function downloadMainImage({
   performer,
   meta,
@@ -100,8 +121,6 @@ async function downloadMainImage({
     String(meta.id),
     `${tag.id}_main.jpg`,
   )
-  const aspectRatio = Number(meta.imageAspectRatio) || 1
-  const sizes = {width: TAG_IMAGE_SAVE_WIDTH, height: TAG_IMAGE_SAVE_WIDTH / aspectRatio}
 
   const applyAutoColor = async () => {
     if (
@@ -116,30 +135,18 @@ async function downloadMainImage({
     }
   }
 
+  const hadPhotos = await tagHasPhotos(Number(tag.id))
   for (const poster of posters) {
-    const response = await createImage(poster.url, imagePath, sizes)
-    if (!isCreateImageSuccessStatus(response.status)) continue
+    try {
+      await typedApi.setTagImageSlot(Number(tag.id), 'main', {url: poster.url, source: 'scraper'})
+    } catch {
+      continue
+    }
 
     await applyAutoColor()
+    if (!hadPhotos) await addExtraPosterPhotos(Number(tag.id), posters.filter((item) => item !== poster))
     return true
   }
-
-  // No usable poster from TPDB — seed a placeholder only when the tag has no main image yet.
-  if (await checkFileExists(imagePath)) {
-    return false
-  }
-
-  const fallback = await createUnavailableImage(imagePath, sizes)
-  if (isCreateImageSuccessStatus(fallback.status)) {
-    return true
-  }
-
-  const locale = useSettingsStore().locale as Locale
-  setNotification({
-    type: 'error',
-    title: translate('scraper.error', {}, locale),
-    text: translate('scraper.image_cannot_be_obtained', {}, locale),
-  })
   return false
 }
 

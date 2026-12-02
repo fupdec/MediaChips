@@ -139,6 +139,18 @@
       @add="onPlaylistAdded"
     />
 
+    <DialogAddToTagPhotos
+      v-if="dialogsStore.tagPhotoAdd.show"
+      :media-ids="dialogsStore.tagPhotoAdd.mediaIds"
+      @close="dialogsStore.closeAddToTagPhotos()"
+    />
+
+    <DialogAddToGallery
+      v-if="dialogsStore.galleryAdd.show"
+      :media-ids="dialogsStore.galleryAdd.mediaIds"
+      @close="dialogsStore.closeAddToGallery()"
+    />
+
     <DialogFolder v-if="watcherStore.dialogFolder"/>
     <DialogMediaInbox v-if="mediaInboxStore.dialog"/>
     <DialogWatchFolderRisk v-if="watchFolderRiskOpen"/>
@@ -380,6 +392,12 @@ const DialogTagTrashConflict = defineAsyncComponent(() =>
 )
 const DialogBrowseFolder = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogBrowseFolder.vue')
+)
+const DialogAddToTagPhotos = defineAsyncComponent(() =>
+  import('@/components/tags/DialogAddToTagPhotos.vue')
+)
+const DialogAddToGallery = defineAsyncComponent(() =>
+  import('@/components/galleries/DialogAddToGallery.vue')
 )
 const DialogPlaylistAdd = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogPlaylistAdd.vue')

@@ -4,6 +4,8 @@ import {tags} from '../db/schema/tags'
 import {tagsInMedia} from '../db/schema/tagsInMedia'
 import {tagsInFolders} from '../db/schema/folderPaths'
 import {tagsInTags} from '../db/schema/tagsInTag'
+import {tagPhotos} from '../db/schema/tagPhotos'
+import {tagsInGalleries} from '../db/schema/galleries'
 import {tagsInFilterRows} from '../db/schema/tagsInFilterRows'
 import {valuesInTags} from '../db/schema/valuesInTag'
 import {marks} from '../db/schema/marks'
@@ -272,6 +274,18 @@ export function mergeTagsInCategoryTx(
 
   // Same-name nested tags in one category (e.g. Real + Real after merging performers)
   migrated.nestedNameDeduped = dedupeNestedTagsByName(tx, survivorId, preferredNestedChildIds)
+
+  // Photo files are keyed by photo id, so re-parenting the rows is enough.
+  tx.update(tagPhotos).set({tagId: survivorId}).where(inArray(tagPhotos.tagId, sourceIds)).run()
+
+  const galleryLinks = tx.select().from(tagsInGalleries).where(inArray(tagsInGalleries.tagId, sourceIds)).all()
+  if (galleryLinks.length) {
+    tx.insert(tagsInGalleries)
+      .values(galleryLinks.map((link) => ({galleryId: link.galleryId, tagId: survivorId, metaId})))
+      .onConflictDoNothing()
+      .run()
+    tx.delete(tagsInGalleries).where(inArray(tagsInGalleries.tagId, sourceIds)).run()
+  }
 
   // tagsInFilterRows
   const filterLinks = tx.select()

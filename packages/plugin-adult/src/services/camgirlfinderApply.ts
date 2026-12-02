@@ -1,12 +1,9 @@
-import path from 'path-browserify'
 import {typedApi} from '@/services/typedApi'
-import {createImage} from '@/services/fileService'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore} from '@/stores/items'
 import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
-import {TAG_IMAGE_SAVE_WIDTH} from '@shared/tagImages'
 import {autoApplyScrapedTagData} from './scraperAutoApply'
 import {findOrCreateTagByName, findTagByNameOrSynonym} from '../utils/sceneScraperTags'
 import {getOrderedScraperPosters} from '../utils/scraperPosters'
@@ -79,7 +76,7 @@ function mergeBookmark(current: unknown, scraped: string): string {
 
 async function applyCoreTagFields({
   tag,
-  meta,
+  meta: _meta,
   performer,
   dbPath,
   imageUrls,
@@ -114,20 +111,18 @@ async function applyCoreTagFields({
     )
   if (!posters.length || !dbPath) return
 
-  const imageTypes = ['main', 'alt', 'custom1', 'custom2'] as const
-  const aspectRatio = Number(meta.imageAspectRatio) || 1
-  const sizes = {width: TAG_IMAGE_SAVE_WIDTH, height: TAG_IMAGE_SAVE_WIDTH / aspectRatio}
-
-  for (let index = 0; index < Math.min(posters.length, imageTypes.length); index++) {
-    const imagePath = path.join(
-      String(dbPath || '').replace(/\\/g, '/'),
-      'meta',
-      String(meta.id),
-      `${tag.id}_${imageTypes[index]}.jpg`,
-    )
-    await createImage(posters[index].url, imagePath, sizes)
+  // The first picture is the main image; the next ones are added as photos of the tag.
+  for (const [index, poster] of posters.slice(0, MAX_PHOTOS_FROM_PROFILE).entries()) {
+    try {
+      if (index === 0) await typedApi.setTagImageSlot(tag.id, 'main', {url: poster.url, source: 'scraper'})
+      else await typedApi.addTagPhoto(tag.id, {url: poster.url, source: 'scraper'})
+    } catch {
+      // A picture that cannot be downloaded or is already a photo is skipped.
+    }
   }
 }
+
+const MAX_PHOTOS_FROM_PROFILE = 4
 
 async function assignFacesToTag(faceIds: number[], tagId: number) {
   const ids = [...new Set(faceIds.map(Number).filter((id) => Number.isFinite(id) && id > 0))]

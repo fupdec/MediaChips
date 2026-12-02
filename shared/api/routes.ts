@@ -3,6 +3,7 @@ import {normalizeApiPath} from './normalizeApiPath'
 export const API_ROUTES = {
   mediaType: '/api/MediaType',
   tag: '/api/Tag',
+  gallery: '/api/Gallery',
   tagMerge: '/api/Tag/merge',
   tagMoveToCategory: '/api/Tag/moveToCategory',
   tagDuplicate: '/api/Tag/duplicate',

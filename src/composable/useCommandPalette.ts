@@ -372,6 +372,15 @@ export function useCommandPaletteCommands(options: {
     }
 
     list.push({
+      id: 'nav-galleries',
+      title: t('navigation.galleries'),
+      icon: 'mdi-image-album',
+      group: 'navigation',
+      keywords: ['gallery', 'photos', 'images', 'album'],
+      run: () => { void router.push('/galleries') },
+    })
+
+    list.push({
       id: 'nav-folders',
       title: t('navigation.folders'),
       icon: 'mdi-folder-outline',

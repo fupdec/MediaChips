@@ -9,6 +9,7 @@ import {createTagsInTagRepository} from '../db/repositories/tagsInTag'
 import {valuesInTags} from '../db/schema/valuesInTag'
 import {tagsInTags} from '../db/schema/tagsInTag'
 import {allocateCopyName} from './copyName'
+import {copyTagPhotos} from './tagPhotos'
 import {findTagIdByNormalizedName} from './tagNameUniqueness'
 
 export interface DuplicateTagInput {
@@ -22,6 +23,7 @@ export interface DuplicateTagResult {
     values: number
     nestedLinks: number
     images: number
+    photos: number
   }
 }
 
@@ -140,12 +142,15 @@ export function duplicateTag(
     ? copyTagImages(db.path, metaId, sourceId, created.id)
     : 0
 
+  const photos = copyTagPhotos(db, sourceId, created.id)
+
   return {
     tag: created,
     copied: {
       values: values.length,
       nestedLinks: remappedLinks.length,
       images,
+      photos,
     },
   }
 }

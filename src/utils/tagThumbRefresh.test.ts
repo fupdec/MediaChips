@@ -20,11 +20,10 @@ describe('tagThumbRefresh', () => {
   it('invalidates file existence caches for all tag image files', () => {
     invalidateTagThumbFileExistsCaches('/db', 18, 1626)
 
-    expect(invalidateFileExistsCache).toHaveBeenCalledTimes(6)
+    expect(invalidateFileExistsCache).toHaveBeenCalledTimes(3)
     expect(invalidateFileExistsCache).toHaveBeenCalledWith('/db/meta/18/1626_main.jpg')
-    expect(invalidateFileExistsCache).toHaveBeenCalledWith('/db/meta/18/1626_alt.jpg')
-    expect(invalidateFileExistsCache).toHaveBeenCalledWith('/db/meta/18/1626_custom1.jpg')
-    expect(invalidateFileExistsCache).toHaveBeenCalledWith('/db/meta/18/1626_custom2.jpg')
+    expect(invalidateFileExistsCache).toHaveBeenCalledWith('/db/meta/18/1626_avatar.jpg')
+    expect(invalidateFileExistsCache).toHaveBeenCalledWith('/db/meta/18/1626_header.jpg')
   })
 
   it('invalidates thumb caches, bumps version, and refreshes the card thumb', () => {

@@ -596,7 +596,7 @@ const props = withDefaults(defineProps<{
   width: undefined,
 })
 
-const TAG_GALLERY_TYPES = ['main', 'alt', 'custom1', 'custom2'] as const
+const TAG_GALLERY_TYPES = ['main'] as const
 type TagGalleryType = typeof TAG_GALLERY_TYPES[number]
 
 type InspectorFact = {

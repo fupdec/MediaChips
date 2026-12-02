@@ -229,6 +229,7 @@
               <ScraperSelectImages
                 v-if="selected && willCreateTag"
                 :selected="selected"
+                :allow-photos="false"
                 default-select-first
               />
             </v-card-text>
@@ -430,6 +431,7 @@ function cardImage(item: CamGirlFinderMappedPerformer) {
 function openTransfer(item: CamGirlFinderMappedPerformer) {
   selected.value = item
   dialogsStore.scraper.images = []
+  dialogsStore.scraper.photoUrls = []
   dialogDataTransfer.value = true
 }
 

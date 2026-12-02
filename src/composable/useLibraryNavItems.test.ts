@@ -55,7 +55,7 @@ describe('useLibraryNavItems', () => {
     const nav = useLibraryNavItems()
 
     expect(nav.mediaTypes.value.map((item) => item.id)).toEqual([1])
-    expect(nav.libraryLinks.value.map((item) => item.key)).toEqual(['home', 'media-1', 'folders'])
+    expect(nav.libraryLinks.value.map((item) => item.key)).toEqual(['home', 'media-1', 'folders', 'galleries'])
 
     settingsStore.showPlaylistsInNavigation = '1'
     settingsStore.showMarkersInNavigation = '1'
@@ -64,6 +64,7 @@ describe('useLibraryNavItems', () => {
       'home',
       'media-1',
       'folders',
+      'galleries',
       'playlists',
       'markers',
     ])
@@ -98,6 +99,7 @@ describe('useLibraryNavItems', () => {
       'media-2',
       'home',
       'markers',
+      'galleries',
     ])
     expect(nav.libraryEditItems.value.map((item) => item.key)).toEqual([
       'folders',
@@ -106,6 +108,7 @@ describe('useLibraryNavItems', () => {
       'playlists',
       'media-1',
       'markers',
+      'galleries',
     ])
     expect(nav.libraryEditItems.value.find((item) => item.key === 'playlists')?.hidden).toBe(true)
   })

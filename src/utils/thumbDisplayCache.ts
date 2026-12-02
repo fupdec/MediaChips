@@ -95,7 +95,7 @@ export function pruneMediaThumbCaches(
   }
 }
 
-const TAG_THUMB_TYPES = ['main', 'alt', 'custom1', 'custom2', 'avatar', 'header'] as const
+const TAG_THUMB_TYPES = ['main', 'avatar', 'header'] as const
 
 export function invalidateTagThumbCaches(
   metaId: number | string,

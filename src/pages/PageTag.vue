@@ -484,8 +484,15 @@
       </v-container>
     </v-responsive>
 
-    <div v-if="pinnedMedia.length > 0 || pinnedParentMeta.length > 0">
-      <div v-show="pinnedMedia.length + pinnedParentMeta.length > 1">
+    <TagPhotoStrip
+      v-if="is_init && tag.id && photoCount > 0 && tab !== PHOTOS_TAB"
+      :tag-id="Number(tag.id)"
+      :version="photoCount"
+      @more="changeTab(PHOTOS_TAB)"
+    />
+
+    <div v-if="pinnedMedia.length > 0 || pinnedParentMeta.length > 0 || showPhotosTab || showGalleriesTab">
+      <div v-show="pinnedMedia.length + pinnedParentMeta.length + (showPhotosTab ? 1 : 0) + (showGalleriesTab ? 1 : 0) > 1">
         <v-tabs
           v-if="is_init"
           :model-value="tab"
@@ -512,6 +519,16 @@
           <v-tab v-for="i in pinnedParentMeta" :key="'meta_tab'+i.id" :value="`tag_${i.id}`">
             <v-icon start>mdi-{{ i.icon }}</v-icon>
             {{ i.name }}
+          </v-tab>
+          <v-tab v-if="showGalleriesTab" :value="GALLERIES_TAB">
+            <v-icon start>mdi-image-album</v-icon>
+            {{ t('galleries.tab') }}
+            <span class="tag-tab-count" :title="String(galleryCount)">{{ galleryCount.toLocaleString() }}</span>
+          </v-tab>
+          <v-tab v-if="showPhotosTab" :value="PHOTOS_TAB">
+            <v-icon start>mdi-image-multiple</v-icon>
+            {{ t('tags.photos_tab') }}
+            <span class="tag-tab-count" :title="String(photoCount)">{{ photoCount.toLocaleString() }}</span>
           </v-tab>
         </v-tabs>
       </div>
@@ -551,6 +568,25 @@
             ></LayoutItems>
           </v-window-item>
         </template>
+
+        <v-window-item v-if="showGalleriesTab" :value="GALLERIES_TAB">
+          <TagGalleries
+            v-if="tab === GALLERIES_TAB && tag.id"
+            :tag-id="Number(tag.id)"
+            @count="galleryCount = $event"
+          />
+        </v-window-item>
+
+        <v-window-item v-if="showPhotosTab" :value="PHOTOS_TAB">
+          <TagPhotos
+            v-if="tab === PHOTOS_TAB && tag.id"
+            :tag-id="Number(tag.id)"
+            :meta-id="Number(meta.id)"
+            :card-aspect-ratio="meta?.imageAspectRatio"
+            @count="photoCount = $event"
+            @cover-changed="onCoverChanged"
+          />
+        </v-window-item>
       </v-window>
     </div>
 
@@ -580,8 +616,12 @@ import {loadTagClipsForPlayback} from '@/services/tagClipsPlayback'
 import {runMarkClipsExport} from '@/services/exportMarkClipsUi'
 import {resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {checkFileExists} from '@/services/fileService'
+import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'
 import TagPageGallery, {type TagPageGalleryImage} from '@/components/tags/TagPageGallery.vue'
+import TagPhotos from '@/components/tags/TagPhotos.vue'
+import TagPhotoStrip from '@/components/tags/TagPhotoStrip.vue'
+import TagGalleries from '@/components/galleries/TagGalleries.vue'
 import TagSimilarMoments from '@/components/tags/TagSimilarMoments.vue'
 import {markerMomentsEnabled} from '@/services/markerMomentPreferences'
 import TagPageQuickFilters from '@/components/tags/TagPageQuickFilters.vue'
@@ -615,19 +655,16 @@ import type { TagInTagEntry, ValueInTagEntry } from '@shared/api/responses'
 
 type PinnedMediaTab = MetaInMediaTypeAssignment & { mediaType: MediaType }
 
-type TagGalleryImageType = 'main' | 'alt' | 'custom1' | 'custom2'
+type TagGalleryImageType = 'main'
 
 const TAG_HEADER_FALLBACK_COLOR_OPACITY = 20
 
-const TAG_GALLERY_IMAGE_TYPES: TagGalleryImageType[] = ['main', 'alt', 'custom1', 'custom2']
+const TAG_GALLERY_IMAGE_TYPES: TagGalleryImageType[] = ['main']
 
 interface TagImages {
   main: string | null
   header: string | null
   avatar: string | null
-  alt: string | null
-  custom1: string | null
-  custom2: string | null
 }
 const route = useRoute()
 const router = useRouter()
@@ -643,7 +680,11 @@ const {t} = useI18n()
 // Refs
 const upd = ref(0)
 const upd_tag = ref<string | number>(0)
+const PHOTOS_TAB = 'photos'
 const tab = ref<string | null>(null)
+const photoCount = ref(0)
+const GALLERIES_TAB = 'galleries'
+const galleryCount = ref(0)
 const is_init = ref(false)
 const meta = ref<Meta>({ id: 0 })
 const tag = ref<Tag>({ id: 0, tags: [], values: [] })
@@ -651,9 +692,6 @@ const images = ref<TagImages>({
   main: null,
   header: null,
   avatar: null,
-  alt: null,
-  custom1: null,
-  custom2: null,
 })
 const panel = ref<number[]>([])
 const pinnedParentMeta = ref<Meta[]>([])
@@ -666,9 +704,6 @@ const avatarFileExists = ref(false)
 const mainFileExists = ref(false)
 const galleryFileExists = ref<Record<TagGalleryImageType, boolean>>({
   main: false,
-  alt: false,
-  custom1: false,
-  custom2: false,
 })
 const clipCount = ref(0)
 const playingClips = ref(false)
@@ -703,7 +738,7 @@ const tagPageDesign = computed((): TagPageDesign =>
   resolveAutoTagPageDesign({
     hasHeader: headerFileExists.value,
     hasMain: mainFileExists.value,
-    hasAlt: galleryFileExists.value.alt,
+    hasAlt: photoCount.value > 0,
   }),
 )
 const activeMediaTypeId = computed((): number | null => {
@@ -780,6 +815,13 @@ const galleryImages = computed((): TagPageGalleryImage[] => {
   })
 })
 const hasGalleryImages = computed(() => galleryImages.value.length > 0)
+/** Performer-style categories always get the Photos tab; other tags only once they have photos. */
+const showPhotosTab = computed(() =>
+  is_init.value && Boolean(tag.value?.id) && (meta.value?.categoryKind === 'person' || photoCount.value > 0),
+)
+const showGalleriesTab = computed(() =>
+  is_init.value && Boolean(tag.value?.id) && (meta.value?.categoryKind === 'person' || galleryCount.value > 0),
+)
 const showPlayClips = computed(() => String(meta.value?.type || '').toLowerCase() === 'array')
 const hasClipActions = computed(() => showPlayClips.value && clipCount.value > 0)
 const showMarkerDiscovery = computed(() => is_init.value && Boolean(tag.value?.id) && markerMomentsEnabled.value)
@@ -811,6 +853,9 @@ const resolveInitialTab = () => {
     return `tag_${childMeta.id}`
   }
 
+  if (showGalleriesTab.value) return GALLERIES_TAB
+  if (showPhotosTab.value) return PHOTOS_TAB
+
   return null
 }
 
@@ -828,9 +873,11 @@ const init = async () => {
       getPinnedParentMeta(),
       getCompletionStatus(),
       refreshClipCount(),
+      loadPhotoCount(),
+      loadGalleryCount(),
     ])
-    tab.value = resolveInitialTab()
     is_init.value = true
+    tab.value = resolveInitialTab()
 
     await itemsStore.countViewNumber(tag.value, 'tag')
   } catch (error) {
@@ -964,7 +1011,7 @@ const resolveTagImage = (type: keyof TagImages, cacheBust: boolean | number = fa
 const getImages = async ({cacheBust = false}: {cacheBust?: boolean | number} = {}) => {
   if (!appStore.dbPath || !meta.value.id || !tag.value.id) return
 
-  for (const type of ['main', 'header', 'avatar', 'alt', 'custom1', 'custom2'] as const) {
+  for (const type of ['main', 'header', 'avatar'] as const) {
     images.value[type] = resolveTagImage(type, cacheBust)
   }
 
@@ -980,6 +1027,34 @@ const getImages = async ({cacheBust = false}: {cacheBust?: boolean | number} = {
   }
 
   upd.value = Date.now()
+}
+
+const loadGalleryCount = async () => {
+  if (!tag.value.id) return
+  try {
+    const res = await typedApi.listGalleries({tagId: Number(tag.value.id), limit: 1})
+    galleryCount.value = res.data.total
+  } catch {
+    galleryCount.value = 0
+  }
+}
+
+const loadPhotoCount = async () => {
+  if (!tag.value.id) return
+  try {
+    const res = await typedApi.listTagPhotos(Number(tag.value.id))
+    photoCount.value = res.data.photos?.length ?? 0
+  } catch {
+    photoCount.value = 0
+  }
+}
+
+/** The main image, avatar or header was just made from a photo: show the new file. */
+const onCoverChanged = async () => {
+  if (!appStore.dbPath || !meta.value.id || !tag.value.id) return
+  refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.value.id, tag.value.id)
+  await getImages({cacheBust: true})
+  setNotification({type: 'success', title: t('tags.photos_set_main_done')})
 }
 
 const getPinnedMedia = async () => {
@@ -1151,6 +1226,11 @@ const editMetaTag = async () => {
 const changeTab = async (tab_value: string | null) => {
   if (!tab_value) return
   itemsStore.clearSelection()
+  // Photos are not an item list, so there is no filter context or page setting to save.
+  if (tab_value === PHOTOS_TAB || tab_value === GALLERIES_TAB) {
+    tab.value = tab_value
+    return
+  }
   const item_types = ['tag', 'media']
   for (const item_type of item_types) {
     if (tab_value.includes(item_type)) {

@@ -55,6 +55,12 @@ vi.mock('../services/localAssetCleanup', () => ({
   deleteTagGeneratedAssets,
 }))
 
+vi.mock('../services/tagPhotos', () => ({
+  addTagPhoto: vi.fn(),
+  deleteTagPhoto: vi.fn(),
+  removeTagPhotoFiles: vi.fn(),
+}))
+
 vi.mock('../services/thumbEncoding', () => ({
   mapWithConcurrency: (...args: unknown[]) => mapWithConcurrency(...args),
   readImageAsDataUrl,
@@ -250,7 +256,7 @@ describe('Tag.controller', () => {
 
     it('still uses the default types when none are requested', async () => {
       await controller.getThumbs({body: {metaId: 3, ids: [7]}} as ApiRequest, createResponse())
-      expect(readImageAsDataUrl).toHaveBeenCalledTimes(5)
+      expect(readImageAsDataUrl).toHaveBeenCalledTimes(2)
     })
   })
 

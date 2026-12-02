@@ -499,7 +499,48 @@ async function processAndSaveImage(options: ProcessAndSaveImageOptions) {
   }
 }
 
+export interface CropAndSaveImageOptions {
+  buffer: Buffer
+  outputPath: string
+  /** Part of the (EXIF-oriented) image to keep, in pixels. */
+  rect: {x: number; y: number; w: number; h: number}
+  /** Size of the saved file; the cut part is only ever scaled down. */
+  size: {width: number; height: number}
+}
+
+/** Cuts an exact rectangle out of an image, scales it down to `size` and saves it as JPEG. */
+async function cropAndSaveImage({buffer, outputPath, rect, size}: CropAndSaveImageOptions) {
+  const target = path.normalize(String(outputPath || ''))
+  fs.mkdirSync(path.dirname(target), {recursive: true})
+  const box = {
+    left: Math.max(0, Math.floor(rect.x)),
+    top: Math.max(0, Math.floor(rect.y)),
+    width: Math.max(1, Math.floor(rect.w)),
+    height: Math.max(1, Math.floor(rect.h)),
+  }
+  try {
+    const sharp = await getSharp()
+    const oriented = await sharp(buffer, SHARP_READ_OPTIONS).rotate().toBuffer()
+    let pipeline = sharp(oriented).extract(box)
+    if (size.width < box.width || size.height < box.height) {
+      pipeline = pipeline.resize(size.width, size.height, {fit: 'fill'})
+    }
+    await writeFileAtomically(target, async (tempPath) => {
+      await pipeline.jpeg({quality: THUMB_JPEG_QUALITY, mozjpeg: true}).toFile(tempPath)
+    })
+  } catch {
+    const image = await decodeImageBuffer(buffer)
+    await image.crop({x: box.left, y: box.top, w: box.width, h: box.height})
+    if (size.width < image.width || size.height < image.height) {
+      await image.resize({w: size.width, h: size.height})
+    }
+    await writeJpeg(image, target, THUMB_JPEG_QUALITY)
+  }
+  return target
+}
+
 export {
+  cropAndSaveImage,
   getImageMetadata,
   getImageMetadataFromBuffer,
   createImageThumb,

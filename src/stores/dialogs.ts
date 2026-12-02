@@ -113,13 +113,15 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       checkBox2RequiresPrimary: false,
     },
     playlistAdd: { show: false, mediaIds: [] as number[] },
+    galleryAdd: { show: false, mediaIds: [] as number[] },
+    tagPhotoAdd: { show: false, mediaIds: [] as number[] },
     process: { show: false, text: null as string | null },
     tabEditing: { show: false, tab: null as Tab | null },
     about: { show: false },
     onboarding: { show: false },
     adultOnboarding: { show: false },
     scraperConfig: { show: false },
-    scraper: { show: false, images: [] as ScraperImageAssignment[] },
+    scraper: { show: false, images: [] as ScraperImageAssignment[], photoUrls: [] as string[] },
     camgirlFinder: {
       show: false,
       query: '',
@@ -394,6 +396,22 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     openPlaylistAdd(mediaIds: number[] = []) {
       this.playlistAdd.mediaIds = mediaIds
       this.playlistAdd.show = true
+    },
+    openAddToGallery(mediaIds: number[]) {
+      this.galleryAdd.mediaIds = mediaIds
+      this.galleryAdd.show = true
+    },
+    openAddToTagPhotos(mediaIds: number[]) {
+      this.tagPhotoAdd.mediaIds = mediaIds
+      this.tagPhotoAdd.show = true
+    },
+    closeAddToTagPhotos() {
+      this.tagPhotoAdd.show = false
+      this.tagPhotoAdd.mediaIds = []
+    },
+    closeAddToGallery() {
+      this.galleryAdd.show = false
+      this.galleryAdd.mediaIds = []
     },
     closePlaylistAdd() {
       this.playlistAdd.show = false

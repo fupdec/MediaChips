@@ -11,6 +11,7 @@ import registerHome from '../../api/routes/Home.routes'
 import registerFilterRow from '../../api/routes/FilterRow.routes'
 import registerFilterRowsInSavedFilter from '../../api/routes/FilterRowsInSavedFilter.routes'
 import registerTag from '../../api/routes/Tag.routes'
+import registerGallery from '../../api/routes/Gallery.routes'
 import registerTagsInFilterRow from '../../api/routes/TagsInFilterRow.routes'
 import registerTagsInTag from '../../api/routes/TagsInTag.routes'
 import registerTagsInMedia from '../../api/routes/TagsInMedia.routes'
@@ -56,6 +57,7 @@ function buildRouteRegistrars(): Array<{ routeFile: string; register: ApiRouteRe
     { routeFile: 'FilterRow.routes', register: registerFilterRow },
     { routeFile: 'FilterRowsInSavedFilter.routes', register: registerFilterRowsInSavedFilter },
     { routeFile: 'Tag.routes', register: registerTag },
+    { routeFile: 'Gallery.routes', register: registerGallery },
     { routeFile: 'TagsInFilterRow.routes', register: registerTagsInFilterRow },
     { routeFile: 'TagsInTag.routes', register: registerTagsInTag },
     { routeFile: 'TagsInMedia.routes', register: registerTagsInMedia },

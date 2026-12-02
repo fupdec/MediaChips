@@ -25,6 +25,7 @@ import {
   prepareEmbedModel,
 } from './faceEmbedRuntime'
 import {ensureFaceCropsForMedia} from './faceCropStore'
+import {listFaceReferencePhotoIds} from '../db/repositories/tagPhotos'
 import {
   findTagImagePaths,
   resolveAbsoluteCropPath as resolveAbsoluteCropPathFromDb,
@@ -201,7 +202,7 @@ async function* iterateEnrollFromPerformerImages(
 
     const tagId = Number(tag.id)
     const existing = enrollmentsRepo.findByTagId(tagId)
-    const imagePaths = findTagImagePaths(String(db.path), metaId, tagId)
+    const imagePaths = findTagImagePaths(String(db.path), metaId, tagId, listFaceReferencePhotoIds(db.drizzle, tagId))
     const {skipReason} = prepareEnrollTagPending({
       imagePaths,
       existingRows: existing,
@@ -549,7 +550,7 @@ async function enrollTagFaces(
   const tag = tagsRepo.findById(tagId)
   const settings = getFaceMatchSettings(db)
   const imagePaths = tag?.metaId
-    ? findTagImagePaths(String(db.path), Number(tag.metaId), tagId)
+    ? findTagImagePaths(String(db.path), Number(tag.metaId), tagId, listFaceReferencePhotoIds(db.drizzle, tagId))
     : []
   const plan = resolveEnrollTagFacesPlan({
     tagFound: Boolean(tag?.metaId),

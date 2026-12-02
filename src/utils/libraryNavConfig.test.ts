@@ -24,6 +24,7 @@ describe('libraryNavConfig', () => {
       'media-1',
       'media-2',
       'folders',
+      'galleries',
       'playlists',
       'markers',
     ])
@@ -50,6 +51,7 @@ describe('libraryNavConfig', () => {
       'playlists',
       'media-1',
       'media-3',
+      'galleries',
       'markers',
     ])
     expect(config.hidden.home).toBe(true)
@@ -66,7 +68,7 @@ describe('libraryNavConfig', () => {
       [{id: 1, order: 0, hidden: false}],
     )
 
-    expect(merged.order).toEqual(['home', 'folders', 'media-1', 'playlists', 'markers'])
+    expect(merged.order).toEqual(['home', 'folders', 'media-1', 'galleries', 'playlists', 'markers'])
     expect(merged.hidden['media-9']).toBeUndefined()
 
     const serialized = serializeLibraryNavConfig(merged)

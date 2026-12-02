@@ -40,7 +40,7 @@
           <div class="image-viewer__control-pill">
             <v-btn
               @click="goPrev"
-              :disabled="!viewer.hasPrev"
+              :disabled="!viewer.canNavigate"
               icon="mdi-chevron-left"
               variant="text"
               color="white"
@@ -49,7 +49,7 @@
             />
             <v-btn
               @click="goNext"
-              :disabled="!viewer.hasNextOrMore || viewer.loadingPlaylist"
+              :disabled="!viewer.canNavigate || viewer.loadingPlaylist"
               icon="mdi-chevron-right"
               variant="text"
               color="white"
@@ -219,7 +219,7 @@
         @dblclick="onDoubleClick"
       >
         <v-btn
-          v-if="viewer.hasPrev"
+          v-if="viewer.canNavigate"
           @click.stop="goPrev"
           class="image-viewer__nav image-viewer__nav--prev"
           icon="mdi-chevron-left"
@@ -230,7 +230,7 @@
           :aria-label="t('image.viewer.previous')"
         />
         <v-btn
-          v-if="viewer.hasNextOrMore"
+          v-if="viewer.canNavigate"
           @click.stop="goNext"
           :disabled="viewer.loadingPlaylist"
           class="image-viewer__nav image-viewer__nav--next"
@@ -1437,7 +1437,12 @@ const goPrev = async (options: {fromSlideshow?: boolean} = {}) => {
     bumpChrome()
     if (!options.fromSlideshow) deferSlideshowTick()
     else restartSlideshowTimer()
+    return
   }
+
+  // Wrap from the first image to the last loaded one (same target as the End key).
+  const last = (viewer.isSourcesMode ? viewer.sources.length : viewer.imageIds.length) - 1
+  if (last > 0) await goToIndex(last, options)
 }
 
 const goNext = async (options: {fromSlideshow?: boolean} = {}) => {
@@ -1457,7 +1462,13 @@ const goNext = async (options: {fromSlideshow?: boolean} = {}) => {
     bumpChrome()
     if (!options.fromSlideshow) deferSlideshowTick()
     else restartSlideshowTimer()
+    return
   }
+
+  // Past the last image: wrap to the first. Slideshow keeps its own loop setting (tickSlideshow).
+  if (options.fromSlideshow || viewer.hasNextOrMore) return
+  const total = viewer.isSourcesMode ? viewer.sources.length : viewer.imageIds.length
+  if (total > 1) await goToIndex(0, options)
 }
 
 const goToIndex = async (index: number, options: {fromSlideshow?: boolean} = {}) => {
@@ -1954,6 +1965,10 @@ const onWheel = (event: WheelEvent) => {
 
 const onPointerDown = (event: PointerEvent) => {
   if (!displaySrc.value) return
+  // Arrow buttons live inside the stage. Capturing the pointer for a pan/swipe would retarget their
+  // click to the stage (the click goes to the common ancestor of press and release), so they
+  // would never fire.
+  if ((event.target as HTMLElement | null)?.closest?.('button, .image-viewer__nav')) return
   // Ignore non-primary mouse buttons.
   if (event.pointerType === 'mouse' && event.button !== 0) return
 

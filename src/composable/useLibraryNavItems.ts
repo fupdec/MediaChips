@@ -120,7 +120,7 @@ export function useLibraryNavItems() {
   const showTrash = computed(() => settingsStore.showTrashInNavigation === '1')
   const showWatchFolders = computed(() => settingsStore.watchFolders === '1')
 
-  function structuralLink(key: 'home' | 'folders' | 'playlists' | 'markers'): LibraryNavLink {
+  function structuralLink(key: 'home' | 'folders' | 'galleries' | 'playlists' | 'markers'): LibraryNavLink {
     switch (key) {
       case 'home':
         return {
@@ -135,6 +135,13 @@ export function useLibraryNavItems() {
           to: '/folders',
           icon: 'mdi-folder-outline',
           title: t('navigation.folders'),
+        }
+      case 'galleries':
+        return {
+          key: 'galleries',
+          to: '/galleries',
+          icon: 'mdi-image-album',
+          title: t('navigation.galleries'),
         }
       case 'playlists':
         return {
@@ -160,7 +167,7 @@ export function useLibraryNavItems() {
       if (!mediaType) return null
       return mediaTypeLink(mediaType, t)
     }
-    if (key === 'home' || key === 'folders' || key === 'playlists' || key === 'markers') {
+    if (key === 'home' || key === 'folders' || key === 'galleries' || key === 'playlists' || key === 'markers') {
       return structuralLink(key)
     }
     return null
@@ -225,7 +232,7 @@ export function useLibraryNavItems() {
     const current = libraryNavConfig.value
     const mediaTypeIds = new Set(allMediaTypes.value.map((item) => item.id))
     const nextOrder = keys.filter((key): key is LibraryNavKey => {
-      if (key === 'home' || key === 'folders' || key === 'playlists' || key === 'markers') return true
+      if (key === 'home' || key === 'folders' || key === 'galleries' || key === 'playlists' || key === 'markers') return true
       const id = parseMediaTypeNavKey(key)
       return id != null && mediaTypeIds.has(id)
     })

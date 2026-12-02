@@ -350,6 +350,30 @@
       background-color: rgba(134, 134, 134, 0.1);
     }
   }
+  .photos-quick {
+    position: absolute !important;
+    left: 6px;
+    bottom: 6px;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .item_preview:hover .photos-quick,
+  .photos-quick:focus-visible {
+    opacity: 1;
+  }
+  .photo-slide {
+    pointer-events: none;
+    position: absolute !important;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    z-index: 1;
+    .v-image__image {
+      background-position-y: top !important;
+    }
+  }
   .custom2-img,
   .custom1-img {
     pointer-events: none;

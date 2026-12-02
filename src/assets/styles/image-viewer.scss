@@ -418,12 +418,20 @@
   }
 
   &__error {
+    // Centered over the whole stage, not as a flex neighbour of the (empty) image holder.
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 24px;
     text-align: center;
+
+    > * {
+      pointer-events: auto;
+    }
   }
 
   &__info {

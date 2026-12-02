@@ -93,6 +93,14 @@ export const useImageViewerStore = defineStore('imageViewer', {
       const total = state.sources.length || state.imageIds.length
       return state.index < total - 1
     },
+    /** More than one image — prev/next wrap around, so navigation is always possible. */
+    canNavigate(state): boolean {
+      if (state.sources.length) return state.sources.length > 1
+      if (state.imageIds.length > 1) return true
+
+      const itemsStore = useItemsStore()
+      return itemsStore.canLoadMoreForViewer
+    },
     hasNextOrMore(state): boolean {
       if (state.sources.length) {
         return state.index < state.sources.length - 1

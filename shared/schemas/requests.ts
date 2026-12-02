@@ -106,6 +106,96 @@ export const TagThumbsRequestSchema = z.object({
   types: z.array(z.string()).optional(),
 }).passthrough()
 
+export const TagPhotoAddRequestSchema = z.object({
+  url: z.string().nullable().optional(),
+  image: z.string().nullable().optional(),
+  source: z.enum(['upload', 'url', 'scraper', 'import']).optional(),
+  caption: z.string().nullable().optional(),
+  year: z.number().int().nullable().optional(),
+  favorite: z.boolean().optional(),
+}).passthrough()
+
+export const TagImageSlotSetRequestSchema = z.object({
+  /** Make the slot from one of the tag's photos... */
+  photoId: z.coerce.number().int().positive().optional(),
+  /** ...or from a new picture, which is added to the photos first. */
+  url: z.string().nullable().optional(),
+  image: z.string().nullable().optional(),
+  source: z.enum(['upload', 'url', 'scraper', 'import']).optional(),
+  /** Part of the photo to use, as shares of its width and height; omitted = automatic. */
+  crop: z.object({x: z.number(), y: z.number(), w: z.number(), h: z.number()}).nullable().optional(),
+}).refine((body) => body.photoId != null || Boolean(body.url) || Boolean(body.image), {
+  message: 'Provide photoId, url or image',
+})
+
+export const TagPhotoFromLibraryRequestSchema = z.object({
+  mediaIds: z.array(z.coerce.number().int().positive()).min(1).max(500),
+})
+
+export const TagPhotoUpdateRequestSchema = z.object({
+  favorite: z.boolean().optional(),
+  caption: z.string().nullable().optional(),
+  year: z.number().int().nullable().optional(),
+})
+
+export const TagPhotosReorderRequestSchema = z.object({
+  ids: z.array(z.coerce.number().int().positive()),
+})
+
+export const GalleryListQuerySchema = z.object({
+  tagId: z.coerce.number().int().positive().optional(),
+  q: z.string().optional(),
+  sort: z.enum(['newest', 'title', 'rating', 'images', 'date']).optional(),
+  kind: z.enum(['folder', 'zip', 'manual']).optional(),
+  favorite: z.enum(['0', '1', 'true', 'false']).optional(),
+  limit: z.coerce.number().int().positive().max(500).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+})
+
+export const GalleryCandidatesQuerySchema = z.object({
+  q: z.string().optional(),
+  tagId: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(200).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+})
+
+export const GalleryImagesQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(1000).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+})
+
+export const GalleryCreateRequestSchema = z.object({
+  title: z.string().trim().min(1).max(500),
+  mediaIds: z.array(z.coerce.number().int().positive()).optional(),
+  tagIds: z.array(z.coerce.number().int().positive()).optional(),
+})
+
+export const GalleryFromTagRequestSchema = z.object({
+  tagId: z.coerce.number().int().positive(),
+  title: z.string().trim().max(500).optional(),
+})
+
+export const GalleryUpdateRequestSchema = z.object({
+  title: z.string().trim().min(1).max(500).optional(),
+  date: z.string().nullable().optional(),
+  details: z.string().nullable().optional(),
+  rating: z.coerce.number().int().min(0).max(5).optional(),
+  favorite: z.boolean().optional(),
+  coverMediaId: z.coerce.number().int().positive().nullable().optional(),
+})
+
+export const GalleryMediaIdsRequestSchema = z.object({
+  mediaIds: z.array(z.coerce.number().int().positive()).min(1).max(5000),
+  /** Also give the added images the gallery's tags (used when adding images). */
+  applyTags: z.boolean().optional(),
+})
+
+export const GalleryTagsRequestSchema = z.object({
+  tagIds: z.array(z.coerce.number().int().positive()).max(500),
+  /** Also tag every image of the gallery with the gallery's tags. */
+  applyToImages: z.boolean().optional(),
+})
+
 export const MergeTagsRequestSchema = z.object({
   metaId: z.union([z.number(), z.string()]),
   survivorId: z.union([z.number(), z.string()]),

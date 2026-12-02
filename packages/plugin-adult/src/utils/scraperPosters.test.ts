@@ -76,16 +76,16 @@ describe('scraperPosters', () => {
     expect(assignments).toEqual([{url: 'https://a.jpg', type: 'main'}])
 
     assignments = toggleScraperImageAssignment(assignments, 'https://b.jpg')
-    expect(assignments.map((item) => item.type)).toEqual(['main', 'alt'])
+    expect(assignments.map((item) => item.type)).toEqual(['main', 'avatar'])
 
     assignments = toggleScraperImageAssignment(assignments, 'https://a.jpg')
-    expect(assignments).toEqual([{url: 'https://b.jpg', type: 'alt'}])
+    expect(assignments).toEqual([{url: 'https://b.jpg', type: 'avatar'}])
   })
 
-  it('stops assigning when all six slots are taken', () => {
-    const urls = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => `https://${id}.jpg`)
+  it('stops assigning when all slots are taken', () => {
+    const urls = ['a', 'b', 'c', 'd'].map((id) => `https://${id}.jpg`)
     let assignments = assignmentsFromPosterUrls(urls)
-    expect(assignments).toHaveLength(6)
+    expect(assignments).toHaveLength(3)
     expect(nextFreeScraperImageSlot(assignments)).toBeNull()
 
     const before = [...assignments]
@@ -97,7 +97,7 @@ describe('scraperPosters', () => {
     const assignments = assignScraperImageSlot(
       [
         {url: 'https://a.jpg', type: 'main'},
-        {url: 'https://b.jpg', type: 'alt'},
+        {url: 'https://b.jpg', type: 'avatar'},
       ],
       'https://b.jpg',
       'main',
@@ -113,8 +113,8 @@ describe('scraperPosters', () => {
       ),
     ).toEqual([
       {url: 'https://a.jpg', type: 'main'},
-      {url: 'https://b.jpg', type: 'alt'},
-      {url: 'https://c.jpg', type: 'custom1'},
+      {url: 'https://b.jpg', type: 'avatar'},
+      {url: 'https://c.jpg', type: 'header'},
     ])
   })
 })

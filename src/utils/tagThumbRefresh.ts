@@ -5,7 +5,7 @@ import {
   setTagThumbVersion,
 } from '@/utils/thumbDisplayCache'
 
-const TAG_IMAGE_FILE_TYPES = ['main', 'alt', 'custom1', 'custom2', 'avatar', 'header'] as const
+const TAG_IMAGE_FILE_TYPES = ['main', 'avatar', 'header'] as const
 
 interface ThumbRefreshStore {
   refreshThumb: (id: number | null | undefined) => void

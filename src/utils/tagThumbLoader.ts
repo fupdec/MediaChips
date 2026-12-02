@@ -3,9 +3,9 @@ import { checkFileExists } from '@/services/fileService'
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency'
 import { isThumbUnavailable, resolveTagThumbDisplayUrl } from '@/utils/thumbSource'
 
-const DEFAULT_TYPES = ['main', 'avatar', 'alt', 'custom1', 'custom2'] as const
+const DEFAULT_TYPES = ['main', 'avatar'] as const
 const INDIVIDUAL_LOAD_CONCURRENCY = 8
-const OPTIONAL_TYPES = new Set(['avatar', 'alt', 'custom1', 'custom2'])
+const OPTIONAL_TYPES = new Set(['avatar'])
 
 export async function loadTagThumbUrl(
   dbPath: string,

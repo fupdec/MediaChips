@@ -188,7 +188,7 @@ export function useItemsThumbPrefetch({
       const targetMetaId = metaId.value
       const types = Number(itemsStore.view) === 2
         ? ['avatar', 'main']
-        : ['main', 'alt', 'custom1', 'custom2']
+        : ['main']
 
       const thumbs = await loadTagThumbUrls(
         appStore.dbPath,

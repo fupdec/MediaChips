@@ -258,6 +258,7 @@ interface CropperTool {
 
 
 // Cropper импорт
+import type {TagImageSlot} from '@shared/tagCover'
 import {Cropper as AdvancedCropper} from 'vue-advanced-cropper'
 import 'vue-advanced-cropper/dist/style.css'
 
@@ -291,6 +292,14 @@ const props = defineProps({
   detached: {
     type: Boolean,
     default: false,
+  },
+  /**
+   * Set for the main image, avatar or header of a tag: the edited picture is added to the tag's
+   * photos and the slot is cut from it, instead of overwriting `imagePath`.
+   */
+  tagSlot: {
+    type: Object as PropType<{tagId: number; slot: TagImageSlot} | null>,
+    default: null,
   },
   activatorClass: {
     type: String,
@@ -503,7 +512,8 @@ const onPaste = async (event: ClipboardEvent) => {
 const deleteFile = async () => {
   try {
     // Delete local file
-    await deleteLocalFile(props.imagePath)
+    if (props.tagSlot) await typedApi.clearTagImageSlot(props.tagSlot.tagId, props.tagSlot.slot)
+    else await deleteLocalFile(props.imagePath)
 
     // Reset component
     src.value = ''
@@ -550,9 +560,19 @@ const crop = async () => {
       height: props.minHeight
     }
 
-    const createResult = await createImage(imgBuffer, props.imagePath, sizes);
+    let saved = true
+    if (props.tagSlot) {
+      try {
+        await typedApi.setTagImageSlot(props.tagSlot.tagId, props.tagSlot.slot, {image: imgBuffer, source: 'upload'})
+      } catch {
+        saved = false
+      }
+    } else {
+      const createResult = await createImage(imgBuffer, props.imagePath, sizes)
+      saved = !(createResult.status === 202 || !createResult.status)
+    }
 
-    if (createResult.status === 202 || !createResult.status) {
+    if (!saved) {
       notificationsStore.setNotification({
         type: 'error',
         title: t('image.generation'),

@@ -13,9 +13,6 @@ export interface ScraperPerformerSearchResponse {
 
 export const SCRAPER_IMAGE_SLOTS = [
   'main',
-  'alt',
-  'custom1',
-  'custom2',
   'avatar',
   'header',
 ] as const

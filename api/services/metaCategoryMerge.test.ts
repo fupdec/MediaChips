@@ -128,6 +128,26 @@ function createTestDb() {
       createdAt TEXT NOT NULL,
       updatedAt TEXT NOT NULL
     );
+    CREATE TABLE tagsInGalleries (
+      galleryId INTEGER NOT NULL,
+      tagId INTEGER NOT NULL,
+      metaId INTEGER NOT NULL,
+      PRIMARY KEY (galleryId, tagId, metaId)
+    );
+    CREATE TABLE tagPhotos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tagId INTEGER NOT NULL,
+      sortOrder INTEGER NOT NULL DEFAULT 0,
+      source TEXT NOT NULL DEFAULT 'upload',
+      width INTEGER NOT NULL DEFAULT 0,
+      height INTEGER NOT NULL DEFAULT 0,
+      favorite INTEGER NOT NULL DEFAULT 0,
+      caption TEXT,
+      year INTEGER,
+      sourceMediaId INTEGER,
+      phash TEXT,
+      createdAt TEXT NOT NULL
+    );
     CREATE TABLE tagsInMedia (
       mediaId INTEGER NOT NULL,
       tagId INTEGER NOT NULL,

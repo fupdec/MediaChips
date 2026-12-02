@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import {tagPhotoRelativePath} from '../../shared/tagPhotos'
 
 /** Preferred performer tag image suffixes (main first). */
 export const TAG_IMAGE_PREFERRED_ORDER = [
@@ -66,16 +67,34 @@ function scanTagImageMap(dbPath: string, metaId: number, tagId: number): Map<str
   return found
 }
 
+/**
+ * The tag's fixed images (main, avatar, alt…) first, then its extra photos in the given order.
+ * `photoIds` are ids of `tagPhotos` rows; files that are missing on disk are skipped.
+ */
 export function findTagImageEntries(
   dbPath: string,
   metaId: number,
   tagId: number,
+  photoIds: readonly number[] = [],
 ): TagImageEntry[] {
-  return orderFoundTagImageEntries(scanTagImageMap(dbPath, metaId, tagId), dbPath)
+  const entries = orderFoundTagImageEntries(scanTagImageMap(dbPath, metaId, tagId), dbPath)
+  if (!dbPath) return entries
+  for (const photoId of photoIds) {
+    const relative = tagPhotoRelativePath(Math.trunc(photoId))
+    const absolutePath = path.join(dbPath, ...relative.split('/'))
+    if (!fs.existsSync(absolutePath)) continue
+    entries.push({type: `photo-${Math.trunc(photoId)}`, absolutePath, sourcePath: relative})
+  }
+  return entries
 }
 
-export function findTagImagePaths(dbPath: string, metaId: number, tagId: number): string[] {
-  return findTagImageEntries(dbPath, metaId, tagId).map((entry) => entry.absolutePath)
+export function findTagImagePaths(
+  dbPath: string,
+  metaId: number,
+  tagId: number,
+  photoIds: readonly number[] = [],
+): string[] {
+  return findTagImageEntries(dbPath, metaId, tagId, photoIds).map((entry) => entry.absolutePath)
 }
 
 export function toEnrollmentSourcePath(dbPath: string, imagePath: string): string {

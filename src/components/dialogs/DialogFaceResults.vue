@@ -721,7 +721,8 @@ import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useSettingsStore} from '@/stores/settings'
 import {typedApi} from '@/services/typedApi'
-import {buildLocalFileUrl, createImage} from '@/services/fileService'
+import {buildLocalFileUrl} from '@/services/fileService'
+import {blobToDataUrl} from '@/utils/imageFiles'
 import {resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {setNotification} from '@/services/notificationService'
@@ -736,7 +737,6 @@ import {isAdultUiAvailable} from '@/services/adultFeatures'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsStore} from '@/stores/items'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
-import {TAG_IMAGE_SAVE_WIDTH} from '@shared/tagImages'
 import {parseFaceTimestampSeconds} from '@shared/faceTimestamp'
 import {isBlindPersonTagName, nextBlindPersonName} from '@shared/faceSettings'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -1092,19 +1092,12 @@ const absoluteCropPath = (face: FaceResult) => {
 const saveTagMainFromFaceCrop = async (face: FaceResult, metaId: number, tagId: number) => {
   const cropSource = absoluteCropPath(face)
   if (!cropSource || !appStore.dbPath) return false
-  const imagePath = path.join(
-    appStore.dbPath,
-    'meta',
-    String(metaId),
-    `${tagId}_main.jpg`,
-  )
-  const aspectRatio = Number(peopleMeta.value?.imageAspectRatio) || 1
-  const sizes = {
-    width: TAG_IMAGE_SAVE_WIDTH,
-    height: TAG_IMAGE_SAVE_WIDTH / aspectRatio,
+  try {
+    const blob = (await typedApi.getFileBlob({url: cropSource})).data
+    await typedApi.setTagImageSlot(tagId, 'main', {image: await blobToDataUrl(blob), source: 'import'})
+  } catch {
+    return false
   }
-  const imageResult = await createImage(cropSource, imagePath, sizes)
-  if (imageResult.status !== 201) return false
   refreshTagThumbDisplay(itemsStore, appStore.dbPath, metaId, tagId)
   return true
 }

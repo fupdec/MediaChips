@@ -1,5 +1,4 @@
 import path from 'path-browserify'
-import {createImage, isCreateImageSuccessStatus} from '@/services/fileService'
 import {typedApi} from '@/services/typedApi'
 import {useItemsStore} from '@/stores/items'
 import {sortPinnedAssignmentItems} from '@/utils/pinnedMetaOrder'
@@ -11,7 +10,6 @@ import {
   extractColorFromLocalFile,
   isDefaultTagColor,
 } from '@/utils/colorFromImage'
-import {TAG_IMAGE_SAVE_WIDTH} from '@shared/tagImages'
 import type {AssignedMeta} from '@shared/entities/meta'
 import type {Meta, Tag} from '@/types/stores'
 import {ensureTmdbPersonMeta} from './ensureTmdbPersonMeta'
@@ -169,11 +167,12 @@ export async function applyTmdbPersonExtrasToTag({
         String(meta.id),
         `${tagId}_main.jpg`,
       )
-      const aspectRatio = Number(meta.imageAspectRatio) || 1
-      const sizes = {width: TAG_IMAGE_SAVE_WIDTH, height: TAG_IMAGE_SAVE_WIDTH / aspectRatio}
       const downloadUrl = toTmdbProfileDownloadUrl(extras.image)
-      const result = await createImage(downloadUrl, imagePath, sizes)
-      imageFailed = !isCreateImageSuccessStatus(result.status)
+      try {
+        await typedApi.setTagImageSlot(tagId, 'main', {url: downloadUrl, source: 'scraper'})
+      } catch {
+        imageFailed = true
+      }
 
       if (!imageFailed) {
         // Clear negative file-exists / thumb caches so the new poster shows up immediately.

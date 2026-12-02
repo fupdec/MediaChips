@@ -1,5 +1,6 @@
 import path from 'path-browserify'
 import { buildLocalFileUrl } from '@/services/fileService'
+import { tagPhotoRelativePath } from '@shared/tagPhotos'
 import {
   getCachedThumb,
   getTagThumbVersion,
@@ -46,6 +47,19 @@ export function resolveTagThumbDisplayUrl({
     String(metaId),
     `${tagId}_${type}.jpg`,
   ), false, bustToken)
+}
+
+/** Display URL of one extra tag photo (`media/tag-photos/<photoId>.jpg`). */
+export function resolveTagPhotoUrl(
+  dbPath: string,
+  photoId: number | string,
+  cacheBust: boolean | number = false,
+): string {
+  return buildLocalFileUrl(
+    path.join(dbPath, tagPhotoRelativePath(Number(photoId))),
+    false,
+    cacheBust,
+  )
 }
 
 export interface TagHoverThumbCandidate {

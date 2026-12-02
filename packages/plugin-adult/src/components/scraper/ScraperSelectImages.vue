@@ -7,7 +7,7 @@
       </v-card-title>
 
       <v-btn
-        v-if="assignments.length"
+        v-if="assignments.length || photoUrls.length"
         @click="clearAssignments"
         class="px-4"
         color="primary"
@@ -18,6 +18,16 @@
         {{ t('common.reset') }}
       </v-btn>
       <v-spacer></v-spacer>
+      <v-btn
+        v-if="allowPhotos && images.length > photoUrls.length"
+        class="px-4 me-2"
+        variant="tonal"
+        rounded="xl"
+        prepend-icon="mdi-image-multiple-outline"
+        @click="allAsPhotos"
+      >
+        {{ t('scraper.all_as_photos') }}
+      </v-btn>
       <v-btn @click="showGallery" class="px-4" color="primary" variant="flat" rounded="xl">
         <v-icon start>mdi-view-gallery</v-icon>
         {{ t('scraper.open_gallery') }}
@@ -63,6 +73,19 @@
                 </v-chip>
               </div>
             </v-img>
+
+            <v-btn
+              v-if="allowPhotos"
+              :icon="photoUrls.includes(poster.url) ? 'mdi-image-check' : 'mdi-image-plus-outline'"
+              size="x-small"
+              :variant="photoUrls.includes(poster.url) ? 'flat' : 'tonal'"
+              :color="photoUrls.includes(poster.url) ? 'success' : undefined"
+              class="scraper-selected-image__photo"
+              :title="photoUrls.includes(poster.url) ? t('scraper.remove_from_photos') : t('scraper.add_to_photos')"
+              :aria-label="photoUrls.includes(poster.url) ? t('scraper.remove_from_photos') : t('scraper.add_to_photos')"
+              :aria-pressed="photoUrls.includes(poster.url)"
+              @click.stop="togglePhoto(poster.url)"
+            />
 
             <v-menu
               v-if="slotForUrl(poster.url)"
@@ -127,8 +150,11 @@ import {
 const props = withDefaults(defineProps<{
   selected: ScraperSelectedResult
   defaultSelectFirst?: boolean
+  /** Show the "add to photos" buttons (only where the caller saves them). */
+  allowPhotos?: boolean
 }>(), {
   defaultSelectFirst: false,
+  allowPhotos: true,
 })
 
 const dialogsStore = useDialogsStore()
@@ -136,6 +162,8 @@ const {t} = useI18n()
 const eventBus = useEventBus()
 
 const assignments = ref<ScraperImageAssignment[]>([])
+/** Pictures to add to the tag's photos (any number, independent of the image slots). */
+const photoUrls = ref<string[]>([])
 const probedDims = reactive<Record<string, {width: number; height: number}>>({})
 
 const images = computed(() => getOrderedScraperPosters(props.selected.posters || []))
@@ -157,9 +185,27 @@ function syncStore() {
   dialogsStore.scraper.images = assignments.value.map((item) => ({...item}))
 }
 
+function syncPhotos() {
+  dialogsStore.scraper.photoUrls = [...photoUrls.value]
+}
+
+function togglePhoto(url: string) {
+  photoUrls.value = photoUrls.value.includes(url)
+    ? photoUrls.value.filter((item) => item !== url)
+    : [...photoUrls.value, url]
+  syncPhotos()
+}
+
+function allAsPhotos() {
+  photoUrls.value = images.value.map((poster) => poster.url)
+  syncPhotos()
+}
+
 function clearAssignments() {
   assignments.value = []
+  photoUrls.value = []
   syncStore()
+  syncPhotos()
 }
 
 function onCardClick(url: string) {
@@ -214,7 +260,9 @@ watch(
     } else {
       assignments.value = []
     }
+    photoUrls.value = []
     syncStore()
+    syncPhotos()
     probeMissingDimensions()
   },
   {immediate: true},
@@ -241,6 +289,13 @@ watch(images, () => {
   &[disabled='true'] {
     opacity: 0.5;
     cursor: default;
+  }
+
+  &__photo {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 1;
   }
 
   &__chips {

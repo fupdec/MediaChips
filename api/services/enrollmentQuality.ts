@@ -22,6 +22,7 @@ import {
   type EnrollmentIssue,
 } from './enrollmentQualityGrading'
 import {findTagImageEntries} from './faceEnrollmentPaths'
+import {listFaceReferencePhotoIds} from '../db/repositories/tagPhotos'
 import {readFaceRasterSize} from './faceRaster'
 
 export type {EnrollmentGrade, EnrollmentIssue} from './enrollmentQualityGrading'
@@ -121,7 +122,7 @@ async function analyzeTagQuality(
   const dbPath = String(db.path || '')
   const enrollmentsRepo = createFaceEnrollmentsRepository(db.drizzle)
   const enrollments = enrollmentsRepo.findByTagId(tagId).filter((row) => Number(row.metaId) === metaId)
-  const entries = dbPath ? findTagImageEntries(dbPath, metaId, tagId) : []
+  const entries = dbPath ? findTagImageEntries(dbPath, metaId, tagId, listFaceReferencePhotoIds(db.drizzle, tagId)) : []
   const images: EnrollmentImageQuality[] = []
   for (const entry of entries) {
     images.push(await analyzeImage(db, entry, enrollments))

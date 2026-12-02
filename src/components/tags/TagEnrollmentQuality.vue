@@ -140,7 +140,7 @@ import {useI18n} from 'vue-i18n'
 import {useSettingsStore} from '@/stores/settings'
 import {typedApi} from '@/services/typedApi'
 
-interface QualityResult {
+export interface QualityResult {
   tagId: number
   imageCount: number
   enrolledCount: number
@@ -155,6 +155,11 @@ interface QualityResult {
 const props = defineProps<{
   tagId: number
   metaId: number
+}>()
+
+const emit = defineEmits<{
+  /** The quality readout changed (null while unavailable). */
+  result: [result: QualityResult | null]
 }>()
 
 const {t} = useI18n()
@@ -253,6 +258,8 @@ const refresh = async () => {
     loading.value = false
   }
 }
+
+watch(result, (value) => emit('result', value))
 
 watch(
   () => [props.tagId, props.metaId, performerMetaId.value, shouldShow.value] as const,

@@ -12,6 +12,7 @@ import { bootstrapDatabase } from '../../api/db/migrationRunner'
 import {installSourceProfiles} from '../../api/services/sourceProfiles'
 import {installChangeHistory} from '../../api/db/changeHistory'
 import { scheduleLegacyTimelineCleanup } from '../../api/services/legacyTimelineCleanup'
+import { scheduleTagSlotMigration } from '../../api/services/tagSlotMigration'
 import { saveConfigFile } from './configFile'
 import { createStorageDirectories } from './serverConfig'
 
@@ -64,6 +65,7 @@ export function createDatabaseManager(deps: DatabaseManagerDeps) {
     installSourceProfiles(connection.sqlite, deps.databasesPath, dbConfig.id)
     installChangeHistory(connection.sqlite)
     scheduleLegacyTimelineCleanup(deps.db)
+    scheduleTagSlotMigration(deps.db)
 
     deps.onDatabaseChanged?.()
     deps.transcodeManager?.clearCacheForActiveDb()

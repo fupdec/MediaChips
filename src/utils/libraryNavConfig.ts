@@ -1,6 +1,6 @@
 import orderBy from 'lodash/orderBy'
 
-export const LIBRARY_NAV_STATIC_KEYS = ['home', 'folders', 'playlists', 'markers'] as const
+export const LIBRARY_NAV_STATIC_KEYS = ['home', 'folders', 'galleries', 'playlists', 'markers'] as const
 
 export type LibraryNavStaticKey = (typeof LIBRARY_NAV_STATIC_KEYS)[number]
 
@@ -52,6 +52,7 @@ export function buildDefaultLibraryNavConfig(
     'home',
     ...sorted.map((item) => mediaTypeNavKey(item.id)),
     'folders',
+    'galleries',
     'playlists',
     'markers',
   ]
@@ -59,6 +60,7 @@ export function buildDefaultLibraryNavConfig(
   const hidden: Record<string, boolean> = {
     home: false,
     folders: false,
+    galleries: false,
     playlists: legacyFlags.showPlaylists === false,
     markers: legacyFlags.showMarkers === false,
   }

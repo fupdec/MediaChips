@@ -23,6 +23,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/PageFolders.vue'),
   },
   {
+    path: '/galleries',
+    name: 'Galleries',
+    component: () => import('@/pages/PageGalleries.vue'),
+  },
+  {
     path: '/markers',
     name: 'Markers',
     component: () => import('@/pages/PageMarkers.vue'),

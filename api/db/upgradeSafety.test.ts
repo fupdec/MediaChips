@@ -46,9 +46,14 @@ it('upgrades tagged 1.12.0 data and preserves identity and metadata across resta
     db.exec(`INSERT INTO verifiedMediaCopies(id,mediaId,path,version,sha256,size,contentType,verifiedAt)
       VALUES('copy',42,'/Другой компьютер/фильм.mp4','v','hash',100,'video/mp4','now');
       INSERT INTO mediaCopyPreferences(mediaId,copyId) VALUES(42,'copy');
+      INSERT INTO tagPhotos(id,tagId,sortOrder,source,width,height,favorite,caption,year,sourceMediaId,phash,createdAt) VALUES(1,71,0,'upload',640,480,1,'Подпись',2019,42,'ffff0000ffff0000','now');
+      INSERT INTO tagImageSlots(tagId,slot,photoId,cropX,cropY,cropW,cropH,updatedAt) VALUES(71,'main',1,0.1,0.2,0.5,0.6,'now');
+      INSERT INTO galleries(id,title,kind,path,coverMediaId,createdAt,updatedAt) VALUES(1,'Набор','folder','/Медиа',42,'now','now');
+      INSERT INTO galleryImages(galleryId,mediaId,sortOrder) VALUES(1,42,0);
+      INSERT INTO tagsInGalleries(galleryId,tagId,metaId) VALUES(1,71,7);
       INSERT INTO sceneIdentifications(mediaId,provider,status,sceneId,method,confidence,checkedAt) VALUES(42,'tpdb','matched','scene-1','oshash',1,'now');
       INSERT INTO copyDiscoveryJobs(id,state,method,roots,createdAt,updatedAt) VALUES('job','paused','sha256','[]','now','now');`)
-    const snapshotTables = [...tables, 'mediaLocations', 'sourceConnections', 'verifiedMediaCopies', 'mediaCopyPreferences', 'sceneIdentifications', 'changeHistory', 'copyDiscoveryJobs']
+    const snapshotTables = [...tables, 'mediaLocations', 'sourceConnections', 'verifiedMediaCopies', 'mediaCopyPreferences', 'sceneIdentifications', 'tagPhotos', 'tagImageSlots', 'galleries', 'galleryImages', 'tagsInGalleries', 'changeHistory', 'copyDiscoveryJobs']
     const snapshot = () => Object.fromEntries(snapshotTables.map(t => [t, db.prepare(`SELECT * FROM "${t}" ORDER BY rowid`).all()]))
     const upgraded = snapshot()
     const archive = path.join(root, 'upgrade.zip')

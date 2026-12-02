@@ -1,6 +1,10 @@
 <template>
   <!-- GRID / IMAGE-ONLY VIEW -->
-  <div v-if="Number(ITEMS.view) === 1 || Number(ITEMS.view) === 4">
+  <div
+    v-if="Number(ITEMS.view) === 1 || Number(ITEMS.view) === 4"
+    @mouseenter="photoSlideshow.start"
+    @mouseleave="photoSlideshow.stop"
+  >
       <!-- No photo yet: soft initials tile instead of the "unavailable" glyph. -->
       <v-responsive
         v-if="isMainImageMissing"
@@ -18,44 +22,31 @@
         :src="mainImageSrc"
         :aspect-ratio="meta?.imageAspectRatio"
         class="main-img"
-        :class="{ static: hasMultipleTagImages }"
         cover
         @click="openTagPage"
         @error="onImageError('main')"
       />
 
+      <v-img
+        v-if="photoSlideshow.slideSrc.value"
+        :transition="IMG_NO_TRANSITION"
+        :src="photoSlideshow.slideSrc.value"
+        :aspect-ratio="meta?.imageAspectRatio"
+        class="photo-slide"
+        cover
+      />
+
+      <v-btn
+        icon="mdi-image-multiple-outline"
+        size="x-small"
+        variant="flat"
+        class="photos-quick"
+        :title="t('tags.photos_quick_view')"
+        :aria-label="t('tags.photos_quick_view')"
+        @click.stop="openPhotosViewer"
+      />
+
       <template v-if="Number(ITEMS.view) === 1">
-        <v-img
-        :transition="IMG_NO_TRANSITION"
-          v-if="images.alt"
-          :src="images.alt"
-          :aspect-ratio="meta?.imageAspectRatio"
-          class="secondary-img"
-          cover
-          @click="openTagPage"
-          @error="onImageError('alt')"
-        />
-
-        <div v-if="images.custom1" class="custom1-img-button">1</div>
-        <v-img
-        :transition="IMG_NO_TRANSITION"
-          v-if="images.custom1"
-          :src="images.custom1"
-          class="custom1-img"
-          cover
-          @error="onImageError('custom1')"
-        />
-
-        <div v-if="images.custom2" class="custom2-img-button">2</div>
-        <v-img
-        :transition="IMG_NO_TRANSITION"
-          v-if="images.custom2"
-          :src="images.custom2"
-          class="custom2-img"
-          cover
-          @error="onImageError('custom2')"
-        />
-
         <div v-if="meta?.country" class="country">
           <div
             v-for="i in countries"
@@ -121,9 +112,12 @@ import { useItemsStore } from '@/stores/items'
 import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import {checkFileExists} from '@/services/fileService'
 import {hideHoverImage} from '@/services/hoverService'
+import {setNotification} from '@/services/notificationService'
+import {useTagPhotoSlideshow} from '@/composable/tagPhotoSlideshow'
+import {openTagPhotosViewer} from '@/composable/openTagPhotos'
+import {useI18n} from 'vue-i18n'
 import {
   getCachedThumb,
-  invalidateCachedThumb,
   invalidateTagThumbCaches,
   setCachedThumb,
   tagThumbKey,
@@ -132,9 +126,7 @@ import {isThumbUnavailable, resolveTagThumbDisplayUrl} from '@/utils/thumbSource
 import {IMAGE_UNAVAILABLE_URL} from '@/utils/imageSource'
 import type {Meta, Tag} from '@/types/stores'
 
-type TagImageType = 'main' | 'alt' | 'custom1' | 'custom2' | 'avatar'
-
-const OPTIONAL_IMAGE_TYPES = new Set<TagImageType>(['alt', 'custom1', 'custom2'])
+type TagImageType = 'main' | 'avatar'
 
 const props = withDefaults(defineProps<{
   tag: Tag
@@ -152,13 +144,26 @@ const router = useRouter()
 
 const images = reactive<Record<TagImageType, string | null>>({
   main: null,
-  alt: null,
-  custom1: null,
-  custom2: null,
   avatar: null,
 })
 
 const ITEMS = computed(() => itemsStore)
+
+const {t} = useI18n()
+const openPhotosViewer = async () => {
+  const shown = await openTagPhotosViewer({
+    dbPath: appStore.dbPath,
+    metaId: props.meta.id,
+    tagId: props.tag.id,
+    t,
+  })
+  if (!shown) setNotification({type: 'info', text: t('tags.photos_empty_quick')})
+}
+
+const photoSlideshow = useTagPhotoSlideshow(
+  () => Number(props.tag.id),
+  () => Number(props.meta?.imageAspectRatio) || null,
+)
 
 const countries = computed(() =>
   parseCountries(typeof props.tag.country === 'string' ? props.tag.country : undefined)
@@ -196,10 +201,6 @@ const avatar = computed(() => {
   return IMAGE_UNAVAILABLE_URL
 })
 
-const hasMultipleTagImages = computed(() => Boolean(
-  images.alt || images.custom1 || images.custom2,
-))
-
 function getImageTypes(): TagImageType[] {
   if (Number(ITEMS.value.view) === 2) {
     return ['avatar', 'main']
@@ -207,7 +208,7 @@ function getImageTypes(): TagImageType[] {
   if (Number(ITEMS.value.view) === 4 || Number(ITEMS.value.view) === 5) {
     return ['main']
   }
-  return ['main', 'alt', 'custom1', 'custom2']
+  return ['main']
 }
 
 const resolveTagThumbFilePath = (type: TagImageType) =>
@@ -220,8 +221,6 @@ const resolveTagThumbFilePath = (type: TagImageType) =>
 
 const applyCachedImages = () => {
   for (const type of getImageTypes()) {
-    if (OPTIONAL_IMAGE_TYPES.has(type)) continue
-
     const cached = getCachedThumb(tagThumbKey(props.meta.id, props.tag.id, type))
     if (cached) {
       images[type] = isThumbUnavailable(cached) ? IMAGE_UNAVAILABLE_URL : cached
@@ -235,28 +234,20 @@ const getImages = async ({cacheBust = false} = {}) => {
 
     const cacheKey = tagThumbKey(props.meta.id, props.tag.id, type)
 
-    if (OPTIONAL_IMAGE_TYPES.has(type)) {
-      if (!await checkFileExists(resolveTagThumbFilePath(type))) {
-        images[type] = null
-        invalidateCachedThumb(cacheKey)
+    if (!cacheBust) {
+      const cached = getCachedThumb(cacheKey)
+      if (cached) {
+        images[type] = isThumbUnavailable(cached) ? IMAGE_UNAVAILABLE_URL : cached
         continue
       }
-    } else {
-      if (!cacheBust) {
-        const cached = getCachedThumb(cacheKey)
-        if (cached) {
-          images[type] = isThumbUnavailable(cached) ? IMAGE_UNAVAILABLE_URL : cached
-          continue
-        }
-      }
+    }
 
-      if (!cacheBust && images[type] && images[type] !== IMAGE_UNAVAILABLE_URL) continue
+    if (!cacheBust && images[type] && images[type] !== IMAGE_UNAVAILABLE_URL) continue
 
-      if (!await checkFileExists(resolveTagThumbFilePath(type))) {
-        images[type] = IMAGE_UNAVAILABLE_URL
-        setCachedThumb(cacheKey, IMAGE_UNAVAILABLE_URL)
-        continue
-      }
+    if (!await checkFileExists(resolveTagThumbFilePath(type))) {
+      images[type] = IMAGE_UNAVAILABLE_URL
+      setCachedThumb(cacheKey, IMAGE_UNAVAILABLE_URL)
+      continue
     }
 
     const src = resolveTagThumbDisplayUrl({
@@ -268,24 +259,13 @@ const getImages = async ({cacheBust = false} = {}) => {
     })
     setCachedThumb(cacheKey, src)
 
-    if (OPTIONAL_IMAGE_TYPES.has(type) && isThumbUnavailable(src)) {
-      images[type] = null
-    } else {
-      images[type] = src
-    }
+    images[type] = src
   }
 }
 
 const onImageError = (type: TagImageType) => {
-  if (type === 'main' || type === 'avatar') {
-    images[type] = IMAGE_UNAVAILABLE_URL
-    setCachedThumb(tagThumbKey(props.meta.id, props.tag.id, type), IMAGE_UNAVAILABLE_URL)
-    return
-  }
-
-  failedImageTypes.add(type)
-  images[type] = null
-  invalidateCachedThumb(tagThumbKey(props.meta.id, props.tag.id, type))
+  images[type] = IMAGE_UNAVAILABLE_URL
+  setCachedThumb(tagThumbKey(props.meta.id, props.tag.id, type), IMAGE_UNAVAILABLE_URL)
 }
 
 const onChipImageError = () => {
