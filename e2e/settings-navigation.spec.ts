@@ -1,8 +1,9 @@
 import {test, expect, type Page} from '@playwright/test'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 
 async function open(page: Page, url: string, locale = 'en') {
   await disableFeatureHints(page)
+  await isolateHeavyTaskLocks(page)
   await page.route('**/api/Setting', async route => {
     const response = await route.fetch()
     const rows = await response.json() as Array<{option:string;value:string}>
@@ -215,7 +216,13 @@ test('search finds translated nested controls, supports keyboard navigation and 
   const quality=page.locator('#settings-video-player').getByRole('combobox',{name:'Качество конвертации',exact:true})
   await quality.press('ArrowDown')
   await expect(page.getByRole('option',{name:'Сбалансированное — рекомендуется',exact:true})).toBeVisible()
-  await page.keyboard.press('Escape')
+  // Under load an Escape that lands while the menu is still opening is lost, and an open select menu
+  // keeps the search results overlay from opening, so make sure the menu is really closed.
+  const qualityList = page.getByRole('listbox', {name: 'Качество конвертации'})
+  await expect(async () => {
+    await page.keyboard.press('Escape')
+    await expect(qualityList).toBeHidden({timeout: 1_000})
+  }).toPass({timeout: 10_000})
   await page.screenshot({path: '/tmp/mediachips-settings-viewing.png'})
   await search.fill('zzzz-no-setting')
   await expect(page.locator('.settings-search__results')).toContainText('Ничего не найдено')
