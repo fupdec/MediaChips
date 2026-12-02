@@ -9,6 +9,7 @@ import {
   tagPhotoRelativePath,
   TAG_PHOTO_CAPTION_MAX,
   TAG_PHOTO_MAX_EDGE,
+  withoutCoverPhoto,
 } from './tagPhotos'
 
 describe('fitTagPhotoSize', () => {
@@ -55,6 +56,14 @@ describe('tag photo details', () => {
   it('moves favorites first and keeps the order inside each group', () => {
     const photos = [{id: 1, favorite: false}, {id: 2, favorite: true}, {id: 3, favorite: false}, {id: 4, favorite: true}]
     expect(favoritesFirst(photos).map((photo) => photo.id)).toEqual([2, 4, 1, 3])
+  })
+
+  it('drops the photo the cover was made from', () => {
+    const photos = [{id: 1}, {id: 2}]
+    expect(withoutCoverPhoto(photos, 1).map((photo) => photo.id)).toEqual([2])
+    expect(withoutCoverPhoto([{id: 1}], 1)).toEqual([])
+    expect(withoutCoverPhoto(photos, null).map((photo) => photo.id)).toEqual([1, 2])
+    expect(withoutCoverPhoto(photos, 9).map((photo) => photo.id)).toEqual([1, 2])
   })
 })
 

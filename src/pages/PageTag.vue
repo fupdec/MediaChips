@@ -652,7 +652,7 @@ import type { Meta, Tag, AssignedMeta } from '@/types/stores'
 import type { MediaType } from '@/types/media'
 import type { MetaInMediaTypeAssignment } from '@/types/metaAssignment'
 import type { TagInTagEntry, ValueInTagEntry } from '@shared/api/responses'
-import {favoritesFirst, type TagPhoto} from '@shared/tagPhotos'
+import {favoritesFirst, withoutCoverPhoto, type TagPhoto} from '@shared/tagPhotos'
 
 type PinnedMediaTab = MetaInMediaTypeAssignment & { mediaType: MediaType }
 
@@ -686,6 +686,8 @@ const tab = ref<string | null>(null)
 const photoCount = ref(0)
 /** The tag's photos, shown in the header carousel after the main image. */
 const headerPhotos = ref<TagPhoto[]>([])
+/** Photo the main image was made from: the carousel already shows it as the main image. */
+const mainImagePhotoId = ref<number | null>(null)
 const GALLERIES_TAB = 'galleries'
 const galleryCount = ref(0)
 const is_init = ref(false)
@@ -816,7 +818,8 @@ const galleryImages = computed((): TagPageGalleryImage[] => {
       src: images.value[type]!,
     }]
   })
-  const photos = favoritesFirst(headerPhotos.value)
+  const coverPhotoId = covers.some((cover) => cover.type === 'main') ? mainImagePhotoId.value : null
+  const photos = favoritesFirst(withoutCoverPhoto(headerPhotos.value, coverPhotoId))
     .map((photo) => ({
       type: `photo-${photo.id}`,
       src: resolveTagPhotoUrl(appStore.dbPath, photo.id),
@@ -1034,8 +1037,19 @@ const getImages = async ({cacheBust = false}: {cacheBust?: boolean | number} = {
   for (const type of TAG_GALLERY_IMAGE_TYPES) {
     galleryFileExists.value[type] = await checkFileExists(path.join(metaDir, `${tagId}_${type}.jpg`))
   }
+  await loadMainImagePhotoId()
 
   upd.value = Date.now()
+}
+
+const loadMainImagePhotoId = async () => {
+  if (!tag.value.id) return
+  try {
+    const res = await typedApi.listTagImageSlots(Number(tag.value.id))
+    mainImagePhotoId.value = res.data.slots?.find((slot) => slot.slot === 'main')?.photoId ?? null
+  } catch {
+    mainImagePhotoId.value = null
+  }
 }
 
 const loadGalleryCount = async () => {

@@ -63,6 +63,15 @@ export function favoritesFirst<T extends {favorite: boolean}>(photos: readonly T
   return [...photos.filter((photo) => photo.favorite), ...photos.filter((photo) => !photo.favorite)]
 }
 
+/**
+ * Drops the photo the shown cover image was made from, so a gallery that starts with the cover
+ * doesn't show the same picture twice.
+ */
+export function withoutCoverPhoto<T extends {id: number}>(photos: readonly T[], coverPhotoId: number | null): T[] {
+  if (coverPhotoId == null) return [...photos]
+  return photos.filter((photo) => photo.id !== coverPhotoId)
+}
+
 export function tagPhotoRelativePath(photoId: number): string {
   return `${TAG_PHOTOS_FOLDER}/${photoId}.jpg`
 }

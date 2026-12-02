@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **No carousel for a tag with a single picture** — the tag page no longer shows the main image and the photo it was made from as two slides with arrows; a tag whose only photo is its main image shows just that image.
 - **Uneven vertical spacing in the minimal grid** — the file name band under a card could grow taller than the row reserves for it, so the space below a card came out smaller than the space between cards side by side. The band now has exactly the reserved height and the gaps match.
 - **"Go to page" box was hard to find** — the current page number in the pagination bar is an input you can type a page number into, but it looked like a plain number. It now has a visible field outline and a pencil mark, clicking anywhere on it focuses it, and while typing a button next to it jumps to the page (Enter still works).
 - **Image viewer arrows did nothing** — the previous/next arrow buttons next to the image could ignore clicks because the viewer captured the mouse for dragging and swiping before the click finished. Pressing a button no longer starts that capture.
