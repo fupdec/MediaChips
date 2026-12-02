@@ -13,6 +13,21 @@
       class="editing-aside"
       :class="{'editing-aside--collapsed': hideMediaPanel}"
     >
+      <div v-if="!hideMediaPanel" class="editing-aside__bar">
+        <v-btn
+          v-tooltip:end="t('editing.hide_media_panel')"
+          :aria-label="t('editing.hide_media_panel')"
+          :aria-expanded="true"
+          variant="tonal"
+          color="primary"
+          size="small"
+          icon
+          rounded="lg"
+          @click="toggleMediaPanel"
+        >
+          <v-icon :size="18">mdi-chevron-double-left</v-icon>
+        </v-btn>
+      </div>
       <div
         v-show="!hideMediaPanel"
         class="edit-dialog-hero__media edit-dialog-hero__media--outlined"
@@ -27,17 +42,6 @@
       >
         <div class="editing-nav__head">
           <span class="editing-nav__head-title">{{ t('editing.sections_nav') }}</span>
-          <v-btn
-            v-tooltip:top="t('editing.hide_media_panel')"
-            :aria-label="t('editing.hide_media_panel')"
-            :aria-expanded="true"
-            icon="mdi-chevron-double-left"
-            variant="tonal"
-            color="primary"
-            size="small"
-            rounded="lg"
-            @click="toggleMediaPanel"
-          />
         </div>
         <button
           v-for="section in sectionNav"
@@ -2314,7 +2318,7 @@ defineExpose({
       width: 100%;
       padding: 0;
       margin: 0;
-      position: static;
+      position: relative;
       max-height: none;
       overflow: visible;
     }
@@ -2331,7 +2335,7 @@ defineExpose({
       width: 100%;
       padding: 0;
       margin: 0 0 8px;
-      position: static;
+      position: relative;
       max-height: none;
       overflow: visible;
     }
@@ -2343,6 +2347,7 @@ defineExpose({
 }
 
 .editing-aside {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2400,6 +2405,34 @@ defineExpose({
 @media (max-width: 760px) {
   .editing--hero > .editing-main {
     padding-top: 0;
+  }
+}
+
+/* Floats over the corner of the media block, so it takes no vertical space. */
+.editing-aside__bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  // Solid backing so the button stays readable on top of any picture.
+  border-radius: 8px; // same as the button's rounded="lg", so no backing shows at its corners
+  overflow: hidden;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 28%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+// Visible while the pointer is over the media block (or the button itself / keyboard focus).
+.editing-aside__bar:hover,
+.editing-aside__bar:focus-within,
+.editing-aside__bar:has(+ .edit-dialog-hero__media:hover) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .editing-aside__bar {
+    opacity: 1;
   }
 }
 

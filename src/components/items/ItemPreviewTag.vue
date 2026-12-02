@@ -27,14 +27,21 @@
         @error="onImageError('main')"
       />
 
-      <v-img
-        v-if="photoSlideshow.slideSrc.value"
-        :transition="IMG_NO_TRANSITION"
-        :src="photoSlideshow.slideSrc.value"
-        :aspect-ratio="meta?.imageAspectRatio"
-        class="photo-slide"
-        cover
-      />
+      <template v-if="photoSlideshow.armed.value">
+        <v-img
+          v-for="layer in [0, 1] as const"
+          :key="layer"
+          :transition="IMG_NO_TRANSITION"
+          :src="photoSlideshow.layerSrc.value[layer] ?? undefined"
+          :aspect-ratio="meta?.imageAspectRatio"
+          class="photo-slide"
+          :class="{
+            'photo-slide--on': photoSlideshow.activeLayer.value === layer,
+            'photo-slide--idle': photoSlideshow.activeLayer.value === null,
+          }"
+          cover
+        />
+      </template>
 
       <v-btn
         icon="mdi-image-multiple-outline"

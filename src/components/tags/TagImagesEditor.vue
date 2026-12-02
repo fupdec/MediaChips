@@ -1,6 +1,10 @@
 <template>
   <div class="tag-images-editor">
-    <div class="tag-images-editor__stage" :style="{aspectRatio: String(current?.aspectRatio || 1)}">
+    <div
+      class="tag-images-editor__stage"
+      :class="{'tag-images-editor__stage--empty': !current?.src}"
+      :style="current?.src ? {aspectRatio: String(current?.aspectRatio || 1)} : undefined"
+    >
       <v-img
         v-if="current?.src"
         :src="current.src"
@@ -10,38 +14,38 @@
         @click="openViewer(slotIndexInViewer)"
       />
       <div v-else class="tag-images-editor__empty">
-        <v-icon size="44">mdi-image-plus-outline</v-icon>
-        <div class="text-body-2">{{ t('tags.images_slot_empty') }}</div>
+        <v-icon size="22">mdi-image-outline</v-icon>
+        <span class="text-body-2">{{ t('tags.images_slot_none') }}</span>
       </div>
-      <v-chip v-if="current" class="tag-images-editor__badge" size="small" label>
+      <v-chip v-if="current?.src" class="tag-images-editor__badge" size="small" label variant="flat" color="surface">
         {{ slotLabel(current.type) }}
       </v-chip>
-    </div>
-
-    <div v-if="current" class="tag-images-editor__actions">
-      <DialogImageEditing
-        detached
-        compact
-        :image="current.src || ''"
-        :suggest-query="suggestQuery"
-        :options="cropperOptions"
-        :image-path="current.path"
-        :tag-slot="isTagImageSlot(current.type) ? {tagId, slot: current.type} : null"
-        :min-width="current.width"
-        :min-height="current.height"
-        @edited="emit('edited', $event)"
-      />
-      <v-btn
-        v-if="current.type !== 'main' && !current.missing"
-        size="small"
-        variant="text"
-        color="error"
-        prepend-icon="mdi-delete-outline"
-        :disabled="busy"
-        @click="slotToDelete = current"
-      >
-        {{ t('common.delete') }}
-      </v-btn>
+      <div v-if="current" class="tag-images-editor__actions">
+        <DialogImageEditing
+          detached
+          compact
+          :image="current.src || ''"
+          :suggest-query="suggestQuery"
+          :options="cropperOptions"
+          :image-path="current.path"
+          :tag-slot="isTagImageSlot(current.type) ? {tagId, slot: current.type} : null"
+          :min-width="current.width"
+          :min-height="current.height"
+          @edited="emit('edited', $event)"
+        />
+        <v-btn
+          v-if="current.type !== 'main' && !current.missing"
+          icon="mdi-delete-outline"
+          size="small"
+          variant="tonal"
+          color="error"
+          rounded="lg"
+          :disabled="busy"
+          :title="t('common.delete')"
+          :aria-label="t('common.delete')"
+          @click="slotToDelete = current"
+        />
+      </div>
     </div>
 
     <div class="tag-images-editor__slots" role="tablist">
@@ -58,9 +62,9 @@
         :aria-selected="index === currentIndex"
         @click="emit('update:currentIndex', index)"
       >
-        <span class="tag-images-editor__thumb" :style="{aspectRatio: item.type === 'header' ? '2.3' : '1'}">
+        <span class="tag-images-editor__thumb">
           <v-img v-if="item.src" :src="item.src" cover position="top center" />
-          <v-icon v-else size="20">mdi-plus</v-icon>
+          <v-icon v-else size="18">mdi-plus</v-icon>
         </span>
         <span class="tag-images-editor__slot-label">{{ slotLabel(item.type) }}</span>
       </button>
@@ -73,7 +77,8 @@
         <v-spacer />
         <v-btn
           size="small"
-          variant="tonal"
+          variant="text"
+          color="primary"
           prepend-icon="mdi-image-plus"
           :loading="uploading"
           @click="fileInput?.click()"
@@ -353,16 +358,24 @@ onMounted(load)
 .tag-images-editor {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .tag-images-editor__stage {
   position: relative;
   width: 100%;
-  max-height: 60vh;
-  border-radius: 16px;
+  max-height: 46vh;
+  border-radius: 14px;
   overflow: hidden;
   background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.tag-images-editor__stage--empty {
+  display: flex;
+  align-items: center;
+  min-height: 116px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.3);
+  background: none;
 }
 
 .tag-images-editor__image {
@@ -373,47 +386,81 @@ onMounted(load)
 
 .tag-images-editor__empty {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  min-height: 160px;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  gap: 10px;
+  padding: 6px 56px 6px 14px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  white-space: nowrap;
 }
 
 .tag-images-editor__badge {
   position: absolute;
   left: 8px;
   top: 8px;
-  opacity: 0.92;
+  font-weight: 500;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 28%);
 }
 
 .tag-images-editor__actions {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 28%);
+}
+
+/* Same inset as the panel's collapse button in the opposite corner. */
+.tag-images-editor__stage--empty .tag-images-editor__actions {
+  right: 7px;
+  bottom: 7px;
+  padding: 0;
+  background: none;
+}
+
+/* The buttons only show while the pointer is over the image area (always on touch screens). */
+.tag-images-editor__actions {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tag-images-editor__stage:hover .tag-images-editor__actions,
+.tag-images-editor__actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tag-images-editor__actions {
+    opacity: 1;
+  }
 }
 
 .tag-images-editor__slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .tag-images-editor__slot {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 3px;
   border: 2px solid transparent;
   border-radius: 12px;
   background: none;
   color: inherit;
   cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.tag-images-editor__slot:hover {
+  background: rgba(var(--v-theme-on-surface), 0.05);
 }
 
 .tag-images-editor__slot--active {
@@ -425,9 +472,15 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
+  height: 52px;
   border-radius: 8px;
   overflow: hidden;
   background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.tag-images-editor__thumb :deep(.v-img) {
+  width: 100%;
+  height: 100%;
 }
 
 .tag-images-editor__slot--missing .tag-images-editor__thumb {
@@ -447,13 +500,13 @@ onMounted(load)
 .tag-images-editor__photos-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 4px;
 }
 
 .tag-images-editor__photo-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   padding: 2px;
   border-radius: 12px;
@@ -465,13 +518,13 @@ onMounted(load)
 }
 
 .tag-images-editor__photos-empty {
-  padding: 8px 4px;
+  padding: 4px;
 }
 
 .tag-images-editor__photo {
   position: relative;
-  flex: 0 0 84px;
-  border-radius: 10px;
+  flex: 0 0 64px;
+  border-radius: 8px;
   overflow: hidden;
 }
 

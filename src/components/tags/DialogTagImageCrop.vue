@@ -1,5 +1,5 @@
 <template>
-  <v-dialog model-value :fullscreen="smAndDown" scrollable width="640" @update:model-value="emit('close')">
+  <v-dialog model-value :fullscreen="smAndDown" scrollable width="680" @update:model-value="emit('close')">
     <v-card rounded="xl">
       <DialogHeader
         icon="crop"
@@ -8,43 +8,40 @@
         closable
         @close="emit('close')"
       />
-      <v-card-text class="pa-4">
-        <v-btn-toggle v-model="slot" mandatory divided density="comfortable" rounded="lg" class="mb-3" @update:model-value="resetCrop">
-          <v-btn v-for="item in TAG_IMAGE_SLOTS" :key="item" :value="item" size="small">
+      <v-card-text class="px-4 pt-0 pb-4">
+        <v-tabs v-model="slot" color="primary" grow density="compact" class="mb-2">
+          <v-tab v-for="item in TAG_IMAGE_SLOTS" :key="item" :value="item" :prepend-icon="SLOT_ICONS[item]">
             {{ t(`tags.photos_slot_${item}`) }}
-          </v-btn>
-        </v-btn-toggle>
+          </v-tab>
+        </v-tabs>
 
-        <div class="tag-crop__stage" :style="{aspectRatio: `${photo.width} / ${photo.height}`, width: `min(100%, ${(60 * photo.width / photo.height).toFixed(2)}vh)`}">
-          <img :src="src" class="tag-crop__image" draggable="false" alt="">
-          <div
-            class="tag-crop__box"
-            :style="boxStyle"
-            @pointerdown.prevent="onPointerDown"
-            @pointermove="onPointerMove"
-            @pointerup="onPointerUp"
-            @pointercancel="onPointerUp"
+        <div class="tag-crop__card">
+          <AdvancedCropper
+            :key="`${photo.id}-${slot}`"
+            ref="cropper"
+            class="tag-crop__cropper"
+            :src="src"
+            :stencil-props="{aspectRatio: ratio}"
+            :auto-zoom="true"
+            @ready="onReady"
           />
-        </div>
-
-        <div class="d-flex align-center ga-3 mt-3">
-          <v-icon size="18">mdi-magnify-minus-outline</v-icon>
-          <v-slider
-            v-model="zoom"
-            :min="10"
-            :max="100"
-            :step="1"
-            hide-details
-            density="compact"
-            :aria-label="t('tags.cover_zoom')"
-            @update:model-value="touched = true; clampCenter()"
-          />
-          <v-icon size="18">mdi-magnify-plus-outline</v-icon>
-        </div>
-        <div class="d-flex align-center mt-1">
-          <div class="text-caption text-medium-emphasis">{{ t('tags.cover_hint') }}</div>
-          <v-spacer />
-          <v-btn variant="text" size="small" prepend-icon="mdi-restore" @click="resetCrop">{{ t('tags.cover_auto') }}</v-btn>
+          <div class="tag-crop__tools" role="toolbar" :aria-label="t('image.cropper.tools')">
+            <div v-for="(group, groupIndex) in toolGroups" :key="groupIndex" class="tag-crop__tools-group">
+              <v-btn
+                v-for="tool in group"
+                :key="tool.id"
+                icon
+                size="small"
+                variant="text"
+                density="comfortable"
+                :aria-label="tool.label"
+                v-tooltip:top="tool.label"
+                @click="tool.action"
+              >
+                <v-icon size="20">{{ tool.icon }}</v-icon>
+              </v-btn>
+            </div>
+          </div>
         </div>
       </v-card-text>
     </v-card>
@@ -52,9 +49,11 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
+import {Cropper as AdvancedCropper} from 'vue-advanced-cropper'
+import 'vue-advanced-cropper/dist/style.css'
 import {useAppStore} from '@/stores/app'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {typedApi} from '@/services/typedApi'
@@ -69,6 +68,26 @@ import {
   type TagImageSlotInfo,
 } from '@shared/tagCover'
 import type {TagPhoto} from '@shared/tagPhotos'
+
+const SLOT_ICONS: Record<TagImageSlot, string> = {
+  main: 'mdi-image-outline',
+  avatar: 'mdi-account-circle-outline',
+  header: 'mdi-panorama-variant-outline',
+}
+
+interface CropperRect {
+  width: number
+  height: number
+  left: number
+  top: number
+}
+type CropperTransform = (context: {coordinates: CropperRect; imageSize: {width: number; height: number}}) => Partial<CropperRect>
+interface CropperInstance {
+  getResult: () => {coordinates?: CropperRect} | null
+  setCoordinates: (transform: CropperTransform | CropperTransform[] | Partial<CropperRect>) => void
+  zoom: (factor: number) => void
+  reset: () => Promise<void> | void
+}
 
 const props = defineProps<{
   tagId: number
@@ -90,87 +109,72 @@ const appStore = useAppStore()
 const {smAndDown} = useDisplay()
 
 const slot = ref<TagImageSlot>(props.initialSlot ?? 'main')
+const cropper = ref<CropperInstance | null>(null)
+const busy = ref(false)
 const src = computed(() => resolveTagPhotoUrl(appStore.dbPath, props.photo.id, false))
 const ratio = computed(() => slotAspectRatio(slot.value, props.cardAspectRatio))
 
-/** Centre of the crop and its size as a share of the largest crop of this shape that fits. */
-const cx = ref(0.5)
-const cy = ref(0.5)
-const zoom = ref(100)
-const touched = ref(false)
-const busy = ref(false)
-
-/** Largest crop of the slot's shape, as shares of the photo. */
-const maxBox = computed(() => {
+/** Pixel rect the crop starts from: the one already saved for this slot or the automatic one. */
+function startRect(): {rect: TagCrop; auto: boolean} {
   const {width, height} = props.photo
-  const photoRatio = width / height
-  return photoRatio > ratio.value
-    ? {w: ratio.value / photoRatio, h: 1}
-    : {w: 1, h: photoRatio / ratio.value}
-})
-const box = computed(() => {
-  const scale = zoom.value / 100
-  const w = maxBox.value.w * scale
-  const h = maxBox.value.h * scale
-  return {x: cx.value - w / 2, y: cy.value - h / 2, w, h}
-})
-const boxStyle = computed(() => ({
-  left: `${box.value.x * 100}%`,
-  top: `${box.value.y * 100}%`,
-  width: `${box.value.w * 100}%`,
-  height: `${box.value.h * 100}%`,
-}))
-
-function clampCenter() {
-  const {w, h} = box.value
-  cx.value = Math.min(Math.max(cx.value, w / 2), 1 - w / 2)
-  cy.value = Math.min(Math.max(cy.value, h / 2), 1 - h / 2)
-}
-
-/** Back to the automatic crop: the whole photo, the upper part of a tall one. */
-function resetCrop() {
-  touched.value = false
   const existing = props.slots?.find((info) => info.slot === slot.value && info.photoId === props.photo.id)?.crop
-  if (existing) {
-    const maxW = maxBox.value.w
-    zoom.value = Math.min(100, Math.max(10, Math.round((existing.w / maxW) * 100)))
-    cx.value = existing.x + existing.w / 2
-    cy.value = existing.y + existing.h / 2
-    clampCenter()
-    return
-  }
-  const {width, height} = props.photo
-  const rect = resolveCropRect(width, height, ratio.value, null)
-  zoom.value = 100
-  cx.value = (rect.x + rect.w / 2) / width
-  cy.value = (rect.y + rect.h / 2) / height
-  clampCenter()
+  if (existing) return {rect: {x: existing.x * width, y: existing.y * height, w: existing.w * width, h: existing.h * height}, auto: false}
+  return {rect: resolveCropRect(width, height, ratio.value, null), auto: true}
 }
 
-onMounted(resetCrop)
-
-let drag: {pointerId: number; startX: number; startY: number; cx: number; cy: number; width: number; height: number} | null = null
-
-function onPointerDown(event: PointerEvent) {
-  const stage = (event.currentTarget as HTMLElement).parentElement
-  if (!stage) return
-  const rect = stage.getBoundingClientRect()
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  drag = {pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, cx: cx.value, cy: cy.value, width: rect.width, height: rect.height}
+function applyStart() {
+  const {rect} = startRect()
+  cropper.value?.setCoordinates({left: rect.x, top: rect.y, width: rect.w, height: rect.h})
 }
 
-function onPointerMove(event: PointerEvent) {
-  if (!drag || event.pointerId !== drag.pointerId) return
-  touched.value = true
-  cx.value = drag.cx + (event.clientX - drag.startX) / drag.width
-  cy.value = drag.cy + (event.clientY - drag.startY) / drag.height
-  clampCenter()
+function onReady() {
+  applyStart()
 }
 
-function onPointerUp(event: PointerEvent) {
-  if (!drag || event.pointerId !== drag.pointerId) return
-  drag = null
-}
+const centerTransform: CropperTransform = ({coordinates, imageSize}) => ({
+  left: (imageSize.width - coordinates.width) / 2,
+  top: (imageSize.height - coordinates.height) / 2,
+})
+
+const toolGroups = computed(() => [
+  [
+    {
+      id: 'maximize',
+      icon: 'mdi-arrow-expand-all',
+      label: t('image.cropper.maximize'),
+      action: () => cropper.value?.setCoordinates([
+        ({imageSize}) => ({width: imageSize.width, height: imageSize.height}),
+        centerTransform,
+      ]),
+    },
+    {
+      id: 'fit-width',
+      icon: 'mdi-arrow-expand-horizontal',
+      label: t('image.cropper.fit_width'),
+      action: () => cropper.value?.setCoordinates([
+        ({coordinates, imageSize}) => ({width: imageSize.width, height: imageSize.width * coordinates.height / coordinates.width}),
+        centerTransform,
+      ]),
+    },
+    {
+      id: 'fit-height',
+      icon: 'mdi-arrow-expand-vertical',
+      label: t('image.cropper.fit_height'),
+      action: () => cropper.value?.setCoordinates([
+        ({coordinates, imageSize}) => ({width: imageSize.height * coordinates.width / coordinates.height, height: imageSize.height}),
+        centerTransform,
+      ]),
+    },
+    {id: 'center', icon: 'mdi-image-filter-center-focus', label: t('image.cropper.center'), action: () => cropper.value?.setCoordinates([centerTransform])},
+  ],
+  [
+    {id: 'zoom-in', icon: 'mdi-magnify-plus-outline', label: t('image.cropper.zoom_in'), action: () => cropper.value?.zoom(1.25)},
+    {id: 'zoom-out', icon: 'mdi-magnify-minus-outline', label: t('image.cropper.zoom_out'), action: () => cropper.value?.zoom(0.8)},
+  ],
+  [
+    {id: 'auto', icon: 'mdi-restore', label: t('tags.cover_auto'), action: () => applyStart()},
+  ],
+])
 
 const buttons = computed(() => [{
   icon: 'check',
@@ -183,11 +187,22 @@ const buttons = computed(() => [{
 
 async function save() {
   if (busy.value) return
+  const coordinates = cropper.value?.getResult()?.coordinates
+  if (!coordinates) return
   busy.value = true
   try {
-    const crop: TagCrop | null = touched.value || props.slots?.some((info) => info.slot === slot.value && info.crop)
-      ? {x: box.value.x, y: box.value.y, w: box.value.w, h: box.value.h}
-      : null
+    const {width, height} = props.photo
+    const picked: TagCrop = {
+      x: Math.max(0, coordinates.left / width),
+      y: Math.max(0, coordinates.top / height),
+      w: Math.min(1, coordinates.width / width),
+      h: Math.min(1, coordinates.height / height),
+    }
+    // A crop that equals the automatic one is stored as "auto", so it keeps following the shape rules.
+    const auto = resolveCropRect(width, height, ratio.value, null)
+    const sameAsAuto = Math.abs(picked.x - auto.x / width) < 0.003 && Math.abs(picked.y - auto.y / height) < 0.003 &&
+      Math.abs(picked.w - auto.w / width) < 0.003 && Math.abs(picked.h - auto.h / height) < 0.003
+    const crop = sameAsAuto ? null : picked
     await typedApi.setTagImageSlot(props.tagId, slot.value, {photoId: props.photo.id, crop})
     emit('saved', slot.value)
     emit('close')
@@ -204,28 +219,42 @@ async function save() {
 </script>
 
 <style scoped>
-.tag-crop__stage {
-  position: relative;
-  margin: 0 auto;
+.tag-crop__card {
   overflow: hidden;
-  border-radius: 12px;
-  background: rgb(var(--v-theme-surface-variant));
-  touch-action: none;
-  user-select: none;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 14px;
+  background: #111;
 }
 
-.tag-crop__image {
-  display: block;
+.tag-crop__cropper {
   width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
+  height: clamp(260px, 50vh, 520px);
+  background: #111;
 }
 
-.tag-crop__box {
-  position: absolute;
-  border: 2px solid rgb(var(--v-theme-primary));
-  box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
-  cursor: move;
+.tag-crop__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 6px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.tag-crop__tools-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tag-crop__tools-group + .tag-crop__tools-group {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.tag-crop__tools :deep(.v-btn:hover) {
+  background: rgba(255, 255, 255, 0.1);
 }
 </style>

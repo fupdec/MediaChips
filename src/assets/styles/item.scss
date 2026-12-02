@@ -222,6 +222,22 @@
         }
       }
     }
+
+    // The hover photos lie on top of the main image, so they carry the same zoom
+    // (the one under them would be hidden).
+    .photo-slide {
+      .v-image__image,
+      .v-img__img {
+        transition: transform 0.3s ease;
+      }
+    }
+
+    .item_preview:hover .photo-slide {
+      .v-image__image,
+      .v-img__img {
+        transform: scale(1.05);
+      }
+    }
   }
   .v-card {
     border: none;
@@ -231,6 +247,13 @@
   .description {
     height: 100%;
     border-radius: 0 0 16px 16px;
+  }
+  // The click ripple of the description is as tall as the description, which can be taller than
+  // the card; without clipping it spilled below the card (tags and media alike). `clip` does not
+  // make a scroll container and never clips the card's own shadow. List rows keep their overflow
+  // (their menu button ripple would be squashed).
+  &:not(.item-view-5) .item_wrapper {
+    overflow: clip;
   }
   .rating-favorite-in-description {
     --item-rating-favorite-muted-color: #b5b5b5;
@@ -350,9 +373,10 @@
       background-color: rgba(134, 134, 134, 0.1);
     }
   }
+  // Bottom right: the rating overlay sits in the bottom left corner of the preview.
   .photos-quick {
     position: absolute !important;
-    left: 6px;
+    right: 6px;
     bottom: 6px;
     z-index: 2;
     opacity: 0;
@@ -369,9 +393,26 @@
     bottom: 0;
     right: 0;
     left: 0;
-    z-index: 1;
+    // Stays at or below z-index 1 so the flag, rating and other overlays (which come later in the
+    // DOM) are never covered by the photo.
+    z-index: 0;
+    // Two layers take turns: the shown one fades in on top, and the previous one is only
+    // dropped after that fade (the delay), so the card never flashes through to the main image.
+    opacity: 0;
+    transition: opacity 0s linear 0.6s;
     .v-image__image {
       background-position-y: top !important;
+    }
+
+    &--on {
+      z-index: 1;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+
+    // Mouse left the card: fade the photo out.
+    &--idle {
+      transition: opacity 0.3s ease;
     }
   }
   .custom2-img,
@@ -601,6 +642,7 @@
   }
   .bookmark {
     position: absolute;
+    z-index: 2; // above the hover photo layers
     top: -0.25em;
     right: 20%;
     opacity: 0.8;
@@ -2773,7 +2815,15 @@ body > .video-preview-container.video-preview-container--expanded {
     overflow: visible;
   }
 
-  .item_wrapper {
+  // Cards clip their content (the click ripple of the description used to spill below the
+  // card); only an expanded video preview is allowed to grow past the card.
+  .item:not(.big-preview):not(.item-view-5) .item_wrapper {
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  .item.big-preview .item_wrapper,
+  .item.item-view-5 .item_wrapper {
     overflow: visible;
   }
 }
