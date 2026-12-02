@@ -899,14 +899,22 @@ html.dev-text-selection body * {
   }
   &-form {
     position: relative;
-    .disabled-btn {
+    .filter-lock-badge {
       position: absolute;
-      left: 0;
-      right: 0;
-      top: 0;
-      bottom: 0;
-      margin: auto;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
       z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      pointer-events: none;
+      color: rgba(var(--v-theme-on-surface), 0.7);
+      background: rgba(var(--v-theme-on-surface), 0.1);
+      box-shadow: inset 0 0 0 1px rgba(var(--v-theme-on-surface), 0.12);
     }
   }
   .v-card__underlay {

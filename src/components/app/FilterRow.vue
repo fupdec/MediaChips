@@ -3,12 +3,9 @@
     v-model="valid"
     class="filter-form"
   >
-    <v-btn
-      v-if="isDisabled"
-      icon="mdi-lock"
-      class="disabled-btn"
-      disabled
-    ></v-btn>
+    <div v-if="isDisabled" class="filter-lock-badge">
+      <v-icon icon="mdi-lock-outline" size="14"></v-icon>
+    </div>
 
     <v-card
       class="rounded-xl filter"
