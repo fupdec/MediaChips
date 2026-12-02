@@ -13,6 +13,18 @@
       </template>
 
       <template #controls>
+        <PillSlider
+          v-if="!smAndDown"
+          :model-value="size"
+          :min="1"
+          :max="6"
+          :step="0.01"
+          :aria-label="t('settings_labels.appearance.item_size')"
+          v-tooltip:top="t('settings_labels.appearance.item_size')"
+          class="page-galleries__size-slider"
+          @update:model-value="onSizeChange"
+        />
+
         <!-- Each gallery sort has a fixed order, so the direction is shown but cannot be flipped. -->
         <DeckSortPicker
           :model-value="sort"
@@ -112,47 +124,64 @@
       </div>
     </PageControlDeck>
 
-    <div
+    <ItemsBrowseSkeleton
       v-if="showSkeletons"
-      class="page-galleries__grid"
-      :aria-busy="true"
+      class="items-page-grid"
+      :size="size"
+      gap-size="auto"
+      :view="1"
+      items-type="tag"
+      :image-aspect-ratio="COVER_ASPECT"
+    />
+
+    <div
+      v-else-if="items.length"
+      ref="gridRef"
+      class="items-page-grid card-grid item__size-3 gap-size-xs"
+      :style="gridStyle"
     >
-      <div v-for="n in SKELETON_COUNT" :key="n" class="page-galleries__card page-galleries__card--skeleton">
-        <v-skeleton-loader type="image" class="page-galleries__cover page-galleries__skeleton-cover"/>
-        <v-skeleton-loader type="text" class="page-galleries__skeleton-text"/>
-      </div>
-    </div>
-
-    <div v-else-if="loaded && !items.length" class="page-galleries__empty text-medium-emphasis">
-      <v-icon size="48">mdi-image-album</v-icon>
-      <div>{{ hasFilters ? t('galleries.no_matches') : t('galleries.library_empty') }}</div>
-    </div>
-
-    <div v-else class="page-galleries__grid">
-      <div
+      <GalleryCard
         v-for="item in items"
         :key="item.id"
-        class="page-galleries__card"
-        tabindex="0"
-        role="button"
-        @click="open(item.id)"
-        @keydown.enter="open(item.id)"
-      >
-        <v-img :src="coverSrc(item)" :aspect-ratio="3 / 4" cover class="page-galleries__cover">
-          <v-icon v-if="item.favorite" class="page-galleries__heart" color="error" size="20">mdi-heart</v-icon>
-        </v-img>
-        <div class="page-galleries__caption">
-          <div class="page-galleries__title" :title="item.title">{{ item.title }}</div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t('galleries.image_count', {count: item.imageCount}, item.imageCount) }}
-            <template v-if="item.tagIds.length"> · {{ performerNames(item) }}</template>
-          </div>
-        </div>
+        :gallery="item"
+        :cover-src="coverSrc(item)"
+        :subtitle="cardSubtitle(item)"
+        :aspect-ratio="COVER_ASPECT"
+        @open="open(item.id)"
+        @changed="onCardChanged"
+      />
+    </div>
+
+    <div v-else-if="loaded" class="layout-img">
+      <v-img
+        :src="hasFilters ? '/images/filters/filters-none.svg' : '/images/no-data.svg'"
+        max-height="40vh"
+        class="my-4"
+        contain
+      />
+      <div class="text-medium-emphasis mb-4">{{ hasFilters ? t('galleries.no_matches') : t('galleries.library_empty') }}</div>
+      <div v-if="hasFilters" class="d-flex justify-center">
+        <v-btn color="primary" variant="flat" rounded="xl" @click="resetFilters">
+          <v-icon start>mdi-filter-off</v-icon>
+          {{ t('common.reset') }}
+        </v-btn>
       </div>
     </div>
 
-    <div v-if="items.length < total" class="page-galleries__more">
-      <v-btn variant="tonal" :loading="loading" @click="loadMore">{{ t('galleries.load_more') }}</v-btn>
+    <div
+      v-if="items.length && items.length < total"
+      class="infinite-loader-full-height"
+    >
+      <Loading v-intersect="onInfiniteIntersect"/>
+    </div>
+    <div
+      v-else-if="items.length && mainScrollOverflowing"
+      class="scroll-top-after-items d-flex justify-center my-8"
+    >
+      <v-btn color="primary" rounded variant="outlined" @click="scrollTop">
+        <v-icon start>mdi-format-vertical-align-top</v-icon>
+        {{ t('items.scroll_to_top') }}
+      </v-btn>
     </div>
 
     <DialogGallery v-model="dialog" :gallery-id="openId" @changed="onChanged" />
@@ -200,6 +229,13 @@ import DialogHeader from '@/components/elements/DialogHeader.vue'
 import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
 import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
+import Loading from '@/components/elements/Loading.vue'
+import PillSlider from '@/components/ui/PillSlider.vue'
+import ItemsBrowseSkeleton from '@/components/items/ItemsBrowseSkeleton.vue'
+import GalleryCard from '@/components/galleries/GalleryCard.vue'
+import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
+import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
+import {scrollMainTo} from '@/utils/mainScroll'
 import {pickerOption} from '@/utils/pagePickerField'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
@@ -210,7 +246,9 @@ import DialogPickImages from '@/components/galleries/DialogPickImages.vue'
 import {GALLERY_SORTS, type GalleryListItem, type GallerySort} from '@shared/galleries'
 
 const PAGE_SIZE = 60
-const SKELETON_COUNT = 18
+/** Gallery covers are portrait photos. */
+const COVER_ASPECT = 3 / 4
+const SIZE_STORAGE_KEY = 'mediachips:galleries-card-size'
 
 const {t} = useI18n()
 const appStore = useAppStore()
@@ -250,6 +288,33 @@ const newButtons = computed(() => [{
   action: createGallery,
 }])
 const openId = ref<number | null>(null)
+
+function readStoredSize(): number {
+  try {
+    const value = Number(window.localStorage.getItem(SIZE_STORAGE_KEY))
+    return Number.isFinite(value) && value >= 1 && value <= 6 ? value : 3
+  } catch {
+    return 3
+  }
+}
+
+/** Card size (1–6) of the galleries grid, kept apart from the media/tag pages. */
+const size = ref(readStoredSize())
+function onSizeChange(value: number) {
+  size.value = value
+  try {
+    window.localStorage.setItem(SIZE_STORAGE_KEY, String(value))
+  } catch {
+    // Storage can be unavailable in restricted browser contexts.
+  }
+}
+
+const gridRef = ref<HTMLElement | null>(null)
+const gridOptions = computed(() => ({size: size.value, gapSize: 'auto', imageAspectRatio: COVER_ASPECT}))
+const {gridStyle} = useResponsiveGridLayout(gridRef, gridOptions)
+const {mainScrollOverflowing} = useMainScrollOverflow({
+  watchSources: [() => items.value.length, () => total.value],
+})
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 // Guards against a slow earlier request overwriting the result of a newer filter.
 let requestSeq = 0
@@ -292,6 +357,12 @@ const performerNames = (item: GalleryListItem) => {
   return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')
 }
 
+const cardSubtitle = (item: GalleryListItem) => {
+  const count = t('galleries.image_count', {count: item.imageCount}, item.imageCount)
+  const names = item.tagIds.length ? performerNames(item) : ''
+  return names ? `${count} · ${names}` : count
+}
+
 function notifyError(error: unknown) {
   setNotification({
     type: 'error',
@@ -327,6 +398,15 @@ async function fetchPage(offset: number, limit = PAGE_SIZE) {
 
 const reload = () => fetchPage(0)
 const loadMore = () => fetchPage(items.value.length)
+
+function onInfiniteIntersect(isIntersecting: boolean) {
+  if (!isIntersecting || loading.value || items.value.length >= total.value) return
+  void loadMore()
+}
+
+const scrollTop = () => {
+  scrollMainTo({top: 0, behavior: 'smooth'})
+}
 /** Reload as many galleries as are shown now, so a background refresh does not cut the list short. */
 const reloadKeepingCount = () => fetchPage(0, Math.max(items.value.length, PAGE_SIZE))
 
@@ -366,6 +446,15 @@ async function createGallery() {
 function open(id: number) {
   openId.value = id
   dialog.value = true
+}
+
+/** Favorite toggled on a card: a favorites-only list drops the gallery, others update in place. */
+function onCardChanged(gallery: GalleryListItem) {
+  if (favoritesOnly.value && !gallery.favorite) {
+    void reloadKeepingCount()
+    return
+  }
+  onChanged(gallery)
 }
 
 /** Edited or hidden in the dialog: refresh the list so sorting and filters stay right. */
@@ -427,72 +516,19 @@ onBeforeUnmount(() => {
   }
 }
 
-.page-galleries__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 16px;
+.page-galleries__size-slider {
+  width: 222px;
+  flex: 0 0 auto;
 }
 
-.page-galleries__card {
-  cursor: pointer;
-  border-radius: 12px;
-  outline: none;
-}
-
-.page-galleries__card--skeleton {
-  cursor: default;
-}
-
-.page-galleries__skeleton-cover {
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-}
-
-.page-galleries__skeleton-cover :deep(.v-skeleton-loader__image) {
-  height: 100%;
-}
-
-.page-galleries__skeleton-text {
-  background: transparent;
-}
-
-.page-galleries__card:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-}
-
-.page-galleries__cover {
-  border-radius: 12px;
-}
-
-.page-galleries__heart {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-}
-
-.page-galleries__caption {
-  padding: 6px 2px 0;
-}
-
-.page-galleries__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.page-galleries__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 64px 16px;
+.infinite-loader-full-height {
   text-align: center;
+  padding: 12px 0 24px;
+  /* The loader must not steal scroll anchoring from the card grid above. */
+  overflow-anchor: none;
 }
 
-.page-galleries__more {
-  display: flex;
-  justify-content: center;
-  margin-top: 24px;
+.scroll-top-after-items {
+  padding: 60px 0 24px;
 }
 </style>
