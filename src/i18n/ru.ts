@@ -2395,9 +2395,9 @@ const ru = {
     cover_title: 'Главное фото, аватар и баннер',
     cover_use: 'Использовать как главное фото, аватар или баннер',
     cover_auto: 'Автоматический кроп',
+    images_slot_none: "Нет картинки",
     images_slot_empty: 'В этом слоте пока нет картинки. Добавьте её кнопкой редактирования.',
     photos_empty_quick: 'У этого тега пока нет изображений.',
-    images_slot_none: "Нет картинки",
     photos_select: 'Выбрать',
     photos_select_done: 'Готово',
     photos_select_all: 'Выбрать все',
@@ -5272,10 +5272,6 @@ const ru = {
     subtitle_count: 'Обработано: {processed}',
     subtitle_total: '{processed} из {total}',
   },
-  notifications_text: {
-    server_error_logs: 'Ошибка сервера. Проверьте логи сервера.',
-    items_deleted: 'Элементы удалены',
-    items_moved_to_trash: 'Перемещено в Корзину',
   heavy_tasks: {
     busy_title: 'Уже выполняется другая задача',
     busy_text: 'Дождитесь завершения задачи «{task}» и повторите.',
@@ -5308,6 +5304,10 @@ const ru = {
       markClipsExport: 'Экспорт клипов меток',
     },
   },
+  notifications_text: {
+    server_error_logs: 'Ошибка сервера. Проверьте логи сервера.',
+    items_deleted: 'Элементы удалены',
+    items_moved_to_trash: 'Перемещено в Корзину',
     items_delete_progress: 'Удаление…',
     items_trash_progress: 'Перемещение в Корзину…',
     items_delete_summary: 'Элементов: {count}',

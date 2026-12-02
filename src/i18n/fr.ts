@@ -1749,9 +1749,9 @@ const fr = {
     cover_title: 'Image principale, avatar et bannière',
     cover_use: 'Utiliser comme image principale, avatar ou bannière',
     cover_auto: 'Recadrage automatique',
+    images_slot_none: "Pas encore d’image",
     images_slot_empty: 'Aucune image dans cet emplacement. Ajoutez-en une avec le bouton de modification.',
     photos_empty_quick: 'Ce tag n’a pas encore d’images.',
-    images_slot_none: "Pas encore d’image",
     photos_select: 'Sélectionner',
     photos_select_done: 'Terminé',
     photos_select_all: 'Tout sélectionner',
@@ -4626,10 +4626,6 @@ const fr = {
     subtitle_count: 'Traités : {processed}',
     subtitle_total: '{processed} sur {total}',
   },
-  notifications_text: {
-    items_delete_progress: 'Suppression…',
-    items_trash_progress: 'Déplacement vers la Corbeille…',
-    items_delete_summary: 'Éléments : {count}',
   heavy_tasks: {
     busy_title: 'Une autre tâche est en cours',
     busy_text: 'Attendez la fin de « {task} », puis réessayez.',
@@ -4662,6 +4658,10 @@ const fr = {
       markClipsExport: 'Export des clips de marqueurs',
     },
   },
+  notifications_text: {
+    items_delete_progress: 'Suppression…',
+    items_trash_progress: 'Déplacement vers la Corbeille…',
+    items_delete_summary: 'Éléments : {count}',
     items_delete_failed: 'Certains éléments n’ont pas été supprimés',
     items_delete_failed_count: 'Non supprimés : {count}',
     items_delete_stopped: 'Suppression arrêtée',

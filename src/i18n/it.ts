@@ -3118,8 +3118,6 @@ const it = {
     picture_preset_default: 'Predefinito',
     picture_slider_reset: 'Reimposta',
   },
-  notifications_text: {
-    server_error_logs: 'Errore del server. Controlla i log del server.',
   heavy_tasks: {
     busy_title: 'Un’altra attività è in corso',
     busy_text: 'Attendi il termine di «{task}», poi riprova.',
@@ -3152,6 +3150,8 @@ const it = {
       markClipsExport: 'Esportazione delle clip dei marcatori',
     },
   },
+  notifications_text: {
+    server_error_logs: 'Errore del server. Controlla i log del server.',
     items_deleted: 'Elementi eliminati',
     items_moved_to_trash: 'Spostato nel Cestino',
     delete_selected_from_app: "Eliminare dall'app i {type} selezionati?",

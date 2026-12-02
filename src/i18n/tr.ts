@@ -3118,8 +3118,6 @@ const tr = {
     picture_preset_default: 'Varsayılan',
     picture_slider_reset: 'Sıfırla',
   },
-  notifications_text: {
-    server_error_logs: 'Sunucu hatası. Sunucu günlüklerini kontrol edin.',
   heavy_tasks: {
     busy_title: 'Başka bir görev çalışıyor',
     busy_text: '“{task}” bitene kadar bekleyin, ardından yeniden deneyin.',
@@ -3152,6 +3150,8 @@ const tr = {
       markClipsExport: 'İşaret kliplerini dışa aktarma',
     },
   },
+  notifications_text: {
+    server_error_logs: 'Sunucu hatası. Sunucu günlüklerini kontrol edin.',
     items_deleted: 'Öğe silindi',
     items_moved_to_trash: 'Çöp kutusuna taşındı',
     delete_selected_from_app: 'Seçilen {type} uygulamadan silinsin mi?',

@@ -1749,9 +1749,9 @@ const cn = {
     cover_title: '主图、头像和页眉',
     cover_use: '用作主图、头像或页眉',
     cover_auto: '自动裁剪',
+    images_slot_none: "暂无图片",
     images_slot_empty: '此位置还没有图片，请用编辑按钮添加。',
     photos_empty_quick: '此标签还没有图片。',
-    images_slot_none: "暂无图片",
     photos_select: '选择',
     photos_select_done: '完成',
     photos_select_all: '全选',
@@ -4626,10 +4626,6 @@ const cn = {
     subtitle_count: '已处理：{processed}',
     subtitle_total: '{processed} / {total}',
   },
-  notifications_text: {
-    items_delete_progress: '正在删除…',
-    items_trash_progress: '正在移至回收站…',
-    items_delete_summary: '项目数：{count}',
   heavy_tasks: {
     busy_title: '另一个任务正在运行',
     busy_text: '请等待“{task}”完成后重试。',
@@ -4662,6 +4658,10 @@ const cn = {
       markClipsExport: '导出标记片段',
     },
   },
+  notifications_text: {
+    items_delete_progress: '正在删除…',
+    items_trash_progress: '正在移至回收站…',
+    items_delete_summary: '项目数：{count}',
     items_delete_failed: '部分项目未能删除',
     items_delete_failed_count: '未删除：{count}',
     items_delete_stopped: '删除已停止',

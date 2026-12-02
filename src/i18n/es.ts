@@ -1749,9 +1749,9 @@ const es = {
     cover_title: 'Imagen principal, avatar y cabecera',
     cover_use: 'Usar como imagen principal, avatar o cabecera',
     cover_auto: 'Recorte automático',
+    images_slot_none: "Aún sin imagen",
     images_slot_empty: 'Este espacio aún no tiene imagen. Añádela con el botón de edición.',
     photos_empty_quick: 'Esta etiqueta aún no tiene imágenes.',
-    images_slot_none: "Aún sin imagen",
     photos_select: 'Seleccionar',
     photos_select_done: 'Listo',
     photos_select_all: 'Seleccionar todo',
@@ -4626,10 +4626,6 @@ const es = {
     subtitle_count: 'Procesados: {processed}',
     subtitle_total: '{processed} de {total}',
   },
-  notifications_text: {
-    items_delete_progress: 'Eliminando…',
-    items_trash_progress: 'Moviendo a la papelera…',
-    items_delete_summary: 'Elementos: {count}',
   heavy_tasks: {
     busy_title: 'Ya hay otra tarea en curso',
     busy_text: 'Espera a que termine «{task}» y vuelve a intentarlo.',
@@ -4662,6 +4658,10 @@ const es = {
       markClipsExport: 'Exportando clips de marcadores',
     },
   },
+  notifications_text: {
+    items_delete_progress: 'Eliminando…',
+    items_trash_progress: 'Moviendo a la papelera…',
+    items_delete_summary: 'Elementos: {count}',
     items_delete_failed: 'Algunos elementos no se eliminaron',
     items_delete_failed_count: 'No eliminados: {count}',
     items_delete_stopped: 'Eliminación detenida',

@@ -1749,9 +1749,9 @@ const de = {
     cover_title: 'Hauptbild, Avatar und Header',
     cover_use: 'Als Hauptbild, Avatar oder Header verwenden',
     cover_auto: 'Automatischer Zuschnitt',
+    images_slot_none: "Noch kein Bild",
     images_slot_empty: 'In diesem Slot ist noch kein Bild. Füge es mit der Bearbeiten-Schaltfläche hinzu.',
     photos_empty_quick: 'Dieses Tag hat noch keine Bilder.',
-    images_slot_none: "Noch kein Bild",
     photos_select: 'Auswählen',
     photos_select_done: 'Fertig',
     photos_select_all: 'Alle auswählen',
@@ -4626,10 +4626,6 @@ const de = {
     subtitle_count: 'Verarbeitet: {processed}',
     subtitle_total: '{processed} von {total}',
   },
-  notifications_text: {
-    items_delete_progress: 'Löschen…',
-    items_trash_progress: 'In den Papierkorb verschieben…',
-    items_delete_summary: 'Elemente: {count}',
   heavy_tasks: {
     busy_title: 'Eine andere Aufgabe läuft bereits',
     busy_text: 'Warte, bis „{task}“ abgeschlossen ist, und versuche es dann erneut.',
@@ -4662,6 +4658,10 @@ const de = {
       markClipsExport: 'Marker-Clips exportieren',
     },
   },
+  notifications_text: {
+    items_delete_progress: 'Löschen…',
+    items_trash_progress: 'In den Papierkorb verschieben…',
+    items_delete_summary: 'Elemente: {count}',
     items_delete_failed: 'Einige Elemente wurden nicht gelöscht',
     items_delete_failed_count: 'Nicht gelöscht: {count}',
     items_delete_stopped: 'Löschen gestoppt',

@@ -3118,8 +3118,6 @@ const pl = {
     picture_preset_default: 'Domyślne',
     picture_slider_reset: 'Resetuj',
   },
-  notifications_text: {
-    server_error_logs: 'Błąd serwera. Sprawdź logi serwera.',
   heavy_tasks: {
     busy_title: 'Trwa już inne zadanie',
     busy_text: 'Poczekaj, aż „{task}” się zakończy, i spróbuj ponownie.',
@@ -3152,6 +3150,8 @@ const pl = {
       markClipsExport: 'Eksport klipów znaczników',
     },
   },
+  notifications_text: {
+    server_error_logs: 'Błąd serwera. Sprawdź logi serwera.',
     items_deleted: 'Element usunięty',
     items_moved_to_trash: 'Przeniesiono do kosza',
     delete_selected_from_app: 'Usunąć wybrane elementy ({type}) z aplikacji?',

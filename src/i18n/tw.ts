@@ -3118,8 +3118,6 @@ const tw = {
     picture_preset_default: '預設',
     picture_slider_reset: '重設',
   },
-  notifications_text: {
-    server_error_logs: '伺服器錯誤。請檢查伺服器記錄。',
   heavy_tasks: {
     busy_title: '另一個任務正在執行',
     busy_text: '請等待「{task}」完成後再試一次。',
@@ -3152,6 +3150,8 @@ const tw = {
       markClipsExport: '匯出標記片段',
     },
   },
+  notifications_text: {
+    server_error_logs: '伺服器錯誤。請檢查伺服器記錄。',
     items_deleted: '項目已刪除',
     items_moved_to_trash: '已移至垃圾桶',
     delete_selected_from_app: '要從應用程式刪除所選的{type}嗎？',

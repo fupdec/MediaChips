@@ -2395,9 +2395,9 @@ const en = {
     cover_title: 'Main image, avatar and header',
     cover_use: 'Use as main image, avatar or header',
     cover_auto: 'Automatic crop',
+    images_slot_none: "No image yet",
     images_slot_empty: 'No image in this slot yet. Use the edit button to add one.',
     photos_empty_quick: 'This tag has no images yet.',
-    images_slot_none: "No image yet",
     photos_select: 'Select',
     photos_select_done: 'Done',
     photos_select_all: 'Select all',
@@ -5272,10 +5272,6 @@ const en = {
     subtitle_count: 'Processed: {processed}',
     subtitle_total: '{processed} of {total}',
   },
-  notifications_text: {
-    server_error_logs: 'Server error. Check the server logs.',
-    items_deleted: 'Items deleted',
-    items_moved_to_trash: 'Moved to Trash',
   heavy_tasks: {
     busy_title: 'Another task is running',
     busy_text: 'Wait until “{task}” finishes, then try again.',
@@ -5308,6 +5304,10 @@ const en = {
       markClipsExport: 'Exporting marker clips',
     },
   },
+  notifications_text: {
+    server_error_logs: 'Server error. Check the server logs.',
+    items_deleted: 'Items deleted',
+    items_moved_to_trash: 'Moved to Trash',
     items_delete_progress: 'Deleting…',
     items_trash_progress: 'Moving to Trash…',
     items_delete_summary: 'Items: {count}',

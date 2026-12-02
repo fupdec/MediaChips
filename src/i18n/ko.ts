@@ -3118,8 +3118,6 @@ const ko = {
     picture_preset_default: '기본값',
     picture_slider_reset: '재설정',
   },
-  notifications_text: {
-    server_error_logs: '서버 오류입니다. 서버 로그를 확인하세요.',
   heavy_tasks: {
     busy_title: '다른 작업이 실행 중입니다',
     busy_text: '“{task}” 작업이 끝난 뒤 다시 시도하세요.',
@@ -3152,6 +3150,8 @@ const ko = {
       markClipsExport: '마커 클립 내보내기',
     },
   },
+  notifications_text: {
+    server_error_logs: '서버 오류입니다. 서버 로그를 확인하세요.',
     items_deleted: '항목이 삭제되었습니다',
     items_moved_to_trash: '휴지통으로 이동했습니다',
     delete_selected_from_app: '선택한 {type}을(를) 앱에서 삭제하시겠습니까?',

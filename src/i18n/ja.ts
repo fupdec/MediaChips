@@ -1749,9 +1749,9 @@ const ja = {
     cover_title: 'メイン画像・アバター・ヘッダー',
     cover_use: 'メイン画像・アバター・ヘッダーとして使う',
     cover_auto: '自動トリミング',
+    images_slot_none: "画像なし",
     images_slot_empty: 'このスロットにはまだ画像がありません。編集ボタンから追加してください。',
     photos_empty_quick: 'このタグにはまだ画像がありません。',
-    images_slot_none: "画像なし",
     photos_select: '選択',
     photos_select_done: '完了',
     photos_select_all: 'すべて選択',
@@ -4626,10 +4626,6 @@ const ja = {
     subtitle_count: '処理済み: {processed}',
     subtitle_total: '{total} 件中 {processed} 件',
   },
-  notifications_text: {
-    items_delete_progress: '削除中…',
-    items_trash_progress: 'ゴミ箱に移動中…',
-    items_delete_summary: '項目数: {count}',
   heavy_tasks: {
     busy_title: '別のタスクを実行中です',
     busy_text: '「{task}」が終わるまで待ってから、もう一度お試しください。',
@@ -4662,6 +4658,10 @@ const ja = {
       markClipsExport: 'マーカークリップのエクスポート',
     },
   },
+  notifications_text: {
+    items_delete_progress: '削除中…',
+    items_trash_progress: 'ゴミ箱に移動中…',
+    items_delete_summary: '項目数: {count}',
     items_delete_failed: '一部の項目を削除できませんでした',
     items_delete_failed_count: '未削除: {count}',
     items_delete_stopped: '削除を停止しました',
