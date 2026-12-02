@@ -270,7 +270,7 @@
         <v-row style="position: relative;">
           <v-col cols="12">
             <v-card
-              class="tag-profile-heading text-md-h2 text-xl-h1"
+              class="tag-profile-heading text-h4 text-md-h3 text-xl-h2"
               variant="text"
             >
               <v-avatar
@@ -746,7 +746,7 @@ const avatarSize = computed(() => {
   if (tagPageDesign.value === 'minimal') {
     return 48
   }
-  return lg.value ? 120 : md.value ? 80 : sm.value ? 60 : xs.value ? 40 : 160
+  return lg.value ? 104 : md.value ? 80 : sm.value ? 60 : xs.value ? 48 : 128
 })
 const is_header_exists = computed(() => headerFileExists.value)
 const avatarDisplaySrc = computed(() => {

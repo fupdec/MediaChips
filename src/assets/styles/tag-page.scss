@@ -49,6 +49,30 @@
     box-shadow: none !important;
     filter: none !important;
   }
+
+  .tag-profile-heading__name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  // Panels over the header: dense enough that labels stay readable on any background.
+  .tag-panel {
+    background-color: rgba(var(--v-theme-surface), 0.82) !important;
+    backdrop-filter: blur(20px) saturate(1.2);
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  }
+
+  .tag-page-hero {
+    background: rgba(var(--v-theme-on-surface), 0.035);
+  }
+
+  // The photo carousel matches the panels: same border and shadow.
+  .tag-page-gallery__frame,
+  .tag-page-gallery > .v-responsive__content > .v-img {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  }
   .nested-tags {
     font-size: 1.1rem;
   }
@@ -58,9 +82,25 @@
     overflow: hidden;
     z-index: 0;
     pointer-events: none;
+
+    // Darken the top for the white name, then melt into the page so the header has no hard bottom edge.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.35) 0%,
+        rgba(0, 0, 0, 0.12) 35%,
+        rgba(var(--v-theme-background), 0.55) 70%,
+        rgb(var(--v-theme-background)) 100%
+      );
+    }
   }
   .bg-image {
-    filter: blur(8px) brightness(0.75);
+    // A soft colour wash rather than a recognisable blurry picture.
+    filter: blur(36px) saturate(1.15) brightness(0.7);
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -73,7 +113,7 @@
     }
   }
   .bg-header {
-    filter: brightness(0.75);
+    filter: brightness(0.8);
   }
   .bg-image__fill {
     // Fill the space exposed as the fitted header image moves with parallax.
@@ -139,8 +179,9 @@
       }
 
       &__avatar {
-        border: 3px solid rgba(255, 255, 255, 0.88);
+        border: 3px solid rgba(255, 255, 255, 0.9);
         background-color: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) !important;
       }
 
       &__copy {
