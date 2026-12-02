@@ -731,6 +731,14 @@
   z-index: 3;
 }
 
+// Frosted backdrop so the dots stay readable over any thumbnail or text.
+// List rows (view 5) keep the flat inline button.
+.item:not(.item-view-5) .item-menu-btn {
+  background-color: rgba(var(--v-theme-surface), 0.55);
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+}
+
 .nested-tags {
   .category {
     display: flex;
