@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Galleries open faster** — the Galleries page and a performer's Galleries tab show the saved list right away and scan folders in the background (the list refreshes only if the scan found something). A scan no longer rewrites galleries whose images did not change, and a page of galleries reads only each gallery's first image for the cover instead of all of them.
+- **Card titles sit closer to the preview** — on media and tag cards in the grid the title now starts right under the image instead of leaving a gap above it.
 - **Galleries grid looks like the media and tag grids** — gallery cards use the same card as media and tags (favorite glow, rating badge, heart to toggle the favorite on hover), the grid has the card size slider (remembered separately for galleries), loads more galleries while you scroll instead of the "Load more" button, and shows the same loading placeholders, empty states and "Scroll to top" button.
 - **Gallery dialog** — the title, folder, performers and the image-tagging option sit together in one card (performers as chips with an inline "Add performer" field, the option as a switch next to "Tag images now"), and the images get a heading with their count.
 - **The image viewer loops** — the next arrow on the last image goes back to the first one and the previous arrow on the first image goes to the last one (keys, buttons, swipes and the trackpad alike). The slideshow still follows its own loop setting.

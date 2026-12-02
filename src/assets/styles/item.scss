@@ -4767,7 +4767,8 @@ body > .video-preview-container.video-preview-container--expanded {
 // follow the s…xxl card size scale.
 .item.item-view-1 {
   .description {
-    padding: 0.5em 0.55em 0.55em;
+    // Small top inset: the title sits right under the preview (media and tag cards).
+    padding: 0.2em 0.55em 0.55em;
   }
 
   // L…XXL cards are 1.2–2× wider than M, but the base item font only grows
