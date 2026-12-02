@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {findMarkToJump, getMarkStatusLabel} from '@/composable/usePlayerTimeline'
+import {findMarkToJump, getMarkStatusLabel, getTimelineTimeAt} from '@/composable/usePlayerTimeline'
 import type { PlayerMark } from '@/types/player'
 
 describe('usePlayerTimeline helpers', () => {
@@ -29,5 +29,24 @@ describe('usePlayerTimeline helpers', () => {
     expect(getMarkStatusLabel({type: 'meta', time: 0, 'tag.name': 'Tag A'})).toBe('Tag A')
     expect(getMarkStatusLabel({type: 'favorite', time: 0, name: 'Intro'})).toBe('Intro')
     expect(getMarkStatusLabel(null)).toBe('')
+  })
+})
+
+describe('getTimelineTimeAt', () => {
+  const rect = {left: 100, width: 400}
+
+  it('maps the pointer position to seconds', () => {
+    expect(getTimelineTimeAt(300, rect, 120)).toBe(60)
+  })
+
+  it('clamps clicks outside the track to its ends', () => {
+    expect(getTimelineTimeAt(50, rect, 120)).toBe(0)
+    expect(getTimelineTimeAt(900, rect, 120)).toBe(120)
+  })
+
+  it('returns null without a track or duration', () => {
+    expect(getTimelineTimeAt(300, {left: 0, width: 0}, 120)).toBeNull()
+    expect(getTimelineTimeAt(300, rect, 0)).toBeNull()
+    expect(getTimelineTimeAt(300, rect, Number.NaN)).toBeNull()
   })
 })

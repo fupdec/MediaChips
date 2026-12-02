@@ -1,5 +1,6 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { usePlayerStore } from '@/stores/player'
+import { useDialogsStore } from '@/stores/dialogs'
 import {
   getPrimaryWheelDelta,
   getSeekSecondsFromWheel,
@@ -42,6 +43,17 @@ export function getMarkStatusLabel(mark: PlayerMark | null | undefined): string 
   return String(mark.name || '')
 }
 
+/** Seconds on the timeline under `clientX`, clamped to the track; null when there is nothing to map to. */
+export function getTimelineTimeAt(
+  clientX: number,
+  trackRect: { left: number; width: number },
+  duration: number,
+): number | null {
+  if (!trackRect.width || !Number.isFinite(duration) || duration <= 0) return null
+  const ratio = Math.min(1, Math.max(0, (clientX - trackRect.left) / trackRect.width))
+  return ratio * duration
+}
+
 interface SliderProgressRef {
   $el?: HTMLElement
 }
@@ -56,6 +68,7 @@ interface UsePlayerTimelineOptions {
 
 export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
   const playerStore = usePlayerStore()
+  const dialogsStore = useDialogsStore()
   const player = computed(() => playerStore)
 
   const slider_progress = ref<SliderProgressRef | null>(null)
@@ -185,6 +198,22 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
         jumpToMark('next')
         break
     }
+  }
+
+  // Double-click on the timeline opens the mark editor at the clicked point
+  // (the first click of the pair has already seeked there).
+  const openMarkAtPointer = (e: MouseEvent) => {
+    if (!playerStore.isLibraryMedia || playerStore.trimMode) return
+    if (!playerStore.is_file_exists || playerStore.playbackError) return
+    const el = (slider_progress.value?.$el || slider_progress.value) as HTMLElement | null
+    const track = el?.querySelector?.('.timeline-slider .v-slider-track') as HTMLElement | null
+    if (!track) return
+    const time = getTimelineTimeAt(e.clientX, track.getBoundingClientRect(), playerStore.duration)
+    if (time == null) return
+    e.preventDefault()
+    playerStore.studioMode = true
+    playerStore.selectedMarkId = null
+    dialogsStore.openMarkAdding({ time })
   }
 
   const saveEvent = (e: MouseEvent) => {
@@ -319,6 +348,7 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
     handleSliderChange,
     wheelSeek,
     handleMouseSeek,
+    openMarkAtPointer,
     saveEvent,
     showPreview,
     clearPreviewHover,

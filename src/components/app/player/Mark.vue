@@ -1,5 +1,6 @@
 <template>
   <div @click="jumpTo"
+       @dblclick.stop="edit"
        @mouseover="playerStore.is_mark_hover = true"
        @mouseleave="playerStore.is_mark_hover = false"
        class="mark"
@@ -14,15 +15,23 @@
       </v-icon>
     </div>
 
-    <v-sheet ref="tooltipRef" :style="tooltipStyle" class="tooltip text-caption text-center pa-0">
+    <v-sheet
+      ref="tooltipRef"
+      :style="tooltipStyle"
+      class="tooltip text-caption text-center pa-0"
+      :class="{'tooltip--narrow': narrowPreview}"
+    >
       <v-img :src="thumb ?? undefined" class="thumb" cover height="100%" width="100%">
-        <div v-if="mark.type !== 'favorite'" class="mark-name">
+        <div v-if="hasLabel" class="mark-name">
           <span class="mark-name__swatch"/>
           <div class="name">
             <span v-if="mark.type === 'meta'" v-html="sanitizeInlineHtml(mark['tag.name'] || mark.tag?.name)"/>
             <span v-else-if="mark.text" v-html="sanitizeInlineHtml(mark.text)" :title="mark.text"/>
             <span v-else v-html="sanitizeInlineHtml(mark.name)"/>
           </div>
+        </div>
+        <div v-else class="mark-badge">
+          <v-icon size="14">mdi-{{ dotIcon }}</v-icon>
         </div>
 
         <div class="mark-actions">
@@ -46,7 +55,7 @@
           </v-btn>
         </div>
 
-        <div class="time" v-html="time"/>
+        <div class="time" :title="fullTime" v-html="time"/>
       </v-img>
     </v-sheet>
   </div>
@@ -76,6 +85,8 @@ const {
   color,
   colorMetaIcon,
   time,
+  fullTime,
+  narrowPreview,
   position,
   timeline_width,
   tooltipStyle,
@@ -89,6 +100,15 @@ const settingsStore = useSettingsStore()
 const mutedColors = computed(() => settingsStore.mute_card_tag_colors !== '0')
 
 const dotIcon = computed(() => getMarkListIcon(props.mark))
+
+// Marks without a caption (favorites, untitled bookmarks) get an icon badge instead of an empty pill.
+const hasLabel = computed(() => {
+  if (props.mark.type === 'favorite') return false
+  const label = props.mark.type === 'meta'
+    ? props.mark['tag.name'] || props.mark.tag?.name
+    : props.mark.text || props.mark.name
+  return Boolean(String(label ?? '').trim())
+})
 
 const tooltipRef = ref<{$el?: HTMLElement} | null>(null)
 const clampTooltip = () => applyPlayerEdgeShift(tooltipRef.value?.$el)

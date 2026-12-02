@@ -27,6 +27,7 @@
       @start="startSeeking"
       @end="seek"
       @mousedown="handleMouseSeek($event)"
+      @dblclick="openMarkAtPointer"
       @wheel.prevent.stop="wheelSeek"
       :disabled="!player.is_file_exists || player.playbackError || player.webVideoLoading"
       :track-size="4"
@@ -123,6 +124,7 @@ const {
   handleSliderChange,
   wheelSeek,
   handleMouseSeek,
+  openMarkAtPointer,
   saveEvent,
   showPreview,
   clearPreviewHover,

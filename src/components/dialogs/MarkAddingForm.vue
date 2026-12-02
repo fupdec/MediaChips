@@ -29,6 +29,20 @@
         </div>
 
         <v-btn
+          v-if="isEditing && (!hideDisabledButtons || !markAdding.submitting)"
+          v-tooltip="formTooltip(t('common.delete'))"
+          color="error"
+          :disabled="markAdding.submitting"
+          :loading="deleting"
+          variant="text"
+          size="x-small"
+          icon
+          class="mark-menu__delete"
+          @click="remove"
+        >
+          <v-icon size="17">mdi-delete-outline</v-icon>
+        </v-btn>
+        <v-btn
           v-tooltip="formTooltip(t('common.close'))"
           variant="text"
           size="x-small"
@@ -236,20 +250,6 @@
         </div>
 
         <div class="mark-menu__actions">
-          <v-btn
-            v-if="isEditing && (!hideDisabledButtons || !markAdding.submitting)"
-            v-tooltip="formTooltip(t('common.delete'))"
-            color="error"
-            :disabled="markAdding.submitting"
-            :loading="deleting"
-            variant="text"
-            size="small"
-            icon
-            class="mark-menu__delete"
-            @click="remove"
-          >
-            <v-icon size="18">mdi-delete-outline</v-icon>
-          </v-btn>
           <v-btn
             :disabled="!canSubmit"
             :loading="markAdding.submitting"
@@ -960,8 +960,7 @@ watch(
   align-items: center;
 }
 
-.mark-menu__cue-btn,
-.mark-menu__range-clear {
+.mark-menu__cue-btn {
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
@@ -974,7 +973,15 @@ watch(
 }
 
 .mark-menu__range-clear {
-  margin-left: 0;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  color: var(--mark-menu-muted);
+
+  &:hover {
+    color: #fff;
+  }
 }
 
 .mark-menu__span {
@@ -1098,11 +1105,11 @@ watch(
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: rgba(255, 255, 255, 0.5);
   cursor: pointer;
@@ -1134,9 +1141,11 @@ watch(
 }
 
 .mark-menu__delete {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  color: rgba(var(--v-theme-error), 0.85) !important;
 }
 
 .mark-menu__submit {

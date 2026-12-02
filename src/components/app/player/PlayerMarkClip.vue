@@ -38,6 +38,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useAppStore } from '@/stores/app'
+import { useDialogsStore } from '@/stores/dialogs'
 import { useEventBus } from '@/utils/eventBus'
 import { usePlayerMarkStudio, type MarkDragMode } from '@/composable/usePlayerMarkStudio'
 import { getMarkTimelineColor, getMarkTimelineIcon } from '@/composable/playerMarkDisplay'
@@ -54,6 +55,7 @@ const props = defineProps<{
 
 const playerStore = usePlayerStore()
 const appStore = useAppStore()
+const dialogsStore = useDialogsStore()
 const eventBus = useEventBus()
 const { startDrag } = usePlayerMarkStudio()
 const thumb = ref<string | null>(null)
@@ -121,9 +123,12 @@ const onHandlePointerDown = (mode: MarkDragMode, event: PointerEvent) => {
   startDrag(props.mark, mode, event, props.controls_width)
 }
 
+// Same as outside the studio: a double-click opens the mark for editing.
 const onDoubleClick = () => {
-  playerStore.playerJumpTo(displayTime.value)
-  playerStore.playerPlay()
+  if (props.mark.id == null) return
+  playerStore.selectedMarkId = props.mark.id
+  if (dialogsStore.markAdding.show && Number(dialogsStore.markAdding.editId) === props.mark.id) return
+  dialogsStore.openMarkEditing(props.mark)
 }
 
 onMounted(() => {

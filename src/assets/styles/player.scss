@@ -1443,6 +1443,29 @@ $player-track-inactive-thickness: 4px;
         text-overflow: ellipsis;
       }
     }
+    .mark-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      color: #fff;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.35), transparent 60%),
+        var(--mark-color);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.25),
+        0 0 0 4px rgba(10, 10, 12, 0.35),
+        0 4px 12px color-mix(in srgb, var(--mark-color) 55%, transparent);
+
+      .v-icon {
+        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+      }
+    }
     .time {
       right: 6px;
       bottom: 6px;
@@ -1463,6 +1486,20 @@ $player-track-inactive-thickness: 4px;
     }
     .tooltip:hover .mark-actions {
       opacity: 1;
+    }
+    // Portrait cards have no room for actions next to the time: show them centred over the image.
+    .tooltip--narrow .mark-actions {
+      left: 50%;
+      top: 50%;
+      bottom: auto;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+
+      .mark-action {
+        border-radius: 50%;
+      }
     }
     .mark-action {
       color: #fff;

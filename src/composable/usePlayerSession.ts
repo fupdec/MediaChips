@@ -468,7 +468,6 @@ export function usePlayerSession() {
   const openAddingMark = (type?: string) => {
     if (!playerStore.isLibraryMedia) return
     playerStore.studioMode = true
-    playerStore.marksVisible = true
     playerStore.selectedMarkId = null
     dialogsStore.openMarkAdding({
       time: playerStore.currentTime,

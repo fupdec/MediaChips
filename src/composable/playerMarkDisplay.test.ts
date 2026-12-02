@@ -59,6 +59,7 @@ describe('playerMarkDisplay', () => {
     const format = (value: number) => `t${value}`
     expect(formatMarkTimeRange({ time: 10, type: 'favorite' }, format)).toBe('t10')
     expect(formatMarkTimeRange({ time: 10, end: 20, type: 'favorite' }, format)).toBe('t10 – t20')
+    expect(formatMarkTimeRange({ time: 10, end: 20, type: 'favorite' }, format, { startOnly: true })).toBe('t10')
   })
 
   it('builds timeline layout styles', () => {

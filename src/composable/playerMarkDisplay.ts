@@ -48,9 +48,13 @@ export function filterMarksByTypes(marks: PlayerMark[], selectedTypes: Array<str
   })
 }
 
-export function formatMarkTimeRange(mark: PlayerMark, formatDuration: (time: number) => string) {
+export function formatMarkTimeRange(
+  mark: PlayerMark,
+  formatDuration: (time: number) => string,
+  { startOnly = false }: { startOnly?: boolean } = {},
+) {
   let time = formatDuration(mark.time)
-  if (mark.end) {
+  if (mark.end && !startOnly) {
     time += ` – ${formatDuration(mark.end)}`
   }
   return time

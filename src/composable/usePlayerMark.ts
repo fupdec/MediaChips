@@ -40,7 +40,20 @@ export function usePlayerMark(
     return isDark ? 'white' : 'black'
   })
 
+  const previewAspectRatio = computed(() => (
+    getPlayerPreviewAspectRatio(playerStore.playlist, playerStore.nowPlaying)
+  ))
+
+  // A portrait preview card is too narrow for "start – end" next to the actions.
+  const narrowPreview = computed(() => previewAspectRatio.value < 1)
+
   const time = computed(() => formatMarkTimeRange(
+    props.mark,
+    (duration) => getReadableDuration(duration),
+    { startOnly: narrowPreview.value },
+  ))
+
+  const fullTime = computed(() => formatMarkTimeRange(
     props.mark,
     (duration) => getReadableDuration(duration),
   ))
@@ -54,7 +67,7 @@ export function usePlayerMark(
   ))
 
   const tooltipStyle = computed(() => ({
-    aspectRatio: String(getPlayerPreviewAspectRatio(playerStore.playlist, playerStore.nowPlaying)),
+    aspectRatio: String(previewAspectRatio.value),
   }))
 
   const getImg = async () => {
@@ -73,7 +86,6 @@ export function usePlayerMark(
 
   const edit = () => {
     playerStore.studioMode = true
-    playerStore.marksVisible = true
     if (props.mark.id != null) playerStore.selectedMarkId = props.mark.id
     dialogsStore.openMarkEditing(props.mark)
   }
@@ -115,6 +127,8 @@ export function usePlayerMark(
     color,
     colorMetaIcon,
     time,
+    fullTime,
+    narrowPreview,
     position,
     timeline_width,
     tooltipStyle,
