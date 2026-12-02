@@ -29,7 +29,7 @@
       inputmode="numeric"
       min="0"
       max="59"
-      :value="parts.minutes"
+      :value="pad2(parts.minutes)"
       :disabled="disabled"
       :aria-label="t('player.mark_dialog.minutes')"
       @change="onPartChange('minutes', $event)"
@@ -43,7 +43,7 @@
       inputmode="numeric"
       min="0"
       max="59"
-      :value="parts.seconds"
+      :value="pad2(parts.seconds)"
       :disabled="disabled"
       :aria-label="t('player.mark_dialog.seconds')"
       @change="onPartChange('seconds', $event)"
@@ -86,6 +86,8 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 const parts = computed(() => splitSecondsToHms(props.modelValue))
+// Show minutes/seconds as `05`, like a clock, instead of a bare `5`.
+const pad2 = (value: number) => String(value).padStart(2, '0')
 const maxHours = computed(() => {
   if (typeof props.max === 'number' && Number.isFinite(props.max) && props.max >= 0) {
     return Math.floor(props.max / 3600)

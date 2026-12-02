@@ -147,6 +147,29 @@ html.dev-text-selection body * {
   z-index: 2800 !important;
 }
 
+/* Frosted popup menus (every v-menu whose panel is a list, card or sheet).
+   The blur sits on .v-overlay__content itself, not on the panel inside it:
+   Vuetify animates that wrapper's opacity/transform on open, and an ancestor
+   with opacity/transform becomes the backdrop root, so a blur on the child
+   would only see the empty wrapper and render as a bare transparent panel
+   (the "no blur" glitch in Electron). The tint stays dense enough to read
+   even if the blur is not drawn. */
+.v-overlay.v-menu > .v-overlay__content:has(> .v-list, > .v-card, > .v-sheet) {
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+}
+
+/* Cards are forced to 16px below; match it so the blur has the same corners. */
+.v-overlay.v-menu > .v-overlay__content:has(> .v-card) {
+  border-radius: 16px;
+}
+
+.v-overlay.v-menu > .v-overlay__content > .v-list,
+.v-overlay.v-menu > .v-overlay__content > .v-card,
+.v-overlay.v-menu > .v-overlay__content > .v-sheet {
+  background: rgba(var(--v-theme-surface), 0.85);
+}
+
 /* Compact tooltips — denser than Vuetify defaults (0.875rem / 5px 16px).
    Higher specificity so this wins over vuetify/styles imported in main.ts. */
 .v-overlay.v-tooltip > .v-overlay__content {
@@ -1426,6 +1449,15 @@ html.dev-text-selection body * {
       margin-right: 50px;
     }
   }
+}
+
+// Frosted glass panel for the custom context menu and its nested submenus
+// (both are body-teleported .app-context-menu wrappers).
+.app-context-menu .context-menu {
+  background: rgba(var(--v-theme-surface), 0.85);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border: thin solid rgba(var(--v-border-color), 0.12);
 }
 
 .context-menu__divider {

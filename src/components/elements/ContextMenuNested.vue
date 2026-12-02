@@ -241,9 +241,5 @@ const showCurrent = () => {
   min-width: 180px;
   max-width: min(320px, calc(100vw - 16px));
   pointer-events: auto;
-
-  .context-menu {
-    background: rgb(var(--v-theme-surface));
-  }
 }
 </style>

@@ -703,7 +703,7 @@ $player-track-inactive-thickness: 4px;
   }
 
   .mark-inspector__dock {
-    --mark-form-surface: rgba(22, 24, 28, 0.48);
+    --mark-form-surface: rgba(22, 24, 28, 0.82);
     pointer-events: auto;
     width: 440px;
     max-width: 100%;
@@ -740,7 +740,7 @@ $player-track-inactive-thickness: 4px;
     width: 14px;
     height: 7px;
     transform: translateX(-50%);
-    background: var(--mark-form-surface, rgba(22, 24, 28, 0.48));
+    background: var(--mark-form-surface, rgba(22, 24, 28, 0.82));
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
@@ -1468,12 +1468,24 @@ $player-track-inactive-thickness: 4px;
     right: 0;
     bottom: 22px;
     height: calc(6px + var(--marks-track-lanes, 1) * 22px);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     backdrop-filter: blur(6px);
     overflow: visible;
     z-index: 13;
+    cursor: crosshair;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(255, 255, 255, 0.14);
+
+      .marks-track__hint {
+        color: rgba(255, 255, 255, 0.7);
+      }
+    }
 
     &__hint {
       position: absolute;
@@ -1481,12 +1493,15 @@ $player-track-inactive-thickness: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      color: rgba(255, 255, 255, 0.55);
-      font-size: 11px;
-      letter-spacing: 0.02em;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.42);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       pointer-events: none;
       white-space: nowrap;
+      transition: color 0.15s ease;
     }
 
     &__snap {

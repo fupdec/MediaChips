@@ -412,9 +412,6 @@ onUnmounted(() => {
   max-height: min(70vh, 480px);
   padding: 8px;
   border-radius: 16px;
-  background-color: rgba(var(--v-theme-surface), 0.96);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: thin solid rgba(var(--v-border-color), 0.16);
 }
 

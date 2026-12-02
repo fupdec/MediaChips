@@ -88,60 +88,27 @@
 
       <section class="mark-menu__timing" :class="{'is-range': markAdding.is_end_time_active}">
         <div class="mark-menu__cue">
-          <MarkTimeHmsInput
-            compact
-            :model-value="markAdding.time ?? 0"
-            :min="0"
-            :max="playerDuration"
-            :aria-label="t('player.mark_dialog.start_time')"
-            @update:model-value="onStartTimeChange"
-          />
-          <v-btn
-            v-tooltip="formTooltip(t('player.mark_dialog.jump_to_time'))"
-            size="x-small"
-            variant="text"
-            icon
-            class="mark-menu__cue-btn"
-            @click="jumpTo(markAdding.time ?? 0)"
-          >
-            <v-icon size="15">mdi-play</v-icon>
-          </v-btn>
-          <v-btn
-            v-tooltip="formTooltip(t('player.mark_dialog.sync_with_player'))"
-            size="x-small"
-            variant="text"
-            icon
-            class="mark-menu__cue-btn"
-            @click="getCurrentTime('time')"
-          >
-            <v-icon size="15">mdi-crosshairs-gps</v-icon>
-          </v-btn>
-        </div>
-
-        <template v-if="markAdding.is_end_time_active">
-          <div class="mark-menu__span" :class="{'is-invalid': hasInvalidRange}">
-            <v-icon size="14">mdi-arrow-right</v-icon>
-            <span v-if="rangeDurationLabel" class="mark-menu__span-label">{{ rangeDurationLabel }}</span>
-          </div>
-
-          <div class="mark-menu__cue">
+          <div class="mark-menu__cue-copy">
+            <span class="mark-menu__cue-label">{{ t('player.mark_dialog.start_label') }}</span>
             <MarkTimeHmsInput
               compact
-              :model-value="markAdding.end ?? markAdding.time ?? 0"
-              :min="markAdding.time || 0"
+              :model-value="markAdding.time ?? 0"
+              :min="0"
               :max="playerDuration"
-              :aria-label="t('player.mark_dialog.end_time')"
-              @update:model-value="onEndTimeChange"
+              :aria-label="t('player.mark_dialog.start_time')"
+              @update:model-value="onStartTimeChange"
             />
+          </div>
+          <div class="mark-menu__cue-tools">
             <v-btn
               v-tooltip="formTooltip(t('player.mark_dialog.jump_to_time'))"
               size="x-small"
               variant="text"
               icon
               class="mark-menu__cue-btn"
-              @click="jumpTo(markAdding.end ?? 0)"
+              @click="jumpTo(markAdding.time ?? 0)"
             >
-              <v-icon size="15">mdi-skip-forward</v-icon>
+              <v-icon size="14">mdi-play</v-icon>
             </v-btn>
             <v-btn
               v-tooltip="formTooltip(t('player.mark_dialog.sync_with_player'))"
@@ -149,10 +116,57 @@
               variant="text"
               icon
               class="mark-menu__cue-btn"
-              @click="getCurrentTime('end')"
+              @click="getCurrentTime('time')"
             >
-              <v-icon size="15">mdi-crosshairs-gps</v-icon>
+              <v-icon size="14">mdi-crosshairs-gps</v-icon>
             </v-btn>
+          </div>
+        </div>
+
+        <template v-if="markAdding.is_end_time_active">
+          <div class="mark-menu__span" :class="{'is-invalid': hasInvalidRange}">
+            <span class="mark-menu__span-line"/>
+            <span class="mark-menu__span-copy">
+              <span class="mark-menu__cue-label">{{ t('player.mark_dialog.length_label') }}</span>
+              <span class="mark-menu__span-time">{{ rangeDurationLabel || '—' }}</span>
+            </span>
+            <span class="mark-menu__span-line"/>
+          </div>
+
+          <div class="mark-menu__cue">
+            <div class="mark-menu__cue-copy">
+              <span class="mark-menu__cue-label">{{ t('player.mark_dialog.end_label') }}</span>
+              <MarkTimeHmsInput
+                compact
+                :model-value="markAdding.end ?? markAdding.time ?? 0"
+                :min="markAdding.time || 0"
+                :max="playerDuration"
+                :aria-label="t('player.mark_dialog.end_time')"
+                @update:model-value="onEndTimeChange"
+              />
+            </div>
+            <div class="mark-menu__cue-tools">
+              <v-btn
+                v-tooltip="formTooltip(t('player.mark_dialog.jump_to_time'))"
+                size="x-small"
+                variant="text"
+                icon
+                class="mark-menu__cue-btn"
+                @click="jumpTo(markAdding.end ?? 0)"
+              >
+                <v-icon size="14">mdi-play</v-icon>
+              </v-btn>
+              <v-btn
+                v-tooltip="formTooltip(t('player.mark_dialog.sync_with_player'))"
+                size="x-small"
+                variant="text"
+                icon
+                class="mark-menu__cue-btn"
+                @click="getCurrentTime('end')"
+              >
+                <v-icon size="14">mdi-crosshairs-gps</v-icon>
+              </v-btn>
+            </div>
           </div>
 
           <v-btn
@@ -163,7 +177,7 @@
             class="mark-menu__range-clear"
             @click="toggleEndTime(false)"
           >
-            <v-icon size="15">mdi-close-circle-outline</v-icon>
+            <v-icon size="16">mdi-close</v-icon>
           </v-btn>
         </template>
 
@@ -173,7 +187,7 @@
           class="mark-menu__range-add"
           @click="toggleEndTime(true)"
         >
-          <v-icon size="15">mdi-arrow-expand-horizontal</v-icon>
+          <v-icon size="16">mdi-arrow-expand-horizontal</v-icon>
           {{ t('player.mark_dialog.set_range') }}
         </button>
       </section>
@@ -239,9 +253,10 @@
           <v-btn
             :disabled="!canSubmit"
             :loading="markAdding.submitting"
+            color="primary"
             variant="flat"
             size="small"
-            rounded="lg"
+            rounded="xl"
             class="mark-menu__submit"
             @click="add"
           >
@@ -668,10 +683,15 @@ watch(
 </script>
 
 <style scoped lang="scss">
+// Visual language follows the trim studio (PlayerTrimBar): neutral glass surface,
+// small uppercase captions over tabular times, primary action button. The mark
+// colour is used only as a hint (icons, caret), never as a fill for the whole form.
 .mark-menu {
-  --mark-menu-fill: rgba(255, 255, 255, 0.07);
-  --mark-menu-fill-hover: rgba(255, 255, 255, 0.12);
+  --mark-menu-fill: rgba(255, 255, 255, 0.06);
+  --mark-menu-fill-hover: rgba(255, 255, 255, 0.11);
   --mark-menu-line: rgba(255, 255, 255, 0.1);
+  --mark-menu-line-strong: rgba(255, 255, 255, 0.2);
+  --mark-menu-muted: rgba(255, 255, 255, 0.55);
 
   width: 440px;
   max-width: 100%;
@@ -679,16 +699,17 @@ watch(
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 14px;
-  color: rgba(255, 255, 255, 0.92);
-  background: var(--mark-form-surface, rgba(22, 24, 28, 0.48));
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  color: rgba(255, 255, 255, 0.94);
+  background: var(--mark-form-surface, rgba(22, 24, 28, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(20px) saturate(1.2);
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.09);
+    0 10px 32px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
@@ -708,9 +729,10 @@ watch(
   flex: 1 1 auto;
   gap: 2px;
   min-width: 0;
-  padding: 2px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.22);
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .mark-menu__type {
@@ -725,12 +747,12 @@ watch(
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--mark-menu-muted);
   font: inherit;
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
@@ -742,13 +764,14 @@ watch(
 
   &:hover {
     color: #fff;
-    background: var(--mark-menu-fill);
   }
 
   &.is-selected {
     color: #fff;
-    background: color-mix(in srgb, var(--type-color) 22%, rgba(255, 255, 255, 0.06));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--type-color) 55%, transparent);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
     .v-icon {
       color: var(--type-color);
@@ -756,17 +779,21 @@ watch(
   }
 
   &:focus-visible {
-    outline: 2px solid var(--type-color);
+    outline: 2px solid rgba(var(--v-theme-primary), 0.8);
     outline-offset: -2px;
   }
 }
 
 .mark-menu__close {
   flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  color: rgba(255, 255, 255, 0.7);
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  color: var(--mark-menu-muted);
+
+  &:hover {
+    color: #fff;
+  }
 }
 
 /* ---------- text / tag ---------- */
@@ -784,6 +811,7 @@ watch(
   :deep(.v-field) {
     color: rgba(255, 255, 255, 0.92);
     background: var(--mark-menu-fill);
+    border-radius: 12px;
     box-shadow: inset 0 0 0 1px var(--mark-menu-line);
     transition: box-shadow 0.15s ease, background-color 0.15s ease;
   }
@@ -793,10 +821,10 @@ watch(
   }
 
   :deep(.v-field--focused) {
-    background: var(--mark-menu-fill-hover);
+    background: rgba(255, 255, 255, 0.09);
     box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--mark-accent) 70%, transparent),
-      0 0 0 3px color-mix(in srgb, var(--mark-accent) 18%, transparent);
+      inset 0 0 0 1px rgba(var(--v-theme-primary), 0.75),
+      0 0 0 3px rgba(var(--v-theme-primary), 0.16);
   }
 
   :deep(.v-field__overlay) {
@@ -809,14 +837,14 @@ watch(
   :deep(input),
   :deep(textarea) {
     color: rgba(255, 255, 255, 0.95);
-    caret-color: var(--mark-accent);
+    caret-color: rgb(var(--v-theme-primary));
   }
 
   :deep(.v-field input::placeholder),
   :deep(.v-field textarea::placeholder),
   :deep(.v-field .v-label),
   :deep(.v-field__placeholder) {
-    color: rgba(255, 255, 255, 0.42);
+    color: rgba(255, 255, 255, 0.38);
     opacity: 1;
   }
 }
@@ -832,27 +860,27 @@ watch(
   transition: color 0.2s ease;
 }
 
-// Compact single-line look: 32px high, grows only when text wraps.
+// Compact single-line look: 36px high, grows only when text wraps.
 .mark-menu__identity {
   :deep(.v-input--density-compact) {
-    --v-input-control-height: 32px;
-    --v-input-padding-top: 6px;
+    --v-input-control-height: 36px;
+    --v-input-padding-top: 8px;
   }
 
   :deep(.v-field) {
-    --v-field-padding-start: 10px;
-    --v-field-padding-end: 10px;
-    --v-field-padding-top: 6px;
-    --v-field-padding-bottom: 6px;
-    --v-field-input-padding-top: 6px;
-    --v-field-input-padding-bottom: 6px;
+    --v-field-padding-start: 12px;
+    --v-field-padding-end: 12px;
+    --v-field-padding-top: 8px;
+    --v-field-padding-bottom: 8px;
+    --v-field-input-padding-top: 8px;
+    --v-field-input-padding-bottom: 8px;
     font-size: 0.875rem;
   }
 
   :deep(.v-field__input) {
-    min-height: 32px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    min-height: 36px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 }
 
@@ -872,8 +900,9 @@ watch(
   width: 100%;
   margin: 0;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--mark-menu-fill);
+  box-shadow: inset 0 0 0 1px var(--mark-menu-line);
   font-size: 0.8125rem;
   color: rgba(255, 255, 255, 0.7);
   font-variant-numeric: tabular-nums;
@@ -891,13 +920,44 @@ watch(
 .mark-menu__cue {
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   flex: 0 0 auto;
   min-width: 0;
-  height: 32px;
-  padding: 0 2px 0 2px;
-  border-radius: 10px;
+  height: 46px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--mark-menu-line);
+  border-radius: 12px;
   background: var(--mark-menu-fill);
-  box-shadow: inset 0 0 0 1px var(--mark-menu-line);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover,
+  &:focus-within {
+    background: var(--mark-menu-fill-hover);
+    border-color: var(--mark-menu-line-strong);
+  }
+}
+
+.mark-menu__cue-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mark-menu__cue-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+.mark-menu__cue-tools {
+  display: flex;
+  align-items: center;
 }
 
 .mark-menu__cue-btn,
@@ -906,7 +966,7 @@ watch(
   width: 26px;
   height: 26px;
   min-width: 26px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mark-menu-muted);
 
   &:hover {
     color: #fff;
@@ -914,27 +974,50 @@ watch(
 }
 
 .mark-menu__range-clear {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .mark-menu__span {
-  display: inline-flex;
-  flex-direction: column;
+  display: flex;
   align-items: center;
   flex: 1 1 auto;
-  min-width: 24px;
-  color: rgba(255, 255, 255, 0.5);
-  line-height: 1;
+  min-width: 52px;
+  gap: 6px;
 
   &.is-invalid {
     color: rgb(var(--v-theme-error));
+
+    .mark-menu__span-line {
+      background: rgba(var(--v-theme-error), 0.6);
+    }
   }
 }
 
-.mark-menu__span-label {
-  margin-top: 1px;
-  font-size: 0.6875rem;
+.mark-menu__span-line {
+  flex: 1 1 auto;
+  min-width: 4px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04),
+    rgba(var(--v-theme-primary), 0.55),
+    rgba(255, 255, 255, 0.04)
+  );
+}
+
+.mark-menu__span-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.mark-menu__span-time {
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.92;
   white-space: nowrap;
 }
 
@@ -942,27 +1025,36 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 46px;
   margin-left: auto;
-  padding: 0 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--mark-menu-line);
+  border-radius: 12px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.66);
+  color: rgba(255, 255, 255, 0.7);
   font: inherit;
   font-size: 0.8125rem;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 
+  .v-icon {
+    opacity: 0.7;
+  }
+
   &:hover {
     color: #fff;
-    border-color: color-mix(in srgb, var(--mark-accent) 70%, transparent);
-    background: color-mix(in srgb, var(--mark-accent) 12%, transparent);
+    background: var(--mark-menu-fill);
+    border-color: var(--mark-menu-line-strong);
+  }
+
+  &:active {
+    transform: translateY(1px);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mark-accent);
+    outline: 2px solid rgba(var(--v-theme-primary), 0.8);
     outline-offset: 1px;
   }
 }
@@ -972,7 +1064,7 @@ watch(
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.75rem;
   color: #ffb4ab;
   background: rgba(var(--v-theme-error), 0.14);
@@ -985,8 +1077,10 @@ watch(
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding-top: 8px;
+  margin: 0 -10px -10px;
+  padding: 8px 10px;
   border-top: 1px solid var(--mark-menu-line);
+  background: rgba(0, 0, 0, 0.14);
 }
 
 .mark-menu__icons {
@@ -1004,13 +1098,13 @@ watch(
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.5);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 
@@ -1020,13 +1114,13 @@ watch(
   }
 
   &.is-selected {
-    color: #fff;
-    background: var(--mark-accent);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--mark-accent) 45%, transparent);
+    color: var(--mark-accent);
+    background: color-mix(in srgb, var(--mark-accent) 18%, rgba(255, 255, 255, 0.04));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark-accent) 45%, transparent);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mark-accent);
+    outline: 2px solid rgba(var(--v-theme-primary), 0.8);
     outline-offset: 1px;
   }
 }
@@ -1047,49 +1141,69 @@ watch(
 
 .mark-menu__submit {
   flex: 0 0 auto;
-  color: #fff !important;
-  background: rgb(var(--v-theme-success)) !important;
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 600;
-  padding-inline: 10px 8px !important;
+  font-weight: 650;
+  padding-inline: 14px 8px !important;
 
   &.v-btn--disabled {
-    color: rgba(255, 255, 255, 0.45) !important;
+    color: rgba(255, 255, 255, 0.4) !important;
     background: rgba(255, 255, 255, 0.08) !important;
     opacity: 1;
 
     .mark-menu__kbd {
-      opacity: 0.4;
+      opacity: 0.35;
     }
   }
 }
 
 .mark-menu__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-left: 8px;
+  min-width: 20px;
+  height: 20px;
   padding: 0 5px;
-  min-width: 18px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.18);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   font-family: inherit;
-  font-size: 0.6875rem;
-  line-height: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ---------- time input ---------- */
 
 :deep(.mark-time-hms) {
-  color: rgba(255, 255, 255, 0.95);
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  border: 0;
   background: transparent;
-  border-color: transparent;
+  color: rgba(255, 255, 255, 0.96);
 }
 
 :deep(.mark-time-hms__field) {
-  color: rgba(255, 255, 255, 0.95);
+  width: 1.45rem;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.96);
 
   &:focus {
-    background: color-mix(in srgb, var(--mark-accent) 22%, transparent);
+    background: rgba(var(--v-theme-primary), 0.28);
   }
+}
+
+:deep(.mark-time-hms__sep) {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.4;
 }
 </style>
 
