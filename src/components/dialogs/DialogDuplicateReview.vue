@@ -57,6 +57,22 @@
           <span>{{ t('duplicateSimilarity.reviewLevelsHint') }}</span>
         </div>
 
+        <div
+          v-if="!loading && visibleGroups.length > 1"
+          class="dup-review-sort"
+        >
+          <PagePickerField
+            :model-value="effectiveGroupSort"
+            :items="groupSortOptions"
+            :direction="groupSortDir"
+            :has-direction="effectiveGroupSort !== 'default'"
+            :placeholder="t('filters.sort_by')"
+            class="dup-review-sort__field"
+            @update:model-value="pickGroupSort"
+            @toggle-direction="toggleGroupSortDir"
+          />
+        </div>
+
         <DuplicateProgress
           v-if="merging && progress?.phase === 'merge'"
           class="dup-review-merge-progress"
@@ -353,6 +369,10 @@ import {
 } from '@/utils/mediaSortFilter'
 import {loadMediaThumbUrls} from '@/utils/mediaThumbLoader'
 import {pickDefaultSurvivorId} from '@shared/mediaMerge'
+import {DUPLICATE_GROUP_SORTS, defaultDuplicateGroupSortDir, type DuplicateGroupSort, duplicateGroupAccuracy, sortDuplicateGroups} from '@/utils/duplicateGroupSort'
+import {useRememberedTab} from '@/composable/useRememberedTab'
+import PagePickerField from '@/components/elements/PagePickerField.vue'
+import {pickerOption} from '@/utils/pagePickerField'
 import {getErrorResponseData} from '@/types/vue'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import type {MediaDuplicateGroupsResult} from '@shared/api/responses'
@@ -463,8 +483,53 @@ const modeLabel = computed(() =>
   t(getDuplicatesModeLabelKey(mediaType.value, duplicatesBy.value)),
 )
 
+const {tab: groupSort} = useRememberedTab('duplicateReview.groupSort', DUPLICATE_GROUP_SORTS, 'default')
+const {tab: groupSortDir} = useRememberedTab('duplicateReview.groupSortDir', ['asc', 'desc'] as const, defaultDuplicateGroupSortDir(groupSort.value))
+// A newly picked sort starts with its natural direction: best matches and biggest groups first, names A→Z.
+watch(groupSort, sort => { groupSortDir.value = defaultDuplicateGroupSortDir(sort) })
+
+const GROUP_SORT_ICONS: Record<DuplicateGroupSort, string> = {
+  default: 'magnify',
+  accuracy: 'bullseye-arrow',
+  count: 'counter',
+  size: 'harddisk',
+  resolution: 'aspect-ratio',
+  name: 'alphabetical-variant',
+}
+function toggleGroupSortDir() {
+  groupSortDir.value = groupSortDir.value === 'asc' ? 'desc' : 'asc'
+}
+/** Same as the page header: picking the current sort again flips its direction. */
+function pickGroupSort(value: string) {
+  const sort = DUPLICATE_GROUP_SORTS.find(option => option === value)
+  if (!sort) return
+  if (sort === effectiveGroupSort.value) {
+    if (sort !== 'default') toggleGroupSortDir()
+    return
+  }
+  groupSort.value = sort
+}
+
+/** Sorts that can tell these groups apart: accuracy needs a similarity or visual search, resolution needs known sizes. */
+const groupSortOptions = computed(() => {
+  const hasAccuracy = groups.value.some(group => duplicateGroupAccuracy(group) != null)
+  const hasResolution = groups.value.some(group => group.items.some(item => Number(item.width) > 0 && Number(item.height) > 0))
+  return DUPLICATE_GROUP_SORTS
+    .filter(sort => (sort !== 'accuracy' || hasAccuracy) && (sort !== 'resolution' || hasResolution))
+    .map(value => pickerOption(value, t(`media.dialogs.duplicate_review_sort_${value}`), GROUP_SORT_ICONS[value]))
+})
+/** The remembered sort may not apply to this search (accuracy in a by-name search); then the search order is shown. */
+const effectiveGroupSort = computed(() =>
+  groupSortOptions.value.some(option => option.value === groupSort.value) ? groupSort.value : 'default',
+)
+
 const visibleGroups = computed(() =>
-  groups.value.filter((group) => !skippedKeys.value.has(group.key)),
+  sortDuplicateGroups(
+    groups.value.filter((group) => !skippedKeys.value.has(group.key)),
+    effectiveGroupSort.value,
+    effectiveGroupSort.value === 'default' ? 'asc' : groupSortDir.value,
+    locale.value,
+  ),
 )
 
 const headerSub = computed(() => {
@@ -1176,6 +1241,18 @@ watch(
 
 .dup-review-option__switch {
   flex: none;
+}
+
+.dup-review-sort {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 2px 12px;
+}
+
+.dup-review-sort__field {
+  width: 260px;
+  max-width: 100%;
 }
 
 .dup-review-hint {
