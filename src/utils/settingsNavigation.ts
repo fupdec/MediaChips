@@ -1313,6 +1313,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "searchKeys": [
       "settings_labels.general.startup_health_notifications",
       "settings_labels.general.startup_health_notifications_hint",
+      "settings_labels.general.search_layout_correction",
+      "settings_labels.general.search_layout_correction_hint",
       "settings_labels.general.minimize_to_tray",
       "settings_labels.general.minimize_to_tray_hint"
     ]

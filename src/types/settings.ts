@@ -179,6 +179,8 @@ export type SettingsState = {
   zoom: string
   checkForUpdatesAtStartup: string
   startupHealthNotifications: string
+  /** '1' retries an empty search as typed in another keyboard layout ("ыац" -> "sfw"). */
+  searchLayoutCorrection: string
   showIconsOfMetaInEditingDialog: string
   /** '1' expands the media/tag overview panel in editing dialogs. */
   editingOverviewExpanded: string
@@ -365,6 +367,7 @@ export const defaultSettingsState = (): SettingsState => ({
   zoom: '1',
   checkForUpdatesAtStartup: '1',
   startupHealthNotifications: '1',
+  searchLayoutCorrection: '1',
   showIconsOfMetaInEditingDialog: '1',
   editingOverviewExpanded: '0',
   mixedTagsInputInEditingDialog: '0',

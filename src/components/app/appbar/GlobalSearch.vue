@@ -6,6 +6,7 @@ import {localizeDocumentation} from '@/assets/DocumentationTranslations'
 import {buildDocumentationSearchItems} from '@/utils/documentationSearch'
 import {useSettingsSearch} from '@/composable/useSettingsSearch'
 import {highlightSettingsMatch, settingsMatchContext, searchSettings, type SettingsSearchItem} from '@/utils/settingsNavigation'
+import {isLayoutCorrectionEnabled, keyboardLayoutAlternatives, matchWithLayoutFallback} from '@/utils/keyboardLayoutQuery'
 import {useRouter} from 'vue-router'
 import {useHotkey} from 'vuetify'
 import {useI18n} from 'vue-i18n'
@@ -13,6 +14,7 @@ import {typedApi} from '@/services/typedApi'
 import {registerAppShellHandler, useAppShell} from '@/composable/appShell'
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import GlobalSearchCommands from '@/components/app/appbar/GlobalSearchCommands.vue'
+import GlobalSearchLayoutNotice from '@/components/app/appbar/GlobalSearchLayoutNotice.vue'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {usePlayerStore} from '@/stores/player'
@@ -146,12 +148,22 @@ const isSearchMode = computed(() => paletteMode.value === 'search')
 
 const NAVIGATION_RESULT_LIMIT = 20
 const {items: settingsSearchItems} = useSettingsSearch()
-const settingsMatches = computed(() => isSearchMode.value && !pinnedTags.value.length
-  ? searchSettings(settingsSearchItems.value, query.value).slice(0, NAVIGATION_RESULT_LIMIT) : [])
-
 const documentationSearchItems = computed(() => buildDocumentationSearchItems(localizeDocumentation(Documentation, locale.value)))
-const documentationMatches = computed(() => isSearchMode.value && !pinnedTags.value.length
-  ? searchSettings(documentationSearchItems.value, query.value).slice(0, NAVIGATION_RESULT_LIMIT) : [])
+// Settings and docs share one effective query, so a wrong-layout query ("ыац") falls back to "sfw" for both
+// and highlighting uses the query that actually matched.
+const layoutCorrectionEnabled = computed(() => isLayoutCorrectionEnabled(settingsStore.searchLayoutCorrection))
+const navigationMatch = computed(() => {
+  if (!isSearchMode.value || pinnedTags.value.length) return {query: query.value, corrected: false, settings: [], documentation: []}
+  const {query: matchedQuery, results, corrected} = matchWithLayoutFallback(query.value, (q) => {
+    const settings = searchSettings(settingsSearchItems.value, q).slice(0, NAVIGATION_RESULT_LIMIT)
+    const documentation = searchSettings(documentationSearchItems.value, q).slice(0, NAVIGATION_RESULT_LIMIT)
+    return settings.length || documentation.length ? [{settings, documentation}] : []
+  }, {locale: locale.value, enabled: layoutCorrectionEnabled.value})
+  return {query: matchedQuery, corrected, settings: results[0]?.settings ?? [], documentation: results[0]?.documentation ?? []}
+})
+const navigationQuery = computed(() => navigationMatch.value.query)
+const settingsMatches = computed(() => navigationMatch.value.settings)
+const documentationMatches = computed(() => navigationMatch.value.documentation)
 const appShell = useAppShell()
 
 const inputPlaceholder = computed(() => {
@@ -176,6 +188,24 @@ const HIGHLIGHT_CACHE_MAX = 512
 
 const highlightCache = new Map<string, string>()
 let cachedHighlightQuery = ''
+/** Query the current media/tag results came from; differs from the typed one after a keyboard-layout fallback. */
+let mediaSearchQuery = ''
+/** Set when the media/tag results came from a keyboard-layout correction of the typed query. */
+const mediaCorrectedQuery = ref('')
+/** Corrected queries behind the visible results, shown so the user knows why "ыац" found "SFW". */
+const layoutCorrectedQueries = computed(() => {
+  if (!isSearchMode.value || !query.value.trim()) return []
+  const queries = new Set<string>()
+  if (navigationMatch.value.corrected && (settingsMatches.value.length || documentationMatches.value.length)) {
+    queries.add(navigationMatch.value.query)
+  }
+  if (mediaCorrectedQuery.value && results.value.length) queries.add(mediaCorrectedQuery.value)
+  return [...queries]
+})
+
+function openLayoutCorrectionSettings() {
+  closeThenNavigate(() => { void router.push({path: '/settings', query: {tab: 'general', section: 'behavior'}}) })
+}
 
 function clearHighlightCache(): void {
   highlightCache.clear()
@@ -594,7 +624,7 @@ async function showMoreResults(row: Extract<FlatResultRow, {kind: 'show-more'}>)
   const signal = abortController?.signal
   if (mediaTypeId == null || group.nextOffset == null || group.loadingMore || !signal || signal.aborted || loading.value) return
 
-  const q = query.value.trim()
+  const q = mediaSearchQuery
   const tagIds = pinnedTags.value.map((tag) => tag.id)
   const seen = new Set(group.data.map((item) => item.id))
   group.loadingMore = true
@@ -603,7 +633,7 @@ async function showMoreResults(row: Extract<FlatResultRow, {kind: 'show-more'}>)
       const {data} = await typedApi.searchGlobalMediaPage({
         q, mediaTypeId, offset: group.nextOffset, limit: RESULT_LIMIT, tagIds,
       }, {signal})
-      if (signal.aborted || q !== query.value.trim()) return
+      if (signal.aborted || q !== mediaSearchQuery) return
 
       group.nextOffset = data.nextOffset
       const newItems = normalizeSearchMedia(data.items).filter((item) => !seen.has(item.id))
@@ -744,6 +774,7 @@ function sortGroups(groups: SearchGroup[]) {
 }
 
 async function searchSemantic() {
+  mediaCorrectedQuery.value = ''
   const q = query.value.trim()
   if (!q) {
     results.value = []
@@ -1099,7 +1130,7 @@ async function loadGroupMatchCounts(q: string, tagIds: number[], signal: AbortSi
       const {data} = await typedApi.searchGlobalMediaPage({
         q, tagIds, mediaTypeId: group.mediaTypeId, offset: 0, limit: RESULT_LIMIT, countOnly: true,
       }, {signal})
-      if (!signal.aborted && q === query.value.trim() && data.total != null) {
+      if (!signal.aborted && q === mediaSearchQuery && data.total != null) {
         group.totalMatches = data.total
         if (group.data.length === data.total) group.nextOffset = null
       }
@@ -1110,6 +1141,7 @@ async function loadGroupMatchCounts(q: string, tagIds: number[], signal: AbortSi
 }
 
 async function search() {
+  mediaCorrectedQuery.value = ''
   const q = query.value.trim()
   const tagIds = pinnedTags.value.map((tag) => tag.id)
   if (!q && !tagIds.length) {
@@ -1133,22 +1165,47 @@ async function search() {
   selectedIndex.value = -1
 
   try {
-    const searchRes = await typedApi.searchGlobal(
+    const fetchResults = (text: string) => typedApi.searchGlobal(
       {
-        q,
+        q: text,
         limit: RESULT_LIMIT,
         ...(tagIds.length ? {tagIds} : {}),
       },
       {signal},
     )
+    const hasResults = (res: Awaited<ReturnType<typeof fetchResults>>) =>
+      Boolean(res.data.media?.length || res.data.tags?.length)
 
+    let searchRes = await fetchResults(q)
+    let effectiveQuery = q
     if (signal.aborted) return
+
+    // Wrong keyboard layout ("ыац" -> "sfw") or Cyrillic spelling: retry with only the three most likely
+    // alternatives, to keep the extra requests bounded.
+    if (q && !hasResults(searchRes) && layoutCorrectionEnabled.value) {
+      for (const alternative of keyboardLayoutAlternatives(q, locale.value).slice(0, 3)) {
+        const altRes = await fetchResults(alternative)
+        if (signal.aborted) return
+        if (hasResults(altRes)) {
+          searchRes = altRes
+          effectiveQuery = alternative
+          break
+        }
+      }
+    }
+
+    mediaSearchQuery = effectiveQuery
+    mediaCorrectedQuery.value = effectiveQuery !== q ? effectiveQuery : ''
+    if (effectiveQuery !== cachedHighlightQuery) {
+      clearHighlightCache()
+      cachedHighlightQuery = effectiveQuery
+    }
 
     const mediaGroups = buildMediaGroups(normalizeSearchMedia(searchRes.data.media || []))
     for (const group of mediaGroups) group.nextOffset = 0
     const tagGroups = buildTagGroups(normalizeSearchTags(searchRes.data.tags || []))
     results.value = sortGroups([...mediaGroups, ...tagGroups])
-    void loadGroupMatchCounts(q, tagIds, signal)
+    void loadGroupMatchCounts(effectiveQuery, tagIds, signal)
   } catch (e: unknown) {
     const err = e as { code?: string; name?: string }
     if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return
@@ -1292,7 +1349,7 @@ function openNavigationResult(row: Extract<FlatResultRow, {kind: 'setting' | 'do
 }
 
 function settingContext(item: SettingsSearchItem) {
-  return settingsMatchContext(item, query.value)
+  return settingsMatchContext(item, navigationQuery.value)
 }
 
 function openFirstResult() {
@@ -1797,6 +1854,7 @@ function getNameHighlighted(text: string) {
         ref="commandsPanel"
         :query="query"
         @run="onCommandRun"
+        @open-layout-settings="openLayoutCorrectionSettings"
       />
 
       <v-card-text v-else class="global-search__body pa-0">
@@ -1805,6 +1863,12 @@ function getNameHighlighted(text: string) {
           color="primary"
           indeterminate
           height="2"
+        />
+
+        <GlobalSearchLayoutNotice
+          v-if="!loading && layoutCorrectedQueries.length"
+          :queries="layoutCorrectedQueries"
+          @open-settings="openLayoutCorrectionSettings"
         />
 
         <div
@@ -2018,9 +2082,9 @@ function getNameHighlighted(text: string) {
               @keydown.enter.prevent="openNavigationResult(row)">
               <v-icon size="16" class="mr-2" color="primary">{{ row.kind === 'documentation' ? 'mdi-book-open-page-variant-outline' : 'mdi-cog-outline' }}</v-icon>
               <span class="global-search__setting-copy">
-                <template v-for="(part, i) in highlightSettingsMatch(row.item.title, query)" :key="`t-${i}`"><mark v-if="part.matched">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
-                <span class="text-medium-emphasis"> · <template v-for="(part, i) in highlightSettingsMatch(row.item.category, query)" :key="`c-${i}`"><mark v-if="part.matched">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
-                <span v-if="settingContext(row.item)" class="text-medium-emphasis"> · <template v-for="(part, i) in highlightSettingsMatch(settingContext(row.item), query)" :key="`h-${i}`"><mark v-if="part.matched">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+                <template v-for="(part, i) in highlightSettingsMatch(row.item.title, navigationQuery)" :key="`t-${i}`"><mark v-if="part.matched">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+                <span class="text-medium-emphasis"> · <template v-for="(part, i) in highlightSettingsMatch(row.item.category, navigationQuery)" :key="`c-${i}`"><mark v-if="part.matched">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+                <span v-if="settingContext(row.item)" class="text-medium-emphasis"> · <template v-for="(part, i) in highlightSettingsMatch(settingContext(row.item), navigationQuery)" :key="`h-${i}`"><mark v-if="part.matched">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
               </span>
               <v-icon size="14" class="ml-2">mdi-arrow-top-right</v-icon>
             </div>

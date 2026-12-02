@@ -13,6 +13,12 @@
         :hint="t('settings_labels.general.startup_health_notifications_hint')"
       />
 
+      <settings-switch
+        option="searchLayoutCorrection"
+        :title="t('settings_labels.general.search_layout_correction')"
+        :hint="t('settings_labels.general.search_layout_correction_hint')"
+      />
+
       <SettingsMinimizeToTray v-if="showTraySetting"/>
     </SettingsGroupPanel>
   </div>

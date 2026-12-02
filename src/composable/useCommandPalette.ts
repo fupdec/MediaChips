@@ -22,6 +22,7 @@ import {typedApi} from '@/services/typedApi'
 import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {isFoldersRoute} from '@/composable/useBrowserLayout'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
+import {isLayoutCorrectionEnabled, matchWithLayoutFallback} from '@/utils/keyboardLayoutQuery'
 import {
   filterCommandPaletteCommands,
   type CommandPaletteCommand,
@@ -37,7 +38,7 @@ export function useCommandPaletteCommands(options: {
   /** Hide the "Search library" action when already inside Global Search. */
   excludeSearchAction?: boolean
 } = {}) {
-  const {t} = useI18n()
+  const {t, locale} = useI18n()
   const router = useRouter()
   const theme = useTheme()
   const appStore = useAppStore()
@@ -449,16 +450,21 @@ export function useCommandPaletteCommands(options: {
     return list
   })
 
+  /** Matches plus the query that produced them (a keyboard-layout correction when `corrected`). */
+  function matchCommandsWithFallback(query: string, opts?: {idleOnly?: boolean}) {
+    return matchWithLayoutFallback(query, (q) => {
+      const list = filterCommandPaletteCommands(commands.value, q)
+      return opts?.idleOnly ? list.filter((command) => command.group !== 'navigation') : list
+    }, {locale: locale.value, enabled: isLayoutCorrectionEnabled(settingsStore.searchLayoutCorrection)})
+  }
+
   function matchCommands(query: string, opts?: {idleOnly?: boolean}) {
-    let list = filterCommandPaletteCommands(commands.value, query)
-    if (opts?.idleOnly) {
-      list = list.filter((command) => command.group !== 'navigation')
-    }
-    return list
+    return matchCommandsWithFallback(query, opts).results
   }
 
   return {
     commands,
     matchCommands,
+    matchCommandsWithFallback,
   }
 }

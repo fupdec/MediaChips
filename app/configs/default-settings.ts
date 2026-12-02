@@ -162,6 +162,10 @@ const Settings = [
     "value": 1
   },
   {
+    "option": "searchLayoutCorrection",
+    "value": 1
+  },
+  {
     "option": "showIconsOfMetaInEditingDialog",
     "value": 1
   },

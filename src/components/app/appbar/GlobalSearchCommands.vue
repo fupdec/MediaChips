@@ -1,5 +1,10 @@
 <template>
   <div class="global-search-commands">
+    <GlobalSearchLayoutNotice
+      v-if="match.corrected"
+      :queries="[match.query]"
+      @open-settings="emit('open-layout-settings')"
+    />
     <div v-if="!flatItems.length" class="global-search-commands__empty text-medium-emphasis">
       {{ t('commandPalette.empty') }}
     </div>
@@ -48,6 +53,7 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useCommandPaletteCommands} from '@/composable/useCommandPalette'
+import GlobalSearchLayoutNotice from '@/components/app/appbar/GlobalSearchLayoutNotice.vue'
 import {
   COMMAND_PALETTE_GROUP_ORDER,
   type CommandPaletteCommand,
@@ -60,13 +66,15 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   run: [command: CommandPaletteCommand]
+  'open-layout-settings': []
 }>()
 
 const {t} = useI18n()
-const {matchCommands} = useCommandPaletteCommands({excludeSearchAction: true})
+const {matchCommandsWithFallback} = useCommandPaletteCommands({excludeSearchAction: true})
 const activeIndex = ref(0)
 
-const filtered = computed(() => matchCommands(props.query))
+const match = computed(() => matchCommandsWithFallback(props.query))
+const filtered = computed(() => match.value.results)
 
 const grouped = computed(() => {
   const groups: Array<{id: CommandPaletteGroup, title: string, items: CommandPaletteCommand[]}> = []
