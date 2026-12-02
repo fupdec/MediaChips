@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 
 test.beforeEach(async ({page}) => {
   await disableFeatureHints(page)
+  await isolateHeavyTaskLocks(page)
   await page.route('**/api/Task/parsePathTags', route => route.fulfill({json: []}))
 })
 

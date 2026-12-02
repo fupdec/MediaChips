@@ -13,7 +13,28 @@ export async function disableFeatureHints(page: Page) {
   })
 }
 
-const TINY_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xd9])
+/**
+ * Every page is its own client of the one shared E2E server, so a heavy-task lease taken by a test in
+ * another worker (or left by a closed page for up to three minutes) would disable this page's start
+ * buttons. Give the page private leases and hide other clients' running tasks; the lock rules
+ * themselves are covered by unit tests (heavyTaskLeases, BackgroundTasks.routes).
+ */
+export async function isolateHeavyTaskLocks(page: Page) {
+  await page.route(/\/api\/background-tasks\/heavy-leases(?:\/|\?|$)/, route => {
+    const request = route.request()
+    if (request.method() === 'POST' && !request.url().includes('/renew')) {
+      return route.fulfill({status: 201, json: {token: `e2e-${Math.random().toString(36).slice(2)}`, ttlMs: 180_000}})
+    }
+    return route.fulfill({status: 204})
+  })
+  await page.route(/\/api\/background-tasks(?:\?|$)/, async route => {
+    const response = await route.fetch()
+    const body = await response.json()
+    await route.fulfill({response, json: {...body, heavy: []}})
+  })
+}
+
+const TINY_JPEG =Buffer.from([0xff, 0xd8, 0xff, 0xd9])
 
 export async function waitForBlockingOverlaysToClose(page: Page) {
   await expect(page.locator('.v-overlay--active')).toHaveCount(0, {timeout: 15_000})

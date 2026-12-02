@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
 
 const connection = {id: '44f4a4b9-8504-42a5-a530-5b48f61c6539', name: 'Batch NAS', protocol: 'sftp',
   host: 'test.invalid', port: 22, username: 'reader', root: '/media', hasCredentials: true, hasPassword: true, hasPrivateKey: false}
@@ -7,6 +7,7 @@ const connection = {id: '44f4a4b9-8504-42a5-a530-5b48f61c6539', name: 'Batch NAS
 for (const provider of ['drive', 'nas'] as const) {
   test(`${provider}: recursive selection, readable exclusions and tags, failed-file retry and repeat import`, async ({page}) => {
     await disableFeatureHints(page)
+    await isolateHeavyTaskLocks(page)
     const imported = new Set(['drama/old'])
     const attempts: string[] = []
     const parsed: string[] = []

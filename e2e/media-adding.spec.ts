@@ -1,11 +1,12 @@
 import {test, expect, type Page} from '@playwright/test'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
 
 const connection = {id: '44f4a4b9-8504-42a5-a530-5b48f61c6539', name: 'Test SFTP', protocol: 'sftp',
   host: 'test.invalid', port: 22, username: 'reader', root: '/video', hasCredentials: true}
 
 async function openAdding(page: Page) {
   await disableFeatureHints(page)
+  await isolateHeavyTaskLocks(page)
   await page.addInitScript(() => {
     localStorage.setItem('mediachips.media-adding.source', 'local')
     localStorage.setItem('mediachips.sources.provider', 'drive')

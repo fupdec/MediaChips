@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
 import ffmpegPath from 'ffmpeg-static'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 
 for (const source of ['local', 'drive', 'nas'] as const) {
   test(`${source}: plays new and indexed files without library reads or writes`, async ({page}) => {
@@ -21,6 +21,7 @@ for (const source of ['local', 'drive', 'nas'] as const) {
         wmvBytes = fs.readFileSync(wmv)
       }
       await disableFeatureHints(page)
+      await isolateHeavyTaskLocks(page)
       await page.route('**/api/browse/places', route => route.fulfill({json: {container: false,
         places: [{id: 'home', name: 'Preview files', path: '/preview', icon: 'mdi-folder'}]}}))
       await page.route('**/api/browse/listDirectory', route => route.fulfill({json: {
@@ -160,6 +161,7 @@ test('NAS: starts before the download completes, seeks and cancels reading on cl
     const origin = `http://127.0.0.1:${(server.address() as {port: number}).port}`
     const id = '44f4a4b9-8504-42a5-a530-5b48f61c6539'
     await disableFeatureHints(page)
+    await isolateHeavyTaskLocks(page)
     await page.route('**/api/nas/connections', route => route.fulfill({json: [{id, name: 'Streaming SFTP',
       protocol: 'sftp', host: 'test.invalid', port: 22, username: 'reader', root: '/preview', hasCredentials: true}]}))
     await page.route('**/api/nas/connections/*/files*', route => route.fulfill({json: {path: '', truncated: false,

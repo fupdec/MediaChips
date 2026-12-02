@@ -1,5 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
-import {disableFeatureHints, openSettingsTab} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, openSettingsTab} from './helpers'
 import type {NasEntry} from '../shared/nas'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -14,6 +14,7 @@ const folder = (path: string): NasEntry => ({...file(path), isDirectory: true})
 
 async function setup(page: Page, directories: Record<string, NasEntry[]>, delayBatch = false, availableConnections = [connection]) {
   await disableFeatureHints(page)
+  await isolateHeavyTaskLocks(page)
   await page.route('**/api/Task/parsePathTags', route => route.fulfill({json: []}))
   const imported = new Set(['old.mp4'])
   const batches: string[][] = []

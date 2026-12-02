@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 for (const provider of ['gdrive', 'onedrive', 'dropbox']) {
   test(`${provider}: selects an account, imports a file and starts bounded background processing`, async ({page}) => {
     await disableFeatureHints(page)
+    await isolateHeavyTaskLocks(page)
     const first = '11111111-1111-4111-8111-111111111111', second = '22222222-2222-4222-8222-222222222222'
     const imports: string[] = []
     let job: any
