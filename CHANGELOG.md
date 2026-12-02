@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Quick filters match the page width** — on the tag page the quick filters panel lines up with the header content instead of stretching across the whole window.
+- **Nicer copy-name button on the tag page** — the button next to the tag name is now a small frosted pill that brightens when the name is hovered and briefly turns into a green check mark after copying.
 - **Galleries open faster** — the Galleries page and a performer's Galleries tab show the saved list right away and scan folders in the background (the list refreshes only if the scan found something). A scan no longer rewrites galleries whose images did not change, and a page of galleries reads only each gallery's first image for the cover instead of all of them.
 - **Card titles sit closer to the preview** — on media and tag cards in the grid the title now starts right under the image instead of leaving a gap above it.
 - **Frosted menus** — the right-click menu, its submenus and the app's popup menus (toolbar, system menu, select and autocomplete lists and others) have a translucent, blurred background instead of a solid one.

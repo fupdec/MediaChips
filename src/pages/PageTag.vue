@@ -42,13 +42,15 @@
             <span class="tag-profile-heading__name text-h4">{{ tag.name }}</span>
             <v-btn
               @click="copyTagName"
-              variant="text"
+              variant="flat"
               icon
-              size="small"
-              class="tag-profile-heading__copy ml-1"
+              :size="32"
+              class="tag-profile-heading__copy ml-2"
+              :class="{'tag-profile-heading__copy--done': nameCopied}"
               :title="t('common.copy_name')"
+              :aria-label="t('common.copy_name')"
             >
-              <v-icon icon="mdi-content-copy" />
+              <v-icon :icon="nameCopied ? 'mdi-check' : 'mdi-content-copy'" size="16" />
             </v-btn>
           </div>
         </v-col>
@@ -285,13 +287,15 @@
                 <span class="tag-profile-heading__name">{{ tag.name }}</span>
                 <v-btn
                   @click="copyTagName"
-                  variant="text"
+                  variant="flat"
                   icon
-                  size="small"
-                  class="tag-profile-heading__copy ml-1"
+                  :size="32"
+                  class="tag-profile-heading__copy ml-2"
+                  :class="{'tag-profile-heading__copy--done': nameCopied}"
                   :title="t('common.copy_name')"
+                  :aria-label="t('common.copy_name')"
                 >
-                  <v-icon icon="mdi-content-copy" />
+                  <v-icon :icon="nameCopied ? 'mdi-check' : 'mdi-content-copy'" size="16" />
                 </v-btn>
               </span>
             </v-card>
@@ -1285,12 +1289,23 @@ const openMetaPage = () => {
   router.push("/meta?metaId=" + String(meta.value.id))
 }
 
-const copyTagName = () => {
+/** Briefly turns the copy button into a check mark after the name was copied. */
+const nameCopied = ref(false)
+let nameCopiedTimer: ReturnType<typeof setTimeout> | null = null
+
+const copyTagName = async () => {
   const name = tag.value?.name
   if (!name) return
-  void copyToClipboard(name, {
+  const copied = await copyToClipboard(name, {
     successText: t('common.copied'),
   })
+  if (!copied) return
+  nameCopied.value = true
+  if (nameCopiedTimer) clearTimeout(nameCopiedTimer)
+  nameCopiedTimer = setTimeout(() => {
+    nameCopied.value = false
+    nameCopiedTimer = null
+  }, 1600)
 }
 
 const syncMetaInStore = (patch: Partial<Meta>) => {
@@ -1409,6 +1424,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  if (nameCopiedTimer) clearTimeout(nameCopiedTimer)
   unregisterLayoutRemount?.()
   unregisterLayoutRemount = null
   unregisterPageTagRefresh?.()
