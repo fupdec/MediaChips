@@ -1996,11 +1996,16 @@ body > .video-preview-container.video-preview-container--expanded {
   .item-minimal-filename {
     flex: 0 0 auto;
     box-sizing: border-box;
-    // min-height (not height): the wrapper grows with the text instead of
-    // clipping it; --card-description-height is the row-stride estimate.
-    min-height: var(--card-description-height, 28px);
+    // Exactly the band the locked virtual row reserves (getMinimalFilenameHeight):
+    // a taller wrapper ate into the row gap, so the space under a card came out
+    // smaller than the horizontal gap. The single-line title is centred in it.
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: var(--card-description-height, 28px);
     min-width: 0;
-    padding: 0.4em 0.55em 0.35em;
+    overflow: hidden;
+    padding: 0 0.55em;
     font-size: var(--card-description-font-size, 1rem);
     cursor: pointer;
 
