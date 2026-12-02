@@ -1,5 +1,5 @@
 import type { BrowserWindow as BrowserWindowInstance } from 'electron'
-import { app, powerMonitor } from 'electron'
+import { app, powerMonitor, session } from 'electron'
 import os from 'os'
 import path from 'path'
 
@@ -24,6 +24,7 @@ import { registerShellIpc } from './electron/shellIpc'
 import { registerBridgeIpc } from './electron/bridgeIpc'
 import { createMpvNativeController, isNativePlayerEnabled } from './electron/mpvNative'
 import { registerWindowChromeIpc } from './electron/windowChromeIpc'
+import { clearStaleServiceWorkers } from './electron/serviceWorkerCleanup'
 import {
   createWindowBoundsPersistence,
   type WindowBoundsConfig,
@@ -389,6 +390,7 @@ const appLifecycle = createAppLifecycleController({
   getMinimizeToTray: () => appTray.getMinimizeToTray(),
   flushPendingMenuAction: () => menuActionDelivery.flush(),
   handleJumpListAction: (action) => appTray.handleJumpListAction(action),
+  clearStaleServiceWorkers: () => clearStaleServiceWorkers(session.defaultSession),
   logStartup: (message) => { console.log(message) },
 })
 

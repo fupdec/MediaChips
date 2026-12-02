@@ -89,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The desktop app showed the previous version right after an update** — a leftover web-app (PWA) cache in the desktop app's profile served the old interface on the first launch after updating, and the new one only on the next launch. The desktop app now clears that cache at startup; library data and settings are not touched.
 - **No carousel for a tag with a single picture** — the tag page no longer shows the main image and the photo it was made from as two slides with arrows; a tag whose only photo is its main image shows just that image.
 - **Clicks next to the marker form and the trim bar reach the video** — while the marker form or the trim bar is open, clicking the empty space to its left or right pauses and resumes the video again instead of doing nothing.
 - **Uneven vertical spacing in the minimal grid** — the file name band under a card could grow taller than the row reserves for it, so the space below a card came out smaller than the space between cards side by side. The band now has exactly the reserved height and the gaps match.

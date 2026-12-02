@@ -115,6 +115,8 @@ export function createAppLifecycleController(deps: {
   flushPendingMenuAction?: () => void
   /** Optional: handle Windows Jump List / second-instance CLI actions. */
   handleJumpListAction?: (action: string) => void
+  /** Optional: drop a service worker left in the desktop profile before the main window loads. */
+  clearStaleServiceWorkers?: () => Promise<void>
   logStartup?: (message: string) => void
 }): AppLifecycleController {
   let quitting = false
@@ -237,9 +239,13 @@ export function createAppLifecycleController(deps: {
       deps.createLoadingWindow()
       log(`[startup] splash shown (+${Date.now() - readyStartedAt}ms)`)
 
+      // Runs while the backend starts; it must finish before the main window loads the renderer.
+      const serviceWorkerCleanup = deps.clearStaleServiceWorkers?.()
+
       try {
         await deps.waitForBackend(deps.getPort(), 600000)
         log(`[startup] backend ready (+${Date.now() - readyStartedAt}ms)`)
+        await serviceWorkerCleanup
         deps.createWindow()
         log(`[startup] main window created (+${Date.now() - readyStartedAt}ms)`)
       } catch (error) {
