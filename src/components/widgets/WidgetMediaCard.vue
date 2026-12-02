@@ -6,7 +6,6 @@
       'home-media-card--seed': Boolean(badge),
       'home-media-card--fluid': fluid,
       'home-media-card--compact': compact,
-      'home-media-card--favorite': item.favorite && variant !== 'favorite',
     }"
     rounded="lg"
     variant="outlined"
@@ -426,14 +425,6 @@ function handleBodyClick() {
 
   &--seed {
     border-color: rgba(var(--v-theme-primary), 0.55) !important;
-  }
-
-  // Favorites get a pink shadow (no border), like library cards. Not in the
-  // favorites widget itself, where every card is one.
-  &--favorite {
-    box-shadow:
-      0 0 0 1px rgba(255, 0, 75, 0.25),
-      0 0 14px 2px rgba(255, 0, 75, 0.45) !important;
   }
 
   &--big-preview {
