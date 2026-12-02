@@ -26,7 +26,7 @@ export function useRemoteMediaAddingProcess(t: Translate) {
   const app = useAppStore()
   let release: (() => void) | undefined
 
-  function begin(options: {
+  async function begin(options: {
     source: string
     snapshot: () => Snapshot
     readablePath: (path: string) => string
@@ -35,7 +35,7 @@ export function useRemoteMediaAddingProcess(t: Translate) {
     phase?: RemoteMediaAddingProcess['phase']
   }) {
     if (tasks.mediaAdding.active) return null
-    const heavyToken = tasks.acquireHeavyTask('remoteImport')
+    const heavyToken = await tasks.acquireHeavyTask('remoteImport')
     if (!heavyToken) return null
     release?.()
     const oldTaskId = tasks.mediaAdding.notificationTaskId

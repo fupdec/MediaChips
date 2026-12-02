@@ -30,7 +30,7 @@ export function useTmdbPersonAutoScrapeBatch() {
     clearSelection?: boolean
   } = {}) {
     if (!tags.length || !meta || autoScrapeInProgress) return []
-    const heavyToken = tasksStore.acquireHeavyTask('tmdbPersonBatch')
+    const heavyToken = await tasksStore.acquireHeavyTask('tmdbPersonBatch')
     if (!heavyToken) return []
 
     const locale = settingsStore.locale as Locale

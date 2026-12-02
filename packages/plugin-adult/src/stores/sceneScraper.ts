@@ -380,7 +380,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       }
 
       // A background run skips quietly; a user-started one says what is in the way.
-      const heavyToken = tasksStore.acquireHeavyTask('sceneScraperBatch', { notify: !silent })
+      const heavyToken = await tasksStore.acquireHeavyTask('sceneScraperBatch', { notify: !silent })
       if (!heavyToken) return { results, cancelled: false, total: 0, blocked: true }
 
       this.clearBatchTask()

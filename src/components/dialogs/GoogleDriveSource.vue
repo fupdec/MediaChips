@@ -457,7 +457,7 @@ async function submit() {
   batchStats.value = {found: 0, skipped: 0, inLibrary: 0, added: 0, duplicates: 0}
   total.value = selectedPaths.value.length
   let added = 0; let duplicates = 0
-  const run = addingProcess.begin({source: t('drive.title'),
+  const run = await addingProcess.begin({source: t('drive.title'),
     stop: () => { stopRequested.value = true; if (scanning.value) controller?.abort() }, retry: submit,
     readablePath: path => driveReadablePath(path, pathTitles.value),
     snapshot: () => ({scanning: scanning.value, stopped: stopRequested.value, processed: processed.value,

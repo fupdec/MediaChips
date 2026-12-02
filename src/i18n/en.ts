@@ -5278,6 +5278,8 @@ const en = {
     busy_title: 'Another task is running',
     busy_text: 'Wait until “{task}” finishes, then try again.',
     busy_hint: 'Wait until “{task}” finishes',
+    busy_text_remote: '“{task}” is running in another window or on another device. Wait until it finishes, then try again.',
+    busy_hint_remote: '“{task}” is running in another window or on another device',
     kinds: {
       libraryReset: 'Library reset',
       libraryHealthFix: 'Library preparation',

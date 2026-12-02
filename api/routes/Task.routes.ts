@@ -10,6 +10,8 @@ import type { Express, NextFunction, Request, RequestHandler, Response, Router }
 import { apiErrorMessage, apiErrorStack } from '../types/errors'
 import express from 'express'
 import { validateBody, validateQuery } from '../middleware/validateBody'
+import { isSingleItemRequest, requireHeavyTaskSlot } from '../middleware/heavyTaskSlot'
+import type { HeavyTaskKind } from '../../shared/heavyTaskConflict'
 import {
   PathPayloadSchema,
   CheckFilesPayloadSchema,
@@ -204,6 +206,9 @@ export default function registerRoutes(app: Express, db: ApiDb) {
     routeHandler(route, ...middlewares, lazyHandler)
   }
 
+  /** Heavy streams answer 409 while another client runs a conflicting task; single-item runs pass. */
+  const heavyUnlessSingle = (kind: HeavyTaskKind) => requireHeavyTaskSlot(req => isSingleItemRequest(req) ? null : kind)
+
   register('post', '/convertVideos', 'convertVideos', validateBody(ConvertVideosRequestSchema))
   register('post', '/createTestVideoSegment', 'createTestVideoSegment', validateBody(TestVideoSegmentRequestSchema))
   register('post', '/trimVideo', 'trimVideo', validateBody(TrimVideoRequestSchema))
@@ -271,42 +276,42 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('get', '/enrollmentQualityForTag', 'enrollmentQualityForTag', validateQuery(FaceTagIdQuerySchema))
   register('post', '/enrollTagFaces', 'enrollTagFacesForTag', validateBody(FaceTagIdRequestSchema))
   register('post', '/streamEnrollmentQualityReport', 'streamEnrollmentQualityReport', validateBody(FaceEnrollmentQualityReportRequestSchema))
-  register('post', '/streamFaceDetection', 'streamFaceDetection', validateBody(FaceStreamDetectionRequestSchema))
-  register('post', '/streamFaceEnrollment', 'streamFaceEnrollment', validateBody(FaceStreamEnrollmentRequestSchema))
-  register('post', '/streamFaceMatching', 'streamFaceMatching', validateBody(FaceStreamMatchingRequestSchema))
+  register('post', '/streamFaceDetection', 'streamFaceDetection', [validateBody(FaceStreamDetectionRequestSchema), heavyUnlessSingle('faceDetection')])
+  register('post', '/streamFaceEnrollment', 'streamFaceEnrollment', [validateBody(FaceStreamEnrollmentRequestSchema), requireHeavyTaskSlot('faceDetection')])
+  register('post', '/streamFaceMatching', 'streamFaceMatching', [validateBody(FaceStreamMatchingRequestSchema), heavyUnlessSingle('faceDetection')])
 
   register('post', '/parsePathTags', 'parsePathTags', validateBody(ParsePathTagsRequestSchema))
   register('get', '/parseLibraryTagsStatus', 'parseLibraryTagsStatus')
-  register('post', '/streamParseLibraryTagsPreview', 'streamParseLibraryTagsPreview')
+  register('post', '/streamParseLibraryTagsPreview', 'streamParseLibraryTagsPreview', requireHeavyTaskSlot('parseLibraryTags'))
   register('post', '/applyParseLibraryTags', 'applyParseLibraryTagsPreview', validateBody(ApplyParseLibraryTagsRequestSchema))
 
   register('get', '/parserStatus', 'parserStatus')
   register('post', '/downloadParserModel', 'downloadParserModel', validateBody(BackupNameRequestSchema))
 
   register('get', '/contentHashBackfillStatus', 'contentHashBackfillStatus')
-  register('post', '/streamContentHashBackfill', 'streamContentHashBackfill')
+  register('post', '/streamContentHashBackfill', 'streamContentHashBackfill', requireHeavyTaskSlot('backfill:contentHash'))
   register('get', '/oshashBackfillStatus', 'oshashBackfillStatus')
-  register('post', '/streamOshashBackfill', 'streamOshashBackfill')
+  register('post', '/streamOshashBackfill', 'streamOshashBackfill', requireHeavyTaskSlot('backfill:oshash'))
   register('get', '/fingerprintBackfillStatus', 'fingerprintBackfillStatus')
-  register('post', '/streamFingerprintBackfill', 'streamFingerprintBackfill')
+  register('post', '/streamFingerprintBackfill', 'streamFingerprintBackfill', requireHeavyTaskSlot('backfill:fingerprint'))
   register('get', '/visualHashBackfillStatus', 'visualHashBackfillStatus')
-  register('post', '/streamVisualHashBackfill', 'streamVisualHashBackfill')
+  register('post', '/streamVisualHashBackfill', 'streamVisualHashBackfill', requireHeavyTaskSlot('backfill:visualHash'))
   register('get', '/clipEmbeddingBackfillStatus', 'clipEmbeddingBackfillStatus')
-  register('post', '/streamClipEmbeddingBackfill', 'streamClipEmbeddingBackfill')
+  register('post', '/streamClipEmbeddingBackfill', 'streamClipEmbeddingBackfill', requireHeavyTaskSlot('backfill:clipEmbedding'))
   register('get', '/videoCodecBackfillStatus', 'videoCodecBackfillStatus')
-  register('post', '/streamVideoCodecBackfill', 'streamVideoCodecBackfill')
+  register('post', '/streamVideoCodecBackfill', 'streamVideoCodecBackfill', requireHeavyTaskSlot('backfill:videoCodec'))
   register('get', '/mediaCreatedBackfillStatus', 'mediaCreatedBackfillStatus')
-  register('post', '/streamMediaCreatedBackfill', 'streamMediaCreatedBackfill')
+  register('post', '/streamMediaCreatedBackfill', 'streamMediaCreatedBackfill', requireHeavyTaskSlot('backfill:mediaCreated'))
   register('get', '/videoImagesGenerationStatus', 'videoImagesGenerationStatus')
-  register('post', '/streamVideoImagesGeneration', 'streamVideoImagesGeneration')
+  register('post', '/streamVideoImagesGeneration', 'streamVideoImagesGeneration', heavyUnlessSingle('videoImages'))
   register('get', '/visualSearchQuickSample', 'visualSearchQuickSample')
   register('get', '/autoChapterGenerationStatus', 'autoChapterGenerationStatus')
   register('post', '/generateAutoChapters', 'generateAutoChapters', validateBody(GenerateAutoChaptersRequestSchema))
-  register('post', '/streamAutoChapterGeneration', 'streamAutoChapterGeneration', validateBody(AutoChapterStreamRequestSchema))
+  register('post', '/streamAutoChapterGeneration', 'streamAutoChapterGeneration', [validateBody(AutoChapterStreamRequestSchema), heavyUnlessSingle('autoChapters')])
   register('get', '/imageThumbsGenerationStatus', 'imageThumbsGenerationStatus')
-  register('post', '/streamImageThumbsGeneration', 'streamImageThumbsGeneration')
+  register('post', '/streamImageThumbsGeneration', 'streamImageThumbsGeneration', heavyUnlessSingle('videoImages'))
   register('get', '/tagImageAiUpscaleStatus', 'tagImageAiUpscaleStatus')
-  register('post', '/streamTagImageAiUpscale', 'streamTagImageAiUpscale')
+  register('post', '/streamTagImageAiUpscale', 'streamTagImageAiUpscale', requireHeavyTaskSlot('tagImageUpscale'))
   register('get', '/localAiStatus', 'localAiStatus')
   register('post', '/setLocalAiEnabled', 'setLocalAiEnabled')
   register('post', '/downloadLocalAi', 'streamDownloadLocalAi')
@@ -314,10 +319,10 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('post', '/localAiChat', 'streamLocalAiChat')
   register('get', '/localAiTools', 'localAiTools')
   register('get', '/missingMediaStatus', 'missingMediaStatus')
-  register('post', '/streamFindMissingMedia', 'streamFindMissingMedia')
+  register('post', '/streamFindMissingMedia', 'streamFindMissingMedia', requireHeavyTaskSlot('findMissing'))
   register('post', '/relinkMissingMedia', 'relinkMissingMedia')
-  register('post', '/streamScanFolderDuplicates', 'streamScanFolderDuplicates')
-  register('post', '/exportMarkClips', 'exportMarkClips', validateBody(ExportMarkClipsRequestSchema))
+  register('post', '/streamScanFolderDuplicates', 'streamScanFolderDuplicates', requireHeavyTaskSlot('mediaAdding'))
+  register('post', '/exportMarkClips', 'exportMarkClips', [validateBody(ExportMarkClipsRequestSchema), requireHeavyTaskSlot('markClipsExport')])
 
   app.use('/api/Task', router)
 }

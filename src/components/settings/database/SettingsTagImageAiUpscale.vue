@@ -262,7 +262,7 @@ const onConfirmStart = () => {
 
 const startUpscale = async () => {
   if (active.value) return
-  const heavyToken = tasksStore.acquireHeavyTask('tagImageUpscale')
+  const heavyToken = await tasksStore.acquireHeavyTask('tagImageUpscale')
   if (!heavyToken) return
 
   active.value = true

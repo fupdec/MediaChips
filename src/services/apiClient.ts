@@ -3,6 +3,7 @@ import { useAppStore } from '@/stores/app'
 import { useSettingsStore } from '@/stores/settings'
 import { isViteDevProxyMode, resolveApiBaseUrl } from '@/utils/apiBaseUrl'
 import { clearAuthToken, getAuthToken } from '@/services/authSession'
+import { clientInstanceHeaders } from '@/services/clientInstance'
 import type { AppState } from '@/types/stores'
 
 type AppStoreLike = Pick<AppState, 'config' | 'localhost'>
@@ -32,7 +33,10 @@ function resolveRequestConfig(
   config: AxiosRequestConfig = {},
 ): AxiosRequestConfig {
   const token = getAuthToken()
-  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {}
+  const authHeaders = {
+    ...clientInstanceHeaders(),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
 
   if (typeof urlOrConfig === 'string') {
     return {

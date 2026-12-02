@@ -4632,6 +4632,8 @@ const es = {
     busy_title: 'Ya hay otra tarea en curso',
     busy_text: 'Espera a que termine «{task}» y vuelve a intentarlo.',
     busy_hint: 'Espera a que termine «{task}»',
+    busy_text_remote: '«{task}» se está ejecutando en otra ventana u otro dispositivo. Espera a que termine y vuelve a intentarlo.',
+    busy_hint_remote: '«{task}» se está ejecutando en otra ventana u otro dispositivo',
     kinds: {
       libraryReset: 'Restablecimiento de la biblioteca',
       libraryHealthFix: 'Preparación de la biblioteca',

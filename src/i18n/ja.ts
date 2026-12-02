@@ -4632,6 +4632,8 @@ const ja = {
     busy_title: '別のタスクを実行中です',
     busy_text: '「{task}」が終わるまで待ってから、もう一度お試しください。',
     busy_hint: '「{task}」の完了を待っています',
+    busy_text_remote: '「{task}」が別のウィンドウまたは別のデバイスで実行中です。完了してから、もう一度お試しください。',
+    busy_hint_remote: '「{task}」が別のウィンドウまたはデバイスで実行中です',
     kinds: {
       libraryReset: 'ライブラリのリセット',
       libraryHealthFix: 'ライブラリの準備',

@@ -1,20 +1,41 @@
 import {buildApiUrl} from './apiClient'
 import {getAuthToken} from './authSession'
+import {clientInstanceHeaders} from './clientInstance'
+import {HEAVY_TASK_BUSY_CODE, type HeavyTaskBusyResponse} from '@shared/heavyTaskConflict'
 
 export class ApiHttpError extends Error {
   status: number
+  /** Set when the server refused to start because another client runs a conflicting heavy task. */
+  heavyTaskBusy?: HeavyTaskBusyResponse
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, heavyTaskBusy?: HeavyTaskBusyResponse) {
     super(message)
     this.name = 'ApiHttpError'
     this.status = status
+    this.heavyTaskBusy = heavyTaskBusy
   }
+}
+
+/** A 409 heavy-task refusal becomes a localized "wait for X on another device" error. */
+async function heavyTaskBusyError(response: Response): Promise<ApiHttpError | null> {
+  if (response.status !== 409) return null
+  let body: Partial<HeavyTaskBusyResponse> | null = null
+  try {
+    body = await response.json() as Partial<HeavyTaskBusyResponse>
+  } catch {
+    return null
+  }
+  if (body?.code !== HEAVY_TASK_BUSY_CODE || !body.blockedBy) return null
+  const {heavyTaskBusyTexts} = await import('./heavyTaskBusy')
+  const {text} = await heavyTaskBusyTexts(body.blockedBy, true)
+  return new ApiHttpError(409, text, body as HeavyTaskBusyResponse)
 }
 
 export function buildApiRequestHeaders(withJson = false): Record<string, string> {
   const token = getAuthToken()
   return {
     ...(withJson ? {'Content-Type': 'application/json'} : {}),
+    ...clientInstanceHeaders(),
     ...(token ? {Authorization: `Bearer ${token}`} : {}),
   }
 }
@@ -131,6 +152,10 @@ export async function postApiNdjsonStream<T = unknown>(
     body: JSON.stringify(options.body ?? {}),
   })
 
+  if (!response.ok) {
+    const busy = await heavyTaskBusyError(response)
+    if (busy) throw busy
+  }
   if (!response.ok || !response.body) {
     throw new ApiHttpError(
       response.status,

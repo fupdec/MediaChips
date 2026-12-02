@@ -143,7 +143,7 @@ export async function runMarkClipsExport(options: {
     return false
   }
 
-  const heavyToken = tasksStore.acquireHeavyTask('markClipsExport')
+  const heavyToken = await tasksStore.acquireHeavyTask('markClipsExport')
   if (!heavyToken) return false
 
   const controller = new AbortController()

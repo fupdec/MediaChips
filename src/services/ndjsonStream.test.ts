@@ -1,5 +1,38 @@
-import {describe, it, expect, vi} from 'vitest'
-import {readNdjsonStream} from './ndjsonStream'
+import {afterEach, describe, it, expect, vi} from 'vitest'
+import {ApiHttpError, buildApiRequestHeaders, postApiNdjsonStream, readNdjsonStream} from './ndjsonStream'
+import {CLIENT_INSTANCE_ID} from './clientInstance'
+
+vi.mock('./apiClient', () => ({buildApiUrl: (path: string) => `http://server${path}`}))
+vi.mock('./heavyTaskBusy', () => ({
+  heavyTaskBusyTexts: async (blockedBy: string, remote: boolean) => ({title: 'busy', text: `wait for ${blockedBy}${remote ? ' elsewhere' : ''}`}),
+}))
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('postApiNdjsonStream heavy-task refusals', () => {
+  it('sends the tab id with every request', () => {
+    expect(buildApiRequestHeaders()['X-MediaChips-Client']).toBe(CLIENT_INSTANCE_ID)
+  })
+
+  it('turns a 409 heavy_task_busy into a readable error', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({code: 'heavy_task_busy', message: 'busy', kind: 'videoImages', blockedBy: 'mediaAdding'}),
+      {status: 409, statusText: 'Conflict', headers: {'Content-Type': 'application/json'}},
+    )))
+    const error = await postApiNdjsonStream('/api/Task/streamVideoImagesGeneration', {}, () => {}).catch(err => err)
+    expect(error).toBeInstanceOf(ApiHttpError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe('wait for mediaAdding elsewhere')
+    expect(error.heavyTaskBusy).toMatchObject({blockedBy: 'mediaAdding'})
+  })
+
+  it('keeps other 409s as they were', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"code":"other"}', {status: 409, statusText: 'Conflict'})))
+    const error = await postApiNdjsonStream('/x', {}, () => {}).catch(err => err)
+    expect(error.message).toBe('Conflict')
+    expect(error.heavyTaskBusy).toBeUndefined()
+  })
+})
 
 function streamFrom(text: string) {
   return new ReadableStream<Uint8Array>({

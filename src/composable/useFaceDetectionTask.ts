@@ -96,7 +96,7 @@ export async function runFaceDetectionForMediaIds(
   }
 
   // A single file is quick; only batches take the face-detection slot.
-  const heavyToken = ids.length > 1 ? tasksStore.acquireHeavyTask('faceDetection') : null
+  const heavyToken = ids.length > 1 ? await tasksStore.acquireHeavyTask('faceDetection') : null
   if (ids.length > 1 && !heavyToken) return
 
   const controller = new AbortController()

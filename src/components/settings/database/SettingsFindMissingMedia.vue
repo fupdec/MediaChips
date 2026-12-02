@@ -334,7 +334,7 @@ const startSearch = async () => {
   const folders = searchFolders.value
   const previousFolder = originalFolder.value.trim()
   if (!canStart.value || !folders.length || active.value) return
-  const heavyToken = tasksStore.acquireHeavyTask('findMissing')
+  const heavyToken = await tasksStore.acquireHeavyTask('findMissing')
   if (!heavyToken) return
 
   active.value = true

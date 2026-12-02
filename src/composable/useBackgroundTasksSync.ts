@@ -51,6 +51,7 @@ export function useBackgroundTasksSync() {
   function clear() {
     for (const taskId of mirrored.values()) tasksStore.removeTask(taskId)
     mirrored.clear()
+    tasksStore.remoteHeavy = []
   }
 
   function apply(tasks: BackgroundTaskSnapshot[]) {
@@ -86,6 +87,8 @@ export function useBackgroundTasksSync() {
         const {data} = await backgroundTasksApi.list(session.signal)
         if (session.signal.aborted || polling !== session) return
         apply(data.tasks)
+        // Heavy tasks of other tabs and devices disable this tab's start buttons ahead of time.
+        tasksStore.remoteHeavy = data.heavy ?? []
         active = data.tasks.length > 0
       }
     } catch {

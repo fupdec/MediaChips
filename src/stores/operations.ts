@@ -412,7 +412,7 @@ export const useOperationsStore = defineStore('useOperationsStore', {
         {label: `Move ${items.length} item(s)`, kind: 'move', entryCount: items.length},
         async (): Promise<MovingRunResult> => {
           // Something conflicting may have started while this move waited in the queue.
-          const heavyToken = tasks.acquireHeavyTask('moving', {ignoreSameKind: true})
+          const heavyToken = await tasks.acquireHeavyTask('moving', {ignoreSameKind: true})
           if (!heavyToken) {
             this.moving.items = null
             return {success: false, aborted: true, reason: 'busy'}

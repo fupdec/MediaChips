@@ -422,7 +422,7 @@ async function runPending() {
   const deleteFiles = withFile.value
   pending.value = null
   if (!action || busy.value) return
-  const heavyToken = tasksStore.acquireHeavyTask('libraryReset')
+  const heavyToken = await tasksStore.acquireHeavyTask('libraryReset')
   if (!heavyToken) return
 
   busy.value = true

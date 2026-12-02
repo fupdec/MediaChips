@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
-import type {HeavyTaskKind} from '@/services/heavyTaskConflict'
+import type {HeavyTaskKind} from '@shared/heavyTaskConflict'
 
 /** Explains why a start button is disabled; hidden while this caller's own run is active. */
 const props = defineProps<{

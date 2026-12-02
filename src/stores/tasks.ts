@@ -3,23 +3,24 @@ import { getRandomId } from '@/services/formatUtils'
 import type { TaskItem } from '@/types/stores'
 import { scheduleDesktopChromeSync } from '@/services/desktopChrome'
 import { normalizeMdiIconName } from '@/utils/mdiIcon'
-import { findHeavyTaskConflict, type HeavyTaskKind } from '@/services/heavyTaskConflict'
+import { findHeavyTaskConflict, HEAVY_TASK_LEASE_RENEW_MS, type HeavyTaskKind } from '@shared/heavyTaskConflict'
 import { setNotification } from '@/services/notificationService'
+import { heavyTaskBusyTexts, heavyTaskI18nKey } from '@/services/heavyTaskBusy'
+
+export { heavyTaskI18nKey }
 
 /** A running user-started heavy operation; `token` releases exactly this run. */
 export interface HeavyTaskLease {
   token: string
   kind: HeavyTaskKind
+  /** The server lease that keeps other tabs and devices out; null when the server could not be asked. */
+  serverToken: string | null
 }
 
 export interface HeavyTaskCheckOptions {
   /** Tell the user what is in the way (default true). */
   notify?: boolean
   ignoreSameKind?: boolean
-}
-
-export function heavyTaskI18nKey(kind: HeavyTaskKind): string {
-  return `heavy_tasks.kinds.${kind.replace(':', '_')}`
 }
 
 export interface AddedMediaEntry {
@@ -97,25 +98,33 @@ export interface MediaAddingState {
   watchFolderAfterImport: string | null
 }
 
-/** Loaded lazily: the tasks store is imported almost everywhere and must not pull in i18n. */
-async function notifyHeavyTaskBusy(blocking: HeavyTaskKind) {
-  const [{translate}, {useSettingsStore}] = await Promise.all([
-    import('@/utils/translate'),
-    import('@/stores/settings'),
-  ])
-  const locale = (useSettingsStore().locale || 'en') as import('@/utils/translate').Locale
-  setNotification({
-    type: 'warning',
-    icon: 'timer-sand',
-    title: translate('heavy_tasks.busy_title', {}, locale),
-    text: translate('heavy_tasks.busy_text', {task: translate(heavyTaskI18nKey(blocking), {}, locale)}, locale),
-  })
+async function notifyHeavyTaskBusy(blocking: HeavyTaskKind, remote: boolean) {
+  const {title, text} = await heavyTaskBusyTexts(blocking, remote)
+  setNotification({type: 'warning', icon: 'timer-sand', title, text})
 }
+
+/** Loaded lazily so the store (imported almost everywhere) does not pull the HTTP client in. */
+const loadHeavyTasksApi = () => import('@/services/typedApi/heavyTasks').then(module => module.heavyTasksApi)
+
+function errorStatus(error: unknown): number | null {
+  const status = (error as {response?: {status?: unknown}} | null)?.response?.status
+  return typeof status === 'number' ? status : null
+}
+
+function busyBlockedBy(error: unknown): HeavyTaskKind | null {
+  if (errorStatus(error) !== 409) return null
+  const data = (error as {response?: {data?: {code?: unknown; blockedBy?: unknown}}}).response?.data
+  return data?.code === 'heavy_task_busy' && typeof data.blockedBy === 'string' ? data.blockedBy as HeavyTaskKind : null
+}
+
+let renewTimer: ReturnType<typeof setInterval> | null = null
 
 export const useTasksStore = defineStore('useTasksStore', {
   state: () => ({
     list: [] as TaskItem[],
     heavy: [] as HeavyTaskLease[],
+    /** Heavy tasks other tabs and devices run, from the background-tasks poll. */
+    remoteHeavy: [] as HeavyTaskKind[],
     mediaAdding: {
       remoteImport: null,
       paths: '',
@@ -166,7 +175,12 @@ export const useTasksStore = defineStore('useTasksStore', {
       findHeavyTaskConflict(
         state.heavy.map(lease => lease.kind).filter(running => !options.ignoreSameKind || running !== kind),
         kind,
-      ),
+      )
+      // Other clients do not share this tab's move queue, so their moves always count.
+      ?? findHeavyTaskConflict(state.remoteHeavy, kind),
+    /** True when `kind` runs only in another tab or device, not here. */
+    isRemoteHeavyKind: (state) => (kind: HeavyTaskKind): boolean =>
+      !state.heavy.some(lease => lease.kind === kind) && state.remoteHeavy.includes(kind),
   },
   actions: {
     /**
@@ -174,23 +188,85 @@ export const useTasksStore = defineStore('useTasksStore', {
      * unless `notify` is false) when a conflicting operation is already running.
      * Release the returned token in a `finally`.
      */
-    acquireHeavyTask(kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): string | null {
+    async acquireHeavyTask(kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): Promise<string | null> {
       if (!this.ensureHeavyTaskFree(kind, options)) return null
+      // Claim the local slot before asking the server, so a double click cannot slip in meanwhile.
       const token = `heavy_${getRandomId()}`
-      this.heavy.push({token, kind})
+      this.heavy.push({token, kind, serverToken: null})
+      try {
+        const {data} = await (await loadHeavyTasksApi()).acquire(kind)
+        const lease = this.heavy.find(item => item.token === token)
+        if (lease) {
+          lease.serverToken = data.token
+          this.startHeavyLeaseRenewal()
+        } else {
+          // Released while the request was in flight.
+          void loadHeavyTasksApi().then(api => api.release(data.token)).catch(() => {})
+        }
+      } catch (error) {
+        const blockedBy = busyBlockedBy(error)
+        if (blockedBy) {
+          this.releaseHeavyTask(token)
+          if (!this.remoteHeavy.includes(blockedBy)) this.remoteHeavy.push(blockedBy)
+          if (options.notify !== false) void notifyHeavyTaskBusy(blockedBy, true)
+          return null
+        }
+        // The server is unreachable or too old to know leases: the local lock still protects this tab.
+        console.warn('[heavy-tasks] Server lease unavailable, using the local lock only:', error)
+      }
       return token
+    },
+    /** Keeps this tab's server leases alive; a lease the server forgot (sleep, restart) is taken again. */
+    startHeavyLeaseRenewal() {
+      if (renewTimer) return
+      renewTimer = setInterval(() => {
+        const leases = this.heavy.filter(lease => lease.serverToken)
+        if (!leases.length) {
+          this.stopHeavyLeaseRenewal()
+          return
+        }
+        void loadHeavyTasksApi().then(async (api) => {
+          const stillHeld = (token: string) => this.heavy.some(item => item.token === token)
+          for (const lease of leases) {
+            if (!lease.serverToken || !stillHeld(lease.token)) continue
+            try {
+              await api.renew(lease.serverToken)
+            } catch (error) {
+              if (errorStatus(error) !== 404 || !stillHeld(lease.token)) continue
+              try {
+                const {data} = await api.acquire(lease.kind)
+                if (stillHeld(lease.token)) lease.serverToken = data.token
+                else void api.release(data.token).catch(() => {})
+              } catch {
+                // Someone else took the slot meanwhile; the running task cannot be stopped from here.
+                lease.serverToken = null
+              }
+            }
+          }
+        }).catch(() => {})
+      }, HEAVY_TASK_LEASE_RENEW_MS)
+    },
+    stopHeavyLeaseRenewal() {
+      if (renewTimer) clearInterval(renewTimer)
+      renewTimer = null
     },
     /** True when `kind` may start now; otherwise tells the user what is in the way (unless `notify` is false). */
     ensureHeavyTaskFree(kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): boolean {
       const blocking = this.heavyConflict(kind, options)
       if (!blocking) return true
-      if (options.notify !== false) void notifyHeavyTaskBusy(blocking)
+      if (options.notify !== false) void notifyHeavyTaskBusy(blocking, this.isRemoteHeavyKind(blocking))
       return false
     },
     releaseHeavyTask(token: string | null | undefined) {
       if (!token) return
       const x = this.heavy.findIndex(lease => lease.token === token)
-      if (x > -1) this.heavy.splice(x, 1)
+      if (x < 0) return
+      const [lease] = this.heavy.splice(x, 1)
+      if (lease.serverToken) {
+        const serverToken = lease.serverToken
+        void loadHeavyTasksApi().then(api => api.release(serverToken)).catch(() => {})
+      }
+      if (!this.heavy.some(item => item.serverToken)) this.stopHeavyLeaseRenewal()
     },
     setTask(data: Partial<TaskItem> = {}) {
       const id = `task_${getRandomId()}`

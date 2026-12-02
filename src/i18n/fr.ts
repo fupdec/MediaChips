@@ -4632,6 +4632,8 @@ const fr = {
     busy_title: 'Une autre tâche est en cours',
     busy_text: 'Attendez la fin de « {task} », puis réessayez.',
     busy_hint: 'Attendez la fin de « {task} »',
+    busy_text_remote: '« {task} » est en cours dans une autre fenêtre ou sur un autre appareil. Attendez la fin, puis réessayez.',
+    busy_hint_remote: '« {task} » est en cours dans une autre fenêtre ou sur un autre appareil',
     kinds: {
       libraryReset: 'Réinitialisation de la bibliothèque',
       libraryHealthFix: 'Préparation de la bibliothèque',

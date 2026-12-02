@@ -156,7 +156,7 @@ function stopGeneration() {
 
 async function startGeneration(force: boolean) {
   if (running.value) return
-  const heavyToken = tasksStore.acquireHeavyTask('autoChapters')
+  const heavyToken = await tasksStore.acquireHeavyTask('autoChapters')
   if (!heavyToken) return
   running.value = true
   progress.value = 0

@@ -4632,6 +4632,8 @@ const cn = {
     busy_title: '另一个任务正在运行',
     busy_text: '请等待“{task}”完成后重试。',
     busy_hint: '请等待“{task}”完成',
+    busy_text_remote: '“{task}”正在另一个窗口或另一台设备上运行。请等待其完成后重试。',
+    busy_hint_remote: '“{task}”正在另一个窗口或设备上运行',
     kinds: {
       libraryReset: '重置媒体库',
       libraryHealthFix: '准备媒体库',

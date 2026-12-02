@@ -126,7 +126,7 @@ export function useLibraryHealthFixQueue() {
     if (state.value.running) return false
     const uniqueStages = [...new Set(stages.filter(Boolean))]
     if (!uniqueStages.length) return false
-    const heavyToken = tasksStore.acquireHeavyTask('libraryHealthFix')
+    const heavyToken = await tasksStore.acquireHeavyTask('libraryHealthFix')
     if (!heavyToken) return false
 
     const health = options.health || null

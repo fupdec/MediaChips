@@ -3122,6 +3122,8 @@ const tw = {
     busy_title: '另一個任務正在執行',
     busy_text: '請等待「{task}」完成後再試一次。',
     busy_hint: '請等待「{task}」完成',
+    busy_text_remote: '「{task}」正在另一個視窗或另一台裝置上執行。請等待完成後再試一次。',
+    busy_hint_remote: '「{task}」正在另一個視窗或裝置上執行',
     kinds: {
       libraryReset: '重設媒體庫',
       libraryHealthFix: '準備媒體庫',

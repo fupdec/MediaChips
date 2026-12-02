@@ -1,3 +1,5 @@
+import type {HeavyTaskKind} from './heavyTaskConflict'
+
 /** Work the server does on its own (no UI action started it), reported to the Tasks panel. */
 export type BackgroundTaskKind =
   | 'remoteFingerprint'
@@ -21,6 +23,8 @@ export interface BackgroundTaskSnapshot {
 
 export interface BackgroundTasksResponse {
   tasks: BackgroundTaskSnapshot[]
+  /** Heavy tasks other clients (tabs, devices) run now; absent from older servers. */
+  heavy?: HeavyTaskKind[]
 }
 
 /** The client shows a task only after it has run this long, so quick on-demand work stays invisible. */

@@ -3122,6 +3122,8 @@ const ko = {
     busy_title: '다른 작업이 실행 중입니다',
     busy_text: '“{task}” 작업이 끝난 뒤 다시 시도하세요.',
     busy_hint: '“{task}” 작업이 끝날 때까지 기다리세요',
+    busy_text_remote: '“{task}” 작업이 다른 창이나 다른 기기에서 실행 중입니다. 끝난 뒤 다시 시도하세요.',
+    busy_hint_remote: '“{task}” 작업이 다른 창이나 기기에서 실행 중입니다',
     kinds: {
       libraryReset: '라이브러리 초기화',
       libraryHealthFix: '라이브러리 준비',

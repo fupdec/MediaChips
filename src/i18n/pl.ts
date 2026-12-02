@@ -3122,6 +3122,8 @@ const pl = {
     busy_title: 'Trwa już inne zadanie',
     busy_text: 'Poczekaj, aż „{task}” się zakończy, i spróbuj ponownie.',
     busy_hint: 'Poczekaj, aż „{task}” się zakończy',
+    busy_text_remote: '„{task}” trwa w innym oknie lub na innym urządzeniu. Poczekaj na zakończenie i spróbuj ponownie.',
+    busy_hint_remote: '„{task}” trwa w innym oknie lub na innym urządzeniu',
     kinds: {
       libraryReset: 'Resetowanie biblioteki',
       libraryHealthFix: 'Przygotowanie biblioteki',

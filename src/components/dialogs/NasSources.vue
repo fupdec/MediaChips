@@ -400,7 +400,7 @@ async function importSelected(paths: string[] = selectedPaths.value) {
   scanning.value = true; batchProcessed.value = 0; batchTotal.value = new Set(paths).size; batchErrors.value = []
   message.value = ''; error.value = false
   batchStats.value = {found: 0, skipped: 0, inLibrary: 0, added: 0, duplicates: 0}
-  const run = addingProcess.begin({source: connection.name, stop: stopBatch, retry: () => importSelected(),
+  const run = await addingProcess.begin({source: connection.name, stop: stopBatch, retry: () => importSelected(),
     readablePath: path => path.startsWith(connection.root + '/') || path === connection.root ? path : nasBrowserPath(connection.root, path),
     snapshot: () => ({scanning: scanning.value, stopped: stopRequested.value, processed: batchProcessed.value,
       total: batchTotal.value, ...batchStats.value, remaining: selectedPaths.value.length, errors: batchErrors.value}),

@@ -4632,6 +4632,8 @@ const pt = {
     busy_title: 'Outra tarefa já está em andamento',
     busy_text: 'Aguarde a conclusão de “{task}” e tente novamente.',
     busy_hint: 'Aguarde a conclusão de “{task}”',
+    busy_text_remote: '“{task}” está em andamento em outra janela ou outro dispositivo. Aguarde a conclusão e tente novamente.',
+    busy_hint_remote: '“{task}” está em andamento em outra janela ou outro dispositivo',
     kinds: {
       libraryReset: 'Redefinição da biblioteca',
       libraryHealthFix: 'Preparação da biblioteca',

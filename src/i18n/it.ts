@@ -3122,6 +3122,8 @@ const it = {
     busy_title: 'Un’altra attività è in corso',
     busy_text: 'Attendi il termine di «{task}», poi riprova.',
     busy_hint: 'Attendi il termine di «{task}»',
+    busy_text_remote: '«{task}» è in corso in un’altra finestra o su un altro dispositivo. Attendi il termine, poi riprova.',
+    busy_hint_remote: '«{task}» è in corso in un’altra finestra o su un altro dispositivo',
     kinds: {
       libraryReset: 'Reimpostazione della libreria',
       libraryHealthFix: 'Preparazione della libreria',

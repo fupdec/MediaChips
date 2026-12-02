@@ -53,3 +53,30 @@ export function findHeavyTaskConflict(running: Iterable<HeavyTaskKind>, candidat
   }
   return null
 }
+
+/** Header that tells the server which browser tab (or window) a request comes from. */
+export const HEAVY_TASK_CLIENT_HEADER = 'X-MediaChips-Client'
+
+/** A lease the client holds dies this long after its last renewal (closed tab, crash). */
+export const HEAVY_TASK_LEASE_TTL_MS = 3 * 60_000
+/** Clients renew well inside the TTL; hidden tabs may run timers only once a minute. */
+export const HEAVY_TASK_LEASE_RENEW_MS = 30_000
+
+export const HEAVY_TASK_BUSY_CODE = 'heavy_task_busy'
+
+/** Body of a 409 when a conflicting heavy task already runs for another client. */
+export interface HeavyTaskBusyResponse {
+  code: typeof HEAVY_TASK_BUSY_CODE
+  message: string
+  kind: HeavyTaskKind
+  blockedBy: HeavyTaskKind
+}
+
+export interface HeavyTaskLeaseResponse {
+  token: string
+  ttlMs: number
+}
+
+export function isHeavyTaskKind(value: unknown): value is HeavyTaskKind {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(HEAVY_TASK_GROUPS, value)
+}

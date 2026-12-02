@@ -2,7 +2,7 @@ import {ref, computed, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useTasksStore} from '@/stores/tasks'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
-import type {HeavyTaskKind} from '@/services/heavyTaskConflict'
+import type {HeavyTaskKind} from '@shared/heavyTaskConflict'
 import {setNotification} from '@/services/notificationService'
 import {
   ensureModelsDownloaded,
@@ -278,7 +278,7 @@ export function useSettingsBackfillStream(config: SettingsBackfillConfig) {
       }
     }
 
-    const heavyToken = tasksStore.acquireHeavyTask(heavyKind)
+    const heavyToken = await tasksStore.acquireHeavyTask(heavyKind)
     if (!heavyToken) return
 
     clearRemoveTaskTimer()

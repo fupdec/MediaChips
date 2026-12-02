@@ -1036,7 +1036,7 @@ const runStreamJob = async (options: {
 }) => {
   if (activeJob.value) return
   if (!proGate.requirePro('faces')) return
-  const heavyToken = tasksStore.acquireHeavyTask('faceDetection')
+  const heavyToken = await tasksStore.acquireHeavyTask('faceDetection')
   if (!heavyToken) return
   activeJob.value = options.job
   progress.value = 0

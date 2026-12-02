@@ -3122,6 +3122,8 @@ const tr = {
     busy_title: 'Başka bir görev çalışıyor',
     busy_text: '“{task}” bitene kadar bekleyin, ardından yeniden deneyin.',
     busy_hint: '“{task}” bitene kadar bekleyin',
+    busy_text_remote: '“{task}” başka bir pencerede veya cihazda çalışıyor. Bitmesini bekleyin, ardından yeniden deneyin.',
+    busy_hint_remote: '“{task}” başka bir pencerede veya cihazda çalışıyor',
     kinds: {
       libraryReset: 'Kitaplığı sıfırlama',
       libraryHealthFix: 'Kitaplığı hazırlama',

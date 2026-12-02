@@ -439,7 +439,7 @@ async function submit() {
   const accountBase = base(), importAccountId = accountId.value
   await guarded(async () => {
     importing.value = true; stopping.value = false; scanning.value = true; processed.value = 0; total.value = selectedPaths.value.length; failures.value = []
-    const run = addingProcess.begin({source: account.value?.name || 'Cloud', phase: 'importing', stop: () => { stopping.value = true }, retry: submit,
+    const run = await addingProcess.begin({source: account.value?.name || 'Cloud', phase: 'importing', stop: () => { stopping.value = true }, retry: submit,
       readablePath: path => nameByPath.get(path) || keyOfPath(path),
       snapshot: () => ({scanning: scanning.value, stopped: stopping.value, processed: processed.value, total: total.value, found: total.value,
         skipped: 0, inLibrary: 0, remaining: selectedPaths.value.length, errors: failures.value})})

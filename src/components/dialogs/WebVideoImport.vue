@@ -106,7 +106,7 @@ async function importVideo() {
     }
     return
   }
-  const run = addingProcess.begin({source: t('media.adding.source_links'), phase: 'resolving',
+  const run = await addingProcess.begin({source: t('media.adding.source_links'), phase: 'resolving',
     stop: () => { stopping.value = true }, retry: importVideo, readablePath: () => t('media.adding.web_video_title'),
     snapshot: () => ({scanning: false, stopped: stopping.value, processed, total: 1, found: 1, skipped: 0, inLibrary: 0,
       remaining: url.value ? 1 : 0, errors: failures.value}),

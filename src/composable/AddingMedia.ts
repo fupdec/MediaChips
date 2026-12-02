@@ -224,7 +224,7 @@ export const useMediaAdding = () => {
       task.value.dialogProcess = false
       return
     }
-    const heavyToken = tasksStore.acquireHeavyTask('mediaAdding')
+    const heavyToken = await tasksStore.acquireHeavyTask('mediaAdding')
     if (!heavyToken) {
       task.value.active = false
       task.value.dialogProcess = false

@@ -158,7 +158,7 @@ export const useScraperStore = defineStore('useScraperStore', {
         dialogsStore.scraperMultiple.show = true
       }
 
-      const heavyToken = tasksStore.acquireHeavyTask('scraperBatch')
+      const heavyToken = await tasksStore.acquireHeavyTask('scraperBatch')
       if (!heavyToken) return { results, cancelled: false, total: 0, blocked: true }
 
       this.clearBatchTask()

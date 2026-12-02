@@ -9,6 +9,11 @@ import {resetMediaAddingRun} from '@/services/mediaAddingRun'
 const notify = vi.hoisted(() => vi.fn())
 vi.mock('@/services/notificationService', () => ({setNotification: notify}))
 vi.mock('@/services/desktopChrome', () => ({scheduleDesktopChromeSync: vi.fn()}))
+vi.mock('@/services/typedApi/heavyTasks', () => ({heavyTasksApi: {
+  acquire: async () => ({data: {token: 'lease', ttlMs: 180_000}}),
+  renew: async () => ({}),
+  release: async () => ({}),
+}}))
 
 const mounted: ReturnType<typeof createApp>[] = []
 beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks() })
@@ -28,9 +33,9 @@ function setup() {
 }
 
 describe('shared media import process', () => {
-  it('publishes scan, import, tag and error results into the local process model', () => {
+  it('publishes scan, import, tag and error results into the local process model', async () => {
     const {begin, snapshot, task, tasks} = setup()
-    const run = begin()!
+    const run = (await begin())!
     expect(task.dialogProcess).toBe(true)
     expect(task.active).toBe(true)
     expect(task.status).toBe('media.adding.scanning_files')
@@ -56,9 +61,9 @@ describe('shared media import process', () => {
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({type: 'error'}))
   })
 
-  it('keeps importing when the process is hidden and reopens from the task', () => {
+  it('keeps importing when the process is hidden and reopens from the task', async () => {
     const {begin, task, tasks, stop} = setup()
-    const run = begin()!
+    const run = (await begin())!
     task.dialogProcess = false
     run.record('movie.mp4', 31, true)
     expect(task.active).toBe(true)
@@ -70,7 +75,7 @@ describe('shared media import process', () => {
 
   it('accounts for the in-flight request after Stop and retains partial progress for retry', async () => {
     const {begin, snapshot, task, stop, retry} = setup()
-    const run = begin()!
+    const run = (await begin())!
     Object.assign(snapshot, {scanning: false, total: 2})
     task.remoteImport!.stop()
     task.remoteImport!.stop()
@@ -86,20 +91,42 @@ describe('shared media import process', () => {
     expect(retry).toHaveBeenCalledTimes(1)
   })
 
-  it('blocks another import while a local or remote run is active', () => {
+  it('blocks another import while a local or remote run is active', async () => {
     const {begin, task} = setup()
     task.active = true
     task.added = ['local.mp4']
-    expect(begin()).toBeNull()
+    expect(await begin()).toBeNull()
     expect(task.added).toEqual(['local.mp4'])
     task.active = false
-    expect(begin()).not.toBeNull()
-    expect(begin()).toBeNull()
+    expect(await begin()).not.toBeNull()
+    expect(await begin()).toBeNull()
+  })
+
+  it('holds the remote import slot for exactly as long as the run is active', async () => {
+    const {begin, snapshot, tasks} = setup()
+    const run = (await begin())!
+    expect(tasks.heavyConflict('moving')).toBe('remoteImport')
+    snapshot.scanning = false
+    run.finish()
+    expect(tasks.heavyConflict('moving')).toBeNull()
+
+    await begin()
+    expect(tasks.heavyConflict('videoImages')).toBe('remoteImport')
+    useAppStore().dbPath = '/another-library'
+    expect(tasks.heavyConflict('videoImages')).toBeNull()
+  })
+
+  it('does not start while a conflicting heavy task runs', async () => {
+    const {begin, task, tasks} = setup()
+    await tasks.acquireHeavyTask('findMissing')
+    expect(await begin()).toBeNull()
+    expect(task.active).toBe(false)
+    await vi.dynamicImportSettled()
   })
 
   it('ignores late results and old retry controls after switching libraries', async () => {
     const {begin, snapshot, task, retry} = setup()
-    const old = begin()!
+    const old = (await begin())!
     snapshot.scanning = false
     snapshot.total = 2
     snapshot.errors.push({path: 'file.mp4', message: 'Offline'})
@@ -107,7 +134,7 @@ describe('shared media import process', () => {
     const retryOld = task.remoteImport!.retry!
     useAppStore().dbPath = '/another-library'
     expect(task.dialogProcess).toBe(false)
-    const current = begin()!
+    const current = (await begin())!
     old.record('late.mp4', 20, true)
     old.finish()
     await retryOld()
@@ -118,9 +145,10 @@ describe('shared media import process', () => {
     expect(task.added).toEqual(['/Readable/current.mp4'])
   })
 
-  it('clears remote controls and prior results when a new local run starts', () => {
+  it('clears remote controls and prior results when a new local run starts', async () => {
     const {begin, task} = setup()
-    begin()!.record('movie.mp4', 31, true)
+    const run = (await begin())!
+    run.record('movie.mp4', 31, true)
     task.paths = '/local'
     resetMediaAddingRun(task)
     expect(task.remoteImport).toBeNull()

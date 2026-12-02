@@ -9,7 +9,7 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useOperationsStore} from '@/stores/operations'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useTasksStore} from '@/stores/tasks'
-import type {HeavyTaskKind} from '@/services/heavyTaskConflict'
+import type {HeavyTaskKind} from '@shared/heavyTaskConflict'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {reloadTagsCatalog, reloadTabsCatalog} from '@/composable/appCatalogs'
@@ -1338,7 +1338,7 @@ export default function useItemContextMenu(
     const locale = settingsStore.locale as Locale
     const tr = (key: string, params: Record<string, string | number> = {}) => translate(key, params, locale)
     // A single video is quick; only batches take the auto-chapters slot.
-    const heavyToken = ids.length > 1 ? tasksStore.acquireHeavyTask('autoChapters') : null
+    const heavyToken = ids.length > 1 ? await tasksStore.acquireHeavyTask('autoChapters') : null
     if (ids.length > 1 && !heavyToken) return
     const controller = new AbortController()
     const taskId = tasksStore.setTask({

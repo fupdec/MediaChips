@@ -1521,7 +1521,7 @@ const detectFacesInAddedVideos = async () => {
     })
     return
   }
-  const heavyToken = tasksStore.acquireHeavyTask('faceDetection')
+  const heavyToken = await tasksStore.acquireHeavyTask('faceDetection')
   if (!heavyToken) return
 
   task.value.detectingFaces = true
@@ -1683,7 +1683,7 @@ const runSmartLibraryWizard = async () => {
   if (isAddedVideo.value && sceneScrapeAvailable.value && smartWizard.value.scrape) steps.push('scrape')
   if (smartWizard.value.organize) steps.push('organize')
   if (!steps.length) return
-  const heavyToken = tasksStore.acquireHeavyTask('smartLibraryWizard')
+  const heavyToken = await tasksStore.acquireHeavyTask('smartLibraryWizard')
   if (!heavyToken) return
 
   smartWizardRunning.value = true

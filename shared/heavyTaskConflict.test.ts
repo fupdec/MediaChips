@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {findHeavyTaskConflict, HEAVY_TASK_KINDS, heavyTasksConflict} from './heavyTaskConflict'
+import {findHeavyTaskConflict, HEAVY_TASK_KINDS, heavyTasksConflict, isHeavyTaskKind} from './heavyTaskConflict'
 
 describe('heavyTasksConflict', () => {
   it('blocks a second task of the same kind, even without groups', () => {
@@ -44,5 +44,14 @@ describe('findHeavyTaskConflict', () => {
     expect(findHeavyTaskConflict(['scraperBatch', 'videoImages'], 'mediaAdding')).toBe('videoImages')
     expect(findHeavyTaskConflict(['scraperBatch'], 'mediaAdding')).toBeNull()
     expect(findHeavyTaskConflict([], 'libraryReset')).toBeNull()
+  })
+})
+
+describe('isHeavyTaskKind', () => {
+  it('accepts known kinds only', () => {
+    expect(isHeavyTaskKind('videoImages')).toBe(true)
+    expect(isHeavyTaskKind('backfill:fingerprint')).toBe(true)
+    expect(isHeavyTaskKind('toString')).toBe(false)
+    expect(isHeavyTaskKind(42)).toBe(false)
   })
 })

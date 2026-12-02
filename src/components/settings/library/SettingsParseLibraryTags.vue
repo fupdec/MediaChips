@@ -813,7 +813,7 @@ const stopParsing = () => {
 
 const startParsing = async () => {
   if (!canStart.value) return
-  const heavyToken = tasksStore.acquireHeavyTask('parseLibraryTags')
+  const heavyToken = await tasksStore.acquireHeavyTask('parseLibraryTags')
   if (!heavyToken) return
 
   dialog.value = true

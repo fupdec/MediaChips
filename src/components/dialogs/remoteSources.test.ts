@@ -16,6 +16,12 @@ vi.mock('@/services/typedApi/imports', async importOriginal => {
   }}
 })
 vi.mock('@/services/apiClient', () => ({apiClient: {get: mocks.get, post: mocks.post}}))
+// Heavy-task server leases are covered elsewhere; keep them out of the request counts here.
+vi.mock('@/services/typedApi/heavyTasks', () => ({heavyTasksApi: {
+  acquire: async () => ({data: {token: 'lease', ttlMs: 180_000}}),
+  renew: async () => ({}),
+  release: async () => ({}),
+}}))
 vi.mock('@/services/importPathAutoTag', () => ({parseAndAssignImportPathTags: mocks.parseTags}))
 vi.mock('@/composable/itemsListSync', () => ({useItemsListSync: () => ({getItemsFromDb: mocks.sync})}))
 vi.mock('@/utils/eventBus', () => ({useEventBus: () => ({emit: mocks.emit})}))

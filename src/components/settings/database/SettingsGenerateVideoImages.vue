@@ -343,7 +343,7 @@ const startGeneration = async (id: MediaTypeId, force = false) => {
 
   const config = mediaTypes.find((item) => item.id === id)
   if (!config) return
-  const heavyToken = tasksStore.acquireHeavyTask('videoImages')
+  const heavyToken = await tasksStore.acquireHeavyTask('videoImages')
   if (!heavyToken) return
 
   activeId.value = id

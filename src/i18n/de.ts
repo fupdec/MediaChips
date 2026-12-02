@@ -4632,6 +4632,8 @@ const de = {
     busy_title: 'Eine andere Aufgabe läuft bereits',
     busy_text: 'Warte, bis „{task}“ abgeschlossen ist, und versuche es dann erneut.',
     busy_hint: 'Warte, bis „{task}“ abgeschlossen ist',
+    busy_text_remote: '„{task}“ läuft in einem anderen Fenster oder auf einem anderen Gerät. Warte, bis es abgeschlossen ist, und versuche es dann erneut.',
+    busy_hint_remote: '„{task}“ läuft in einem anderen Fenster oder auf einem anderen Gerät',
     kinds: {
       libraryReset: 'Bibliothek zurücksetzen',
       libraryHealthFix: 'Bibliothek vorbereiten',
