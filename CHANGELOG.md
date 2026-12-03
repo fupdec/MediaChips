@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-04
+
 ### Added
 
 - **Drag photos onto a tag's main image, avatar or header** — in the tag edit panel, drop an image file or a photo from the tag's photo row onto the large preview or one of the Main / Avatar / Header tiles: it becomes that image at once, cut to the right shape around the centre of the picture (a new file is added to the tag's photos too).
