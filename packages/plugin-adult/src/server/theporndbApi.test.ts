@@ -1,5 +1,6 @@
-import {describe, expect, it} from 'vitest'
-import {alignFingerprintGroups, flattenFingerprintMatches} from './theporndbApi'
+import axios from 'axios'
+import {describe, expect, it, vi} from 'vitest'
+import {alignFingerprintGroups, flattenFingerprintMatches, fetchTpdbPerformer} from './theporndbApi'
 
 describe('theporndbApi helpers', () => {
   it('flattens nested fingerprint matches and deduplicates scenes', () => {
@@ -30,5 +31,24 @@ describe('alignFingerprintGroups', () => {
     expect(alignFingerprintGroups([[scene('a')]], 2)).toBeNull()
     expect(alignFingerprintGroups(null, 1)).toBeNull()
     expect(alignFingerprintGroups(undefined, 0)).toBeNull()
+  })
+})
+
+describe('fetchTpdbPerformer', () => {
+  it('loads the full profile without limiting posters to the search preview', async () => {
+    const posters = Array.from({length: 23}, (_, id) => ({id, url: `https://example.com/${id}.jpg`}))
+    const performer = {id: 'performer-id', name: 'Performer', posters}
+    const get = vi.spyOn(axios, 'get').mockResolvedValue({data: {data: performer}})
+    try {
+      const result = await fetchTpdbPerformer('performer/id', {apiKey: 'test-key'})
+      expect(get).toHaveBeenCalledWith(
+        'https://api.theporndb.net/performers/performer%2Fid',
+        expect.any(Object),
+      )
+      expect(result.data).toEqual([performer])
+      expect(result.data[0].posters).toHaveLength(23)
+    } finally {
+      get.mockRestore()
+    }
   })
 })

@@ -126,6 +126,7 @@
 <script setup lang="ts">
 import {ref, computed, onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {searchScraperPerformers} from '../services/scraperApi'
 import {useScraperStore} from '../stores/scraper'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useSettingsStore} from '@/stores/settings'
@@ -229,9 +230,20 @@ async function searchPerformer(page = 1) {
   }
 }
 
-function getInfo(performer: ScraperPerformer) {
-  selected.value = performer
-  dialogDataTransfer.value = true
+async function getInfo(performer: ScraperPerformer) {
+  if (searchInProgress.value) return
+  searchInProgress.value = true
+  searchError.value = ''
+  try {
+    const identifier = String(performer.id || performer.slug || '')
+    const result = identifier ? await searchScraperPerformers({performerId: identifier}) : null
+    selected.value = {...performer, ...result?.data?.[0]}
+    dialogDataTransfer.value = true
+  } catch (error) {
+    searchError.value = error instanceof Error ? error.message : 'Performer search failed'
+  } finally {
+    searchInProgress.value = false
+  }
 }
 
 function getEmptyImg() {

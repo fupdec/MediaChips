@@ -14,7 +14,7 @@ function extractApiErrorMessage(error: unknown): string {
 }
 
 export async function searchScraperPerformers(
-  params: {gender?: string; page?: number; q?: string},
+  params: {gender?: string; page?: number; q?: string; performerId?: string},
 ): Promise<ScraperPerformerSearchResponse | null> {
   try {
     const {data} = await typedApi.searchScraperPerformers(params)

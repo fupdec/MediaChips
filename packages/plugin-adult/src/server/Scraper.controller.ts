@@ -15,6 +15,7 @@ import {
   findTpdbScenesByOshashBatch,
   fetchTpdbSceneMarkers,
   searchTpdbPerformers,
+  fetchTpdbPerformer,
   searchTpdbScenes,
   type TpdbScene,
 } from './theporndbApi'
@@ -151,6 +152,11 @@ export default function (db: ApiDb) {
       if (rejectIfKeyMissing(db, res)) return
 
       const query = req.query || {}
+      const performerId = String(query.performerId || '').trim()
+      if (performerId) {
+        res.status(200).send(await fetchTpdbPerformer(performerId, tpdbCtx))
+        return
+      }
       const q = String(query.q || '').trim()
       const gender = String(query.gender || '').trim()
       const page = parsePage(query.page)

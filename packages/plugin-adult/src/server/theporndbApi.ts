@@ -359,6 +359,15 @@ export async function searchTpdbPerformers(
   return getTpdbRest(buildTpdbPerformersPath(params), ctx)
 }
 
+/** Search results contain only a preview of the performer's posters. */
+export async function fetchTpdbPerformer(identifier: string, ctx?: TpdbRequestContext) {
+  const response = await getTpdbRest<{data?: Record<string, unknown>}>(
+    `/performers/${encodeURIComponent(identifier)}`,
+    ctx,
+  )
+  return {data: response.data ? [response.data] : []}
+}
+
 export async function fetchTpdbSceneMarkers(sceneId: string, ctx?: TpdbRequestContext) {
   const id = String(sceneId || '').trim()
   if (!id) return []

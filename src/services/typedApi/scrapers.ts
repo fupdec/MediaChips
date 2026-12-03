@@ -13,7 +13,7 @@ import {
 import {validated} from './validate'
 
 export const scrapersApi = {
-  searchScraperPerformers(params: {gender?: string; page?: number; q?: string} = {}) {
+  searchScraperPerformers(params: {gender?: string; page?: number; q?: string; performerId?: string} = {}) {
     return apiClient.get(API_ROUTES.scraperSearchPerformers, {params}).then((res) => ({
       ...res,
       data: validated(parseScraperPerformerSearchResponse, res.data),
