@@ -1054,7 +1054,8 @@ html.dev-text-selection body * {
 }
 
 // TABS
-.v-app-bar {
+.v-app-bar,
+.content-actions-preview {
   .v-image__image {
     filter: none;
   }

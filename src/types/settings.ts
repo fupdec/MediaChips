@@ -153,6 +153,11 @@ export type SettingsState = {
   stickyControlDeck: string
   /** '1' when the browser-layout sidebar is collapsed. */
   sidebarCollapsed: string
+  /**
+   * '1' — experimental window chrome without the top app bar: utilities in the sidebar
+   * header (or in that header with bottom-bar navigation), page actions and tabs above the content.
+   */
+  sidebarChrome: string
   showPlaylistsInNavigation: string
   showMarkersInNavigation: string
   /**
@@ -350,6 +355,7 @@ export const defaultSettingsState = (): SettingsState => ({
   inspectorInlineEdit: '1',
   stickyControlDeck: '1',
   sidebarCollapsed: '0',
+  sidebarChrome: '0',
   showPlaylistsInNavigation: '1',
   showMarkersInNavigation: '1',
   library_nav_config: '',

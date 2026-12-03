@@ -15,6 +15,12 @@ const {syncLibraryNavFromLegacyFlags} = useLibraryNavItems()
     />
 
     <settings-switch
+      option="sidebarChrome"
+      :title="t('settings_labels.appearance.sidebar_chrome')"
+      :hint="t('settings_labels.appearance.sidebar_chrome_hint')"
+    />
+
+    <settings-switch
       option="showPlaylistsInNavigation"
       :title="t('settings_labels.appearance.show_playlists')"
       @update="syncLibraryNavFromLegacyFlags"

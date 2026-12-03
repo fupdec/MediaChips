@@ -1,15 +1,21 @@
 <template>
-  <v-app-bar
+  <!-- Outside v-app-bar (inline/sidebar) buttons would lose the toolbar's flat look and turn
+       into elevated surfaces; give them the same defaults the app bar provides. -->
+  <v-defaults-provider :defaults="INLINE_DEFAULTS" :disabled="!inline">
+  <component
+    :is="inline ? 'section' : VAppBar"
     :color="colorRGBA"
     :class="{
-      'os-darwin': showDarwinTrafficLightSpacer,
+      'os-darwin': !inline && showDarwinTrafficLightSpacer,
+      'content-actions-preview': inline,
+      'content-actions-preview--traffic-lights': inline && noSidebar && showDarwinTrafficLightSpacer,
       'os-windows-electron': isWinElectron,
     }"
     density="compact"
     :extended="tabs.length > 0"
     extension-height="36"
     :hide-on-scroll="xs"
-    :style="[gradient, {'--app-header-bg': colorRGBA}]"
+    :style="inline ? undefined : [gradient, {'--app-header-bg': colorRGBA}]"
   >
     <!-- Gradient bg -->
     <!--    <template #image>-->
@@ -17,7 +23,7 @@
     <!--    </template>-->
 
     <div class="darwin-buttons"
-      v-if="showDarwinTrafficLightSpacer"></div>
+      v-if="!inline && showDarwinTrafficLightSpacer"></div>
 
     <!-- LEFT AREA -->
     <div class="app-bar-container px-1 d-flex align-center flex-1">
@@ -152,8 +158,9 @@
         <AppBarButton feature-hint="network-sources" :action="() => appShell.showAddMediaDialog()" :text="t('media.adding.add_media')" icon="plus"/>
       </div>
 
-      <v-spacer/>
+      <v-spacer v-if="!inline"/>
 
+      <Teleport :to="utilitiesTarget || 'body'" :disabled="!inline || !utilitiesTarget">
       <!-- RIGHT AREA -->
       <div v-show="!itemsStore.isSelect" class="d-flex align-center">
         <v-chip v-if="showTrialChip"
@@ -166,7 +173,7 @@
           {{ t('registration.appbar_trial', {days: trialDaysLeft}) }}
         </v-chip>
         <v-tooltip v-if="showFreeLibraryLock"
-          location="bottom">
+          :location="sidebarTooltipLocation ?? 'bottom'">
           <template v-slot:activator="{ props: activatorProps }">
             <v-btn v-bind="activatorProps"
               @click="openRegistrationPaywall"
@@ -178,35 +185,101 @@
         </v-tooltip>
 
         <div class="mr-1">
-          <GlobalSearch/>
+          <GlobalSearch :tooltip-location="sidebarTooltipLocation"/>
         </div>
-        <MediaTrash v-if="advancedUi"/>
-        <DialogChangeHistory v-if="settingsStore.showHistoryInAppBar === '1'">
-          <template #activator="{open}">
-            <v-btn class="history-toolbar-trigger" icon :title="t('change_history.title')" :aria-label="t('change_history.title')" @click="open">
-              <v-icon>mdi-history</v-icon>
-            </v-btn>
-          </template>
-        </DialogChangeHistory>
-        <Documentation/>
-        <Notifications/>
+        <!-- In the sidebar chrome these tools live in the sidebar footer menu instead;
+             without a sidebar (bottom bar) the compact header keeps its "more" menu. -->
+        <div v-if="!inline || noSidebar" class="d-flex align-center app-bar-actions">
+        <template v-if="!compactChromePreview">
+          <MediaTrash v-if="advancedUi"/>
+          <DialogChangeHistory v-if="settingsStore.showHistoryInAppBar === '1'">
+            <template #activator="{open}">
+              <v-btn class="history-toolbar-trigger" icon :title="t('change_history.title')" :aria-label="t('change_history.title')" @click="open">
+                <v-icon>mdi-history</v-icon>
+              </v-btn>
+            </template>
+          </DialogChangeHistory>
+          <Documentation/>
+        </template>
+        <!-- In the sidebar chrome these tools live in the sidebar footer menu, next to Settings. -->
+        <!-- With change history hidden only Help is left: a menu of one item is pointless. -->
+        <Documentation v-else-if="settingsStore.showHistoryInAppBar !== '1'"/>
+        <template v-else>
+          <!-- A regular menu with labels: rare tools stay one click away without crowding the header. -->
+          <v-menu
+            v-model="utilityMenuOpen"
+            location="bottom end"
+            :transition="false"
+            content-class="app-bar-more-menu"
+          >
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                icon
+                variant="text"
+                class="app-bar-utility-menu"
+                :aria-label="t('appbar.buttons.more')"
+              >
+                <v-icon>mdi-dots-horizontal</v-icon>
+                <v-tooltip activator="parent" location="bottom">{{ t('appbar.buttons.more') }}</v-tooltip>
+              </v-btn>
+            </template>
+            <v-list
+              density="compact"
+              class="context-menu"
+              :lines="false"
+              nav
+              rounded="lg"
+              min-width="200"
+            >
+              <!-- No trash here: the sidebar shows it (footer and rail) under the same setting. -->
+              <v-list-item
+                link
+                prepend-icon="mdi-history"
+                :title="t('change_history.title')"
+                @click="changeHistoryOpen = true"
+              />
+              <v-list-item
+                link
+                prepend-icon="mdi-help-circle-outline"
+                :title="t('appbar.buttons.help')"
+                @click="dialogsStore.documentation = true"
+              />
+            </v-list>
+          </v-menu>
+          <DialogChangeHistory
+            v-model="changeHistoryOpen"
+          >
+            <!-- Opened from the menu item; no default trigger button. -->
+            <template #activator/>
+          </DialogChangeHistory>
+        </template>
+        </div>
       </div>
+      </Teleport>
+
+      <!-- Always in the far right corner of the header, also while items are selected. -->
+      <Notifications class="app-bar-notifications"/>
     </div>
+
+    <div v-if="inline && tabs.length > 0" class="extension-tabs content-tabs-preview"><Tabs/></div>
 
     <!-- Tabs -->
     <template #extension
-      v-if="tabs.length > 0">
+      v-if="!inline && tabs.length > 0">
       <div class="extension-tabs">
         <Tabs/>
       </div>
     </template>
 
     <DialogTabEditing/>
-  </v-app-bar>
+  </component>
+  </v-defaults-provider>
 </template>
 
 <script setup lang="ts">
 import {computed, defineAsyncComponent, onMounted, onUnmounted, ref} from 'vue'
+import {VAppBar} from 'vuetify/components'
 import {useRoute, useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
 import {useAppStore} from '@/stores/app'
@@ -257,8 +330,21 @@ const registrationStore = useRegistrationStore()
 const pageCommands = useItemsPageCommands()
 const {openReviewMode} = useReviewModeLauncher()
 
+const {inline = false, noSidebar = false, utilitiesTarget = null} = defineProps<{
+  inline?: boolean
+  /** Inline header without a sidebar (bottom-bar navigation): it keeps the utilities itself. */
+  noSidebar?: boolean
+  utilitiesTarget?: HTMLElement | null
+  actionsTarget?: HTMLElement | null
+}>()
+
 /* Router & i18n */
 const route = useRoute()
+const INLINE_DEFAULTS = {VBtn: {variant: 'text'}} as const
+// In the sidebar every button shows its tooltip to the right, like the navigation links there.
+const sidebarTooltipLocation = computed(() => (inline && !noSidebar ? 'end' as const : undefined))
+// Keep the preview active while navigating until the shell is reloaded.
+const compactChromePreview = inline || route.query.chromePreview === 'compact'
 const router = useRouter()
 const {t} = useI18n()
 
@@ -357,6 +443,8 @@ async function syncFullscreenState() {
 
 const randomItemLoading = ref(false)
 const moreMenuOpen = ref(false)
+const utilityMenuOpen = ref(false)
+const changeHistoryOpen = ref(false)
 
 function runFromMoreMenu(action: () => void | Promise<void>) {
   moreMenuOpen.value = false
@@ -479,6 +567,100 @@ onUnmounted(() => {
 
 <style scoped
   lang="scss">
+.content-actions-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  /* One row lines up with the sidebar title bar and the macOS traffic lights (trafficLightPosition y=17). */
+  min-height: var(--mac-titlebar-height, 48px);
+  /* The last 36px button ends 12px from the window edge, like the sidebar header. */
+  padding: 4px 12px 4px 16px;
+  background: transparent;
+  user-select: none;
+
+  .app-bar-container {
+    order: 2;
+    flex: 0 1 auto !important;
+    width: auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-inline-start: auto;
+    padding-inline: 0 !important;
+  }
+
+  .content-tabs-preview {
+    order: 1;
+    flex: 1 1 280px;
+    width: 0;
+    min-width: 0;
+    /* Exactly the 26px tab row, centred on the header line (the classic 28px box sat them high). */
+    min-height: 0;
+    align-self: center;
+    align-items: center;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  :deep(.v-tabs) {
+    width: 100%;
+  }
+
+  /*
+    Scroll arrows sit over the ends of the tab row. Clip the row at their inner edges with the
+    tabs' own pill radius, so no tab shows around the round arrow buttons, and let the arrows
+    sit on the header itself instead of a coloured disc.
+  */
+  :deep(.v-slide-group--has-affixes) {
+    .v-slide-group__container {
+      clip-path: inset(0 28px round 13px);
+    }
+
+    .v-slide-group__prev,
+    .v-slide-group__next {
+      background-color: transparent;
+    }
+  }
+
+  /* No sidebar under the macOS traffic lights (bottom-bar navigation): keep their corner free,
+     plus the same gap the sidebar leaves after them so the first tab pill doesn't touch them. */
+  &.content-actions-preview--traffic-lights {
+    padding-inline-start: calc(var(--mac-traffic-lights-width, 78px) + 12px);
+  }
+
+  /* Same rounded squares as the sidebar header instead of 48px circles and pills. */
+  :deep(.v-btn:not(.v-tab)) {
+    height: 36px;
+    border-radius: var(--sb-radius, 10px);
+    box-shadow: none;
+  }
+
+  :deep(.v-btn--icon:not(.v-tab)) {
+    width: 36px;
+    min-width: 36px;
+  }
+
+  /* The notification bell stays a circle, like in the classic app bar. */
+  :deep(.notifications-bell .v-btn) {
+    border-radius: 50%;
+  }
+}
+
+/* Follow the sidebar instantly when it collapses; keep the slide of hide-on-scroll. */
+.v-app-bar {
+  transition-property: transform, box-shadow !important;
+}
+
+/* Without a title bar the empty part of the content header moves the window, like a macOS toolbar. */
+:global(.os-mac.env-electron) .content-actions-preview {
+  -webkit-app-region: drag;
+
+  :deep(:is(button, a, input, textarea, [role='button'], [role='tab'], .v-chip, .v-field, .v-slide-group__prev, .v-slide-group__next)) {
+    -webkit-app-region: no-drag;
+  }
+}
+
 .darwin-buttons {
   width: 96px;
   height: 36px;

@@ -1540,6 +1540,8 @@ const pl = {
       zoom_hint_reset: 'aby zresetować',
       zoom_reset: 'Resetuj do 100%',
       nav_bottom: 'Pasek nawigacji na dole',
+      sidebar_chrome: 'Kompaktowy nagłówek okna (podgląd)',
+      sidebar_chrome_hint: 'Bez górnego paska: akcje strony i karty są nad treścią. Wyszukiwanie i powiadomienia trafiają do paska bocznego, a z dolnym paskiem nawigacji zostają w tym nagłówku.',
       browser_layout: 'Układ przeglądarki',
       browser_layout_hint: 'Rozwinięty pasek boczny tagów po lewej i panel inspektora po prawej. Przełączaj inspektora między podglądem a edycją w miejscu.',
       inspector_inline_edit: 'Edycja w miejscu w inspektorze',

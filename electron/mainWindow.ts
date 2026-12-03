@@ -59,7 +59,8 @@ export function createMainWindowController(deps: {
       thickFrame: useWinElectronFrame,
       autoHideMenuBar: useWinElectronFrame,
       titleBarStyle: (os.type() === 'Darwin' && !useWinElectronFrame ? 'hidden' : 'default') as 'hidden' | 'default',
-      trafficLightPosition: os.type() === 'Darwin' && !useWinElectronFrame ? {x: 18, y: 15} : undefined,
+      // y=17 puts the ~14pt buttons on the centre line of the 48px header row (y=15 sat them 2pt high).
+      trafficLightPosition: os.type() === 'Darwin' && !useWinElectronFrame ? {x: 18, y: 17} : undefined,
       backgroundColor: deps.transparentWindow ? '#00000000' : '#333',
       ...(deps.transparentWindow ? {transparent: true} : {}),
       icon: resolveWindowIconPath(appRoot),

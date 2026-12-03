@@ -1540,6 +1540,8 @@ const it = {
       zoom_hint_reset: 'per reimpostare',
       zoom_reset: 'Ripristina al 100%',
       nav_bottom: 'Barra di navigazione in basso',
+      sidebar_chrome: 'Intestazione finestra compatta (anteprima)',
+      sidebar_chrome_hint: 'Senza barra superiore: azioni della pagina e schede stanno sopra il contenuto. Ricerca e notifiche vanno nella barra laterale, o restano in questa intestazione con la barra di navigazione in basso.',
       browser_layout: 'Layout del browser',
       browser_layout_hint: "Barra laterale dei tag espansa a sinistra e pannello ispettore a destra. Passa l'ispettore tra visualizzazione e modifica diretta.",
       inspector_inline_edit: "Modifica diretta nell'ispettore",

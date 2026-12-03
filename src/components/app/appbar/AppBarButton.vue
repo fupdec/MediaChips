@@ -41,6 +41,8 @@
   >
     <v-icon :icon="`mdi-${icon}`" start/>
     <span>{{ text }}</span>
+    <!-- In the sidebar the label may be hidden (collapsed rail): the tooltip names the button. -->
+    <v-tooltip v-if="tooltipLocation" activator="parent" :location="tooltipLocation">{{ text }}</v-tooltip>
     <span v-if="badge" class="ml-1">({{ badge }})</span>
     <template #append>
       <v-hotkey :keys="hotkey" variant="flat"></v-hotkey>
@@ -75,6 +77,11 @@ defineProps({
   variant: {
     type: String as PropType<'text' | 'flat' | 'elevated' | 'outlined' | 'plain' | 'tonal'>,
     default: 'text',
+  },
+  /** Shows a tooltip with the label on the desktop button; set where the label can be hidden. */
+  tooltipLocation: {
+    type: String as PropType<'bottom' | 'end'>,
+    default: undefined,
   },
 })
 

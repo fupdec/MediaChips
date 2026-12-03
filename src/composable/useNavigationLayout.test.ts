@@ -47,4 +47,38 @@ describe('useNavigationLayout', () => {
 
     expect(useBottomBar.value).toBe(false)
   })
+
+  it('enables sidebar chrome from the setting on desktop', async () => {
+    const { useSettingsStore } = await import('@/stores/settings')
+    const settingsStore = useSettingsStore()
+    settingsStore.sidebarChrome = '1'
+
+    const { useSidebarChrome } = useNavigationLayout()
+
+    expect(useSidebarChrome.value).toBe(true)
+  })
+
+  it('keeps the classic app bar by default', () => {
+    const { useSidebarChrome } = useNavigationLayout()
+
+    expect(useSidebarChrome.value).toBe(false)
+  })
+
+  it('lets the preview query force sidebar chrome', () => {
+    const { useSidebarChrome } = useNavigationLayout({ forceSidebarChrome: true })
+
+    expect(useSidebarChrome.value).toBe(true)
+  })
+
+  it('keeps the compact header with bottom-bar navigation', async () => {
+    const { useSettingsStore } = await import('@/stores/settings')
+    const settingsStore = useSettingsStore()
+    settingsStore.sidebarChrome = '1'
+    settingsStore.bottomBar = '1'
+
+    const { useBottomBar, useSidebarChrome } = useNavigationLayout()
+
+    expect(useBottomBar.value).toBe(true)
+    expect(useSidebarChrome.value).toBe(true)
+  })
 })

@@ -2477,6 +2477,8 @@ const fr = {
       zoom_hint_reset: 'réinitialiser',
       zoom_reset: 'Réinitialiser à 100 %',
       nav_bottom: 'Barre de navigation en bas',
+      sidebar_chrome: 'En-tête de fenêtre compact (aperçu)',
+      sidebar_chrome_hint: 'Sans barre supérieure : les actions de page et les onglets sont au-dessus du contenu. La recherche et les notifications passent dans la barre latérale, ou restent dans cet en-tête avec la barre de navigation en bas.',
       browser_layout: 'Disposition du navigateur',
       browser_layout_hint: 'Barre latérale de balises à gauche et panneau d’inspecteur à droite. Basculez entre affichage et édition en ligne.',
       inspector_inline_edit: 'Édition dans l’inspecteur',

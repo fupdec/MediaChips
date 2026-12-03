@@ -2477,6 +2477,8 @@ const cn = {
       zoom_hint_reset: '重置',
       zoom_reset: '重置为 100%',
       nav_bottom: '底部导航栏',
+      sidebar_chrome: '紧凑窗口标题栏（预览）',
+      sidebar_chrome_hint: '不显示顶部栏：页面操作和标签页位于内容上方。搜索和通知位于侧边栏；使用底部导航栏时则保留在此标题栏中。',
       browser_layout: '浏览器布局',
       browser_layout_hint: '左侧展开标签侧边栏，右侧检查器面板。可在查看与内联编辑之间切换。',
       inspector_inline_edit: '检查器内联编辑',

@@ -59,6 +59,7 @@ export const IPC_INVOKE_CHANNELS = [
   'set-app-menu-state',
   'focusMainWindow',
   'isMainWindowFocused',
+  'setMainWindowVibrancy',
 ] as const
 
 export const IPC_ON_CHANNELS = [
@@ -241,6 +242,8 @@ export interface IpcInvokePayloads {
   'set-app-menu-state': AppMenuCheckedState
   focusMainWindow: void
   isMainWindowFocused: void
+  /** macOS: true turns on the translucent sidebar material behind the page, false removes it. */
+  setMainWindowVibrancy: boolean
 }
 
 export interface IpcInvokeResults {
@@ -281,6 +284,7 @@ export interface IpcInvokeResults {
   'set-app-menu-state': boolean
   focusMainWindow: boolean
   isMainWindowFocused: boolean
+  setMainWindowVibrancy: boolean
 }
 
 export interface IpcSendPayloads {

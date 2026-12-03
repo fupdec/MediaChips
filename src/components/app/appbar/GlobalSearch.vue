@@ -1,4 +1,8 @@
 <script setup lang="ts">
+const {tooltipLocation} = defineProps<{
+  /** Set in the sidebar, where every button shows its tooltip on the same side. */
+  tooltipLocation?: 'bottom' | 'end'
+}>()
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import {ref, computed, nextTick, onMounted, onBeforeUnmount, watch, triggerRef} from 'vue'
 import Documentation from '@/assets/Documentation'
@@ -1698,6 +1702,7 @@ function getNameHighlighted(text: string) {
         :text="t('appbar.buttons.search')"
         icon="magnify"
         hotkey="slash"
+        :tooltip-location="tooltipLocation"
       />
     </template>
 

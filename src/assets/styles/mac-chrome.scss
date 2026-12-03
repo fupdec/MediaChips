@@ -1,0 +1,72 @@
+// macOS look of the sidebar chrome (see src/composable/useMacWindowChrome.ts).
+
+// The window draws the system sidebar material behind the page: let it through under the
+// sidebar and keep the content area opaque.
+html.mac-vibrancy {
+  &,
+  body,
+  .v-application {
+    background: transparent !important;
+  }
+
+  .app-main-layout {
+    background: rgb(var(--v-theme-background));
+  }
+
+  .sidebar-browser.v-navigation-drawer {
+    // A light tint keeps the app theme in charge when it differs from the system appearance.
+    background: rgba(var(--v-theme-surface), 0.42) !important;
+    border-right-color: rgba(var(--v-theme-on-surface), 0.1) !important;
+  }
+
+  .v-theme--dark .sidebar-browser.v-navigation-drawer {
+    background: rgba(var(--v-theme-surface), 0.55) !important;
+  }
+}
+
+// An inactive macOS window greys out its selection and quiets its toolbar.
+html.window-inactive {
+  .sidebar-browser {
+    --sb-active-bg: rgba(var(--v-theme-on-surface), 0.08);
+    --sb-active-fg: rgba(var(--v-theme-on-surface), 0.85);
+  }
+
+  .app-main-layout.sidebar-chrome-layout > .content-actions-preview,
+  .sidebar-chrome-preview {
+    opacity: 0.62;
+  }
+}
+
+.app-main-layout.sidebar-chrome-layout > .content-actions-preview,
+.sidebar-chrome-preview {
+  transition: opacity 0.15s ease;
+}
+
+// Scroll edge: a hairline and a soft shadow appear once the page slides under the header.
+// They live on a separate layer that only fades its opacity: the compositor runs that fade
+// even while the main thread is busy with a scrolling grid, whereas a box-shadow/border-color
+// transition waited for the scroll to end before it showed.
+.app-main-layout.sidebar-chrome-layout > .content-actions-preview {
+  position: relative;
+  z-index: 3;
+  border-bottom: 1px solid transparent;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 12px;
+    margin-top: -1px;
+    border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+    background: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    will-change: opacity;
+  }
+}
+
+.app-main-layout.sidebar-chrome-layout.content-scrolled > .content-actions-preview::after {
+  opacity: 1;
+}

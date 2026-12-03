@@ -5,8 +5,64 @@
     permanent
     :width="collapsed ? railWidth : fullWidth"
     class="sidebar-browser"
-    :class="{'sidebar-browser--rail': collapsed}"
+    :class="{'sidebar-browser--rail': collapsed, 'sidebar-browser--chrome-preview': chromePreview}"
   >
+    <div
+      v-if="chromePreview"
+      class="sidebar-chrome-preview"
+      :class="{'sidebar-chrome-preview--titlebar': trafficLightsVisible}"
+    >
+      <!-- macOS: title bar row shared with the traffic lights; empty space drags the window. -->
+      <div v-if="trafficLightsVisible" class="sidebar-chrome-titlebar">
+        <v-btn
+          v-if="!collapsed"
+          icon
+          variant="text"
+          size="small"
+          class="sidebar-chrome-toggle"
+          :aria-label="collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar')"
+          @click="toggleCollapsed"
+        >
+          <v-tooltip activator="parent" location="end">
+            <span class="d-inline-flex align-center ga-2">
+              <span>{{ collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar') }}</span>
+              <v-hotkey keys="b" variant="flat"/>
+            </span>
+          </v-tooltip>
+          <v-icon size="18">mdi-dock-left</v-icon>
+        </v-btn>
+        <div
+          v-if="!collapsed"
+          ref="titlebarActionsHost"
+          class="sidebar-chrome-actions"
+        />
+      </div>
+      <div class="sidebar-chrome-row">
+        <v-btn
+          v-if="!trafficLightsVisible || collapsed"
+          icon
+          variant="text"
+          size="small"
+          class="sidebar-chrome-toggle"
+          :aria-label="collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar')"
+          @click="toggleCollapsed"
+        >
+          <v-tooltip activator="parent" location="end">
+            <span class="d-inline-flex align-center ga-2">
+              <span>{{ collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar') }}</span>
+              <v-hotkey keys="b" variant="flat"/>
+            </span>
+          </v-tooltip>
+          <v-icon size="18">mdi-dock-left</v-icon>
+        </v-btn>
+        <div ref="utilitiesHost" class="sidebar-chrome-preview__utilities" />
+        <div
+          v-if="!trafficLightsVisible || collapsed"
+          ref="rowActionsHost"
+          class="sidebar-chrome-actions"
+        />
+      </div>
+    </div>
     <div
       v-if="collapsed"
       class="sidebar-browser__rail"
@@ -98,26 +154,39 @@
         <span>{{ allTagsLink.title }}</span>
       </v-tooltip>
 
-      <v-tooltip location="end">
+      <!-- Same order as the expanded footer: Inbox, Trash, Settings. -->
+      <div class="sidebar-browser__rail-divider" />
+
+      <v-tooltip
+        v-if="showInbox"
+        location="end"
+      >
         <template #activator="{ props: tipProps }">
           <v-btn
             v-bind="tipProps"
-            :to="settingsLink.to"
-            :active="isSettingsActive"
             icon
             variant="text"
             size="small"
             class="sidebar-browser__rail-btn"
-            :class="{'sidebar-browser__rail-btn--active': isSettingsActive}"
-            :aria-label="settingsLink.title"
+            :disabled="watcherBusy"
+            :aria-label="t('media_inbox.nav')"
+            @click="openInbox()"
           >
-            <v-icon
-              size="20"
-              :icon="settingsLink.icon"
-            />
+            <v-icon size="20" icon="mdi-inbox-outline"/>
+            <span
+              v-if="!watcherBusy && (inboxBadgeCount > 0 || inboxLostCount > 0)"
+              class="sidebar-browser__rail-dots"
+            >
+              <span v-if="inboxBadgeCount > 0" class="sidebar-browser__rail-dot sidebar-browser__rail-dot--new"/>
+              <span v-if="inboxLostCount > 0" class="sidebar-browser__rail-dot sidebar-browser__rail-dot--lost"/>
+            </span>
           </v-btn>
         </template>
-        <span>{{ settingsLink.title }}</span>
+        <div class="d-flex flex-column ga-1">
+          <span>{{ t('media_inbox.nav') }}</span>
+          <span v-if="inboxBadgeCount > 0 && !watcherBusy">{{ t('media_inbox.tab_new') }}: {{ formatCount(inboxBadgeCount) }}</span>
+          <span v-if="inboxLostCount > 0 && !watcherBusy">{{ t('media_inbox.tab_lost') }}: {{ formatCount(inboxLostCount) }}</span>
+        </div>
       </v-tooltip>
 
       <v-tooltip
@@ -143,46 +212,58 @@
         <span>{{ trashLink.title }}</span>
       </v-tooltip>
 
-      <v-tooltip
-        v-if="showInbox"
-        location="end"
-      >
+      <v-tooltip location="end">
         <template #activator="{ props: tipProps }">
           <v-btn
             v-bind="tipProps"
+            :to="settingsLink.to"
+            :active="isSettingsActive"
             icon
             variant="text"
             size="small"
             class="sidebar-browser__rail-btn"
-            :disabled="watcherBusy"
-            :aria-label="t('media_inbox.nav')"
-            @click="openInbox()"
+            :class="{'sidebar-browser__rail-btn--active': isSettingsActive}"
+            :aria-label="settingsLink.title"
           >
-            <v-badge
-              v-if="!watcherBusy"
-              :content="inboxBadgeCount"
-              :model-value="inboxBadgeCount > 0"
-              color="success"
-              location="top right"
-            >
-              <v-badge
-                :content="inboxLostCount"
-                :model-value="inboxLostCount > 0"
-                color="error"
-                location="bottom right"
-              >
-                <v-icon size="20" icon="mdi-inbox-outline"/>
-              </v-badge>
-            </v-badge>
-            <v-icon v-else size="20" icon="mdi-inbox-outline"/>
+            <v-icon
+              size="20"
+              :icon="settingsLink.icon"
+            />
           </v-btn>
         </template>
-        <span>{{ t('media_inbox.nav') }}</span>
+        <span>{{ settingsLink.title }}</span>
       </v-tooltip>
 
-      <div class="sidebar-browser__rail-divider" />
+      <!-- With change history hidden the menu would hold only Help: show Help itself instead. -->
+      <v-btn
+        v-if="chromePreview && !showHistoryInMenu"
+        icon
+        variant="text"
+        size="small"
+        class="sidebar-browser__rail-btn"
+        :aria-label="t('appbar.buttons.help')"
+        @click="dialogsStore.documentation = true"
+      >
+        <v-tooltip activator="parent" location="end">{{ t('appbar.buttons.help') }}</v-tooltip>
+        <v-icon size="20">mdi-help-circle-outline</v-icon>
+      </v-btn>
+      <v-btn
+        v-if="chromePreview && showHistoryInMenu"
+        ref="moreTriggerRail"
+        icon
+        variant="text"
+        size="small"
+        class="sidebar-browser__rail-btn"
+        :aria-label="t('appbar.buttons.more')"
+      >
+        <v-tooltip activator="parent" location="end">{{ t('appbar.buttons.more') }}</v-tooltip>
+        <v-icon size="20">mdi-dots-horizontal</v-icon>
+      </v-btn>
+
+      <div v-if="!chromePreview" class="sidebar-browser__rail-divider" />
 
       <v-btn
+        v-if="!chromePreview"
         class="sidebar-browser__rail-btn sidebar-browser__rail-btn--muted"
         icon
         variant="text"
@@ -505,88 +586,159 @@
       </section>
 
       <div class="sidebar-browser__footer">
-        <router-link
-          :to="settingsLink.to"
-          class="sidebar-browser__footer-main"
-          :class="{'sidebar-browser__footer-main--active': isSettingsActive}"
-          draggable="false"
-        >
-          <v-icon
-            size="20"
-            :icon="settingsLink.icon"
-          />
-          <span class="sidebar-browser__footer-label">{{ settingsLink.title }}</span>
-        </router-link>
-
-        <v-btn
+        <button
           v-if="showInbox"
-          icon
-          variant="text"
-          size="small"
-          class="sidebar-browser__footer-btn"
+          type="button"
+          class="sidebar-browser__footer-main sidebar-browser__footer-item sidebar-browser__inbox"
+          :class="{'sidebar-browser__inbox--attention': inboxBadgeCount > 0 || inboxLostCount > 0}"
           :disabled="watcherBusy"
-          :aria-label="t('media_inbox.nav')"
           @click="openInbox()"
         >
-          <v-tooltip activator="parent" location="top">
-            {{ t('media_inbox.nav') }}
-          </v-tooltip>
-          <v-badge
-            v-if="!watcherBusy"
-            :content="inboxBadgeCount"
-            :model-value="inboxBadgeCount > 0"
-            color="success"
-            location="top right"
-          >
-            <v-badge
-              :content="inboxLostCount"
-              :model-value="inboxLostCount > 0"
-              color="error"
-              location="bottom right"
-            >
-              <v-icon size="20" icon="mdi-inbox-outline"/>
-            </v-badge>
-          </v-badge>
-          <v-icon v-else size="20" icon="mdi-inbox-outline"/>
-        </v-btn>
+          <v-icon size="20" icon="mdi-inbox-outline"/>
+          <span class="sidebar-browser__footer-label">{{ t('media_inbox.nav') }}</span>
+          <span class="sidebar-browser__inbox-counts">
+            <v-progress-circular
+              v-if="watcherBusy"
+              indeterminate
+              size="14"
+              width="2"
+            />
+            <template v-else>
+              <span
+                v-if="inboxBadgeCount > 0"
+                class="sidebar-browser__inbox-pill sidebar-browser__inbox-pill--new"
+              >
+                <v-tooltip activator="parent" location="top">{{ t('media_inbox.tab_new') }}</v-tooltip>
+                <v-icon size="12" icon="mdi-plus"/>{{ formatCount(inboxBadgeCount) }}
+              </span>
+              <span
+                v-if="inboxLostCount > 0"
+                class="sidebar-browser__inbox-pill sidebar-browser__inbox-pill--lost"
+              >
+                <v-tooltip activator="parent" location="top">{{ t('media_inbox.tab_lost') }}</v-tooltip>
+                <v-icon size="12" icon="mdi-link-variant-off"/>{{ formatCount(inboxLostCount) }}
+              </span>
+            </template>
+          </span>
+        </button>
 
-        <v-btn
+        <button
           v-if="showTrash"
-          icon
-          variant="text"
-          size="small"
-          class="sidebar-browser__footer-btn"
-          :aria-label="trashLink.title"
+          type="button"
+          class="sidebar-browser__footer-main sidebar-browser__footer-item"
           @click="openTrash()"
         >
-          <v-tooltip activator="parent" location="top">
-            {{ trashLink.title }}
-          </v-tooltip>
           <v-icon size="20" :icon="trashLink.icon"/>
-        </v-btn>
+          <span class="sidebar-browser__footer-label">{{ trashLink.title }}</span>
+        </button>
 
-        <v-btn
-          icon
-          variant="text"
-          size="small"
-          class="sidebar-browser__footer-btn"
-          :aria-label="t('browser_layout.collapse_sidebar')"
-          @click="toggleCollapsed"
-        >
-          <v-tooltip activator="parent" location="top">
-            <span class="d-inline-flex align-center ga-2">
-              <span>{{ t('browser_layout.collapse_sidebar') }}</span>
-              <v-hotkey keys="b" variant="flat"/>
-            </span>
-          </v-tooltip>
-          <v-icon size="18">mdi-dock-left</v-icon>
-        </v-btn>
+        <div class="sidebar-browser__footer-row">
+          <router-link
+            :to="settingsLink.to"
+            class="sidebar-browser__footer-main"
+            :class="{'sidebar-browser__footer-main--active': isSettingsActive}"
+            draggable="false"
+          >
+            <v-icon
+              size="20"
+              :icon="settingsLink.icon"
+            />
+            <span class="sidebar-browser__footer-label">{{ settingsLink.title }}</span>
+          </router-link>
+
+          <!-- With change history hidden the menu would hold only Help: show Help itself instead. -->
+          <v-btn
+            v-if="chromePreview && !showHistoryInMenu"
+            icon
+            variant="text"
+            size="small"
+            class="sidebar-browser__footer-btn"
+            :aria-label="t('appbar.buttons.help')"
+            @click="dialogsStore.documentation = true"
+          >
+            <v-tooltip activator="parent" location="top">{{ t('appbar.buttons.help') }}</v-tooltip>
+            <v-icon size="20">mdi-help-circle-outline</v-icon>
+          </v-btn>
+          <v-btn
+            v-if="chromePreview && showHistoryInMenu"
+            ref="moreTriggerFooter"
+            icon
+            variant="text"
+            size="small"
+            class="sidebar-browser__footer-btn"
+            :aria-label="t('appbar.buttons.more')"
+          >
+            <v-tooltip activator="parent" location="top">{{ t('appbar.buttons.more') }}</v-tooltip>
+            <v-icon size="20">mdi-dots-horizontal</v-icon>
+          </v-btn>
+
+          <v-btn
+            v-if="!chromePreview"
+            icon
+            variant="text"
+            size="small"
+            class="sidebar-browser__footer-btn"
+            :aria-label="t('browser_layout.collapse_sidebar')"
+            @click="toggleCollapsed"
+          >
+            <v-tooltip activator="parent" location="top">
+              <span class="d-inline-flex align-center ga-2">
+                <span>{{ t('browser_layout.collapse_sidebar') }}</span>
+                <v-hotkey keys="b" variant="flat"/>
+              </span>
+            </v-tooltip>
+            <v-icon size="18">mdi-dock-left</v-icon>
+          </v-btn>
+        </div>
       </div>
     </div>
+
+    <!-- Rarely used tools, next to Settings: one menu for both the rail and the footer button. -->
+    <v-menu
+      v-if="chromePreview && showHistoryInMenu && moreActivator"
+      v-model="moreMenuOpen"
+      :activator="moreActivator"
+      :location="collapsed ? 'end bottom' : 'top end'"
+      :transition="false"
+      content-class="app-bar-more-menu"
+    >
+      <v-list
+        density="compact"
+        class="context-menu"
+        :lines="false"
+        nav
+        rounded="lg"
+        min-width="200"
+      >
+        <v-list-item
+          link
+          prepend-icon="mdi-history"
+          :title="t('change_history.title')"
+          @click="changeHistoryOpen = true"
+        />
+        <v-list-item
+          link
+          prepend-icon="mdi-help-circle-outline"
+          :title="t('appbar.buttons.help')"
+          @click="dialogsStore.documentation = true"
+        />
+      </v-list>
+    </v-menu>
+    <DialogChangeHistory
+      v-if="chromePreview && showHistoryInMenu"
+      v-model="changeHistoryOpen"
+    >
+      <!-- Opened from the menu item; no default trigger button. -->
+      <template #activator/>
+    </DialogChangeHistory>
   </v-navigation-drawer>
 </template>
 
 <script setup lang="ts">
+import {useMacTrafficLights} from '@/composable/useMacTrafficLights'
+import {useDialogsStore} from '@/stores/dialogs'
+import type {ComponentPublicInstance} from 'vue'
+
 import {computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {useI18n} from 'vue-i18n'
@@ -605,6 +757,7 @@ import {useEventBus} from '@/utils/eventBus'
 import SidebarTagsBrowser from '@/components/app/SidebarTagsBrowser.vue'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
+const DialogChangeHistory = defineAsyncComponent(() => import('@/components/dialogs/DialogChangeHistory.vue'))
 
 const tagsEditMode = ref(false)
 const libraryEditMode = ref(false)
@@ -627,11 +780,41 @@ const {t, locale} = useI18n()
 const route = useRoute()
 const itemsStore = useItemsStore()
 const marksStore = useMarksStore()
+const {chromePreview = false} = defineProps<{chromePreview?: boolean}>()
+const emit = defineEmits<{
+  /** Host for search and licence hints (the app bar teleports them here). */
+  'chrome-host-ready': [element: HTMLElement | null]
+  /** Host for the compact actions (more menu, notifications). */
+  'chrome-actions-host-ready': [element: HTMLElement | null]
+}>()
+const {trafficLightsVisible} = useMacTrafficLights()
+const dialogsStore = useDialogsStore()
+const moreMenuOpen = ref(false)
+const changeHistoryOpen = ref(false)
+// Rail and footer never exist together, so the menu follows whichever trigger is on screen.
+const moreTriggerRail = ref<ComponentPublicInstance | null>(null)
+const moreTriggerFooter = ref<ComponentPublicInstance | null>(null)
+const moreActivator = computed(() => {
+  const trigger = moreTriggerRail.value ?? moreTriggerFooter.value
+  return trigger?.$el instanceof HTMLElement ? trigger.$el : undefined
+})
+const utilitiesHost = ref<HTMLElement | null>(null)
+// Actions sit next to the traffic lights when the sidebar is wide enough, otherwise under them.
+const titlebarActionsHost = ref<HTMLElement | null>(null)
+const rowActionsHost = ref<HTMLElement | null>(null)
+const actionsHost = computed(() => titlebarActionsHost.value ?? rowActionsHost.value)
+watch(utilitiesHost, (element) => emit('chrome-host-ready', element), {immediate: true, flush: 'post'})
+watch(actionsHost, (element) => emit('chrome-actions-host-ready', element), {immediate: true, flush: 'post'})
+
 const settingsStore = useSettingsStore()
+// The more menu exists only when it has more than Help to offer.
+const showHistoryInMenu = computed(() => settingsStore.showHistoryInAppBar === '1')
 const eventBus = useEventBus()
 
 const fullWidth = 260
-const railWidth = 52
+// macOS draws the traffic lights at x=18 and they are ~62pt wide: a 52px rail would cut through
+// them, so the collapsed sidebar widens to hold them centred (18pt on both sides).
+const railWidth = computed(() => (chromePreview && trafficLightsVisible.value ? 98 : 52))
 
 const collapsed = computed(() => settingsStore.sidebarCollapsed === '1')
 
@@ -988,6 +1171,207 @@ watch(
   }
 }
 
+.sidebar-browser--chrome-preview {
+  .sidebar-browser__expanded, .sidebar-browser__rail {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.sidebar-chrome-preview {
+  flex-shrink: 0;
+  padding: 12px 10px 10px;
+  border-bottom: 1px solid var(--sb-border);
+
+  &--titlebar {
+    padding-top: 0;
+  }
+}
+
+/* Same height as the content header and the traffic lights row (trafficLightPosition y=17). */
+.sidebar-chrome-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--mac-titlebar-height, 48px);
+  margin-bottom: 2px;
+  /* Room for the three window buttons drawn by macOS at x=18. */
+  padding-inline-start: var(--mac-traffic-lights-width, 78px);
+  -webkit-app-region: drag;
+}
+
+.sidebar-chrome-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar-chrome-toggle {
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+/* Every icon button in the header is a rounded square, the same as the rail links below. */
+.sidebar-chrome-preview {
+  --sb-chrome-btn: 34px;
+
+  .sidebar-chrome-toggle,
+  :deep(.v-btn--icon) {
+    width: var(--sb-chrome-btn) !important;
+    height: var(--sb-chrome-btn) !important;
+    min-width: var(--sb-chrome-btn) !important;
+    border-radius: var(--sb-radius) !important;
+    color: rgba(var(--v-theme-on-surface), 0.78);
+    box-shadow: none;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+      color: rgb(var(--v-theme-on-surface));
+    }
+
+    .v-icon {
+      font-size: 20px;
+    }
+  }
+}
+
+.sidebar-chrome-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  -webkit-app-region: no-drag;
+
+  :deep(> div) {
+    gap: 2px;
+  }
+
+  :deep(.v-btn) {
+    box-shadow: none;
+    margin: 0 !important;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+.sidebar-chrome-preview__utilities {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  :deep(> div) {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  :deep(.v-btn) {
+    height: 34px;
+    min-width: 34px;
+    box-shadow: none;
+    border-radius: var(--sb-radius);
+    margin: 0 !important;
+  }
+
+  :deep(.v-btn--icon) {
+    width: 34px;
+    flex-shrink: 0;
+  }
+
+  :deep(.mr-1) {
+    flex: 1 1 80px;
+    margin: 0 !important;
+
+    > .v-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding-inline: 10px;
+      background: var(--sb-hover);
+    }
+  }
+}
+
+/* Collapsed: one column of square icon buttons, the same as the rail links below. */
+.sidebar-browser--rail .sidebar-chrome-preview {
+  --sb-chrome-btn: 40px;
+
+  padding: 8px 0;
+
+  &--titlebar {
+    padding-top: 0;
+  }
+
+  .sidebar-chrome-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sidebar-chrome-actions :deep(> div) {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sidebar-chrome-preview__utilities {
+    flex: none;
+
+    :deep(> div) {
+      width: auto;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 2px;
+    }
+
+    /* The trial reminder has no room in the rail; the lock button keeps the paywall reachable. */
+    :deep(.v-chip) {
+      display: none;
+    }
+
+    /* Search shrinks to its magnifier; the label stays for screen readers. */
+    :deep(.mr-1) {
+      flex: none;
+
+      > .v-btn {
+        width: var(--sb-chrome-btn);
+        min-width: var(--sb-chrome-btn);
+        height: var(--sb-chrome-btn);
+        padding: 0;
+        justify-content: center;
+        border-radius: var(--sb-radius);
+        background: transparent;
+        color: rgba(var(--v-theme-on-surface), 0.78);
+      }
+
+      > .v-btn .v-icon {
+        font-size: 20px;
+      }
+
+      > .v-btn .v-btn__content > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      > .v-btn .v-btn__append {
+        display: none;
+      }
+
+      > .v-btn .v-icon--start {
+        margin-inline: 0;
+      }
+    }
+  }
+
+  /* The rail is narrower than the traffic lights: keep the row as a drag strip only. */
+  .sidebar-chrome-titlebar {
+    padding-inline-start: 0;
+  }
+}
+
 .sidebar-browser__rail {
   display: flex;
   flex-direction: column;
@@ -1285,11 +1669,98 @@ watch(
 .sidebar-browser__footer {
   margin-top: auto;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 2px;
   flex-shrink: 0;
   padding: 8px;
   border-top: 1px solid var(--sb-border);
+}
+
+.sidebar-browser__rail-dots {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.sidebar-browser__rail-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgb(var(--v-theme-surface));
+
+  &--new {
+    background: rgb(var(--v-theme-success));
+  }
+
+  &--lost {
+    background: rgb(var(--v-theme-error));
+  }
+}
+
+.sidebar-browser__footer-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Inbox and Trash are full rows above Settings, like the navigation links. */
+.sidebar-browser__footer-main.sidebar-browser__footer-item {
+  flex: 0 0 auto;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.sidebar-browser__inbox--attention .v-icon:first-child {
+  opacity: 1;
+}
+
+.sidebar-browser__inbox-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.sidebar-browser__inbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  .v-icon {
+    opacity: 0.9 !important;
+  }
+
+  &--new {
+    color: rgb(var(--v-theme-success));
+    background: rgba(var(--v-theme-success), 0.14);
+  }
+
+  &--lost {
+    color: rgb(var(--v-theme-error));
+    background: rgba(var(--v-theme-error), 0.14);
+  }
 }
 
 .sidebar-browser__footer-main {

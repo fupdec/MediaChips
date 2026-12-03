@@ -267,8 +267,7 @@ onUnmounted(() => {
         </template>
         <v-list class="bottom-more-list" density="compact" nav>
           <template v-for="(group, index) in overflowGroups" :key="group.key">
-            <v-divider v-if="index" class="bottom-more-list__divider" />
-            <v-list-subheader class="bottom-more-list__heading">{{ group.title }}</v-list-subheader>
+            <v-list-subheader class="bottom-more-list__heading" :class="{'bottom-more-list__heading--next': index > 0}">{{ group.title }}</v-list-subheader>
             <v-list-item
               v-for="entry in group.entries"
               :key="entry.key"
@@ -435,10 +434,14 @@ onUnmounted(() => {
   font-weight: 600;
   letter-spacing: 0.04em;
   color: rgba(var(--v-theme-on-surface), 0.5);
+  /* The subheader is sticky with an opaque surface fill; over the translucent menu it reads as a white slab. */
+  position: static;
+  background: transparent;
 }
 
-.bottom-more-list .bottom-more-list__divider {
-  margin: 8px 8px 4px;
+/* Groups are separated by space and the heading alone, without an extra rule. */
+.bottom-more-list .bottom-more-list__heading--next {
+  margin-top: 10px;
 }
 
 .bottom-more-list .bottom-more-list__item--hidden {

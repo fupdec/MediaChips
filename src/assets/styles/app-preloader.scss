@@ -1,4 +1,5 @@
 @use "@/assets/styles/app.scss";
+@use "@/assets/styles/mac-chrome.scss";
 
 html,
 body {
@@ -308,5 +309,23 @@ body {
         }
       }
     }
+  }
+}
+
+// The sidebar preview owns no fixed app bar; only the system bar reserves space.
+// The content header sits above the scroller instead of scrolling away with the page.
+.app-main-layout.sidebar-chrome-layout {
+  --app-content-offset-top: var(--v-layout-top, 0px);
+  display: flex;
+  flex-direction: column;
+
+  > .content-actions-preview {
+    flex: 0 0 auto;
+  }
+
+  > .main-scroll {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
   }
 }

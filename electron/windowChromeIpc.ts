@@ -9,6 +9,7 @@ import {
 import {emitMainWindowUserFacingState, isBrowserWindowUserFacing} from './windowFocus'
 import {resolveRelaunchExecPath} from './relaunchExecPath'
 import {resolveChromeWindow} from './playerFrame'
+import {applyMainWindowVibrancy} from './mainWindowVibrancy'
 
 /** Exit code scripts/electron-dev.mjs treats as "start Electron again" (keep in sync with it). */
 const DEV_RELAUNCH_EXIT_CODE = 75
@@ -80,6 +81,13 @@ export function registerWindowChromeIpc(deps: {
 
   ipcMain.handle('isMainWindowFocused', () => {
     return isBrowserWindowUserFacing(deps.getMainWindow())
+  })
+
+  ipcMain.handle('setMainWindowVibrancy', (event: IpcMainInvokeEvent, enabled: unknown) => {
+    const win = deps.getMainWindow()
+    // Only the main window's own page may change its material.
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return false
+    return applyMainWindowVibrancy(win, enabled)
   })
 
   ipcMain.handle('showOsNotification', (_event: IpcMainInvokeEvent, raw: unknown) => {

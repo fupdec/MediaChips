@@ -2477,6 +2477,8 @@ const es = {
       zoom_hint_reset: 'para restablecer',
       zoom_reset: 'Restablecer al 100%',
       nav_bottom: 'Barra de navegación en la parte inferior',
+      sidebar_chrome: 'Encabezado de ventana compacto (vista previa)',
+      sidebar_chrome_hint: 'Sin barra superior: las acciones de página y las pestañas quedan sobre el contenido. La búsqueda y las notificaciones van a la barra lateral, o se quedan en esta cabecera con la barra de navegación inferior.',
       browser_layout: 'Diseño del navegador',
       browser_layout_hint: 'Barra lateral de etiquetas a la izquierda y panel de inspector a la derecha. Alterna entre ver y editar en el inspector.',
       inspector_inline_edit: 'Edición en el inspector',

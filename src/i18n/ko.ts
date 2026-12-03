@@ -1540,6 +1540,8 @@ const ko = {
       zoom_hint_reset: '초기화하려면',
       zoom_reset: '100%로 재설정',
       nav_bottom: '하단 탐색 바',
+      sidebar_chrome: '간결한 창 헤더(미리 보기)',
+      sidebar_chrome_hint: '상단 바 없이 페이지 작업과 탭을 콘텐츠 위에 표시합니다. 검색과 알림은 사이드바에, 하단 탐색 바를 사용할 때는 이 헤더에 표시됩니다.',
       browser_layout: '브라우저 레이아웃',
       browser_layout_hint: '왼쪽에 확장된 태그 사이드바, 오른쪽에 인스펙터 패널이 표시됩니다. 인스펙터를 보기와 바로 편집 사이에서 전환할 수 있습니다.',
       inspector_inline_edit: '인스펙터 바로 편집',
