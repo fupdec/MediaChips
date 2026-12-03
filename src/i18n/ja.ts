@@ -2946,6 +2946,8 @@ const ja = {
       backups_empty_hint: '重要な変更の前にバックアップを作成してライブラリを保護してください。',
       backups_selected: '{count} 件選択中',
       backup_latest: '最新',
+      backup_auto: '自動 · データベースのみ',
+      restore_auto_note: 'この自動コピーにはデータベースだけが含まれます。画像とサムネイルはそのまま残り、AI検索は再インデックスが必要になる場合があります。',
       backups_sort_date: '日付',
       backups_sort_size: 'サイズ',
       backup_size_mb: '{size} MB',

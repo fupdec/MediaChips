@@ -14,6 +14,7 @@ import {installChangeHistory} from '../../api/db/changeHistory'
 import { scheduleLegacyTimelineCleanup } from '../../api/services/legacyTimelineCleanup'
 import { scheduleTagSlotMigration } from '../../api/services/tagSlotMigration'
 import { saveConfigFile } from './configFile'
+import { recoverInterruptedRestoreBeforeOpen } from '../../api/services/libraryBackup'
 import { createStorageDirectories } from './serverConfig'
 
 type TranscodeManagerLike = {
@@ -53,6 +54,7 @@ export function createDatabaseManager(deps: DatabaseManagerDeps) {
 
     deps.transcodeManager?.stopAllLiveStreams()
     closeActiveConnection()
+    recoverInterruptedRestoreBeforeOpen(folderPath)
 
     const connection = createDrizzleClient(dbFilePath)
     setActiveConnection(connection)

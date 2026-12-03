@@ -239,6 +239,10 @@ export interface BackupEntry {
   size?: number | string
   name?: string
   path?: string
+  /** An automatic copy of the database only (scheduled snapshot or pre-upgrade copy). */
+  auto?: boolean
+  /** ISO time an automatic copy was made. */
+  createdAt?: string
 }
 
 export interface MediaPathFile {

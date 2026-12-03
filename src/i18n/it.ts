@@ -2012,6 +2012,8 @@ const it = {
       backups_empty_hint: 'Crea un backup per proteggere la libreria prima di modifiche importanti.',
       backups_selected: '{count} selezionati',
       backup_latest: 'Più recente',
+      backup_auto: 'Automatico · solo database',
+      restore_auto_note: 'Questa copia automatica contiene solo il database: immagini e miniature restano come sono e la ricerca IA potrebbe dover essere reindicizzata.',
       backups_sort_date: 'Data',
       backups_sort_size: 'Dimensione',
       backup_size_mb: '{size} MB',

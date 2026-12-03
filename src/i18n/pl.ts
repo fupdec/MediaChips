@@ -2012,6 +2012,8 @@ const pl = {
       backups_empty_hint: 'Utwórz kopię zapasową, aby chronić bibliotekę przed większymi zmianami.',
       backups_selected: 'Wybrano: {count}',
       backup_latest: 'Najnowsza',
+      backup_auto: 'Automatyczna · tylko baza danych',
+      restore_auto_note: 'Ta automatyczna kopia zawiera tylko bazę danych: obrazy i miniatury zostaną bez zmian, a wyszukiwanie AI może wymagać ponownego indeksowania.',
       backups_sort_date: 'Data',
       backups_sort_size: 'Rozmiar',
       backup_size_mb: '{size} MB',

@@ -2946,6 +2946,8 @@ const cn = {
       backups_empty_hint: '在进行重大更改前创建备份以保护媒体库。',
       backups_selected: '已选 {count}',
       backup_latest: '最新',
+      backup_auto: '自动 · 仅数据库',
+      restore_auto_note: '这是仅包含数据库的自动副本：图片和缩略图保持不变，AI 搜索可能需要重新索引。',
       backups_sort_date: '日期',
       backups_sort_size: '大小',
       backup_size_mb: '{size} MB',

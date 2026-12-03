@@ -3595,6 +3595,8 @@ const en = {
       backups_empty_hint: 'Create a backup to protect your library before major changes.',
       backups_selected: '{count} selected',
       backup_latest: 'Latest',
+      backup_auto: 'Automatic · database only',
+      restore_auto_note: 'This automatic copy holds only the database: pictures and thumbnails stay as they are, and AI search may need indexing again.',
       backups_sort_date: 'Date',
       backups_sort_size: 'Size',
       backup_size_mb: '{size} MB',

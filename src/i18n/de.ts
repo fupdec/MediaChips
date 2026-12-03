@@ -2946,6 +2946,8 @@ const de = {
       backups_empty_hint: 'Erstellen Sie ein Backup, um Ihre Bibliothek vor wichtigen Änderungen zu schützen.',
       backups_selected: '{count} ausgewählt',
       backup_latest: 'Neueste',
+      backup_auto: 'Automatisch · nur Datenbank',
+      restore_auto_note: 'Diese automatische Kopie enthält nur die Datenbank: Bilder und Vorschaubilder bleiben unverändert, die KI-Suche muss eventuell neu indexiert werden.',
       backups_sort_date: 'Datum',
       backups_sort_size: 'Größe',
       backup_size_mb: '{size} MB',

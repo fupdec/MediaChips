@@ -2012,6 +2012,8 @@ const ko = {
       backups_empty_hint: '큰 변경 전에 라이브러리를 보호하기 위해 백업을 만드세요.',
       backups_selected: '{count}개 선택됨',
       backup_latest: '최신',
+      backup_auto: '자동 · 데이터베이스만',
+      restore_auto_note: '이 자동 복사본에는 데이터베이스만 들어 있습니다. 이미지와 썸네일은 그대로 유지되며 AI 검색은 다시 색인해야 할 수 있습니다.',
       backups_sort_date: '날짜',
       backups_sort_size: '크기',
       backup_size_mb: '{size} MB',

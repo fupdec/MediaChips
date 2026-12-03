@@ -2946,6 +2946,8 @@ const pt = {
       backups_empty_hint: 'Crie um backup para proteger sua biblioteca antes de mudanças importantes.',
       backups_selected: '{count} selecionado(s)',
       backup_latest: 'Mais recente',
+      backup_auto: 'Automática · só banco de dados',
+      restore_auto_note: 'Esta cópia automática contém só o banco de dados: imagens e miniaturas ficam como estão, e a busca por IA pode precisar ser reindexada.',
       backups_sort_date: 'Data',
       backups_sort_size: 'Tamanho',
       backup_size_mb: '{size} MB',

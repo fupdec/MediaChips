@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import {afterEach, expect, it} from 'vitest'
-import {createLibraryBackup, stageLibraryBackup, replaceLibraryFromStage} from './libraryBackup'
+import {createLibraryBackup, stageLibraryBackup, replaceLibraryFromStage, recoverInterruptedRestore} from './libraryBackup'
 
 const dirs: string[] = []
 const temp = () => { const p = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-backup-test-')); dirs.push(p); return p }
@@ -87,4 +87,42 @@ it('uses its own partial file when another backup has a partial file at the same
   expect(fs.readFileSync(destination + '.partial', 'utf8')).toBe('another-running-backup')
   expect(fs.statSync(destination).size).toBeGreaterThan(0)
   expect(fs.readdirSync(root).sort()).toEqual(['backup.zip', 'backup.zip.partial'])
+})
+
+it('keeps the current pictures when the stage holds only a database', async () => {
+  const root = temp()
+  new Database(path.join(root, 'db.sqlite')).exec('CREATE TABLE media(id INTEGER PRIMARY KEY)').close()
+  fs.mkdirSync(path.join(root, 'meta')); fs.writeFileSync(path.join(root, 'meta', 'asset'), 'image')
+  const stage = fs.mkdtempSync(path.join(root, '.restore-'))
+  new Database(path.join(stage, 'db.sqlite')).exec('CREATE TABLE media(id INTEGER PRIMARY KEY); INSERT INTO media VALUES (7)').close()
+  await replaceLibraryFromStage(root, stage, {close: () => {}, reload: async () => {}})
+  expect(fs.readFileSync(path.join(root, 'meta', 'asset'), 'utf8')).toBe('image')
+  const db = new Database(path.join(root, 'db.sqlite'), {readonly: true})
+  try { expect(db.prepare('SELECT id FROM media').all()).toEqual([{id: 7}]) } finally { db.close() }
+  expect(fs.readdirSync(root).filter(name => name.startsWith('.restore'))).toEqual([])
+})
+
+it('puts the previous library back when a restore died before the new database was moved in', () => {
+  const root = temp()
+  const previous = path.join(root, '.restore-previous-abc123')
+  fs.mkdirSync(path.join(previous, 'meta'), {recursive: true})
+  fs.writeFileSync(path.join(previous, 'db.sqlite'), 'old database')
+  fs.writeFileSync(path.join(previous, 'meta', 'asset'), 'image')
+  fs.mkdirSync(path.join(root, '.restore-xyz789')); fs.writeFileSync(path.join(root, '.restore-xyz789', 'db.sqlite'), 'unpacked')
+  fs.mkdirSync(path.join(root, 'backups'))
+  expect(recoverInterruptedRestore(root)).toEqual({putBack: ['db.sqlite', 'meta'], kept: [], stagesRemoved: 1})
+  expect(fs.readFileSync(path.join(root, 'db.sqlite'), 'utf8')).toBe('old database')
+  expect(fs.readFileSync(path.join(root, 'meta', 'asset'), 'utf8')).toBe('image')
+  expect(fs.readdirSync(root).sort()).toEqual(['backups', 'db.sqlite', 'meta'])
+})
+
+it('keeps set-aside files for manual recovery when a database is already in place', () => {
+  const root = temp()
+  fs.writeFileSync(path.join(root, 'db.sqlite'), 'restored database')
+  const previous = path.join(root, '.restore-previous-abc123')
+  fs.mkdirSync(previous); fs.writeFileSync(path.join(previous, 'db.sqlite'), 'old database')
+  expect(recoverInterruptedRestore(root)).toEqual({putBack: [], kept: [previous], stagesRemoved: 0})
+  expect(fs.readFileSync(path.join(previous, 'db.sqlite'), 'utf8')).toBe('old database')
+  expect(fs.readFileSync(path.join(root, 'db.sqlite'), 'utf8')).toBe('restored database')
+  expect(recoverInterruptedRestore(path.join(root, 'missing'))).toEqual({putBack: [], kept: [], stagesRemoved: 0})
 })

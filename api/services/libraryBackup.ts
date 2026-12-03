@@ -55,19 +55,68 @@ export async function stageLibraryBackup(archive: string, parent: string): Promi
   } finally { await zip.close() }
 }
 
+const RESTORE_PREVIOUS_PREFIX = '.restore-previous-'
+const RESTORE_STAGE_PREFIX = '.restore-'
+
+export type RestoreRecovery = {putBack: string[]; kept: string[]; stagesRemoved: number}
+
+/**
+ * Runs before a library is opened. A restore moves the current files aside, then moves the backup
+ * in. If the app died in between there is no `db.sqlite`, and opening the library would create an
+ * empty one; the set-aside files are put back instead. When a database is already in place the
+ * set-aside copy is kept (and logged) for manual recovery. Leftover staging folders are only
+ * unpacked copies of an archive that still exists, so they are removed.
+ */
+export function recoverInterruptedRestore(root: string): RestoreRecovery {
+  const result: RestoreRecovery = {putBack: [], kept: [], stagesRemoved: 0}
+  if (!fs.existsSync(root)) return result
+  for (const entry of fs.readdirSync(root, {withFileTypes: true})) {
+    if (!entry.isDirectory()) continue
+    const dir = path.join(root, entry.name)
+    if (entry.name.startsWith(RESTORE_PREVIOUS_PREFIX)) {
+      if (!fs.existsSync(path.join(root, 'db.sqlite')) && fs.existsSync(path.join(dir, 'db.sqlite'))) {
+        for (const name of fs.readdirSync(dir)) {
+          if (fs.existsSync(path.join(root, name))) continue
+          fs.renameSync(path.join(dir, name), path.join(root, name))
+          result.putBack.push(name)
+        }
+      }
+      if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir)
+      else result.kept.push(dir)
+    } else if (entry.name.startsWith(RESTORE_STAGE_PREFIX)) {
+      fs.rmSync(dir, {recursive: true, force: true})
+      result.stagesRemoved += 1
+    }
+  }
+  return result
+}
+
+/** Never stops a library from opening: a failed recovery is logged and the files stay where they are. */
+export function recoverInterruptedRestoreBeforeOpen(root: string): void {
+  try {
+    const result = recoverInterruptedRestore(root)
+    if (result.putBack.length) console.warn(`⚠️ A library restore was interrupted; put the previous files back: ${result.putBack.join(', ')}`)
+    for (const dir of result.kept) console.warn(`⚠️ Files set aside by an interrupted restore are kept for manual recovery: ${dir}`)
+  } catch (error) {
+    console.warn('⚠️ Could not check for an interrupted restore:', error instanceof Error ? error.message : String(error))
+  }
+}
+
 /** Keep the previous files until the restored database has opened successfully. */
 export async function replaceLibraryFromStage(root: string, stage: string, lifecycle: {
   close: () => void; reload: () => Promise<unknown>
 }) {
-  const rollback = fs.mkdtempSync(path.join(root, '.restore-previous-'))
-  const names = ['db.sqlite', 'db.sqlite-wal', 'db.sqlite-shm', 'media', 'meta']
+  const rollback = fs.mkdtempSync(path.join(root, RESTORE_PREVIOUS_PREFIX))
+  // Only what the stage replaces is set aside: a database-only copy keeps the current pictures.
+  const replaced = ['db.sqlite', 'media', 'meta'].filter(name => fs.existsSync(path.join(stage, name)))
+  const names = replaced.flatMap(name => name === 'db.sqlite' ? ['db.sqlite', 'db.sqlite-wal', 'db.sqlite-shm'] : [name])
   const moved: string[] = [], installed: string[] = []
   lifecycle.close()
   try {
     for (const name of names) if (fs.existsSync(path.join(root, name))) {
       fs.renameSync(path.join(root, name), path.join(rollback, name)); moved.push(name)
     }
-    for (const name of ['db.sqlite', 'media', 'meta']) if (fs.existsSync(path.join(stage, name))) {
+    for (const name of replaced) {
       fs.renameSync(path.join(stage, name), path.join(root, name)); installed.push(name)
     }
     await lifecycle.reload()
@@ -79,7 +128,7 @@ export async function replaceLibraryFromStage(root: string, stage: string, lifec
     throw error
   } finally {
     fs.rmSync(stage, {recursive: true, force: true})
-    // A process crash leaves this directory available for manual recovery.
+    // A process crash leaves this directory behind; recoverInterruptedRestore handles it on the next start.
     if (fs.readdirSync(rollback).length === 0) fs.rmSync(rollback, {recursive: true, force: true})
   }
   fs.rmSync(rollback, {recursive: true, force: true})

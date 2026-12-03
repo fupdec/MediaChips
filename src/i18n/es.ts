@@ -2948,6 +2948,8 @@ const es = {
       backups_empty_hint: 'Crea una copia de seguridad para proteger tu biblioteca antes de cambios importantes.',
       backups_selected: '{count} seleccionados',
       backup_latest: 'Más reciente',
+      backup_auto: 'Automática · solo base de datos',
+      restore_auto_note: 'Esta copia automática contiene solo la base de datos: las imágenes y miniaturas se quedan como están y puede que la búsqueda con IA necesite reindexarse.',
       backups_sort_date: 'Fecha',
       backups_sort_size: 'Tamaño',
       backup_size_mb: '{size} MB',

@@ -9,6 +9,7 @@ import { createApiDb } from '../../api/createApiDb'
 import { scheduleLegacyTimelineCleanup } from '../../api/services/legacyTimelineCleanup'
 import { scheduleTagSlotMigration } from '../../api/services/tagSlotMigration'
 import { scheduleLibrarySnapshots } from '../../api/services/librarySnapshots'
+import { recoverInterruptedRestoreBeforeOpen } from '../../api/services/libraryBackup'
 
 function setupDatabase({databasesPath, dbConfig}: { databasesPath: string; dbConfig: ServerDatabaseEntry | undefined }) {
   if (!dbConfig) {
@@ -19,6 +20,7 @@ function setupDatabase({databasesPath, dbConfig}: { databasesPath: string; dbCon
   console.log('\x1b[36m%s\x1b[0m', `Connecting to database: ${dbConfig.name} (${dbConfig.id})`)
 
   const dbPath = path.join(databasesPath, dbConfig.id, 'db.sqlite')
+  recoverInterruptedRestoreBeforeOpen(path.join(databasesPath, dbConfig.id))
   const drizzleConnection = createDrizzleClient(dbPath)
 
   const db = createApiDb({

@@ -2012,6 +2012,8 @@ const tr = {
       backups_empty_hint: 'Büyük değişikliklerden önce kütüphanenizi korumak için bir yedek oluşturun.',
       backups_selected: '{count} seçili',
       backup_latest: 'En son',
+      backup_auto: 'Otomatik · yalnızca veritabanı',
+      restore_auto_note: 'Bu otomatik kopya yalnızca veritabanını içerir: resimler ve küçük resimler olduğu gibi kalır, yapay zekâ aramasının yeniden dizinlenmesi gerekebilir.',
       backups_sort_date: 'Tarih',
       backups_sort_size: 'Boyut',
       backup_size_mb: '{size} MB',

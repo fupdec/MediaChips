@@ -2012,6 +2012,8 @@ const tw = {
       backups_empty_hint: '在進行重大變更前，請建立備份以保護你的媒體庫。',
       backups_selected: '已選取 {count} 個',
       backup_latest: '最新',
+      backup_auto: '自動 · 僅資料庫',
+      restore_auto_note: '這是僅包含資料庫的自動副本：圖片和縮圖保持不變，AI 搜尋可能需要重新建立索引。',
       backups_sort_date: '日期',
       backups_sort_size: '大小',
       backup_size_mb: '{size} MB',

@@ -188,14 +188,22 @@
               </div>
 
               <div class="backups-card__icon" aria-hidden="true">
-                <v-icon icon="mdi-archive-outline" size="20"/>
+                <v-icon :icon="backup.auto ? 'mdi-history' : 'mdi-archive-outline'" size="20"/>
               </div>
 
               <div class="backups-card__meta">
                 <div class="backups-card__title-row">
                   <span class="backups-card__title">
-                    {{ formatBackupDate(backup.date) }}
+                    {{ backupTitle(backup) }}
                   </span>
+                  <v-chip
+                    v-if="backup.auto"
+                    size="x-small"
+                    variant="tonal"
+                    class="backups-card__badge"
+                  >
+                    {{ t('settings_labels.database.backup_auto') }}
+                  </v-chip>
                   <v-chip
                     v-if="isLatestBackup(backup)"
                     size="x-small"
@@ -247,7 +255,7 @@
 
     <DialogConfirm
       :dialog="dialogRestoreConfirm"
-      :text="`${t('settings_labels.database.restore_confirm')}\n${selectedDatabase?.name || ''}`"
+      :text="restoreConfirmText"
       @close="dialogRestoreConfirm = false"
       @confirm="restoreBackup"
     />
@@ -515,9 +523,17 @@ const totalBackupSize = computed(() =>
   backups.value.reduce((sum, backup) => sum + backupSizeNumber(backup.size), 0),
 )
 
+const restoreConfirmText = computed(() => [
+  t('settings_labels.database.restore_confirm'),
+  selected.value[0]?.auto ? t('settings_labels.database.restore_auto_note') : '',
+  selectedDatabase.value?.name || '',
+].filter(Boolean).join('\n'))
+
+/** "Latest" marks the newest backup the user made; automatic copies are labelled on their own. */
 const latestBackupDate = computed(() => {
   let latest: BackupEntry | null = null
   for (const backup of backups.value) {
+    if (backup.auto) continue
     if (!latest || compareBackupFileNames(backup, latest) > 0) {
       latest = backup
     }
@@ -621,6 +637,12 @@ function selectOnly(backup: BackupEntry) {
 
 function formatBackupDate(raw: string) {
   return String(raw || '').replace(/\.zip$/i, '').replace(/-/g, ':')
+}
+
+function backupTitle(backup: BackupEntry) {
+  if (!backup.auto || !backup.createdAt) return formatBackupDate(backup.date)
+  const time = new Date(backup.createdAt)
+  return Number.isNaN(time.getTime()) ? backup.createdAt : time.toLocaleString()
 }
 
 function formatBackupSize(size: BackupEntry['size']) {

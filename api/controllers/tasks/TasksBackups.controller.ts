@@ -14,6 +14,7 @@ import StreamZip from 'node-stream-zip'
 import fse from 'fs-extra'
 import {createLibraryBackup, stageLibraryBackup, replaceLibraryFromStage} from '../../services/libraryBackup'
 import {snapshotBeforeRisk} from '../../services/librarySnapshots'
+import {autoBackupFile, isAutoBackupId, listAutoBackups, stageAutoBackup} from '../../services/autoBackups'
 import { getDatabaseManager } from '../../../app/server/databaseRegistry'
 import createTasksMigrateFromLowDbController from './TasksMigrateFromLowDb.controller'
 import { normalizeUserPath } from '../../utils/normalizeUserPath'
@@ -31,6 +32,14 @@ export default function (app: Express, db: ApiDb) {
     if (!name || name === '.' || name === '..' || /[\\/]/.test(name)) throw new HttpError(400, 'Invalid backup name')
     return path.join(getBackupsPath(req), name + '.zip')
   }
+  /** A ZIP backup by name, or one of the automatic database copies by its list id. */
+  const backupFile = (req: ApiRequest, value: unknown) => {
+    const name = String(value ?? '')
+    if (!isAutoBackupId(name)) return archivePath(req, name)
+    const file = autoBackupFile(targetFor(req).root, name)
+    if (!file) throw new HttpError(400, 'Backup not found')
+    return file
+  }
 
   const createBackup = async function (req: ApiRequest, res: ApiResponse) {
     try {
@@ -45,7 +54,7 @@ export default function (app: Express, db: ApiDb) {
   }
 
   const getBackups = function (req: ApiRequest, res: ApiResponse) {
-    const backups: BackupEntry[] = []
+    const backups: BackupEntry[] = listAutoBackups(targetFor(req).root)
     const backupsPath = getBackupsPath(req)
     if (!fs.existsSync(backupsPath)) {
       sendOk(res, backups)
@@ -67,7 +76,7 @@ export default function (app: Express, db: ApiDb) {
   };
 
   const deleteBackup = function (req: ApiRequest, res: ApiResponse) {
-    const backupPath = archivePath(req, req.body.name)
+    const backupPath = backupFile(req, req.body.name)
     fs.unlink(backupPath, (err: unknown) => {
       if (err) {
         sendControllerError(res, err, 'Failed to delete backup')
@@ -75,11 +84,57 @@ export default function (app: Express, db: ApiDb) {
     })
   }
 
+  const installStage = async (target: ReturnType<typeof targetFor>, stage: string) => {
+    const dbPath = target.root
+    // A library may be restored before it has been opened by this version.
+    if (!target.active && db.path_databases) {
+      const filename = path.join(dbPath, 'db.sqlite')
+      if (fs.existsSync(filename)) {
+        const previous = new Database(filename, {fileMustExist: true})
+        try { installSourceProfiles(previous, db.path_databases, path.basename(dbPath)) }
+        catch (error) { fs.rmSync(stage, {recursive: true, force: true}); throw error }
+        finally { previous.close() }
+      }
+    }
+    await replaceLibraryFromStage(dbPath, stage, {
+      close: () => { if (target.active) getDatabaseManager().closeConnection() },
+      reload: async () => {
+        if (target.active) return getDatabaseManager().reloadCurrentDatabase()
+        const check = new Database(path.join(dbPath, 'db.sqlite'), {readonly: true, fileMustExist: true})
+        try { if (check.pragma('integrity_check', {simple: true}) !== 'ok') throw new Error('Invalid library database') }
+        finally { check.close() }
+      },
+    })
+  }
+
+  const reloadAfterFailure = async (target: ReturnType<typeof targetFor>, error: unknown) => {
+    console.error('restoreBackup failed:', error)
+    try {
+      if (target.active) await getDatabaseManager().reloadCurrentDatabase()
+    } catch (reloadErr: unknown) {
+      console.error('restoreBackup reload failed:', reloadErr)
+    }
+  }
+
+  /** Automatic copies hold only the database; the library's pictures stay in place. */
+  const restoreAutoBackupLocked = async (req: ApiRequest, file: string) => {
+    const target = targetFor(req)
+    try {
+      const stage = await stageAutoBackup(file, target.root)
+      // After staging: a new snapshot may rotate older ones away, the one being restored included.
+      await snapshotBeforeRisk(target.root, 'restore')
+      await installStage(target, stage)
+    } catch (e: unknown) {
+      await reloadAfterFailure(target, e)
+      throw e
+    }
+  }
+
   const restoreBackupLocked = async (req: ApiRequest) => {
+    if (isAutoBackupId(String(req.body.name ?? ''))) return restoreAutoBackupLocked(req, backupFile(req, req.body.name))
     const target = targetFor(req)
     const dbPath = target.root
     const backupPath = archivePath(req, req.body.name)
-    await snapshotBeforeRisk(dbPath, 'restore')
     const zip = new StreamZip.async({
       file: backupPath
     })
@@ -106,6 +161,7 @@ export default function (app: Express, db: ApiDb) {
       if (is_low_db_backup) {
         if (!target.active) throw new HttpError(400, 'Activate this database before restoring a legacy backup')
         await zip.close()
+        await snapshotBeforeRisk(dbPath, 'restore')
         getDatabaseManager().closeConnection()
         const tasksLowDb = createTasksMigrateFromLowDbController(db)
         await tasksLowDb.migrateFromLowDb(backupPath)
@@ -114,32 +170,11 @@ export default function (app: Express, db: ApiDb) {
       }
 
       await zip.close()
-      // A library may be restored before it has been opened by this version.
-      if (!target.active && db.path_databases) {
-        const filename = path.join(dbPath, 'db.sqlite')
-        if (fs.existsSync(filename)) {
-          const previous = new Database(filename, {fileMustExist: true})
-          try { installSourceProfiles(previous, db.path_databases, path.basename(dbPath)) }
-          finally { previous.close() }
-        }
-      }
       const stage = await stageLibraryBackup(backupPath, dbPath)
-      await replaceLibraryFromStage(dbPath, stage, {
-        close: () => { if (target.active) getDatabaseManager().closeConnection() },
-        reload: async () => {
-          if (target.active) return getDatabaseManager().reloadCurrentDatabase()
-          const check = new Database(path.join(dbPath, 'db.sqlite'), {readonly: true, fileMustExist: true})
-          try { if (check.pragma('integrity_check', {simple: true}) !== 'ok') throw new Error('Invalid library database') }
-          finally { check.close() }
-        },
-      })
+      await snapshotBeforeRisk(dbPath, 'restore')
+      await installStage(target, stage)
     } catch (e: unknown) {
-      console.error('restoreBackup failed:', e)
-      try {
-        if (target.active) await getDatabaseManager().reloadCurrentDatabase()
-      } catch (reloadErr: unknown) {
-        console.error('restoreBackup reload failed:', reloadErr)
-      }
+      await reloadAfterFailure(target, e)
       throw e
     } finally {
       try {
@@ -177,8 +212,8 @@ export default function (app: Express, db: ApiDb) {
     try {
       const archiveName = String(req.body.archive ?? '')
       const destDir = String(req.body.path ?? '')
-      const fromPath = archivePath(req, archiveName)
-      const toPath = path.join(destDir, archiveName + '.zip')
+      const fromPath = backupFile(req, archiveName)
+      const toPath = path.join(destDir, isAutoBackupId(archiveName) ? path.basename(fromPath) : archiveName + '.zip')
 
       if (!fs.existsSync(fromPath)) {
         throw new HttpError(400, `Backup not found: ${archiveName}`)
