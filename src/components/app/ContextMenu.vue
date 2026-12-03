@@ -138,6 +138,7 @@ import {computeContextMenuStageLayout, type StageLayout} from './contextMenuStag
 import {createContextMenuStage, type StageSelection} from './contextMenuStage'
 import ContextMenuDetailCard from './ContextMenuDetailCard.vue'
 import {
+  CARD_PREVIEW_MAX_HEIGHT,
   TAG_CHIP_DETAIL_MIN_WIDTH,
   opaqueCardBackground,
   tagChipDetailWidth,
@@ -355,12 +356,22 @@ const tryStageCard = async (
   if (box.bottom <= 0 || box.top >= vh || box.right <= 0 || box.left >= vw) return null
 
   const origin = {left: box.left, top: box.top, width: box.width, height: box.height}
+  // The details replace everything under the preview, so they start at its bottom edge.
+  const previewBox = el.querySelector('.item_preview')?.getBoundingClientRect()
+  const bodyOffset = previewBox && previewBox.height > 0
+    ? Math.min(Math.max(previewBox.bottom - box.top, 0), box.height)
+    : box.height
   const input = {
     card: origin,
     menu: {width: menuWidth, height: menuHeight},
     viewport: {width: vw, height: vh},
     pad: VIEWPORT_PAD,
     cursor: {x: contextMenu.x, y: contextMenu.y},
+    // Tall pictures (portrait categories) would push the details off screen at full scale.
+    previewHeight: bodyOffset,
+    maxPreviewHeight: CARD_PREVIEW_MAX_HEIGHT,
+    // Same size on stage whatever the grid card size is.
+    fitToTarget: true,
   }
   let layout = computeContextMenuStageLayout(input)
   if (!layout) return null
@@ -371,11 +382,6 @@ const tryStageCard = async (
     ? {kind: 'media', item: media}
     : item ? cardDetailSource(item) : null
   if (source) {
-    // The details replace everything under the preview, so they start at its bottom edge.
-    const previewBox = el.querySelector('.item_preview')?.getBoundingClientRect()
-    const bodyOffset = previewBox && previewBox.height > 0
-      ? Math.min(Math.max(previewBox.bottom - box.top, 0), box.height)
-      : box.height
     const scale = layout.scale
     const coverHeight = (box.height - bodyOffset) * scale
     const state = {

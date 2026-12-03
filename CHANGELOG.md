@@ -96,6 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The card shown next to the context menu now has the same size whatever the grid card size is, and tall pictures no longer push its details off screen.
 - **Context menu cards stay beside the menu** — cards opened from wide widgets and rows sit next to the menu, and the closing animation stays behind newly opened dialogs.
 - Tag widgets now show the same soft initials placeholder as the tag grid when an image is missing or fails to load.
 

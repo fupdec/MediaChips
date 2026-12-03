@@ -1,7 +1,8 @@
 /**
  * Layout for the "staged" context menu: the target card is lifted, enlarged and placed next to the
  * menu so it is obvious which item the menu belongs to. Returns null when the pair does not fit the
- * viewport without shrinking the card — the caller then keeps the plain cursor-anchored menu.
+ * viewport without shrinking the card below both its real and its aimed size — the caller then keeps
+ * the plain cursor-anchored menu.
  */
 
 export interface StageRect {
@@ -22,6 +23,17 @@ export interface StageLayoutInput {
   /** Width the enlarged card aims for (it never grows past maxScale). */
   targetCardWidth?: number
   maxScale?: number
+  /**
+   * Height of the card's picture at scale 1 and the most it may be on stage: tall pictures stop
+   * there so the details under them stay on screen.
+   */
+  previewHeight?: number
+  maxPreviewHeight?: number
+  /**
+   * Lets the card shrink below its real size to reach the target width / picture height, so it looks
+   * the same whatever the grid card size is. Off for wide targets (widgets, rows).
+   */
+  fitToTarget?: boolean
   /**
    * Full height of what ends up on stage at the final scale when it is taller than the scaled card
    * (the card plus the detail body under it). Only vertical placement uses it; anything taller than
@@ -60,14 +72,17 @@ export function computeContextMenuStageLayout(input: StageLayoutInput): StageLay
 
   const availWidth = viewport.width - pad * 2 - gap - menu.width
   const availHeight = viewport.height - pad * 2
-  const scale = Math.min(
-    maxScale,
-    Math.max(1, targetCardWidth / card.width),
-    availWidth / card.width,
-    availHeight / card.height,
-  )
-  // Never shrink the card: without room for at least its real size there is nothing to show off.
-  if (!(scale >= 1) || menu.height > availHeight) return null
+  // With fitToTarget the size aimed for does not depend on how big cards are in the grid: small
+  // cards grow to it (up to maxScale), large ones shrink to it. Otherwise cards only ever grow.
+  const floor = input.fitToTarget ? 0 : 1
+  const previewCap = Number(input.previewHeight) > 0 && Number(input.maxPreviewHeight) > 0
+    ? input.maxPreviewHeight! / input.previewHeight!
+    : Infinity
+  const desired = Math.max(floor, Math.min(maxScale, previewCap, targetCardWidth / card.width))
+  const room = Math.min(availWidth / card.width, availHeight / card.height)
+  const scale = Math.min(desired, room)
+  // Shrunk by the lack of room below both its real and its aimed size: nothing left to show off.
+  if (!(scale > 0) || room < Math.min(1, desired) || menu.height > availHeight) return null
 
   const cardWidth = card.width * scale
   const cardHeight = card.height * scale

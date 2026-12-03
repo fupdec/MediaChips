@@ -11,6 +11,8 @@ export type ContextMenuDetailSource =
 export const TAG_CHIP_DETAIL_WIDTH = 340
 export const TAG_CHIP_DETAIL_MIN_WIDTH = 240
 const TAG_CHIP_PREVIEW_MAX_HEIGHT = 360
+/** A lifted grid card stops growing once its picture is this tall (same cap as the chip card). */
+export const CARD_PREVIEW_MAX_HEIGHT = TAG_CHIP_PREVIEW_MAX_HEIGHT
 
 export function tagChipDetailWidth(imageAspectRatio: number | null | undefined): number {
   const ratio = Number(imageAspectRatio) > 0 ? Number(imageAspectRatio) : 1

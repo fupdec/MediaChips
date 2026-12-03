@@ -77,6 +77,16 @@ describe('computeContextMenuStageLayout', () => {
     expect(large.scale).toBe(1)
   })
 
+  it('with fitToTarget shrinks a large card to the target width', () => {
+    const large = computeContextMenuStageLayout({
+      card: {left: 0, top: 0, width: 500, height: 400},
+      menu,
+      viewport,
+      fitToTarget: true,
+    })!
+    expect(large.card.width).toBeCloseTo(380)
+  })
+
   it('falls back when there is no room for the card next to the menu', () => {
     expect(computeContextMenuStageLayout({
       card: {left: 0, top: 0, width: 1400, height: 60},
@@ -112,5 +122,30 @@ describe('computeContextMenuStageLayout', () => {
     })!
     expect(layout.stageHeight).toBe(viewport.height - 32)
     expect(layout.card.top).toBe(16)
+  })
+  it('stops growing a card once its tall picture reaches maxPreviewHeight', () => {
+    const tall = {left: 100, top: 100, width: 180, height: 360}
+    const free = computeContextMenuStageLayout({card: tall, menu, viewport: {width: 1920, height: 2000}})!
+    expect(free.scale).toBe(2)
+    const capped = computeContextMenuStageLayout({
+      card: tall,
+      menu,
+      viewport: {width: 1920, height: 2000},
+      previewHeight: 300,
+      maxPreviewHeight: 360,
+      fitToTarget: true,
+    })!
+    expect(capped.scale).toBeCloseTo(1.2)
+    // The same tall card from a bigger grid size ends up just as big on stage.
+    const big = computeContextMenuStageLayout({
+      card: {left: 100, top: 100, width: 360, height: 720},
+      menu,
+      viewport: {width: 1920, height: 2000},
+      previewHeight: 600,
+      maxPreviewHeight: 360,
+      fitToTarget: true,
+    })!
+    expect(big.card.width).toBeCloseTo(capped.card.width)
+    expect(big.card.height).toBeCloseTo(capped.card.height)
   })
 })
