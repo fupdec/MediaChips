@@ -9,37 +9,44 @@
       <DialogHeader
         icon="account-search-outline"
         header="TMDB person"
+        :subheader="tag?.name"
+        :buttons="[{
+          text: t('common.apply'),
+          icon: 'check',
+          color: 'primary',
+          loading: applying,
+          disabled: !extras || selectedFields.length === 0,
+          action: apply,
+        }]"
         closable
         @close="close"
       />
 
       <v-card-text class="pa-4">
-        <div v-if="tag" class="text-body-2 mb-3 text-medium-emphasis">
-          Tag: <strong class="text-high-emphasis">{{ tag.name }}</strong>
-        </div>
-
-        <v-text-field
-          v-model="query"
-          label="Search person name or TMDB id"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          class="mb-3"
-          @keyup.enter="runSearch"
-        />
-
-        <v-btn
-          color="primary"
-          variant="flat"
-          rounded="xl"
-          class="mb-4"
-          :loading="loading"
-          :disabled="!query.trim()"
-          @click="runSearch"
-        >
-          Search
-        </v-btn>
+        <form class="tmdb-search mb-3" @submit.prevent="runSearch">
+          <v-text-field
+            v-model="query"
+            label="Search person name or TMDB id"
+            variant="outlined"
+            density="compact"
+            rounded="lg"
+            hide-details
+            class="tmdb-search__query"
+            autofocus
+            @keydown.enter.stop.prevent="runSearch"
+          />
+          <v-btn
+            type="submit"
+            color="primary"
+            variant="tonal"
+            rounded="lg"
+            prepend-icon="mdi-magnify"
+            :loading="loading"
+            :disabled="!query.trim()"
+          >
+            {{ t('common.search') }}
+          </v-btn>
+        </form>
 
         <v-alert v-if="error" type="error" variant="tonal" class="mb-3" rounded="xl">
           {{ error }}
@@ -92,26 +99,13 @@
         </div>
       </v-card-text>
 
-      <v-card-actions class="pa-4">
-        <v-spacer/>
-        <v-btn variant="text" rounded="xl" @click="close">Cancel</v-btn>
-        <v-btn
-          color="success"
-          variant="flat"
-          rounded="xl"
-          :loading="applying"
-          :disabled="!extras || selectedFields.length === 0"
-          @click="apply"
-        >
-          Apply
-        </v-btn>
-      </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue'
+import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useAppStore} from '@/stores/app'
@@ -125,6 +119,7 @@ import {
 } from '../services/tmdbPersonApply'
 
 const emit = defineEmits<{close: []}>()
+const {t} = useI18n()
 const dialogsStore = useDialogsStore()
 const appStore = useAppStore()
 const eventBus = useEventBus()
@@ -191,6 +186,7 @@ async function selectHit(hit: TmdbPersonSearchHit) {
 }
 
 async function runSearch() {
+  if (loading.value || !query.value.trim()) return
   loading.value = true
   error.value = ''
   searched.value = true
@@ -268,3 +264,21 @@ watch(() => dialogsStore.tmdbPersonScraper.show, (show) => {
   if (show) resetDialogState()
 })
 </script>
+
+<style scoped>
+.tmdb-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tmdb-search__query {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.tmdb-search__year {
+  flex: 0 1 120px;
+}
+</style>

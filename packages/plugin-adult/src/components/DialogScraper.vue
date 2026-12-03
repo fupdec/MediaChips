@@ -27,6 +27,7 @@
 
             <v-text-field
               v-model="query"
+              @keydown.enter.stop.prevent="searchPerformer(1)"
               :disabled="searchInProgress"
               :loading="searchInProgress"
               :placeholder="t('scraper.performer_name_or_alias')"

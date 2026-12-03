@@ -137,6 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Scraper dialogs** — compact TMDB search forms with Apply in the header; Enter in TPDB scene and performer search inputs starts a search.
 - **The image viewer loops** — the next arrow on the last image goes back to the first one and the previous arrow on the first image goes to the last one (keys, buttons, swipes and the trackpad alike). The slideshow still follows its own loop setting.
 - **Scraper image galleries use the built-in image viewer** — the ThePornDB / scraper image galleries now open in MediaChips' own viewer (zoom, rotate, filmstrip) instead of the third-party one, which has been removed from the app.
 - **Inspector save button** — the disabled "Save" button is now neutral grey instead of a pale green, and uses the primary colour when there are changes to save. Category icons on media cards show the category name on hover.

@@ -9,47 +9,54 @@
       <DialogHeader
         icon="movie-search-outline"
         header="TMDB"
+        :subheader="media ? (media.basename || media.path?.split(/[/\\]/).pop() || media.name) : undefined"
+        :buttons="[{
+          text: t('common.apply'),
+          icon: 'check',
+          color: 'primary',
+          loading: applying,
+          disabled: !extras || selectedFields.length === 0,
+          action: apply,
+        }]"
         closable
         @close="close"
       />
 
       <v-card-text class="pa-4">
-        <div v-if="media" class="text-body-2 mb-3 text-medium-emphasis">
-          File: <strong class="text-high-emphasis">{{ media.basename || media.path?.split(/[/\\]/).pop() || media.name }}</strong>
-        </div>
-
-        <v-text-field
-          v-model="query"
-          label="Search title, TMDB id, or IMDb id (tt…)"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          class="mb-2"
-          @keyup.enter="runSearch"
-        />
-        <v-text-field
-          v-model="year"
-          label="Year (optional)"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          class="mb-3"
-          style="max-width: 160px"
-        />
-
-        <v-btn
-          color="primary"
-          variant="flat"
-          rounded="xl"
-          class="mb-4"
-          :loading="loading"
-          :disabled="!query.trim()"
-          @click="runSearch"
-        >
-          Search
-        </v-btn>
+        <form class="tmdb-search mb-3" @submit.prevent="runSearch">
+          <v-text-field
+            v-model="query"
+            label="Search title, TMDB id, or IMDb id (tt…)"
+            variant="outlined"
+            density="compact"
+            rounded="lg"
+            hide-details
+            class="tmdb-search__query"
+            autofocus
+            @keydown.enter.stop.prevent="runSearch"
+          />
+          <v-text-field
+            v-model="year"
+            label="Year (optional)"
+            variant="outlined"
+            density="compact"
+            rounded="lg"
+            hide-details
+            class="tmdb-search__year"
+            @keydown.enter.stop.prevent="runSearch"
+          />
+          <v-btn
+            type="submit"
+            color="primary"
+            variant="tonal"
+            rounded="lg"
+            prepend-icon="mdi-magnify"
+            :loading="loading"
+            :disabled="!query.trim()"
+          >
+            {{ t('common.search') }}
+          </v-btn>
+        </form>
 
         <v-alert
           v-if="error"
@@ -119,26 +126,13 @@
         </template>
       </v-card-text>
 
-      <v-card-actions class="pa-4">
-        <v-spacer/>
-        <v-btn variant="text" rounded="xl" @click="close">Cancel</v-btn>
-        <v-btn
-          color="success"
-          variant="flat"
-          rounded="xl"
-          :loading="applying"
-          :disabled="!extras || selectedFields.length === 0"
-          @click="apply"
-        >
-          Apply
-        </v-btn>
-      </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue'
+import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useAppStore} from '@/stores/app'
@@ -170,6 +164,7 @@ import {
 } from '@/services/scraperRename'
 
 const emit = defineEmits<{close: []}>()
+const {t} = useI18n()
 const dialogsStore = useDialogsStore()
 const appStore = useAppStore()
 const itemsStore = useItemsStore()
@@ -272,6 +267,7 @@ async function selectHit(hit: TmdbSearchHit) {
 }
 
 async function runSearch() {
+  if (loading.value || !query.value.trim()) return
   loading.value = true
   error.value = ''
   searched.value = true
@@ -459,3 +455,21 @@ watch(() => dialogsStore.tmdbScraper.show, (show) => {
   if (show) resetDialogState()
 })
 </script>
+
+<style scoped>
+.tmdb-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tmdb-search__query {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.tmdb-search__year {
+  flex: 0 1 120px;
+}
+</style>

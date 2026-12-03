@@ -18,6 +18,7 @@
         <form @submit.prevent="searchScenesByText()">
           <v-text-field
             v-model="query"
+            @keydown.enter.stop.prevent="searchScenesByText()"
             :disabled="sceneScraperStore.searchInProgress"
             :loading="sceneScraperStore.searchInProgress"
             :placeholder="t('scene_scraper.search_placeholder')"
