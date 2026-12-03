@@ -92,11 +92,11 @@ export function computeContextMenuStageLayout(input: StageLayoutInput): StageLay
   if (cardSide === 'left' && roomLeft < cardWidth) menuLeft = minLeft + cardWidth + gap
   if (cardSide === 'right' && roomRight < cardWidth) menuLeft = maxRight - cardWidth - gap - menu.width
 
-  // Keep the card near its old place horizontally, on its side of the menu.
-  const cardCenterX = card.left + card.width / 2
+  // The card sits right against its side of the menu. Its old horizontal place does not matter: for
+  // wide targets (widgets, rows) it is far from the click and would leave a gap across the page.
   const cardLeft = cardSide === 'left'
-    ? clamp(cardCenterX - cardWidth / 2, minLeft, menuLeft - gap - cardWidth)
-    : clamp(cardCenterX - cardWidth / 2, menuLeft + menu.width + gap, maxRight - cardWidth)
+    ? clamp(menuLeft - gap - cardWidth, minLeft, maxRight - cardWidth)
+    : clamp(menuLeft + menu.width + gap, minLeft, maxRight - cardWidth)
 
   const stageHeight = Math.min(Math.max(cardHeight, input.stageHeight ?? 0), availHeight)
   // The menu opens below the cursor, flipped up when it does not fit — like the plain menu.

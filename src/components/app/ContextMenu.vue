@@ -750,6 +750,15 @@ onBeforeUnmount(() => {
   filter: saturate(0.45) opacity(75%) !important;
 }
 
+/*
+ * On the way home drop below everything: a dialog the menu action just opened must not have the card
+ * (or the fading dim) fly over it. The backdrop comes first in the DOM, so the card stays above it.
+ */
+.context-menu-stage-card.is-closing,
+.context-menu-stage-backdrop:not(.is-open) {
+  z-index: 0;
+}
+
 .context-menu-stage-card > .item .item_wrapper {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
   transition: box-shadow 0.28s ease;

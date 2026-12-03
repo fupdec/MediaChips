@@ -15,7 +15,7 @@ describe('computeContextMenuStageLayout', () => {
     expect(layout.scale).toBeCloseTo(1.9)
     expect(layout.menu).toEqual({left: 250, top: 350})
     expect(layout.cardSide).toBe('right')
-    expect(layout.card.left).toBeGreaterThanOrEqual(250 + menu.width + 16)
+    expect(layout.card.left).toBe(250 + menu.width + 16)
     expect(layout.card.top).toBe(layout.menu.top)
   })
 
@@ -29,7 +29,20 @@ describe('computeContextMenuStageLayout', () => {
     // No room right of the cursor: the menu flips left of it, like the plain menu.
     expect(layout.menu.left).toBe(1500 - menu.width)
     expect(layout.cardSide).toBe('left')
-    expect(layout.card.left + layout.card.width).toBeLessThanOrEqual(layout.menu.left - 16)
+    expect(layout.card.left + layout.card.width).toBe(layout.menu.left - 16)
+  })
+
+  it('keeps the card against the menu for a wide target far from the click', () => {
+    // A widget row spanning the page: its centre is far right of the cursor.
+    const layout = computeContextMenuStageLayout({
+      card: {left: 900, top: 100, width: 380, height: 500},
+      menu,
+      viewport,
+      cursor: {x: 150, y: 300},
+      maxScale: 1,
+    })!
+    expect(layout.cardSide).toBe('right')
+    expect(layout.card.left).toBe(150 + menu.width + 16)
   })
 
   it('moves the menu only as far as the card needs when neither side fits', () => {
