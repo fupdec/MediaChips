@@ -159,6 +159,7 @@ export const API_ROUTES = {
   taskUpdateMediaMultiple: '/api/Task/updateMediaMultiple',
   taskGetDatabaseSizes: '/api/Task/getDatabaseSizes',
   taskDeleteDb: '/api/Task/deleteDb',
+  taskCompactDatabase: '/api/Task/compactDatabase',
   taskDuplicateDb: '/api/Task/duplicateDb',
   taskStreamMergeLibrary: '/api/Task/streamMergeLibrary',
   taskClearData: '/api/Task/clearData',

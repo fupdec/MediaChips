@@ -479,6 +479,10 @@ export const DeleteDbRequestSchema = z.object({
   id: z.string().min(1),
 })
 
+export const CompactDatabaseRequestSchema = z.object({
+  id: z.string().min(1),
+})
+
 export const DuplicateDbRequestSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).optional(),

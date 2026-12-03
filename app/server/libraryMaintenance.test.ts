@@ -34,3 +34,24 @@ it('protects writes and repeat restore requests while keeping health available',
     expect(writes).toBe(1)
   } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
 })
+
+it('lets an import and a compaction take the library without waiting for their own request', async () => {
+  const {withExclusiveLibraryOperation} = await import('../../api/services/libraryMaintenance')
+  const app = express()
+  app.use(libraryMaintenanceMiddleware)
+  app.post('/api/Task/streamMergeLibrary', async (_req, res) => {
+    await withExclusiveLibraryOperation('import', async () => {}, 200)
+    res.sendStatus(200)
+  })
+  app.post('/api/Task/compactDatabase', async (_req, res) => {
+    await withExclusiveLibraryOperation('compact', async () => {}, 200)
+    res.sendStatus(200)
+  })
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject) })
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  try {
+    expect((await fetch(`${url}/api/Task/streamMergeLibrary`, {method: 'POST'})).status).toBe(200)
+    expect((await fetch(`${url}/api/Task/compactDatabase`, {method: 'POST'})).status).toBe(200)
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
+})

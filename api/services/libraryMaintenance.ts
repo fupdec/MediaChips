@@ -4,10 +4,10 @@ import {AsyncLocalStorage} from 'node:async_hooks'
 type Lease = {active: boolean; generation: number}
 const context = new AsyncLocalStorage<Lease>()
 const active = new Set<Lease>()
-/** Set inside the action that holds the library exclusively (restore or import). */
+/** Set inside the action that holds the library exclusively (restore, import or compaction). */
 const exclusiveContext = new AsyncLocalStorage<boolean>()
 let generation = 0
-type ExclusiveKind = 'restore' | 'import'
+type ExclusiveKind = 'restore' | 'import' | 'compact'
 let exclusive: ExclusiveKind | null = null
 const restoreListeners = new Set<() => void>()
 export function onLibraryRestoreStart(listener: () => void) {
@@ -18,8 +18,9 @@ export const bindLibraryOperation = AsyncLocalStorage.bind
 const idle = new Set<() => void>()
 export const libraryRestoringError = () => Object.assign(new HttpError(409, 'Library restoration is in progress. Try again after it finishes.', {code: 'library_restoring'}), {code: 'library_restoring'})
 export const libraryImportingError = () => Object.assign(new HttpError(409, 'A library import is in progress. Try again after it finishes.', {code: 'library_importing'}), {code: 'library_importing'})
-const blockedError = () => exclusive === 'import' ? libraryImportingError() : libraryRestoringError()
-/** True while a restore or an import holds the library: watchers and periodic workers stand by. */
+export const libraryCompactingError = () => Object.assign(new HttpError(409, 'The library database is being compacted. Try again after it finishes.', {code: 'library_compacting'}), {code: 'library_compacting'})
+const blockedError = () => exclusive === 'import' ? libraryImportingError() : exclusive === 'compact' ? libraryCompactingError() : libraryRestoringError()
+/** True while a restore, an import or a compaction holds the library: watchers and periodic workers stand by. */
 export const isLibraryRestoring = () => exclusive !== null
 
 /** Late callbacks from disconnected clients must not write to a restored library. */
@@ -75,9 +76,11 @@ export async function withExclusiveLibraryOperation<T>(kind: ExclusiveKind, acti
       const done = () => { clearTimeout(timer); idle.delete(done); resolve() }
       const timer = setTimeout(() => {
         idle.delete(done)
-        const message = kind === 'restore'
-          ? 'Library operations are still running. Wait for them to finish and retry restoration.'
-          : 'Library operations are still running. Wait for them to finish and retry the import.'
+        const message = {
+          restore: 'Library operations are still running. Wait for them to finish and retry restoration.',
+          import: 'Library operations are still running. Wait for them to finish and retry the import.',
+          compact: 'Library operations are still running. Wait for them to finish and retry compacting.',
+        }[kind]
         reject(Object.assign(new HttpError(409, message, {code: 'library_busy'}), {code: 'library_busy'}))
       }, timeoutMs)
       idle.add(done)

@@ -78,6 +78,22 @@
               <v-icon icon="mdi-harddisk" size="14" class="mr-1"/>
               {{ formatDbSize(item.id) }}
             </span>
+            <v-btn
+              v-if="reclaimableOf(item.id)"
+              v-tooltip:top="t('settings_labels.database.compact_database_hint')"
+              class="databases-card__compact"
+              size="x-small"
+              rounded="pill"
+              variant="tonal"
+              color="primary"
+              prepend-icon="mdi-arrow-collapse-vertical"
+              :disabled="compactingId !== null"
+              :loading="compactingId === item.id"
+              @click.stop="confirmCompact(item)"
+              @keydown.stop
+            >
+              {{ t('settings_labels.database.compact_database', {size: getReadableFileSize(reclaimableOf(item.id))}) }}
+            </v-btn>
           </div>
 
           <div
@@ -239,6 +255,7 @@ import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import {useDialogsStore} from '@/stores/dialogs'
 import type { DatabaseEntry } from '@/types/settings'
 import type {VFormInstance} from '@/types/vue'
+import {getApiErrorMessage, getErrorResponseData} from '@/types/vue'
 
 import StorageSummary from './StorageSummary.vue'
 import SettingsBackups from './SettingsBackups.vue'
@@ -292,6 +309,11 @@ const buttons = ref<DialogHeaderButton[]>([])
 const formRef = ref<VFormInstance>(null)
 const dbSizes = ref<Record<string, number>>({})
 const dbBackupCounts = ref<Record<string, number>>({})
+/** Unused space inside each library database, from the size request. */
+const dbReclaimable = ref<Record<string, number>>({})
+const compactingId = ref<string | null>(null)
+/** Below this, compacting is not worth offering. */
+const COMPACT_OFFER_MIN_BYTES = 32 * 1024 * 1024
 
 function getConfigDatabases(): DatabaseEntry[] {
   return (store.config.databases as DatabaseEntry[] | undefined) ?? []
@@ -348,6 +370,7 @@ async function loadDatabaseSizes() {
       if (typeof size === 'number') {
         dbSizes.value = {...dbSizes.value, [id]: size}
       }
+      dbReclaimable.value = {...dbReclaimable.value, [id]: data.reclaimable?.[id] ?? 0}
       // Older servers may omit backupCounts — fall back to 0 once sizes are known.
       dbBackupCounts.value = {
         ...dbBackupCounts.value,
@@ -363,6 +386,65 @@ function formatDbSize(id: string) {
   const size = dbSizes.value[id]
   if (size == null) return '…'
   return getReadableFileSize(size)
+}
+
+function reclaimableOf(id: string): number {
+  const bytes = dbReclaimable.value[id] ?? 0
+  return bytes >= COMPACT_OFFER_MIN_BYTES ? bytes : 0
+}
+
+function confirmCompact(item: DatabaseEntry) {
+  if (compactingId.value) return
+  dialogsStore.confirm.variant = 'confirm'
+  dialogsStore.confirm.checkBox = false
+  dialogsStore.confirm.checkBox2 = false
+  dialogsStore.confirm.checkBoxText = ''
+  dialogsStore.confirm.checkBox2Text = ''
+  dialogsStore.confirm.checkBox2RequiresPrimary = false
+  dialogsStore.confirm.text = t('settings_labels.database.compact_database_confirm', {
+    name: item.name,
+    size: getReadableFileSize(reclaimableOf(item.id)),
+  })
+  dialogsStore.confirm.show = true
+  dialogsStore.confirm.action = async () => {
+    await compactDatabase(item)
+  }
+}
+
+const COMPACT_ERROR_KEYS: Record<string, string> = {
+  not_enough_space: 'compact_database_no_space',
+  library_busy: 'compact_database_busy',
+  library_importing: 'compact_database_busy',
+  library_restoring: 'compact_database_busy',
+  library_compacting: 'compact_database_busy',
+}
+
+async function compactDatabase(item: DatabaseEntry) {
+  compactingId.value = item.id
+  dialogsStore.process.show = true
+  dialogsStore.process.text = t('settings_labels.database.compact_database_progress')
+  try {
+    const {data} = await typedApi.compactDatabase({id: item.id})
+    setNotification({
+      type: 'success',
+      text: t('settings_labels.database.compact_database_done', {
+        before: getReadableFileSize(data.before),
+        after: getReadableFileSize(data.after),
+      }),
+    })
+  } catch (error) {
+    const code = getErrorResponseData<{code?: string}>(error)?.code
+    const key = code ? COMPACT_ERROR_KEYS[code] : undefined
+    setNotification({
+      type: 'error',
+      text: key ? t(`settings_labels.database.${key}`) : getApiErrorMessage(error, t('common.error')),
+    })
+  } finally {
+    compactingId.value = null
+    dialogsStore.process.show = false
+    dialogsStore.process.text = null
+    void loadDatabaseSizes()
+  }
 }
 
 function backupCountOf(id: string): number | null {
@@ -841,6 +923,11 @@ watch(databases, loadDatabaseSizes)
   font-size: 0.75rem;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
+}
+
+.databases-card__compact {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .databases-card__stat--mono {

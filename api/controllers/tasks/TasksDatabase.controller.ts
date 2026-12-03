@@ -1,7 +1,7 @@
 import type { TaskControllerShared } from '../../types/tasks'
 import { sendAsClientError, sendBadRequest, sendControllerError, sendOk, apiErrorMessage } from '../../types/errors'
 import type { ApiRequest, ApiResponse } from '../../types/http'
-import type { DatabaseSizesResponse } from '@shared/api/responses'
+import type { CompactDatabaseResponse, DatabaseSizesResponse } from '@shared/api/responses'
 import fs from 'fs'
 import path from 'path'
 import { rimraf } from 'rimraf'
@@ -11,6 +11,9 @@ import { loadConfigFile, createDefaultConfig } from '../../../app/server/configF
 import { getDirectorySize } from '../../services/directorySize'
 import { copyDatabaseDirectory } from '../../services/duplicateDatabase'
 import { importLibraryIntoActive } from '../../services/libraryMerge'
+import { compactDatabaseInWorker, hasRoomToCompact, measureDatabase } from '../../services/libraryCompaction'
+import { withExclusiveLibraryOperation } from '../../services/libraryMaintenance'
+import { HttpError } from '../../types/errors'
 import {
   createStreamAbortSignal,
   setNdjsonStreamHeaders,
@@ -126,17 +129,56 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
     try {
       const sizes: DatabaseSizesResponse['sizes'] = {}
       const backupCounts: NonNullable<DatabaseSizesResponse['backupCounts']> = {}
+      const reclaimable: NonNullable<DatabaseSizesResponse['reclaimable']> = {}
       await Promise.all(ids.map(async (id) => {
         const key = String(id)
         const dbDir = resolveDatabaseDir(key)
         // An id that is not a plain folder name never refers to a library: report it as empty.
         sizes![key] = dbDir ? await getDirectorySize(dbDir) : 0
         backupCounts[key] = dbDir ? countBackupArchives(dbDir) : 0
+        reclaimable[key] = dbDir ? reclaimableBytes(path.join(dbDir, 'db.sqlite')) : 0
       }))
-      const payload: DatabaseSizesResponse = { sizes, backupCounts }
+      const payload: DatabaseSizesResponse = { sizes, backupCounts, reclaimable }
       sendOk(res, payload)
     } catch (err) {
       sendAsClientError(res, err, 'Request failed')
+    }
+  }
+
+  /** Reading three pragmas is cheap; a library that cannot be opened just reports nothing to give back. */
+  const reclaimableBytes = (file: string): number => {
+    try {
+      return measureDatabase(file)?.freeBytes ?? 0
+    } catch {
+      return 0
+    }
+  }
+
+  /**
+   * Rewrites a library database without its unused pages. The active library is held for the
+   * duration (other requests get 409 \`library_compacting\`); an inactive one is not open anywhere.
+   */
+  const compactDatabase = async function (req: ApiRequest, res: ApiResponse) {
+    const dbDir = resolveDatabaseDir(req.body.id)
+    const file = dbDir ? path.join(dbDir, 'db.sqlite') : ''
+    if (!dbDir || !fs.existsSync(file)) {
+      sendBadRequest(res, 'Invalid database id')
+      return
+    }
+    try {
+      const space = measureDatabase(file)
+      if (!space) throw new HttpError(404, 'Database not found')
+      if (!hasRoomToCompact(file, space)) {
+        throw Object.assign(new HttpError(409, 'Not enough free disk space to compact the library', {code: 'not_enough_space'}), {code: 'not_enough_space'})
+      }
+      const isActive = Boolean(db.path) && path.resolve(db.path!) === path.resolve(dbDir)
+      const result = isActive
+        ? await withExclusiveLibraryOperation('compact', () => compactDatabaseInWorker(file))
+        : await compactDatabaseInWorker(file)
+      const payload: CompactDatabaseResponse = {before: result.before.bytes, after: result.after.bytes}
+      sendOk(res, payload)
+    } catch (err) {
+      sendAsClientError(res, err, 'Failed to compact the library')
     }
   }
 
@@ -272,6 +314,7 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
     deleteDb,
     duplicateDb,
     streamMergeLibrary,
+    compactDatabase,
     getDatabaseSizes,
     getFolderSize,
     clearData,

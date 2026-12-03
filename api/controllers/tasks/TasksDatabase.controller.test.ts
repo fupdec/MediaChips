@@ -216,6 +216,7 @@ describe('sizes', () => {
     expect(res.body).toEqual({
       sizes: {'..': 0, '../outside': 0, 'a/b': 0},
       backupCounts: {'..': 0, '../outside': 0, 'a/b': 0},
+      reclaimable: {'..': 0, '../outside': 0, 'a/b': 0},
     })
   })
 
@@ -354,5 +355,37 @@ describe('streamMergeLibrary', () => {
     expect(events[events.length - 1]).toEqual({type: 'error', message: 'schema mismatch'})
     expect(events.some((event) => event.type === 'complete')).toBe(false)
     expect(res.ended).toBe(true)
+  })
+})
+
+describe('compactDatabase', () => {
+  it('compacts an inactive library, reports the sizes and rejects ids outside the databases folder', async () => {
+    const Database = (await import('better-sqlite3')).default
+    const file = path.join(root, 'databases', 'other', 'db.sqlite')
+    fs.mkdirSync(path.dirname(file), {recursive: true})
+    const sqlite = new Database(file)
+    sqlite.exec('CREATE TABLE history (id INTEGER PRIMARY KEY, data BLOB)')
+    const insert = sqlite.prepare('INSERT INTO history (data) VALUES (?)')
+    sqlite.transaction(() => { for (let i = 0; i < 500; i++) insert.run(Buffer.alloc(4096)) })()
+    sqlite.exec('DELETE FROM history WHERE id > 10')
+    sqlite.close()
+
+    const {controller} = build({path: path.join(root, 'databases', 'active')})
+    const sizes = createResponse()
+    await controller.getDatabaseSizes(request({ids: ['other']}), sizes)
+    expect((sizes.body as {reclaimable: Record<string, number>}).reclaimable.other).toBeGreaterThan(1024 * 1024)
+
+    const res = createResponse()
+    await controller.compactDatabase(request({id: 'other'}), res)
+    expect(res.statusCode).toBe(200)
+    const body = res.body as {before: number; after: number}
+    expect(body.after).toBeLessThan(body.before)
+    expect(fs.statSync(file).size).toBe(body.after)
+
+    for (const id of ['..', 'missing']) {
+      const rejected = createResponse()
+      await controller.compactDatabase(request({id}), rejected)
+      expect(rejected.statusCode).toBe(400)
+    }
   })
 })

@@ -44,6 +44,7 @@ import {
   parseBackupList,
   parseClipModelStatus,
   parseDatabaseSizesResponse,
+  parseCompactDatabaseResponse,
   parseDuplicateDbResponse,
   parseFileExistsResponse,
   parseCheckFilesResponse,
@@ -62,6 +63,7 @@ import {
   AddMediaRequestSchema,
   AddMediaBulkRequestSchema,
   DatabaseSizesRequestSchema,
+  CompactDatabaseRequestSchema,
   DuplicateDbRequestSchema,
   CheckFilesPayloadSchema,
   FolderSizeRequestSchema,
@@ -427,6 +429,14 @@ export const tasksApi = {
 
   deleteDb(body: BackupNamePayload) {
     return apiClient.post(API_ROUTES.taskDeleteDb, body)
+  },
+
+  compactDatabase(body: {id: string}) {
+    const payload = validateRequest(CompactDatabaseRequestSchema, body)
+    return apiClient.post(API_ROUTES.taskCompactDatabase, payload, {timeout: 0}).then((res) => ({
+      ...res,
+      data: validated(parseCompactDatabaseResponse, res.data),
+    }))
   },
 
   duplicateDb(body: DuplicateDbPayload) {

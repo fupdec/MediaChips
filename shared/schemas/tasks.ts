@@ -20,6 +20,12 @@ export const WatchedFolderLinkSchema = z.object({
 export const DatabaseSizesResponseSchema = z.object({
   sizes: z.record(z.string(), z.number()).optional(),
   backupCounts: z.record(z.string(), z.number()).optional(),
+  reclaimable: z.record(z.string(), z.number()).optional(),
+}).passthrough()
+
+export const CompactDatabaseResponseSchema = z.object({
+  before: z.number(),
+  after: z.number(),
 }).passthrough()
 
 export const DuplicateDbResponseSchema = z.object({

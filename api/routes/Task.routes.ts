@@ -29,6 +29,7 @@ import {
   UpdateMediaMultipleRequestSchema,
   DatabaseSizesRequestSchema,
   DeleteDbRequestSchema,
+  CompactDatabaseRequestSchema,
   DuplicateDbRequestSchema,
   MergeLibraryRequestSchema,
   FolderSizeRequestSchema,
@@ -251,6 +252,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('post', '/duplicateDb', 'duplicateDb', validateBody(DuplicateDbRequestSchema))
   register('post', '/streamMergeLibrary', 'streamMergeLibrary', validateBody(MergeLibraryRequestSchema))
   register('post', '/getDatabaseSizes', 'getDatabaseSizes', validateBody(DatabaseSizesRequestSchema))
+  register('post', '/compactDatabase', 'compactDatabase', validateBody(CompactDatabaseRequestSchema))
   register('post', '/getFolderSize', 'getFolderSize', validateBody(FolderSizeRequestSchema))
   register('post', '/clearData', 'clearData', validateBody(ClearDataRequestSchema))
   register('post', '/searchMediaByPath', 'searchMediaByPath', validateBody(SearchMediaByPathRequestSchema))

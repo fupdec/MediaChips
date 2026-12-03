@@ -38,6 +38,7 @@ import { AuthLoginSchema, AuthStatusSchema } from './auth'
 import {
   BackupListSchema,
   ClipModelStatusSchema,
+  CompactDatabaseResponseSchema,
   DatabaseSizesResponseSchema,
   DuplicateDbResponseSchema,
   FileExistsResponseSchema,
@@ -105,7 +106,7 @@ import {
   PageSettingsRecordSchema,
   PlaylistCreateResponseSchema,
 } from './pages'
-import type { PageSettingsRecord, SettingEntry, DatabaseSizesResponse, DuplicateDbResponse, BackupEntry, MediaPathFile, AddMediaResponse, ParsePathTagEntry, MarkForVideo, MarkClipsResponse } from '../api/responses'
+import type { PageSettingsRecord, SettingEntry, CompactDatabaseResponse, DatabaseSizesResponse, DuplicateDbResponse, BackupEntry, MediaPathFile, AddMediaResponse, ParsePathTagEntry, MarkForVideo, MarkClipsResponse } from '../api/responses'
 import type { SavedFilterBasic } from '../entities/filter'
 import type { MediaType } from '../entities/media'
 import type { MediaItem } from '../entities/media'
@@ -488,6 +489,10 @@ export function parseDatabaseSizesResponse(data: unknown): DatabaseSizesResponse
   return DatabaseSizesResponseSchema.parse(data) as DatabaseSizesResponse
 }
 
+export function parseCompactDatabaseResponse(data: unknown): CompactDatabaseResponse {
+  return CompactDatabaseResponseSchema.parse(data) as CompactDatabaseResponse
+}
+
 export function parseDuplicateDbResponse(data: unknown): DuplicateDbResponse {
   return DuplicateDbResponseSchema.parse(data) as DuplicateDbResponse
 }
@@ -531,6 +536,7 @@ export {
 export {
   BackupListSchema,
   ClipModelStatusSchema,
+  CompactDatabaseResponseSchema,
   DatabaseSizesResponseSchema,
   DuplicateDbResponseSchema,
   FileExistsResponseSchema,

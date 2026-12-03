@@ -222,6 +222,14 @@ export interface DatabaseSizesResponse {
   sizes?: Record<string, number>
   /** Number of .zip backups under each database folder. */
   backupCounts?: Record<string, number>
+  /** Bytes of unused pages in each library database that compacting would give back. */
+  reclaimable?: Record<string, number>
+}
+
+export interface CompactDatabaseResponse {
+  /** Size of the database file before and after compacting, in bytes. */
+  before: number
+  after: number
 }
 
 export interface DuplicateDbResponse {
