@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import {createNasCredentialStore} from '../nas/credentials'
+import {writeFileDurably} from '../../utils/durableWrite'
 import type {DriveOAuthTokens} from './types'
 
 function readTokenFile(filePath: string): DriveOAuthTokens | null {
@@ -17,7 +18,7 @@ function readTokenFile(filePath: string): DriveOAuthTokens | null {
 
 function writeTokenFile(filePath: string, tokens: DriveOAuthTokens): void {
   fs.mkdirSync(path.dirname(filePath), {recursive: true, mode: 0o700})
-  fs.writeFileSync(filePath, JSON.stringify(tokens, null, 2), {encoding: 'utf8', mode: 0o600})
+  writeFileDurably(filePath, JSON.stringify(tokens, null, 2), {mode: 0o600})
   fs.chmodSync(filePath, 0o600)
 }
 

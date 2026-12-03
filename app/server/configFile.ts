@@ -3,6 +3,7 @@ import { apiErrorMessage } from '../../api/types/errors'
 import fs from 'fs'
 import path from 'path'
 import { FIXED_PORT } from './ports'
+import { writeFileDurably } from '../../api/utils/durableWrite'
 
 export type ConfigFileRecord = ServerConfig & Record<string, unknown>
 
@@ -192,30 +193,22 @@ export function saveConfigFile(configPath: string, config: ConfigFileRecord | Se
     fs.mkdirSync(configDir, {recursive: true})
   }
 
-  const backupPath = getConfigBackupPath(configPath)
+  // Bind-mounted files (Docker/Synology) often reject atomic rename with EBUSY/EXDEV.
+  const options = {inPlaceWhenRenameFails: (error: NodeJS.ErrnoException) => error.code === 'EBUSY' || error.code === 'EXDEV'}
+
+  // The backup only ever holds a config that loads: a damaged main file must not replace it.
   if (fs.existsSync(configPath)) {
-    fs.copyFileSync(configPath, backupPath)
-  }
-
-  const payload = JSON.stringify(normalized, null, 2)
-  const tempPath = `${configPath}.tmp`
-  fs.writeFileSync(tempPath, payload, 'utf8')
-
-  try {
-    fs.renameSync(tempPath, configPath)
-  } catch (err: unknown) {
-    // Bind-mounted files (Docker/Synology) often reject atomic rename with EBUSY/EXDEV.
-    const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: unknown}).code) : ''
-    if (code === 'EBUSY' || code === 'EXDEV') {
-      fs.writeFileSync(configPath, payload, 'utf8')
-      try {
-        fs.unlinkSync(tempPath)
-      } catch {
-        // ignore cleanup failures
-      }
-      return
+    let current: string | null = null
+    try {
+      current = fs.readFileSync(configPath, 'utf8')
+      if (!normalizeServerConfig(parseJson(current))) current = null
+    } catch {
+      current = null
     }
-    throw err
+    if (current !== null) writeFileDurably(getConfigBackupPath(configPath), current, options)
+    else console.warn('\x1b[33m%s\x1b[0m', '⚠️ The current config does not load; keeping the previous backup')
   }
+
+  writeFileDurably(configPath, JSON.stringify(normalized, null, 2), options)
 }
 

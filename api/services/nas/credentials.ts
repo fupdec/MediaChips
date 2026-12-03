@@ -1,8 +1,9 @@
 import fs from 'fs'
 import path from 'path'
 import os from 'os'
-import {createCipheriv, createDecipheriv, randomBytes, randomUUID} from 'crypto'
+import {createCipheriv, createDecipheriv, randomBytes} from 'crypto'
 import {NasError} from './errors'
+import {writeFileDurably} from '../../utils/durableWrite'
 
 export type NasCredentials = {password?: string; privateKey?: string; passphrase?: string}
 
@@ -20,7 +21,14 @@ export function createNasCredentialStore(directory = path.join(
       return bytes
     }
     const filename = path.join(directory, 'master.key')
-    if (!fs.existsSync(filename)) fs.writeFileSync(filename, randomBytes(32), {flag: 'wx', mode: 0o600})
+    // A key file cut short by a crash right after it was created protects nothing yet: no
+    // credential could have been saved with it. Any other mismatch is reported, never replaced.
+    if (fs.existsSync(filename) && fs.statSync(filename).size !== 32
+      && !fs.readdirSync(directory).some(name => name.endsWith('.enc'))) fs.rmSync(filename, {force: true})
+    if (!fs.existsSync(filename)) {
+      try { writeFileDurably(filename, randomBytes(32), {mode: 0o600, exclusive: true}) }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
+    }
     const bytes = fs.readFileSync(filename)
     if (bytes.length !== 32) throw new NasError('secret_store', 'NAS secret storage is unavailable.')
     return bytes
@@ -43,11 +51,7 @@ export function createNasCredentialStore(directory = path.join(
       const cipher = createCipheriv('aes-256-gcm', key(), iv)
       const encrypted = Buffer.concat([cipher.update(JSON.stringify(credentials)), cipher.final()])
       const target = filename(id)
-      const temporary = `${target}.${randomUUID()}.tmp`
-      try {
-        fs.writeFileSync(temporary, Buffer.concat([iv, cipher.getAuthTag(), encrypted]), {flag: 'wx', mode: 0o600})
-        fs.renameSync(temporary, target)
-      } finally { fs.rmSync(temporary, {force: true}) }
+      writeFileDurably(target, Buffer.concat([iv, cipher.getAuthTag(), encrypted]), {mode: 0o600})
     },
     has(id: string): boolean { return fs.existsSync(filename(id)) },
     delete(id: string) { fs.rmSync(filename(id), {force: true}) },

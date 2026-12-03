@@ -98,4 +98,15 @@ describe('configFile', () => {
     const current = JSON.parse(fs.readFileSync(configPath, 'utf8'))
     expect(current.databases[0]?.name).toBe('Updated')
   })
+
+  it('keeps the last good backup when the current file is damaged', () => {
+    saveConfigFile(configPath, {port: 12321, databases: [{id: 'a', name: 'Good', active: true, createdAt: 1}]})
+    saveConfigFile(configPath, {port: 12321, databases: [{id: 'a', name: 'Newer', active: true, createdAt: 1}]})
+    fs.writeFileSync(configPath, '{"databases": [')
+    saveConfigFile(configPath, {port: 12321, databases: [{id: 'a', name: 'Latest', active: true, createdAt: 1}]})
+
+    expect(JSON.parse(fs.readFileSync(getConfigBackupPath(configPath), 'utf8')).databases[0]?.name).toBe('Good')
+    expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).databases[0]?.name).toBe('Latest')
+    expect(fs.readdirSync(tempDir).sort()).toEqual(['config.json', 'config.json.bak'])
+  })
 })

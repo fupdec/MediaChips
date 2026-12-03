@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { writeFileDurably } from '../../api/utils/durableWrite'
 
 /**
  * Pro access state kept in a file next to config.json.
@@ -80,17 +81,8 @@ export function mergeProEntitlement(stored: ProEntitlement | null, incoming: Pro
 }
 
 function writeProEntitlement(filePath: string, value: ProEntitlement) {
-  fs.mkdirSync(path.dirname(filePath), {recursive: true})
-  const tempPath = `${filePath}.tmp`
-  const payload = JSON.stringify(value, null, 2)
-  fs.writeFileSync(tempPath, payload, 'utf8')
-  try {
-    fs.renameSync(tempPath, filePath)
-  } catch {
-    // Bind-mounted files (Docker/Synology) can reject rename; fall back to an in-place write.
-    fs.writeFileSync(filePath, payload, 'utf8')
-    try { fs.unlinkSync(tempPath) } catch { /* ignore cleanup failures */ }
-  }
+  // Bind-mounted files (Docker/Synology) can reject rename; fall back to an in-place write.
+  writeFileDurably(filePath, JSON.stringify(value, null, 2), {inPlaceWhenRenameFails: () => true})
 }
 
 /**
