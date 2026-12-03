@@ -8,6 +8,7 @@ import { createMetaRepository } from '../db/repositories/meta'
 import { createMetaInMediaTypesRepository } from '../db/repositories/metaInMediaTypes'
 import { createPinnedMetaRepository } from '../db/repositories/pinnedMeta'
 import { mergeTagCategories } from '../services/metaCategoryMerge'
+import {snapshotBeforeRisk} from '../services/librarySnapshots'
 import { duplicateTagCategory } from '../services/metaCategoryDuplicate'
 import { applyMeasurementUnitChange } from '../services/measurementUnitChange'
 import { rerenderCategorySlots } from '../services/tagCovers'
@@ -133,6 +134,7 @@ export default function (db: ApiDb) {
   const mergeCategories = async function (req: ApiRequest, res: ApiResponse) {
     try {
       const body = getRequestBody<MergeCategoriesPayload>(req)
+      await snapshotBeforeRisk(db.path, 'merge')
       const result = await mergeTagCategories(db, {
         survivorId: Number(body.survivorId),
         sourceIds: Array.isArray(body.sourceIds) ? body.sourceIds : [],

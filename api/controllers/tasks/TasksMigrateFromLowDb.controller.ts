@@ -20,6 +20,7 @@ import {
   setActiveConnection,
 } from '../../db'
 import { resetDatabaseAndRunMigrations } from '../../db/migrationRunner'
+import {snapshotBeforeRisk} from '../../services/librarySnapshots'
 import { importLowDbData } from '../../services/lowDbImport'
 
 function asLegacyString(value: unknown): string {
@@ -464,6 +465,7 @@ export default function (db: ApiDb) {
 
     // очищаем таблицы новой БД
     const dbSqlitePath = path.join(getDbPath()!, 'db.sqlite')
+    await snapshotBeforeRisk(getDbPath(), 'reset')
     await resetDatabaseAndRunMigrations(dbSqlitePath, { seedDemo: false })
     console.log('Current data in tables was cleared')
     console.log('\x1b[36m%s\x1b[0m', 'Migrations applied.', 'color: #bada55');

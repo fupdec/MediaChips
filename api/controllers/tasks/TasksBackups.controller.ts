@@ -13,6 +13,7 @@ import path from 'path'
 import StreamZip from 'node-stream-zip'
 import fse from 'fs-extra'
 import {createLibraryBackup, stageLibraryBackup, replaceLibraryFromStage} from '../../services/libraryBackup'
+import {snapshotBeforeRisk} from '../../services/librarySnapshots'
 import { getDatabaseManager } from '../../../app/server/databaseRegistry'
 import createTasksMigrateFromLowDbController from './TasksMigrateFromLowDb.controller'
 import { normalizeUserPath } from '../../utils/normalizeUserPath'
@@ -78,6 +79,7 @@ export default function (app: Express, db: ApiDb) {
     const target = targetFor(req)
     const dbPath = target.root
     const backupPath = archivePath(req, req.body.name)
+    await snapshotBeforeRisk(dbPath, 'restore')
     const zip = new StreamZip.async({
       file: backupPath
     })

@@ -66,6 +66,7 @@ import {
 } from '../services/mediaTrash'
 import { MEDIA_TRASH_RETENTION_DAYS } from '../../shared/mediaTrash'
 import { beginForegroundWork } from '../services/nas/foregroundActivity'
+import {snapshotBeforeRisk} from '../services/librarySnapshots'
 
 export default function (db: ApiDb) {
   const mediaRepo = createMediaRepository(db.drizzle)
@@ -678,6 +679,7 @@ export default function (db: ApiDb) {
         basename: item.basename,
         name: item.name,
       }))
+      if (targets.length) await snapshotBeforeRisk(db.path, 'purge')
       const deletedIds = await hardDeleteTargets(targets, {id: 0, with_file: false})
       invalidateMediaDerivedCaches()
       sendOk(res, {deletedIds})

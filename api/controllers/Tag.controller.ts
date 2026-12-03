@@ -27,6 +27,7 @@ import {
 } from '../services/entityTrash'
 import { findDefaultTagCategoryId } from '../services/defaultTagCategory'
 import { mergeTagsInCategory } from '../services/tagMerge'
+import {snapshotBeforeRisk} from '../services/librarySnapshots'
 import {
   moveTagsToCategory,
   normalizeTagName,
@@ -62,6 +63,7 @@ export default function (db: ApiDb) {
 
   async function purgeTrashedTagIds(ids: number[]): Promise<number[]> {
     const targets = getTrashedTagsForPurge(db, ids)
+    if (targets.length) await snapshotBeforeRisk(db.path, 'purge')
     const deletedIds: number[] = []
     for (const target of targets) {
       const tag = tagsRepo.findById(target.id)
@@ -298,6 +300,7 @@ export default function (db: ApiDb) {
   const merge = async function (req: ApiRequest, res: ApiResponse) {
     try {
       const body = getRequestBody<MergeTagsPayload>(req)
+      await snapshotBeforeRisk(db.path, 'merge')
       const result = await mergeTagsInCategory(db, {
         metaId: Number(body.metaId),
         survivorId: Number(body.survivorId),
