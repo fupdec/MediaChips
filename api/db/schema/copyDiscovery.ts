@@ -8,6 +8,8 @@ export const copyDiscoveryJobs = sqliteTable('copyDiscoveryJobs', {
   method: text('method').$type<CopyVerificationMethod>().notNull(), roots: text('roots').notNull(), mediaId: integer('mediaId'),
   listingComplete: integer('listingComplete').notNull().default(0), createdAt: text('createdAt').notNull(),
   updatedAt: text('updatedAt').notNull(), error: text('error'),
+  /** Counts of rows dropped from a finished job (unmatched/existing), as JSON. */
+  prunedCounts: text('prunedCounts'),
 })
 export const copyDiscoveryItems = sqliteTable('copyDiscoveryItems', {
   id: text('id').primaryKey(), jobId: text('jobId').notNull().references(() => copyDiscoveryJobs.id, {onDelete: 'cascade'}),

@@ -40,6 +40,7 @@ function addColumnIfMissing(
 const SCHEMA_REPAIRS: ColumnRepairSpec[] = [
   {table: 'offlineCopies', column: 'invalidated', definition: 'integer NOT NULL DEFAULT 0'},
   {table: 'copyDiscoveryJobs', column: 'triggers', definition: "text NOT NULL DEFAULT '[]'"},
+  {table: 'copyDiscoveryJobs', column: 'prunedCounts', definition: 'text'},
   {table: 'verifiedMediaCopies', column: 'oshash', definition: 'text'},
   {table: 'verifiedMediaCopies', column: 'relationship', definition: "text NOT NULL DEFAULT 'copy'"},
   {table: 'verifiedMediaCopies', column: 'verificationMethod', definition: "text NOT NULL DEFAULT 'sha256'"},
@@ -197,7 +198,7 @@ const MISSING_TABLE_DDL: Record<string, string> = {
     expanded INTEGER NOT NULL DEFAULT 0, jobId TEXT, submittedGeneration INTEGER)`,
   copyDiscoveryJobs: `CREATE TABLE copyDiscoveryJobs (
     id TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL, method TEXT NOT NULL, roots TEXT NOT NULL,
-    mediaId INTEGER, listingComplete INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, error TEXT, triggers TEXT NOT NULL DEFAULT '[]')`,
+    mediaId INTEGER, listingComplete INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, error TEXT, triggers TEXT NOT NULL DEFAULT '[]', prunedCounts TEXT)`,
   copyDiscoveryItems: `CREATE TABLE copyDiscoveryItems (
     id TEXT PRIMARY KEY NOT NULL, jobId TEXT NOT NULL REFERENCES copyDiscoveryJobs(id) ON DELETE CASCADE,
     path TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, version TEXT NOT NULL,

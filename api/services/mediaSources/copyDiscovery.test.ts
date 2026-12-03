@@ -105,6 +105,19 @@ describe('background copy discovery', () => {
     expect(copyCandidates(db, original.id)).toHaveLength(4)
   })
 
+  it('keeps only counts of unmatched files after a check ends, and a retry does not count them twice', async () => {
+    card('original.mp4', 'aaaaaaaaaaaaaaaaaaaaaa')
+    const other = file('original-copy.mp4', 'bbbbbbbbbbbbbbbbbbbbbb')
+    const service = worker()
+    const finished = await scan(service, other)
+    expect(finished).toMatchObject({state: 'completed', counts: {unmatched: 1}, total: 1})
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM copyDiscoveryItems WHERE jobId = ?').get(finished.id)).toEqual({n: 0})
+
+    service.retry(finished.id)
+    await service.tick()
+    expect(service.job(finished.id)).toMatchObject({state: 'completed', counts: {unmatched: 1}, total: 1})
+  })
+
   it('rejects same-size different contents and does not merge existing cards', async () => {
     const original = card('original.mp4', 'aaaaaaaaaaaaaaaaaaaaaa'), other = file('original-copy.mp4', 'bbbbbbbbbbbbbbbbbbbbbb')
     const service = worker()

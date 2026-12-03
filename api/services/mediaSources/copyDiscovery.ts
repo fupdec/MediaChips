@@ -22,8 +22,9 @@ import {sourceOperationLocks} from './operationLocks'
 import type {SourceObject, SourceReadAdapter} from './adapter'
 import {rememberCopyDiscoveryRoot} from './copyDiscoveryTriggers'
 import {isPathUnderExcluded} from '../../utils/watchedFolderExcludes'
+import {compactCopyDiscoveryHistory, compactFinishedCopyJob, deleteFinishedCopyJob, listExpiredCopyJobs, parsePrunedCopyCounts} from './copyDiscoveryRetention'
 
-type JobRow = Omit<CopyDiscoveryJob, 'roots' | 'counts' | 'total' | 'items' | 'truncated' | 'triggers'> & {roots: string; listingComplete: number; triggers: string}
+type JobRow = Omit<CopyDiscoveryJob, 'roots' | 'counts' | 'total' | 'items' | 'truncated' | 'triggers'> & {roots: string; listingComplete: number; triggers: string; prunedCounts: string | null}
 type ItemRow = Omit<CopyDiscoveryItem, 'candidateIds' | 'candidates'> & {jobId: string; candidateIds: string}
 type Resource = {id: number; path: string; size: number}
 type Checked = Awaited<ReturnType<typeof fingerprintCopy>>
@@ -68,6 +69,7 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
   let controller: AbortController | undefined
   let runningId: string | undefined
   let runningDb: ApiDb | undefined
+  const compactedLibraries = new WeakSet<object>()
   const open = options.open || openCopySource
   const now = () => new Date().toISOString()
   const readJob = (current: ApiDb, id: string) => {
@@ -87,6 +89,10 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
     for (const entry of current.sqlite.prepare('SELECT state, COUNT(*) AS n FROM copyDiscoveryItems WHERE jobId = ? GROUP BY state').all(id) as {state: CopyDiscoveryItemState; n: number}[]) {
       counts[entry.state] = entry.n; total += entry.n
     }
+    // Rows of a finished job that nobody acts on are kept only as counts.
+    for (const [state, n] of Object.entries(parsePrunedCopyCounts(row.prunedCounts)) as [CopyDiscoveryItemState, number][]) {
+      counts[state] = (counts[state] ?? 0) + n; total += n
+    }
     const items = current.sqlite.prepare(`SELECT * FROM copyDiscoveryItems WHERE jobId = ?
       ORDER BY CASE state WHEN 'ambiguous' THEN 0 WHEN 'failed' THEN 1 WHEN 'attached' THEN 2 WHEN 'checking' THEN 3 WHEN 'candidate' THEN 4 ELSE 5 END, rowid LIMIT 200`).all(id) as ItemRow[]
     return {id: row.id, state: row.state, method: row.method, triggers: JSON.parse(row.triggers || '[]'), mediaId: row.mediaId, roots: JSON.parse(row.roots),
@@ -97,6 +103,16 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
           current.sqlite.prepare('SELECT id, name, path FROM media WHERE id = ? AND deletedAt IS NULL').get(candidateId))
           .filter(Boolean) as NonNullable<CopyDiscoveryItem['candidates']>} : {})}
       }), truncated: total > items.length}
+  }
+
+  /** After a job ends: keep its actionable rows only, and only the jobs the UI lists. */
+  function keepHistorySmall(current: ApiDb, jobId: string) {
+    try {
+      compactFinishedCopyJob(current.sqlite, jobId)
+      for (const id of listExpiredCopyJobs(current.sqlite)) deleteFinishedCopyJob(current.sqlite, id)
+    } catch (err) {
+      console.warn('Compacting copy check history failed:', err)
+    }
   }
 
   async function discover(current: ApiDb, job: JobRow, signal: AbortSignal, assertCurrent: () => void) {
@@ -378,7 +394,8 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
       if (['queued', 'discovering', 'verifying', 'paused'].includes(job.state) || (runningId === id && runningDb?.sqlite === current.sqlite)) throw sourceError('source_busy')
       current.sqlite.transaction(() => {
         current.sqlite.prepare("UPDATE copyDiscoveryItems SET state = 'candidate', error = NULL WHERE jobId = ? AND state IN ('failed','checking')").run(id)
-        current.sqlite.prepare('UPDATE copyDiscoveryJobs SET listingComplete = 0 WHERE id = ?').run(id)
+        // The listing runs again and recreates the rows that were reduced to counts.
+        current.sqlite.prepare('UPDATE copyDiscoveryJobs SET listingComplete = 0, prunedCounts = NULL WHERE id = ?').run(id)
         updateJob(current, id, 'queued')
       })()
       return view(current, id)
@@ -411,6 +428,15 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
       return runLibraryBackgroundTask(async () => {
         if (busy || disposed || isNasForegroundBusy()) return
         const pinned = pinSourceDb(db), current = pinned.db
+        if (!compactedLibraries.has(current.sqlite)) {
+          // Once per library: older versions kept every listed file of every check.
+          compactedLibraries.add(current.sqlite)
+          busy = true
+          try { await compactCopyDiscoveryHistory(current.sqlite, {isCancelled: () => disposed}) }
+          catch (err) { console.warn('Compacting copy check history failed:', err) }
+          finally { busy = false }
+          if (disposed) return
+        }
         const job = current.sqlite.prepare(`SELECT * FROM copyDiscoveryJobs WHERE state IN ${activeStates} ORDER BY rowid LIMIT 1`).get() as JobRow | undefined
         if (!job) return
         const connections = current.sqlite.prepare('SELECT * FROM sourceConnections ORDER BY id').all()
@@ -462,6 +488,7 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
         } finally {
           locks.forEach(lock => sourceOperationLocks.delete(lock))
           busy = false; controller = undefined; runningId = undefined; runningDb = undefined
+          keepHistorySmall(current, job.id)
         }
       })
     },
