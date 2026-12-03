@@ -2,13 +2,17 @@ import {readonly, ref, type Ref} from 'vue'
 
 /** Hover this long before the hidden sidebar slides out (a mouse passing by does not open it). */
 export const SIDEBAR_PEEK_OPEN_DELAY = 120
+/** The pointer has to rest at the left edge of the window a bit longer: it often passes there on its way somewhere. */
+export const SIDEBAR_PEEK_EDGE_OPEN_DELAY = 250
+/** Width of the invisible strip along the left edge of the window that opens the peek. */
+export const SIDEBAR_PEEK_EDGE_WIDTH = 6
 /** Grace period after the pointer leaves, so a quick trip outside does not close it. */
 export const SIDEBAR_PEEK_CLOSE_DELAY = 320
 /** Marks the element whose hover opens the peek (the header toggle). */
 export const SIDEBAR_PEEK_TRIGGER_ATTR = 'data-sidebar-peek-trigger'
 
-/** Places whose hover keeps the peek open: the header toggle (the only one that opens it) and the sidebar itself. */
-export type SidebarPeekSource = 'toggle' | 'drawer'
+/** Places whose hover opens or keeps the peek open: the header toggle, the left edge of the window and the sidebar itself. */
+export type SidebarPeekSource = 'toggle' | 'edge' | 'drawer'
 
 export interface SidebarPeekOptions {
   /** While this holds (a menu opened from the sidebar is up) the peek stays open. */
@@ -49,8 +53,8 @@ function listenPointerMove(listener: (target: EventTarget | null) => void): () =
 }
 
 /**
- * Hover-to-peek for the hidden sidebar, like the Claude app: resting on the header toggle slides
- * the sidebar out over the page; it hides again shortly after the pointer leaves both of them.
+ * Hover-to-peek for the hidden sidebar, like the Claude app: resting on the header toggle or at the
+ * left edge of the window slides the sidebar out over the page; it hides again shortly after the pointer leaves both of them.
  */
 export function createSidebarPeek(options: SidebarPeekOptions = {}): SidebarPeek {
   const isHeld = options.isHeld ?? anyMenuOpen
@@ -98,7 +102,7 @@ export function createSidebarPeek(options: SidebarPeekOptions = {}): SidebarPeek
     openTimer = setTimeout(() => {
       openTimer = null
       if (hovered.size > 0) open.value = true
-    }, SIDEBAR_PEEK_OPEN_DELAY)
+    }, source === 'edge' ? SIDEBAR_PEEK_EDGE_OPEN_DELAY : SIDEBAR_PEEK_OPEN_DELAY)
   }
 
   function leave(source: SidebarPeekSource): void {

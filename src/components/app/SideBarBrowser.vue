@@ -756,12 +756,23 @@
       <!-- Opened from the menu item; no default trigger button. -->
       <template #activator/>
     </DialogChangeHistory>
+    <!-- Hidden sidebar: resting the pointer at the left edge of the window slides it out. -->
+    <Teleport to="body">
+      <div
+        v-if="sidebarHidden"
+        class="sidebar-peek-edge"
+        :style="{width: `${SIDEBAR_PEEK_EDGE_WIDTH}px`}"
+        aria-hidden="true"
+        @mouseenter="peek.enter('edge')"
+        @mouseleave="peek.leave('edge')"
+      />
+    </Teleport>
   </v-navigation-drawer>
 </template>
 
 <script setup lang="ts">
 import {useMacTrafficLights} from '@/composable/useMacTrafficLights'
-import {useSidebarPeek} from '@/composable/useSidebarPeek'
+import {SIDEBAR_PEEK_EDGE_WIDTH, useSidebarPeek} from '@/composable/useSidebarPeek'
 import {useAppShell} from '@/composable/appShell'
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {useDialogsStore} from '@/stores/dialogs'
@@ -1226,7 +1237,13 @@ watch(
     /* Over the header and the inspector (layout items sit near 1000), under menus and dialogs. */
     z-index: 1010 !important;
     background: rgb(var(--v-theme-surface)) !important;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 8px 0 32px rgba(0, 0, 0, 0.16) !important;
+    /* Off screen the drawer is only translated away: its shadow would still fall on the page. */
+    box-shadow: none !important;
+
+    &.v-navigation-drawer--active,
+    &.sidebar-browser--peek-animated {
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 8px 0 32px rgba(0, 0, 0, 0.16) !important;
+    }
   }
 
   &.sidebar-browser--peek-animated {
@@ -1895,5 +1912,17 @@ watch(
   &:hover {
     opacity: 1;
   }
+}
+</style>
+
+<style scoped lang="scss">
+/* Invisible, just under the peeking sidebar (z-index 1010), above the page and its header. */
+.sidebar-peek-edge {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1009;
+  background: transparent;
 }
 </style>

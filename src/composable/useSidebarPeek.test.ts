@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {
   createSidebarPeek,
   SIDEBAR_PEEK_CLOSE_DELAY,
+  SIDEBAR_PEEK_EDGE_OPEN_DELAY,
   SIDEBAR_PEEK_OPEN_DELAY,
 } from '@/composable/useSidebarPeek'
 
@@ -114,5 +115,30 @@ describe('createSidebarPeek', () => {
     peek.enter('toggle')
     vi.advanceTimersByTime(SIDEBAR_PEEK_OPEN_DELAY)
     expect(peek.open.value).toBe(true)
+  })
+
+  it('opens from the left edge of the window after a longer rest', () => {
+    const peek = createSidebarPeek({isHeld: () => false})
+
+    peek.enter('edge')
+    vi.advanceTimersByTime(SIDEBAR_PEEK_EDGE_OPEN_DELAY - 1)
+    expect(peek.open.value).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(peek.open.value).toBe(true)
+
+    // The sidebar slides out over the strip: the pointer passes from the edge into it.
+    peek.leave('edge')
+    peek.enter('drawer')
+    vi.advanceTimersByTime(SIDEBAR_PEEK_CLOSE_DELAY * 2)
+    expect(peek.open.value).toBe(true)
+  })
+
+  it('does not open when the pointer only passes the left edge', () => {
+    const peek = createSidebarPeek({isHeld: () => false})
+    peek.enter('edge')
+    vi.advanceTimersByTime(SIDEBAR_PEEK_EDGE_OPEN_DELAY - 1)
+    peek.leave('edge')
+    vi.advanceTimersByTime(SIDEBAR_PEEK_EDGE_OPEN_DELAY)
+    expect(peek.open.value).toBe(false)
   })
 })
