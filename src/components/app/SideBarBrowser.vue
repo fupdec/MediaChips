@@ -965,8 +965,8 @@ watch(
   --sb-radius: 10px;
 
   border-right: 1px solid var(--sb-border) !important;
-  transition-property: width, transform !important;
-  transition-duration: 0.18s !important;
+  /* Collapse and expand at once, like the system sidebars. */
+  transition: none !important;
 
   :deep(a.v-list-item),
   :deep(.v-list-item--link) {

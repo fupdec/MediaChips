@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Gear badge for running tasks** — the notifications bell shows a small spinning gear badge while a background task runs (grey and still when paused) instead of a progress ring around the button.
+- **Sidebar and inspector collapse instantly** — hiding or showing the sidebar or the inspector no longer animates, and the content area follows at once.
 - **No separate "last page" button in pagination** — the last page is already one click away as a page number or the "/ N" jump, so the extra arrow next to "next page" is gone.
 - **Quick filters match the page width** — on the tag page the quick filters panel lines up with the header content instead of stretching across the whole window.
 - **Nicer copy-name button on the tag page** — the button next to the tag name is now a small frosted pill that brightens when the name is hovered and briefly turns into a green check mark after copying.

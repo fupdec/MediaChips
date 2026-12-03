@@ -1098,6 +1098,8 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
 <style scoped lang="scss">
 .inspector-panel {
   border-left: 1px solid rgba(var(--v-theme-on-surface), 0.08) !important;
+  /* Show and hide at once; the content area does not slide either (app-preloader.scss). */
+  transition: none !important;
 }
 
 .inspector-panel__expand-rail {

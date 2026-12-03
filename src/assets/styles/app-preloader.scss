@@ -132,6 +132,12 @@ body {
   box-sizing: border-box;
 }
 
+// Vuetify slides the main area when a drawer changes width; the sidebar and the
+// inspector collapse instantly, so the content must follow without animation.
+.v-main.app-main-layout {
+  transition: none;
+}
+
 .app-main-layout {
   position: relative;
   height: 100vh;
