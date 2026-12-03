@@ -1,4 +1,18 @@
 const it = {
+  openverse: {
+    "title": "Search Openverse",
+    "query": "Tag name or search query",
+    "search": "Search",
+    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
+    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
+    "empty": "No images found.",
+    "source": "Source",
+    "modified": "Imported images may be resized or cropped.",
+    "import": "Import photo",
+    "previous": "Previous",
+    "next": "Next"
+},
+
   settingsLayout: {
     maintenance_media_data: 'Dati multimediali',
     maintenance_duplicates: 'Ricerca duplicati',
@@ -1041,6 +1055,7 @@ const it = {
     cover_use: 'Usa come immagine principale, avatar o intestazione',
     cover_auto: 'Ritaglio automatico',
     images_slot_none: 'Nessuna immagine',
+    photos_drop_paste_hint: 'Trascina qui le foto o incolla con {shortcut}',
     photos_empty_quick: 'Questo tag non ha ancora immagini.',
     photos_select: 'Seleziona',
     photos_select_done: 'Fatto',

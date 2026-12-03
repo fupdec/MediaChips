@@ -59,6 +59,7 @@ function createTestDb() {
       year INTEGER,
       sourceMediaId INTEGER,
       phash TEXT,
+      attribution TEXT,
       createdAt TEXT NOT NULL
     );
     CREATE TABLE tagsInMedia (

@@ -1,5 +1,5 @@
 import {and, asc, eq, sql} from 'drizzle-orm'
-import {FACE_REFERENCE_PHOTOS_MAX, type TagPhotoSource} from '../../../shared/tagPhotos'
+import {FACE_REFERENCE_PHOTOS_MAX, type TagPhotoSource, type PhotoAttribution} from '../../../shared/tagPhotos'
 import type {DrizzleClient} from '../client'
 import {tagPhotos} from '../schema/tagPhotos'
 
@@ -14,6 +14,7 @@ export interface TagPhotoInput {
   caption?: string | null
   year?: number | null
   sourceMediaId?: number | null
+  attribution?: PhotoAttribution | null
   phash?: string | null
 }
 
@@ -70,6 +71,7 @@ export function createTagPhotosRepository(db: DrizzleClient) {
         year: input.year ?? null,
         sourceMediaId: input.sourceMediaId ?? null,
         phash: input.phash ?? null,
+        attribution: input.attribution ?? null,
         createdAt,
       }).returning().get()
     },

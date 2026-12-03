@@ -8,6 +8,7 @@ import {
   TAG_PHOTO_DUPLICATE_MAX_DISTANCE,
   TAG_PHOTOS_MAX_PER_TAG,
   type TagPhotoSource,
+  type PhotoAttribution,
 } from '../../shared/tagPhotos'
 import {createTagPhotosRepository, type TagPhotoPatch, type TagPhotoRow} from '../db/repositories/tagPhotos'
 import {isRemoteMediaPath} from '../../shared/remoteMedia'
@@ -39,6 +40,7 @@ export interface AddTagPhotoInput {
   url?: string | null
   /** Base64 payload, with or without a `data:image/...;base64,` prefix. */
   image?: string | null
+  attribution?: PhotoAttribution | null
   source?: TagPhotoSource
   caption?: string | null
   year?: number | null
@@ -124,6 +126,7 @@ export async function addTagPhoto(db: ApiDb, tagId: number, input: AddTagPhotoIn
     source: input.source ?? (input.url ? 'url' : 'upload'),
     width: size.width,
     height: size.height,
+    attribution: input.attribution ?? null,
     caption: normalizeTagPhotoCaption(input.caption),
     year: normalizeTagPhotoYear(input.year),
     favorite: input.favorite === true,
@@ -274,6 +277,7 @@ export function copyTagPhotos(db: ApiDb, fromTagId: number, toTagId: number): nu
       year: photo.year,
       sourceMediaId: photo.sourceMediaId,
       phash: photo.phash,
+      attribution: photo.attribution,
     }, photo.createdAt)
     try {
       fs.copyFileSync(source, tagPhotoFilePath(dbPath, row.id))

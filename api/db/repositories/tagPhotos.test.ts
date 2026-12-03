@@ -89,3 +89,18 @@ describe('tag photos repository', () => {
     closeTestDb({sqlite, dbPath})
   })
 })
+
+it('keeps attribution when photo details or tag ownership change', () => {
+  const {repo, sqlite, dbPath} = setup()
+  try {
+    const attribution = {
+      provider: 'openverse' as const, identifier: 'image-id', creator: 'Alice', creatorUrl: null,
+      sourceUrl: 'https://example.org/photo', license: 'CC0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', attribution: 'Alice',
+    }
+    const row = repo.insert({...photo(1), attribution})
+    repo.update(1, row.id, {caption: 'My caption'})
+    repo.moveAll(1, 2)
+    expect(repo.findById(2, row.id)?.attribution).toEqual(attribution)
+  } finally { closeTestDb({sqlite, dbPath}) }
+})

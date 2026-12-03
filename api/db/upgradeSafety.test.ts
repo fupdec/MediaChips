@@ -123,3 +123,19 @@ it('gives existing tag categories the generic kind when upgrading', async () => 
     fs.rmSync(root, {recursive: true, force: true})
   }
 })
+
+it('adds photo attribution without changing existing photos on upgrade', async () => {
+  const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
+  const {runDrizzleMigrations} = await import('./drizzleMigrations')
+  const handle = createTestDb('photo-attribution-upgrade', '0052_copy_discovery_pruned_counts')
+  try {
+    handle.sqlite.exec(`
+      INSERT INTO tags (id, name, metaId, createdAt, updatedAt) VALUES (1, 'Forest', 7, '2026', '2026');
+      INSERT INTO tagPhotos (tagId, source, width, height, caption, createdAt) VALUES (1, 'upload', 200, 300, 'Keep this', '2026');
+    `)
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT caption, width, height, attribution FROM tagPhotos').get()).toEqual({caption: 'Keep this', width: 200, height: 300, attribution: null})
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT count(*) AS n FROM tagPhotos').get()).toEqual({n: 1})
+  } finally { closeTestDb(handle) }
+})

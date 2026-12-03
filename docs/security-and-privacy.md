@@ -19,7 +19,7 @@ Windows SmartScreen and macOS Gatekeeper warn about apps that are not signed wit
 
 ## What MediaChips sends over the network
 
-Nothing below sends your file names, tags, paths or library contents.
+Library contents stay local except for the explicit search requests described below.
 
 | What | When | Where | What leaves your computer |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Nothing below sends your file names, tags, paths or library contents.
 | **AI model downloads** | Only when you use face recognition, semantic search (CLIP) or the local assistant model for the first time. You can also install the models manually. | Hugging Face; Real-ESRGAN from GitHub | An ordinary download request. Recognition and search then run on your computer. |
 | **Web video import** | Only when you add a web video link. | The site you entered. `yt-dlp` is downloaded and updated from its GitHub releases. | The request for that page or video. |
 | **Cloud accounts** | Only if you connect Google Drive, OneDrive or Dropbox. You use your own OAuth client. | Google, Microsoft and Dropbox APIs | Sign-in and file requests to that provider. Tokens are stored on the machine that runs the MediaChips server. The main Google Drive connection asks for the `drive` scope because moving originals needs write access; extra Google accounts ask for `drive.readonly`. |
+| **Openverse image search** | Only when you open Openverse search or submit a query. | `api.openverse.org`; image hosts returned by Openverse | The tag name or query is sent to Openverse. External image hosts receive preview/download requests. Imported files, author, source and license stay in your library. |
 | **Metadata plugins** | Only after you enable them and, where needed, enter your own key. | For example TMDB or the sites a scraper plugin targets | The search terms you trigger. |
 | **Network sources** | Only after you add them. | Your own NAS, FTP/SFTP/WebDAV or media server | Your credentials go to that server only. |
 

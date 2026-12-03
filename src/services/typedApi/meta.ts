@@ -1,5 +1,5 @@
 import { apiClient } from '../apiClient'
-import type {TagPhoto, TagPhotoSource} from '@shared/tagPhotos'
+import type {OpenverseImage, TagPhoto, TagPhotoSource} from '@shared/tagPhotos'
 import type {TagCrop, TagImageSlot, TagImageSlotInfo} from '@shared/tagCover'
 import type {GalleryKind, GalleryListItem, GallerySort} from '@shared/galleries'
 import {
@@ -595,6 +595,14 @@ export const metaApi = {
 
   clearTagImageSlot(tagId: number, slot: TagImageSlot) {
     return apiClient.delete(`${API_ROUTES.tag}/${tagId}/images/${slot}`)
+  },
+
+  searchOpenverseImages(query: string, page = 1) {
+    return apiClient.get<{results: OpenverseImage[]; hasNext: boolean}>(`${API_ROUTES.tag}/openverse/search`, {params: {query, page}})
+  },
+
+  importOpenverseImage(tagId: number, imageId: string) {
+    return apiClient.post<{photo: TagPhoto}>(`${API_ROUTES.tag}/${tagId}/photos/openverse`, {imageId})
   },
 
   listTagPhotos(tagId: number) {

@@ -116,12 +116,17 @@ describe('tag photos service', () => {
 
   it('keeps the details when photos are copied to another tag', async () => {
     handle.sqlite.exec(`INSERT INTO tags (id, name, metaId, createdAt, updatedAt) VALUES (2, 'Copy', 7, '2024', '2024')`)
-    const row = await addTagPhoto(db, 1, {image: b64('10x10'), caption: 'Hi', year: 2020, favorite: true})
+    const attribution = {
+      provider: 'openverse' as const, identifier: 'image-id', creator: 'Alice', creatorUrl: null,
+      sourceUrl: 'https://example.org/photo', license: 'CC0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', attribution: 'Alice',
+    }
+    const row = await addTagPhoto(db, 1, {image: b64('10x10'), caption: 'Hi', year: 2020, favorite: true, attribution})
 
     copyTagPhotos(db, 1, 2)
 
     const [copy] = createTagPhotosRepository(db.drizzle).listByTagId(2)
-    expect(copy).toMatchObject({caption: 'Hi', year: 2020, favorite: true})
+    expect(copy).toMatchObject({caption: 'Hi', year: 2020, favorite: true, attribution})
     expect(row.favorite).toBe(true)
   })
 

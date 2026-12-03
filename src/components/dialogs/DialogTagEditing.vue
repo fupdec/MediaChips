@@ -61,6 +61,13 @@
     </EditPinnedMetaValues>
 
     <template #dialogs>
+      <DialogOpenverse
+        v-if="tag?.id"
+        v-model="openverseOpen"
+        :tag-id="Number(tag.id)"
+        :initial-query="suggestQuery"
+        @imported="eventBus.emit('scraperGotImages')"
+      />
       <DialogConfirm
         v-if="is_show_dialog_delete_confirm"
         variant="delete"
@@ -100,6 +107,7 @@ import {useEditDialogGuard, type EditDialogHeaderButton} from '@/composable/useE
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import EditDialogMediaPanel from '@/components/items/EditDialogMediaPanel.vue'
 import TagImagesEditor from '@/components/tags/TagImagesEditor.vue'
+import DialogOpenverse from '@/components/tags/DialogOpenverse.vue'
 import TagEnrollmentQuality from '@/components/tags/TagEnrollmentQuality.vue'
 import {useEventBus} from "@/utils/eventBus"
 import {useItemsListSync} from '@/composable/itemsListSync'
@@ -145,6 +153,7 @@ const {t} = useI18n()
 
 const images = ref<TagImage[]>([])
 const buttons = ref<EditDialogHeaderButton[]>([])
+const openverseOpen = ref(false)
 const debounceTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 const is_show_dialog_delete_confirm = ref(false)
 const deletePermanently = ref(false)
@@ -227,6 +236,14 @@ const initButtons = () => {
       action: autoScrapeTmdbPerson,
     })
   }
+
+  buttons.value.push({
+    icon: 'image-search-outline',
+    text: t('openverse.title'),
+    color: 'info',
+    kind: 'tonal',
+    action: () => { openverseOpen.value = true },
+  })
 
   buttons.value.push({
     icon: 'content-save',

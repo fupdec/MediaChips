@@ -23,6 +23,7 @@
       <v-btn variant="text" prepend-icon="mdi-image-search-outline" :disabled="busy" @click="pickerOpen = true">
         {{ t('tags.photos_from_library') }}
       </v-btn>
+      <v-btn variant="text" :disabled="busy" @click="openverseOpen = true">{{ t('openverse.title') }}</v-btn>
       <v-spacer />
       <TagEnrollmentQuality
         v-if="metaId && tagId"
@@ -211,6 +212,8 @@
       </div>
     </div>
 
+    <PhotoAttribution v-for="photo in visiblePhotos.filter(item => item.attribution)" :key="`credit-${photo.id}`" :value="photo.attribution" />
+
     <DialogTagImageCrop
       v-if="coverPhoto"
       :tag-id="tagId"
@@ -228,6 +231,7 @@
       @picked="addFromLibrary"
     />
 
+    <DialogOpenverse v-model="openverseOpen" :tag-id="tagId" :initial-query="tagName" @imported="load()" />
     <v-dialog v-model="editDialog" :fullscreen="smAndDown" scrollable width="480">
       <v-card rounded="xl">
         <DialogHeader
@@ -238,6 +242,7 @@
           @close="editDialog = false"
         />
         <v-card-text class="pa-4">
+          <PhotoAttribution :value="editTarget?.attribution" />
           <v-text-field
             v-model="editCaption"
             :label="t('tags.photos_caption')"
@@ -307,6 +312,8 @@
 </template>
 
 <script setup lang="ts">
+import DialogOpenverse from './DialogOpenverse.vue'
+import PhotoAttribution from './PhotoAttribution.vue'
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
@@ -335,6 +342,7 @@ import {
 
 const props = defineProps<{
   tagId: number
+  tagName?: string
   /** The tag's category; enables the face-reference readout for performer tags. */
   metaId?: number
   /** Card shape of the category, for cutting the main image. */
@@ -354,6 +362,7 @@ const {smAndDown} = useDisplay()
 const eventBus = useEventBus()
 
 const photos = ref<TagPhoto[]>([])
+const openverseOpen = ref(false)
 const loaded = ref(false)
 const busy = ref(false)
 const progress = ref<{done: number; total: number} | null>(null)

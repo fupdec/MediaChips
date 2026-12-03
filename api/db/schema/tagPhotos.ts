@@ -1,4 +1,5 @@
 import {index, integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
+import type {PhotoAttribution} from '../../../shared/tagPhotos'
 import {tags} from './tags'
 
 /**
@@ -21,6 +22,7 @@ export const tagPhotos = sqliteTable('tagPhotos', {
   sourceMediaId: integer('sourceMediaId'),
   /** 64-bit average hash (16 hex chars) of the stored file; used to spot the same picture twice. */
   phash: text('phash'),
+  attribution: text('attribution', {mode: 'json'}).$type<PhotoAttribution>(),
   createdAt: text('createdAt').notNull(),
 }, (table) => ({
   tagOrderIdx: index('tagPhotos_tag_order_idx').on(table.tagId, table.sortOrder),

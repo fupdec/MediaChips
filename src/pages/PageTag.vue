@@ -580,6 +580,7 @@
 
         <v-window-item v-if="showPhotosTab" :value="PHOTOS_TAB">
           <TagPhotos
+            :tag-name="tag.name || ''"
             v-if="tab === PHOTOS_TAB && tag.id"
             :tag-id="Number(tag.id)"
             :meta-id="Number(meta.id)"

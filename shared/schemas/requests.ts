@@ -107,6 +107,7 @@ export const TagThumbsRequestSchema = z.object({
 }).passthrough()
 
 export const TagPhotoAddRequestSchema = z.object({
+  attribution: z.never().optional(),
   url: z.string().nullable().optional(),
   image: z.string().nullable().optional(),
   source: z.enum(['upload', 'url', 'scraper', 'import']).optional(),
@@ -1215,3 +1216,9 @@ export type ParsedSettingUpdateRequest = z.infer<typeof SettingUpdateRequestSche
 export type ParsedWatchedFolderCreateRequest = z.infer<typeof WatchedFolderCreateRequestSchema>
 export type ParsedWatchedFolderUpdateRequest = z.infer<typeof WatchedFolderUpdateRequestSchema>
 export type ParsedWatchedFolderAssessRequest = z.infer<typeof WatchedFolderAssessRequestSchema>
+
+export const OpenverseSearchQuerySchema = z.object({
+  query: z.string().trim().min(1).max(200),
+  page: z.coerce.number().int().min(1).max(20).default(1),
+})
+export const OpenverseImportRequestSchema = z.object({imageId: z.string().uuid()})

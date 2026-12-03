@@ -3,6 +3,8 @@ import type { Express } from 'express'
 import express from 'express'
 import { validateBody, validateQuery } from '../middleware/validateBody'
 import {
+  OpenverseSearchQuerySchema,
+  OpenverseImportRequestSchema,
   CreateTagsRequestSchema,
   DeleteEntityOneRequestSchema,
   DuplicateTagRequestSchema,
@@ -39,6 +41,8 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.get('/:id/images', Tag.listImageSlots)
   router.put('/:id/images/:slot', validateBody(TagImageSlotSetRequestSchema), Tag.setImageSlot)
   router.delete('/:id/images/:slot', Tag.clearImageSlot)
+  router.get('/openverse/search', validateQuery(OpenverseSearchQuerySchema), Tag.searchOpenverseImages)
+  router.post('/:id/photos/openverse', validateBody(OpenverseImportRequestSchema), Tag.importOpenverseImage)
   router.get('/:id/photos', Tag.listPhotos)
   router.post('/:id/photos', validateBody(TagPhotoAddRequestSchema), Tag.addPhoto)
   router.post('/:id/photos/from-library', validateBody(TagPhotoFromLibraryRequestSchema), Tag.addPhotosFromLibrary)

@@ -19,6 +19,24 @@ export const TAG_PHOTOS_FOLDER = 'media/tag-photos'
 export const TAG_PHOTO_SOURCES = ['upload', 'url', 'scraper', 'import', 'library'] as const
 export type TagPhotoSource = (typeof TAG_PHOTO_SOURCES)[number]
 
+export interface PhotoAttribution {
+  provider: 'openverse'
+  identifier: string
+  creator: string
+  creatorUrl: string | null
+  sourceUrl: string
+  license: string
+  licenseUrl: string
+  attribution: string
+}
+
+export interface OpenverseImage {
+  id: string
+  title: string
+  thumbnail: string
+  attribution: PhotoAttribution
+}
+
 export interface TagPhoto {
   id: number
   tagId: number
@@ -32,6 +50,7 @@ export interface TagPhoto {
   year: number | null
   /** Library image this photo was made from, if any. */
   sourceMediaId: number | null
+  attribution?: PhotoAttribution | null
   createdAt: string
 }
 

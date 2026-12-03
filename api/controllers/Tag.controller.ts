@@ -1,3 +1,4 @@
+import {searchOpenverse, importOpenversePhoto} from '../services/openverse'
 import type { ApiDb, FilterLike } from '../types/db'
 import { sendBadRequest, sendControllerError, sendCreated, sendNotFound, sendOk } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
@@ -476,6 +477,26 @@ export default function (db: ApiDb) {
     return Number.isInteger(id) && id > 0 ? id : null
   }
 
+  const searchOpenverseImages = async (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const {query, page} = req.query as unknown as {query: string; page: number}
+      sendOk(res, await searchOpenverse(query, page))
+    } catch (err) {
+      sendControllerError(res, err, 'Openverse search failed.')
+    }
+  }
+
+  const importOpenverseImage = async (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const tagId = parsePositiveId(req.params.id)
+      if (!tagId) return sendBadRequest(res, 'Invalid tag id')
+      const {imageId} = getRequestBody<{imageId: string}>(req)
+      sendCreated(res, {photo: await importOpenversePhoto(db, tagId, imageId)})
+    } catch (err) {
+      sendControllerError(res, err, 'Openverse import failed.')
+    }
+  }
+
   const listPhotos = async function (req: ApiRequest, res: ApiResponse) {
     try {
       const tagId = parsePositiveId(req.params.id)
@@ -610,6 +631,8 @@ export default function (db: ApiDb) {
     listImageSlots,
     setImageSlot,
     clearImageSlot,
+    searchOpenverseImages,
+    importOpenverseImage,
     listPhotos,
     addPhoto,
     addPhotosFromLibrary,

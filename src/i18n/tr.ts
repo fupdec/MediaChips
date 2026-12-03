@@ -1,4 +1,18 @@
 const tr = {
+  openverse: {
+    "title": "Search Openverse",
+    "query": "Tag name or search query",
+    "search": "Search",
+    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
+    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
+    "empty": "No images found.",
+    "source": "Source",
+    "modified": "Imported images may be resized or cropped.",
+    "import": "Import photo",
+    "previous": "Previous",
+    "next": "Next"
+},
+
   settingsLayout: {
     maintenance_media_data: 'Medya verileri',
     maintenance_duplicates: 'Kopya arama',
@@ -1041,6 +1055,7 @@ const tr = {
     cover_use: 'Ana görsel, avatar veya başlık olarak kullan',
     cover_auto: 'Otomatik kırpma',
     images_slot_none: 'Henüz görsel yok',
+    photos_drop_paste_hint: 'Fotoğrafları buraya sürükleyin veya {shortcut} ile yapıştırın',
     photos_empty_quick: 'Bu etiketin henüz görseli yok.',
     photos_select: 'Seç',
     photos_select_done: 'Bitti',

@@ -1,4 +1,18 @@
 const cn = {
+  openverse: {
+    "title": "Search Openverse",
+    "query": "Tag name or search query",
+    "search": "Search",
+    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
+    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
+    "empty": "No images found.",
+    "source": "Source",
+    "modified": "Imported images may be resized or cropped.",
+    "import": "Import photo",
+    "previous": "Previous",
+    "next": "Next"
+},
+
   copies: {
     originals: '原始文件',
     add_local: "添加本地副本",
@@ -1754,6 +1768,7 @@ const cn = {
     cover_use: '用作主图、头像或页眉',
     cover_auto: '自动裁剪',
     images_slot_none: '暂无图片',
+    photos_drop_paste_hint: '将照片拖到此处，或按 {shortcut} 粘贴',
     photos_empty_quick: '此标签还没有图片。',
     photos_select: '选择',
     photos_select_done: '完成',

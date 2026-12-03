@@ -1,4 +1,18 @@
 const ja = {
+  openverse: {
+    "title": "Search Openverse",
+    "query": "Tag name or search query",
+    "search": "Search",
+    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
+    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
+    "empty": "No images found.",
+    "source": "Source",
+    "modified": "Imported images may be resized or cropped.",
+    "import": "Import photo",
+    "previous": "Previous",
+    "next": "Next"
+},
+
   copies: {
     originals: 'オリジナル',
     add_local: "ローカルコピーの追加",
@@ -1754,6 +1768,7 @@ const ja = {
     cover_use: 'メイン画像・アバター・ヘッダーとして使う',
     cover_auto: '自動トリミング',
     images_slot_none: '画像なし',
+    photos_drop_paste_hint: '写真をここにドロップするか、{shortcut}で貼り付け',
     photos_empty_quick: 'このタグにはまだ画像がありません。',
     photos_select: '選択',
     photos_select_done: '完了',

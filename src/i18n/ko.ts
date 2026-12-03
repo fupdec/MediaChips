@@ -1,4 +1,18 @@
 const ko = {
+  openverse: {
+    "title": "Search Openverse",
+    "query": "Tag name or search query",
+    "search": "Search",
+    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
+    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
+    "empty": "No images found.",
+    "source": "Source",
+    "modified": "Imported images may be resized or cropped.",
+    "import": "Import photo",
+    "previous": "Previous",
+    "next": "Next"
+},
+
   settingsLayout: {
     maintenance_media_data: '미디어 데이터',
     maintenance_duplicates: '중복 파일 검색',
@@ -1041,6 +1055,7 @@ const ko = {
     cover_use: '대표 이미지, 아바타 또는 헤더로 사용',
     cover_auto: '자동 자르기',
     images_slot_none: '이미지 없음',
+    photos_drop_paste_hint: '사진을 여기에 놓거나 {shortcut}로 붙여넣으세요',
     photos_empty_quick: '이 태그에는 아직 이미지가 없습니다.',
     photos_select: '선택',
     photos_select_done: '완료',

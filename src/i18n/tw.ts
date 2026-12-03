@@ -1,4 +1,18 @@
 const tw = {
+  openverse: {
+    "title": "Search Openverse",
+    "query": "Tag name or search query",
+    "search": "Search",
+    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
+    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
+    "empty": "No images found.",
+    "source": "Source",
+    "modified": "Imported images may be resized or cropped.",
+    "import": "Import photo",
+    "previous": "Previous",
+    "next": "Next"
+},
+
   settingsLayout: {
     maintenance_media_data: '媒體資料',
     maintenance_duplicates: '尋找重複項目',
@@ -1041,6 +1055,7 @@ const tw = {
     cover_use: '用作主圖、頭像或頁首',
     cover_auto: '自動裁切',
     images_slot_none: '尚無圖片',
+    photos_drop_paste_hint: '將照片拖到此處，或按 {shortcut} 貼上',
     photos_empty_quick: '此標籤還沒有圖片。',
     photos_select: '選取',
     photos_select_done: '完成',

@@ -1,5 +1,5 @@
 <template>
-  <div class="tag-images-editor">
+  <div ref="editorElement" class="tag-images-editor">
     <div
       class="tag-images-editor__stage"
       :class="{'tag-images-editor__stage--empty': !current?.src}"
@@ -96,8 +96,9 @@
         @dragleave="draggingFiles = false"
         @drop.prevent="onFilesDrop"
       >
-        <div v-if="loaded && !photos.length" class="tag-images-editor__photos-empty text-medium-emphasis text-body-2">
-          {{ t('tags.photos_empty') }}
+        <div v-if="loaded && !photos.length" class="tag-images-editor__photos-empty">
+          <v-icon icon="mdi-image-outline" size="18" aria-hidden="true" />
+          <span>{{ t('tags.photos_drop_paste_hint', {shortcut: pasteShortcut}) }}</span>
         </div>
         <div v-for="(photo, index) in photos" :key="photo.id" class="tag-images-editor__photo">
           <v-img
@@ -132,6 +133,7 @@
       </div>
     </div>
 
+    <PhotoAttribution :value="photos.find(photo => photo.id === slotInfos.find(slot => slot.slot === current?.type)?.photoId)?.attribution" />
     <DialogTagImageCrop
       v-if="coverPhoto"
       :tag-id="tagId"
@@ -159,6 +161,8 @@
 </template>
 
 <script setup lang="ts">
+import PhotoAttribution from './PhotoAttribution.vue'
+import {takePastedImages} from '@/utils/pastedImages'
 import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -205,6 +209,13 @@ const {t} = useI18n()
 const appStore = useAppStore()
 const eventBus = useEventBus()
 
+const editorElement = ref<HTMLElement | null>(null)
+const pasteShortcut = /mac/i.test(navigator.platform || '') ? '⌘V' : 'Ctrl+V'
+let pasteTarget: HTMLElement | null = null
+const onPaste = async (event: ClipboardEvent) => {
+  const images = takePastedImages(event)
+  if (images.length) await addFiles(images)
+}
 const photos = ref<TagPhoto[]>([])
 const loaded = ref(false)
 const busy = ref(false)
@@ -359,11 +370,15 @@ function onScraperImages() {
 }
 
 onMounted(() => {
+  // Listen within this edit dialog, so nested image editors keep their own paste handling.
+  pasteTarget = editorElement.value?.closest<HTMLElement>('.edit-dialog-card') ?? editorElement.value
+  pasteTarget?.addEventListener('paste', onPaste)
   void load()
   eventBus.on('scraperGotImages', onScraperImages)
 })
 
 onBeforeUnmount(() => {
+  pasteTarget?.removeEventListener('paste', onPaste)
   eventBus.off('scraperGotImages', onScraperImages)
 })
 </script>
@@ -532,7 +547,23 @@ onBeforeUnmount(() => {
 }
 
 .tag-images-editor__photos-empty {
-  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.025);
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tag-images-editor__photos-empty .v-icon {
+  flex-shrink: 0;
+  opacity: 0.7;
 }
 
 .tag-images-editor__photo {
