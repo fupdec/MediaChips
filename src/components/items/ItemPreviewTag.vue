@@ -107,6 +107,7 @@
 </template>
 
 <script setup lang="ts">
+import {getTagInitials} from '@/utils/tagInitials'
 import {IMG_NO_TRANSITION} from '@/utils/imgTransition'
 import { reactive, computed, watch, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -190,13 +191,7 @@ const mainImageSrc = computed(() => {
 // Only after the lookup finished — avoids a placeholder flash while loading.
 const isMainImageMissing = computed(() => mainImageSrc.value === IMAGE_UNAVAILABLE_URL && images.main !== null)
 
-const initials = computed(() => {
-  const words = String(props.tag.name ?? '').trim().split(/\s+/).filter(Boolean)
-  const letters = words.length > 1
-    ? [words[0], words[words.length - 1]].map(w => Array.from(w)[0])
-    : Array.from(words[0] ?? '').slice(0, 2)
-  return letters.join('').toUpperCase() || '?'
-})
+const initials = computed(() => getTagInitials(props.tag.name))
 
 const avatar = computed(() => {
   if (images.avatar && !failedImageTypes.has('avatar') && !isThumbUnavailable(images.avatar)) {

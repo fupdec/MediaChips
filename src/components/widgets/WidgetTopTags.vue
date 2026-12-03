@@ -55,8 +55,15 @@
                 class="widget-top-tags__preview"
                 :style="{aspectRatio: String(categoryImageRatio(category.meta))}"
               >
+                <div
+                  v-if="isThumbUnavailable(tag.image)"
+                  class="widget-top-tags__placeholder"
+                >
+                  <span>{{ getTagInitials(tag.name) }}</span>
+                </div>
                 <v-img
-                  :src="tagDisplayImage(tag)"
+                  v-else
+                  :src="tag.image"
                   cover
                   class="widget-top-tags__thumb"
                   @error="onTagImageError(category.meta.id, tag)"
@@ -142,6 +149,7 @@ import {typedApi} from '@/services/typedApi'
 import {checkFileExists} from '@/services/fileService'
 import WidgetLazyMount from '@/components/widgets/WidgetLazyMount.vue'
 import HomeCardSkeleton from '@/components/widgets/HomeCardSkeleton.vue'
+import {getTagInitials} from '@/utils/tagInitials'
 import {IMAGE_UNAVAILABLE_URL} from '@/utils/imageSource'
 import {isThumbUnavailable, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {
@@ -230,11 +238,6 @@ function categoryCardStyle(meta: Meta): Record<string, string> {
     Math.max(CARD_MIN_WIDTH, CARD_PREVIEW_HEIGHT * categoryImageRatio(meta)),
   ))
   return {width: `${width}px`, flex: `0 0 ${width}px`}
-}
-
-function tagDisplayImage(tag: TopTagItem): string {
-  if (isThumbUnavailable(tag.image)) return IMAGE_UNAVAILABLE_URL
-  return tag.image || IMAGE_UNAVAILABLE_URL
 }
 
 function onTagImageError(metaId: number | string, tag: TopTagItem) {
@@ -512,6 +515,22 @@ onMounted(() => {
     flex: 0 0 auto;
     overflow: hidden;
     background: rgba(var(--v-theme-on-surface), 0.06);
+  }
+
+  &__placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(var(--v-theme-primary), 0.14), transparent 60%),
+      rgba(var(--v-theme-on-surface), 0.06);
+    color: rgba(var(--v-theme-primary), 0.35);
+    font-size: 3.4em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    user-select: none;
   }
 
   &__thumb {
