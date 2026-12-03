@@ -321,6 +321,11 @@
 
 <script setup lang="ts">
 import SystemBar from '@/components/app/SystemBar.vue'
+// Tiny buttons the bar always shows: bundled with it so they don't pop in a round trip later.
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
+import Documentation from '@/components/app/appbar/Documentation.vue'
+import MediaTrash from '@/components/app/appbar/MediaTrash.vue'
+import {loadAppBarTabs, loadGlobalSearch, loadNotifications} from '@/components/app/appBarChunks'
 import {computed, defineAsyncComponent, onMounted, onUnmounted, ref} from 'vue'
 import {VAppBar} from 'vuetify/components'
 import {useRoute, useRouter} from 'vue-router'
@@ -355,13 +360,11 @@ const ItemsSelection = defineAsyncComponent(() => import('@/components/app/appba
 const TagsAdd = defineAsyncComponent(() => import('@/components/app/appbar/elements/TagsAdd.vue'))
 const appShell = useAppShell()
 const ItemsEditMeta = defineAsyncComponent(() => import('@/components/app/appbar/elements/ItemsEditMeta.vue'))
-const AppBarButton = defineAsyncComponent(() => import('@/components/app/appbar/AppBarButton.vue'))
-const Tabs = defineAsyncComponent(() => import('@/components/app/appbar/Tabs.vue'))
-const GlobalSearch = defineAsyncComponent(() => import('@/components/app/appbar/GlobalSearch.vue'))
-const Documentation = defineAsyncComponent(() => import('@/components/app/appbar/Documentation.vue'))
-const MediaTrash = defineAsyncComponent(() => import('@/components/app/appbar/MediaTrash.vue'))
+// Tabs, search and notifications are prefetched together with the bar (see appBarChunks.ts).
+const Tabs = defineAsyncComponent(loadAppBarTabs)
+const GlobalSearch = defineAsyncComponent(loadGlobalSearch)
 const DialogChangeHistory = defineAsyncComponent(() => import('@/components/dialogs/DialogChangeHistory.vue'))
-const Notifications = defineAsyncComponent(() => import('@/components/app/appbar/Notifications.vue'))
+const Notifications = defineAsyncComponent(loadNotifications)
 const DialogTabEditing = defineAsyncComponent(() => import('@/components/dialogs/DialogTabEditing.vue'))
 
 /* Stores */

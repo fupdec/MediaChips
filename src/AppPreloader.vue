@@ -33,9 +33,11 @@
       app
     >
       <!-- Sidebar chrome: the content header stays put above the scrolling page. -->
+      <!-- Shown with the shell like the regular app bar, not after plugins/session/catalogs:
+           its buttons work without them and late data (tabs, counters) fills in afterwards. -->
       <component
         :is="AppBar"
-        v-if="useSidebarChrome && isAppReady"
+        v-if="useSidebarChrome"
         inline
         :no-sidebar="useBottomBar"
         :utilities-target="useBottomBar ? null : chromeUtilitiesTarget"
@@ -148,11 +150,14 @@ import {isWinElectronUi} from '@/utils/electronUi'
 
 import FloatingBottomDock from '@/components/app/FloatingBottomDock.vue'
 import {useGlobalMediaDrop} from '@/composable/useGlobalMediaDrop'
+import {loadAppBar, prefetchAppBarChunks, prefetchChunks} from '@/components/app/appBarChunks'
 
-const AppBar = defineAsyncComponent(() => import('@/components/app/AppBar.vue'))
+const AppBar = defineAsyncComponent(loadAppBar)
 const SessionFocusBar = defineAsyncComponent(() => import('@/components/app/SessionFocusBar.vue'))
-const SideBarBrowser = defineAsyncComponent(() => import('@/components/app/SideBarBrowser.vue'))
-const BottomBar = defineAsyncComponent(() => import('@/components/app/BottomBar.vue'))
+const loadSideBarBrowser = () => import('@/components/app/SideBarBrowser.vue')
+const loadBottomBar = () => import('@/components/app/BottomBar.vue')
+const SideBarBrowser = defineAsyncComponent(loadSideBarBrowser)
+const BottomBar = defineAsyncComponent(loadBottomBar)
 const InspectorPanel = defineAsyncComponent(() => import('@/components/app/InspectorPanel.vue'))
 const Player = defineAsyncComponent(() => import('@/components/app/Player.vue'))
 const Dialogs = defineAsyncComponent(() => import('@/components/app/Dialogs.vue'))
@@ -186,6 +191,13 @@ const {isElectron, isMac} = platform
 const platformClassList = platformClasses(platform)
 const winElectronUi = isWinElectronUi()
 const isPlayerWindow = computed(() => isStandalonePlayerRoute(route))
+
+// Fetch the window chrome chunks now, in parallel with settings/locale loading, instead of
+// one after another once the shell is revealed: the header and sidebar then render at once.
+if (!isPlayerWindow.value) {
+  prefetchAppBarChunks()
+  prefetchChunks([useBottomBar.value ? loadBottomBar : loadSideBarBrowser])
+}
 const appZoom = route.query.player ? null : useAppZoom()
 const {dropzoneActive, resetDropzone} = useGlobalMediaDrop()
 

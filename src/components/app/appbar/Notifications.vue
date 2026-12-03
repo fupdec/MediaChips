@@ -1,6 +1,7 @@
 <template>
   <div class="notifications-menu">
-    <div class="notifications-bell" :class="{'notifications-bell--busy': !!taskSummary}">
+    <!-- The wrapper is the menu activator, so the gear badge opens the panel just like the bell. -->
+    <div ref="activatorRef" class="notifications-bell" :class="{'notifications-bell--busy': !!taskSummary}">
       <!-- A running task shows a gear badge (spinning unless paused); otherwise a dot marks unread items. -->
       <v-badge
         :model-value="!!taskSummary || !!badge"
@@ -20,7 +21,6 @@
           />
         </template>
         <v-btn
-          ref="activatorRef"
           icon
           variant="text"
         >
@@ -627,6 +627,7 @@ const closeAll = () => {
     padding: 0;
     border: 2px solid rgb(var(--v-theme-surface));
     box-sizing: content-box;
+    cursor: pointer;
   }
 
   &__tasks {
