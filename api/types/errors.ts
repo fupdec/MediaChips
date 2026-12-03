@@ -56,6 +56,11 @@ export function sendCreated(res: Response, body?: unknown): Response {
   return res.status(201).send(body)
 }
 
+function isJsonScalar(value: unknown): value is string | number | boolean | null {
+  return value === null || typeof value === 'string' || typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value))
+}
+
 export function sendControllerError(
   res: Response,
   err: unknown,
@@ -74,7 +79,8 @@ export function sendControllerError(
   if (status !== 500 && err && typeof err === 'object') {
     const extra: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(err as Record<string, unknown>)) {
-      if (!ERROR_RESPONSE_OMIT.has(key) && value !== undefined) {
+      // Only plain values: library errors (axios) carry sockets and requests that cannot be sent as JSON.
+      if (!ERROR_RESPONSE_OMIT.has(key) && isJsonScalar(value)) {
         extra[key] = value
       }
     }

@@ -41,6 +41,19 @@ describe('sendOk / sendCreated', () => {
 })
 
 describe('HttpError / sendControllerError', () => {
+  it('sends only plain fields of a library error that has a status (axios carries sockets)', () => {
+    const agent: Record<string, unknown> = {}
+    agent.self = agent
+    const err = Object.assign(new Error('Request failed with status code 502'), {
+      status: 502, code: 'ERR_BAD_RESPONSE', config: {httpsAgent: agent}, request: {agent},
+    })
+    const res = createResponse()
+    sendControllerError(res as never, err, 'Import failed.')
+    expect(res.statusCode).toBe(502)
+    expect(res.body).toEqual({message: 'Request failed with status code 502', code: 'ERR_BAD_RESPONSE'})
+    expect(() => JSON.stringify(res.body)).not.toThrow()
+  })
+
   it('reads status from HttpError and merges body fields', () => {
     const res = createResponse()
     sendControllerError(
