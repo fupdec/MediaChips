@@ -3,6 +3,8 @@
     ref="itemRootRef"
     :draggable="isCardDragEnabled"
     @contextmenu.stop="showContextMenu"
+    @click.capture="onSelectModeClickCapture"
+    @dblclick.capture="onSelectModeDblClickCapture"
     @mousedown="onItemMouseDown"
     @dragstart="onCardDragStart"
     @dragend="onCardDragEnd"
@@ -1018,6 +1020,22 @@ const showContextMenu = (e: MouseEvent) => {
 const toggleSelect = (e: MouseEvent | null) => {
   if (route.path === '/folders') toggleMixedGridSelection({kind: 'media', id: props.item.id}, e)
   else itemsStore.toggleSelect(e, props.item)
+}
+
+// In select mode any click inside the card only toggles its selection:
+// rating stars, the favorite heart, pinned meta and preview controls sit above
+// the select overlay, so intercept in the capture phase before they react.
+const onSelectModeClickCapture = (e: MouseEvent) => {
+  if (!itemsStore.isSelect) return
+  e.stopPropagation()
+  e.preventDefault()
+  toggleSelect(e)
+}
+
+const onSelectModeDblClickCapture = (e: MouseEvent) => {
+  if (!itemsStore.isSelect) return
+  e.stopPropagation()
+  e.preventDefault()
 }
 
 watch(isInView, (visible) => {

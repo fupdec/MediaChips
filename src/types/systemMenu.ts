@@ -55,6 +55,10 @@ export interface SystemMenuItemConfig {
   labelKey?: string
   label?: string
   checkable?: boolean
+  /** Greyed out regardless of the action state (Restore/Maximize in the window menu). */
+  disabled?: boolean
+  /** Colour dot drawn in the icon slot instead of an icon (palette items). */
+  swatch?: string
   submenu?: SystemMenuItemConfig[]
 }
 
@@ -80,6 +84,34 @@ const THEME_ITEMS: SystemMenuItemConfig[] = APP_MENU_THEMES.map((mode) => ({
   labelKey: `systemBar.theme_${mode}`,
   checkable: true,
 }))
+
+/**
+ * Windows-style window menu behind the app icon at the left of the system bar. Like the native
+ * one, Restore is only enabled while the window is maximized and Maximize only while it is not.
+ */
+export function buildWindowMenu(maximized: boolean): SystemMenuConfig {
+  return {
+    id: 'window',
+    labelKey: 'systemBar.menu_window',
+    items: [
+      {
+        action: 'toggleMaximize',
+        icon: 'mdi-window-restore',
+        labelKey: 'systemBar.restore_window',
+        disabled: !maximized,
+      },
+      {action: 'minimizeWindow', icon: 'mdi-window-minimize', labelKey: 'systemBar.minimize'},
+      {
+        action: 'toggleMaximize',
+        icon: 'mdi-window-maximize',
+        labelKey: 'systemBar.maximize',
+        disabled: maximized,
+      },
+      {divider: true},
+      {action: 'closeWindow', icon: 'mdi-close', labelKey: 'systemBar.close_window', hotkey: 'Alt+F4'},
+    ],
+  }
+}
 
 export const SYSTEM_MENUS: SystemMenuConfig[] = [
   {
@@ -127,9 +159,10 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
       {
         icon: 'mdi-palette-swatch',
         labelKey: 'settings_labels.appearance.recommended_colors',
-        submenu: recommendedThemePalettes.map(({id}) => ({
+        submenu: recommendedThemePalettes.map(({id, light}) => ({
           action: `setPalette:${id}`,
           labelKey: `settings_labels.appearance.palette_${id}`,
+          swatch: light.primary,
         })),
       },
       {
@@ -215,9 +248,9 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
         ],
       },
       {divider: true},
-      {action: 'zoomIn', labelKey: 'systemBar.zoom_in', hotkey: 'Ctrl++'},
-      {action: 'zoomOut', labelKey: 'systemBar.zoom_out', hotkey: 'Ctrl+-'},
-      {action: 'resetZoom', labelKey: 'systemBar.reset_zoom', hotkey: 'Ctrl+0'},
+      {action: 'zoomIn', icon: 'mdi-magnify-plus-outline', labelKey: 'systemBar.zoom_in', hotkey: 'Ctrl++'},
+      {action: 'zoomOut', icon: 'mdi-magnify-minus-outline', labelKey: 'systemBar.zoom_out', hotkey: 'Ctrl+-'},
+      {action: 'resetZoom', icon: 'mdi-magnify-scan', labelKey: 'systemBar.reset_zoom', hotkey: 'Ctrl+0'},
       {divider: true},
       {action: 'toggleFullscreen', icon: 'mdi-fullscreen', labelKey: 'systemBar.toggle_fullscreen'},
     ],
@@ -238,7 +271,7 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
       {action: 'versionHistory', icon: 'mdi-text', labelKey: 'systemBar.version_history'},
       {action: 'website', icon: 'mdi-web', labelKey: 'systemBar.website'},
       {divider: true},
-      {action: 'toggleDevTools', labelKey: 'systemBar.toggle_dev_tools', hotkey: 'Ctrl+Shift+I'},
+      {action: 'toggleDevTools', icon: 'mdi-code-braces', labelKey: 'systemBar.toggle_dev_tools', hotkey: 'Ctrl+Shift+I'},
       {divider: true},
       {action: 'about', icon: 'mdi-information-variant', labelKey: 'settings.tabs.about'},
     ],

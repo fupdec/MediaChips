@@ -212,6 +212,7 @@ const cn = {
     minimize: '最小化',
     maximize: '最大化',
     close_window: '关闭窗口',
+    restore_window: '还原',
     add_media: '添加媒体',
     import_backup: '导入备份...',
     export_backup: '导出备份...',

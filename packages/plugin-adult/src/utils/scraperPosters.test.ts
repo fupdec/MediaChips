@@ -3,6 +3,7 @@ import {
   assignmentsFromPosterUrls,
   assignScraperImageSlot,
   getOrderedScraperPosters,
+  getPerformerScraperPosters,
   nextFreeScraperImageSlot,
   normalizeScraperPoster,
   pickPrimaryScraperPoster,
@@ -17,6 +18,23 @@ const posters: ScraperPoster[] = [
 ]
 
 describe('scraperPosters', () => {
+  it('falls back to the profile image when a performer has no posters', () => {
+    expect(getPerformerScraperPosters({posters: [], image: ' https://example.com/profile.jpg '})
+      .map((item) => item.url)).toEqual(['https://example.com/profile.jpg'])
+  })
+
+  it('adds the profile image after the posters once', () => {
+    expect(getPerformerScraperPosters({
+      posters: [{url: 'https://example.com/a.jpg'}, {url: 'https://example.com/profile.jpg'}],
+      image: 'https://example.com/profile.jpg',
+    }).map((item) => item.url)).toEqual(['https://example.com/a.jpg', 'https://example.com/profile.jpg'])
+  })
+
+  it('returns nothing for a performer without pictures', () => {
+    expect(getPerformerScraperPosters({posters: undefined, image: null})).toEqual([])
+    expect(getPerformerScraperPosters(null)).toEqual([])
+  })
+
   it('drops posters with a repeated url', () => {
     const result = getOrderedScraperPosters([
       { id: 'a', url: 'https://example.com/a.jpg', size: 0 },

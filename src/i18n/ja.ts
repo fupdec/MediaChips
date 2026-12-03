@@ -212,6 +212,7 @@ const ja = {
     minimize: '最小化する',
     maximize: '最大化する',
     close_window: 'ウィンドウを閉じる',
+    restore_window: '元のサイズに戻す',
     add_media: 'メディアの追加',
     import_backup: 'バックアップをインポート...',
     export_backup: 'バックアップをエクスポート...',

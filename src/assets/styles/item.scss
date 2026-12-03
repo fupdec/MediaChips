@@ -5446,3 +5446,12 @@ body > .video-preview-container.video-preview-container--expanded {
     transition: none;
   }
 }
+
+// Select mode: rating stars and the favorite heart are inert — clicks fall
+// through to the select overlay, and hover no longer previews a new rating.
+.item.item--selecting {
+  .item-rating-native,
+  .item-favorite-native {
+    pointer-events: none;
+  }
+}

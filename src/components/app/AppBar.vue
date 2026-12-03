@@ -5,10 +5,11 @@
   <component
     :is="inline ? 'section' : VAppBar"
     :color="colorRGBA"
+    class="app-header"
     :class="{
       'os-darwin': !inline && showDarwinTrafficLightSpacer,
       'content-actions-preview': inline,
-      'content-actions-preview--traffic-lights': inline && noSidebar && showDarwinTrafficLightSpacer,
+      'content-actions-preview--traffic-lights': inline && (noSidebar || sidebarHidden) && showDarwinTrafficLightSpacer,
       'os-windows-electron': isWinElectron,
     }"
     density="compact"
@@ -25,6 +26,28 @@
     <div class="darwin-buttons"
       v-if="!inline && showDarwinTrafficLightSpacer"></div>
 
+    <!-- Hidden sidebar: its toggle opens the header (right after the macOS window buttons), before
+         the tabs and actions, the same place it has in the expanded sidebar's title bar. -->
+    <v-btn
+      v-if="showSidebarToggle"
+      class="app-header__panel-toggle app-header__sidebar-toggle"
+      icon
+      variant="text"
+      :aria-label="t('browser_layout.expand_sidebar')"
+      data-sidebar-peek-trigger
+      @click="expandSidebar"
+      @mouseenter="sidebarPeek.enter('toggle')"
+      @mouseleave="sidebarPeek.leave('toggle')"
+    >
+      <v-icon>mdi-dock-left</v-icon>
+      <v-tooltip activator="parent" location="bottom">
+        <span class="d-inline-flex align-center ga-2">
+          <span>{{ t('browser_layout.expand_sidebar') }}</span>
+          <v-hotkey keys="b" variant="flat"/>
+        </span>
+      </v-tooltip>
+    </v-btn>
+
     <!-- LEFT AREA -->
     <div class="app-bar-container px-1 d-flex align-center flex-1">
       <ItemsSelection v-if="itemsStore.isSelect"/>
@@ -32,8 +55,7 @@
       <div
         v-if="isMediaOrTagPage && !itemsStore.isSelect"
         :key="itemsStore.type"
-        class="d-flex align-center"
-        style="height: 40px;"
+        class="d-flex align-center app-header__group"
       >
 
         <AppBarButton v-if="showAddMediaButton" feature-hint="network-sources" :action="() => appShell.showAddMediaDialog()" :text="t('media.adding.add_media')" icon="plus"/>
@@ -60,7 +82,6 @@
               v-bind="menuProps"
               icon
               variant="text"
-              class="ml-1"
               :aria-label="t('appbar.buttons.more')"
             >
               <v-icon>mdi-dots-vertical</v-icon>
@@ -117,8 +138,7 @@
 
       <div
         v-else-if="isCardSelectPage && !itemsStore.isSelect"
-        class="d-flex align-center"
-        style="height: 40px;"
+        class="d-flex align-center app-header__group"
       >
         <AppBarButton v-if="showAddMediaButton" feature-hint="network-sources" :action="() => appShell.showAddMediaDialog()" :text="t('media.adding.add_media')" icon="plus"/>
 
@@ -140,8 +160,7 @@
 
       <div
         v-else-if="isGalleriesRoute && !itemsStore.isSelect"
-        class="d-flex align-center"
-        style="height: 40px;"
+        class="d-flex align-center app-header__group"
       >
         <AppBarButton
           :action="() => dialogsStore.openGalleryCreate()"
@@ -152,8 +171,7 @@
 
       <div
         v-else-if="showAddMediaButton && !itemsStore.isSelect"
-        class="d-flex align-center"
-        style="height: 40px;"
+        class="d-flex align-center app-header__group"
       >
         <AppBarButton feature-hint="network-sources" :action="() => appShell.showAddMediaDialog()" :text="t('media.adding.add_media')" icon="plus"/>
       </div>
@@ -162,9 +180,8 @@
 
       <Teleport :to="utilitiesTarget || 'body'" :disabled="!inline || !utilitiesTarget">
       <!-- RIGHT AREA -->
-      <div v-show="!itemsStore.isSelect" class="d-flex align-center">
+      <div v-show="!itemsStore.isSelect" class="d-flex align-center app-header__group">
         <v-chip v-if="showTrialChip"
-          class="mr-1"
           size="small"
           :color="(trialDaysLeft ?? 0) <= TRIAL_CHIP_URGENT_DAYS ? 'warning' : 'primary'"
           variant="tonal"
@@ -184,12 +201,13 @@
           <span>{{ lockTooltip }}</span>
         </v-tooltip>
 
-        <div class="mr-1">
+        <!-- app-header__search: the sidebar header stretches this wrapper into a full-width field. -->
+        <div class="d-flex align-center app-header__search">
           <GlobalSearch :tooltip-location="sidebarTooltipLocation"/>
         </div>
         <!-- In the sidebar chrome these tools live in the sidebar footer menu instead;
              without a sidebar (bottom bar) the compact header keeps its "more" menu. -->
-        <div v-if="!inline || noSidebar" class="d-flex align-center app-bar-actions">
+        <div v-if="!inline || noSidebar" class="d-flex align-center app-bar-actions app-header__group">
         <template v-if="!compactChromePreview">
           <MediaTrash v-if="advancedUi"/>
           <DialogChangeHistory v-if="settingsStore.showHistoryInAppBar === '1'">
@@ -260,6 +278,26 @@
 
       <!-- Always in the far right corner of the header, also while items are selected. -->
       <Notifications class="app-bar-notifications"/>
+
+      <!-- Brings back the collapsed inspector; hiding it is the same dock-right button in the inspector's own header. -->
+      <span v-if="showInspectorToggle" class="app-header__divider" aria-hidden="true"/>
+      <v-btn
+        v-if="showInspectorToggle"
+        class="app-header__panel-toggle"
+        icon
+        variant="text"
+        :aria-label="t('browser_layout.expand_inspector')"
+        @click="expandInspector"
+      >
+        <!-- Mirror of the sidebar's dock-left toggle: same glyph family, size and shape. -->
+        <v-icon>mdi-dock-right</v-icon>
+        <v-tooltip activator="parent" location="bottom">
+          <span class="d-inline-flex align-center ga-2">
+            <span>{{ t('browser_layout.expand_inspector') }}</span>
+            <v-hotkey keys="i" variant="flat"/>
+          </span>
+        </v-tooltip>
+      </v-btn>
     </div>
 
     <div v-if="inline && tabs.length > 0" class="extension-tabs content-tabs-preview"><Tabs/></div>
@@ -293,7 +331,9 @@ import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import {FREE_LIBRARY_CAP} from '@/utils/freeLibraryCap'
 import {useI18n} from 'vue-i18n'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
-import {isFoldersRoute} from '@/composable/useBrowserLayout'
+import {isFoldersRoute, useBrowserLayout} from '@/composable/useBrowserLayout'
+import {setOption} from '@/services/settingsService'
+import {useSidebarPeek} from '@/composable/useSidebarPeek'
 import {useReviewModeLauncher} from '@/composable/useReviewModeLauncher'
 import {useHeaderBarStyle} from '@/composable/useHeaderBarStyle'
 import {useAppPlatform} from '@/composable/useAppPlatform'
@@ -321,6 +361,11 @@ const DialogTabEditing = defineAsyncComponent(() => import('@/components/dialogs
 
 /* Stores */
 const settingsStore = useSettingsStore()
+const {showInspector} = useBrowserLayout()
+const showInspectorToggle = computed(() => showInspector.value && settingsStore.inspectorCollapsed === '1')
+function expandInspector(): void {
+  void setOption('0', 'inspectorCollapsed')
+}
 // Simple mode keeps only the everyday actions in the top bar; the rest is in the advanced interface.
 const advancedUi = computed(() => settingsStore.advancedUi === '1')
 const itemsStore = useItemsStore()
@@ -389,6 +434,15 @@ const lockTooltip = computed(() => {
 const showDarwinTrafficLightSpacer = computed(() => (
   isMac && isElectron && !isWinElectron && !fullscreen.value
 ))
+
+/** A collapsed sidebar is hidden completely: the header holds the button that brings it back. */
+const sidebarHidden = computed(() => !noSidebar && settingsStore.sidebarCollapsed === '1')
+const showSidebarToggle = sidebarHidden
+// Resting on the toggle peeks the hidden sidebar out (like the Claude app); a click pins it.
+const sidebarPeek = useSidebarPeek()
+function expandSidebar(): void {
+  void setOption('0', 'sidebarCollapsed')
+}
 
 const isMediaOrTagPage = computed(() =>
   (itemsStore.type === 'media' || itemsStore.type === 'tag')
@@ -570,11 +624,13 @@ onUnmounted(() => {
 .content-actions-preview {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  /* One line while everything fits; when the tabs don't fit next to the actions they wrap
+     onto their own line below them (wrap-reverse stacks the first line, the tabs, at the bottom). */
+  flex-wrap: wrap-reverse;
   gap: 4px 12px;
   /* One row lines up with the sidebar title bar and the macOS traffic lights (trafficLightPosition y=17). */
   min-height: var(--mac-titlebar-height, 48px);
-  /* The last 36px button ends 12px from the window edge, like the sidebar header. */
+  /* The last button ends 12px from the window edge, like the sidebar header. */
   padding: 4px 12px 4px 16px;
   background: transparent;
   user-select: none;
@@ -588,6 +644,12 @@ onUnmounted(() => {
     gap: 4px;
     margin-inline-start: auto;
     padding-inline: 0 !important;
+  }
+
+  /* Before the tabs (and before the actions when there are no tabs). */
+  .app-header__sidebar-toggle {
+    order: 0;
+    flex: none;
   }
 
   .content-tabs-preview {
@@ -628,22 +690,77 @@ onUnmounted(() => {
   &.content-actions-preview--traffic-lights {
     padding-inline-start: calc(var(--mac-traffic-lights-width, 78px) + 12px);
   }
+}
 
-  /* Same rounded squares as the sidebar header instead of 48px circles and pills. */
-  :deep(.v-btn:not(.v-tab)) {
-    height: 36px;
-    border-radius: var(--sb-radius, 10px);
+/*
+  One button language for the whole header (classic app bar and the compact content header),
+  matching the sidebar header: 34px rounded squares with 20px icons, text actions the same
+  height and radius instead of 48px circles and pills. Tabs keep their own pill style,
+  and the 18px close cross inside a tab (.close-btn, app.scss) is left alone.
+*/
+.app-header {
+  --app-header-btn: 34px;
+  --app-header-btn-radius: var(--sb-radius, 10px);
+  --app-header-icon: 20px;
+  --app-header-gap: 4px;
+
+  .app-header__group {
+    gap: var(--app-header-gap);
+    min-height: var(--app-header-btn);
+
+    /* Spacing comes from the gap; drop the old one-off ml-1/mr-1 on direct children. */
+    > :deep(*) {
+      margin-inline: 0 !important;
+    }
+  }
+
+  .app-bar-container {
+    gap: var(--app-header-gap);
+  }
+
+  :deep(.v-btn:not(.v-tab):not(.close-btn)) {
+    height: var(--app-header-btn) !important;
+    /* Beat Vuetify's rounded-xl utility on AppBarButton (it is !important). */
+    border-radius: var(--app-header-btn-radius) !important;
     box-shadow: none;
+    letter-spacing: normal;
+    text-transform: none;
   }
 
-  :deep(.v-btn--icon:not(.v-tab)) {
-    width: 36px;
-    min-width: 36px;
+  :deep(.v-btn:not(.v-tab):not(.v-btn--icon):not(.close-btn)) {
+    padding-inline: 10px 12px;
+    font-size: 0.8125rem;
+
+    .v-icon--start {
+      font-size: 18px;
+      margin-inline: 0 6px;
+    }
   }
 
-  /* The notification bell stays a circle, like in the classic app bar. */
-  :deep(.notifications-bell .v-btn) {
-    border-radius: 50%;
+  :deep(.v-btn--icon:not(.v-tab):not(.close-btn)) {
+    width: var(--app-header-btn) !important;
+    min-width: var(--app-header-btn) !important;
+
+    > .v-btn__content > .v-icon,
+    > .v-btn__content > .v-badge .v-icon:not(.notifications-bell__gear) {
+      font-size: var(--app-header-icon);
+    }
+  }
+
+  :deep(.v-chip) {
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  /* Panel toggles sit at the far edge, set off from the tools by a hairline. */
+  .app-header__divider {
+    flex: 0 0 1px;
+    align-self: center;
+    width: 1px;
+    height: 16px;
+    margin-inline: 2px;
+    background: currentColor;
+    opacity: 0.16;
   }
 }
 
@@ -652,14 +769,8 @@ onUnmounted(() => {
   transition-property: transform, box-shadow !important;
 }
 
-/* Without a title bar the empty part of the content header moves the window, like a macOS toolbar. */
-:global(.os-mac.env-electron) .content-actions-preview {
-  -webkit-app-region: drag;
-
-  :deep(:is(button, a, input, textarea, [role='button'], [role='tab'], .v-chip, .v-field, .v-slide-group__prev, .v-slide-group__next)) {
-    -webkit-app-region: no-drag;
-  }
-}
+/* Window drag over the content header (macOS sidebar chrome) lives in app.scss with the
+   sidebar and inspector headers, so the whole top band of the window moves it. */
 
 .darwin-buttons {
   width: 96px;

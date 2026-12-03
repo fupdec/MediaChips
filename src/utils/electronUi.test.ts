@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it} from 'vitest'
-import {isRealWinElectron, isWinElectronUi} from '@/utils/electronUi'
+import {isRealWinElectron, isWinElectronUi, resolveWindowsCaptionStyle} from '@/utils/electronUi'
 
 describe('electronUi', () => {
   const originalUserAgent = navigator.userAgent
@@ -44,5 +44,23 @@ describe('electronUi', () => {
     }
     expect(isRealWinElectron()).toBe(false)
     expect(isWinElectronUi()).toBe(true)
+  })
+
+  describe('resolveWindowsCaptionStyle', () => {
+    it('uses the Windows 10 look below build 22000', () => {
+      expect(resolveWindowsCaptionStyle('win32', '10.0.19045')).toBe('win10')
+    })
+
+    it('uses the Windows 11 look from build 22000', () => {
+      expect(resolveWindowsCaptionStyle('win32', '10.0.22000')).toBe('win11')
+      expect(resolveWindowsCaptionStyle('win32', '10.0.26100')).toBe('win11')
+    })
+
+    it('falls back to the Windows 11 look when the version is unknown or not Windows', () => {
+      expect(resolveWindowsCaptionStyle('win32', undefined)).toBe('win11')
+      expect(resolveWindowsCaptionStyle('win32', '10.0')).toBe('win11')
+      expect(resolveWindowsCaptionStyle('darwin', '15.1.0')).toBe('win11')
+      expect(resolveWindowsCaptionStyle(undefined, undefined)).toBe('win11')
+    })
   })
 })

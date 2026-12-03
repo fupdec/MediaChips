@@ -38,6 +38,8 @@ export interface ScraperSelectedResult {
   bio?: string | null
   extras?: Record<string, unknown>
   posters?: ScraperPoster[]
+  /** Profile picture of the performer (TPDB), used when it is not among the posters. */
+  image?: string | null
 }
 
 export interface ScraperPinnedItem {

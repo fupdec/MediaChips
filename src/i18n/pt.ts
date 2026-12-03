@@ -212,6 +212,7 @@ const pt = {
     minimize: 'Minimizar',
     maximize: 'Maximizar',
     close_window: 'Fechar janela',
+    restore_window: 'Restaurar',
     add_media: 'Adicionar mídia',
     import_backup: 'Importar cópia de segurança...',
     export_backup: 'Exportar backup...',

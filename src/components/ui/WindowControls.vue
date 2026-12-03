@@ -1,15 +1,19 @@
 <template>
   <div
     class="window-controls"
-    :class="{ 'windows-style': windowsStyle }"
+    :class="{ 'windows-style': windowsStyle, [`caption-${captionStyle}`]: windowsStyle }"
   >
+    <!-- 10px glyphs after the native caption buttons: Segoe MDL2 (Windows 10, square corners)
+         and Segoe Fluent (Windows 11, rounded corners) ChromeMinimize/Maximize/Restore/Close. -->
     <button
       type="button"
       class="window-control-btn"
       :aria-label="'Minimize'"
       @click="minimize"
     >
-      <v-icon size="16">mdi-minus</v-icon>
+      <svg class="window-control-glyph" viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M0 5h10" />
+      </svg>
     </button>
     <button
       v-if="maximized"
@@ -18,7 +22,16 @@
       :aria-label="'Restore'"
       @click="unmaximize"
     >
-      <v-icon size="14">mdi-window-restore</v-icon>
+      <svg class="window-control-glyph" viewBox="0 0 10 10" aria-hidden="true">
+        <template v-if="roundedGlyphs">
+          <rect x="0.5" y="2.5" width="7" height="7" rx="1" />
+          <path d="M2.5 2.5v-1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" />
+        </template>
+        <template v-else>
+          <rect x="0.5" y="2.5" width="7" height="7" />
+          <path d="M2.5 2.5V0.5h7v7h-2" />
+        </template>
+      </svg>
     </button>
     <button
       v-else
@@ -27,7 +40,9 @@
       :aria-label="'Maximize'"
       @click="maximize"
     >
-      <v-icon size="14">mdi-square-outline</v-icon>
+      <svg class="window-control-glyph" viewBox="0 0 10 10" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="9" height="9" :rx="roundedGlyphs ? 1 : 0" />
+      </svg>
     </button>
     <button
       type="button"
@@ -35,7 +50,9 @@
       :aria-label="'Close'"
       @click="close"
     >
-      <v-icon size="16">mdi-window-close</v-icon>
+      <svg class="window-control-glyph" viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M0.35 0.35l9.3 9.3M9.65 0.35l-9.3 9.3" />
+      </svg>
     </button>
   </div>
 </template>
@@ -44,6 +61,7 @@
 import {ref, onMounted, onUnmounted, computed} from 'vue'
 import {useRoute} from "vue-router";
 import {subscribeElectronIpc} from '@/utils/electronIpc'
+import {currentWindowsCaptionStyle} from '@/utils/electronUi'
 
 const props = defineProps({
   windowType: {
@@ -57,6 +75,10 @@ const props = defineProps({
 })
 
 const route = useRoute()
+
+// Windows 10 and 11 draw caption buttons differently; imitate the one the app runs on.
+const captionStyle = currentWindowsCaptionStyle()
+const roundedGlyphs = computed(() => !props.windowsStyle || captionStyle === 'win11')
 
 const resolvedWindowType = computed(() => route.query.player ? 'player' : props.windowType)
 
@@ -125,28 +147,52 @@ onUnmounted(() => {
   height: 100%;
   -webkit-app-region: no-drag;
 
-  &.windows-style {
+  .window-control-btn {
+    width: 46px;
+    min-width: 46px;
+    height: 100%;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-app-region: no-drag;
+  }
+
+  .window-control-glyph {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  &.windows-style .window-control-btn {
+    cursor: default;
+  }
+
+  // Windows 11 caption buttons: subtle tint on hover/press (SubtleFillColorSecondary/Tertiary),
+  // a short fade, close goes #C42B1C with a white glyph.
+  &.windows-style.caption-win11 {
     .window-control-btn {
-      width: 46px;
-      min-width: 46px;
-      height: 100%;
-      min-height: 32px;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      color: inherit;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: default;
-      -webkit-app-region: no-drag;
+      transition: background-color 83ms linear, color 83ms linear;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.12);
+        background-color: color-mix(in srgb, currentColor 9%, transparent);
       }
 
       &:active {
-        background-color: rgba(255, 255, 255, 0.08);
+        background-color: color-mix(in srgb, currentColor 6%, transparent);
+
+        .window-control-glyph {
+          opacity: 0.7;
+        }
       }
     }
 
@@ -157,7 +203,33 @@ onUnmounted(() => {
       }
 
       &:active {
-        background-color: #b22518;
+        background-color: rgba(196, 43, 28, 0.9);
+        color: #fff;
+      }
+    }
+  }
+
+  // Windows 10 caption buttons: flat, instant states (10% / 20% of the glyph colour),
+  // close goes #E81123, pressed #F1707A, both with a white glyph.
+  &.windows-style.caption-win10 {
+    .window-control-btn {
+      &:hover {
+        background-color: color-mix(in srgb, currentColor 10%, transparent);
+      }
+
+      &:active {
+        background-color: color-mix(in srgb, currentColor 20%, transparent);
+      }
+    }
+
+    .close-app-btn {
+      &:hover {
+        background-color: #e81123;
+        color: #fff;
+      }
+
+      &:active {
+        background-color: #f1707a;
         color: #fff;
       }
     }
@@ -165,17 +237,8 @@ onUnmounted(() => {
 
   &:not(.windows-style) {
     .window-control-btn {
-      width: 46px;
       height: 32px;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      color: inherit;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       cursor: pointer;
-      -webkit-app-region: no-drag;
 
       &:hover {
         background-color: rgba(255, 255, 255, 0.1);

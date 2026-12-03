@@ -87,6 +87,7 @@ const pl = {
     minimize: 'Minimalizuj',
     maximize: 'Maksymalizuj',
     close_window: 'Zamknij okno',
+    restore_window: 'Przywróć',
     add_media: 'Dodaj multimedia',
     import_backup: 'Importuj kopię zapasową...',
     export_backup: 'Eksportuj kopię zapasową...',

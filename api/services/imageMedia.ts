@@ -118,9 +118,18 @@ async function writeThumbWithSharp(input: string | Buffer, outputPath: string): 
 }
 
 /**
+ * On-the-fly resizes run per request while a grid scrolls. A source only slightly larger
+ * than the limit is served as-is: re-encoding it costs far more CPU than decoding a few
+ * extra pixels in the browser. Generated video thumbs (320 px high, ~569 px wide) against
+ * the 480 px card limit are the common case.
+ */
+export const MAX_EDGE_SLACK = 1.25
+
+/**
  * Downscale an image so its longest edge is at most `maxEdge`.
- * Returns null when the source is already within the limit (caller should serve the original),
- * except for HEIC/HEIF which are always re-encoded to JPEG for browser-safe viewing.
+ * Returns null when the source is already within the limit, or within `MAX_EDGE_SLACK` of it
+ * (caller should serve the original), except for HEIC/HEIF which are always re-encoded to
+ * JPEG for browser-safe viewing.
  */
 async function resizeImageToMaxEdge (
   input: string | Buffer,
@@ -132,7 +141,7 @@ async function resizeImageToMaxEdge (
     const width = Number(meta.width) || 0
     const height = Number(meta.height) || 0
     if (width <= 0 || height <= 0) return null
-    if (!forceJpeg && Math.max(width, height) <= maxEdge) return null
+    if (!forceJpeg && Math.max(width, height) <= maxEdge * MAX_EDGE_SLACK) return null
 
     let pipeline = sharp(source, SHARP_READ_OPTIONS).rotate()
     if (Math.max(width, height) > maxEdge) {
@@ -144,15 +153,16 @@ async function resizeImageToMaxEdge (
       })
     }
 
-    const buffer = await pipeline
-      .jpeg({quality: VIEWER_JPEG_QUALITY, mozjpeg: true})
-      .toBuffer()
+    // Plain libjpeg-turbo, not mozjpeg: this runs on every request of a scrolling grid,
+    // and mozjpeg's few percent smaller output costs several times the encode CPU.
+    const {data, info} = await pipeline
+      .jpeg({quality: VIEWER_JPEG_QUALITY})
+      .toBuffer({resolveWithObject: true})
 
-    const out = await sharp(buffer).metadata()
     return {
-      buffer,
-      width: Number(out.width) || 0,
-      height: Number(out.height) || 0,
+      buffer: data,
+      width: Number(info.width) || 0,
+      height: Number(info.height) || 0,
     }
   })
 }

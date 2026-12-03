@@ -87,6 +87,7 @@ const it = {
     minimize: 'Riduci a icona',
     maximize: 'Ingrandisci',
     close_window: 'Chiudi finestra',
+    restore_window: 'Ripristina',
     add_media: 'Aggiungi media',
     import_backup: 'Importa backup...',
     export_backup: 'Esporta backup...',

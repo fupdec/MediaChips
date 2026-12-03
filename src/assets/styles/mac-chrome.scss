@@ -22,6 +22,12 @@ html.mac-vibrancy {
   .v-theme--dark .sidebar-browser.v-navigation-drawer {
     background: rgba(var(--v-theme-surface), 0.55) !important;
   }
+
+  // Peeking out over the page the sidebar has nothing to blur behind it: keep it opaque.
+  .sidebar-browser.sidebar-browser--peek.v-navigation-drawer,
+  .v-theme--dark .sidebar-browser.sidebar-browser--peek.v-navigation-drawer {
+    background: rgb(var(--v-theme-surface)) !important;
+  }
 }
 
 // An inactive macOS window greys out its selection and quiets its toolbar.

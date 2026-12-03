@@ -18,3 +18,24 @@ export function isWinElectronUi(): boolean {
 export function isDesktopElectronUi(): boolean {
   return isElectronRenderer()
 }
+
+export type WindowsCaptionStyle = 'win10' | 'win11'
+
+/** First Windows 11 build: Windows 11 still reports version 10.0, only the build tells them apart. */
+const WIN11_FIRST_BUILD = 22000
+
+/**
+ * Which native caption-button look to imitate. Windows 10 (build < 22000) gets the MDL2 buttons;
+ * Windows 11 and anything unknown (UI preview on macOS/Linux) get the Fluent ones.
+ */
+export function resolveWindowsCaptionStyle(platform?: string, systemVersion?: string): WindowsCaptionStyle {
+  if (platform !== 'win32' || !systemVersion) return 'win11'
+  const build = Number(systemVersion.split('.')[2])
+  if (!Number.isFinite(build)) return 'win11'
+  return build < WIN11_FIRST_BUILD ? 'win10' : 'win11'
+}
+
+export function currentWindowsCaptionStyle(): WindowsCaptionStyle {
+  const osApi = typeof window === 'undefined' ? undefined : window.osAPI
+  return resolveWindowsCaptionStyle(osApi?.platform, osApi?.systemVersion)
+}

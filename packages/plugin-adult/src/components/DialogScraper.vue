@@ -99,7 +99,11 @@
 
             <v-card-text>
               <!-- ScraperDataTransfer компонент заменен на inline-разметку -->
-              <ScraperDataTransfer :selected="selected as ScraperSelectedResult"></ScraperDataTransfer>
+              <ScraperDataTransfer
+                :selected="selected as ScraperSelectedResult"
+                :tag="dialogsStore.tagEditing.tag"
+                :meta="dialogsStore.tagEditing.meta"
+              ></ScraperDataTransfer>
             </v-card-text>
           </v-card>
         </v-dialog>

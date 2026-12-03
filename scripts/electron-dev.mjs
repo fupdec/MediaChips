@@ -9,6 +9,13 @@ import {ensurePreferredNodeOrExit} from './resolve-node.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 ensurePreferredNodeOrExit(root)
 
+// `--win-ui` previews the Windows window chrome on macOS/Linux: frameless window (no traffic
+// lights) with the custom SystemBar, the same as main.ts does for MEDIA_CHIPS_WIN_UI=1.
+if (process.argv.includes('--win-ui')) {
+  process.env.MEDIA_CHIPS_WIN_UI = '1'
+  console.log('[electron-dev] Windows UI preview: MEDIA_CHIPS_WIN_UI=1')
+}
+
 const vitePort = Number(process.env.VITE_DEV_SERVER_PORT || 3000)
 /** Exit code electron/windowChromeIpc.ts uses to ask for a relaunch (keep in sync with it). */
 const DEV_RELAUNCH_EXIT_CODE = 75

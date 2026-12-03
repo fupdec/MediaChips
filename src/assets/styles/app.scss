@@ -35,6 +35,27 @@ header {
   }
 }
 
+/*
+  Sidebar chrome on macOS has no title bar: the whole top band of the window moves it, like a
+  macOS toolbar — the content header (also its second row of wrapped tabs), the sidebar header
+  and the inspector header. Controls inside stay clickable; tabs keep their own drag-to-reorder.
+*/
+.os-mac.env-electron.sidebar-chrome:not(.player-active) {
+  .content-actions-preview,
+  .sidebar-chrome-preview,
+  .inspector-panel__header {
+    -webkit-app-region: drag;
+
+    :is(
+      button, a, input, textarea, select, label,
+      [role='button'], [role='tab'], [role='menuitem'], [draggable='true'], [contenteditable='true'],
+      .v-btn, .v-chip, .v-field, .v-input, .v-slide-group__prev, .v-slide-group__next
+    ) {
+      -webkit-app-region: no-drag;
+    }
+  }
+}
+
 ::selection {
   background: rgb(var(--v-theme-secondary));
 }

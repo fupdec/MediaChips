@@ -32,7 +32,7 @@
                 ? t('browser_layout.inspector_mode_view')
                 : t('browser_layout.inspector_mode_edit') }}
             </v-tooltip>
-            <v-icon size="16">
+            <v-icon>
               {{ inlineEdit ? 'mdi-eye-outline' : 'mdi-pencil-outline' }}
             </v-icon>
           </v-btn>
@@ -51,7 +51,8 @@
                 <v-hotkey keys="i" variant="flat"/>
               </span>
             </v-tooltip>
-            <v-icon size="18">mdi-chevron-right</v-icon>
+            <!-- Same glyph as the app bar button that brings the panel back (and the sidebar's dock-left). -->
+            <v-icon>mdi-dock-right</v-icon>
           </v-btn>
         </div>
       </div>
@@ -526,24 +527,6 @@
     </div>
   </v-navigation-drawer>
 
-  <v-btn
-    v-else
-    class="inspector-panel__expand-rail"
-    icon
-    variant="text"
-    size="small"
-    :style="{top: `${expandRailTop}px`}"
-    :aria-label="t('browser_layout.expand_inspector')"
-    @click="toggleCollapsed"
-  >
-    <v-tooltip activator="parent" location="bottom">
-      <span class="d-inline-flex align-center ga-2">
-        <span>{{ t('browser_layout.expand_inspector') }}</span>
-        <v-hotkey keys="i" variant="flat"/>
-      </span>
-    </v-tooltip>
-    <v-icon size="18">mdi-chevron-left</v-icon>
-  </v-btn>
 </template>
 
 <script setup lang="ts">
@@ -562,7 +545,6 @@ import {useItemsStore} from '@/stores/items'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
-import {isWinElectronUi} from '@/utils/electronUi'
 import {setOption} from '@/services/settingsService'
 import {checkFileExists, buildLocalFileUrl} from '@/services/fileService'
 import {typedApi} from '@/services/typedApi'
@@ -609,7 +591,6 @@ const dialogsStore = useDialogsStore()
 const eventBus = useEventBus()
 const listSync = useItemsListSync()
 const {focused: foldersFocus} = useFoldersBrowserFocus()
-const winElectronUi = isWinElectronUi()
 
 const DialogImageEditing = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogImageEditing.vue'),
@@ -624,17 +605,10 @@ const inspectorHint = computed(() => (
     : t('browser_layout.inspector_hint_view')
 ))
 
-const expandRailTop = computed(() => {
-  let top = 48
-  if (winElectronUi) top += 32
-  if (appStore.tabs.length) top += 28
-  return top
-})
-
 /** Horizontal space (px) the inspector occupies on the right edge, used by
   * floating elements (e.g. quick-action button) to avoid overlapping it. */
 const inspectorRightEdge = computed(() =>
-  collapsed.value ? 32 : panelWidth.value,
+  collapsed.value ? 0 : panelWidth.value,
 )
 
 watch(inspectorRightEdge, (px) => {
@@ -1102,26 +1076,6 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   transition: none !important;
 }
 
-.inspector-panel__expand-rail {
-  position: fixed;
-  right: 0;
-  z-index: 1004;
-  width: 32px !important;
-  height: 40px !important;
-  min-width: 32px !important;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  border-right: none;
-  border-radius: 12px 0 0 12px;
-  background: rgb(var(--v-theme-surface)) !important;
-  color: rgba(var(--v-theme-on-surface), 0.65);
-  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.06);
-
-  &:hover {
-    color: rgb(var(--v-theme-primary));
-    background: rgba(var(--v-theme-primary), 0.06) !important;
-  }
-}
-
 .inspector-panel__inner {
   display: flex;
   flex-direction: column;
@@ -1134,11 +1088,11 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 6px 8px 6px 12px;
   z-index: 2;
   background: rgb(var(--v-theme-surface));
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
-  min-height: 40px;
+  min-height: 44px;
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -1156,9 +1110,26 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
 .inspector-panel__header-actions {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 2px;
   margin-left: auto;
   flex-shrink: 0;
+
+  /* Same rounded squares as the app bar and sidebar header, one step smaller for the panel header. */
+  .v-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    border-radius: 8px !important;
+    color: rgba(var(--v-theme-on-surface), 0.72);
+
+    &:hover {
+      color: rgb(var(--v-theme-on-surface));
+    }
+
+    .v-icon {
+      font-size: 18px;
+    }
+  }
 }
 
 .inspector-panel__toggle {

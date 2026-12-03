@@ -949,7 +949,8 @@ async function onMetaCreated(): Promise<void> {
 }
 
 .sidebar-tags-browser__toolbar {
-  padding: 6px 0 10px;
+  /* Room for the focus ring so the sticky toolbar does not clip it. */
+  padding: 6px 3px 10px;
   position: sticky;
   top: 0;
   z-index: 2;
@@ -960,24 +961,35 @@ async function onMetaCreated(): Promise<void> {
   font-size: 0.8125rem;
 
   :deep(.v-input__control) {
-    min-height: 32px;
+    min-height: 34px;
   }
 
+  /* Same field as the global search trigger in the sidebar header. */
   :deep(.v-field) {
-    background: rgba(var(--v-theme-on-surface), 0.045) !important;
-    border-radius: 9px !important;
+    background: rgba(var(--v-theme-on-surface), 0.05) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--v-theme-on-surface), 0.04);
+    /* Same insets as the header search: 10px to the magnifier, 8px from it to the text.
+       Vuetify adds its own 12px start padding and an input start padding on prepended fields. */
+    padding-inline-start: 10px;
+    --v-field-padding-start: 0;
+    --v-field-padding-end: 8px;
     --v-field-padding-top: 0;
     --v-field-padding-bottom: 0;
-    --v-input-control-height: 32px;
-    transition: background-color 0.12s ease;
+    --v-input-control-height: 34px;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
   }
 
   :deep(.v-field:hover) {
-    background: rgba(var(--v-theme-on-surface), 0.07) !important;
+    background: rgba(var(--v-theme-on-surface), 0.075) !important;
   }
 
-  :deep(.v-field--focused) {
+  :deep(.v-field--focused),
+  :deep(.v-field--focused:hover) {
     background: rgb(var(--v-theme-surface)) !important;
+    box-shadow:
+      inset 0 0 0 1px rgba(var(--v-theme-primary), 0.7),
+      0 0 0 3px rgba(var(--v-theme-primary), 0.16);
   }
 
   :deep(.v-field__field) {
@@ -986,38 +998,57 @@ async function onMetaCreated(): Promise<void> {
   }
 
   :deep(.v-field__input) {
-    min-height: 32px !important;
+    min-height: 34px !important;
     padding-top: 0;
     padding-bottom: 0;
     font-size: 0.8125rem;
   }
 
+  :deep(.v-field__input::placeholder) {
+    color: rgba(var(--v-theme-on-surface), 0.56);
+    opacity: 1;
+  }
+
   :deep(.v-field__prepend-inner) {
     padding-top: 0;
-    padding-inline-end: 4px;
+    padding-inline-end: 8px;
     align-self: center;
   }
 
-  :deep(.v-field__prepend-inner > .v-icon),
+  :deep(.v-field__append-inner) {
+    padding-top: 0;
+    align-self: center;
+  }
+
+  :deep(.v-field__prepend-inner > .v-icon) {
+    font-size: 18px !important;
+    width: 18px;
+    height: 18px;
+    opacity: 0.45;
+    transition: opacity 0.12s ease, color 0.12s ease;
+  }
+
+  :deep(.v-field--focused .v-field__prepend-inner > .v-icon) {
+    color: rgb(var(--v-theme-primary));
+    opacity: 0.9;
+  }
+
   :deep(.v-field__append-inner > .v-icon) {
     font-size: 16px !important;
     width: 16px;
     height: 16px;
-    opacity: 0.5;
   }
 
+  /* The ring above replaces Vuetify's outline. */
   :deep(.v-field__outline) {
-    --v-field-border-opacity: 0;
-  }
-
-  :deep(.v-field--focused .v-field__outline) {
-    --v-field-border-opacity: 1;
+    display: none;
   }
 }
 
 .sidebar-tags-browser__clear {
   cursor: pointer;
-  opacity: 0.55;
+  opacity: 0.4;
+  transition: opacity 0.12s ease;
 
   &:hover {
     opacity: 1;

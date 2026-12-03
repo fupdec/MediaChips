@@ -13,15 +13,12 @@
       class="pr-2"
       link
     >
-      <v-list-item-title class="d-flex align-center justify-space-between">
-        <span class="d-flex align-center">
-          <v-icon
-            v-if="item.icon"
-            class="mr-3"
-          >
-            {{ item.icon }}
-          </v-icon>
-          {{ itemLabel(item) }}
+      <v-list-item-title class="system-menu-item-row">
+        <span class="system-menu-item-lead">
+          <span class="system-menu-item-icon">
+            <v-icon v-if="item.icon">{{ item.icon }}</v-icon>
+          </span>
+          <span class="system-menu-item-label">{{ itemLabel(item) }}</span>
         </span>
         <v-icon size="18">mdi-menu-right</v-icon>
       </v-list-item-title>
@@ -58,32 +55,41 @@
       v-else-if="item.action"
       link
       class="pr-3"
-      :disabled="isActionDisabled(item.action)"
+      :disabled="item.disabled || isActionDisabled(item.action)"
       @mouseup.stop="emit('action', item.action)"
     >
-      <v-list-item-title
-        :class="{'system-menu-item-with-hotkey': item.hotkey}"
-      >
-        <span>
-          <v-icon
-            v-if="item.checkable"
-            class="mr-3 system-menu-check"
-            :class="{'system-menu-check--off': !isActionChecked(item.action)}"
-          >
-            mdi-check
-          </v-icon>
-          <v-icon
-            v-else-if="item.icon"
-            class="mr-3"
-          >
-            {{ item.icon }}
-          </v-icon>
-          {{ itemLabel(item) }}
+      <v-list-item-title class="system-menu-item-row">
+        <!-- Every row keeps the icon slot, so labels line up with or without an icon. -->
+        <span class="system-menu-item-lead">
+          <span class="system-menu-item-icon">
+            <v-icon v-if="item.icon">{{ item.icon }}</v-icon>
+            <span
+              v-else-if="item.swatch"
+              class="system-menu-swatch"
+              :style="{backgroundColor: item.swatch}"
+            />
+            <!-- Checkable rows without an icon (languages) keep the check on the left. -->
+            <v-icon
+              v-else-if="item.checkable"
+              class="system-menu-check"
+              :class="{'system-menu-check--off': !isActionChecked(item.action)}"
+            >
+              mdi-check
+            </v-icon>
+          </span>
+          <span class="system-menu-item-label">{{ itemLabel(item) }}</span>
         </span>
+        <v-icon
+          v-if="item.checkable && item.icon && isActionChecked(item.action)"
+          class="system-menu-check system-menu-check--trailing"
+          size="18"
+        >
+          mdi-check
+        </v-icon>
         <v-hotkey
           v-if="item.hotkey"
           :keys="item.hotkey"
-          inline
+          variant="flat"
         />
       </v-list-item-title>
     </v-list-item>

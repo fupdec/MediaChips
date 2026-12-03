@@ -48,6 +48,19 @@ export function getOrderedScraperPosters(posters: unknown[] = []): ScraperPoster
   return normalized
 }
 
+/**
+ * All pictures of a scraped performer: the posters first, then the profile `image`.
+ * Many TPDB performers have an empty `posters` list and only the profile image, so
+ * reading posters alone left them without a main image and without photos.
+ */
+export function getPerformerScraperPosters(
+  performer: {posters?: unknown; image?: unknown} | null | undefined,
+): ScraperPoster[] {
+  const posters = Array.isArray(performer?.posters) ? performer.posters : []
+  const image = typeof performer?.image === 'string' ? performer.image.trim() : ''
+  return getOrderedScraperPosters(image ? [...posters, {id: 'image', url: image}] : posters)
+}
+
 export function pickPrimaryScraperPoster(posters: unknown[] = []): ScraperPoster | null {
   return getOrderedScraperPosters(posters)[0] || null
 }

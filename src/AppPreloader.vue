@@ -16,7 +16,7 @@
         @lock="store.isLocked = true"
       />
 
-      <component :is="AppBar" v-if="!useSidebarChrome"/>
+      <component :is="AppBar" v-if="!useSidebarChrome" :no-sidebar="useBottomBar"/>
 
       <component
         :is="navigationComponent"

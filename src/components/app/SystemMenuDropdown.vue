@@ -17,13 +17,23 @@
         v-bind="menuProps"
         :ripple="false"
         class="system-menu-btn"
-        :class="{'system-menu-btn--active': open}"
+        :class="{'system-menu-btn--active': open, 'system-menu-btn--icon': iconSrc}"
+        :aria-label="iconSrc ? t(menu.labelKey) : undefined"
         height="32"
+        rounded="0"
         size="small"
         variant="text"
         @mouseenter="onActivatorEnter"
+        @dblclick="onActivatorDblclick"
       >
-        {{ t(menu.labelKey) }}
+        <img
+          v-if="iconSrc"
+          :src="iconSrc"
+          alt=""
+          class="system-menu-btn__icon"
+          draggable="false"
+        >
+        <template v-else>{{ t(menu.labelKey) }}</template>
       </v-btn>
     </template>
 
@@ -57,6 +67,10 @@ const props = defineProps<{
   isActionDisabled: (action: SystemMenuAction) => boolean
   isActionChecked: (action: SystemMenuAction) => boolean
   openMenuId: string | null
+  /** Shows this image instead of the label (the app icon of the window menu). */
+  iconSrc?: string
+  /** Runs on double click of the activator (Windows closes the window on the icon). */
+  dblclickAction?: SystemMenuAction
 }>()
 
 const emit = defineEmits<{
@@ -87,6 +101,12 @@ function onActivatorEnter() {
   }
 }
 
+function onActivatorDblclick() {
+  if (!props.dblclickAction) return
+  emit('update:openMenuId', null)
+  emit('action', props.dblclickAction)
+}
+
 function handleItemClick(action: SystemMenuAction) {
   emit('update:openMenuId', null)
   emit('action', action)
@@ -94,6 +114,12 @@ function handleItemClick(action: SystemMenuAction) {
 </script>
 
 <style scoped lang="scss">
+.system-menu-btn__icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
 .system-menu-btn--active {
   background-color: rgba(255, 255, 255, 0.16) !important;
 }

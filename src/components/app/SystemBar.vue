@@ -9,6 +9,16 @@
   >
     <div class="app-menu-container">
       <SystemMenuDropdown
+        :menu="windowMenu"
+        icon-src="/icons/icon32x32.png"
+        dblclick-action="closeWindow"
+        :open-menu-id="openMenuId"
+        :is-action-disabled="isActionDisabled"
+        :is-action-checked="isActionChecked"
+        @update:open-menu-id="openMenuId = $event"
+        @action="handleMenuAction"
+      />
+      <SystemMenuDropdown
         v-for="menu in SYSTEM_MENUS"
         :key="menu.id"
         :menu="menu"
@@ -45,7 +55,8 @@ import {useAppStore} from '@/stores/app'
 import {useHeaderBarStyle} from '@/composable/useHeaderBarStyle'
 import {useSystemMenuActions} from '@/composable/useSystemMenuActions'
 import {useAppMenuCheckedState} from '@/composable/useAppMenuState'
-import {SYSTEM_MENUS} from '@/types/systemMenu'
+import {SYSTEM_MENUS, buildWindowMenu} from '@/types/systemMenu'
+import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import type {SystemMenuAction} from '@/types/systemMenu'
 import {isAppMenuActionChecked} from '@shared/electron/appMenuState'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
@@ -74,6 +85,9 @@ function isActionChecked(action: SystemMenuAction) {
   return isAppMenuActionChecked(action, menuState.value)
 }
 const {colorRGBA, gradient} = useHeaderBarStyle('system')
+
+const {isWindowMaximized} = useWindowMaximizedState()
+const windowMenu = computed(() => buildWindowMenu(isWindowMaximized.value))
 
 const app_title = computed(() => appStore.app_title || 'MediaChips')
 
@@ -162,6 +176,10 @@ onUnmounted(() => {
       line-height: 1;
     }
   }
+
+  .system-menu-btn.system-menu-btn--icon {
+    padding: 0 10px !important;
+  }
 }
 
 .app-system-bar-title {
@@ -178,6 +196,11 @@ onUnmounted(() => {
   overflow: visible;
   position: relative;
   -webkit-app-region: drag;
+  /* Caption buttons sit flush against the window's right edge, as in native Windows.
+     !important: Vuetify's `.v-system-bar:not(.v-system-bar--absolute)` padding has equal specificity and loads later. */
+  padding-inline-end: 0 !important;
+  /* The window-menu icon button brings its own 10px, so the icon sits ~10px from the edge like native apps. */
+  padding-inline-start: 0;
 
   .app-menu-container,
   .app-menu-container .v-btn,
@@ -213,28 +236,58 @@ onUnmounted(() => {
 .system-menu-dropdown .context-menu {
   min-width: 220px;
 
-  .system-menu-item-with-hotkey {
+  .system-menu-item-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     width: 100%;
 
-    > span:first-child {
-      flex: 1 1 auto;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-    }
-
     .v-hotkey {
       flex: 0 0 auto;
       margin-left: auto;
+      /* Plus the row gap: keeps a clear 32px between the label and the shortcut. */
+      padding-left: 20px;
     }
+  }
+
+  .system-menu-item-lead {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Fixed slot: the label starts at the same x whether the row has an icon, a check or nothing. */
+  .system-menu-item-icon {
+    flex: 0 0 24px;
+    width: 24px;
+    margin-right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .system-menu-item-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .system-menu-check--off {
     opacity: 0;
+  }
+
+  .system-menu-check--trailing {
+    flex: 0 0 auto;
+    color: rgb(var(--v-theme-primary));
+  }
+
+  .system-menu-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(var(--v-border-color), 0.24);
   }
 }
 

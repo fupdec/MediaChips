@@ -142,7 +142,7 @@ import {
 } from '../../types/scraper'
 import {
   assignScraperImageSlot,
-  getOrderedScraperPosters,
+  getPerformerScraperPosters,
   nextFreeScraperImageSlot,
   toggleScraperImageAssignment,
 } from '../../utils/scraperPosters'
@@ -166,7 +166,7 @@ const assignments = ref<ScraperImageAssignment[]>([])
 const photoUrls = ref<string[]>([])
 const probedDims = reactive<Record<string, {width: number; height: number}>>({})
 
-const images = computed(() => getOrderedScraperPosters(props.selected.posters || []))
+const images = computed(() => getPerformerScraperPosters(props.selected))
 
 const isFull = computed(() => nextFreeScraperImageSlot(assignments.value) == null)
 
@@ -270,6 +270,13 @@ watch(
 
 watch(images, () => {
   probeMissingDimensions()
+})
+
+// The parent may learn only after the images are shown that the tag has no main image yet.
+watch(() => props.defaultSelectFirst, (selectFirst) => {
+  if (!selectFirst || assignments.value.length || !images.value.length) return
+  assignments.value = [{url: images.value[0].url, type: 'main'}]
+  syncStore()
 })
 </script>
 

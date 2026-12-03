@@ -87,6 +87,7 @@ const ko = {
     minimize: '최소화',
     maximize: '최대화',
     close_window: '창 닫기',
+    restore_window: '이전 크기로',
     add_media: '미디어 추가',
     import_backup: '백업 가져오기...',
     export_backup: '백업 내보내기...',

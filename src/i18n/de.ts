@@ -212,6 +212,7 @@ const de = {
     minimize: 'Minimieren',
     maximize: 'Maximieren',
     close_window: 'Fenster schließen',
+    restore_window: 'Wiederherstellen',
     add_media: 'Medien hinzufügen',
     import_backup: 'Backup importieren...',
     export_backup: 'Backup exportieren...',

@@ -82,6 +82,20 @@ describe('imageMedia thumbs (sharp-first)', () => {
     expect(resized!.buffer.length).toBeGreaterThan(200)
   })
 
+  it('resizeImageToMaxEdge serves sources just above the limit as-is', async () => {
+    // Generated video thumbs are 320 px high (~569 px wide); cards ask for 480 px.
+    const videoThumb = path.join(tmpDir, 'video-thumb.png')
+    await writeTestPng(videoThumb, 569, 320)
+    expect(await resizeImageToMaxEdge(videoThumb, 480)).toBeNull()
+
+    const wellAbove = path.join(tmpDir, 'well-above.png')
+    await writeTestPng(wellAbove, 1280, 720)
+    const resized = await resizeImageToMaxEdge(wellAbove, 480)
+    expect(resized).not.toBeNull()
+    expect(resized!.width).toBe(480)
+    expect(resized!.height).toBe(270)
+  })
+
   it('processAndSaveImage crops and resizes with sharp', async () => {
     const buffer = fs.readFileSync(samplePng)
     const out = path.join(tmpDir, 'processed.jpg')

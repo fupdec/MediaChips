@@ -87,6 +87,7 @@ const tr = {
     minimize: 'Küçült',
     maximize: 'Büyüt',
     close_window: 'Pencereyi kapat',
+    restore_window: 'Geri yükle',
     add_media: 'Medya ekle',
     import_backup: 'Yedeği içe aktar...',
     export_backup: 'Yedeği dışa aktar...',

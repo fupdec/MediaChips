@@ -2,10 +2,21 @@
   <v-navigation-drawer
     app
     clipped
-    permanent
+    :permanent="!sidebarHidden"
+    :temporary="sidebarHidden"
+    :scrim="false"
+    :model-value="!sidebarHidden || peek.open.value"
     :width="collapsed ? railWidth : fullWidth"
     class="sidebar-browser"
-    :class="{'sidebar-browser--rail': collapsed, 'sidebar-browser--chrome-preview': chromePreview}"
+    :class="{
+      'sidebar-browser--rail': collapsed,
+      'sidebar-browser--chrome-preview': chromePreview,
+      'sidebar-browser--peek': sidebarHidden,
+      'sidebar-browser--peek-animated': peekAnimated,
+    }"
+    @update:model-value="onDrawerModel"
+    @mouseenter="sidebarHidden && peek.enter('drawer')"
+    @mouseleave="sidebarHidden && peek.leave('drawer')"
   >
     <div
       v-if="chromePreview"
@@ -20,12 +31,12 @@
           variant="text"
           size="small"
           class="sidebar-chrome-toggle"
-          :aria-label="collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar')"
+          :aria-label="sidebarHidden ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar')"
           @click="toggleCollapsed"
         >
           <v-tooltip activator="parent" location="end">
             <span class="d-inline-flex align-center ga-2">
-              <span>{{ collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar') }}</span>
+              <span>{{ sidebarHidden ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar') }}</span>
               <v-hotkey keys="b" variant="flat"/>
             </span>
           </v-tooltip>
@@ -38,24 +49,38 @@
         />
       </div>
       <div class="sidebar-chrome-row">
+        <!-- Collapsed under the macOS traffic lights the content header shows this toggle instead. -->
         <v-btn
-          v-if="!trafficLightsVisible || collapsed"
+          v-if="!trafficLightsVisible"
           icon
           variant="text"
           size="small"
           class="sidebar-chrome-toggle"
-          :aria-label="collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar')"
+          :aria-label="sidebarHidden ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar')"
           @click="toggleCollapsed"
         >
           <v-tooltip activator="parent" location="end">
             <span class="d-inline-flex align-center ga-2">
-              <span>{{ collapsed ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar') }}</span>
+              <span>{{ sidebarHidden ? t('browser_layout.expand_sidebar') : t('browser_layout.collapse_sidebar') }}</span>
               <v-hotkey keys="b" variant="flat"/>
             </span>
           </v-tooltip>
           <v-icon size="18">mdi-dock-left</v-icon>
         </v-btn>
-        <div ref="utilitiesHost" class="sidebar-chrome-preview__utilities" />
+        <div ref="utilitiesHost" class="sidebar-chrome-preview__utilities">
+          <!-- Peeking out, the header keeps the real search; this copy of its button opens the same palette. -->
+          <div v-if="sidebarHidden" class="d-flex align-center">
+            <div class="d-flex align-center app-header__search">
+              <AppBarButton
+                :action="appShell.showGlobalSearch"
+                :text="t('appbar.buttons.search')"
+                icon="magnify"
+                hotkey="slash"
+                tooltip-location="end"
+              />
+            </div>
+          </div>
+        </div>
         <div
           v-if="!trafficLightsVisible || collapsed"
           ref="rowActionsHost"
@@ -736,6 +761,9 @@
 
 <script setup lang="ts">
 import {useMacTrafficLights} from '@/composable/useMacTrafficLights'
+import {useSidebarPeek} from '@/composable/useSidebarPeek'
+import {useAppShell} from '@/composable/appShell'
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {useDialogsStore} from '@/stores/dialogs'
 import type {ComponentPublicInstance} from 'vue'
 
@@ -803,8 +831,6 @@ const utilitiesHost = ref<HTMLElement | null>(null)
 const titlebarActionsHost = ref<HTMLElement | null>(null)
 const rowActionsHost = ref<HTMLElement | null>(null)
 const actionsHost = computed(() => titlebarActionsHost.value ?? rowActionsHost.value)
-watch(utilitiesHost, (element) => emit('chrome-host-ready', element), {immediate: true, flush: 'post'})
-watch(actionsHost, (element) => emit('chrome-actions-host-ready', element), {immediate: true, flush: 'post'})
 
 const settingsStore = useSettingsStore()
 // The more menu exists only when it has more than Help to offer.
@@ -816,7 +842,51 @@ const fullWidth = 260
 // them, so the collapsed sidebar widens to hold them centred (18pt on both sides).
 const railWidth = computed(() => (chromePreview && trafficLightsVisible.value ? 98 : 52))
 
-const collapsed = computed(() => settingsStore.sidebarCollapsed === '1')
+/** The sidebarCollapsed setting: the sidebar is hidden and only peeks out on hover, like the Claude app. */
+const sidebarHidden = computed(() => settingsStore.sidebarCollapsed === '1')
+// The compact rail is off for now: a collapsed sidebar hides completely and the header shows the toggle.
+// The rail markup below stays, driven by `collapsed`, so the rail can come back.
+const collapsed = computed(() => false)
+
+const peek = useSidebarPeek()
+const appShell = useAppShell()
+// Search and actions live in the pinned sidebar's header. While it is hidden they stay in the
+// content header, also while it peeks out (the peek shows its own search button, see the template).
+watch(
+  () => [utilitiesHost.value, sidebarHidden.value] as const,
+  ([element, hidden]) => emit('chrome-host-ready', hidden ? null : element),
+  {immediate: true, flush: 'post'},
+)
+watch(
+  () => [actionsHost.value, sidebarHidden.value] as const,
+  ([element, hidden]) => emit('chrome-actions-host-ready', hidden ? null : element),
+  {immediate: true, flush: 'post'},
+)
+// Pinning or hiding the sidebar (button, B, menu) ends a peek at once. Right after hiding, the
+// pointer often rests on the header toggle: it peeks again only after leaving and coming back.
+watch(sidebarHidden, (hidden) => peek.close({suppressHover: hidden}))
+// Slide only for the peek; pinning and hiding stay instant like the system sidebars.
+const peekAnimated = ref(false)
+let peekAnimationTimer: ReturnType<typeof setTimeout> | null = null
+watch(peek.open, (open) => {
+  if (peekAnimationTimer) clearTimeout(peekAnimationTimer)
+  peekAnimationTimer = null
+  if (open) {
+    peekAnimated.value = true
+    return
+  }
+  peekAnimationTimer = setTimeout(() => {
+    peekAnimated.value = false
+  }, 300)
+})
+onUnmounted(() => {
+  if (peekAnimationTimer) clearTimeout(peekAnimationTimer)
+})
+
+/** Vuetify closes a temporary drawer itself (Escape, swipe); follow it. */
+function onDrawerModel(open: boolean): void {
+  if (!open && sidebarHidden.value) peek.close()
+}
 
 // Simple mode keeps the sidebar to the essentials: tag categories, library editing and
 // markers are for the advanced interface. All tags and markers stay one click away under "More".
@@ -876,7 +946,7 @@ function formatCount(value: number): string {
 }
 
 function toggleCollapsed(): void {
-  void setOption(collapsed.value ? '0' : '1', 'sidebarCollapsed')
+  void setOption(sidebarHidden.value ? '0' : '1', 'sidebarCollapsed')
 }
 
 function isNavLinkActive(link: LibraryNavLink): boolean {
@@ -1151,6 +1221,18 @@ watch(
   /* Collapse and expand at once, like the system sidebars. */
   transition: none !important;
 
+  /* Peeking out over the page: an opaque floating panel that slides in and out. */
+  &.sidebar-browser--peek {
+    /* Over the header and the inspector (layout items sit near 1000), under menus and dialogs. */
+    z-index: 1010 !important;
+    background: rgb(var(--v-theme-surface)) !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 8px 0 32px rgba(0, 0, 0, 0.16) !important;
+  }
+
+  &.sidebar-browser--peek-animated {
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1) !important;
+  }
+
   :deep(a.v-list-item),
   :deep(.v-list-item--link) {
     text-decoration: none;
@@ -1280,7 +1362,7 @@ watch(
     flex-shrink: 0;
   }
 
-  :deep(.mr-1) {
+  :deep(.app-header__search) {
     flex: 1 1 80px;
     margin: 0 !important;
 
@@ -1329,7 +1411,7 @@ watch(
     }
 
     /* Search shrinks to its magnifier; the label stays for screen readers. */
-    :deep(.mr-1) {
+    :deep(.app-header__search) {
       flex: none;
 
       > .v-btn {

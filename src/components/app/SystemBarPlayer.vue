@@ -111,6 +111,7 @@ onUnmounted(() => {
   -webkit-app-region: drag;
   width: 100% !important;
   position: relative;
+  padding-inline-end: 0 !important;
 
   .window-controls,
   .window-controls .window-control-btn {

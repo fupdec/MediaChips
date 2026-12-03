@@ -159,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, defineAsyncComponent, onMounted, ref, watch} from 'vue'
+import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
@@ -351,7 +351,21 @@ watch(() => props.tagId, () => {
   void load()
 })
 
-onMounted(load)
+/** A scraper (TPDB, TMDB, CamGirlFinder) added photos or slots: show them without reopening. */
+function onScraperImages() {
+  stamp = Date.now()
+  invalidateTagPhotosCache(props.tagId)
+  void load()
+}
+
+onMounted(() => {
+  void load()
+  eventBus.on('scraperGotImages', onScraperImages)
+})
+
+onBeforeUnmount(() => {
+  eventBus.off('scraperGotImages', onScraperImages)
+})
 </script>
 
 <style scoped>

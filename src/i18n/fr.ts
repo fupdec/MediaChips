@@ -212,6 +212,7 @@ const fr = {
     minimize: 'Réduire',
     maximize: 'Maximiser',
     close_window: 'Fermer la fenêtre',
+    restore_window: 'Restaurer',
     add_media: 'Ajouter un média',
     import_backup: 'Importer la sauvegarde...',
     export_backup: 'Exporter la sauvegarde...',

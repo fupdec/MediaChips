@@ -779,6 +779,7 @@ const en = {
     minimize: 'Minimize',
     maximize: 'Maximize',
     close_window: 'Close Window',
+    restore_window: 'Restore',
     add_media: 'Add Media',
     import_backup: 'Import Backup...',
     export_backup: 'Export Backup...',

@@ -779,6 +779,7 @@ const ru = {
     minimize: 'Свернуть',
     maximize: 'Развернуть',
     close_window: 'Закрыть окно',
+    restore_window: 'Восстановить',
     add_media: 'Добавить медиа',
     import_backup: 'Импорт резервной копии...',
     export_backup: 'Экспорт резервной копии...',

@@ -87,6 +87,7 @@ const tw = {
     minimize: '最小化',
     maximize: '最大化',
     close_window: '關閉視窗',
+    restore_window: '還原',
     add_media: '新增媒體',
     import_backup: '匯入備份...',
     export_backup: '匯出備份...',

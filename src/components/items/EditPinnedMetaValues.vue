@@ -2067,10 +2067,10 @@ const transferSceneScrapedInfo = async () => {
 }
 
 /** Adds the pictures marked "add to photos" in the scraper dialog to the tag's photos. */
-async function addScrapedPhotos() {
+async function addScrapedPhotos(): Promise<number> {
   const urls = [...new Set(dialogsStore.scraper?.photoUrls ?? [])].filter(Boolean)
   dialogsStore.scraper.photoUrls = []
-  if (!urls.length || !props.tag) return
+  if (!urls.length || !props.tag) return 0
   let added = 0
   for (const url of urls) {
     try {
@@ -2090,6 +2090,7 @@ async function addScrapedPhotos() {
       text: t('scraper.photos_import_partial', {failed: urls.length - added, total: urls.length}),
     })
   }
+  return added
 }
 
 const transferScrapedInfo = async () => {
@@ -2134,7 +2135,7 @@ const transferScrapedInfo = async () => {
     }
   }
 
-  await addScrapedPhotos()
+  const photosAdded = await addScrapedPhotos()
 
   if (
     mainSaved
@@ -2148,7 +2149,8 @@ const transferScrapedInfo = async () => {
     }
   }
 
-  if (images.length > 0 || mainSaved) {
+  // Photos-only imports must refresh the open editor too, or the new photos stay hidden.
+  if (images.length > 0 || mainSaved || photosAdded > 0) {
     eventBus.emit('scraperGotImages')
     dialogsStore.scraper.images = []
     refreshTagThumbDisplay(itemsStore, appStore.dbPath, props.meta.id, props.tag.id)

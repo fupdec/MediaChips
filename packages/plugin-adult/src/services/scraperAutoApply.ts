@@ -4,7 +4,7 @@ import { parseCountries, serializeCountries } from '@/utils/country'
 import { sortPinnedAssignmentItems } from '@/utils/pinnedMetaOrder'
 import { buildScraperTransferFields, collectPerformerScraperValues, mergeBookmarkValues, mergeCountryValues, mergeSynonymValues } from '../utils/scraperTransferFields'
 import { findOrCreateTagByName, findTagByNameOrSynonym } from '../utils/sceneScraperTags'
-import { getOrderedScraperPosters } from '../utils/scraperPosters'
+import { getPerformerScraperPosters } from '../utils/scraperPosters'
 import {
   DEFAULT_TAG_COLOR,
   extractColorFromLocalFile,
@@ -86,17 +86,10 @@ async function addExtraPosterPhotos(tagId: number, posters: ScraperPoster[]): Pr
   }
 }
 
-async function tagHasPhotos(tagId: number): Promise<boolean> {
-  try {
-    return Boolean((await typedApi.listTagPhotos(tagId)).data.photos?.length)
-  } catch {
-    return true
-  }
-}
-
 /**
  * The first picture that can be downloaded becomes the main image (it is kept as a photo and
- * cut for the card). The other pictures are added as photos, but only when the tag has none yet.
+ * cut for the card). The other pictures are added as photos; the server refuses pictures the
+ * tag already has, so scraping again only adds the new ones.
  */
 async function downloadMainImage({
   performer,
@@ -111,9 +104,7 @@ async function downloadMainImage({
   dbPath: string
   vals: TagValues
 }): Promise<boolean> {
-  const posters = getOrderedScraperPosters(
-    Array.isArray(performer.posters) ? performer.posters as ScraperPoster[] : [],
-  )
+  const posters = getPerformerScraperPosters(performer)
 
   const imagePath = path.join(
     String(dbPath || '').replace(/\\/g, '/'),
@@ -135,7 +126,6 @@ async function downloadMainImage({
     }
   }
 
-  const hadPhotos = await tagHasPhotos(Number(tag.id))
   for (const poster of posters) {
     try {
       await typedApi.setTagImageSlot(Number(tag.id), 'main', {url: poster.url, source: 'scraper'})
@@ -144,7 +134,7 @@ async function downloadMainImage({
     }
 
     await applyAutoColor()
-    if (!hadPhotos) await addExtraPosterPhotos(Number(tag.id), posters.filter((item) => item !== poster))
+    await addExtraPosterPhotos(Number(tag.id), posters.filter((item) => item !== poster))
     return true
   }
   return false

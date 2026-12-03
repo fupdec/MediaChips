@@ -75,7 +75,7 @@
     </li>
   </ul>
 
-  <ScraperSelectImages v-if="selected" :selected="selected"></ScraperSelectImages>
+  <ScraperSelectImages v-if="selected" :selected="selected" :default-select-first="tagLacksMainImage"></ScraperSelectImages>
 
   <DialogMeasurementUnitPrompt
     v-model="unitPromptOpen"
@@ -94,6 +94,9 @@ import {getMetaName} from "@/utils/metaI18n"
 import {cloneTransferValue} from '../../utils/cloneTransferValue'
 import {buildScraperTransferFields, mergeBookmarkValues, mergeCountryValues, mergeSynonymValues} from '../../utils/scraperTransferFields'
 import {typedApi} from '@/services/typedApi'
+import {checkFileExists} from '@/services/fileService'
+import path from 'path-browserify'
+import type {Meta, Tag} from '@/types/stores'
 import {
   isMeasurementScraperKey,
   normalizeMeasurementUnit,
@@ -121,10 +124,32 @@ import type {
 
 const props = defineProps<{
   selected?: ScraperSelectedResult | null
+  /** The tag the data goes to; when it has no main image yet, the first picture is preselected as main. */
+  tag?: Pick<Tag, 'id'> | null
+  meta?: Pick<Meta, 'id'> | null
 }>()
 
 const scraperStore = useScraperStore()
 const appStore = useAppStore()
+
+const tagLacksMainImage = ref(false)
+
+watch(
+  () => [props.tag?.id, props.meta?.id, appStore.dbPath] as const,
+  async ([tagId, metaId, dbPath]) => {
+    tagLacksMainImage.value = false
+    if (tagId == null || metaId == null || !dbPath) return
+    const mainPath = path.join(dbPath, 'meta', String(metaId), `${tagId}_main.jpg`)
+    let exists = true
+    try {
+      exists = await checkFileExists(mainPath)
+    } catch {
+      // Unknown: keep the current image rather than replacing it by accident.
+    }
+    if (props.tag?.id === tagId && props.meta?.id === metaId) tagLacksMainImage.value = !exists
+  },
+  {immediate: true},
+)
 const {t} = useI18n()
 
 const fields = computed(() => scraperStore.fields)
