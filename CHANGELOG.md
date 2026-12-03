@@ -115,6 +115,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **No accidental actions from the context menu** — a menu item runs only for a full left click that starts and ends on it, and not in the first moment after the menu opens, so the release of the right button that opened the menu or a stray double click can no longer trigger an item under the cursor.
+- The card lifted by the context menu no longer flashes square bottom corners just before its details finish unfolding.
 - **Faster app bar on startup** — the header (compact or classic) appears together with the window instead of after plugins, session and library data finish loading; its chunks, search and notifications load in parallel during startup instead of one after another, so the buttons no longer pop in piece by piece.
 - The TPDB performer transfer dialog loads the full profile and all available posters instead of the search preview; automatic photo imports remain limited to eight.
 - **Select mode ignores rating and favorite on cards** — in select mode a click anywhere on a card, including its stars and heart, only selects or deselects it instead of changing the rating or favorite.

@@ -47,7 +47,8 @@
         <template v-for="(item, i) in menu.content" :key="i">
           <v-list-item
             v-if="item.type == 'item'"
-            @mouseup="activate(item.action)"
+            @mousedown="activationGuard.press($event)"
+            @mouseup="activate(item.action, $event)"
             :disabled="item.disabled"
             class="pr-1"
             link
@@ -95,7 +96,8 @@
             <v-list-item
               v-if="item.type == 'item'"
               @mouseover="hideNested"
-              @mouseup="activate(item.action)"
+              @mousedown="activationGuard.press($event)"
+              @mouseup="activate(item.action, $event)"
               :disabled="item.disabled"
               class="pr-3"
               link
@@ -137,6 +139,7 @@ import type {ContextMenuEntry} from '@/types/stores'
 import {computeContextMenuStageLayout, type StageLayout} from './contextMenuStageLayout'
 import {createContextMenuStage, type StageSelection} from './contextMenuStage'
 import ContextMenuDetailCard from './ContextMenuDetailCard.vue'
+import {createContextMenuActivationGuard} from './contextMenuActivation'
 import {
   CARD_PREVIEW_MAX_HEIGHT,
   TAG_CHIP_DETAIL_MIN_WIDTH,
@@ -238,7 +241,10 @@ const spotlightStyle = computed(() => {
   }
 })
 
-const activate = (originalFunction: unknown) => {
+const activationGuard = createContextMenuActivationGuard()
+
+const activate = (originalFunction: unknown, event: MouseEvent) => {
+  if (!activationGuard.release(event)) return
   if (typeof originalFunction === 'function') {
     (originalFunction as () => void)()
   }
@@ -677,6 +683,8 @@ watch(
   ] as const,
   async ([, , show]) => {
     if (!show) return
+    // Each (re)open restarts the grace period before an item can be activated.
+    activationGuard.opened()
     await updateSpotlight()
     if (xs.value) return
     await clampToViewport()
@@ -858,11 +866,13 @@ onBeforeUnmount(() => {
 /*
  * The details unfold right under the preview, so its bottom corners stay square on stage. Where the
  * preview fills the whole card (image cards, the image-only view) the card itself rounds and clips
- * them in the grid; they come back on the way home.
+ * them in the grid, so it is squared too; they come back on the way home. A card with a body under
+ * the preview keeps its own rounded corners: the body shows until the details have unfolded, and
+ * square corners there peeked out past the rounded detail card at the end of the animation.
  */
-.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top,
-.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top .item_wrapper,
-.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top .item_wrapper > :is(.v-card__overlay, .v-card__underlay),
+.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top:not(.context-menu-stage-top--body),
+.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top:not(.context-menu-stage-top--body) .item_wrapper,
+.context-menu-stage-card:not(.is-closing) > .context-menu-stage-top:not(.context-menu-stage-top--body) .item_wrapper > :is(.v-card__overlay, .v-card__underlay),
 .context-menu-stage-card:not(.is-closing) .context-menu-stage-top .item_preview,
 .context-menu-stage-card:not(.is-closing) .context-menu-stage-top .item_preview :is(
   .image-preview-wrap, .image-preview-container, .v-responsive, .v-img, .thumb, img, canvas,

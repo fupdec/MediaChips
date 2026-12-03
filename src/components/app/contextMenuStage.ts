@@ -195,7 +195,10 @@ export function createContextMenuStage() {
     }
     const card = cloneCard(el, origin)
     card.classList.add('context-menu-stage-top')
-    if (bodyCut > 0) card.style.setProperty('--stage-body-cut', `${bodyCut}px`)
+    if (bodyCut > 0) {
+      card.style.setProperty('--stage-body-cut', `${bodyCut}px`)
+      card.classList.add('context-menu-stage-top--body')
+    }
     nextHolder.append(card)
     if (selection && selection.count > 1) {
       const badge = document.createElement('div')
