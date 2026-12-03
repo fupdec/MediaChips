@@ -76,7 +76,6 @@
                 :text="t('appbar.buttons.search')"
                 icon="magnify"
                 hotkey="slash"
-                tooltip-location="end"
               />
             </div>
           </div>
@@ -1238,16 +1237,15 @@ watch(
     z-index: 1010 !important;
     background: rgb(var(--v-theme-surface)) !important;
     /* Off screen the drawer is only translated away: its shadow would still fall on the page. */
-    box-shadow: none !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0), 8px 0 32px rgba(0, 0, 0, 0) !important;
 
-    &.v-navigation-drawer--active,
-    &.sidebar-browser--peek-animated {
+    &.v-navigation-drawer--active {
       box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 8px 0 32px rgba(0, 0, 0, 0.16) !important;
     }
   }
 
   &.sidebar-browser--peek-animated {
-    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1) !important;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s ease-out !important;
   }
 
   :deep(a.v-list-item),
@@ -1285,6 +1283,14 @@ watch(
 
   &--titlebar {
     padding-top: 0;
+  }
+
+  &:not(.sidebar-chrome-preview--titlebar) {
+    padding-top: 0;
+
+    .sidebar-chrome-row {
+      min-height: 48px;
+    }
   }
 }
 

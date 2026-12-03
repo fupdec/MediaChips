@@ -2479,7 +2479,7 @@ const ja = {
       zoom_hint_reset: 'リセットする',
       zoom_reset: '100%にリセット',
       nav_bottom: '下部のナビゲーションバー',
-      sidebar_chrome: 'コンパクトなウィンドウヘッダー（プレビュー）',
+      sidebar_chrome: 'コンパクトなウィンドウヘッダー',
       sidebar_chrome_hint: '上部バーなし：ページ操作とタブはコンテンツの上に表示されます。検索と通知はサイドバーに、下部ナビゲーションバー使用時はこのヘッダーに表示されます。',
       browser_layout: 'ブラウザのレイアウト',
       browser_layout_hint: '左側にタグサイドバー、右側にインスペクター。表示とインライン編集を切り替えます。',

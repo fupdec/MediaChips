@@ -2,13 +2,13 @@ import type {RecommendedPaletteId} from '../recommendedThemePalettes'
 
 export const APP_MENU_LOCALES = [
   'en',
-  'ru',
   'de',
-  'es',
   'fr',
   'ja',
   'pt',
+  'es',
   'cn',
+  'ru',
 ] as const
 
 export type AppMenuLocale = (typeof APP_MENU_LOCALES)[number]

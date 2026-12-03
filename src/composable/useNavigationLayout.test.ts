@@ -58,7 +58,16 @@ describe('useNavigationLayout', () => {
     expect(useSidebarChrome.value).toBe(true)
   })
 
-  it('keeps the classic app bar by default', () => {
+  it('enables the compact header by default', () => {
+    const { useSidebarChrome } = useNavigationLayout()
+
+    expect(useSidebarChrome.value).toBe(true)
+  })
+
+  it('respects an explicitly disabled compact header', async () => {
+    const { useSettingsStore } = await import('@/stores/settings')
+    useSettingsStore().updateMultiple({sidebarChrome: '0'})
+
     const { useSidebarChrome } = useNavigationLayout()
 
     expect(useSidebarChrome.value).toBe(false)

@@ -2479,7 +2479,7 @@ const pt = {
       zoom_hint_reset: 'redefinir',
       zoom_reset: 'Redefinir para 100%',
       nav_bottom: 'Barra de navegação na parte inferior',
-      sidebar_chrome: 'Cabeçalho de janela compacto (pré-visualização)',
+      sidebar_chrome: 'Cabeçalho de janela compacto',
       sidebar_chrome_hint: 'Sem barra superior: as ações da página e as abas ficam acima do conteúdo. A pesquisa e as notificações vão para a barra lateral, ou ficam neste cabeçalho com a barra de navegação inferior.',
       browser_layout: 'Layout do navegador',
       browser_layout_hint: 'Barra lateral de tags à esquerda e painel inspetor à direita. Alterne entre ver e editar no inspetor.',

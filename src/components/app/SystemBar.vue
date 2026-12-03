@@ -1,15 +1,16 @@
 <template>
-  <v-system-bar
-    :class="{ maximized: maximized }"
-    :color="colorRGBA"
-    :style="gradient"
+  <component
+    :is="integrated ? 'div' : VSystemBar"
+    :class="{ maximized: maximized, 'system-bar-integrated': integrated, 'system-bar-integrated--caption-visible': integrated && !isFullscreen }"
+    :color="integrated ? undefined : colorRGBA"
+    :style="integrated ? undefined : gradient"
     class="system-bar-custom"
     window
     app
   >
     <div class="app-menu-container">
       <SystemMenuDropdown
-        :menu="windowMenu"
+        :menu="integrated ? compactMenu : windowMenu"
         icon-src="/icons/icon32x32.png"
         dblclick-action="closeWindow"
         :open-menu-id="openMenuId"
@@ -19,7 +20,7 @@
         @action="handleMenuAction"
       />
       <SystemMenuDropdown
-        v-for="menu in SYSTEM_MENUS"
+        v-for="menu in (integrated ? [] : SYSTEM_MENUS)"
         :key="menu.id"
         :menu="menu"
         :open-menu-id="openMenuId"
@@ -30,32 +31,45 @@
       />
     </div>
 
-    <v-spacer></v-spacer>
+    <v-spacer v-if="!integrated"></v-spacer>
     <div
+      v-if="!integrated"
       class="app-system-bar-title"
       v-text="app_title"
     ></div>
-    <v-spacer></v-spacer>
+    <v-spacer v-if="!integrated"></v-spacer>
 
-    <WindowControls
-      windows-style
-      @minimize="minimize"
-      @maximize="maximize"
-      @unmaximize="unmaximize"
-      @close="close"
-      window-type="main"
-    />
-  </v-system-bar>
+    <!-- Keep caption controls outside the content layout: drawers can cover its stacking context. -->
+    <Teleport to=".v-application" :disabled="!integrated">
+      <div
+        :class="{'system-bar-custom': integrated, 'system-bar-integrated': integrated}"
+        style="display: contents"
+      >
+        <div v-if="integrated && !isFullscreen" class="windows-caption-drag" aria-hidden="true"/>
+        <WindowControls
+          v-if="!integrated || !isFullscreen"
+          windows-style
+          @minimize="minimize"
+          @maximize="maximize"
+          @unmaximize="unmaximize"
+          @close="close"
+          window-type="main"
+        />
+      </div>
+    </Teleport>
+  </component>
 </template>
 
 <script setup lang="ts">
 import {ref, computed, onMounted, onUnmounted, defineAsyncComponent} from 'vue'
+import {VSystemBar} from 'vuetify/components'
+import {useMainWindowFullscreen} from '@/composable/useMainWindowFullscreen'
 import {useRouter} from 'vue-router'
 import {useAppStore} from '@/stores/app'
 import {useHeaderBarStyle} from '@/composable/useHeaderBarStyle'
 import {useSystemMenuActions} from '@/composable/useSystemMenuActions'
 import {useAppMenuCheckedState} from '@/composable/useAppMenuState'
-import {SYSTEM_MENUS, buildWindowMenu} from '@/types/systemMenu'
+import {SYSTEM_MENUS, buildWindowMenu, buildCompactWindowMenu} from '@/types/systemMenu'
 import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import type {SystemMenuAction} from '@/types/systemMenu'
 import {isAppMenuActionChecked} from '@shared/electron/appMenuState'
@@ -64,6 +78,7 @@ import SystemMenuDropdown from '@/components/app/SystemMenuDropdown.vue'
 const WindowControls = defineAsyncComponent(() => import('@/components/ui/WindowControls.vue'))
 
 defineProps<{
+  integrated?: boolean
   disabled?: boolean
 }>()
 
@@ -71,6 +86,7 @@ const emit = defineEmits<{
   lock: []
 }>()
 
+const {isFullscreen} = useMainWindowFullscreen()
 const maximized = ref(false)
 const openMenuId = ref<string | null>(null)
 
@@ -88,6 +104,8 @@ const {colorRGBA, gradient} = useHeaderBarStyle('system')
 
 const {isWindowMaximized} = useWindowMaximizedState()
 const windowMenu = computed(() => buildWindowMenu(isWindowMaximized.value))
+
+const compactMenu = computed(() => buildCompactWindowMenu(isWindowMaximized.value))
 
 const app_title = computed(() => appStore.app_title || 'MediaChips')
 
@@ -229,6 +247,8 @@ onUnmounted(() => {
 
 .system-menu-dropdown {
   min-width: 220px !important;
+  /* Match the list corners so the backdrop blur does not leave a frame outside it. */
+  border-radius: 8px;
 }
 
 /* v-menu content is teleported to <body>; do not nest under .system-bar-custom */
@@ -294,6 +314,36 @@ onUnmounted(() => {
 @media (max-width: 680px) {
   .app-system-bar-title {
     display: none;
+  }
+}
+</style>
+
+<style lang="scss">
+.system-bar-custom.system-bar-integrated {
+  display: contents;
+
+  .app-menu-container {
+    order: -1;
+    flex: 0 0 36px;
+    height: 40px;
+  }
+
+  .windows-caption-drag,
+  .window-controls {
+    position: fixed;
+    top: 0;
+    height: 48px;
+    z-index: 1010;
+  }
+
+  .windows-caption-drag {
+    right: 138px;
+    width: 32px;
+    -webkit-app-region: drag;
+  }
+
+  .window-controls {
+    right: 0;
   }
 }
 </style>

@@ -6,7 +6,7 @@
     :offset="[1, -1]"
     :transition="false"
     min-width="240"
-    content-class="system-menu-dropdown context-menu"
+    content-class="system-menu-dropdown"
     class="system-menu"
     :z-index="2000"
     :open-on-hover="false"

@@ -10,12 +10,6 @@
     }]"
   >
     <template v-if="isShellReady && !isPlayerWindow">
-      <SystemBar
-        v-if="winElectronUi && !isPlayerWindow"
-        :disabled="store.isLocked"
-        @lock="store.isLocked = true"
-      />
-
       <component :is="AppBar" v-if="!useSidebarChrome" :no-sidebar="useBottomBar"/>
 
       <component
@@ -152,7 +146,6 @@ import {isStandalonePlayerRoute} from '@/utils/playerWindow'
 import {isPlayerUiActive} from '@/utils/playerShellState'
 import {isWinElectronUi} from '@/utils/electronUi'
 
-import SystemBar from '@/components/app/SystemBar.vue'
 import FloatingBottomDock from '@/components/app/FloatingBottomDock.vue'
 import {useGlobalMediaDrop} from '@/composable/useGlobalMediaDrop'
 
@@ -204,7 +197,6 @@ function dismissDropzone() {
 
 // Offsets for the fixed app bar; without it (sidebar chrome) tabs render inside the content.
 const addedTopClasses = computed(() => ({
-  'windows-os-added-top': winElectronUi && !useSidebarChrome.value,
   'added-top-tabs': store.tabs.length > 0 && !useSidebarChrome.value,
 }))
 

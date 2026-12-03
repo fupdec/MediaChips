@@ -3125,7 +3125,7 @@ const en = {
       zoom_hint_reset: 'to reset',
       zoom_reset: 'Reset to 100%',
       nav_bottom: 'Navigation bar at the bottom',
-      sidebar_chrome: 'Compact window header (preview)',
+      sidebar_chrome: 'Compact window header',
       sidebar_chrome_hint: 'No top bar: page actions and tabs sit above the content. Search and notifications go to the sidebar, or stay in this header with the bottom navigation bar.',
       browser_layout: 'Browser layout',
       browser_layout_hint: 'Expanded tags sidebar on the left and an inspector panel on the right. Switch the inspector between view and inline edit.',

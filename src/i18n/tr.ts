@@ -1542,7 +1542,7 @@ const tr = {
       zoom_hint_reset: 'sıfırlamak için',
       zoom_reset: "%100'e sıfırla",
       nav_bottom: 'Gezinme çubuğu altta',
-      sidebar_chrome: 'Kompakt pencere başlığı (önizleme)',
+      sidebar_chrome: 'Kompakt pencere başlığı',
       sidebar_chrome_hint: 'Üst çubuk olmadan: sayfa eylemleri ve sekmeler içeriğin üstünde durur. Arama ve bildirimler kenar çubuğuna gider; alttaki gezinme çubuğuyla bu başlıkta kalır.',
       browser_layout: 'Tarayıcı düzeni',
       browser_layout_hint: 'Solda genişletilmiş etiket kenar çubuğu ve sağda bir denetçi paneli. Denetçiyi görüntüleme ile satır içi düzenleme arasında değiştirin.',

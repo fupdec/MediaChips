@@ -355,7 +355,7 @@ export const defaultSettingsState = (): SettingsState => ({
   inspectorInlineEdit: '1',
   stickyControlDeck: '1',
   sidebarCollapsed: '0',
-  sidebarChrome: '0',
+  sidebarChrome: '1',
   showPlaylistsInNavigation: '1',
   showMarkersInNavigation: '1',
   library_nav_config: '',

@@ -11,11 +11,13 @@
       'content-actions-preview': inline,
       'content-actions-preview--traffic-lights': inline && (noSidebar || sidebarHidden) && showDarwinTrafficLightSpacer,
       'os-windows-electron': isWinElectron,
+      'content-actions-preview--sidebar-hidden': inline && sidebarHidden,
+      'windows-caption-space': isWinElectron && !fullscreen && (!inline || !showInspector || settingsStore.inspectorCollapsed === '1'),
     }"
     density="compact"
     :extended="tabs.length > 0"
     extension-height="36"
-    :hide-on-scroll="xs"
+    :hide-on-scroll="xs && !isWinElectron"
     :style="inline ? undefined : [gradient, {'--app-header-bg': colorRGBA}]"
   >
     <!-- Gradient bg -->
@@ -47,6 +49,8 @@
         </span>
       </v-tooltip>
     </v-btn>
+
+    <SystemBar v-if="isWinElectron" integrated @lock="app.isLocked = true"/>
 
     <!-- LEFT AREA -->
     <div class="app-bar-container px-1 d-flex align-center flex-1">
@@ -203,7 +207,7 @@
 
         <!-- app-header__search: the sidebar header stretches this wrapper into a full-width field. -->
         <div class="d-flex align-center app-header__search">
-          <GlobalSearch :tooltip-location="sidebarTooltipLocation"/>
+          <GlobalSearch/>
         </div>
         <!-- In the sidebar chrome these tools live in the sidebar footer menu instead;
              without a sidebar (bottom bar) the compact header keeps its "more" menu. -->
@@ -316,6 +320,7 @@
 </template>
 
 <script setup lang="ts">
+import SystemBar from '@/components/app/SystemBar.vue'
 import {computed, defineAsyncComponent, onMounted, onUnmounted, ref} from 'vue'
 import {VAppBar} from 'vuetify/components'
 import {useRoute, useRouter} from 'vue-router'
@@ -646,9 +651,13 @@ onUnmounted(() => {
     padding-inline: 0 !important;
   }
 
+  &.content-actions-preview--sidebar-hidden:not(.content-actions-preview--traffic-lights) {
+    padding-inline-start: 10px;
+  }
+
   /* Before the tabs (and before the actions when there are no tabs). */
   .app-header__sidebar-toggle {
-    order: 0;
+    order: -2;
     flex: none;
   }
 
@@ -688,7 +697,7 @@ onUnmounted(() => {
   /* No sidebar under the macOS traffic lights (bottom-bar navigation): keep their corner free,
      plus the same gap the sidebar leaves after them so the first tab pill doesn't touch them. */
   &.content-actions-preview--traffic-lights {
-    padding-inline-start: calc(var(--mac-traffic-lights-width, 78px) + 12px);
+    padding-inline-start: calc(var(--mac-traffic-lights-width, 78px) + 10px);
   }
 }
 
@@ -822,5 +831,20 @@ onUnmounted(() => {
     font-size: 0.8125rem !important;
     line-height: 1.25 !important;
   }
+}
+</style>
+
+<style lang="scss">
+.app-header.windows-caption-space {
+  padding-inline-end: 170px !important;
+}
+
+.electron-win.sidebar-chrome:not(.player-active):has(.system-bar-integrated--caption-visible) .inspector-panel__header {
+  min-height: 48px;
+  padding-inline-end: 170px;
+}
+
+.electron-win .system-bar-integrated .windows-caption-drag {
+  user-select: none;
 }
 </style>

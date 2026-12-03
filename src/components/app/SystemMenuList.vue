@@ -27,10 +27,11 @@
         open-on-hover
         submenu
         location="end"
-        :open-delay="80"
-        :close-delay="120"
+        :transition="false"
+        :open-delay="0"
+        :close-delay="0"
         :close-on-content-click="false"
-        content-class="system-menu-dropdown context-menu"
+        content-class="system-menu-dropdown"
       >
         <v-list
           density="compact"

@@ -63,6 +63,7 @@ export interface SystemMenuItemConfig {
 }
 
 export interface SystemMenuConfig {
+  icon?: string
   id: 'file' | 'edit' | 'view' | 'app' | 'window' | 'help'
   labelKey: string
   items: SystemMenuItemConfig[]
@@ -116,6 +117,7 @@ export function buildWindowMenu(maximized: boolean): SystemMenuConfig {
 export const SYSTEM_MENUS: SystemMenuConfig[] = [
   {
     id: 'app',
+    icon: 'mdi-application-cog-outline',
     labelKey: 'systemBar.menu_app',
     items: [
       {action: 'settings', icon: 'mdi-cog', labelKey: 'systemBar.settings', hotkey: 'Ctrl+,'},
@@ -134,6 +136,7 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
   },
   {
     id: 'file',
+    icon: 'mdi-file-outline',
     labelKey: 'systemBar.menu_file',
     items: [
       {action: 'addMedia', icon: 'mdi-plus', labelKey: 'systemBar.add_media'},
@@ -146,6 +149,7 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
   },
   {
     id: 'view',
+    icon: 'mdi-view-dashboard-outline',
     labelKey: 'systemBar.menu_view',
     items: [
       {action: 'globalSearch', icon: 'mdi-magnify', labelKey: 'systemBar.global_search', hotkey: '/'},
@@ -257,6 +261,7 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
   },
   {
     id: 'help',
+    icon: 'mdi-help-circle-outline',
     labelKey: 'systemBar.menu_help',
     items: [
       {action: 'documentation', icon: 'mdi-book-open-page-variant', labelKey: 'systemBar.documentation'},
@@ -277,3 +282,15 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
     ],
   },
 ]
+
+/** Preserve every desktop menu in a single icon menu beside the page actions. */
+export function buildCompactWindowMenu(maximized: boolean): SystemMenuConfig {
+  return {
+    ...buildWindowMenu(maximized),
+    items: [
+      ...SYSTEM_MENUS.map(menu => ({labelKey: menu.labelKey, icon: menu.icon, submenu: menu.items})),
+      {divider: true},
+      ...buildWindowMenu(maximized).items,
+    ],
+  }
+}

@@ -2479,7 +2479,7 @@ const de = {
       zoom_hint_reset: 'zurücksetzen',
       zoom_reset: 'Auf 100 % zurücksetzen',
       nav_bottom: 'Navigationsleiste unten',
-      sidebar_chrome: 'Kompakte Fensterkopfzeile (Vorschau)',
+      sidebar_chrome: 'Kompakte Fensterkopfzeile',
       sidebar_chrome_hint: 'Ohne obere Leiste: Seitenaktionen und Tabs stehen über dem Inhalt. Suche und Benachrichtigungen kommen in die Seitenleiste oder bleiben mit der unteren Navigationsleiste in dieser Kopfzeile.',
       browser_layout: 'Browser-Layout',
       browser_layout_hint: 'Erweiterte Tags-Seitenleiste links und Inspektor rechts. Zwischen Ansicht und Inline-Bearbeitung umschalten.',

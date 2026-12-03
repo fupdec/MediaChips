@@ -1542,7 +1542,7 @@ const tw = {
       zoom_hint_reset: '以重設',
       zoom_reset: '重設為 100%',
       nav_bottom: '底部導覽列',
-      sidebar_chrome: '精簡視窗標題列（預覽）',
+      sidebar_chrome: '精簡視窗標題列',
       sidebar_chrome_hint: '不顯示頂部列：頁面操作與分頁位於內容上方。搜尋與通知位於側邊欄；使用底部導覽列時則保留在此標題列中。',
       browser_layout: '瀏覽器版面配置',
       browser_layout_hint: '左側為展開的標籤側邊欄，右側為檢視面板。可在檢視與就地編輯之間切換檢視面板。',
