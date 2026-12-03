@@ -35,6 +35,7 @@
     "electron": "node scripts/electron-dev.mjs",
     "electron:built": "node scripts/electron-built.mjs",
     "electron:win": "node scripts/electron-dev.mjs --win-ui",
+    "electron:linux": "node scripts/electron-dev.mjs --linux-ui",
     "mpv:bundle": "node scripts/bundle-libmpv.mjs",
     "pack": "node scripts/dist.mjs --dir",
     "pack:plugin-adult": "node scripts/pack-plugin-adult.mjs",

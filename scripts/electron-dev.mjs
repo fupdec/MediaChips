@@ -15,6 +15,12 @@ if (process.argv.includes('--win-ui')) {
   process.env.MEDIA_CHIPS_WIN_UI = '1'
   console.log('[electron-dev] Windows UI preview: MEDIA_CHIPS_WIN_UI=1')
 }
+// `--linux-ui` previews the Linux window chrome on macOS/Windows: OS-framed window and a Linux
+// user agent, so the renderer takes its Linux branches (see electron/linuxUiPreview.ts).
+if (process.argv.includes('--linux-ui')) {
+  process.env.MEDIA_CHIPS_LINUX_UI = '1'
+  console.log('[electron-dev] Linux UI preview: MEDIA_CHIPS_LINUX_UI=1')
+}
 
 const vitePort = Number(process.env.VITE_DEV_SERVER_PORT || 3000)
 /** Exit code electron/windowChromeIpc.ts uses to ask for a relaunch (keep in sync with it). */

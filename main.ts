@@ -19,6 +19,7 @@ import {
 } from './electron/appLifecycle'
 import { createLoadingWindowController } from './electron/loadingWindow'
 import { createMainWindowController } from './electron/mainWindow'
+import { isLinuxUiPreview, toLinuxUserAgent } from './electron/linuxUiPreview'
 import { createPlayerWindowController } from './electron/playerWindow'
 import { registerShellIpc } from './electron/shellIpc'
 import { registerBridgeIpc } from './electron/bridgeIpc'
@@ -91,8 +92,11 @@ if (process.platform === 'win32') {
 }
 
 const isWindows = os.type() === 'Windows_NT'
+// MEDIA_CHIPS_LINUX_UI=1 — preview Linux chrome (OS-framed window, Linux UA) on macOS/Windows.
+const linuxUiPreview = isLinuxUiPreview(process.env, process.platform)
+if (linuxUiPreview) app.userAgentFallback = toLinuxUserAgent(app.userAgentFallback)
 // MEDIA_CHIPS_WIN_UI=1 — preview Windows frameless chrome (SystemBar) on macOS/Linux.
-const useWinElectronFrame = isWindows || process.env.MEDIA_CHIPS_WIN_UI === '1'
+const useWinElectronFrame = (isWindows && !linuxUiPreview) || process.env.MEDIA_CHIPS_WIN_UI === '1'
 
 // Packaged Electron builds do not set NODE_ENV=production; rely on app.isPackaged.
 const isDevelopment = !app.isPackaged && process.env.NODE_ENV !== 'production'
@@ -304,6 +308,7 @@ const mainWindow = createMainWindowController({
   transparentWindow: nativePlayerEnabled && !isWindows,
   isWindows,
   useWinElectronFrame,
+  useNativeTitleBar: linuxUiPreview,
   isDevelopment,
   getAppRoot: () => appRoot,
   getRendererUrl,

@@ -22,6 +22,8 @@ export type MainWindowController = {
 export function createMainWindowController(deps: {
   isWindows: boolean
   useWinElectronFrame: boolean
+  /** Keep the OS title bar on macOS too (Linux UI preview) instead of the hidden one with traffic lights. */
+  useNativeTitleBar?: boolean
   isDevelopment: boolean
   getAppRoot: () => string
   getRendererUrl: (search?: string) => string
@@ -49,6 +51,7 @@ export function createMainWindowController(deps: {
     const bounds = deps.readStoredWindowBounds('win', 1280, 720)
     const appRoot = deps.getAppRoot()
     const useWinElectronFrame = deps.useWinElectronFrame
+    const macHiddenTitleBar = os.type() === 'Darwin' && !useWinElectronFrame && !deps.useNativeTitleBar
     return {
       show: false,
       x: bounds.x,
@@ -58,9 +61,9 @@ export function createMainWindowController(deps: {
       frame: !useWinElectronFrame,
       thickFrame: useWinElectronFrame,
       autoHideMenuBar: useWinElectronFrame,
-      titleBarStyle: (os.type() === 'Darwin' && !useWinElectronFrame ? 'hidden' : 'default') as 'hidden' | 'default',
+      titleBarStyle: (macHiddenTitleBar ? 'hidden' : 'default') as 'hidden' | 'default',
       // y=17 puts the ~14pt buttons on the centre line of the 48px header row (y=15 sat them 2pt high).
-      trafficLightPosition: os.type() === 'Darwin' && !useWinElectronFrame ? {x: 18, y: 17} : undefined,
+      trafficLightPosition: macHiddenTitleBar ? {x: 18, y: 17} : undefined,
       backgroundColor: deps.transparentWindow ? '#00000000' : '#333',
       ...(deps.transparentWindow ? {transparent: true} : {}),
       icon: resolveWindowIconPath(appRoot),
