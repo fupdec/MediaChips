@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Compact a library database** — deleted rows leave unused space inside the database file, so a library stayed large on disk after cleanups (one library kept 1.5 GB after its copy-check history shrank to a fraction of that). When a library opens and more than a quarter of its file (at least 128 MB) is unused, it is compacted before use. Settings → Storage shows "Compact · frees …" on a library with unused space, to do it at any time. Compacting rewrites the file in one transaction, so a crash or power cut leaves the old file; the rows do not change. It needs free disk space for the live data and is skipped when there is not enough.
 
 ### Changed
+- **Gear badge for running tasks** — the notifications bell shows a small spinning gear badge while a background task runs (grey and still when paused) instead of a progress ring around the button.
 - **No separate "last page" button in pagination** — the last page is already one click away as a page number or the "/ N" jump, so the extra arrow next to "next page" is gone.
 - **Quick filters match the page width** — on the tag page the quick filters panel lines up with the header content instead of stretching across the whole window.
 - **Nicer copy-name button on the tag page** — the button next to the tag name is now a small frosted pill that brightens when the name is hovered and briefly turns into a green check mark after copying.

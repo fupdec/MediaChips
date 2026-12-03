@@ -1,30 +1,31 @@
 <template>
   <div class="notifications-menu">
     <div class="notifications-bell" :class="{'notifications-bell--busy': !!taskSummary}">
-      <v-progress-circular
-        v-if="taskSummary"
-        class="notifications-bell__ring"
-        :model-value="taskSummary.progress ?? undefined"
-        :indeterminate="!taskSummary.paused && taskSummary.progress == null"
-        :color="taskSummary.paused ? undefined : 'primary'"
-        :size="36"
-        :width="2"
-        data-testid="notifications-task-ring"
-      />
+      <!-- A running task shows a gear badge (spinning unless paused); otherwise a dot marks unread items. -->
       <v-badge
-        :model-value="!!badge && !taskSummary"
-        dot
-        location="top start"
-        color="secondary"
-        offset-x="10"
-        offset-y="10"
+        :model-value="!!taskSummary || !!badge"
+        :dot="!taskSummary"
+        :location="taskSummary ? 'bottom end' : 'top start'"
+        :color="taskSummary ? (taskSummary.paused ? 'grey' : 'primary') : 'secondary'"
+        :offset-x="taskSummary ? 6 : 10"
+        :offset-y="taskSummary ? 6 : 10"
+        class="notifications-bell__badge"
       >
+        <template v-if="taskSummary" #badge>
+          <v-icon
+            icon="mdi-cog"
+            class="notifications-bell__gear"
+            :class="{'notifications-bell__gear--spin': !taskSummary.paused}"
+            data-testid="notifications-task-badge"
+          />
+        </template>
         <v-btn
           ref="activatorRef"
           icon
+          variant="text"
         >
           <v-icon>mdi-bell-outline</v-icon>
-          <v-tooltip activator="parent" location="bottom">
+          <v-tooltip activator="parent" :location="tooltipLocation">
             <div>{{ t("appbar.notifications") }}</div>
             <div v-if="taskSummary" class="notifications-bell__tasks">{{ taskSummary.tooltip }}</div>
           </v-tooltip>
@@ -233,6 +234,10 @@
 </template>
 
 <script setup lang="ts">
+const {tooltipLocation = 'bottom'} = defineProps<{
+  /** Set in the sidebar, where every button shows its tooltip on the same side. */
+  tooltipLocation?: 'bottom' | 'end'
+}>()
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useTasksStore } from '@/stores/tasks'
@@ -448,6 +453,12 @@ const closeAll = () => {
 <style lang="scss" scoped>
 @use "../../../assets/styles/notification-card" as card;
 
+@keyframes notifications-gear-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .notifications-menu {
   display: inline-flex;
   align-items: center;
@@ -601,12 +612,21 @@ const closeAll = () => {
   align-items: center;
   justify-content: center;
 
-  &__ring {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
+  &__gear {
+    font-size: 12px !important;
+
+    &--spin {
+      animation: notifications-gear-spin 2.4s linear infinite;
+    }
+  }
+
+  // The gear badge carries an icon, so it is a little larger than Vuetify's text badge.
+  &__badge:not(.v-badge--dot) :deep(.v-badge__badge) {
+    min-width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 2px solid rgb(var(--v-theme-surface));
+    box-sizing: content-box;
   }
 
   &__tasks {
