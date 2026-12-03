@@ -1231,7 +1231,6 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   :deep(.v-btn) {
     background: rgba(var(--v-theme-primary), 0.55) !important;
     backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
 

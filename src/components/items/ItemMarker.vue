@@ -519,7 +519,6 @@ onUnmounted(() => {
     right: 5px;
     background: rgba(40, 42, 52, 0.28);
     backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
     color: #fff;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
@@ -536,7 +535,6 @@ onUnmounted(() => {
     right: 5px;
     background: rgba(40, 42, 52, 0.28);
     backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
     color: #fff;
     font-weight: 600;
     font-variant-numeric: tabular-nums;

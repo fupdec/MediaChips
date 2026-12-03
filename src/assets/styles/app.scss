@@ -150,13 +150,12 @@ html.dev-text-selection body * {
 /* Frosted popup menus (every v-menu whose panel is a list, card or sheet).
    The blur sits on .v-overlay__content itself, not on the panel inside it:
    Vuetify animates that wrapper's opacity/transform on open, and an ancestor
-   with opacity/transform becomes the backdrop root, so a blur on the child
-   would only see the empty wrapper and render as a bare transparent panel
-   (the "no blur" glitch in Electron). The tint stays dense enough to read
-   even if the blur is not drawn. */
+   with opacity becomes the backdrop root, so a blur on the child would only
+   see the empty wrapper. Write only the standard backdrop-filter: the CSS
+   minifier keeps just the last of the two spellings, and Chromium ignores
+   the -webkit- one (see backdropFilter.test.ts). */
 .v-overlay.v-menu > .v-overlay__content:has(> .v-list, > .v-card, > .v-sheet) {
   backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
 }
 
 /* Cards are forced to 16px below; match it so the blur has the same corners. */
@@ -1456,7 +1455,6 @@ html.dev-text-selection body * {
 .app-context-menu .context-menu {
   background: rgba(var(--v-theme-surface), 0.85);
   backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
   border: thin solid rgba(var(--v-border-color), 0.12);
 }
 
@@ -1768,7 +1766,6 @@ html.dev-text-selection body * {
   opacity: 1;
   background: rgba(var(--v-theme-background), 0.9);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   pointer-events: all;
   border-radius: 0;
   box-shadow: none;

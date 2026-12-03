@@ -754,7 +754,6 @@ $player-track-inactive-thickness: 4px;
     transform: translateX(-50%);
     background: var(--mark-form-surface, rgba(22, 24, 28, 0.82));
     backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     z-index: 2;
     pointer-events: none;
@@ -1765,7 +1764,6 @@ $player-track-inactive-thickness: 4px;
       0 20px 48px rgba(0, 0, 0, 0.55),
       0 0 0 1px rgba(0, 0, 0, 0.3) !important;
     backdrop-filter: blur(22px) saturate(1.2);
-    -webkit-backdrop-filter: blur(22px) saturate(1.2);
     color: rgba(255, 255, 255, 0.92);
 
     .v-list,
@@ -2377,7 +2375,6 @@ $player-track-inactive-thickness: 4px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
 
   &--timed {
     flex-direction: column;
@@ -2585,7 +2582,6 @@ $player-track-inactive-thickness: 4px;
 
     .v-chip {
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
     }
 
     .v-chip-group,

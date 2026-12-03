@@ -720,7 +720,6 @@ onBeforeUnmount(() => {
   z-index: 29980;
   background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(6px) saturate(0.9);
-  -webkit-backdrop-filter: blur(6px) saturate(0.9);
   opacity: 0;
   transition: opacity 0.22s ease;
 }

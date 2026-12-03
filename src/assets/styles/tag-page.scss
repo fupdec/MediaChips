@@ -831,7 +831,6 @@
       pointer-events: none;
       background: transparent !important;
       backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
       -webkit-mask:
         linear-gradient(#fff 0 0) content-box,
         linear-gradient(#fff 0 0);
@@ -887,7 +886,6 @@
   inset: -5px -10px;
   padding: 5px 10px;
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .tag-quick-filters .active-chip,
