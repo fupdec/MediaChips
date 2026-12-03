@@ -25,7 +25,7 @@ export interface TagSlotMigrationResult {
   imported: number
   /** Old images that already were photos of the tag (same picture), so nothing was created. */
   matched: number
-  /** Old alt/extra files removed after their content became a photo. */
+  /** Old alt/extra files moved aside (to `.migrated/`) after their content became a photo. */
   removed: number
   failed: number
 }
@@ -49,6 +49,41 @@ function listLegacyFiles(metaDir: string): Map<number, Partial<Record<LegacySlot
   return byTag
 }
 
+/** Where an old alt/extra file is kept once its content is a photo: never deleted outright. */
+export const MIGRATED_LEGACY_DIR = '.migrated'
+
+/** True when a photo's file is really there, so it can stand in for an old image. */
+function photoFileIsUsable(dbPath: string, photoId: number): boolean {
+  try {
+    return fs.statSync(tagPhotoFilePath(dbPath, photoId)).size > 0
+  } catch {
+    return false
+  }
+}
+
+/** Copies byte for byte and makes sure the copy is complete and on disk before anything else. */
+function copyDurably(from: string, to: string, expectedSize: number) {
+  fs.mkdirSync(path.dirname(to), {recursive: true})
+  fs.copyFileSync(from, to)
+  const fd = fs.openSync(to, 'r')
+  try {
+    fs.fsyncSync(fd)
+    if (fs.fstatSync(fd).size !== expectedSize) throw new Error('copy is incomplete')
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
+/** Moves an old file next to its folder's `.migrated/` instead of deleting it. */
+function setLegacyFileAside(file: string) {
+  const dir = path.join(path.dirname(file), MIGRATED_LEGACY_DIR)
+  fs.mkdirSync(dir, {recursive: true})
+  let target = path.join(dir, path.basename(file))
+  // A file of the same name kept earlier (the image was replaced and migrated again) is never overwritten.
+  if (fs.existsSync(target)) target = path.join(dir, `${Date.now()}-${path.basename(file)}`)
+  fs.renameSync(file, target)
+}
+
 /** Same as `listLegacyFiles` for one tag, without reading the whole folder. */
 function listLegacyFilesOfTag(metaDir: string, tagId: number): Map<number, Partial<Record<LegacySlot, string>>> {
   const entry: Partial<Record<LegacySlot, string>> = {}
@@ -61,9 +96,11 @@ function listLegacyFilesOfTag(metaDir: string, tagId: number): Map<number, Parti
 
 /**
  * Turns the old fixed images of tags into photos: `alt`, `custom1` and `custom2` become photos
- * (the file is copied byte for byte and only then removed), `main` is linked to the photo it
- * shows, or imported as a photo when none matches. Nothing is removed unless its content is
- * already a photo, and running it again is harmless.
+ * (the file is copied byte for byte and synced, and only then the old file is moved to
+ * `.migrated/` next to it, never deleted), `main` is linked to the photo it shows, or imported as
+ * a photo when none matches. A photo row gets its hash only once its file is complete, and a
+ * duplicate counts only when its file is there, so a crash at any point cannot make a later run
+ * treat a missing copy as a match. Running it again is harmless.
  */
 export async function migrateTagSlotsToPhotos(db: ApiDb, onlyTagId?: number): Promise<TagSlotMigrationResult> {
   const result: TagSlotMigrationResult = {tags: 0, imported: 0, matched: 0, removed: 0, failed: 0}
@@ -102,7 +139,8 @@ export async function migrateTagSlotsToPhotos(db: ApiDb, onlyTagId?: number): Pr
         try {
           const buffer = fs.readFileSync(file)
           const hash = await hashQuietly(file)
-          const duplicate = hash ? await findDuplicatePhoto(db, photoRepo, tagId, null, hash) : undefined
+          const found = hash ? await findDuplicatePhoto(db, photoRepo, tagId, null, hash) : undefined
+          const duplicate = found && photoFileIsUsable(dbPath, found.id) ? found : undefined
           let photoId: number
           if (duplicate) {
             photoId = duplicate.id
@@ -111,15 +149,15 @@ export async function migrateTagSlotsToPhotos(db: ApiDb, onlyTagId?: number): Pr
             const info = await getImageMetadataFromBuffer(buffer)
             const size = fitTagPhotoSize(Number(info?.width), Number(info?.height))
             if (!size.width || !size.height) throw new Error('unreadable image')
-            const row = photoRepo.insert({tagId, source: 'import', width: size.width, height: size.height, phash: hash})
+            // No hash yet: until the copy is complete this row must not look like the same picture.
+            const row = photoRepo.insert({tagId, source: 'import', width: size.width, height: size.height, phash: null})
             try {
-              fs.mkdirSync(path.dirname(tagPhotoFilePath(dbPath, row.id)), {recursive: true})
-              fs.copyFileSync(file, tagPhotoFilePath(dbPath, row.id))
-              if (fs.statSync(tagPhotoFilePath(dbPath, row.id)).size !== buffer.length) throw new Error('copy is incomplete')
+              copyDurably(file, tagPhotoFilePath(dbPath, row.id), buffer.length)
             } catch (error) {
               photoRepo.delete(tagId, row.id)
               throw error
             }
+            if (hash) photoRepo.setPhash(row.id, hash)
             photoId = row.id
             result.imported += 1
           }
@@ -128,7 +166,7 @@ export async function migrateTagSlotsToPhotos(db: ApiDb, onlyTagId?: number): Pr
           if (slot === 'main') {
             slotRepo.upsert(tagId, 'main', photoId, null)
           } else {
-            fs.unlinkSync(file)
+            setLegacyFileAside(file)
             result.removed += 1
           }
         } catch {

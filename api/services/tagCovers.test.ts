@@ -172,6 +172,9 @@ describe('moving old tag images to photos', () => {
     expect(fs.readFileSync(path.join(dir, 'media/tag-photos', `${photos[1].id}.jpg`), 'utf8')).toBe('600x900:b')
     expect(fs.existsSync(path.join(metaDir(), '1_alt.jpg'))).toBe(false)
     expect(fs.existsSync(path.join(metaDir(), '1_custom2.jpg'))).toBe(false)
+    // never deleted: set aside next to the folder
+    expect(fs.readFileSync(path.join(metaDir(), '.migrated', '1_alt.jpg'), 'utf8')).toBe('600x900:b')
+    expect(fs.readFileSync(path.join(metaDir(), '.migrated', '1_custom2.jpg'), 'utf8')).toBe('600x900:c')
     // the rendered cover and the avatar are left alone
     expect(fs.existsSync(path.join(metaDir(), '1_main.jpg'))).toBe(true)
     expect(fs.existsSync(path.join(metaDir(), '1_avatar.jpg'))).toBe(true)
@@ -187,6 +190,31 @@ describe('moving old tag images to photos', () => {
     expect(first).toMatchObject({imported: 1, matched: 1})
     expect(second).toMatchObject({tags: 0, imported: 0})
     expect(createTagPhotosRepository(db.drizzle).countByTagId(1)).toBe(1)
+  })
+
+  it('does not treat a photo whose file is missing as a copy (crash during an earlier run)', async () => {
+    write('1_alt.jpg', '600x900:b')
+    // An earlier run died after saving the row but before its file was written.
+    const hash = createHash('sha256').update('600x900:b').digest('hex').slice(0, 16)
+    const orphan = createTagPhotosRepository(db.drizzle).insert({tagId: 1, source: 'import', width: 600, height: 900, phash: hash})
+
+    const result = await migrateTagSlotsToPhotos(db)
+
+    expect(result).toMatchObject({imported: 1, matched: 0, removed: 1, failed: 0})
+    const photos = createTagPhotosRepository(db.drizzle).listByTagId(1).filter((photo) => photo.id !== orphan.id)
+    expect(fs.readFileSync(path.join(dir, 'media/tag-photos', `${photos[0].id}.jpg`), 'utf8')).toBe('600x900:b')
+    expect(fs.readFileSync(path.join(metaDir(), '.migrated', '1_alt.jpg'), 'utf8')).toBe('600x900:b')
+  })
+
+  it('keeps an earlier set-aside file of the same name', async () => {
+    fs.mkdirSync(path.join(metaDir(), '.migrated'), {recursive: true})
+    fs.writeFileSync(path.join(metaDir(), '.migrated', '1_alt.jpg'), 'older')
+    write('1_alt.jpg', '600x900:b')
+
+    await migrateTagSlotsToPhotos(db)
+
+    const kept = fs.readdirSync(path.join(metaDir(), '.migrated')).map((name) => fs.readFileSync(path.join(metaDir(), '.migrated', name), 'utf8'))
+    expect(kept.sort()).toEqual(['600x900:b', 'older'])
   })
 
   it('leaves the old file in place when it cannot be read as an image', async () => {
