@@ -32,7 +32,7 @@ You shape the library: define **chips** (custom metadata), keep rich **tags**, f
 
 > **Private. Local. Yours.** Your library stays on your computer. Connect remote sources and transfer originals when you choose. Inspect the code, extend it with plugins, or self-host on your LAN / NAS.
 >
-> Installers are not code-signed, so Windows and macOS may show a warning. [Is it safe? What it sends over the network and how to verify a download →](docs/security-and-privacy.md)
+> macOS builds are signed and notarized by Apple; Windows installers are not code-signed yet, so Windows may show a SmartScreen warning. [Is it safe? What it sends over the network and how to verify a download →](docs/security-and-privacy.md)
 
 ---
 
@@ -68,7 +68,7 @@ Web-video extraction supports compatible public sources; see the
 
 **[⬇ Download the latest release](https://github.com/fupdec/mediaChips/releases/latest)**
 
-macOS Gatekeeper / quarantine notes: [INSTALLATION.md](./INSTALLATION.md).
+macOS install notes (including older, non-notarized releases): [INSTALLATION.md](./INSTALLATION.md).
 
 ### Docker / Synology / NAS
 
@@ -207,7 +207,7 @@ git tag v0.13.1
 git push origin v0.13.1
 ```
 
-4. The [Release workflow](.github/workflows/release.yml) builds Windows / macOS / Linux assets and updater manifests. Notes: tag must match version; portable Windows is not auto-updated; macOS community builds are ad-hoc signed ([INSTALLATION.md](./INSTALLATION.md)); Developer ID + notarize via [`build/mac-signing.env.example`](./build/mac-signing.env.example).
+4. The [Release workflow](.github/workflows/release.yml) builds Windows / macOS / Linux assets and updater manifests. Notes: tag must match version; portable Windows is not auto-updated; macOS builds are signed with Developer ID and notarized when the signing secrets are set, ad-hoc otherwise (forks) — see [`build/mac-signing.env.example`](./build/mac-signing.env.example) and [docs/release-process.md](./docs/release-process.md).
 
 ---
 
@@ -271,7 +271,7 @@ Keep backups before packaging, or store DBs outside the app bundle.
 
 ### macOS code signing
 
-Community builds use **ad-hoc signing**. First launch: right-click → **Open**. See [INSTALLATION.md](./INSTALLATION.md).
+Release builds are signed with a Developer ID and notarized. Local builds stay ad-hoc unless you copy [`build/mac-signing.env.example`](./build/mac-signing.env.example) to `build/mac-signing.env` and fill in your own certificate and App Store Connect API key. See [INSTALLATION.md](./INSTALLATION.md) for end-user install steps.
 
 ---
 

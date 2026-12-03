@@ -1,6 +1,6 @@
 # Is MediaChips safe? Security and privacy
 
-Short answer: MediaChips is open source (GPL-3.0), keeps your library on your computer, and contains no analytics, advertising or crash-reporting code. This page lists what it does on the network, why the installers are not code-signed, and how to check all of it yourself. It describes version 2.1.0.
+Short answer: MediaChips is open source (GPL-3.0), keeps your library on your computer, and contains no analytics, advertising or crash-reporting code. This page lists what it does on the network, how the installers are signed, and how to check all of it yourself. It describes version 2.1.0.
 
 ## Your files and metadata stay local
 
@@ -8,9 +8,13 @@ Short answer: MediaChips is open source (GPL-3.0), keeps your library on your co
 - Your files are not uploaded anywhere. Remote sources (Google Drive, OneDrive, Dropbox, SFTP, FTP, WebDAV, Jellyfin, Plex, Emby) are read only when **you** connect them, and only from the server you chose.
 - There is no account and no sign-in with us. A purchased key is optional (see below).
 
-## Why Windows and macOS show a warning
+## Code signing and warnings
 
-Windows SmartScreen and macOS Gatekeeper warn about apps that are not signed with a paid developer certificate. The MediaChips installers are **not** signed with one, so the warning is expected. It does not mean the file is malicious, and it does not mean the file is verified either. That is why the project gives you ways to check the download yourself:
+**macOS:** releases after 2.2.0 are signed with an Apple Developer ID and notarized by Apple, so Gatekeeper opens them without an "unidentified developer" warning. Notarization is Apple's automated malware check of the build; it is not a review of the app's features. Releases 2.2.0 and earlier were ad-hoc signed and do show the warning.
+
+**Windows:** the installers are **not** signed with a paid code-signing certificate, so SmartScreen may warn about them. The warning does not mean the file is malicious, and it does not mean the file is verified either.
+
+Either way, you can check the download yourself:
 
 - Every release is built by GitHub Actions from the tagged commit of this repository, not on a personal computer.
 - Each release includes `SHA256SUMS.txt`, and newer releases carry a GitHub build attestation. How to verify both: [Verify your download](../INSTALLATION.md#verify-your-download).
