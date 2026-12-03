@@ -17,6 +17,7 @@ import {typedApi} from '@/services/typedApi'
 import {usePlayerStore} from '@/stores/player'
 import type {UsePlayerPlaybackOptions} from '@/types/player'
 import {getAbsolutePlaybackTime, isIgnorablePlaybackError} from '@/utils/playerBuffer'
+import {createPlaybackProgressWatch} from '@/utils/playbackProgressWatch'
 import {getContinuousNextChunkStart} from '@/utils/liveStreamChunk'
 import {getSegmentEnd} from '@/utils/mediaItem'
 import {isPlaylistNavDisabled} from '@/composable/usePlayerTransportPlayback'
@@ -236,7 +237,20 @@ export function usePlayerPlayback({
     playerStore.player.addEventListener('loadedmetadata', applyElementDuration)
     // mpv learns the duration after the file is opened (and can refine it while streaming).
     playerStore.player.addEventListener('durationchange', applyElementDuration)
+    // The element may resume after a stall without 'playing' / 'canplay' (slow NAS or
+    // cloud stream, mpv cache refill): a moving position is the proof it plays again.
+    const progressWatch = createPlaybackProgressWatch()
     playerStore.player.addEventListener('timeupdate', () => {
+      const video = playerStore.player
+      if (video && progressWatch.sample({
+        currentTime: video.currentTime,
+        paused: video.paused,
+        seeking: video.seeking,
+        src: video.currentSrc || video.src || '',
+      }) && playerStore.isStreamWaiting && !playerStore.isLiveStreamSeeking) {
+        liveSession.clearDirectSeekStallWatch()
+        playerStore.isStreamWaiting = false
+      }
       if (playerStore.webVideoLoading) return
       playerStore.syncPlaybackState()
       liveSession.maybeAdvanceLiveStreamChunk()
@@ -308,6 +322,7 @@ export function usePlayerPlayback({
       return false
     }
     playerStore.player.addEventListener('seeking', () => {
+      progressWatch.reset()
       // A seek inside already buffered data finishes at once - no loading state for it.
       const needsData = !isTimeBuffered()
       if (isCopyStream() && needsData) playerStore.isStreamWaiting = true
@@ -340,6 +355,7 @@ export function usePlayerPlayback({
     playerStore.player.addEventListener('waiting', () => {
       // 'waiting' fires only when playback stopped for lack of the next data.
       playerStore.isStreamWaiting = true
+      progressWatch.reset()
       if (playerStore.isWebVideo) return
       if (!playerStore.usesLiveTranscode) {
         // The watchdog only accepts suspect codec/container plans. Normal
