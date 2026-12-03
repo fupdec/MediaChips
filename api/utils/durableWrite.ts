@@ -35,6 +35,12 @@ function writeAndFlush(file: string, data: string | Uint8Array, flags: string, m
   }
 }
 
+/** Makes sure a file written by another process (ffmpeg) is on disk, not only in the cache. */
+export function flushFile(file: string) {
+  const fd = fs.openSync(file, 'r+')
+  try { fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+}
+
 /** Flushes the rename itself. Windows cannot open folders for this; NTFS renames are journaled. */
 export function flushDirectory(directory: string) {
   let fd: number | undefined

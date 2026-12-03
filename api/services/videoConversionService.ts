@@ -7,6 +7,7 @@ import { createMediaRepository } from '../db/repositories/media'
 import { parseMediaFilePath } from '../../shared/mediaPath'
 import { invalidateMediaDerivedCaches } from './mediaCacheInvalidation'
 import type { ApiDb } from '../types/db'
+import { flushDirectory, flushFile } from '../utils/durableWrite'
 
 type Input = { id: number; path: string }
 type RequestedCodec = ConversionCodec | 'auto'
@@ -96,20 +97,20 @@ async function processItem(db: ApiDb, job: ConversionJob, item: ConversionItem, 
       })
       const probe = await ffprobe(temp)
       validateOutput(temp, probe, codec)
+      // The converted file must be on disk before anything points at it or the original goes.
+      flushFile(temp)
       fs.renameSync(temp, output)
-      let originalDeleted = false
+      flushDirectory(path.dirname(output))
       if (options.deleteOriginal) {
+        // Point the card at the new file first: a crash in between leaves an extra file, never a card without one.
+        const repo = createMediaRepository(db.drizzle)
+        repo.updateById(item.id, parseMediaFilePath(output), {silent: true})
         try {
           fs.unlinkSync(source)
-          originalDeleted = true
         } catch {
+          repo.updateById(item.id, parseMediaFilePath(source), {silent: true})
           item.warning = 'Converted, but original could not be deleted'
         }
-      }
-      if (originalDeleted) {
-        const repo = createMediaRepository(db.drizzle)
-        const parsed = parseMediaFilePath(output)
-        repo.updateById(item.id, parsed, {silent: true})
         invalidateMediaDerivedCaches()
       }
       item.outputPath = output

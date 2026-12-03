@@ -92,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A damaged backup from the old version no longer wipes the library's pictures** — restoring an old (pre-SQLite) backup that could not be unpacked, or that lacked one of its data files, went on and deleted the current tag pictures and thumbnails first. It now checks the whole archive before changing anything and stops with an error otherwise.
+- **Converting a video with "delete original" is crash-safe** — the converted file is flushed to disk and the card points at it before the original is deleted, so a crash or power cut in between leaves an extra file instead of a card whose file is gone.
 - **Settings survive a crash or power cut** — the list of libraries (`config.json`), the Pro and trial state, cloud sign-ins and saved NAS passwords are now written to a temporary file, flushed to disk and only then put in place, so a sudden power-off leaves either the old or the new file, never an empty or half-written one. The `config.json.bak` backup is no longer overwritten by a damaged config, and a NAS key file cut short by a crash before any password was saved is created again.
 - **Restoring a backup could delete current pictures** — restoring an archive that had no pictures folder removed the library's current pictures together with the old database. Now only what the backup contains is replaced.
 - **A restore interrupted by a crash or power cut left an empty library** — the previous database waited in a hidden folder and the next start created a new, empty one. The app now puts the previous files back before opening the library.

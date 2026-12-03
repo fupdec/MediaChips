@@ -35,6 +35,19 @@ function readJsonFile<T = unknown>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T
 }
 
+/** The files the import reads; a missing or broken one stops it before anything is deleted. */
+export const LOWDB_BACKUP_FILES = ['databases/dbv.json', 'databases/dbpl.json', 'databases/dbm.json', 'databases/meta.json', 'dbs.json'] as const
+
+export function assertLowDbBackupReadable(extracted: string): void {
+  for (const name of LOWDB_BACKUP_FILES) {
+    try {
+      readJsonFile(path.join(extracted, name))
+    } catch (error) {
+      throw Object.assign(new Error(`The backup is incomplete or damaged (${name}): ${error instanceof Error ? error.message : String(error)}`), {cause: error})
+    }
+  }
+}
+
 function asLegacyArray(value: unknown): AnyRecord[] {
   return Array.isArray(value) ? value as AnyRecord[] : []
 }
@@ -184,12 +197,18 @@ export default function (db: ApiDb) {
       file: backupPath
     })
 
-    await zip.extract(null, tempPath).catch((e: unknown) => {
-      console.log(e)
-      return e
-    });
-    await zip.close();
+    try {
+      await zip.extract(null, tempPath)
+      // Everything the import reads must be there and parse before the current pictures are removed.
+      assertLowDbBackupReadable(tempPath)
+    } catch (error) {
+      await rmrf(tempPath)
+      throw error
+    } finally {
+      await zip.close()
+    }
     console.log('\x1b[36m%s\x1b[0m', 'Archive with backup had extracted successfully.', 'color: #bada55');
+    await snapshotBeforeRisk(getDbPath(), 'reset')
 
     // очищаем папки с картинками новой БД
     const path_media_new = path.join(getDbPath(), 'media')
