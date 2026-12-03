@@ -13,6 +13,7 @@ import {installSourceProfiles} from '../../api/services/sourceProfiles'
 import {installChangeHistory} from '../../api/db/changeHistory'
 import { scheduleLegacyTimelineCleanup } from '../../api/services/legacyTimelineCleanup'
 import { scheduleTagSlotMigration } from '../../api/services/tagSlotMigration'
+import { scheduleMisplacedTagAssetRecovery } from '../../api/services/categoryAssetMoves'
 import { saveConfigFile } from './configFile'
 import { recoverInterruptedRestoreBeforeOpen } from '../../api/services/libraryBackup'
 import { createStorageDirectories } from './serverConfig'
@@ -68,6 +69,7 @@ export function createDatabaseManager(deps: DatabaseManagerDeps) {
     installChangeHistory(connection.sqlite)
     scheduleLegacyTimelineCleanup(deps.db)
     scheduleTagSlotMigration(deps.db)
+    scheduleMisplacedTagAssetRecovery(deps.db)
 
     deps.onDatabaseChanged?.()
     deps.transcodeManager?.clearCacheForActiveDb()

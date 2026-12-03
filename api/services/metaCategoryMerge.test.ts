@@ -1,4 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import Database from 'better-sqlite3'
 import {drizzle} from 'drizzle-orm/better-sqlite3'
 import {eq} from 'drizzle-orm'
@@ -388,6 +391,39 @@ describe('mergeTagCategories', () => {
     const pins = db.drizzle.select().from(pinnedMetas).all()
     expect(pins).toHaveLength(2)
     expect(pins.every((row) => row.metaId === survivor.id)).toBe(true)
+  })
+
+  it('moves tag images with their tags and keeps every other file of the merged folder', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-category-merge-'))
+    try {
+      db = {...db, path: root}
+      const survivor = insertCategory('Genres')
+      const source = insertCategory('Genre')
+      const keep = insertTag('Action', survivor.id)
+      const dup = insertTag('action', source.id)
+      const comedy = insertTag('Comedy', source.id)
+      const sourceDir = path.join(root, 'meta', String(source.id))
+      const survivorDir = path.join(root, 'meta', String(survivor.id))
+      fs.mkdirSync(path.join(sourceDir, '.migrated'), {recursive: true})
+      fs.mkdirSync(survivorDir, {recursive: true})
+      fs.writeFileSync(path.join(survivorDir, `${keep.id}_main.jpg`), 'keep')
+      fs.writeFileSync(path.join(sourceDir, `${comedy.id}_main.jpg`), 'comedy')
+      fs.writeFileSync(path.join(sourceDir, `${dup.id}_main.jpg`), 'merged away')
+      fs.writeFileSync(path.join(sourceDir, '.migrated', `${comedy.id}_alt.jpg`), 'set aside earlier')
+      fs.writeFileSync(path.join(sourceDir, 'notes.txt'), 'unknown')
+
+      await mergeTagCategories(db, {survivorId: survivor.id, sourceIds: [source.id]})
+
+      const aside = path.join(survivorDir, '.migrated', `category-${source.id}`)
+      expect(fs.readFileSync(path.join(survivorDir, `${keep.id}_main.jpg`), 'utf8')).toBe('keep')
+      expect(fs.readFileSync(path.join(survivorDir, `${comedy.id}_main.jpg`), 'utf8')).toBe('comedy')
+      expect(fs.readFileSync(path.join(aside, `${dup.id}_main.jpg`), 'utf8')).toBe('merged away')
+      expect(fs.readFileSync(path.join(aside, '.migrated', `${comedy.id}_alt.jpg`), 'utf8')).toBe('set aside earlier')
+      expect(fs.readFileSync(path.join(aside, 'notes.txt'), 'utf8')).toBe('unknown')
+      expect(fs.existsSync(sourceDir)).toBe(false)
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true})
+    }
   })
 
   it('rejects non-array meta', async () => {

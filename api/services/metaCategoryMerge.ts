@@ -1,5 +1,3 @@
-import fs from 'fs'
-import path from 'path'
 import {eq, inArray} from 'drizzle-orm'
 import type {ApiDb} from '../types/db'
 import {meta} from '../db/schema/meta'
@@ -17,7 +15,7 @@ import {savedFilters} from '../db/schema/savedFilters'
 import {pageSettings} from '../db/schema/pageSettings'
 import {nowIso} from '../db/utils/timestamps'
 import type {MetaRow} from '../db/repositories/meta'
-import {deleteTagGeneratedAssets} from './localAssetCleanup'
+import {moveMergedCategoryAssets, setAsideTagFiles} from './categoryAssetMoves'
 import {mergeTagsInCategoryTx} from './tagMerge'
 import {normalizeTagName} from './tagMoveToCategory'
 import {uniquePositiveIds} from '../utils/uniqueIds'
@@ -161,35 +159,6 @@ function remapTagsInFilterRowsMetaId(
   tx.insert(tagsInFilterRows).values(remapped).onConflictDoNothing().run()
   tx.delete(tagsInFilterRows).where(eq(tagsInFilterRows.metaId, sourceMetaId)).run()
   return remapped.length
-}
-
-async function moveTagAssetsToSurvivor(
-  dbPath: string,
-  sourceMetaId: number,
-  survivorMetaId: number,
-  tagIds: number[],
-) {
-  if (!tagIds.length) return
-  const sourceDir = path.join(dbPath, 'meta', String(sourceMetaId))
-  const survivorDir = path.join(dbPath, 'meta', String(survivorMetaId))
-  if (!fs.existsSync(sourceDir)) return
-  if (!fs.existsSync(survivorDir)) fs.mkdirSync(survivorDir, {recursive: true})
-
-  const files = await fs.promises.readdir(sourceDir)
-  const prefixes = tagIds.map((id) => `${id}_`)
-
-  for (const file of files) {
-    if (!prefixes.some((prefix) => file.startsWith(prefix))) continue
-    if (!/\.(jpg|jpeg|png|webp)$/i.test(file)) continue
-
-    const from = path.join(sourceDir, file)
-    const to = path.join(survivorDir, file)
-    if (fs.existsSync(to)) {
-      fs.unlinkSync(from)
-      continue
-    }
-    fs.renameSync(from, to)
-  }
 }
 
 export async function mergeTagCategories(
@@ -436,21 +405,13 @@ export async function mergeTagCategories(
     }
   })
 
+  // Files follow the committed rows. Nothing is deleted: a crash here is finished on the next
+  // start (recoverMisplacedTagAssets), and pictures nobody uses any more are kept in `.migrated/`.
   if (db.path) {
-    for (const [sourceMetaId, tagIds] of movedTagIdsBySource) {
-      const remaining = tagIds.filter((id) => !autoMergedTagIds.includes(id))
-      await moveTagAssetsToSurvivor(db.path, sourceMetaId, survivorId, remaining)
-    }
-
-    await Promise.all(
-      autoMergedTagIds.map((tagId) =>
-        deleteTagGeneratedAssets(db.path!, survivorId, tagId),
-      ),
-    )
-
+    for (const tagId of autoMergedTagIds) setAsideTagFiles(db.path, survivorId, tagId)
     for (const sourceMetaId of sourceIds) {
-      const dir = path.join(db.path, 'meta', String(sourceMetaId))
-      fs.rmSync(dir, {recursive: true, force: true})
+      const kept = (movedTagIdsBySource.get(sourceMetaId) ?? []).filter((id) => !autoMergedTagIds.includes(id))
+      moveMergedCategoryAssets(db.path, sourceMetaId, survivorId, kept)
     }
   }
 
