@@ -8,6 +8,28 @@ import {bootstrapDatabase} from './migrationRunner'
 import {createLibraryBackup, stageLibraryBackup} from '../services/libraryBackup'
 import {installChangeHistory, withChangeOperation} from './changeHistory'
 
+it('keeps a copy of the 1.12.0 database before migrating it, and only once', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-upgrade-copy-'))
+  const file = path.join(root, 'db.sqlite')
+  const db = new Database(file)
+  try {
+    db.exec(fs.readFileSync(projectPath('api/db/testUtils/fixtures/v1.12.0.sql'), 'utf8'))
+    db.exec("INSERT INTO media(id,path,name,createdAt,updatedAt) VALUES (42,'/a.mp4','Моя карточка','2026','2026')")
+    const tablesBefore = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()
+    db.close()
+    await bootstrapDatabase(file)
+    await bootstrapDatabase(file)
+    const dir = path.join(root, 'backups', 'auto')
+    const copies = fs.readdirSync(dir)
+    expect(copies).toHaveLength(1)
+    const copy = new Database(path.join(dir, copies[0]), {readonly: true})
+    try {
+      expect(copy.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()).toEqual(tablesBefore)
+      expect(copy.prepare('SELECT name FROM media WHERE id = 42').get()).toEqual({name: 'Моя карточка'})
+    } finally { copy.close() }
+  } finally { if (db.open) db.close(); fs.rmSync(root, {recursive: true, force: true}) }
+})
+
 it('upgrades tagged 1.12.0 data and preserves identity and metadata across restart, backup and relocation', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-upgrade-'))
   const file = path.join(root, 'db.sqlite')

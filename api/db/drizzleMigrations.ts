@@ -26,6 +26,11 @@ function readJournal(): DrizzleJournal {
   return JSON.parse(fs.readFileSync(JOURNAL_PATH, 'utf8')) as DrizzleJournal
 }
 
+/** Timestamp of the newest migration this build ships. */
+export function latestMigrationStamp(): number {
+  return Math.max(...readJournal().entries.map(entry => entry.when))
+}
+
 function migrationSqlPath(tag: string): string {
   return path.join(MIGRATIONS_FOLDER, `${tag}.sql`)
 }
@@ -340,7 +345,7 @@ export function runDrizzleMigrations(dbPath: string) {
     // Older released binaries have no such guard: rollback still requires a pre-upgrade copy.
     if (hasTable(sqlite, '__drizzle_migrations')) {
       const latest = sqlite.prepare('SELECT MAX(created_at) AS stamp FROM __drizzle_migrations').get() as {stamp: number | null}
-      const supported = Math.max(...readJournal().entries.map(entry => entry.when))
+      const supported = latestMigrationStamp()
       if (latest.stamp !== null && Number(latest.stamp) > supported) {
         throw new Error('Library schema is newer than this application. Open it with a newer version or restore a compatible backup.')
       }
