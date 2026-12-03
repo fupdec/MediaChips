@@ -9,7 +9,8 @@
  *    (`MEDIA_CHIPS_SFW=1` + `MEDIA_CHIPS_MSSTORE=1`)
  *
  * macOS signing (optional): set MEDIA_CHIPS_MAC_SIGN=1 (or CSC_LINK / CSC_NAME) plus
- * Apple notarization env vars — see build/mac-signing.env.example. Without that,
+ * Apple notarization env vars — see build/mac-signing.env.example (a local copy at
+ * build/mac-signing.env is loaded automatically for mac builds). Without that,
  * builds stay ad-hoc (`identity: "-"` in package.json).
  */
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'fs'
@@ -20,7 +21,9 @@ import {pruneNativeBinaries, resolveDistTarget} from './prune-native-binaries.mj
 import {
   applyMacDeveloperIdSigning,
   hasAppleNotarizeCredentials,
+  LOCAL_MAC_SIGNING_ENV,
   wantsMacDeveloperIdSign,
+  withLocalMacSigningEnv,
 } from './mac-signing.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -86,8 +89,12 @@ function restoreCompiledFlagSources() {
 }
 
 const target = resolveDistTarget(args)
+// Only mac builds read the local signing file: its CSC_LINK would otherwise be used to sign Windows builds.
+const macBuild = target === 'mac' || readFlag('--mac')
+const localMacSigning = macBuild ? withLocalMacSigningEnv(root, process.env) : {env: process.env, loaded: false}
+if (localMacSigning.loaded) console.log(`[dist] loaded ${LOCAL_MAC_SIGNING_ENV}`)
 const childEnv = {
-  ...process.env,
+  ...localMacSigning.env,
   ...(storeBuild ? {MEDIA_CHIPS_SFW: '1'} : {}),
   ...(msStoreTarget ? {MEDIA_CHIPS_SFW: '1', MEDIA_CHIPS_MSSTORE: '1'} : {}),
 }
@@ -186,8 +193,7 @@ for (const arch of ['--arm64', '--x64', '--ia32', '--universal']) {
   if (readFlag(arch)) builderArgs.push(arch)
 }
 
-const macDeveloperIdSign = wantsMacDeveloperIdSign(childEnv)
-  && (target === 'mac' || readFlag('--mac'))
+const macDeveloperIdSign = wantsMacDeveloperIdSign(childEnv) && macBuild
 
 let builderConfig = null
 

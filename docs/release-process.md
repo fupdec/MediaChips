@@ -28,6 +28,14 @@ macOS distribution, configure `build/mac-signing.env.example` and verify signing
 and notarization on the newly built artifact. The default ad-hoc build does not
 confirm those requirements.
 
+Release CI signs and notarizes the macOS build when the repository secrets
+`MAC_CSC_LINK` (base64 Developer ID Application `.p12`), `MAC_CSC_KEY_PASSWORD`,
+`APPLE_API_KEY_P8` (App Store Connect API key, `.p8` contents), `APPLE_API_KEY_ID`
+and `APPLE_API_ISSUER` are set, then checks the app with `codesign`, `stapler`
+and `spctl`. Without `MAC_CSC_LINK` the macOS build stays ad-hoc with a warning;
+a certificate without the API key fails the job instead of shipping an
+un-notarized signed build.
+
 ## CI and publication
 
 `release.yml` calls `ci.yml` locally with `workflow_call`. Type checks, lint,

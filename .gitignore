@@ -52,6 +52,9 @@ yarn.lock
 env
 .env.local
 .env.*.local
+build/mac-signing.env
+*.p8
+*.p12
 
 # Log files
 /logs

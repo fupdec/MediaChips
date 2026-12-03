@@ -3,6 +3,9 @@
  * Community default remains ad-hoc (`identity: "-"` in package.json).
  * See build/mac-signing.env.example.
  */
+import {existsSync, readFileSync} from 'fs'
+import {join} from 'path'
+import {parseEnv} from 'util'
 
 /** @param {NodeJS.ProcessEnv} [env] */
 export function wantsMacDeveloperIdSign(env = process.env) {
@@ -40,4 +43,25 @@ export function applyMacDeveloperIdSigning(config, env = process.env) {
   }
   // Omit identity → electron-builder picks "Developer ID Application: …" from Keychain / CSC_LINK.
   return {...config, mac}
+}
+
+/** Local, gitignored signing settings for `npm run dist -- --mac` on a developer Mac. */
+export const LOCAL_MAC_SIGNING_ENV = 'build/mac-signing.env'
+
+/**
+ * Merge `build/mac-signing.env` into `env`. Values already set in the shell win, so CI secrets and
+ * one-off overrides are never replaced by the file.
+ * @param {string} root repository root
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {{env: NodeJS.ProcessEnv, loaded: boolean}}
+ */
+export function withLocalMacSigningEnv(root, env) {
+  const file = join(root, LOCAL_MAC_SIGNING_ENV)
+  if (!existsSync(file)) return {env, loaded: false}
+  const fromFile = parseEnv(readFileSync(file, 'utf8'))
+  const merged = {...env}
+  for (const [key, value] of Object.entries(fromFile)) {
+    if (!String(merged[key] ?? '').trim()) merged[key] = value
+  }
+  return {env: merged, loaded: true}
 }

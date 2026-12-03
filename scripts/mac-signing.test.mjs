@@ -1,9 +1,28 @@
-import {describe, expect, it} from 'vitest'
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs'
+import {tmpdir} from 'os'
+import {join} from 'path'
+import {afterEach, describe, expect, it} from 'vitest'
 import {
   applyMacDeveloperIdSigning,
   hasAppleNotarizeCredentials,
   wantsMacDeveloperIdSign,
+  withLocalMacSigningEnv,
 } from './mac-signing.mjs'
+
+const tempRoots = []
+afterEach(() => {
+  for (const dir of tempRoots.splice(0)) rmSync(dir, {recursive: true, force: true})
+})
+
+function rootWithSigningFile(content) {
+  const root = mkdtempSync(join(tmpdir(), 'mc-mac-sign-'))
+  tempRoots.push(root)
+  if (content !== undefined) {
+    mkdirSync(join(root, 'build'))
+    writeFileSync(join(root, 'build/mac-signing.env'), content)
+  }
+  return root
+}
 
 describe('mac-signing', () => {
   it('wantsMacDeveloperIdSign reads opt-in flags', () => {
@@ -49,5 +68,26 @@ describe('mac-signing', () => {
       {CSC_NAME: 'Developer ID Application: Someone (ABC)'},
     )
     expect(next.mac.identity).toBe('Developer ID Application: Someone (ABC)')
+  })
+
+  it('withLocalMacSigningEnv leaves env alone without the local file', () => {
+    const env = {PATH: '/bin'}
+    expect(withLocalMacSigningEnv(rootWithSigningFile(), env)).toEqual({env, loaded: false})
+  })
+
+  it('withLocalMacSigningEnv fills missing values but keeps shell values', () => {
+    const root = rootWithSigningFile([
+      '# comment',
+      'MEDIA_CHIPS_MAC_SIGN=1',
+      'APPLE_API_KEY_ID=FROMFILE',
+      'APPLE_API_ISSUER="issuer-uuid"',
+      'CSC_NAME=Developer ID Application: File (ABC)',
+    ].join('\n'))
+    const {env, loaded} = withLocalMacSigningEnv(root, {APPLE_API_KEY_ID: 'FROMSHELL', CSC_NAME: ''})
+    expect(loaded).toBe(true)
+    expect(env.MEDIA_CHIPS_MAC_SIGN).toBe('1')
+    expect(env.APPLE_API_KEY_ID).toBe('FROMSHELL')
+    expect(env.APPLE_API_ISSUER).toBe('issuer-uuid')
+    expect(env.CSC_NAME).toBe('Developer ID Application: File (ABC)')
   })
 })
