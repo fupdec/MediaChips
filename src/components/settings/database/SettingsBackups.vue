@@ -197,12 +197,13 @@
                     {{ backupTitle(backup) }}
                   </span>
                   <v-chip
-                    v-if="backup.auto"
+                    v-if="backupExactTime(backup)"
                     size="x-small"
                     variant="tonal"
-                    class="backups-card__badge"
+                    prepend-icon="mdi-calendar-clock-outline"
+                    class="backups-card__badge backups-card__date"
                   >
-                    {{ t('settings_labels.database.backup_auto') }}
+                    {{ backupExactTime(backup) }}
                   </v-chip>
                   <v-chip
                     v-if="isLatestBackup(backup)"
@@ -216,7 +217,7 @@
                 </div>
                 <div class="backups-card__size-row">
                   <span class="backups-card__size text-caption text-medium-emphasis">
-                    {{ formatBackupSize(backup.size) }}
+                    {{ backupKindLabel(backup) }} · {{ formatBackupSize(backup.size) }}
                   </span>
                   <span
                     v-if="shareOf(backup) != null"
@@ -436,8 +437,9 @@
 <script setup lang="ts">
 import StorageSummary from './StorageSummary.vue'
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
-import {ref, computed, watch} from 'vue'
-import {compareBackupFileNames} from '@/utils/backupSorting'
+import {ref, computed, watch, onBeforeUnmount} from 'vue'
+import {backupTime, compareBackupFileNames, formatBackupAge, formatBackupExactTime} from '@/utils/backupSorting'
+import {recapIntlLocale} from '@/utils/yearRecap'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
@@ -460,7 +462,12 @@ const emit = defineEmits<{changed: []}>()
 const databaseId = ref('')
 const busy = ref(false)
 const {xs} = useDisplay()
-const {t} = useI18n()
+const {t, locale} = useI18n()
+const intlLocale = computed(() => recapIntlLocale(locale.value))
+/** Ticks once a minute so "5 minutes ago" stays true while the dialog is open. */
+const now = ref(Date.now())
+const clock = setInterval(() => { now.value = Date.now() }, 60_000)
+onBeforeUnmount(() => clearInterval(clock))
 
 const dialog = ref(false)
 const dialogRestoreConfirm = ref(false)
@@ -635,14 +642,34 @@ function selectOnly(backup: BackupEntry) {
   selected.value = [backup]
 }
 
-function formatBackupDate(raw: string) {
-  return String(raw || '').replace(/\.zip$/i, '').replace(/-/g, ':')
+/** "2 hours ago"; a backup with a name of unknown shape keeps its name. */
+function backupTitle(backup: BackupEntry) {
+  const time = backupTime(backup)
+  if (time === null) return String(backup.name || backup.date || '').replace(/\.zip$/i, '')
+  return formatBackupAge(time, now.value, intlLocale.value)
 }
 
-function backupTitle(backup: BackupEntry) {
-  if (!backup.auto || !backup.createdAt) return formatBackupDate(backup.date)
-  const time = new Date(backup.createdAt)
-  return Number.isNaN(time.getTime()) ? backup.createdAt : time.toLocaleString()
+function backupExactTime(backup: BackupEntry) {
+  const time = backupTime(backup)
+  return time === null ? '' : formatBackupExactTime(time, intlLocale.value)
+}
+
+const SNAPSHOT_REASON_KEYS: Record<string, string> = {
+  scheduled: 'backup_kind_scheduled',
+  purge: 'backup_kind_purge',
+  merge: 'backup_kind_merge',
+  restore: 'backup_kind_restore',
+  reset: 'backup_kind_reset',
+  import: 'backup_kind_import',
+}
+
+/** What the backup holds and why it was made, in words. */
+function backupKindLabel(backup: BackupEntry) {
+  if (!backup.auto) return t('settings_labels.database.backup_kind_manual')
+  const key = backup.kind === 'pre-upgrade'
+    ? 'backup_kind_pre_upgrade'
+    : SNAPSHOT_REASON_KEYS[backup.reason || ''] || 'backup_kind_scheduled'
+  return `${t(`settings_labels.database.${key}`)} · ${t('settings_labels.database.backup_db_only')}`
 }
 
 function formatBackupSize(size: BackupEntry['size']) {
@@ -1025,8 +1052,9 @@ async function chooseFile() {
 
 .backups-card__title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-width: 0;
 }
 
@@ -1042,6 +1070,10 @@ async function chooseFile() {
 
 .backups-card__badge {
   flex: 0 0 auto;
+}
+
+.backups-card__date {
+  font-variant-numeric: tabular-nums;
 }
 
 .backups-card__size-row {

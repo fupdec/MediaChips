@@ -72,6 +72,8 @@ export const BackupEntrySchema = z.object({
   size: z.union([z.number(), z.string()]).optional(),
   auto: z.boolean().optional(),
   createdAt: z.string().optional(),
+  kind: z.enum(['manual', 'snapshot', 'pre-upgrade']).optional(),
+  reason: z.string().optional(),
 }).passthrough()
 
 export const MediaPathFileSchema = z.object({

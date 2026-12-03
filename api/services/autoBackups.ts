@@ -13,13 +13,40 @@ import {unpackLibrarySnapshot} from './librarySnapshotWrite'
 
 export const AUTO_BACKUP_ID_PREFIX = 'auto--'
 
-const AUTO_FILE = /^(?:snapshot-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z-[a-z]+\.sqlite\.gz|pre-upgrade-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z\.sqlite)$/
+const AUTO_FILE = /^(?:snapshot-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z-([a-z]+)\.sqlite\.gz|pre-upgrade-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z\.sqlite)$/
 
-function createdAt(name: string): string | null {
+function parseAutoName(name: string): {createdAt: string; kind: 'snapshot' | 'pre-upgrade'; reason?: string} | null {
   const match = AUTO_FILE.exec(name)
   if (!match) return null
-  const [date, hours, minutes, seconds, ms] = match[1] ? match.slice(1, 6) : match.slice(6, 11)
-  return `${date}T${hours}:${minutes}:${seconds}.${ms}Z`
+  if (match[1]) {
+    const [date, hours, minutes, seconds, ms, reason] = match.slice(1, 7)
+    return {createdAt: `${date}T${hours}:${minutes}:${seconds}.${ms}Z`, kind: 'snapshot', reason}
+  }
+  const [date, hours, minutes, seconds, ms] = match.slice(7, 12)
+  return {createdAt: `${date}T${hours}:${minutes}:${seconds}.${ms}Z`, kind: 'pre-upgrade'}
+}
+
+function createdAt(name: string): string | null {
+  return parseAutoName(name)?.createdAt ?? null
+}
+
+/**
+ * When a ZIP backup was made. Current names start with the UTC time (`2026-12-03T06-16-09.106Z-…`);
+ * older versions used local time (`2026.08.29 23-02-42`); anything else falls back to the file time.
+ */
+export function manualBackupCreatedAt(name: string, mtimeMs: number): string {
+  const iso = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})(?:\.(\d{3}))?Z/.exec(name)
+  if (iso) {
+    const time = Date.parse(`${iso[1]}T${iso[2]}:${iso[3]}:${iso[4]}.${iso[5] ?? '000'}Z`)
+    if (Number.isFinite(time)) return new Date(time).toISOString()
+  }
+  const legacy = /^(\d{4})\.(\d{2})\.(\d{2}) (\d{2})-(\d{2})-(\d{2})/.exec(name)
+  if (legacy) {
+    const [year, month, day, hours, minutes, seconds] = legacy.slice(1).map(Number)
+    const time = new Date(year, month - 1, day, hours, minutes, seconds)
+    if (!Number.isNaN(time.getTime())) return time.toISOString()
+  }
+  return new Date(mtimeMs).toISOString()
 }
 
 export function listAutoBackups(root: string): BackupEntry[] {
@@ -27,10 +54,10 @@ export function listAutoBackups(root: string): BackupEntry[] {
   if (!fs.existsSync(directory)) return []
   const entries: BackupEntry[] = []
   for (const name of fs.readdirSync(directory)) {
-    const time = createdAt(name)
-    if (!time) continue
+    const parsed = parseAutoName(name)
+    if (!parsed) continue
     const size = fs.statSync(path.join(directory, name)).size
-    entries.push({date: AUTO_BACKUP_ID_PREFIX + name, name, size: (size / 1024 / 1024).toFixed(2), auto: true, createdAt: time})
+    entries.push({date: AUTO_BACKUP_ID_PREFIX + name, name, size: (size / 1024 / 1024).toFixed(2), auto: true, ...parsed})
   }
   return entries
 }

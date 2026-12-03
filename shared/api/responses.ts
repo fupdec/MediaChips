@@ -241,8 +241,12 @@ export interface BackupEntry {
   path?: string
   /** An automatic copy of the database only (scheduled snapshot or pre-upgrade copy). */
   auto?: boolean
-  /** ISO time an automatic copy was made. */
+  /** ISO time the backup was made (from its name, or the file time for names of unknown shape). */
   createdAt?: string
+  /** A full ZIP backup, a scheduled or pre-operation snapshot, or the copy made before an upgrade. */
+  kind?: 'manual' | 'snapshot' | 'pre-upgrade'
+  /** Why a snapshot was taken: scheduled, purge, merge, restore, reset, import. */
+  reason?: string
 }
 
 export interface MediaPathFile {

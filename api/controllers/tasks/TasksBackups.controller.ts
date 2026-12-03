@@ -14,7 +14,7 @@ import StreamZip from 'node-stream-zip'
 import fse from 'fs-extra'
 import {createLibraryBackup, stageLibraryBackup, replaceLibraryFromStage} from '../../services/libraryBackup'
 import {snapshotBeforeRisk} from '../../services/librarySnapshots'
-import {autoBackupFile, isAutoBackupId, listAutoBackups, stageAutoBackup} from '../../services/autoBackups'
+import {autoBackupFile, isAutoBackupId, listAutoBackups, manualBackupCreatedAt, stageAutoBackup} from '../../services/autoBackups'
 import { getDatabaseManager } from '../../../app/server/databaseRegistry'
 import createTasksMigrateFromLowDbController from './TasksMigrateFromLowDb.controller'
 import { normalizeUserPath } from '../../utils/normalizeUserPath'
@@ -68,7 +68,9 @@ export default function (app: Express, db: ApiDb) {
       const info: BackupEntry = {
         date: path.parse(fileName).name,
         name: fileName,
-        size: (filestats.size / 1024 / 1024).toFixed(2)
+        size: (filestats.size / 1024 / 1024).toFixed(2),
+        createdAt: manualBackupCreatedAt(fileName, filestats.mtimeMs),
+        kind: 'manual',
       }
       backups.push(info)
     })
