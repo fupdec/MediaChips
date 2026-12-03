@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Search Openverse by tag name and import photos inside the app, preserving author, source and license alongside the local image. Search is available in the tag edit dialog header, including when the media panel is hidden; the search dialog uses compact controls, image cards and subtle status messages matching the metadata search dialogs.
+- Search Openverse by tag name and import photos inside the app, preserving author, source and license alongside the local image. Search is available in the tag edit dialog header, including when the media panel is hidden; the search dialog uses compact controls, image cards and subtle status messages matching the metadata search dialogs. On imported photos the credit is a small © button over the picture: hovering or tapping it shows the author, source and licence links and a note that the image may have been cropped or resized.
 
 - **Unified Windows header** — application menus with section icons move under the app icon alongside the toolbar and open instantly, including submenus, without an extra blurred frame; languages follow the same order as Settings; window buttons stay above the inspector at the right edge with a reserved drag area. The compact sidebar header shares the same row, including when the inspector is open. The sidebar toggle keeps the same position when the panel is shown or hidden, the labelled sidebar search has no redundant tooltip, and the floating sidebar shadow fades out as the panel slides away.
 

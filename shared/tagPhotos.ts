@@ -34,6 +34,8 @@ export interface OpenverseImage {
   id: string
   title: string
   thumbnail: string
+  /** Shown when the Openverse preview fails (it often does for Wikimedia images). */
+  fallbackThumbnail: string | null
   attribution: PhotoAttribution
 }
 

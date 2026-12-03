@@ -150,6 +150,11 @@
           class="tag-photos__face"
           :title="t('tags.photos_face_reference', {grade: t(`enrollment_quality.grade_${faceGrade(photo)}`)})"
         />
+        <PhotoAttribution
+          :value="photo.attribution"
+          class="tag-photos__credit"
+          :class="{'tag-photos__credit--shifted': faceGrade(photo)}"
+        />
         <v-icon
           v-if="selectMode"
           :icon="selectedIds.has(photo.id) ? 'mdi-check-circle' : 'mdi-circle-outline'"
@@ -212,8 +217,6 @@
       </div>
     </div>
 
-    <PhotoAttribution v-for="photo in visiblePhotos.filter(item => item.attribution)" :key="`credit-${photo.id}`" :value="photo.attribution" />
-
     <DialogTagImageCrop
       v-if="coverPhoto"
       :tag-id="tagId"
@@ -242,7 +245,7 @@
           @close="editDialog = false"
         />
         <v-card-text class="pa-4">
-          <PhotoAttribution :value="editTarget?.attribution" />
+          <PhotoAttribution :value="editTarget?.attribution" inline />
           <v-text-field
             v-model="editCaption"
             :label="t('tags.photos_caption')"
@@ -833,6 +836,16 @@ defineExpose({reload: load})
   border-radius: 50%;
   background: rgb(var(--v-theme-surface));
   pointer-events: auto;
+}
+
+.tag-photos__credit {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+}
+
+.tag-photos__credit--shifted {
+  right: 32px;
 }
 
 .tag-photos__year {

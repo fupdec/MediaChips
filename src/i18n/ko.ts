@@ -7,7 +7,8 @@ const ko = {
     "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
     "empty": "No images found.",
     "source": "Source",
-    "modified": "Imported images may be resized or cropped.",
+    "credit": "저작자 및 라이선스",
+    "modified": "원본에서 자르거나 크기를 조정했을 수 있습니다.",
     "import": "Import photo",
     "previous": "Previous",
     "next": "Next"

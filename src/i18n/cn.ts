@@ -7,7 +7,8 @@ const cn = {
     "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
     "empty": "No images found.",
     "source": "Source",
-    "modified": "Imported images may be resized or cropped.",
+    "credit": "作者与许可",
+    "modified": "可能已对原图进行裁剪或缩放。",
     "import": "Import photo",
     "previous": "Previous",
     "next": "Next"

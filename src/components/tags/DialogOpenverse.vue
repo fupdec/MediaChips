@@ -58,7 +58,14 @@
         </div>
         <div v-else-if="results.length" class="openverse-grid mt-4">
           <v-card v-for="item in results" :key="item.id" variant="outlined" rounded="lg" class="openverse-result">
-            <v-img :src="item.thumbnail" :alt="item.title" :aspect-ratio="1" cover referrerpolicy="no-referrer">
+            <v-img
+              :src="failedThumbs.has(item.id) && item.fallbackThumbnail ? item.fallbackThumbnail : item.thumbnail"
+              :alt="item.title"
+              :aspect-ratio="1"
+              cover
+              referrerpolicy="no-referrer"
+              @error="markThumbFailed(item.id)"
+            >
               <template #placeholder>
                 <div class="d-flex align-center justify-center fill-height">
                   <v-icon icon="mdi-image-outline" size="32" color="medium-emphasis" />
@@ -95,6 +102,7 @@ import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import PhotoAttribution from './PhotoAttribution.vue'
 import {typedApi} from '@/services/typedApi'
+import {setNotification} from '@/services/notificationService'
 import type {OpenverseImage, TagPhoto} from '@shared/tagPhotos'
 const props = defineProps<{modelValue: boolean; tagId: number; initialQuery?: string}>()
 const emit = defineEmits<{
@@ -104,6 +112,11 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const query = ref('')
 const results = ref<OpenverseImage[]>([])
+/** Previews Openverse could not serve (often Wikimedia, HTTP 424): shown from the source instead. */
+const failedThumbs = ref(new Set<string>())
+const markThumbFailed = (id: string) => {
+  if (!failedThumbs.value.has(id)) failedThumbs.value = new Set(failedThumbs.value).add(id)
+}
 const page = ref(1)
 const hasNext = ref(false)
 const loading = ref(false)
@@ -151,8 +164,12 @@ async function pick(item: OpenverseImage) {
     const {data} = await typedApi.importOpenverseImage(props.tagId, item.id)
     emit('imported', data.photo)
     emit('update:modelValue', false)
-  } catch { failed.value = true }
-  finally { picking.value = false }
+  } catch (error) {
+    // A notification stays visible above the dialog; an alert at the top of a scrolled grid may not be.
+    const data = (error as {response?: {data?: {message?: string; code?: string}}})?.response?.data
+    const text = data?.code === 'duplicate' ? t('tags.photos_duplicate') : data?.message
+    setNotification({type: 'error', title: t('common.error'), text: text || t('openverse.failed')})
+  } finally { picking.value = false }
 }
 </script>
 <style scoped>

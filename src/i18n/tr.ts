@@ -7,7 +7,8 @@ const tr = {
     "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
     "empty": "No images found.",
     "source": "Source",
-    "modified": "Imported images may be resized or cropped.",
+    "credit": "Yazar ve lisans",
+    "modified": "Orijinalinden kırpılmış veya yeniden boyutlandırılmış olabilir.",
     "import": "Import photo",
     "previous": "Previous",
     "next": "Next"

@@ -7,7 +7,8 @@ const es = {
     "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
     "empty": "No images found.",
     "source": "Source",
-    "modified": "Imported images may be resized or cropped.",
+    "credit": "Autor y licencia",
+    "modified": "Puede haber sido recortada o redimensionada respecto al original.",
     "import": "Import photo",
     "previous": "Previous",
     "next": "Next"

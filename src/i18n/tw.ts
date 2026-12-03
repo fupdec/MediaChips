@@ -7,7 +7,8 @@ const tw = {
     "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
     "empty": "No images found.",
     "source": "Source",
-    "modified": "Imported images may be resized or cropped.",
+    "credit": "作者與授權",
+    "modified": "可能已對原圖進行裁切或縮放。",
     "import": "Import photo",
     "previous": "Previous",
     "next": "Next"
