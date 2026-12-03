@@ -3249,6 +3249,10 @@ const fr = {
       remote_oshash_background: "Générer automatiquement les empreintes de fichiers",
       remote_oshash_background_hint: "Génère automatiquement les empreintes pour rechercher les copies, y compris pour les fichiers NAS et cloud.",
       backups_button: "Sauvegardes",
+      create_backup_now: 'Créer une sauvegarde',
+      backup_created: 'Sauvegarde créée',
+      backup_created_hint: 'Sauvegarde de « {name} » créée.',
+      creating_backup: 'Sauvegarde de « {name} » en cours…',
     },
     security: {
       title: 'Sécurité',
@@ -4647,6 +4651,8 @@ const fr = {
     sourceCatalog: 'Mise à jour du catalogue de la source',
     offlineCopy: 'Enregistrement de la copie hors ligne',
     copyDiscovery: 'Recherche de copies de fichiers',
+    libraryBackup: 'Sauvegarde de la bibliothèque',
+    subtitle_running: 'En cours…',
     subtitle_count: 'Traités : {processed}',
     subtitle_total: '{processed} sur {total}',
   },
@@ -4680,6 +4686,7 @@ const fr = {
       sceneScraperBatch: 'Recherche groupée de scènes',
       tmdbPersonBatch: 'Recherche groupée TMDB',
       markClipsExport: 'Export des clips de marqueurs',
+      libraryBackup: 'Sauvegarde de la bibliothèque',
     },
   },
   notifications_text: {

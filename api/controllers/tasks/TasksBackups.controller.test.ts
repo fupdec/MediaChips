@@ -11,6 +11,7 @@ vi.mock('../../../app/server/configFile', () => ({loadConfigFile: () => ({config
 vi.mock('../../../app/server/databaseRegistry', () => ({getDatabaseManager: () => { throw new Error('Must not change the active connection') }}))
 import controller from './TasksBackups.controller'
 import {resolveBackupTarget} from '../../services/backupTarget'
+import {listBackgroundTasks, resetBackgroundTasksForTests} from '../../services/backgroundTasks'
 
 let root = ''
 let active: Database.Database | undefined
@@ -60,4 +61,26 @@ it('creates, lists, restores and deletes backups for an inactive database withou
   req.body = {name: path.parse(files[0]).name}
   handlers.deleteBackup(req, res)
   await vi.waitFor(() => expect(fs.readdirSync(path.join(root, 'other', 'backups'))).toEqual([]))
+})
+
+it('lists a running backup as a background task until the archive is written, and refuses a second one', async () => {
+  resetBackgroundTasksForTests()
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-backup-task-'))
+  fs.mkdirSync(path.join(root, 'active'))
+  active = new Database(path.join(root, 'active', 'db.sqlite'))
+  active.exec('CREATE TABLE media(id INTEGER PRIMARY KEY); INSERT INTO media VALUES(1)')
+  const db = {path: path.join(root, 'active'), path_databases: root, config: {id: 'active'}, sqlite: active} as ApiDb
+  const handlers = controller({} as Express, db)
+  const res = () => ({sendStatus: vi.fn(), send: vi.fn(), json: vi.fn(), status: vi.fn().mockReturnThis()}) as unknown as ApiResponse
+  const req = {query: {databaseId: 'active'}, body: {}} as unknown as ApiRequest
+
+  const first = handlers.createBackup(req, res())
+  expect(listBackgroundTasks()).toEqual([expect.objectContaining({id: 'libraryBackup:active', kind: 'libraryBackup'})])
+  const second = res()
+  await handlers.createBackup(req, second)
+  expect(second.status).toHaveBeenCalledWith(409)
+  await first
+  expect(listBackgroundTasks()).toEqual([])
+  expect(fs.readdirSync(path.join(root, 'active', 'backups'))).toHaveLength(1)
+  resetBackgroundTasksForTests()
 })

@@ -3,6 +3,7 @@ import type { Express } from 'express'
 import express from 'express'
 import createTasksBackupsController from '../../controllers/tasks/TasksBackups.controller'
 import { validateBody } from '../../middleware/validateBody'
+import { requireHeavyTaskSlot } from '../../middleware/heavyTaskSlot'
 import {
   BackupExportRequestSchema,
   BackupNameRequiredRequestSchema,
@@ -13,7 +14,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   const TasksBackups = createTasksBackupsController(app, db)
   const router = express.Router()
 
-  router.get('/createBackup', TasksBackups.createBackup)
+  router.get('/createBackup', requireHeavyTaskSlot('libraryBackup'), TasksBackups.createBackup)
   router.get('/getBackups', TasksBackups.getBackups)
   router.post('/deleteBackup', validateBody(BackupNameRequiredRequestSchema), TasksBackups.deleteBackup)
   router.post('/restoreBackup', validateBody(BackupNameRequiredRequestSchema), TasksBackups.restoreBackup)

@@ -18,6 +18,7 @@ import {autoBackupFile, isAutoBackupId, listAutoBackups, manualBackupCreatedAt, 
 import { getDatabaseManager } from '../../../app/server/databaseRegistry'
 import createTasksMigrateFromLowDbController from './TasksMigrateFromLowDb.controller'
 import { normalizeUserPath } from '../../utils/normalizeUserPath'
+import { registerBackgroundTaskProvider } from '../../services/backgroundTasks'
 
 export function isLowDbSettingsEntry(name: string): boolean {
   const normalized = String(name || '').replace(/\\/g, '/').replace(/^\.\/+/, '')
@@ -25,6 +26,16 @@ export function isLowDbSettingsEntry(name: string): boolean {
 }
 
 export default function (app: Express, db: ApiDb) {
+  /** Library roots with a backup being written, shown in every window's Tasks panel. */
+  const runningBackups = new Set<string>()
+  registerBackgroundTaskProvider(() => [...runningBackups].map(root => ({
+    id: `libraryBackup:${path.basename(root)}`,
+    kind: 'libraryBackup' as const,
+    processed: 0,
+    total: null,
+    unit: 'items' as const,
+  })))
+
   const targetFor = (req: ApiRequest) => resolveBackupTarget(db, req.query?.databaseId)
   const getBackupsPath = (req: ApiRequest) => path.join(targetFor(req).root, 'backups')
   const archivePath = (req: ApiRequest, value: unknown) => {
@@ -45,10 +56,14 @@ export default function (app: Express, db: ApiDb) {
     try {
       const name = new Date().toISOString().replace(/[:]/g, '-') + '-' + crypto.randomUUID()
       const target = targetFor(req)
-      const sqlite = target.active ? db.sqlite : new Database(path.join(target.root, 'db.sqlite'), {readonly: true, fileMustExist: true})
+      if (runningBackups.has(target.root)) throw new HttpError(409, 'A backup of this library is already being created')
+      runningBackups.add(target.root)
       try {
-        await createLibraryBackup(sqlite, target.root, path.join(target.root, 'backups', name + '.zip'))
-      } finally { if (!target.active) sqlite.close() }
+        const sqlite = target.active ? db.sqlite : new Database(path.join(target.root, 'db.sqlite'), {readonly: true, fileMustExist: true})
+        try {
+          await createLibraryBackup(sqlite, target.root, path.join(target.root, 'backups', name + '.zip'))
+        } finally { if (!target.active) sqlite.close() }
+      } finally { runningBackups.delete(target.root) }
       sendOk(res)
     } catch (error) { sendControllerError(res, error, 'Failed to create backup') }
   }

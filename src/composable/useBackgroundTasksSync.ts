@@ -21,6 +21,18 @@ const TASK_ICONS: Record<BackgroundTaskKind, string> = {
   sourceCatalog: 'folder-sync-outline',
   offlineCopy: 'cloud-download-outline',
   copyDiscovery: 'content-copy',
+  libraryBackup: 'content-save-plus-outline',
+}
+
+/** Single-step work with nothing to count; the task shows that it runs instead of "Processed: 0". */
+const UNCOUNTED_KINDS = new Set<BackgroundTaskKind>(['libraryBackup'])
+
+/**
+ * Work this tab started itself already has its own entry in the Tasks panel;
+ * only other windows and devices need the server's copy.
+ */
+export function startedHere(task: Pick<BackgroundTaskSnapshot, 'kind'>, heavyKinds: readonly string[]): boolean {
+  return task.kind === 'libraryBackup' && heavyKinds.includes(task.kind)
 }
 
 /** 1–99 so the Tasks panel always draws the bar for known totals; undefined when the total is unknown. */
@@ -44,7 +56,9 @@ export function useBackgroundTasksSync() {
   const amount = (task: BackgroundTaskSnapshot, value: number) =>
     task.unit === 'bytes' ? getReadableFileSize(value) : String(value)
 
-  const subtitle = (task: BackgroundTaskSnapshot) => task.total != null && task.total > 0
+  const subtitle = (task: BackgroundTaskSnapshot) => UNCOUNTED_KINDS.has(task.kind)
+    ? t('background_tasks.subtitle_running')
+    : task.total != null && task.total > 0
     ? t('background_tasks.subtitle_total', {processed: amount(task, task.processed), total: amount(task, task.total)})
     : t('background_tasks.subtitle_count', {processed: amount(task, task.processed)})
 
@@ -56,7 +70,8 @@ export function useBackgroundTasksSync() {
 
   function apply(tasks: BackgroundTaskSnapshot[]) {
     // Short on-demand work (opening a card) stays invisible; only real runs reach the panel.
-    const shown = tasks.filter(task => task.runningMs >= BACKGROUND_TASK_MIN_VISIBLE_MS)
+    const heavyKinds = tasksStore.heavy.map(lease => lease.kind)
+    const shown = tasks.filter(task => task.runningMs >= BACKGROUND_TASK_MIN_VISIBLE_MS && !startedHere(task, heavyKinds))
     const shownIds = new Set(shown.map(task => task.id))
     for (const task of shown) {
       const patch = {

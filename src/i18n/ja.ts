@@ -3249,6 +3249,10 @@ const ja = {
       remote_oshash_background: "フィンガープリントを自動生成",
       remote_oshash_background_hint: "NAS やクラウドのファイルも含め、コピーの検索に使うフィンガープリントを自動生成します。",
       backups_button: "バックアップ",
+      create_backup_now: 'バックアップを作成',
+      backup_created: 'バックアップ完了',
+      backup_created_hint: '「{name}」のバックアップを作成しました。',
+      creating_backup: '「{name}」をバックアップ中…',
     },
     security: {
       title: '安全',
@@ -4647,6 +4651,8 @@ const ja = {
     sourceCatalog: 'ソースカタログを更新中',
     offlineCopy: 'オフラインコピーを保存中',
     copyDiscovery: 'ファイルのコピーを検索中',
+    libraryBackup: 'ライブラリをバックアップ中',
+    subtitle_running: '実行中…',
     subtitle_count: '処理済み: {processed}',
     subtitle_total: '{total} 件中 {processed} 件',
   },
@@ -4680,6 +4686,7 @@ const ja = {
       sceneScraperBatch: 'シーンの一括検索',
       tmdbPersonBatch: 'TMDB 一括検索',
       markClipsExport: 'マーカークリップのエクスポート',
+      libraryBackup: 'ライブラリのバックアップ',
     },
   },
   notifications_text: {

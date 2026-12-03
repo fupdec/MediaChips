@@ -55,3 +55,12 @@ describe('isHeavyTaskKind', () => {
     expect(isHeavyTaskKind(42)).toBe(false)
   })
 })
+
+describe('libraryBackup', () => {
+  it('runs one at a time and never during a reset, but next to imports and processing', () => {
+    expect(heavyTasksConflict('libraryBackup', 'libraryBackup')).toBe(true)
+    expect(heavyTasksConflict('libraryBackup', 'libraryReset')).toBe(true)
+    expect(heavyTasksConflict('libraryBackup', 'mediaAdding')).toBe(false)
+    expect(heavyTasksConflict('libraryBackup', 'faceDetection')).toBe(false)
+  })
+})

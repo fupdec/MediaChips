@@ -55,6 +55,8 @@
               variant="flat"
               rounded="pill"
               class="pr-4"
+              :loading="creatingBackup"
+              :disabled="backupLock.blocked.value"
               @click="createBackup"
             />
 
@@ -446,6 +448,9 @@ import {typedApi} from '@/services/typedApi'
 import {isElectron as hasElectronBridge, showElectronOpenDialog} from '@/services/electronBridge'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
+import {useTasksStore} from '@/stores/tasks'
+import {runLibraryBackupTask} from '@/composable/libraryBackupTask'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import type {BackupEntry, DatabaseEntry} from '@/types/settings'
 import {getApiErrorMessage, getErrorResponseData} from '@/types/vue'
 
@@ -460,6 +465,9 @@ import {reloadApplicationAfterDatabaseChange} from '@/services/configService'
 defineProps<{hideActivator?: boolean}>()
 const emit = defineEmits<{changed: []}>()
 const databaseId = ref('')
+const tasksStore = useTasksStore()
+const backupLock = useHeavyTaskLock('libraryBackup')
+const creatingBackup = computed(() => tasksStore.heavy.some(lease => lease.kind === 'libraryBackup'))
 const busy = ref(false)
 const {xs} = useDisplay()
 const {t, locale} = useI18n()
@@ -680,14 +688,15 @@ function formatBackupSize(size: BackupEntry['size']) {
 }
 
 async function createBackup() {
-  dialogsStore.process.show = true
-  try {
-    await typedApi.createBackup(databaseId.value)
-    await getBackups()
-    emit('changed')
-  } catch (error) {
-    setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
-  } finally { dialogsStore.process.show = false }
+  const id = databaseId.value
+  const created = await runLibraryBackupTask({
+    databaseId: id,
+    name: selectedDatabase.value?.name || id,
+    t,
+  })
+  if (!created) return
+  await getBackups()
+  emit('changed')
 }
 
 async function deleteBackups() {

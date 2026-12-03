@@ -32,6 +32,8 @@ export const HEAVY_TASK_GROUPS = {
   sceneScraperBatch: ['metadata'],
   tmdbPersonBatch: ['metadata'],
   markClipsExport: [],
+  /** A ZIP backup of a library: one at a time, never during a library reset. */
+  libraryBackup: [],
 } as const satisfies Record<string, readonly HeavyTaskGroup[]>
 
 export type HeavyTaskKind = keyof typeof HEAVY_TASK_GROUPS

@@ -1,11 +1,11 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createApp, reactive} from 'vue'
 import type {BackgroundTaskSnapshot} from '@shared/backgroundTasks'
-import {useBackgroundTasksSync} from './useBackgroundTasksSync'
+import {startedHere, useBackgroundTasksSync} from './useBackgroundTasksSync'
 import {backgroundTasksApi} from '@/services/typedApi/backgroundTasks'
 
 const stores = vi.hoisted(() => ({app: {dbPath: 'a'}, tasks: {
-  list: [] as Array<{id: string}>, setTask: vi.fn(), updateTask: vi.fn(), removeTask: vi.fn(),
+  list: [] as Array<{id: string}>, heavy: [] as Array<{kind: string}>, setTask: vi.fn(), updateTask: vi.fn(), removeTask: vi.fn(),
 }}))
 vi.mock('@/stores/app', () => ({useAppStore: () => stores.app}))
 vi.mock('@/stores/tasks', () => ({useTasksStore: () => stores.tasks}))
@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   stores.app = reactive({dbPath: 'a'})
   stores.tasks.list = []
+  stores.tasks.heavy = []
   stores.tasks.setTask.mockImplementation(() => {
     const id = `ui-${stores.tasks.list.length}`
     stores.tasks.list.push({id})
@@ -127,5 +128,13 @@ describe('background task polling lifecycle', () => {
     Object.defineProperty(document, 'hidden', {configurable: true, value: false})
     await flush(8000)
     expect(backgroundTasksApi.list).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('startedHere', () => {
+  it('hides the server copy of a backup this tab runs, but not one from another window', () => {
+    expect(startedHere({kind: 'libraryBackup'}, ['libraryBackup'])).toBe(true)
+    expect(startedHere({kind: 'libraryBackup'}, ['mediaAdding'])).toBe(false)
+    expect(startedHere({kind: 'copyDiscovery'}, ['libraryBackup'])).toBe(false)
   })
 })

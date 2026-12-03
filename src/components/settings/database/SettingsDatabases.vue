@@ -22,6 +22,24 @@
         {{ t('settings_labels.database.add_new_database') }}
       </v-btn>
 
+      <v-btn
+        v-if="activeDatabase"
+        id="database_create_backup"
+        color="success"
+        rounded="pill"
+        variant="tonal"
+        class="databases__backup-btn pr-4"
+        :loading="creatingBackup"
+        :disabled="backupLock.blocked.value"
+        v-tooltip:top="{text: backupLock.blockedHint.value, disabled: creatingBackup || !backupLock.blocked.value}"
+        @click="createActiveBackup(activeDatabase)"
+      >
+        <v-icon :icon="backupJustCreated ? 'mdi-check' : 'mdi-content-save-plus-outline'" start/>
+        {{ backupJustCreated
+          ? t('settings_labels.database.backup_created')
+          : t('settings_labels.database.create_backup_now') }}
+      </v-btn>
+
       <StorageSummary
         v-if="databases.length"
         :count="databases.length"
@@ -247,12 +265,13 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, watch, onMounted, defineAsyncComponent} from 'vue'
+import {ref, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
 import {useAppStore} from '@/stores/app'
 import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import {useDialogsStore} from '@/stores/dialogs'
+import {useTasksStore} from '@/stores/tasks'
 import type { DatabaseEntry } from '@/types/settings'
 import type {VFormInstance} from '@/types/vue'
 import {getApiErrorMessage, getErrorResponseData} from '@/types/vue'
@@ -268,6 +287,8 @@ const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/Dial
 import {updateConfig, reloadApplicationAfterDatabaseChange} from '@/services/configService'
 import {ensureStarterMeta} from '@/services/ensureStarterMeta'
 import {setNotification} from '@/services/notificationService'
+import {runLibraryBackupTask} from '@/composable/libraryBackupTask'
+import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {
   getDateFromMs,
   getReadableFileSize,
@@ -287,6 +308,7 @@ const DEFAULT_DB_ICON = 'database-outline'
 const store = useAppStore()
 const proGate = useProFeatureGate()
 const dialogsStore = useDialogsStore()
+const tasksStore = useTasksStore()
 const {t} = useI18n()
 
 /* state */
@@ -314,6 +336,11 @@ const dbReclaimable = ref<Record<string, number>>({})
 const compactingId = ref<string | null>(null)
 /** Below this, compacting is not worth offering. */
 const COMPACT_OFFER_MIN_BYTES = 32 * 1024 * 1024
+const backupLock = useHeavyTaskLock('libraryBackup')
+/** This window is writing a backup (kept across leaving and reopening Settings). */
+const creatingBackup = computed(() => tasksStore.heavy.some(lease => lease.kind === 'libraryBackup'))
+const backupJustCreated = ref(false)
+let backupDoneTimer: ReturnType<typeof setTimeout> | null = null
 
 function getConfigDatabases(): DatabaseEntry[] {
   return (store.config.databases as DatabaseEntry[] | undefined) ?? []
@@ -330,6 +357,8 @@ const databases = computed({
   }),
   set: v => (store.databases = v),
 })
+
+const activeDatabase = computed(() => databases.value.find(item => item.active) ?? null)
 
 const totalSize = computed(() => {
   const values = databases.value
@@ -460,6 +489,22 @@ function shareOf(id: string): number | null {
 }
 
 /* actions */
+async function createActiveBackup(item: DatabaseEntry) {
+  if (backupLock.blocked.value) return
+  backupJustCreated.value = false
+  const created = await runLibraryBackupTask({databaseId: item.id, name: item.name, t})
+  if (!created) return
+  // Bump the counter right away; the size refresh below confirms it.
+  dbBackupCounts.value = {
+    ...dbBackupCounts.value,
+    [item.id]: (dbBackupCounts.value[item.id] ?? 0) + 1,
+  }
+  backupJustCreated.value = true
+  if (backupDoneTimer) clearTimeout(backupDoneTimer)
+  backupDoneTimer = setTimeout(() => { backupJustCreated.value = false }, 2500)
+  void loadDatabaseSizes()
+}
+
 function openAdd() {
   // The first library is free; a second one is a Pro feature.
   if (databases.value.length >= 1 && !proGate.requirePro('multi_library')) return
@@ -811,6 +856,9 @@ async function confirmRemoving(item: DatabaseEntry) {
 }
 
 onMounted(loadDatabaseSizes)
+onBeforeUnmount(() => {
+  if (backupDoneTimer) clearTimeout(backupDoneTimer)
+})
 watch(databases, loadDatabaseSizes)
 </script>
 
@@ -994,6 +1042,14 @@ watch(databases, loadDatabaseSizes)
   border-radius: 999px;
   border: 1px solid rgba(var(--v-theme-on-surface), .08);
   background: rgba(var(--v-theme-surface), .85);
+}
+
+.databases__backup-btn {
+  transition: background-color .2s ease, transform .15s ease;
+}
+
+.databases__backup-btn:active {
+  transform: scale(.97);
 }
 
 .databases-card__backups {

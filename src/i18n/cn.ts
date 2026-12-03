@@ -3249,6 +3249,10 @@ const cn = {
       remote_oshash_background: "自动生成文件指纹",
       remote_oshash_background_hint: "自动生成用于查找副本的文件指纹，也包括 NAS 和云端文件。",
       backups_button: "备份",
+      create_backup_now: '创建备份',
+      backup_created: '备份已创建',
+      backup_created_hint: '已创建“{name}”的备份。',
+      creating_backup: '正在备份“{name}”…',
     },
     security: {
       title: '安全',
@@ -4647,6 +4651,8 @@ const cn = {
     sourceCatalog: '正在更新来源目录',
     offlineCopy: '正在保存离线副本',
     copyDiscovery: '正在搜索文件副本',
+    libraryBackup: '正在备份媒体库',
+    subtitle_running: '进行中…',
     subtitle_count: '已处理：{processed}',
     subtitle_total: '{processed} / {total}',
   },
@@ -4680,6 +4686,7 @@ const cn = {
       sceneScraperBatch: '批量搜索场景',
       tmdbPersonBatch: 'TMDB 批量搜索',
       markClipsExport: '导出标记片段',
+      libraryBackup: '媒体库备份',
     },
   },
   notifications_text: {

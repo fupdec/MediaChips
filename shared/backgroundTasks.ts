@@ -8,6 +8,8 @@ export type BackgroundTaskKind =
   | 'sourceCatalog'
   | 'offlineCopy'
   | 'copyDiscovery'
+  /** A ZIP backup a user started; listed so every window sees it until it is written. */
+  | 'libraryBackup'
 
 export interface BackgroundTaskSnapshot {
   /** Stable while the task is running: the kind for worker runs, `kind:jobId` for jobs. */
