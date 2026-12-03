@@ -2415,6 +2415,7 @@ const ru = {
     cover_use: 'Использовать как главное фото, аватар или баннер',
     cover_auto: 'Автоматический кроп',
     images_slot_none: 'Нет картинки',
+    images_slot_drop: 'Перетащите фото сюда',
     photos_drop_paste_hint: 'Перетащите фото сюда или вставьте через {shortcut}',
     photos_empty_quick: 'У этого тега пока нет изображений.',
     photos_select: 'Выбрать',

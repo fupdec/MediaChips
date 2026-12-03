@@ -1769,6 +1769,7 @@ const fr = {
     cover_use: 'Utiliser comme image principale, avatar ou bannière',
     cover_auto: 'Recadrage automatique',
     images_slot_none: 'Pas encore d’image',
+    images_slot_drop: 'Déposez une photo ici',
     photos_drop_paste_hint: 'Glissez des photos ici ou collez avec {shortcut}',
     photos_empty_quick: 'Ce tag n’a pas encore d’images.',
     photos_select: 'Sélectionner',

@@ -2415,6 +2415,7 @@ const en = {
     cover_use: 'Use as main image, avatar or header',
     cover_auto: 'Automatic crop',
     images_slot_none: 'No image yet',
+    images_slot_drop: 'Drop a photo here',
     photos_drop_paste_hint: 'Drop photos here or paste with {shortcut}',
     photos_empty_quick: 'This tag has no images yet.',
     photos_select: 'Select',

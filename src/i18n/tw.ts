@@ -1056,6 +1056,7 @@ const tw = {
     cover_use: '用作主圖、頭像或頁首',
     cover_auto: '自動裁切',
     images_slot_none: '尚無圖片',
+    images_slot_drop: '將照片拖到這裡',
     photos_drop_paste_hint: '將照片拖到此處，或按 {shortcut} 貼上',
     photos_empty_quick: '此標籤還沒有圖片。',
     photos_select: '選取',

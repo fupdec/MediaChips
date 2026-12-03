@@ -1769,6 +1769,7 @@ const ja = {
     cover_use: 'メイン画像・アバター・ヘッダーとして使う',
     cover_auto: '自動トリミング',
     images_slot_none: '画像なし',
+    images_slot_drop: 'ここに写真をドロップ',
     photos_drop_paste_hint: '写真をここにドロップするか、{shortcut}で貼り付け',
     photos_empty_quick: 'このタグにはまだ画像がありません。',
     photos_select: '選択',

@@ -1,9 +1,16 @@
 <template>
-  <div ref="editorElement" class="tag-images-editor">
+  <div ref="editorElement" class="tag-images-editor" :class="{'tag-images-editor--dragging': dragActive}">
     <div
       class="tag-images-editor__stage"
-      :class="{'tag-images-editor__stage--empty': !current?.src}"
+      :class="{
+        'tag-images-editor__stage--empty': !current?.src,
+        'tag-images-editor__stage--drop': current && dropTarget === `stage:${current.type}`,
+      }"
       :style="current?.src ? {aspectRatio: String(current?.aspectRatio || 1)} : undefined"
+      @dragenter="current && onSlotDragOver($event, `stage:${current.type}`)"
+      @dragover="current && onSlotDragOver($event, `stage:${current.type}`)"
+      @dragleave="onSlotDragLeave"
+      @drop="current && onSlotDrop($event, current.type)"
     >
       <v-img
         v-if="current?.src"
@@ -17,6 +24,12 @@
         <v-icon size="22">mdi-image-outline</v-icon>
         <span class="text-body-2">{{ t('tags.images_slot_none') }}</span>
       </div>
+      <div v-if="current && dropTarget === `stage:${current.type}`" class="tag-images-editor__drop-hint">
+        <v-icon size="22">mdi-crop</v-icon>
+        <span class="text-body-2">{{ t('tags.images_slot_drop') }}</span>
+      </div>
+      <PhotoAttribution v-if="current?.src" :value="currentAttribution" class="tag-images-editor__credit" />
+      <v-progress-linear v-if="slotUploading" indeterminate absolute location="bottom" color="primary" />
       <v-chip v-if="current?.src" class="tag-images-editor__badge" size="small" label variant="flat" color="surface">
         {{ slotLabel(current.type) }}
       </v-chip>
@@ -58,9 +71,14 @@
         :class="{
           'tag-images-editor__slot--active': index === currentIndex,
           'tag-images-editor__slot--missing': item.missing,
+          'tag-images-editor__slot--drop': dropTarget === `slot:${item.type}`,
         }"
         :aria-selected="index === currentIndex"
         @click="emit('update:currentIndex', index)"
+        @dragenter="onSlotDragOver($event, `slot:${item.type}`)"
+        @dragover="onSlotDragOver($event, `slot:${item.type}`)"
+        @dragleave="onSlotDragLeave"
+        @drop="onSlotDrop($event, item.type)"
       >
         <span class="tag-images-editor__thumb">
           <v-img v-if="item.src" :src="item.src" cover position="top center" />
@@ -91,7 +109,7 @@
       <div
         class="tag-images-editor__photo-row"
         :class="{'tag-images-editor__photo-row--drop': draggingFiles}"
-        @dragenter.prevent="draggingFiles = true"
+        @dragenter.prevent="draggingFiles = hasFiles($event)"
         @dragover.prevent
         @dragleave="draggingFiles = false"
         @drop.prevent="onFilesDrop"
@@ -100,7 +118,14 @@
           <v-icon icon="mdi-image-outline" size="18" aria-hidden="true" />
           <span>{{ t('tags.photos_drop_paste_hint', {shortcut: pasteShortcut}) }}</span>
         </div>
-        <div v-for="(photo, index) in photos" :key="photo.id" class="tag-images-editor__photo">
+        <div
+          v-for="(photo, index) in photos"
+          :key="photo.id"
+          class="tag-images-editor__photo"
+          draggable="true"
+          @dragstart="onPhotoDragStart($event, photo)"
+          @dragend="endDrag"
+        >
           <v-img
             :src="photoSrc(photo)"
             :aspect-ratio="3 / 4"
@@ -133,7 +158,6 @@
       </div>
     </div>
 
-    <PhotoAttribution :value="photos.find(photo => photo.id === slotInfos.find(slot => slot.slot === current?.type)?.photoId)?.attribution" />
     <DialogTagImageCrop
       v-if="coverPhoto"
       :tag-id="tagId"
@@ -173,7 +197,7 @@ import {setNotification} from '@/services/notificationService'
 import {typedApi} from '@/services/typedApi'
 import {useEventBus} from '@/utils/eventBus'
 import {resolveTagPhotoUrl} from '@/utils/thumbSource'
-import {isTagImageSlot, type TagImageSlot, type TagImageSlotInfo} from '@shared/tagCover'
+import {isTagImageSlot, TAG_CROP_CENTER, type TagImageSlot, type TagImageSlotInfo} from '@shared/tagCover'
 import {tagPhotoLabel, type TagPhoto} from '@shared/tagPhotos'
 import type {ImageEditedPayload} from '@/components/dialogs/DialogImageEditing.vue'
 
@@ -221,6 +245,11 @@ const loaded = ref(false)
 const busy = ref(false)
 const uploading = ref(false)
 const draggingFiles = ref(false)
+/** `stage:<slot>` or `slot:<slot>` while a photo is dragged over it. */
+const dropTarget = ref<string | null>(null)
+const slotUploading = ref(false)
+/** Something that can go to a slot is being dragged: every slot shows it accepts drops. */
+const dragActive = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const slotToDelete = ref<SlotImage | null>(null)
 const coverPhoto = ref<TagPhoto | null>(null)
@@ -229,6 +258,10 @@ const cardAspectRatio = computed(() => props.images.find((image) => image.type =
 let stamp = 0
 
 const current = computed(() => props.images[props.currentIndex])
+const currentAttribution = computed(() => {
+  const photoId = slotInfos.value.find((slot) => slot.slot === current.value?.type)?.photoId
+  return photos.value.find((photo) => photo.id === photoId)?.attribution ?? null
+})
 const availableSlots = computed(() => props.images.filter((image) => image.src && !image.missing))
 const slotIndexInViewer = computed(() =>
   Math.max(0, availableSlots.value.findIndex((image) => image === current.value)))
@@ -357,6 +390,88 @@ async function onFilesDrop(event: DragEvent) {
   await addFiles(Array.from(event.dataTransfer?.files ?? []))
 }
 
+/** A photo of the row being dragged onto the main image, avatar or header. */
+const PHOTO_DRAG_TYPE = 'application/x-mediachips-tag-photo'
+
+const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files')
+const canDropOnSlot = (event: DragEvent) =>
+  hasFiles(event) || Array.from(event.dataTransfer?.types ?? []).includes(PHOTO_DRAG_TYPE)
+
+function onPhotoDragStart(event: DragEvent, photo: TagPhoto) {
+  if (!event.dataTransfer) return
+  event.dataTransfer.setData(PHOTO_DRAG_TYPE, String(photo.id))
+  event.dataTransfer.effectAllowed = 'copy'
+  dragActive.value = true
+}
+
+function endDrag() {
+  dragActive.value = false
+  dropTarget.value = null
+}
+
+/** Files dragged into the window from the system: show the targets as soon as they enter. */
+function onWindowDragEnter(event: DragEvent) {
+  if (hasFiles(event)) dragActive.value = true
+}
+
+/** The drag left the window: same test as the global media drop (relatedTarget is not reliable alone). */
+function onWindowDragLeave(event: DragEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && document.documentElement.contains(next)) return
+  const {clientX, clientY} = event
+  if (clientX <= 0 || clientY <= 0 || clientX >= window.innerWidth || clientY >= window.innerHeight) endDrag()
+}
+
+function onSlotDragOver(event: DragEvent, target: string) {
+  if (!canDropOnSlot(event)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+  dropTarget.value = target
+}
+
+function onSlotDragLeave(event: DragEvent) {
+  const element = event.currentTarget as HTMLElement | null
+  if (element && event.relatedTarget instanceof Node && element.contains(event.relatedTarget)) return
+  dropTarget.value = null
+}
+
+/**
+ * A photo (file from the system or a photo of the row) dropped on a slot becomes that slot's
+ * image at once, cut to the slot's shape around the centre of the picture.
+ */
+async function onSlotDrop(event: DragEvent, type: string) {
+  if (!canDropOnSlot(event)) return
+  event.preventDefault()
+  event.stopPropagation()
+  endDrag()
+  if (!isTagImageSlot(type) || busy.value || slotUploading.value) return
+  const photoId = Number(event.dataTransfer?.getData(PHOTO_DRAG_TYPE))
+  const file = Array.from(event.dataTransfer?.files ?? []).find((item) => item.type.startsWith('image/'))
+  if (!photoId && !file) return
+  slotUploading.value = true
+  try {
+    if (photoId) {
+      await typedApi.setTagImageSlot(props.tagId, type, {photoId, crop: TAG_CROP_CENTER})
+    } else if (file) {
+      const res = await typedApi.setTagImageSlot(props.tagId, type, {
+        image: await readAsDataUrl(file),
+        source: 'upload',
+        crop: TAG_CROP_CENTER,
+      })
+      if (res.data.created) {
+        stamp = Date.now()
+        invalidateTagPhotosCache(props.tagId)
+        photos.value = (await typedApi.listTagPhotos(props.tagId)).data.photos ?? []
+      }
+    }
+    await onCoverSaved(type)
+  } catch (error) {
+    notifyError(error, t('tags.photos_set_main_failed'))
+  } finally {
+    slotUploading.value = false
+  }
+}
+
 watch(() => props.tagId, () => {
   loaded.value = false
   void load()
@@ -370,6 +485,10 @@ function onScraperImages() {
 }
 
 onMounted(() => {
+  document.addEventListener('dragenter', onWindowDragEnter, true)
+  document.addEventListener('dragleave', onWindowDragLeave, true)
+  document.addEventListener('drop', endDrag, true)
+  document.addEventListener('dragend', endDrag, true)
   // Listen within this edit dialog, so nested image editors keep their own paste handling.
   pasteTarget = editorElement.value?.closest<HTMLElement>('.edit-dialog-card') ?? editorElement.value
   pasteTarget?.addEventListener('paste', onPaste)
@@ -378,6 +497,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('dragenter', onWindowDragEnter, true)
+  document.removeEventListener('dragleave', onWindowDragLeave, true)
+  document.removeEventListener('drop', endDrag, true)
+  document.removeEventListener('dragend', endDrag, true)
   pasteTarget?.removeEventListener('paste', onPaste)
   eventBus.off('scraperGotImages', onScraperImages)
 })
@@ -407,6 +530,41 @@ onBeforeUnmount(() => {
   background: none;
 }
 
+/* While dragging, every place that accepts the photo is marked; the one under the pointer stronger. */
+.tag-images-editor--dragging .tag-images-editor__stage {
+  outline: 2px dashed rgba(var(--v-theme-primary), 0.55);
+  outline-offset: -2px;
+}
+
+.tag-images-editor--dragging .tag-images-editor__stage--empty {
+  border-color: transparent;
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.tag-images-editor--dragging .tag-images-editor__slot {
+  border-style: dashed;
+  border-color: rgba(var(--v-theme-primary), 0.55);
+  background: rgba(var(--v-theme-primary), 0.05);
+}
+
+.tag-images-editor__stage.tag-images-editor__stage--drop {
+  outline: 2px dashed rgb(var(--v-theme-primary));
+  outline-offset: -2px;
+}
+
+.tag-images-editor__drop-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(var(--v-theme-primary), 0.16);
+  color: rgb(var(--v-theme-primary));
+  font-weight: 500;
+  pointer-events: none;
+}
+
 .tag-images-editor__image {
   width: 100%;
   height: 100%;
@@ -428,6 +586,12 @@ onBeforeUnmount(() => {
   top: 8px;
   font-weight: 500;
   box-shadow: 0 1px 6px rgb(0 0 0 / 28%);
+}
+
+.tag-images-editor__credit {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
 }
 
 .tag-images-editor__actions {
@@ -495,6 +659,12 @@ onBeforeUnmount(() => {
 .tag-images-editor__slot--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.tag-images-editor__slot.tag-images-editor__slot--drop {
+  border-style: dashed;
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
 }
 
 .tag-images-editor__thumb {

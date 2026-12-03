@@ -1769,6 +1769,7 @@ const es = {
     cover_use: 'Usar como imagen principal, avatar o cabecera',
     cover_auto: 'Recorte automático',
     images_slot_none: 'Aún sin imagen',
+    images_slot_drop: 'Suelta una foto aquí',
     photos_drop_paste_hint: 'Arrastra fotos aquí o pega con {shortcut}',
     photos_empty_quick: 'Esta etiqueta aún no tiene imágenes.',
     photos_select: 'Seleccionar',

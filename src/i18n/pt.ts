@@ -1769,6 +1769,7 @@ const pt = {
     cover_use: 'Usar como imagem principal, avatar ou cabeçalho',
     cover_auto: 'Recorte automático',
     images_slot_none: 'Sem imagem',
+    images_slot_drop: 'Solte uma foto aqui',
     photos_drop_paste_hint: 'Arraste fotos aqui ou cole com {shortcut}',
     photos_empty_quick: 'Esta tag ainda não tem imagens.',
     photos_select: 'Selecionar',

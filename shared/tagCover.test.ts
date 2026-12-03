@@ -3,6 +3,7 @@ import {
   isTagImageSlot,
   normalizeTagCrop,
   resolveCropRect,
+  TAG_CROP_CENTER,
   slotAspectRatio,
   slotOutputSize,
   tagImageSlotFileName,
@@ -62,6 +63,11 @@ describe('resolveCropRect', () => {
 
   it('returns the whole photo when the shape already fits', () => {
     expect(resolveCropRect(800, 1280, 0.625)).toEqual({x: 0, y: 0, w: 800, h: 1280})
+  })
+
+  it('centres a tall photo both ways with the centre crop', () => {
+    expect(resolveCropRect(1000, 2000, 1, TAG_CROP_CENTER)).toEqual({x: 0, y: 500, w: 1000, h: 1000})
+    expect(resolveCropRect(2300, 1000, 1, TAG_CROP_CENTER)).toEqual({x: 650, y: 0, w: 1000, h: 1000})
   })
 
   it('fits a hand-made crop to the shape and stays inside the photo', () => {

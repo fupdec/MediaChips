@@ -1056,6 +1056,7 @@ const ko = {
     cover_use: '대표 이미지, 아바타 또는 헤더로 사용',
     cover_auto: '자동 자르기',
     images_slot_none: '이미지 없음',
+    images_slot_drop: '여기에 사진을 놓으세요',
     photos_drop_paste_hint: '사진을 여기에 놓거나 {shortcut}로 붙여넣으세요',
     photos_empty_quick: '이 태그에는 아직 이미지가 없습니다.',
     photos_select: '선택',

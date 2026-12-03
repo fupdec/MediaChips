@@ -1056,6 +1056,7 @@ const it = {
     cover_use: 'Usa come immagine principale, avatar o intestazione',
     cover_auto: 'Ritaglio automatico',
     images_slot_none: 'Nessuna immagine',
+    images_slot_drop: 'Trascina qui una foto',
     photos_drop_paste_hint: 'Trascina qui le foto o incolla con {shortcut}',
     photos_empty_quick: 'Questo tag non ha ancora immagini.',
     photos_select: 'Seleziona',

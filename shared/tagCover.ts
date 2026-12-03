@@ -26,6 +26,12 @@ export interface TagCrop {
   h: number
 }
 
+/**
+ * The whole photo as a crop: fitted to the slot's shape it gives the largest part centred both
+ * horizontally and vertically (the automatic crop instead keeps the upper part of a tall photo).
+ */
+export const TAG_CROP_CENTER: TagCrop = {x: 0, y: 0, w: 1, h: 1}
+
 export interface PixelRect {
   x: number
   y: number

@@ -1056,6 +1056,7 @@ const tr = {
     cover_use: 'Ana görsel, avatar veya başlık olarak kullan',
     cover_auto: 'Otomatik kırpma',
     images_slot_none: 'Henüz görsel yok',
+    images_slot_drop: 'Fotoğrafı buraya bırakın',
     photos_drop_paste_hint: 'Fotoğrafları buraya sürükleyin veya {shortcut} ile yapıştırın',
     photos_empty_quick: 'Bu etiketin henüz görseli yok.',
     photos_select: 'Seç',

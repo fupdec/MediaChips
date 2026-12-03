@@ -1769,6 +1769,7 @@ const de = {
     cover_use: 'Als Hauptbild, Avatar oder Header verwenden',
     cover_auto: 'Automatischer Zuschnitt',
     images_slot_none: 'Noch kein Bild',
+    images_slot_drop: 'Foto hierher ziehen',
     photos_drop_paste_hint: 'Fotos hierher ziehen oder mit {shortcut} einfügen',
     photos_empty_quick: 'Dieses Tag hat noch keine Bilder.',
     photos_select: 'Auswählen',

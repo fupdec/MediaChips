@@ -1769,6 +1769,7 @@ const cn = {
     cover_use: '用作主图、头像或页眉',
     cover_auto: '自动裁剪',
     images_slot_none: '暂无图片',
+    images_slot_drop: '将照片拖到这里',
     photos_drop_paste_hint: '将照片拖到此处，或按 {shortcut} 粘贴',
     photos_empty_quick: '此标签还没有图片。',
     photos_select: '选择',

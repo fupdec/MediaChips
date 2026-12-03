@@ -1056,6 +1056,7 @@ const pl = {
     cover_use: 'Użyj jako obrazu głównego, awatara lub nagłówka',
     cover_auto: 'Automatyczne kadrowanie',
     images_slot_none: 'Brak obrazu',
+    images_slot_drop: 'Upuść zdjęcie tutaj',
     photos_drop_paste_hint: 'Przeciągnij tu zdjęcia lub wklej przez {shortcut}',
     photos_empty_quick: 'Ten tag nie ma jeszcze obrazów.',
     photos_select: 'Zaznacz',
