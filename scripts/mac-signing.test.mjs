@@ -90,4 +90,11 @@ describe('mac-signing', () => {
     expect(env.APPLE_API_ISSUER).toBe('issuer-uuid')
     expect(env.CSC_NAME).toBe('Developer ID Application: File (ABC)')
   })
+
+  it('MEDIA_CHIPS_MAC_SIGN=0 turns signing off and ignores the local file', () => {
+    expect(wantsMacDeveloperIdSign({MEDIA_CHIPS_MAC_SIGN: '0', CSC_NAME: 'Someone (ABC)', CSC_LINK: 'x'})).toBe(false)
+    const root = rootWithSigningFile('MEDIA_CHIPS_MAC_SIGN=1\nCSC_NAME=Someone (ABC)\n')
+    const env = {MEDIA_CHIPS_MAC_SIGN: '0'}
+    expect(withLocalMacSigningEnv(root, env)).toEqual({env, loaded: false})
+  })
 })

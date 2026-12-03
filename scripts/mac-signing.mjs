@@ -7,8 +7,18 @@ import {existsSync, readFileSync} from 'fs'
 import {join} from 'path'
 import {parseEnv} from 'util'
 
+/**
+ * `MEDIA_CHIPS_MAC_SIGN=0` forces a quick ad-hoc build (no Developer ID, no wait for notarization)
+ * even when signing settings exist.
+ * @param {NodeJS.ProcessEnv} env
+ */
+function signingDisabled(env) {
+  return String(env.MEDIA_CHIPS_MAC_SIGN || '').trim() === '0'
+}
+
 /** @param {NodeJS.ProcessEnv} [env] */
 export function wantsMacDeveloperIdSign(env = process.env) {
+  if (signingDisabled(env)) return false
   if (String(env.MEDIA_CHIPS_MAC_SIGN || '').trim() === '1') return true
   if (String(env.CSC_LINK || '').trim()) return true
   if (String(env.CSC_NAME || '').trim()) return true
@@ -57,7 +67,8 @@ export const LOCAL_MAC_SIGNING_ENV = 'build/mac-signing.env'
  */
 export function withLocalMacSigningEnv(root, env) {
   const file = join(root, LOCAL_MAC_SIGNING_ENV)
-  if (!existsSync(file)) return {env, loaded: false}
+  // Skip the file entirely: its CSC_NAME / APPLE_* values would make electron-builder sign or notarize.
+  if (signingDisabled(env) || !existsSync(file)) return {env, loaded: false}
   const fromFile = parseEnv(readFileSync(file, 'utf8'))
   const merged = {...env}
   for (const [key, value] of Object.entries(fromFile)) {
