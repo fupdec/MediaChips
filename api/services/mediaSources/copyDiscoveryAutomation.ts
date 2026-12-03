@@ -11,6 +11,14 @@ const rootInput = (root: AutoRoot): AutomaticRoot => ({key: root.key, ...(root.c
   ...(JSON.parse(root.excluded).length ? {excluded: JSON.parse(root.excluded)} : {})})
 const live = ['queued', 'discovering', 'verifying', 'paused']
 
+/**
+ * A selected folder is rescanned in full. Imports and folder events arrive in bursts (and every
+ * imported file asks for the other folders to be checked too), so without a pause one import
+ * session queued a full rescan every few seconds. Later events wait for the pause and then run
+ * once. A disconnected folder is not scanned at all, so a reconnect rarely falls inside a pause.
+ */
+export const MONITORED_ROOT_RESCAN_INTERVAL_MS = 10 * 60_000
+
 /** Server-owned scheduler: durable coalescing plus metadata-only reconnect probes. */
 export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
   create(input: CopyDiscoveryInput, triggers?: CopyDiscoveryTrigger[]): {id: string}
@@ -19,6 +27,13 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
   const now = options.now || Date.now
   let disposed = false, polling = false, lastPoll = -Infinity
   const seeded = new WeakSet<object>()
+  /** When each selected folder of a library was last handed to a scan. */
+  const lastScan = new WeakMap<object, Map<string, number>>()
+  const scansOf = (current: ApiDb) => {
+    let scans = lastScan.get(current.sqlite)
+    if (!scans) { scans = new Map(); lastScan.set(current.sqlite, scans) }
+    return scans
+  }
   const probes = new Map<string, Promise<{identity: string} | null>>()
   const probe = options.probe || (async (key: string) => {
     // Reuse a hanging filesystem request rather than issuing another one every poll.
@@ -92,6 +107,12 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
       }
       // A known disconnected local root waits for a positive reconnect observation.
       if (!root.connectionId && root.monitor && root.available === 0) continue
+      const previous = scansOf(current).get(root.id)
+      if (root.monitor && previous !== undefined && now() - previous < MONITORED_ROOT_RESCAN_INTERVAL_MS) {
+        current.sqlite.prepare('UPDATE copyDiscoveryAutoRequests SET dueAt = ? WHERE rootId = ?')
+          .run(previous + MONITORED_ROOT_RESCAN_INTERVAL_MS, request.rootId)
+        continue
+      }
       batch.push({request, root, reasons})
     }
     if (!batch.length) return
@@ -108,8 +129,11 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
         // Fold into a job still waiting in the queue so bursts do not pile up dozens of jobs.
         const queuedId = discovery.appendToQueued?.(input, triggers)
         const job = queuedId ? {id: queuedId} : discovery.create(input, triggers)
-        for (const {request} of group) current.sqlite.prepare('UPDATE copyDiscoveryAutoRequests SET jobId = ?, submittedGeneration = ? WHERE rootId = ?')
-          .run(job.id, request.generation, request.rootId)
+        for (const {request, root} of group) {
+          current.sqlite.prepare('UPDATE copyDiscoveryAutoRequests SET jobId = ?, submittedGeneration = ? WHERE rootId = ?')
+            .run(job.id, request.generation, request.rootId)
+          if (root.monitor) scansOf(current).set(root.id, now())
+        }
       }
     })()
   }

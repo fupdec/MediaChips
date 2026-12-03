@@ -8,7 +8,7 @@ import {createSettingsRepository} from '../../db/repositories/settings'
 import {createMediaRepository} from '../../db/repositories/media'
 import type {ApiDb} from '../../types/db'
 import {createCopyDiscoveryService} from './copyDiscovery'
-import {createCopyDiscoveryAutomation} from './copyDiscoveryAutomation'
+import {createCopyDiscoveryAutomation, MONITORED_ROOT_RESCAN_INTERVAL_MS} from './copyDiscoveryAutomation'
 import {requestAutomaticCopyDiscovery, rememberCopyDiscoveryRoot, COPY_TRIGGER_SETTINGS} from './copyDiscoveryTriggers'
 import {copyCandidates} from './copies'
 import type {CopyDiscoveryTrigger} from '../../../shared/copyDiscovery'
@@ -53,6 +53,21 @@ describe('automatic discovery triggers', () => {
     complete(); await worker.tick(); expect(jobs()).toHaveLength(2)
     complete(); await worker.tick(); await worker.tick(); expect(jobs()).toHaveLength(2)
     expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM copyDiscoveryAutoRequests').get()).toEqual({n: 0})
+  })
+
+  it('rescans a selected folder at most once per pause and runs the postponed request afterwards', async () => {
+    const worker = automation()
+    notify(directory, 'import', true); time += 2000; await worker.tick() // the probe marks the folder available
+    time += 2000; await worker.tick()
+    expect(jobs()).toHaveLength(1)
+    const firstScanAt = time
+    complete()
+    // An import burst right after the scan: no new full rescan yet.
+    for (let n = 0; n < 5; n++) { notify(directory, 'import', true); time += 60_000; await worker.tick() }
+    expect(jobs()).toHaveLength(1)
+    time = firstScanAt + MONITORED_ROOT_RESCAN_INTERVAL_MS; await worker.tick(); await worker.tick()
+    expect(jobs()).toHaveLength(2)
+    expect(jobs()[0]).toMatchObject({roots: [{key: directory}]})
   })
 
   it('recovers queued events and follow-ups after a scheduler restart', async () => {
