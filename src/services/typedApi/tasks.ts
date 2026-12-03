@@ -114,6 +114,8 @@ export type GenerationStreamEvent = {
   phase?: string
   stage?: string
   message?: string
+  /** Machine-readable reason of an error event (e.g. library_busy). */
+  code?: string
   /** 0–100 download / long-running progress when phase is downloading. */
   percent?: number
   stopped?: boolean

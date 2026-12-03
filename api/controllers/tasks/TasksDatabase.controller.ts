@@ -258,9 +258,11 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
       })
       res.end()
     } catch (err) {
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: unknown}).code) : undefined
       writeEvent({
         type: 'error',
         message: apiErrorMessage(err) || 'Library merge failed',
+        ...(code ? {code} : {}),
       })
       res.end()
     }

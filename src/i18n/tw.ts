@@ -1988,6 +1988,8 @@ const tw = {
       import_library_confirm: '要將「{name}」匯入目前使用的媒體庫嗎？相符的媒體會被充實，缺少的媒體會被建立。請先建立備份。',
       import_library_done: '媒體庫匯入完成：{matched} 個相符、{created} 個已建立、{tags} 個標籤、{links} 個連結。',
       import_library_failed: '媒體庫匯入失敗',
+      import_library_busy: '此資料庫中仍有其他操作在執行。請等待完成後重新匯入——沒有任何變更。',
+      import_library_in_progress: '此資料庫中已有匯入或還原正在進行。請在完成後重試。',
       import_library_connection_lost: '媒體庫匯入時與伺服器失去連線。API 可能忙碌或已重新啟動 — 請先備份，檢查媒體庫後再試一次。',
       duplicating_database: '複製資料庫',
       duplicating_database_progress: '正在複製資料庫…',

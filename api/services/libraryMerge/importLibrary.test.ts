@@ -305,4 +305,63 @@ describe('importLibraryIntoActive', () => {
       .findByPathVariants(['/videos/path-match.mp4'])
     expect(pathMatched?.oshash).toBe('fill-me')
   })
+
+  function dumpTarget() {
+    return Object.fromEntries(['mediaTypes', 'meta', 'tags', 'media', 'tagsInMedia', 'marks', 'playlists'].map((table) =>
+      [table, target.conn.sqlite.prepare(`SELECT * FROM "${table}" ORDER BY rowid`).all()]))
+  }
+
+  async function seedSourceMedia(name: string) {
+    const seed = seedSharedMetaAndTag(source.conn, name)
+    const stamp = nowIso()
+    source.conn.drizzle.insert((await import('../../db/schema/media')).media).values({
+      path: `/videos/${name}.mp4`, basename: `${name}.mp4`, name, ext: 'mp4', filesize: 1,
+      mediaTypeId: seed.videoTypeId, createdAt: stamp, updatedAt: stamp,
+    }).run()
+    fs.mkdirSync(path.join(source.dir, 'media/videos/thumbs'), {recursive: true})
+  }
+
+  it('leaves the active library as it was when the import is cancelled midway', async () => {
+    await seedSourceMedia('Dana')
+    const before = dumpTarget()
+    let seenTags = false
+    const result = await importLibraryIntoActive(targetDb, 'source', {}, (event) => {
+      if ((event as {phase?: string}).phase === 'tags') seenTags = true
+    }, () => seenTags)
+    expect(result.aborted).toBe(true)
+    expect(result.metaCreated).toBe(0)
+    expect(dumpTarget()).toEqual(before)
+    expect(target.conn.sqlite.inTransaction).toBe(false)
+  })
+
+  it('rolls back everything written before a failure', async () => {
+    await seedSourceMedia('Erin')
+    const before = dumpTarget()
+    await expect(importLibraryIntoActive(targetDb, 'source', {}, (event) => {
+      if ((event as {phase?: string}).phase === 'media') throw new Error('disk gone')
+    })).rejects.toThrow('disk gone')
+    expect(dumpTarget()).toEqual(before)
+    expect(target.conn.sqlite.inTransaction).toBe(false)
+  })
+
+  it('holds the library while importing and copies pictures only after the commit', async () => {
+    await seedSourceMedia('Fay')
+    const {isLibraryRestoring, runLibraryBackgroundTask} = await import('../libraryMaintenance')
+    let workerRan = false
+    let heldWhileImporting = false
+    let inTransactionDuringAssets: boolean | null = null
+    const result = await importLibraryIntoActive(targetDb, 'source', {}, (event) => {
+      const phase = (event as {phase?: string}).phase
+      if (phase === 'tags') {
+        heldWhileImporting = isLibraryRestoring()
+        void runLibraryBackgroundTask(() => { workerRan = true })
+      }
+      if (phase === 'assets') inTransactionDuringAssets = target.conn.sqlite.inTransaction
+    })
+    expect(result.mediaCreated).toBe(1)
+    expect(heldWhileImporting).toBe(true)
+    expect(workerRan).toBe(false)
+    expect(inTransactionDuringAssets).toBe(false)
+    expect(isLibraryRestoring()).toBe(false)
+  })
 })

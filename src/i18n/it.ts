@@ -1988,6 +1988,8 @@ const it = {
       import_library_confirm: 'Importare «{name}» nella libreria attiva? I media corrispondenti verranno arricchiti e quelli mancanti creati. Crea prima un backup.',
       import_library_done: 'Importazione della libreria terminata: {matched} associati, {created} creati, {tags} tag, {links} collegamenti.',
       import_library_failed: 'Importazione della libreria non riuscita',
+      import_library_busy: 'Nella libreria sono ancora in corso altre operazioni. Attendi che finiscano e importa di nuovo: non è stato modificato nulla.',
+      import_library_in_progress: 'In questa libreria è già in corso un\'importazione o un ripristino. Riprova al termine.',
       import_library_connection_lost: "L'importazione della libreria ha perso la connessione al server. L'API potrebbe essere stata occupata o riavviata: controlla la libreria e riprova dopo un backup.",
       duplicating_database: 'Duplica il database',
       duplicating_database_progress: 'Duplicazione del database…',

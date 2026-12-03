@@ -3571,6 +3571,8 @@ const en = {
       import_library_confirm: 'Import “{name}” into the active library? Matching media will be enriched and missing media created. Create a backup first.',
       import_library_done: 'Library import finished: {matched} matched, {created} created, {tags} tags, {links} links.',
       import_library_failed: 'Library import failed',
+      import_library_busy: 'Other operations are still running in this library. Wait for them to finish and import again — nothing was changed.',
+      import_library_in_progress: 'Another import or a restore is running in this library. Try again after it finishes.',
       import_library_connection_lost: 'Library import lost connection to the server. The API may have been busy or restarted — check the library and try again after a backup.',
       duplicating_database: 'Duplicate database',
       duplicating_database_progress: 'Duplicating database…',

@@ -2924,6 +2924,8 @@ const cn = {
       import_library_confirm: "将“{name}”导入当前资料库吗？已有媒体会补充数据，未匹配的媒体会新建。请先创建备份。",
       import_library_done: "资料库导入完成：匹配 {matched}，新建 {created}，标签 {tags}，关联 {links}。",
       import_library_failed: '库导入失败',
+      import_library_busy: '此资料库中仍有其他操作在运行。请等待其完成后重新导入——没有任何更改。',
+      import_library_in_progress: '此资料库中已有导入或恢复正在进行。请在完成后重试。',
       import_library_connection_lost: "导入资料库时与服务器的连接中断。API 可能正忙或已重启。请检查资料库，创建备份后再重试。",
       duplicating_database: '复制数据库',
       duplicating_database_progress: '正在复制数据库…',

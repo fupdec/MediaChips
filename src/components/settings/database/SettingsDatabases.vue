@@ -489,7 +489,11 @@ async function runImportIntoActive(item: DatabaseEntry) {
           tagsCount = Number(event.tagsCreated) || 0
           linksCount = Number(event.linksAdded) || 0
         } else if (event.type === 'error') {
-          lastError = String(event.message || t('settings_labels.database.import_library_failed'))
+          lastError = event.code === 'library_busy'
+            ? t('settings_labels.database.import_library_busy')
+            : event.code === 'library_importing' || event.code === 'library_restoring'
+              ? t('settings_labels.database.import_library_in_progress')
+              : String(event.message || t('settings_labels.database.import_library_failed'))
         }
       },
     )

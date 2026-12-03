@@ -1988,6 +1988,8 @@ const ko = {
       import_library_confirm: '“{name}”을(를) 활성 라이브러리로 가져올까요? 일치하는 미디어는 보강되고 누락된 미디어는 생성됩니다. 먼저 백업을 만드세요.',
       import_library_done: '라이브러리 가져오기 완료: 일치 {matched}개, 생성 {created}개, 태그 {tags}개, 링크 {links}개.',
       import_library_failed: '라이브러리 가져오기에 실패했습니다',
+      import_library_busy: '이 라이브러리에서 다른 작업이 아직 실행 중입니다. 완료된 후 다시 가져오세요. 아무것도 변경되지 않았습니다.',
+      import_library_in_progress: '이 라이브러리에서 이미 가져오기 또는 복원이 진행 중입니다. 끝난 후 다시 시도하세요.',
       import_library_connection_lost: '라이브러리 가져오기 중 서버와의 연결이 끊어졌습니다. API가 사용 중이었거나 다시 시작되었을 수 있습니다. 라이브러리를 확인하고 백업 후 다시 시도하세요.',
       duplicating_database: '데이터베이스 복제',
       duplicating_database_progress: '데이터베이스 복제 중…',

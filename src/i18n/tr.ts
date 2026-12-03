@@ -1988,6 +1988,8 @@ const tr = {
       import_library_confirm: '“{name}” etkin kütüphaneye aktarılsın mı? Eşleşen medya zenginleştirilir ve eksik medya oluşturulur. Önce yedek oluşturun.',
       import_library_done: 'Kütüphane içe aktarma bitti: {matched} eşleşen, {created} oluşturulan, {tags} etiket, {links} bağlantı.',
       import_library_failed: 'Kütüphane içe aktarma başarısız oldu',
+      import_library_busy: 'Bu kütüphanede hâlâ başka işlemler çalışıyor. Bitmelerini bekleyip yeniden içe aktarın — hiçbir şey değiştirilmedi.',
+      import_library_in_progress: 'Bu kütüphanede zaten bir içe aktarma veya geri yükleme sürüyor. Bittikten sonra yeniden deneyin.',
       import_library_connection_lost: 'Kütüphane içe aktarma sunucuyla bağlantıyı kaybetti. API meşgul olmuş veya yeniden başlamış olabilir — kütüphaneyi kontrol edin ve yedek aldıktan sonra tekrar deneyin.',
       duplicating_database: 'Veritabanını çoğalt',
       duplicating_database_progress: 'Veritabanı çoğaltılıyor…',

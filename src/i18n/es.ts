@@ -2924,6 +2924,8 @@ const es = {
       import_library_confirm: "¿Importar «{name}» a la biblioteca activa? Se completarán los medios existentes y se crearán los que falten. Crea antes una copia de seguridad.",
       import_library_done: "Importación terminada: {matched} coincidencias, {created} registros creados, {tags} etiquetas, {links} vínculos.",
       import_library_failed: "La importación de bibliotecas falló",
+      import_library_busy: 'Aún hay otras operaciones en curso en esta biblioteca. Espera a que terminen e importa de nuevo; no se ha cambiado nada.',
+      import_library_in_progress: 'Ya hay una importación o una restauración en curso en esta biblioteca. Inténtalo de nuevo cuando termine.',
       import_library_connection_lost: "Se perdió la conexión con el servidor durante la importación. La API puede estar ocupada o haberse reiniciado. Revisa la biblioteca, crea una copia de seguridad e inténtalo de nuevo.",
       duplicating_database: 'Duplicar base de datos',
       duplicating_database_progress: 'Duplicando base de datos…',

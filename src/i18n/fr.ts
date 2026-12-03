@@ -2924,6 +2924,8 @@ const fr = {
       import_library_confirm: "Importer « {name} » dans la bibliothèque active ? Les médias existants seront complétés et les autres créés. Créez d’abord une sauvegarde.",
       import_library_done: "Importation terminée : {matched} correspondances, {created} fiches créées, {tags} tags, {links} liens.",
       import_library_failed: "L'importation de la bibliothèque a échoué",
+      import_library_busy: 'D\'autres opérations sont encore en cours dans cette bibliothèque. Attends qu\'elles se terminent puis relance l\'import ; rien n\'a été modifié.',
+      import_library_in_progress: 'Un import ou une restauration est déjà en cours dans cette bibliothèque. Réessaie quand il sera terminé.',
       import_library_connection_lost: "La connexion au serveur a été perdue pendant l’importation. L’API était peut-être occupée ou a redémarré. Vérifiez la bibliothèque, créez une sauvegarde, puis réessayez.",
       duplicating_database: 'Dupliquer la base de données',
       duplicating_database_progress: 'Duplication de la base de données…',

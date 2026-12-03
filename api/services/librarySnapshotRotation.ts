@@ -20,7 +20,7 @@ export const KEPT_RECENT_SNAPSHOTS = 3
 export const KEPT_DAILY_SNAPSHOTS = 7
 export const KEPT_WEEKLY_SNAPSHOTS = 4
 
-export type SnapshotReason = 'scheduled' | 'purge' | 'merge' | 'restore' | 'reset'
+export type SnapshotReason = 'scheduled' | 'purge' | 'merge' | 'restore' | 'reset' | 'import'
 
 export type SnapshotEntry = {name: string; time: number}
 

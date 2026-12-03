@@ -97,3 +97,24 @@ it('rejects local trim and conversion before they read the library while restori
     expect(() => startVideoConversion(db, [{id: 1, path: '/video.mp4'}], {codec: 'auto', resolution: 'original', quality: 'balanced', destination: '/tmp'})).toThrow('restoration is in progress')
   })
 })
+
+it('turns away other library access while an import holds the library', async () => {
+  const {withExclusiveLibraryOperation, assertLibraryOperationCurrent, isLibraryRestoring} = await import('./libraryMaintenance')
+  let release!: () => void
+  const holding = new Promise<void>(resolve => { release = resolve })
+  let insideAllowed = false
+  const running = withExclusiveLibraryOperation('import', async () => {
+    assertLibraryOperationCurrent()
+    insideAllowed = true
+    await holding
+  })
+  await Promise.resolve()
+  expect(isLibraryRestoring()).toBe(true)
+  expect(() => assertLibraryOperationCurrent()).toThrow(expect.objectContaining({code: 'library_importing'}))
+  await expect(withExclusiveLibraryOperation('restore', async () => {})).rejects.toMatchObject({code: 'library_importing'})
+  release()
+  await running
+  expect(insideAllowed).toBe(true)
+  expect(isLibraryRestoring()).toBe(false)
+  expect(() => assertLibraryOperationCurrent()).not.toThrow()
+})

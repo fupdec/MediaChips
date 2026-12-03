@@ -1988,6 +1988,8 @@ const pl = {
       import_library_confirm: 'Zaimportować „{name}” do aktywnej biblioteki? Pasujące multimedia zostaną wzbogacone, a brakujące utworzone. Najpierw utwórz kopię zapasową.',
       import_library_done: 'Import biblioteki zakończony: dopasowano {matched}, utworzono {created}, tagów {tags}, powiązań {links}.',
       import_library_failed: 'Import biblioteki nie powiódł się',
+      import_library_busy: 'W tej bibliotece trwają jeszcze inne operacje. Poczekaj, aż się zakończą, i zaimportuj ponownie — nic nie zostało zmienione.',
+      import_library_in_progress: 'W tej bibliotece trwa już import lub przywracanie. Spróbuj ponownie po jego zakończeniu.',
       import_library_connection_lost: 'Import biblioteki utracił połączenie z serwerem. API mogło być zajęte lub uruchomione ponownie — sprawdź bibliotekę i spróbuj ponownie po utworzeniu kopii zapasowej.',
       duplicating_database: 'Duplikuj bazę danych',
       duplicating_database_progress: 'Duplikowanie bazy danych…',

@@ -4,9 +4,11 @@ import {AsyncLocalStorage} from 'node:async_hooks'
 type Lease = {active: boolean; generation: number}
 const context = new AsyncLocalStorage<Lease>()
 const active = new Set<Lease>()
-const restoreContext = new AsyncLocalStorage<boolean>()
+/** Set inside the action that holds the library exclusively (restore or import). */
+const exclusiveContext = new AsyncLocalStorage<boolean>()
 let generation = 0
-let restoring = false
+type ExclusiveKind = 'restore' | 'import'
+let exclusive: ExclusiveKind | null = null
 const restoreListeners = new Set<() => void>()
 export function onLibraryRestoreStart(listener: () => void) {
   restoreListeners.add(listener)
@@ -15,7 +17,10 @@ export function onLibraryRestoreStart(listener: () => void) {
 export const bindLibraryOperation = AsyncLocalStorage.bind
 const idle = new Set<() => void>()
 export const libraryRestoringError = () => Object.assign(new HttpError(409, 'Library restoration is in progress. Try again after it finishes.', {code: 'library_restoring'}), {code: 'library_restoring'})
-export const isLibraryRestoring = () => restoring
+export const libraryImportingError = () => Object.assign(new HttpError(409, 'A library import is in progress. Try again after it finishes.', {code: 'library_importing'}), {code: 'library_importing'})
+const blockedError = () => exclusive === 'import' ? libraryImportingError() : libraryRestoringError()
+/** True while a restore or an import holds the library: watchers and periodic workers stand by. */
+export const isLibraryRestoring = () => exclusive !== null
 
 /** Late callbacks from disconnected clients must not write to a restored library. */
 export function assertLibraryOperationCurrent() {
@@ -23,12 +28,12 @@ export function assertLibraryOperationCurrent() {
   if (lease && lease.generation !== generation) {
     throw new HttpError(409, 'The library has changed. Retry the operation.', {code: 'library_changed'})
   }
-  if (restoring && !lease?.active && !restoreContext.getStore()) throw libraryRestoringError()
+  if (exclusive && !lease?.active && !exclusiveContext.getStore()) throw blockedError()
 }
 
 export function assertLibraryOperationAllowed() {
   assertLibraryOperationCurrent()
-  if (restoring && !context.getStore()?.active) throw libraryRestoringError()
+  if (exclusive && !context.getStore()?.active) throw blockedError()
 }
 
 /** A running operation may finish its nested work while restoration drains it. */
@@ -52,25 +57,36 @@ export async function runLibraryOperation<T>(action: () => T | Promise<T>): Prom
 
 /** Periodic workers skip this pass and resume on their next scheduled tick. */
 export async function runLibraryBackgroundTask(action: () => unknown | Promise<unknown>): Promise<void> {
-  if (restoring && !context.getStore()?.active) return
+  if (exclusive && !context.getStore()?.active) return
   await runLibraryOperation(action)
 }
 
-/** New work is blocked before waiting; no files are touched if draining times out. */
-export async function withLibraryRestore<T>(action: () => Promise<T>, timeoutMs = 30_000): Promise<T> {
-  if (restoring) throw libraryRestoringError()
-  restoring = true
+/**
+ * Holds the library for one action: new work is blocked before waiting, running work gets
+ * `timeoutMs` to finish, and nothing is touched if it does not. A restore also stops watchers and
+ * long jobs and invalidates late callbacks, since the library underneath them is replaced.
+ */
+export async function withExclusiveLibraryOperation<T>(kind: ExclusiveKind, action: () => Promise<T>, timeoutMs = 30_000): Promise<T> {
+  if (exclusive) throw blockedError()
+  exclusive = kind
   try {
-    for (const listener of [...restoreListeners]) listener()
+    if (kind === 'restore') for (const listener of [...restoreListeners]) listener()
     if (active.size) await new Promise<void>((resolve, reject) => {
       const done = () => { clearTimeout(timer); idle.delete(done); resolve() }
       const timer = setTimeout(() => {
         idle.delete(done)
-        reject(Object.assign(new HttpError(409, 'Library operations are still running. Wait for them to finish and retry restoration.', {code: 'library_busy'}), {code: 'library_busy'}))
+        const message = kind === 'restore'
+          ? 'Library operations are still running. Wait for them to finish and retry restoration.'
+          : 'Library operations are still running. Wait for them to finish and retry the import.'
+        reject(Object.assign(new HttpError(409, message, {code: 'library_busy'}), {code: 'library_busy'}))
       }, timeoutMs)
       idle.add(done)
     })
-    generation += 1
-    return await restoreContext.run(true, action)
-  } finally { restoring = false }
+    if (kind === 'restore') generation += 1
+    return await exclusiveContext.run(true, action)
+  } finally { exclusive = null }
+}
+
+export function withLibraryRestore<T>(action: () => Promise<T>, timeoutMs = 30_000): Promise<T> {
+  return withExclusiveLibraryOperation('restore', action, timeoutMs)
 }

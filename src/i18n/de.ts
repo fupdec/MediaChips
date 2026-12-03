@@ -2924,6 +2924,8 @@ const de = {
       import_library_confirm: "„{name}“ in die aktive Bibliothek importieren? Vorhandene Medien werden ergänzt, fehlende neu angelegt. Erstellen Sie zuerst ein Backup.",
       import_library_done: "Bibliotheksimport abgeschlossen: {matched} zugeordnet, {created} erstellt, {tags} Tags, {links} Verknüpfungen.",
       import_library_failed: "Bibliotheksimport fehlgeschlagen",
+      import_library_busy: 'In dieser Bibliothek laufen noch andere Vorgänge. Warte, bis sie fertig sind, und importiere erneut – es wurde nichts geändert.',
+      import_library_in_progress: 'In dieser Bibliothek läuft bereits ein Import oder eine Wiederherstellung. Versuche es danach erneut.',
       import_library_connection_lost: "Beim Bibliotheksimport wurde die Serververbindung unterbrochen. Die API war möglicherweise ausgelastet oder wurde neu gestartet. Prüfen Sie die Bibliothek, erstellen Sie ein Backup und versuchen Sie es erneut.",
       duplicating_database: 'Datenbank duplizieren',
       duplicating_database_progress: 'Datenbank wird dupliziert…',

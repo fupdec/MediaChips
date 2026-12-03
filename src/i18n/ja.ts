@@ -2924,6 +2924,8 @@ const ja = {
       import_library_confirm: "「{name}」を使用中のライブラリにインポートしますか？一致するメディアは情報を補完し、ないものは新規作成します。先にバックアップを作成してください。",
       import_library_done: "ライブラリのインポート完了: 一致 {matched} 件、作成 {created} 件、タグ {tags} 件、関連付け {links} 件。",
       import_library_failed: 'ライブラリのインポートに失敗しました',
+      import_library_busy: 'このライブラリでは他の処理がまだ実行中です。完了してから再度インポートしてください。何も変更されていません。',
+      import_library_in_progress: 'このライブラリではすでにインポートまたは復元が進行中です。完了してから再試行してください。',
       import_library_connection_lost: "ライブラリのインポート中にサーバーとの接続が切れました。API が処理中だったか、再起動された可能性があります。ライブラリを確認し、バックアップを作成してから再試行してください。",
       duplicating_database: 'データベースを複製',
       duplicating_database_progress: 'データベースを複製しています…',

@@ -11,6 +11,8 @@ import {planNearDuplicateMarkIdsToDelete} from '../mediaMergeRemap'
 import {buildNullFillPatch} from './matchMedia'
 import {buildPathLookupVariants} from '../../utils/normalizeUserPath'
 import {copyGeneratedMediaAssets, copyMarkAsset, copyTagAssets} from './copyAssets'
+import {withExclusiveLibraryOperation} from '../libraryMaintenance'
+import {snapshotBeforeRisk} from '../librarySnapshots'
 import type {
   LibraryMergeCounts,
   LibraryMergeOptions,
@@ -173,6 +175,20 @@ function createThrottledReporter(onProgress?: LibraryMergeProgressCallback) {
   }
 }
 
+/** What the row import leaves for after the commit. */
+type DeferredImport = {
+  counts: LibraryMergeCounts
+  report: ReturnType<typeof createThrottledReporter>
+  copyAssets?: () => Promise<void>
+}
+
+/**
+ * Imports another library into the active one as a single SQLite transaction, while the library is
+ * held exclusively (other requests get 409 `library_importing`, periodic workers skip their turn):
+ * a failure, a cancel or a crash leaves the active library exactly as it was. Pictures and
+ * thumbnails are copied only after the commit; copied earlier, a rolled-back import would leave
+ * files under ids that later rows reuse. A snapshot of the database is taken first.
+ */
 export async function importLibraryIntoActive(
   targetDb: ApiDb,
   sourceDatabaseId: string,
@@ -180,9 +196,41 @@ export async function importLibraryIntoActive(
   onProgress?: LibraryMergeProgressCallback,
   isAborted?: () => boolean,
 ): Promise<LibraryMergeResult> {
-  const counts = emptyCounts()
+  const deferred: DeferredImport = {counts: emptyCounts(), report: createThrottledReporter(onProgress)}
+  return withExclusiveLibraryOperation('import', async () => {
+    const sqlite = targetDb.sqlite
+    if (!sqlite) throw new Error('Active database connection is not available')
+    await snapshotBeforeRisk(targetDb.path, 'import')
+    sqlite.exec('BEGIN IMMEDIATE')
+    let result: LibraryMergeResult
+    try {
+      result = await importRows(targetDb, sourceDatabaseId, options, deferred, isAborted)
+      if (result.aborted) {
+        sqlite.exec('ROLLBACK')
+        return {...emptyCounts(), ok: true, aborted: true}
+      }
+      sqlite.exec('COMMIT')
+    } catch (error) {
+      if (sqlite.inTransaction) sqlite.exec('ROLLBACK')
+      throw error
+    }
+    // Committed: the import is done, so a closed progress window no longer stops the copying.
+    await deferred.copyAssets?.()
+    await deferred.report('complete', 1, 1, undefined, true)
+    return {...deferred.counts, ok: true}
+  })
+}
+
+async function importRows(
+  targetDb: ApiDb,
+  sourceDatabaseId: string,
+  options: LibraryMergeOptions,
+  deferred: DeferredImport,
+  isAborted?: () => boolean,
+): Promise<LibraryMergeResult> {
+  const counts = deferred.counts
   const copyAssets = options.copyGeneratedAssets !== false
-  const report = createThrottledReporter(onProgress)
+  const report = deferred.report
 
   const databasesPath = targetDb.path_databases
   if (!databasesPath) {
@@ -968,15 +1016,14 @@ export async function importLibraryIntoActive(
 
     await report('filters', sourceFilterRows.length, sourceFilterRows.length, undefined, true)
 
-    // --- assets ---
-    if (copyAssets) {
+    // --- assets (after the commit) ---
+    if (copyAssets) deferred.copyAssets = async () => {
       const createdList = [...createdMediaIds]
       const totalAssets = createdList.length + createdTagIds.size + markIdPairs.length
       await report('assets', 0, totalAssets, undefined, true)
 
       let processed = 0
       for (const sourceMediaId of createdList) {
-        if (isAborted?.()) return {...counts, ok: true, aborted: true}
         const targetMediaId = mediaMap.get(sourceMediaId)
         if (targetMediaId == null) continue
         counts.assetsCopied += copyGeneratedMediaAssets({
@@ -990,7 +1037,6 @@ export async function importLibraryIntoActive(
       }
 
       for (const sourceTagId of createdTagIds) {
-        if (isAborted?.()) return {...counts, ok: true, aborted: true}
         const sourceTag = sourceTags.find((t) => t.id === sourceTagId)
         const targetTagId = tagMap.get(sourceTagId)
         if (!sourceTag || targetTagId == null || sourceTag.metaId == null) continue
@@ -1022,7 +1068,6 @@ export async function importLibraryIntoActive(
       await report('assets', processed, totalAssets, undefined, true)
     }
 
-    await report('complete', 1, 1, undefined, true)
     return {...counts, ok: true}
   } finally {
     closeDrizzleClient(sourceConn)
