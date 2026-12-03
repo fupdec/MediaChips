@@ -476,6 +476,7 @@ const it = {
     tmdb_auto_scrape: 'Scraping automatico TMDB',
     auto_scrape_scene: 'Scraping automatico scena TPDB',
     open_in_new_tab: 'Apri in una nuova scheda',
+    open_in_new_tabs: 'Apri in nuove schede ({count})',
     parse_tags_in_path: 'Analizza i tag nel percorso',
     update_file_info: 'Aggiorna le informazioni del file',
     convert_video: 'Converti video',

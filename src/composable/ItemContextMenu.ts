@@ -238,6 +238,18 @@ export default function useItemContextMenu(
         })
       }
 
+      if (type === 'tag') {
+        contextMenu.push({
+          name: t('context_menu.open_in_new_tabs', {count: itemsStore.selection.length}),
+          type: 'item',
+          icon: 'tab-plus',
+          disabled: itemsStore.selection.length === 0,
+          action: () => {
+            void openSelectedInNewTabs()
+          },
+        })
+      }
+
       if (type === 'tag' && meta) {
         contextMenu.push({
           name: t('session_focus.add_to_tray'),
@@ -1058,21 +1070,38 @@ export default function useItemContextMenu(
     itemsStore.toggleSelect(args[0] as MouseEvent, item)
   }
 
+  const createTagTab = (tag: {id: number, name?: unknown, metaId?: number | null}) => typedApi.createTab({
+    name: String(tag.name ?? ''),
+    icon: meta?.icon,
+    url: '/tag',
+    tagId: tag.id,
+    metaId: tag.metaId || meta?.id,
+    mediaTypeId: getDefaultMediaTypeId(store.mediaTypes),
+  })
+
   const openNewTab = async (): Promise<void> => {
     if (!isTagPageItem(item, type)) return
     try {
-      await typedApi.createTab({
-        name: item.name,
-        icon: meta?.icon,
-        url: '/tag',
-        tagId: item.id,
-        metaId: meta?.id,
-        mediaTypeId: getDefaultMediaTypeId(store.mediaTypes),
-      })
+      await createTagTab({id: item.id, name: item.name, metaId: meta?.id})
       void reloadTabsCatalog()
     } catch (e) {
       console.error(e)
     }
+  }
+
+  const openSelectedInNewTabs = async (): Promise<void> => {
+    if (type !== 'tag') return
+    const tags = resolveSelectedTags([...itemsStore.selection])
+    if (!tags.length) return
+    // Sequential, so the tabs keep the selection order.
+    for (const tag of tags) {
+      try {
+        await createTagTab({id: tag.id, name: tag.name, metaId: tag.metaId})
+      } catch (e) {
+        console.error(e)
+      }
+    }
+    void reloadTabsCatalog()
   }
 
   const parseMetadata = async (): Promise<void> => {

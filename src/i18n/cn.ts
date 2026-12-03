@@ -918,6 +918,7 @@ const cn = {
     tmdb_auto_scrape: 'TMDB 自动抓取',
     auto_scrape_scene: 'TPDB 自动抓取场景',
     open_in_new_tab: '在新标签页中打开',
+    open_in_new_tabs: '在新标签页中打开 ({count})',
     parse_tags_in_path: '从路径解析标签',
     update_file_info: '更新文件信息',
     detect_faces: '检测人脸',

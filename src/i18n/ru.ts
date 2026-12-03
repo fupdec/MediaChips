@@ -1564,6 +1564,7 @@ const ru = {
     tmdb_auto_scrape: 'TMDB авто-скрапинг',
     auto_scrape_scene: 'TPDB авто-скрапинг сцены',
     open_in_new_tab: 'Открыть в новой вкладке',
+    open_in_new_tabs: 'Открыть в новых вкладках ({count})',
     parse_tags_in_path: 'Разобрать теги из пути',
     update_file_info: 'Обновить информацию о файле',
     detect_faces: 'Найти лица',

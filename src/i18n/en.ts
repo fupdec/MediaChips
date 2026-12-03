@@ -1563,6 +1563,7 @@ const en = {
     tmdb_auto_scrape: 'TMDB auto scrape',
     auto_scrape_scene: 'TPDB auto scrape scene',
     open_in_new_tab: 'Open in new tab',
+    open_in_new_tabs: 'Open in new tabs ({count})',
     parse_tags_in_path: 'Parse Tags in path',
     update_file_info: 'Update File Info',
     convert_video: 'Convert video',

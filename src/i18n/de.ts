@@ -918,6 +918,7 @@ const de = {
     tmdb_auto_scrape: 'TMDB automatisch scrapen',
     auto_scrape_scene: 'TPDB Szene automatisch scrapen',
     open_in_new_tab: 'In neuem Tab öffnen',
+    open_in_new_tabs: 'In neuen Tabs öffnen ({count})',
     parse_tags_in_path: 'Tags im Pfad analysieren',
     update_file_info: 'Dateiinformationen aktualisieren',
     detect_faces: 'Gesichter erkennen',

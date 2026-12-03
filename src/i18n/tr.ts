@@ -476,6 +476,7 @@ const tr = {
     tmdb_auto_scrape: 'TMDB otomatik veri çekme',
     auto_scrape_scene: 'TPDB sahnesi otomatik veri çekme',
     open_in_new_tab: 'Yeni sekmede aç',
+    open_in_new_tabs: 'Yeni sekmelerde aç ({count})',
     parse_tags_in_path: 'Yoldaki etiketleri ayrıştır',
     update_file_info: 'Dosya bilgisini güncelle',
     convert_video: 'Videoyu dönüştür',

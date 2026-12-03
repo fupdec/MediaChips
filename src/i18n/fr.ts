@@ -918,6 +918,7 @@ const fr = {
     tmdb_auto_scrape: 'TMDB grattage automatique',
     auto_scrape_scene: 'TPDB scène de grattage automatique',
     open_in_new_tab: 'Ouvrir dans un nouvel onglet',
+    open_in_new_tabs: 'Ouvrir dans de nouveaux onglets ({count})',
     parse_tags_in_path: 'Analyser les balises dans le chemin',
     update_file_info: 'Mettre à jour les informations sur le fichier',
     detect_faces: 'Détecter les visages',

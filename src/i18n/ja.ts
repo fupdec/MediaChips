@@ -918,6 +918,7 @@ const ja = {
     tmdb_auto_scrape: 'TMDB 自動スクレイプ',
     auto_scrape_scene: 'TPDB シーンを自動スクレイプ',
     open_in_new_tab: '新しいタブで開く',
+    open_in_new_tabs: '新しいタブで開く ({count})',
     parse_tags_in_path: 'パス内のタグを解析する',
     update_file_info: 'ファイル情報を更新する',
     detect_faces: '顔を検出',

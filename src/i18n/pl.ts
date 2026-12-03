@@ -476,6 +476,7 @@ const pl = {
     tmdb_auto_scrape: 'Automatyczne pobieranie z TMDB',
     auto_scrape_scene: 'Automatyczne pobieranie sceny z TPDB',
     open_in_new_tab: 'Otwórz w nowej karcie',
+    open_in_new_tabs: 'Otwórz w nowych kartach ({count})',
     parse_tags_in_path: 'Analizuj tagi w ścieżce',
     update_file_info: 'Zaktualizuj informacje o pliku',
     convert_video: 'Konwertuj wideo',

@@ -476,6 +476,7 @@ const tw = {
     tmdb_auto_scrape: 'TMDB 自動抓取',
     auto_scrape_scene: 'TPDB 自動抓取場景',
     open_in_new_tab: '在新分頁中開啟',
+    open_in_new_tabs: '在新分頁中開啟 ({count})',
     parse_tags_in_path: '解析路徑中的標籤',
     update_file_info: '更新檔案資訊',
     convert_video: '轉換影片',

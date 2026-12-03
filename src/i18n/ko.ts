@@ -476,6 +476,7 @@ const ko = {
     tmdb_auto_scrape: 'TMDB 자동 스크랩',
     auto_scrape_scene: 'TPDB 장면 자동 스크랩',
     open_in_new_tab: '새 탭에서 열기',
+    open_in_new_tabs: '새 탭에서 열기 ({count})',
     parse_tags_in_path: '경로에서 태그 분석',
     update_file_info: '파일 정보 업데이트',
     convert_video: '비디오 변환',

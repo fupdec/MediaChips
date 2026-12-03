@@ -918,6 +918,7 @@ const es = {
     tmdb_auto_scrape: 'TMDB extracción automática',
     auto_scrape_scene: 'TPDB extracción automática de escena',
     open_in_new_tab: 'Abrir en nueva pestaña',
+    open_in_new_tabs: 'Abrir en pestañas nuevas ({count})',
     parse_tags_in_path: 'Analizar etiquetas en la ruta',
     update_file_info: 'Actualizar información del archivo',
     detect_faces: 'Detectar rostros',

@@ -918,6 +918,7 @@ const pt = {
     tmdb_auto_scrape: 'TMDB extração automática',
     auto_scrape_scene: 'TPDB cena de extração automática',
     open_in_new_tab: 'Abrir em nova aba',
+    open_in_new_tabs: 'Abrir em novas abas ({count})',
     parse_tags_in_path: 'Analisar tags no caminho',
     update_file_info: 'Atualizar informações do arquivo',
     detect_faces: 'Detectar rostos',
