@@ -943,6 +943,7 @@ const ko = {
   galleries: {
     favorite: '즐겨찾기',
     tag_images: '이미지에도 이 출연자 태그 붙이기',
+    performers_hint: '여기에는 종류가 「인물」인 카테고리의 태그만 표시됩니다. 카테고리 설정에서 이 종류를 선택하면 해당 태그를 갤러리에 추가할 수 있습니다.',
     tag_images_now: '지금 이미지에 태그 붙이기',
     images_tagged: '이미지 {count}개에 태그를 붙였습니다',
     images_already_tagged: '모든 이미지에 이미 이 태그가 있습니다.',

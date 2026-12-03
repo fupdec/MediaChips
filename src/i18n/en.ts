@@ -2302,6 +2302,7 @@ const en = {
   galleries: {
     favorite: 'Favorite',
     tag_images: 'Also tag the images with these performers',
+    performers_hint: 'Only tags from categories of the “People” kind are shown here. Choose this kind in the category settings to add its tags to galleries.',
     tag_images_now: 'Tag images now',
     images_tagged: '{count} image tagged | {count} images tagged',
     images_already_tagged: 'All images already have these tags.',

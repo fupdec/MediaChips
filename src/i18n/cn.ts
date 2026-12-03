@@ -1656,6 +1656,7 @@ const cn = {
   galleries: {
     favorite: '收藏',
     tag_images: '同时为图片添加这些演员标签',
+    performers_hint: '这里只显示类型为「人物」的分类中的标签。在分类设置中选择此类型，即可将其标签添加到图库。',
     tag_images_now: '立即为图片添加标签',
     images_tagged: '已为 {count} 张图片添加标签',
     images_already_tagged: '所有图片已有这些标签。',

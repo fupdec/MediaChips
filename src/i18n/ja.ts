@@ -1656,6 +1656,7 @@ const ja = {
   galleries: {
     favorite: 'お気に入り',
     tag_images: '画像にもこの出演者のタグを付ける',
+    performers_hint: 'ここには種類が「人物」のカテゴリのタグだけが表示されます。カテゴリ設定でこの種類を選ぶと、そのタグをギャラリーに追加できます。',
     tag_images_now: '今すぐ画像にタグを付ける',
     images_tagged: '{count} 枚の画像にタグを付けました',
     images_already_tagged: 'すべての画像にすでにこのタグが付いています。',

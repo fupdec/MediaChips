@@ -943,6 +943,7 @@ const it = {
   galleries: {
     favorite: 'Preferito',
     tag_images: 'Tagga anche le immagini con questi interpreti',
+    performers_hint: 'Qui compaiono solo i tag delle categorie di tipo «Persone». Scegli questo tipo nelle impostazioni della categoria per aggiungere i suoi tag alle gallerie.',
     tag_images_now: 'Tagga le immagini ora',
     images_tagged: '{count} immagine taggata | {count} immagini taggate',
     images_already_tagged: 'Tutte le immagini hanno già questi tag.',

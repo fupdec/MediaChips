@@ -1656,6 +1656,7 @@ const pt = {
   galleries: {
     favorite: 'Favorito',
     tag_images: 'Etiquetar também as imagens com estes artistas',
+    performers_hint: 'Aqui só aparecem etiquetas de categorias do tipo «Pessoas». Escolha esse tipo nas definições da categoria para adicionar as suas etiquetas às galerias.',
     tag_images_now: 'Etiquetar imagens agora',
     images_tagged: '{count} imagem etiquetada | {count} imagens etiquetadas',
     images_already_tagged: 'Todas as imagens já têm estas etiquetas.',

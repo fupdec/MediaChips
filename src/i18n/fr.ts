@@ -1656,6 +1656,7 @@ const fr = {
   galleries: {
     favorite: 'Favori',
     tag_images: 'Étiqueter aussi les images avec ces interprètes',
+    performers_hint: 'Seuls les tags des catégories de type « Personnes » apparaissent ici. Choisissez ce type dans les paramètres de la catégorie pour ajouter ses tags aux galeries.',
     tag_images_now: 'Étiqueter les images maintenant',
     images_tagged: '{count} image étiquetée | {count} images étiquetées',
     images_already_tagged: 'Toutes les images ont déjà ces étiquettes.',

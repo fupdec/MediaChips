@@ -943,6 +943,7 @@ const tw = {
   galleries: {
     favorite: '我的最愛',
     tag_images: '同時為圖片加上這些演員標籤',
+    performers_hint: '這裡只顯示類型為「人物」的類別中的標籤。在類別設定中選擇此類型，即可將其標籤加入圖庫。',
     tag_images_now: '立即為圖片加上標籤',
     images_tagged: '已為 {count} 張圖片加上標籤',
     images_already_tagged: '所有圖片已有這些標籤。',

@@ -943,6 +943,7 @@ const pl = {
   galleries: {
     favorite: 'Ulubione',
     tag_images: 'Taguj też obrazy tymi wykonawcami',
+    performers_hint: 'Pojawiają się tu tylko tagi z kategorii rodzaju „Osoby”. Wybierz ten rodzaj w ustawieniach kategorii, aby dodawać jej tagi do galerii.',
     tag_images_now: 'Taguj obrazy teraz',
     images_tagged: 'Otagowano {count} obraz | Otagowano {count} obrazy | Otagowano {count} obrazów',
     images_already_tagged: 'Wszystkie obrazy mają już te tagi.',

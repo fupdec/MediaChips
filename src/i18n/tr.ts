@@ -943,6 +943,7 @@ const tr = {
   galleries: {
     favorite: 'Favori',
     tag_images: 'Görselleri de bu oyuncularla etiketle',
+    performers_hint: 'Burada yalnızca türü "Kişiler" olan kategorilerin etiketleri görünür. Etiketlerini galerilere eklemek için kategori ayarlarında bu türü seçin.',
     tag_images_now: 'Görselleri şimdi etiketle',
     images_tagged: '{count} görsel etiketlendi | {count} görsel etiketlendi',
     images_already_tagged: 'Tüm görsellerde bu etiketler zaten var.',

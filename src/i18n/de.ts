@@ -1656,6 +1656,7 @@ const de = {
   galleries: {
     favorite: 'Favorit',
     tag_images: 'Bilder auch mit diesen Darstellern taggen',
+    performers_hint: 'Hier erscheinen nur Tags aus Kategorien der Art „Personen“. Stelle diese Art in den Kategorieeinstellungen ein, um ihre Tags zu Galerien hinzuzufügen.',
     tag_images_now: 'Bilder jetzt taggen',
     images_tagged: '{count} Bild getaggt | {count} Bilder getaggt',
     images_already_tagged: 'Alle Bilder haben diese Tags bereits.',

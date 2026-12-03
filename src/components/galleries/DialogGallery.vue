@@ -77,6 +77,10 @@
                 @update:model-value="addTag"
               />
             </div>
+            <div class="dialog-gallery__hint">
+              <v-icon size="16">mdi-information-outline</v-icon>
+              <span>{{ t('galleries.performers_hint') }}</span>
+            </div>
           </div>
 
           <div class="dialog-gallery__tag-images">
@@ -549,6 +553,19 @@ watch(() => [props.modelValue, props.galleryId] as const, ([open]) => {
 .dialog-gallery__add-performer {
   flex: 0 1 260px;
   min-width: 200px;
+}
+
+.dialog-gallery__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.dialog-gallery__hint .v-icon {
+  margin-top: 1px;
 }
 
 .dialog-gallery__tag-images {
