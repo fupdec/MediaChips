@@ -36,6 +36,7 @@ test.describe('Navigation', () => {
     await waitForAppShell(page)
 
     await expect(page.locator('.v-dialog--active')).toHaveCount(0)
-    await expect(page.locator('.app-bar, .v-app-bar').first()).toBeVisible({ timeout: 30_000 })
+    // The header is a v-app-bar in the classic layout and sits in the sidebar in the compact one.
+    await expect(page.locator('.app-header').first()).toBeVisible({ timeout: 30_000 })
   })
 })

@@ -26,11 +26,11 @@ test('opens backups for a database and switches the list without activating it',
     const dialog = page.locator('.backups-dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText(other.name)
-    await expect(dialog.locator('.backups-card')).toContainText('other:backup')
+    await expect(dialog.locator('.backups-card')).toContainText('other-backup')
     await dialog.locator('.backups-card').click()
     await dialog.getByRole('combobox').first().click()
     await page.getByRole('option', {name: active.name, exact: true}).click()
-    await expect(dialog.locator('.backups-card')).toContainText('active:backup')
+    await expect(dialog.locator('.backups-card')).toContainText('active-backup')
     await expect(dialog.locator('.backups-card--selected')).toHaveCount(0)
     expect((await (await request.get('/api/config')).json()).databases.find((entry: {active: boolean}) => entry.active).id).toBe(active.id)
   } finally {

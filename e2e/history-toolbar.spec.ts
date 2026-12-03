@@ -1,7 +1,16 @@
 import {test, expect} from '@playwright/test'
 import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 
-test('history toolbar shortcut is optional, persists and inherits the toolbar color', async ({page}) => {
+test('history toolbar shortcut is optional, persists and inherits the toolbar color', async ({page, request}) => {
+  // The shortcut lives in the classic app bar; the compact header (the default) puts history in its more menu.
+  const setSetting = async (option: string, value: string) =>
+    expect((await request.put(`/api/Setting/${option}`, {data: {value}})).ok()).toBeTruthy()
+  // A fresh database has no row yet (empty body): the default is the compact header.
+  const storedChrome = await (await request.get('/api/Setting/sidebarChrome')).text()
+  const priorChrome = (storedChrome ? JSON.parse(storedChrome)?.value : null) ?? '1'
+  await setSetting('sidebarChrome', '0')
+  await setSetting('showHistoryInAppBar', '0')
+  try {
   await disableFeatureHints(page)
   await page.goto('/settings?tab=appearance&section=appearance_navigation')
   await waitForAppShell(page)
@@ -32,4 +41,8 @@ test('history toolbar shortcut is optional, persists and inherits the toolbar co
   await expect(page.locator('#settings-change-history')).toBeVisible({timeout:30_000})
   await expect(page.locator('#settings-change-history').getByRole('button')).toBeVisible()
   await page.unrouteAll({behavior:'wait'})
+  } finally {
+    await setSetting('sidebarChrome', priorChrome)
+    await setSetting('showHistoryInAppBar', '0')
+  }
 })
