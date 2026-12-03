@@ -159,7 +159,17 @@ export function createContextMenuStage() {
   }
 
   /** Shows the card at `layout`; calling it again for the card already on stage is a no-op. */
-  const open = (el: HTMLElement, origin: StageRect, layout: StageLayout, selection?: StageSelection | null) => {
+  /**
+   * `bodyCut` is how much of the card (in its own, unscaled px) lies under the preview: the detail card
+   * covers it with rounded corners, so the copy is clipped there once the details have unfolded.
+   */
+  const open = (
+    el: HTMLElement,
+    origin: StageRect,
+    layout: StageLayout,
+    selection?: StageSelection | null,
+    bodyCut = 0,
+  ) => {
     if (source === el && holder && !closing) return
     finish()
 
@@ -185,6 +195,7 @@ export function createContextMenuStage() {
     }
     const card = cloneCard(el, origin)
     card.classList.add('context-menu-stage-top')
+    if (bodyCut > 0) card.style.setProperty('--stage-body-cut', `${bodyCut}px`)
     nextHolder.append(card)
     if (selection && selection.count > 1) {
       const badge = document.createElement('div')

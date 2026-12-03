@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Select mode ignores rating and favorite on cards** — in select mode a click anywhere on a card, including its stars and heart, only selects or deselects it instead of changing the rating or favorite.
+- **Square corners under the context menu card** — the lifted card no longer shows its square bottom corners past the rounded details under it. While the card is lifted, the Windows title bar stays above the dimmed page, so the window buttons can still be seen and used.
 - **Video grid scrolls smoothly again** — each video card asked the server for a slightly smaller copy of its thumbnail, so scrolling re-encoded every thumbnail and kept all CPU cores busy (about 10 ms of CPU per card). Thumbnails that are already close to the card size are now sent as they are, and the remaining on-the-fly resizes use a faster JPEG encoder.
 - **ThePornDB performer pictures** — performers whose ThePornDB entry has no posters but a profile picture now get that picture as the main image (in the automatic lookup and in the scraper's image step) instead of none. In the scraper dialog the first picture is preselected as the main image when the tag has none yet, so transferring the data without picking a picture no longer leaves the tag without one. Photos added from the scraper dialog appear in the open tag editor right away instead of only after it is reopened.
 

@@ -415,7 +415,7 @@ const tryStageCard = async (
     detail.value = null
   }
 
-  stage.open(el, origin, layout, selectionStack(el))
+  stage.open(el, origin, layout, selectionStack(el), detail.value ? box.height - bodyOffset : 0)
   return layout
 }
 
@@ -876,6 +876,23 @@ onBeforeUnmount(() => {
 .context-menu-stage-card > .context-menu-stage-top {
   position: relative;
   z-index: 1;
+  clip-path: inset(-200px);
+}
+
+/*
+ * The part of the copy under the preview has square bottom corners and ends where the rounded detail
+ * card ends, so its corners showed past the rounded ones. Cut it off once the details have unfolded
+ * (their 0.2s delay + 0.34s unfold); on the way home the whole card is back at once.
+ */
+.context-menu-stage-card.is-open:not(.is-closing) > .context-menu-stage-top {
+  clip-path: inset(-200px -200px var(--stage-body-cut, 0px) -200px);
+  transition: clip-path 0s linear 0.54s;
+}
+
+/* The Windows title bar stays above the dimmed page, so its window buttons can be seen and used. */
+body:has(.context-menu-stage-backdrop.is-open) .system-bar-custom.v-system-bar {
+  /* Above the lifted card (29990) and its details (29995), under the menu itself (30000). */
+  z-index: 29999 !important;
 }
 
 /* Other selected cards fanned out behind it: their tops show around the preview. */
