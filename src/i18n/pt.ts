@@ -5621,6 +5621,12 @@ const pt = {
     main_connection: "Conexão principal",
     read_only: "Somente leitura",
   },
+  demo: {
+    badge: 'Demo ao vivo',
+    download: 'Baixar',
+    read_only_title: 'Indisponível na demo',
+    read_only_text: 'Esta demo usa dados de exemplo no seu navegador. Baixe o MediaChips para organizar a sua própria biblioteca.',
+  },
 }
 
 export default pt

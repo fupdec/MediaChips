@@ -5625,6 +5625,12 @@ const tr = {
     main_connection: 'Ana bağlantı',
     read_only: 'Salt okunur',
   },
+  demo: {
+    badge: 'Canlı demo',
+    download: 'İndir',
+    read_only_title: 'Demoda kullanılamaz',
+    read_only_text: 'Bu demo tarayıcınızda örnek verilerle çalışır. Kendi kitaplığınızı düzenlemek için MediaChips’i indirin.',
+  },
 }
 
 export default tr

@@ -42,3 +42,14 @@ it('fails closed when bootstrap is unavailable instead of using stale static set
   await expect(initConfig()).rejects.toThrow('offline')
   expect(store.dbPath).toBe('')
 })
+
+it('keeps demo media requests on the static origin even during Vite development', async () => {
+  vi.stubEnv('MEDIA_CHIPS_DEMO', 'true')
+  try {
+    getServerConfig.mockResolvedValue({data: {path: '/home/demo/library', port: 12339}})
+    await initConfig()
+    expect(store.localhost).toBe(window.location.origin)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

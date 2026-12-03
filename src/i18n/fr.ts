@@ -5621,6 +5621,12 @@ const fr = {
     main_connection: "Connexion principale",
     read_only: "Lecture seule",
   },
+  demo: {
+    badge: 'Démo en direct',
+    download: 'Télécharger',
+    read_only_title: 'Indisponible dans la démo',
+    read_only_text: 'Cette démo utilise des données d’exemple dans votre navigateur. Téléchargez MediaChips pour organiser votre propre bibliothèque.',
+  },
 }
 
 export default fr

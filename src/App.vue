@@ -24,10 +24,11 @@
     <p v-if="reconnectHint" class="reconnect-hint">{{ reconnectHint }}</p>
   </div>
   <app-preloader v-else/>
+  <component :is="DemoBadge" v-if="DemoBadge"/>
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, onBeforeUnmount, provide, type Ref} from "vue"
+import {ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, provide, type Ref} from "vue"
 import {useI18n} from "vue-i18n"
 import AppPreloader from "@/AppPreloader.vue"
 import ConnectionStatusBanner from "@/components/app/ConnectionStatusBanner.vue"
@@ -40,6 +41,10 @@ import {useStartupHealthNotifications} from "@/composable/useStartupHealthNotifi
 import {typedApi} from "@/services/typedApi"
 
 const FIXED_PORT = import.meta.env.VITE_PORT || 12321
+// Website demo build only; other builds drop the component entirely.
+const DemoBadge = import.meta.env.MEDIA_CHIPS_DEMO
+  ? defineAsyncComponent(() => import('@/demo/DemoBadge.vue'))
+  : null
 const PING_INTERVAL_MS = 30000
 const PING_FAILURES_BEFORE_DISCONNECT = 3
 const RECONNECT_INTERVAL_MS = 2000

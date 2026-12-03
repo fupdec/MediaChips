@@ -5621,6 +5621,12 @@ const ja = {
     main_connection: "メイン接続",
     read_only: "読み取り専用",
   },
+  demo: {
+    badge: 'ライブデモ',
+    download: 'ダウンロード',
+    read_only_title: 'デモでは利用できません',
+    read_only_text: 'このデモはブラウザ内のサンプルデータで動作しています。自分のライブラリを整理するには MediaChips をダウンロードしてください。',
+  },
 }
 
 export default ja

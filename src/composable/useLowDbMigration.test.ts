@@ -24,6 +24,16 @@ describe('openLowDbMigrationIfNeeded', () => {
     expect(typedApi.checkDataForMigrateFromLowDb).not.toHaveBeenCalled()
   })
 
+  it('skips migration checks in the static demo', async () => {
+    vi.stubEnv('MEDIA_CHIPS_DEMO', 'true')
+    try {
+      expect(await openLowDbMigrationIfNeeded(false)).toBe(false)
+      expect(typedApi.checkDataForMigrateFromLowDb).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('opens dialog when legacy LowDB data exists', async () => {
     vi.mocked(typedApi.checkDataForMigrateFromLowDb).mockResolvedValue(
       { status: 201, data: null } as AxiosResponse,

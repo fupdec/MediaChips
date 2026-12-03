@@ -5621,6 +5621,12 @@ const cn = {
     main_connection: "主连接",
     read_only: "只读",
   },
+  demo: {
+    badge: '在线演示',
+    download: '下载',
+    read_only_title: '演示版中不可用',
+    read_only_text: '此演示在浏览器中使用示例数据运行。下载 MediaChips 来整理您自己的媒体库。',
+  },
 }
 
 export default cn

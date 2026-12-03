@@ -86,6 +86,12 @@ import { useItemsStore } from '@/stores/items'
 import operable from '@/plugins/operable'
 import readable from '@/plugins/readable'
 
+// ============ WEBSITE DEMO ============
+import {startDemoMode} from '@/demo/startDemoMode'
+
+// MEDIA_CHIPS_DEMO=1 builds answer the API from recorded data, so nothing may call it before this runs.
+const demoReady = import.meta.env.MEDIA_CHIPS_DEMO ? startDemoMode() : null
+
 // ============ CREATE APP ============
 const app = createApp(App)
 const pinia = createPinia()
@@ -123,15 +129,20 @@ router.isReady().then(async () => {
     document.documentElement.classList.add('dev-text-selection')
   }
 
+  if (demoReady) await demoReady
+
   app.mount('#app')
   void import('@/services/nativePlayer').then(({detectNativePlayerMode}) => detectNativePlayerMode())
 
   // Console helper (all builds): window.__openOnboarding() reopens the welcome dialog.
   ;(window as Window & {__openOnboarding?: () => void}).__openOnboarding = openOnboarding
 
-  void import('@/services/registerPwa').then(({registerPwa}) => {
-    void registerPwa()
-  })
+  // The demo has its own service worker (demo-sw.js) and no app-shell cache.
+  if (!import.meta.env.MEDIA_CHIPS_DEMO) {
+    void import('@/services/registerPwa').then(({registerPwa}) => {
+      void registerPwa()
+    })
+  }
 
   if (import.meta.env.DEV) {
     import('@/utils/devTestNotifications').then(({fireTestNotifications}) => {

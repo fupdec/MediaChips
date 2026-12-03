@@ -47,6 +47,53 @@ function stripMdiLegacyFonts(): Plugin {
   }
 }
 
+const DEMO_DATA_DIR = path.resolve(import.meta.dirname, 'demo-data')
+const DEMO_SERVICE_WORKER = path.resolve(import.meta.dirname, 'src/demo/demo-sw.js')
+
+function contentTypeFor(file: string): string {
+  const ext = path.extname(file).toLowerCase()
+  const types: Record<string, string> = {
+    '.json': 'application/json', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm',
+    '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.txt': 'text/plain',
+  }
+  return types[ext] || 'application/octet-stream'
+}
+
+/**
+ * Website demo (MEDIA_CHIPS_DEMO=1): ships the recorded data from demo-data/ (scripts/record-demo-fixtures.mjs)
+ * under /demo/ and the file-serving worker as /demo-sw.js. Range requests are left to the static host.
+ */
+function demoAssets(): Plugin {
+  return {
+    name: 'mediachips-demo-assets',
+    configureServer(server) {
+      server.middlewares.use((req: Connect.IncomingMessage, res, next) => {
+        const pathname = (req.url || '').split('?')[0]
+        let file: string | null = null
+        if (pathname === '/demo-sw.js') file = DEMO_SERVICE_WORKER
+        else if (pathname.startsWith('/demo/')) {
+          const candidate = path.resolve(DEMO_DATA_DIR, `.${pathname.slice('/demo'.length)}`)
+          if (candidate.startsWith(DEMO_DATA_DIR + path.sep)) file = candidate
+        }
+        if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return next()
+        res.setHeader('Content-Type', contentTypeFor(file))
+        fs.createReadStream(file).pipe(res)
+      })
+    },
+    generateBundle() {
+      this.emitFile({type: 'asset', fileName: 'demo-sw.js', source: fs.readFileSync(DEMO_SERVICE_WORKER, 'utf8')})
+    },
+    writeBundle(options) {
+      if (!fs.existsSync(path.join(DEMO_DATA_DIR, 'fixtures.json'))) {
+        this.warn('demo-data/fixtures.json is missing: run `npm run demo:record` before publishing the demo.')
+        return
+      }
+      fs.cpSync(DEMO_DATA_DIR, path.join(options.dir || 'dist-demo', 'demo'), {recursive: true})
+    },
+  }
+}
+
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   for (const name of ['drive-oauth-tokens.json']) {
     if (fs.existsSync(path.resolve('public', name))) throw new Error(`Remove private OAuth data from public/${name} before starting or building MediaChips.`)
@@ -55,7 +102,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   // MEDIA_CHIPS_MSSTORE: same strip + license bypass (official AppX only).
   // MEDIA_CHIPS_MAS=1 additionally stubs UI (stricter strip).
   const masBuild = String(process.env.MEDIA_CHIPS_MAS || '').trim() === '1'
-  const storeBuild = String(process.env.MEDIA_CHIPS_SFW || '').trim() === '1' || masBuild
+  // MEDIA_CHIPS_DEMO: static website demo on recorded data, no backend (src/demo/). Always SFW.
+  const demoBuild = String(process.env.MEDIA_CHIPS_DEMO || '').trim() === '1'
+  const storeBuild = String(process.env.MEDIA_CHIPS_SFW || '').trim() === '1' || masBuild || demoBuild
   const msStoreBuild = String(process.env.MEDIA_CHIPS_MSSTORE || '').trim() === '1'
   const adultPackageRoot = masBuild
     ? path.resolve(import.meta.dirname, './src/plugins/sfwStub')
@@ -73,6 +122,8 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     stripMdiLegacyFonts(),
     staticPublicAssets(path.resolve('public')),
     VitePWA({
+      // The demo serves files through its own worker (demo-sw.js); one worker per scope.
+      disable: demoBuild,
       // Manual register in src/services/registerPwa.ts — skip Electron hosts.
       injectRegister: false,
       registerType: 'autoUpdate',
@@ -127,6 +178,8 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     }),
   )
 
+  if (demoBuild) plugins.push(demoAssets())
+
   if (process.env.ANALYZE === '1') {
     const { visualizer } = await import('rollup-plugin-visualizer')
     plugins.push(visualizer({
@@ -143,6 +196,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     'process.env.MEDIA_CHIPS_SFW': JSON.stringify(storeBuild ? '1' : ''),
     'import.meta.env.MEDIA_CHIPS_MSSTORE': JSON.stringify(msStoreBuild ? 'true' : ''),
     'process.env.MEDIA_CHIPS_MSSTORE': JSON.stringify(msStoreBuild ? '1' : ''),
+    'import.meta.env.MEDIA_CHIPS_DEMO': JSON.stringify(demoBuild ? 'true' : ''),
   },
   resolve: {
     alias: {
@@ -246,7 +300,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   },
   build: {
     copyPublicDir: false,
-    outDir: 'dist',
+    outDir: demoBuild ? 'dist-demo' : 'dist',
     assetsDir: 'assets',
     // Production builds skip sourcemaps unless ANALYZE=1 (bundle visualizer needs them).
     sourcemap: mode !== 'production' || process.env.ANALYZE === '1',

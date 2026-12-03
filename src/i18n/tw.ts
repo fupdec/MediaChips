@@ -5625,6 +5625,12 @@ const tw = {
     main_connection: '主要連線',
     read_only: '唯讀',
   },
+  demo: {
+    badge: '線上示範',
+    download: '下載',
+    read_only_title: '示範版中無法使用',
+    read_only_text: '此示範在瀏覽器中使用範例資料執行。下載 MediaChips 來整理您自己的媒體庫。',
+  },
 }
 
 export default tw

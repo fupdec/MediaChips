@@ -14,7 +14,7 @@ export async function updateConfig(data: Record<string, unknown>) {
 
 function applyConfigToStore(config: ServerConfig) {
   const store = useAppStore()
-  store.localhost = resolveDirectBackendUrl(config)
+  store.localhost = import.meta.env.MEDIA_CHIPS_DEMO ? window.location.origin : resolveDirectBackendUrl(config)
   store.appVersion = config.appVersion || store.appVersion
   // path-browserify treats `\` as a literal; keep stored roots slash-normalized on Windows.
   const dbPath = String(config.path || '').replace(/\\/g, '/')

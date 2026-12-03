@@ -5578,6 +5578,12 @@ const ru = {
     main_connection: "Основное подключение",
     read_only: "Только чтение",
   },
+  demo: {
+    badge: 'Демо',
+    download: 'Скачать',
+    read_only_title: 'Недоступно в демо',
+    read_only_text: 'Демо работает на тестовых данных прямо в браузере. Скачайте MediaChips, чтобы упорядочить свою библиотеку.',
+  },
 }
 
 export default ru

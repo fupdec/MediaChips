@@ -5625,6 +5625,12 @@ const ko = {
     main_connection: '기본 연결',
     read_only: '읽기 전용',
   },
+  demo: {
+    badge: '라이브 데모',
+    download: '다운로드',
+    read_only_title: '데모에서는 사용할 수 없습니다',
+    read_only_text: '이 데모는 브라우저에서 샘플 데이터로 실행됩니다. 내 라이브러리를 정리하려면 MediaChips를 다운로드하세요.',
+  },
 }
 
 export default ko

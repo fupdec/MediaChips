@@ -5578,6 +5578,12 @@ const en = {
     main_connection: "Main connection",
     read_only: "Read-only",
   },
+  demo: {
+    badge: 'Live demo',
+    download: 'Download',
+    read_only_title: 'Not available in the demo',
+    read_only_text: 'This demo runs on sample data in your browser. Download MediaChips to organize your own library.',
+  },
 }
 
 export default en

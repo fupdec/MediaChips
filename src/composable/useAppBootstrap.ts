@@ -313,6 +313,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   const saveWindowSize = debounce(() => {
+    if (import.meta.env.MEDIA_CHIPS_DEMO) return
     const app_window = isPlayerWindow.value ? 'player' : 'win'
     const data = {
       [app_window]: {
