@@ -864,6 +864,8 @@ const cn = {
     section: '标签页',
     close_other_tabs: '关闭其他标签页',
     close_all_tabs: '关闭所有标签页',
+    show_in_header: '在顶栏显示标签页',
+    move_to_sidebar: '将标签页移到侧边栏',
   },
   video_conversion: {
     title: '视频转换',

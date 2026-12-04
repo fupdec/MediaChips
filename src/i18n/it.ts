@@ -462,6 +462,8 @@ const it = {
     section: 'Schede',
     close_other_tabs: 'Chiudi le altre schede',
     close_all_tabs: 'Chiudi tutte le schede',
+    show_in_header: 'Mostra le schede nell’intestazione',
+    move_to_sidebar: 'Sposta le schede nella barra laterale',
   },
   context_menu: {
     manage_file: 'Gestisci file',

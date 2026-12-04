@@ -1510,6 +1510,8 @@ const en = {
     section: 'Tabs',
     close_other_tabs: 'Close Other Tabs',
     close_all_tabs: 'Close All Tabs',
+    show_in_header: 'Show tabs in the header',
+    move_to_sidebar: 'Move tabs to the sidebar',
   },
   video_conversion: {
     title: 'Video conversion',

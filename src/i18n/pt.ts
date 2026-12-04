@@ -864,6 +864,8 @@ const pt = {
     section: 'Guias',
     close_other_tabs: 'Fechar outras guias',
     close_all_tabs: 'Fechar todas as guias',
+    show_in_header: 'Mostrar abas no cabeçalho',
+    move_to_sidebar: 'Mover abas para a barra lateral',
   },
   video_conversion: {
     title: 'Conversão de vídeo',

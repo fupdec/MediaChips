@@ -864,6 +864,8 @@ const de = {
     section: 'Tabs',
     close_other_tabs: 'Andere Tabs schließen',
     close_all_tabs: 'Alle Tabs schließen',
+    show_in_header: 'Tabs in der Kopfleiste anzeigen',
+    move_to_sidebar: 'Tabs in die Seitenleiste verschieben',
   },
   video_conversion: {
     title: 'Videokonvertierung',

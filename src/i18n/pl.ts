@@ -462,6 +462,8 @@ const pl = {
     section: 'Zakładki',
     close_other_tabs: 'Zamknij pozostałe zakładki',
     close_all_tabs: 'Zamknij wszystkie zakładki',
+    show_in_header: 'Pokaż karty w nagłówku',
+    move_to_sidebar: 'Przenieś karty do paska bocznego',
   },
   context_menu: {
     manage_file: 'Zarządzaj plikiem',

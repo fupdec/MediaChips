@@ -462,6 +462,8 @@ const tw = {
     section: '分頁',
     close_other_tabs: '關閉其他分頁',
     close_all_tabs: '關閉所有分頁',
+    show_in_header: '在頂欄顯示分頁',
+    move_to_sidebar: '將分頁移到側邊欄',
   },
   context_menu: {
     manage_file: '管理檔案',

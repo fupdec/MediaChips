@@ -864,6 +864,8 @@ const fr = {
     section: 'Onglets',
     close_other_tabs: 'Fermer les autres onglets',
     close_all_tabs: 'Fermer tous les onglets',
+    show_in_header: 'Afficher les onglets dans l’en-tête',
+    move_to_sidebar: 'Déplacer les onglets dans la barre latérale',
   },
   video_conversion: {
     title: 'Conversion vidéo',

@@ -864,6 +864,8 @@ const ja = {
     section: 'タブ',
     close_other_tabs: '他のタブを閉じる',
     close_all_tabs: 'すべてのタブを閉じる',
+    show_in_header: 'タブをヘッダーに表示',
+    move_to_sidebar: 'タブをサイドバーに移動',
   },
   video_conversion: {
     title: '動画変換',

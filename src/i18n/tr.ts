@@ -462,6 +462,8 @@ const tr = {
     section: 'Sekmeler',
     close_other_tabs: 'Diğer sekmeleri kapat',
     close_all_tabs: 'Tüm sekmeleri kapat',
+    show_in_header: 'Sekmeleri başlıkta göster',
+    move_to_sidebar: 'Sekmeleri kenar çubuğuna taşı',
   },
   context_menu: {
     manage_file: 'Dosyayı yönet',

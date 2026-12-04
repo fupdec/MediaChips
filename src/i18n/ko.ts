@@ -462,6 +462,8 @@ const ko = {
     section: '탭',
     close_other_tabs: '다른 탭 닫기',
     close_all_tabs: '모든 탭 닫기',
+    show_in_header: '헤더에 탭 표시',
+    move_to_sidebar: '탭을 사이드바로 이동',
   },
   context_menu: {
     manage_file: '파일 관리',

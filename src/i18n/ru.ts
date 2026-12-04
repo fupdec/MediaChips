@@ -1510,6 +1510,8 @@ const ru = {
     section: 'Вкладки',
     close_other_tabs: 'Закрыть другие вкладки',
     close_all_tabs: 'Закрыть все вкладки',
+    show_in_header: 'Показывать вкладки в шапке',
+    move_to_sidebar: 'Перенести вкладки в боковую панель',
   },
   video_conversion: {
     title: 'Конвертация видео',

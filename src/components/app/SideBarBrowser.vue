@@ -458,6 +458,20 @@
             </v-icon>
             <span class="sidebar-section__label">{{ t('tabs.section') }}</span>
           </button>
+          <div class="sidebar-section__actions">
+            <v-btn
+              icon
+              size="x-small"
+              variant="text"
+              :aria-label="t('tabs.show_in_header')"
+              @click="void setOption('0', 'tabsInSidebar')"
+            >
+              <v-tooltip activator="parent" location="bottom">
+                {{ t('tabs.show_in_header') }}
+              </v-tooltip>
+              <v-icon size="16">mdi-arrow-up</v-icon>
+            </v-btn>
+          </div>
         </div>
         <SidebarTabs v-show="tabsOpen"/>
       </section>

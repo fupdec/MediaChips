@@ -305,13 +305,13 @@ onUnmounted(() => {
   justify-content: flex-start;
   gap: 0;
   position: fixed;
-  top: 55px;
+  top: 40px;
   right: 15px;
   // Only as wide/tall as visible toasts — not a full-window overlay.
   width: fit-content;
   max-width: min(var(--toast-width), calc(100vw - 30px));
   height: auto;
-  max-height: calc(100vh - 65px);
+  max-height: calc(100vh - 50px);
   overflow: visible;
   z-index: 10005;
   pointer-events: none;
@@ -439,16 +439,16 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .notifications-pool {
-    top: 45px;
+    top: 34px;
     right: 10px;
-    max-height: calc(100vh - 55px);
+    max-height: calc(100vh - 44px);
   }
 }
 
 @media (max-width: 480px) {
   .notifications-pool {
     --toast-width: 300px;
-    top: 40px;
+    top: 30px;
     right: 5px;
     max-width: calc(100vw - 10px);
   }

@@ -10,6 +10,8 @@ import {reloadTabsCatalog} from '@/composable/appCatalogs'
 import {getTabUrl} from '@/services/routeService'
 import {resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {tagCardMenuFields} from '@/components/app/contextMenuDetail'
+import {useNavigationLayout} from '@/composable/useNavigationLayout'
+import {setOption} from '@/services/settingsService'
 import type {Tab} from '@/types/stores'
 
 /** Same rule as the tag card placeholder: first + last word initials, or two letters of a single word. */
@@ -38,6 +40,7 @@ export function useAppTabs() {
   const contextMenuStore = useContextMenu()
   const dialogsStore = useDialogsStore()
   const {t} = useI18n()
+  const {useBottomBar} = useNavigationLayout()
 
   const tabs = ref<Tab[]>([])
   const draggedTabIndex = ref<number | null>(null)
@@ -229,6 +232,21 @@ export function useAppTabs() {
             void closeTabsAll()
           },
         },
+        // Moves the tab list between the header and the sidebar. Bottom-bar navigation has no
+        // sidebar, so the header row offers nothing there.
+        ...(vertical || !useBottomBar.value
+          ? [
+              {type: 'divider'},
+              {
+                name: vertical ? t('tabs.show_in_header') : t('tabs.move_to_sidebar'),
+                type: 'item',
+                icon: vertical ? 'arrow-up' : 'dock-left',
+                action: () => {
+                  void setOption(vertical ? '0' : '1', 'tabsInSidebar')
+                },
+              },
+            ]
+          : []),
       ],
       ...tagCard,
     })

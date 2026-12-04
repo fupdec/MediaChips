@@ -864,6 +864,8 @@ const es = {
     section: 'Pestañas',
     close_other_tabs: 'Cerrar otras pestañas',
     close_all_tabs: 'Cerrar todas las pestañas',
+    show_in_header: 'Mostrar pestañas en el encabezado',
+    move_to_sidebar: 'Mover pestañas a la barra lateral',
   },
   video_conversion: {
     title: 'Conversión de vídeo',

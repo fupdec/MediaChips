@@ -10,7 +10,7 @@
         />
       </aside>
 
-      <div ref="contentRef" class="settings-page-layout__content">
+      <div ref="contentRef" class="settings-page-layout__content" data-page-scroll>
         <v-container max-width="960" class="settings-page-layout__container">
           <SettingsTabHeader
             :title="activeNavItem.label"
@@ -427,7 +427,8 @@ function scheduleScrollToSection(sectionId: string) {
       const top = element.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
       stable = previousTop !== undefined && Math.abs(top - previousTop) < 1 ? stable + 1 : 0
       previousTop = top
-      container.scrollTo({top: Math.max(0, top - 8), behavior: 'instant'})
+      const headerOffset = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0
+      container.scrollTo({top: Math.max(0, top - headerOffset - 8), behavior: 'instant'})
       if (stable >= 4) {
         if (!element.matches('button, a[href], input, select, textarea, [tabindex]')) {
           element.setAttribute('tabindex', '-1')
@@ -595,7 +596,8 @@ watch(() => route.fullPath, applyRouteSettings)
   flex: 0 0 248px;
   min-height: 0;
   overflow-y: auto;
-  padding-top: 22px;
+  /* Scrolls under the floating content header like the main page; starts just below it. */
+  padding-top: calc(var(--content-header-h, 0px) + 8px);
 }
 
 .settings-page-layout__content {
@@ -605,6 +607,7 @@ watch(() => route.fullPath, applyRouteSettings)
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-top: var(--content-header-h, 0px);
 }
 
 @media (min-width: 960px) {
@@ -616,7 +619,7 @@ watch(() => route.fullPath, applyRouteSettings)
 .settings-page-layout__container {
   width: 100%;
   padding-inline: 0;
-  padding-block: 16px calc(24px + var(--floating-nav-clearance, 0px));
+  padding-block: calc(var(--content-header-h, 0px) + 4px) calc(24px + var(--floating-nav-clearance, 0px));
 }
 
 @media (max-width: 959px) {

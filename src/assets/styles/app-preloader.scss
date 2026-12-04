@@ -338,4 +338,12 @@ body {
       box-sizing: border-box;
     }
   }
+
+  // Wide settings scroll in their own columns; they reserve the header space themselves so
+  // the page slides under the header like the main content instead of being cut at its edge.
+  @media (min-width: 960px) {
+    > .main-scroll > .main-scroll-inner--settings {
+      padding-top: 0;
+    }
+  }
 }
