@@ -1,11 +1,10 @@
-FROM node:22-alpine AS builder
+# Debian (glibc), not Alpine (musl): onnxruntime-node ships glibc-only prebuilt
+# binaries, so built-in CLIP search and face detection cannot load on musl.
+FROM node:22-bookworm-slim AS builder
 
-RUN apk add --no-cache \
-    ffmpeg \
-    python3 \
-    make \
-    g++ \
-    rsync
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 make g++ rsync \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -25,13 +24,11 @@ RUN node scripts/compile.mjs backend \
     && npm rebuild better-sqlite3 \
     && npx vite build
 
-FROM node:22-alpine AS runner
+FROM node:22-bookworm-slim AS runner
 
-RUN apk add --no-cache \
-    ffmpeg \
-    tini \
-    su-exec \
-    shadow
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg tini gosu ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -55,7 +52,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
 COPY scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-# Prefer Alpine system binaries over glibc ffmpeg-static / ffprobe-static.
+# Prefer the distro ffmpeg / ffprobe over the bundled ffmpeg-static / ffprobe-static.
 ENV FFMPEG_PATH=/usr/bin/ffmpeg \
     FFPROBE_PATH=/usr/bin/ffprobe \
     NODE_ENV=production \
@@ -66,14 +63,14 @@ ENV FFMPEG_PATH=/usr/bin/ffmpeg \
 
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
     && mkdir -p /app/app_storage /data \
-    && addgroup -g 1001 -S nodejs \
-    && adduser -S nodejs -u 1001 -G nodejs \
+    && groupadd -g 1001 nodejs \
+    && useradd -u 1001 -g nodejs -M -s /usr/sbin/nologin nodejs \
     && chown -R nodejs:nodejs /app /data
 
 EXPOSE 12321
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:12321/api/health >/dev/null || exit 1
+  CMD node -e "fetch('http://127.0.0.1:12321/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 
-ENTRYPOINT ["tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", ".backend-build/app/server.js"]

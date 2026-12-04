@@ -4564,6 +4564,7 @@ const cn = {
     transcode_error: '转码失败',
     error_extension: '扩展名：.{ext}',
     error_codec: '编解码器：{codec}',
+    error_source: '来源：{source}',
     file_is_missing: '缺失。',
     playback_speed: '播放速度：{speed}',
     error_title: '播放器错误',

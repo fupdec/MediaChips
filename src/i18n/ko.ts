@@ -3078,6 +3078,7 @@ const ko = {
     transcode_error: '트랜스코딩에 실패했습니다',
     error_extension: '확장자: .{ext}',
     error_codec: '코덱: {codec}',
+    error_source: '소스: {source}',
     file_is_missing: '없습니다.',
     playback_speed: '재생 속도: {speed}',
     error_title: '플레이어 오류',

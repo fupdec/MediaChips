@@ -1,3 +1,4 @@
+import {canUseProFeature} from './proAccess'
 import type {ApiDb} from '../types/db'
 import {createSettingsRepository} from '../db/repositories/settings'
 import {pinSourceDb} from './mediaSources/context'
@@ -197,7 +198,7 @@ export function createDuplicatesOnAdd(db: ApiDb, options: {
     const policy = readDuplicatePolicy(current)
     const sourceIds = group.itemIds.filter(id => id !== group.originalId)
     // Only exact copies merge without review; other versions are reported as found.
-    if (policy.autoMerge && policy.files === 'keep' && group.similarity.every(match => match.level === 'exact')) {
+    if (canUseProFeature('duplicate_automerge') && policy.autoMerge && policy.files === 'keep' && group.similarity.every(match => match.level === 'exact')) {
       try {
         const merged = await (options.merge || mergeMediaItems)(current, {
           survivorId: group.originalId, sourceIds, similarity: true, signal: controller.signal,

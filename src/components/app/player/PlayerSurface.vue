@@ -131,6 +131,10 @@
                 {{ t('common.error') }}
               </div>
               <div class="video-error__filename" :title="currentPlaying" v-text="t('player.file') + ' ' + currentPlaying"></div>
+              <div v-if="errorSource" class="video-error__source">
+                <v-icon size="16" aria-hidden="true">{{ errorSource.icon }}</v-icon>
+                <span v-text="t('player.error_source', { source: errorSource.name || t(`sources.catalog.kinds.${errorSource.kind}`) })"></span>
+              </div>
               <div v-if="player.is_file_exists">
                 {{ formatErrorMessage }}
                 <div v-if="fileExtension" class="video-error__detail">
@@ -269,6 +273,7 @@ import PlayerSubtitles from '@/components/app/player/PlayerSubtitles.vue'
 import PlayerAreaSelect from '@/components/app/player/PlayerAreaSelect.vue'
 import {PLAYER_GAMMA_FILTER_ID, PLAYER_SHARPEN_FILTER_ID} from '@/utils/playerVideoFilters'
 import {isTranscodeBusy} from '@/utils/playerTranscodeStatus'
+import {playbackSource} from '@/utils/playbackSource'
 import {isPlaylistNavDisabled} from '@/composable/usePlayerTransportPlayback'
 
 const {t} = useI18n()
@@ -335,6 +340,7 @@ const nasDownloadUrl = computed(() => {
 })
 
 const driveViewUrl = computed(() => driveFileViewUrl(player.value.media?.path))
+const errorSource = computed(() => playbackSource(player.value.media))
 async function openDrivePlayer() {
   if (driveViewUrl.value) await openExternal(driveViewUrl.value)
 }

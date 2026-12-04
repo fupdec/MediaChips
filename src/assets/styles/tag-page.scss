@@ -10,8 +10,9 @@
     min-height: 100%;
   }
 
+  // Just a tint: the picture under it (.bg-image) is already blurred by its own
+  // filter, and a backdrop blur here was redone on every parallax scroll frame.
   &.no-header-image:before {
-    backdrop-filter: blur(1vw);
     content: '';
     position: absolute;
     top: 0;
@@ -29,9 +30,6 @@
     .v-responsive__content {
       min-height: 0;
     }
-  }
-  .no-header-image {
-    backdrop-filter: blur(15px);
   }
   .main-img {
     z-index: 1;
@@ -62,7 +60,6 @@
     color: rgba(var(--v-theme-on-surface), 0.75);
     background-color: rgba(var(--v-theme-on-surface), 0.06);
     border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-    backdrop-filter: blur(10px) saturate(1.2);
     opacity: 0.55;
     transition: opacity 0.18s ease, transform 0.18s ease, background-color 0.18s ease, color 0.18s ease,
       border-color 0.18s ease;
@@ -98,9 +95,9 @@
   }
 
   // Panels over the header: dense enough that labels stay readable on any background.
+  // No blur: the header moves with parallax, so a blur here is redone on every scroll frame.
   .tag-panel {
-    background-color: rgba(var(--v-theme-surface), 0.82) !important;
-    backdrop-filter: blur(20px) saturate(1.2);
+    background-color: rgba(var(--v-theme-surface), 0.92) !important;
     border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
   }
@@ -201,8 +198,7 @@
   &.tag-header--has-bg {
     .tag-meta-link {
       color: rgba(255, 255, 255, 0.95);
-      background-color: rgba(0, 0, 0, 0.35) !important;
-      backdrop-filter: blur(8px);
+      background-color: rgba(0, 0, 0, 0.55) !important;
     }
 
     .tag-profile-heading {
@@ -273,12 +269,11 @@
 
 .tag-panel {
   overflow: visible;
-  background-color: rgba(var(--v-theme-background), 0.5) !important;
-  backdrop-filter: blur(15px);
+  // Dense fill instead of a blur (see the profile .tag-panel above).
+  background-color: rgba(var(--v-theme-background), 0.85) !important;
 
   &--flat {
     background-color: rgba(var(--v-theme-surface), 0.92) !important;
-    backdrop-filter: none;
   }
 
   &__title {
@@ -799,7 +794,7 @@
   }
 }
 
-// Shared active chip treatment (quick filters + nested tag context menu).
+// Active chip treatment of the quick filters; nested tag chips share the wrapper.
 .tag-quick-filters__chip-wrap,
 .nested-tag-chip-wrap {
   position: relative;
@@ -842,8 +837,7 @@
     }
   }
 
-  &--label.tag-quick-filters__chip-wrap--active::before,
-  &--label.nested-tag-chip-wrap--active::before {
+  &--label.tag-quick-filters__chip-wrap--active::before {
     border-radius: 6px;
   }
 
@@ -877,26 +871,10 @@
   z-index: 0;
 }
 
-.nested-tag-chip-wrap--active,
-.nested-tag-chip-wrap--active:hover {
-  z-index: 30;
-}
-
-.nested-tag-chip-wrap--active::before {
-  inset: -5px -10px;
-  padding: 5px 10px;
-  backdrop-filter: blur(8px);
-}
-
-.tag-quick-filters .active-chip,
-.nested-tags .active-chip {
+.tag-quick-filters .active-chip {
   outline: none;
   box-shadow: none !important;
   transform: scale(1.06);
-}
-
-.nested-tags .active-chip {
-  transform: scale(1.22);
 }
 
 .tag-quick-filters .active-chip {
@@ -909,83 +887,6 @@
 
   .v-icon--start {
     margin-inline-start: 0 !important;
-  }
-}
-
-.tag-play-clips__action {
-  display: inline-flex;
-  border-radius: 999px;
-
-  &--disabled {
-    .v-btn.v-btn--disabled {
-      opacity: 1;
-
-      .v-btn__overlay {
-        opacity: 0;
-      }
-
-      &.v-btn--variant-flat.bg-primary {
-        background: rgb(var(--v-theme-primary)) !important;
-        color: rgb(var(--v-theme-on-primary)) !important;
-      }
-
-      &.v-btn--variant-flat.bg-secondary {
-        background: rgb(var(--v-theme-secondary)) !important;
-        color: rgb(var(--v-theme-on-secondary)) !important;
-      }
-    }
-  }
-}
-
-.tag-clips-panel {
-  background: rgba(var(--v-theme-surface), 0.9);
-
-  &__title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    white-space: nowrap;
-
-    h2 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.5;
-    }
-  }
-}
-
-.tag-play-clips__group {
-  display: inline-flex;
-  align-items: stretch;
-  border-radius: 999px;
-
-  > .tag-play-clips__action {
-    border-radius: 0;
-
-    .v-btn {
-      height: var(--v-btn-height);
-      border-radius: 0;
-    }
-
-    &:first-child {
-      border-radius: 999px 0 0 999px;
-
-      .v-btn {
-        border-radius: inherit;
-      }
-    }
-
-    &:last-child {
-      border-radius: 0 999px 999px 0;
-      border-inline-start: 1px solid rgba(var(--v-theme-on-surface), 0.18);
-
-      .v-btn {
-        width: var(--v-btn-height);
-        border-radius: inherit;
-      }
-    }
   }
 }
 
@@ -1023,43 +924,6 @@
   }
 }
 
-.tag-play-clips__group--empty {
-  cursor: not-allowed;
-
-  > .tag-play-clips__action .v-btn.v-btn--disabled.v-btn--variant-flat {
-    background: color-mix(in srgb, rgb(var(--v-theme-surface)) 90%, rgb(var(--v-theme-on-surface))) !important;
-    color: color-mix(in srgb, rgb(var(--v-theme-on-surface)) 50%, rgb(var(--v-theme-surface))) !important;
-  }
-}
-
-.tag-page .tag-clips-panel > .tag-clips-panel__title {
-  padding-block: 12px !important;
-}
-
-.v-list.tag-clips-menu {
-  padding-block: 4px;
-
-  .v-list-item {
-    min-height: 32px;
-    padding: 4px 12px;
-  }
-
-  .v-list-item-title {
-    font-size: 0.8125rem;
-    line-height: 1.25;
-  }
-
-  .v-list-item__prepend {
-    .v-icon {
-      font-size: 18px;
-    }
-
-    > .v-list-item__spacer {
-      width: 10px;
-    }
-  }
-}
-
 // Visual polish shared by every tag-page panel: one border language with the metadata
 // cards. Tighter paddings only on narrow screens.
 .tag-page {
@@ -1072,10 +936,6 @@
   .profile-complete-progress-linear {
     border-radius: 999px;
     opacity: 0.85;
-  }
-
-  .tag-play-clips {
-    row-gap: 8px;
   }
 }
 
@@ -1090,10 +950,6 @@
 
     .tag-panel__title {
       padding: 8px 14px !important;
-    }
-
-    .tag-clips-panel > .tag-clips-panel__title {
-      padding: 8px 14px 0 !important;
     }
   }
 }

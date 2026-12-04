@@ -147,7 +147,6 @@
         v-if="!isImageOnlyView && !(type === 'media' && isImageMedia && (itemsStore.view == 3 || itemsStore.view == 6))"
         @click="handleCardActivate"
         @dblclick="editItem"
-        v-ripple="{ class: `text-primary` }"
         class="description"
       >
         <div v-if="!isListView && ratingFavoriteInCard && (is_rating_active || is_favorite_active)"
@@ -891,15 +890,18 @@ const onMediaTagDrop = async (event: DragEvent) => {
   })
 }
 
+// The focus frame steps aside while the context menu is open: the menu shows its own target.
 const isInspectorFocused = computed(() =>
-  inspectorClickMode.value
+  !contextMenuStore.show
+  && inspectorClickMode.value
   && !itemsStore.isSelect
   && itemsStore.selection.length === 1
   && is_selected.value,
 )
 
 const isKeyboardCursor = computed(() =>
-  itemsStore.isSelect
+  !contextMenuStore.show
+  && itemsStore.isSelect
   && itemsStore.selected_last != null
   && Number(itemsStore.selected_last) === Number(props.item.id),
 )

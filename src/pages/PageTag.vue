@@ -5,6 +5,15 @@
       `tag-page--${tagPageDesign}`,
     ]"
   >
+    <!-- Its button lives in the content header ("Clips" menu); only the results dialog is here. -->
+    <TagSimilarMoments
+      v-if="showMarkerDiscovery && tag"
+      ref="similarMomentsRef"
+      :key="tag.id"
+      :tag-id="Number(tag.id)"
+      :button="false"
+    />
+
     <v-container v-if="loadError" class="py-4">
       <v-alert type="error" rounded="xl" variant="tonal">
         {{ loadError }}
@@ -94,129 +103,6 @@
             :is-show-all="true"
             type="tag"
             tag-page
-          />
-        </v-card-text>
-      </v-card>
-
-      <v-card v-if="hasClipActions || showMarkerDiscovery" class="tag-panel tag-clips-panel mt-4" rounded="xl" variant="flat">
-        <v-card-title class="tag-clips-panel__title d-flex align-center flex-nowrap ga-2">
-          <v-icon size="20" aria-hidden="true">mdi-movie-open-play-outline</v-icon>
-          <v-tooltip location="top" :text="clipsDisabledReason" :disabled="!hasClipActions || !clipsDisabledReason">
-            <template #activator="{ props: hintProps }">
-              <h2 v-bind="hintProps" :tabindex="hasClipActions && clipsDisabledReason ? 0 : undefined">
-                {{ t(showMarkerDiscovery ? 'marker_moments.clips_title' : 'tags.clips') }}<span v-if="clipCount > 1"> ({{ clipCount }})</span>
-              </h2>
-            </template>
-          </v-tooltip>
-        </v-card-title>
-        <v-card-text class="tag-play-clips d-flex align-center ga-2 flex-wrap">
-          <div v-if="hasClipActions" class="tag-play-clips__group" role="group" :aria-label="t('tags.play_clips_label')">
-            <span
-              class="tag-play-clips__action"
-              :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-            >
-              <v-btn
-                color="primary"
-                variant="flat"
-                size="small"
-                :loading="playingClips"
-                :disabled="Boolean(clipsDisabledReason)"
-                @click="playClips('time')"
-              >
-                <v-icon start>mdi-playlist-play</v-icon>
-                {{ t('tags.play_clips_label') }}
-              </v-btn>
-            </span>
-            <v-menu>
-              <template #activator="{ props: menuProps }">
-                <span
-                  class="tag-play-clips__action"
-                  :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-                >
-                  <v-btn
-                    v-bind="menuProps"
-                    color="primary"
-                    variant="flat"
-                    size="small"
-                    icon
-                    :disabled="Boolean(clipsDisabledReason)"
-                  >
-                    <v-icon>mdi-menu-down</v-icon>
-                  </v-btn>
-                </span>
-              </template>
-              <v-list density="compact" class="tag-clips-menu">
-                <v-list-item
-                  :title="t('tags.play_clips_in_order')"
-                  prepend-icon="mdi-sort-clock-ascending-outline"
-                  @click="playClips('time')"
-                />
-                <v-list-item
-                  :title="t('tags.play_clips_shuffle')"
-                  prepend-icon="mdi-shuffle-variant"
-                  @click="playClips('shuffle')"
-                />
-              </v-list>
-            </v-menu>
-          </div>
-          <div v-if="hasClipActions" class="tag-play-clips__group" role="group" :aria-label="t('tags.export_clips_label')">
-            <span
-              class="tag-play-clips__action"
-              :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-            >
-              <v-btn
-                color="secondary"
-                variant="flat"
-                size="small"
-                :loading="exportingClips"
-                :disabled="Boolean(clipsDisabledReason)"
-                @click="exportClips('time')"
-              >
-                <v-icon start>mdi-export</v-icon>
-                {{ t('tags.export_clips_label') }}
-              </v-btn>
-            </span>
-            <v-menu>
-              <template #activator="{ props: menuProps }">
-                <span
-                  class="tag-play-clips__action"
-                  :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-                >
-                  <v-btn
-                    v-bind="menuProps"
-                    color="secondary"
-                    variant="flat"
-                    size="small"
-                    icon
-                    :disabled="Boolean(clipsDisabledReason)"
-                  >
-                    <v-icon>mdi-menu-down</v-icon>
-                  </v-btn>
-                </span>
-              </template>
-              <v-list density="compact" class="tag-clips-menu">
-                <v-list-item
-                  :title="t('tags.play_clips_in_order')"
-                  prepend-icon="mdi-sort-clock-ascending-outline"
-                  @click="exportClips('time')"
-                />
-                <v-list-item
-                  :title="t('tags.play_clips_shuffle')"
-                  prepend-icon="mdi-shuffle-variant"
-                  @click="exportClips('shuffle')"
-                />
-                <v-list-item
-                  :title="t('markers.export_mode_folder')"
-                  prepend-icon="mdi-folder-multiple-outline"
-                  @click="exportClips('time', 'folder')"
-                />
-              </v-list>
-            </v-menu>
-          </div>
-          <TagSimilarMoments
-            v-if="showMarkerDiscovery"
-            :key="tag.id"
-            :tag-id="Number(tag.id)"
           />
         </v-card-text>
       </v-card>
@@ -360,129 +246,6 @@
                 </div>
               </v-expansion-panel>
             </v-expansion-panels>
-
-            <v-card v-if="hasClipActions || showMarkerDiscovery" class="tag-panel tag-clips-panel mt-4" rounded="xl" variant="flat">
-              <v-card-title class="tag-clips-panel__title d-flex align-center flex-nowrap ga-2">
-                <v-icon size="20" aria-hidden="true">mdi-movie-open-play-outline</v-icon>
-                <v-tooltip location="top" :text="clipsDisabledReason" :disabled="!hasClipActions || !clipsDisabledReason">
-                  <template #activator="{ props: hintProps }">
-                    <h2 v-bind="hintProps" :tabindex="hasClipActions && clipsDisabledReason ? 0 : undefined">
-                      {{ t(showMarkerDiscovery ? 'marker_moments.clips_title' : 'tags.clips') }}<span v-if="clipCount > 1"> ({{ clipCount }})</span>
-                    </h2>
-                  </template>
-                </v-tooltip>
-              </v-card-title>
-              <v-card-text class="tag-play-clips d-flex align-center ga-2 flex-wrap">
-                <div v-if="hasClipActions" class="tag-play-clips__group" role="group" :aria-label="t('tags.play_clips_label')">
-                  <span
-                    class="tag-play-clips__action"
-                    :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-                  >
-                    <v-btn
-                      color="primary"
-                      variant="flat"
-                      size="small"
-                      :loading="playingClips"
-                      :disabled="Boolean(clipsDisabledReason)"
-                      @click="playClips('time')"
-                    >
-                      <v-icon start>mdi-playlist-play</v-icon>
-                      {{ t('tags.play_clips_label') }}
-                    </v-btn>
-                  </span>
-                  <v-menu>
-                    <template #activator="{ props: menuProps }">
-                      <span
-                        class="tag-play-clips__action"
-                        :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-                      >
-                        <v-btn
-                          v-bind="menuProps"
-                          color="primary"
-                          variant="flat"
-                          size="small"
-                          icon
-                          :disabled="Boolean(clipsDisabledReason)"
-                        >
-                          <v-icon>mdi-menu-down</v-icon>
-                        </v-btn>
-                      </span>
-                    </template>
-                    <v-list density="compact" class="tag-clips-menu">
-                      <v-list-item
-                        :title="t('tags.play_clips_in_order')"
-                        prepend-icon="mdi-sort-clock-ascending-outline"
-                        @click="playClips('time')"
-                      />
-                      <v-list-item
-                        :title="t('tags.play_clips_shuffle')"
-                        prepend-icon="mdi-shuffle-variant"
-                        @click="playClips('shuffle')"
-                      />
-                    </v-list>
-                  </v-menu>
-                </div>
-                <div v-if="hasClipActions" class="tag-play-clips__group" role="group" :aria-label="t('tags.export_clips_label')">
-                  <span
-                    class="tag-play-clips__action"
-                    :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-                  >
-                    <v-btn
-                      color="secondary"
-                      variant="flat"
-                      size="small"
-                      :loading="exportingClips"
-                      :disabled="Boolean(clipsDisabledReason)"
-                      @click="exportClips('time')"
-                    >
-                      <v-icon start>mdi-export</v-icon>
-                      {{ t('tags.export_clips_label') }}
-                    </v-btn>
-                  </span>
-                  <v-menu>
-                    <template #activator="{ props: menuProps }">
-                      <span
-                        class="tag-play-clips__action"
-                        :class="{ 'tag-play-clips__action--disabled': Boolean(clipsDisabledReason) }"
-                      >
-                        <v-btn
-                          v-bind="menuProps"
-                          color="secondary"
-                          variant="flat"
-                          size="small"
-                          icon
-                          :disabled="Boolean(clipsDisabledReason)"
-                        >
-                          <v-icon>mdi-menu-down</v-icon>
-                        </v-btn>
-                      </span>
-                    </template>
-                    <v-list density="compact" class="tag-clips-menu">
-                      <v-list-item
-                        :title="t('tags.play_clips_in_order')"
-                        prepend-icon="mdi-sort-clock-ascending-outline"
-                        @click="exportClips('time')"
-                      />
-                      <v-list-item
-                        :title="t('tags.play_clips_shuffle')"
-                        prepend-icon="mdi-shuffle-variant"
-                        @click="exportClips('shuffle')"
-                      />
-                      <v-list-item
-                        :title="t('markers.export_mode_folder')"
-                        prepend-icon="mdi-folder-multiple-outline"
-                        @click="exportClips('time', 'folder')"
-                      />
-                    </v-list>
-                  </v-menu>
-                </div>
-                <TagSimilarMoments
-                  v-if="showMarkerDiscovery"
-                  :key="tag.id"
-                  :tag-id="Number(tag.id)"
-                />
-              </v-card-text>
-            </v-card>
           </v-col>
         </v-row>
       </v-container>
@@ -624,6 +387,8 @@ import TagPageGallery, {type TagPageGalleryImage} from '@/components/tags/TagPag
 import TagPhotos from '@/components/tags/TagPhotos.vue'
 import TagGalleries from '@/components/galleries/TagGalleries.vue'
 import TagSimilarMoments from '@/components/tags/TagSimilarMoments.vue'
+import {usePageHeaderActions} from '@/composable/pageHeaderActions'
+import type {AppBarOverflowAction, AppBarOverflowMenuEntry} from '@/components/app/appbar/overflowActions'
 import {markerMomentsEnabled} from '@/services/markerMomentPreferences'
 import TagPageQuickFilters from '@/components/tags/TagPageQuickFilters.vue'
 import TagPageHierarchy from '@/components/tags/TagPageHierarchy.vue'
@@ -838,6 +603,43 @@ const showGalleriesTab = computed(() =>
 const showPlayClips = computed(() => String(meta.value?.type || '').toLowerCase() === 'array')
 const hasClipActions = computed(() => showPlayClips.value && clipCount.value > 0)
 const showMarkerDiscovery = computed(() => is_init.value && Boolean(tag.value?.id) && markerMomentsEnabled.value)
+const similarMomentsRef = ref<InstanceType<typeof TagSimilarMoments> | null>(null)
+
+// Clip playback/export and the moment search sit in the content header as one "Clips" menu.
+usePageHeaderActions((): AppBarOverflowAction[] => {
+  if (!hasClipActions.value && !showMarkerDiscovery.value) return []
+  const clipsHint = clipsDisabledReason.value
+  const clipsDisabled = Boolean(clipsHint)
+  const menu: AppBarOverflowMenuEntry[] = []
+  if (hasClipActions.value) {
+    menu.push(
+      {header: t('tags.play_clips_label')},
+      {id: 'play-time', icon: 'sort-clock-ascending-outline', text: t('tags.play_clips_in_order'), disabled: clipsDisabled, hint: clipsHint, run: () => playClips('time')},
+      {id: 'play-shuffle', icon: 'shuffle-variant', text: t('tags.play_clips_shuffle'), disabled: clipsDisabled, hint: clipsHint, run: () => playClips('shuffle')},
+      {header: t('tags.export_clips_label')},
+      {id: 'export-time', icon: 'sort-clock-ascending-outline', text: t('tags.play_clips_in_order'), disabled: clipsDisabled, hint: clipsHint, run: () => exportClips('time')},
+      {id: 'export-shuffle', icon: 'shuffle-variant', text: t('tags.play_clips_shuffle'), disabled: clipsDisabled, hint: clipsHint, run: () => exportClips('shuffle')},
+      {id: 'export-folder', icon: 'folder-multiple-outline', text: t('markers.export_mode_folder'), disabled: clipsDisabled, hint: clipsHint, run: () => exportClips('time', 'folder')},
+    )
+  }
+  if (showMarkerDiscovery.value) {
+    if (menu.length > 0) menu.push({header: t('marker_moments.title')})
+    menu.push({
+      id: 'find-moments',
+      icon: 'image-search-outline',
+      text: t('marker_moments.find'),
+      disabled: similarMomentsRef.value?.isBusy ?? false,
+      run: () => similarMomentsRef.value?.search(),
+    })
+  }
+  const title = t(showMarkerDiscovery.value ? 'marker_moments.clips_title' : 'tags.clips')
+  return [{
+    id: 'tag-clips',
+    icon: 'movie-open-play-outline',
+    text: clipCount.value > 1 ? `${title} (${clipCount.value})` : title,
+    menu,
+  }]
+})
 const resolveInitialTab = () => {
   const urlMediaTypeId = getUrlParam(route, 'mediaTypeId')
 

@@ -276,6 +276,7 @@ import Documentation from '@/components/app/appbar/Documentation.vue'
 import MediaTrash from '@/components/app/appbar/MediaTrash.vue'
 import AppBarOverflowActions from '@/components/app/appbar/AppBarOverflowActions.vue'
 import type {AppBarOverflowAction} from '@/components/app/appbar/overflowActions'
+import {pageHeaderActions} from '@/composable/pageHeaderActions'
 import {loadAppBarTabs, loadGlobalSearch, loadNotifications} from '@/components/app/appBarChunks'
 import {computed, defineAsyncComponent, onMounted, onUnmounted, ref} from 'vue'
 import {VAppBar} from 'vuetify/components'
@@ -394,13 +395,13 @@ const tabs = computed(() => app.tabs)
 const reg = computed(() => registrationStore.reg)
 const {
   libraryCount,
-  grandfathered,
+  unlimited,
   atCap,
   refreshLibraryCount,
   openPaywall,
 } = useFreeLibraryGate()
 
-const showFreeLibraryLock = computed(() => !reg.value && !grandfathered.value)
+const showFreeLibraryLock = computed(() => !unlimited.value)
 
 const {trialDaysLeft} = useProFeatureGate()
 // Reminder only near the end of the 30-day trial; earlier it is just noise.
@@ -491,7 +492,8 @@ const changeHistoryOpen = ref(false)
  * the "more" menu. Earlier entries are kept on the bar longest, so the everyday ones go first.
  */
 const pageActions = computed<AppBarOverflowAction[]>(() => {
-  const list: AppBarOverflowAction[] = [{
+  // The open page's own actions (e.g. tag clips) lead: the row gives up its last buttons first.
+  const list: AppBarOverflowAction[] = [...pageHeaderActions.value, {
     id: 'open-random',
     icon: 'dice-5',
     text: t('appbar.buttons.open_random'),
@@ -768,26 +770,27 @@ onUnmounted(() => {
 
   /*
     The header is transparent and the page scrolls under it, so its controls carry their own
-    glass: a translucent surface that blurs whatever passes beneath, with a hairline edge.
+    surface: a dense, nearly opaque fill with a hairline edge. No backdrop-filter here: every
+    control would be its own blur region over the scrolling grid, and Chromium re-blurs each
+    of them on every scroll frame, which makes scrolling and paging stutter.
     The ring is inset: the page-actions row clips everything outside its 34px line.
     Filled (active/primary) buttons keep their colour.
   */
-  --header-glass-bg: rgba(var(--v-theme-surface), 0.72);
+  --header-glass-bg: rgba(var(--v-theme-surface), 0.95);
   --header-glass-edge: rgba(var(--v-theme-on-surface), 0.1);
   --header-glass-hover: rgba(var(--v-theme-on-surface), 0.06);
 
   :deep(.v-btn:not(.v-tab):not(.close-btn):not(.v-btn--variant-flat):not(.v-btn--variant-elevated)) {
     background-color: var(--header-glass-bg);
     box-shadow: inset 0 0 0 1px var(--header-glass-edge);
-    backdrop-filter: blur(14px) saturate(1.6);
-    -webkit-backdrop-filter: blur(14px) saturate(1.6);
   }
 
   .content-tabs-preview :deep(.v-tab) {
     background-color: var(--header-glass-bg);
-    box-shadow: inset 0 0 0 1px var(--header-glass-edge);
-    backdrop-filter: blur(14px) saturate(1.6);
-    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    /* The hairline is the tab's own 1px border: an inset ring would sit inside that (otherwise
+       transparent) border and leave a pale band of glass around it, like a white frame. */
+    border-color: var(--header-glass-edge);
+    box-shadow: none;
 
     &:hover {
       background-color: var(--header-glass-bg);
@@ -795,12 +798,13 @@ onUnmounted(() => {
     }
   }
 
-  /* The selected tab keeps its primary border; the ring would draw a second edge inside it. */
+  /* The selected tab keeps its primary border. */
   .content-tabs-preview :deep(.v-tab.v-tab--selected) {
     &,
     &:hover {
       background-color: rgba(255, 255, 255, 0.9);
       background-image: none;
+      border-color: rgb(var(--v-theme-primary));
       box-shadow: none;
     }
   }
@@ -810,14 +814,7 @@ onUnmounted(() => {
     .v-slide-group__next {
       background-color: var(--header-glass-bg);
       box-shadow: inset 0 0 0 1px var(--header-glass-edge);
-      backdrop-filter: blur(14px) saturate(1.6);
-      -webkit-backdrop-filter: blur(14px) saturate(1.6);
     }
-  }
-
-  :deep(.v-chip) {
-    backdrop-filter: blur(14px) saturate(1.6);
-    -webkit-backdrop-filter: blur(14px) saturate(1.6);
   }
 
   /* No sidebar under the macOS traffic lights (bottom-bar navigation): keep their corner free,

@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {findMarkToJump, getMarkStatusLabel, getTimelineTimeAt} from '@/composable/usePlayerTimeline'
+import {findMarkToJump, getMarkStatusLabel, getTimelineTimeAt, isTimelineGapSeekTarget} from '@/composable/usePlayerTimeline'
 import type { PlayerMark } from '@/types/player'
 
 describe('usePlayerTimeline helpers', () => {
@@ -48,5 +48,18 @@ describe('getTimelineTimeAt', () => {
     expect(getTimelineTimeAt(300, {left: 0, width: 0}, 120)).toBeNull()
     expect(getTimelineTimeAt(300, rect, 0)).toBeNull()
     expect(getTimelineTimeAt(300, rect, Number.NaN)).toBeNull()
+  })
+
+  it('seeks from the empty timeline area but leaves the slider and marks to their own handlers', () => {
+    const timeline = document.createElement('div')
+    timeline.className = 'timeline'
+    timeline.innerHTML = '<div class="v-slider"><div class="v-slider__container"><i class="track"></i></div></div>'
+      + '<div class="timeline-hover"><div class="timeline-hover__dot"></div></div><div class="mark"><span></span></div>'
+    expect(isTimelineGapSeekTarget(timeline)).toBe(true)
+    expect(isTimelineGapSeekTarget(timeline.querySelector('.v-slider'))).toBe(true)
+    expect(isTimelineGapSeekTarget(timeline.querySelector('.timeline-hover__dot'))).toBe(true)
+    expect(isTimelineGapSeekTarget(timeline.querySelector('.track'))).toBe(false)
+    expect(isTimelineGapSeekTarget(timeline.querySelector('.mark span'))).toBe(false)
+    expect(isTimelineGapSeekTarget(null)).toBe(false)
   })
 })

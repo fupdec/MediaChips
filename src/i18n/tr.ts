@@ -3078,6 +3078,7 @@ const tr = {
     transcode_error: 'Kod dönüştürme başarısız oldu',
     error_extension: 'Uzantı: .{ext}',
     error_codec: 'Codec: {codec}',
+    error_source: 'Kaynak: {source}',
     file_is_missing: 'eksik.',
     playback_speed: 'Oynatma hızı: {speed}',
     error_title: 'Oynatıcı hatası',

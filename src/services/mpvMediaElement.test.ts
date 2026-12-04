@@ -232,4 +232,49 @@ describe('MpvMediaElement', () => {
     expect(targets.at(-1)).toBe('400')
     expect(targets.filter(target => target === '100')).toHaveLength(1)
   })
+  it('finishes a seek once playback runs at its target even when the completion events were missed', async () => {
+    vi.useFakeTimers()
+    const {bridge, emit} = createBridge()
+    const command = bridge.command as ReturnType<typeof vi.fn>
+    command.mockResolvedValueOnce(-12).mockResolvedValue(0)
+    const element = new MpvMediaElement(bridge)
+    emit({event: 'file-loaded'})
+    emit({event: 'property-change', name: 'pause', data: false})
+    const seen = record(element, ['seeked', 'timeupdate'])
+    element.currentTime = 300
+    await vi.advanceTimersByTimeAsync(0)
+    // The retried seek lands, but its events arrive while the retry command is still pending.
+    let resolveRetry: (rc: number) => void = () => {}
+    command.mockImplementationOnce(() => new Promise<number>(resolve => { resolveRetry = resolve }))
+    await vi.advanceTimersByTimeAsync(250)
+    emit({event: 'property-change', name: 'seeking', data: false})
+    emit({event: 'playback-restart'})
+    resolveRetry(0)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(element.seeking).toBe(true)
+    for (let i = 0; i < 4; i += 1) {
+      vi.advanceTimersByTime(120)
+      emit({event: 'property-change', name: 'time-pos', data: 300 + i * 0.04})
+    }
+    expect(element.seeking).toBe(false)
+    expect(seen).toContain('seeked')
+    expect(seen).toContain('timeupdate')
+    expect(element.currentTime).toBeCloseTo(300.12)
+  })
+
+  it('does not finish a seek on positions away from its target', async () => {
+    vi.useFakeTimers()
+    const {bridge, emit} = createBridge()
+    const element = new MpvMediaElement(bridge)
+    emit({event: 'file-loaded'})
+    emit({event: 'property-change', name: 'pause', data: false})
+    emit({event: 'property-change', name: 'time-pos', data: 10})
+    element.currentTime = 300
+    await vi.advanceTimersByTimeAsync(0)
+    for (let i = 1; i <= 5; i += 1) {
+      emit({event: 'property-change', name: 'time-pos', data: 10 + i * 0.04})
+    }
+    expect(element.seeking).toBe(true)
+    expect(element.currentTime).toBe(300)
+  })
 })

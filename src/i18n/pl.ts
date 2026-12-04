@@ -3078,6 +3078,7 @@ const pl = {
     transcode_error: 'Transkodowanie nie powiodło się',
     error_extension: 'Rozszerzenie: .{ext}',
     error_codec: 'Kodek: {codec}',
+    error_source: 'Źródło: {source}',
     file_is_missing: 'brakuje.',
     playback_speed: 'Prędkość odtwarzania: {speed}',
     error_title: 'Błąd odtwarzacza',

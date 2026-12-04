@@ -1,3 +1,4 @@
+import {canUseProFeature} from '../proAccess'
 import {isLibraryRestoring, runLibraryOperation} from '../libraryMaintenance'
 import {CloudKeySchema} from '../../../shared/cloudAccounts'
 import {getCloudAccounts} from '../cloudAccounts/accounts'
@@ -178,7 +179,7 @@ export function createSourceCatalogService(db: ApiDb, options: {open?: typeof op
         .onConflictDoUpdate({target: sourceCacheSettings.id, set: {limitBytes}}).run()
     },
     tick() {
-      if (isLibraryRestoring()) return
+      if (isLibraryRestoring() || !canUseProFeature('nas_sources')) return
       const pinned = pinSourceDb(db)
       const due = pinned.db.drizzle.select().from(sourceCatalogRoots).where(and(gt(sourceCatalogRoots.intervalMinutes, 0), lte(sourceCatalogRoots.nextRunAt, now()))).all()
       for (const root of due) {

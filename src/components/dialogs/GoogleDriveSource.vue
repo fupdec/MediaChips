@@ -491,7 +491,7 @@ async function submit() {
       paths: expanded.paths, shouldStop: () => stopRequested.value || current !== generation,
       async nextChunkSize() {
         if (!await gate.ensureCanImportMedia()) return 0
-        if (gate.registered.value || gate.grandfathered.value) return DRIVE_IMPORT_PARALLEL
+        if (gate.unlimited.value) return DRIVE_IMPORT_PARALLEL
         return Math.min(DRIVE_IMPORT_PARALLEL, Math.max(0, gate.freeCap - gate.libraryCount.value))
       },
       // Each file is its own request, so one failure never hides the files that were committed beside it.

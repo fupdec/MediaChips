@@ -54,6 +54,17 @@ export function getTimelineTimeAt(
   return ratio * duration
 }
 
+// Parts of the timeline block that handle the pointer themselves.
+const TIMELINE_OWN_POINTER_TARGETS = '.v-slider__container, .mark, .neighbor-preview, .marks-track, .timeline-trim, button, a, input'
+
+/**
+ * The hover dot shows anywhere over the timeline block, while the slider only takes clicks on its
+ * own thin control; a press elsewhere in the block must seek too ("if you see the dot, you can click").
+ */
+export function isTimelineGapSeekTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && !target.closest(TIMELINE_OWN_POINTER_TARGETS)
+}
+
 interface SliderProgressRef {
   $el?: HTMLElement
 }
@@ -200,6 +211,50 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
     }
   }
 
+  const timelineTrackRect = () => {
+    const el = (slider_progress.value?.$el || slider_progress.value) as HTMLElement | null
+    const track = el?.querySelector?.('.timeline-slider .v-slider-track') as HTMLElement | null
+    return track?.getBoundingClientRect() ?? null
+  }
+
+  let stopGapSeek: (() => void) | null = null
+
+  // Press-and-drag seek from the part of the timeline block above/below the slider control.
+  const gapSeek = (e: PointerEvent) => {
+    if (e.button !== 0 || !e.isPrimary || playerStore.studioMode || playerStore.trimMode) return
+    if (!playerStore.is_file_exists || playerStore.playbackError || playerStore.webVideoLoading) return
+    if (!isTimelineGapSeekTarget(e.target)) return
+    const rect = timelineTrackRect()
+    if (!rect) return
+    const timeAt = (clientX: number) => getTimelineTimeAt(clientX, rect, playerStore.duration)
+    const time = timeAt(e.clientX)
+    if (time == null) return
+    e.preventDefault()
+    stopGapSeek?.()
+    startSeeking(time)
+    const onMove = (ev: PointerEvent) => {
+      const next = timeAt(ev.clientX)
+      if (next != null) playerStore.seekTime = next
+    }
+    const onUp = () => {
+      stopGapSeek?.()
+      seek(playerStore.seekTime)
+    }
+    const onCancel = () => {
+      stopGapSeek?.()
+      playerStore.seeking = false
+    }
+    stopGapSeek = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      stopGapSeek = null
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+  }
+
   // Double-click on the timeline opens the mark editor at the clicked point
   // (the first click of the pair has already seeked there).
   const openMarkAtPointer = (e: MouseEvent) => {
@@ -312,6 +367,7 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
 
   onBeforeUnmount(() => {
     window.removeEventListener('resize', resize)
+    stopGapSeek?.()
     timelineResizeObserver?.disconnect()
     timelineResizeObserver = null
     if (previewRafId) {
@@ -348,6 +404,7 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
     handleSliderChange,
     wheelSeek,
     handleMouseSeek,
+    gapSeek,
     openMarkAtPointer,
     saveEvent,
     showPreview,

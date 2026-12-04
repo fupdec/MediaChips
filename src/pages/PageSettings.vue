@@ -23,6 +23,7 @@
               <SettingsSection id="settings-locale">
                 <SettingsLocale/>
               </SettingsSection>
+              <template v-if="!IS_DEMO_BUILD">
               <SettingsSection id="settings-behavior">
                 <SettingsGeneral/>
               </SettingsSection>
@@ -35,6 +36,7 @@
               <SettingsSection id="settings-appearance-sfw">
                 <SettingsSfwMode/>
               </SettingsSection>
+              </template>
             </SettingsList>
           </div>
 
@@ -222,6 +224,7 @@
 </template>
 
 <script setup lang="ts">
+import {DEMO_SETTINGS_TABS, IS_DEMO_BUILD} from '@/demo/demoMode'
 import {useSettingsSearch} from '@/composable/useSettingsSearch'
 import SettingsSearch from '@/components/settings/SettingsSearch.vue'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
@@ -353,14 +356,16 @@ const pluginNavItems = computed((): SettingsNavItem[] => {
   }))
 })
 
-const navItems = computed((): SettingsNavItem[] => [...CORE_SETTINGS_TABS, ...pluginNavItems.value])
+const navItems = computed((): SettingsNavItem[] => IS_DEMO_BUILD
+  ? CORE_SETTINGS_TABS.filter(item => DEMO_SETTINGS_TABS.includes(item.value))
+  : [...CORE_SETTINGS_TABS, ...pluginNavItems.value])
 
 // Simple mode shows only the sections needed for everyday use. Every section stays
 // reachable (deep links, search, the "Advanced features" switch), so `navItems` stays complete.
 const settingsStore = useSettingsStore()
 const SIMPLE_SETTINGS_TABS = ['general', 'appearance', 'library', 'connections', 'about']
 const visibleNavItems = computed((): SettingsNavItem[] => {
-  if (settingsStore.advancedUi === '1') return navItems.value
+  if (settingsStore.advancedUi === '1' || IS_DEMO_BUILD) return navItems.value
   return navItems.value.filter(item => SIMPLE_SETTINGS_TABS.includes(item.value) || item.value === tab.value)
 })
 
@@ -370,7 +375,10 @@ function isPluginOwnedTab(value: string): boolean {
   return pluginNavItems.value.some(item => item.value === value)
 }
 
-const {items: searchItems} = useSettingsSearch()
+const {items: allSearchItems} = useSettingsSearch()
+const searchItems = computed(() => IS_DEMO_BUILD
+  ? allSearchItems.value.filter(item => DEMO_SETTINGS_TABS.includes(item.tab))
+  : allSearchItems.value)
 
 function openSearchResult(item: SettingsSearchItem) {
   const query = {tab: item.tab, section: item.section}

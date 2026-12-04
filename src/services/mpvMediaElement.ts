@@ -28,6 +28,15 @@ const STALL_CHECK_MS = 400
 const SEEK_RETRY_MS = 250
 const SEEK_RETRY_LIMIT = 80
 
+/**
+ * Playback moving on right at the seek target this many times in a row proves the seek landed,
+ * even when its completion events were missed (they can arrive while a retried seek command is
+ * still pending): the element must not stay "seeking" (and show buffering) over a playing video.
+ */
+const SEEK_LANDED_SAMPLES = 3
+const SEEK_LANDED_BEFORE_SEC = 0.5
+const SEEK_LANDED_AFTER_SEC = 2
+
 const HAVE_NOTHING = 0
 const HAVE_METADATA = 1
 const HAVE_ENOUGH_DATA = 4
@@ -67,6 +76,9 @@ export class MpvMediaElement extends EventTarget {
   /** The last seek command was refused by mpv and is being retried: its completion events are not ours. */
   private seekRejected = false
   private seekRetryTimer: ReturnType<typeof setTimeout> | null = null
+  /** Last time-pos seen near the seek target and how many advancing ones came in a row. */
+  private landPos: number | null = null
+  private landSamples = 0
   private lastTimeUpdate = 0
   private lastProgress = 0
   /** Last time the playback position moved (or playback was started); drives the stall watchdog. */
@@ -144,6 +156,7 @@ export class MpvMediaElement extends EventTarget {
       return
     }
     this.seekingValue = true
+    this.resetSeekLanding()
     this.dispatchEvent(new Event('seeking'))
     this.wantedSeek = target
     void this.sendSeek(0)
@@ -207,6 +220,7 @@ export class MpvMediaElement extends EventTarget {
   }
 
   private cancelSeek() {
+    this.resetSeekLanding()
     this.wantedSeek = null
     this.seekRejected = false
     if (this.seekRetryTimer) clearTimeout(this.seekRetryTimer)
@@ -258,6 +272,28 @@ export class MpvMediaElement extends EventTarget {
     this.stallTimer = null
     this.unsubscribe()
     void this.bridge.command(['stop'])
+  }
+
+  private resetSeekLanding() {
+    this.landPos = null
+    this.landSamples = 0
+  }
+
+  /** Finish a seek whose own completion events never reached us once playback runs at its target. */
+  private watchSeekLanding(position: number) {
+    if (this.wantedSeek != null || this.seekRejected || this.pausedValue) return
+    const target = this.timePos
+    const near = position >= target - SEEK_LANDED_BEFORE_SEC && position <= target + SEEK_LANDED_AFTER_SEC
+    if (!near) {
+      this.resetSeekLanding()
+      return
+    }
+    this.landSamples = this.landPos != null && position > this.landPos ? this.landSamples + 1 : 0
+    this.landPos = position
+    if (this.landSamples < SEEK_LANDED_SAMPLES) return
+    this.resetSeekLanding()
+    this.seekingValue = false
+    this.fire('seeked')
   }
 
   private fire(name: string) {
@@ -319,7 +355,10 @@ export class MpvMediaElement extends EventTarget {
         if (typeof data === 'number') {
           // Until the seek lands, time-pos events still carry the old position and would pull the
           // progress bar back to it for a moment; currentTime already holds the target.
-          if (this.seekingValue) break
+          if (this.seekingValue) {
+            this.watchSeekLanding(data)
+            if (this.seekingValue) break
+          }
           if (Math.abs(data - this.timePos) > 0.001) this.markAdvanced()
           this.timePos = data
           this.playedPos = data

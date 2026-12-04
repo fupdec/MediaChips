@@ -882,8 +882,8 @@ watch(
   font-size: 0.65rem;
   font-weight: 700;
   color: #fff;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
+  /* Denser tint instead of a blur: one blur per tile makes the wall stutter on scroll. */
+  background: rgba(0, 0, 0, 0.62);
 }
 
 .similar-wall-tile__name {

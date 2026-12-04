@@ -4564,6 +4564,7 @@ const pt = {
     transcode_error: 'Falha na transcodificação',
     error_extension: 'Extensão: .{ext}',
     error_codec: 'Codec: {codec}',
+    error_source: 'Origem: {source}',
     file_is_missing: 'está faltando.',
     playback_speed: 'Velocidade de reprodução: {speed}',
     error_title: 'Erro do jogador',

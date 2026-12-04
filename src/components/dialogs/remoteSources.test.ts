@@ -29,7 +29,7 @@ vi.mock('@/composable/useFilePreview', () => ({useFilePreview: () => ({preview: 
 vi.mock('@/services/shellService', () => ({openExternal: vi.fn()}))
 vi.mock('@/composable/useFreeLibraryGate', () => ({useFreeLibraryGate: () => ({
   ensureCanImportMedia: mocks.ensureCanImport, refreshLibraryCount: mocks.refreshCount,
-  registered: {value: true}, grandfathered: {value: false}, libraryCount: {value: 0}, freeCap: 100,
+  unlimited: {value: true}, registered: {value: true}, grandfathered: {value: false}, libraryCount: {value: 0}, freeCap: 100,
 })}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key, te: () => false})}))
 vi.mock('./MediaFolderBrowser.vue', () => ({default: {}}))

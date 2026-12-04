@@ -3078,6 +3078,7 @@ const it = {
     transcode_error: 'Transcodifica non riuscita',
     error_extension: 'Estensione: .{ext}',
     error_codec: 'Codec: {codec}',
+    error_source: 'Origine: {source}',
     file_is_missing: 'manca.',
     playback_speed: 'Velocità di riproduzione: {speed}',
     error_title: 'Errore del lettore',

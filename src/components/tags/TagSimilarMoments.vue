@@ -1,5 +1,5 @@
 <template>
-  <v-tooltip location="bottom" max-width="320" :text="t('marker_moments.find_hint')">
+  <v-tooltip v-if="button" location="bottom" max-width="320" :text="t('marker_moments.find_hint')">
     <template #activator="{props: tooltipProps}">
       <v-btn
         v-bind="tooltipProps"
@@ -127,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {typedApi} from '@/services/typedApi'
@@ -145,7 +145,11 @@ import {formatGridSeekTimestamp} from '@shared/videoPreview'
 type MediaBasic = NonNullable<Awaited<ReturnType<typeof typedApi.getMediaBasics>>['data']['items']>[number]
 type Hit = {id: number; time: number; markId?: number; video: MediaBasic}
 
-const props = defineProps<{tagId: number}>()
+const props = withDefaults(defineProps<{
+  tagId: number
+  /** false: no button of its own; the owner calls the exposed search() (the tag page's header menu). */
+  button?: boolean
+}>(), {button: true})
 const {t} = useI18n()
 const items = useItemsStore()
 const app = useAppStore()
@@ -296,6 +300,11 @@ async function reject(hit: Hit) {
     showError()
   }
 }
+
+/** A search or a confirm/reject is running: the owner's own trigger should wait. */
+const isBusy = computed(() => loading.value || busy.value !== null)
+
+defineExpose({search, isBusy})
 </script>
 
 <style scoped>

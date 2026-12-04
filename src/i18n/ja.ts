@@ -4564,6 +4564,7 @@ const ja = {
     transcode_error: 'トランスコーディングに失敗しました',
     error_extension: '拡張子: .{ext}',
     error_codec: 'コーデック: {codec}',
+    error_source: 'ソース: {source}',
     file_is_missing: 'が欠けています。',
     playback_speed: '再生速度: {speed}',
     error_title: 'プレイヤーエラー',

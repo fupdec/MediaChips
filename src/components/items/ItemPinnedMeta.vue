@@ -86,7 +86,6 @@
                   :key="`${tag.id}_${item.id}`"
                   class="nested-tag-chip-wrap"
                   :class="{
-                    'nested-tag-chip-wrap--active': isNestedTagContextTarget(tag.id),
                     'nested-tag-chip-wrap--draggable': canDragTag(tag),
                   }"
                   :draggable="canDragTag(tag)"
@@ -169,7 +168,6 @@
             :key="`${tag.id}_${item.id}`"
             class="nested-tag-chip-wrap"
             :class="{
-              'nested-tag-chip-wrap--active': isNestedTagContextTarget(tag.id),
               'nested-tag-chip-wrap--label': getMetaChipLabel(tag.meta),
               'nested-tag-chip-wrap--draggable': canDragTag(tag),
             }"
@@ -235,7 +233,6 @@
           v-if="entry.kind === 'tag'"
           class="nested-tag-chip-wrap"
           :class="{
-            'nested-tag-chip-wrap--active': isNestedTagContextTarget(entry.data.id),
             'nested-tag-chip-wrap--label': getMetaChipLabel(entry.data.meta),
             'nested-tag-chip-wrap--draggable': canDragTag(entry.data),
           }"
@@ -414,7 +411,7 @@ const itemRating = computed((): number | undefined => {
 const tagCountries = computed((): string[] => {
   if (props.type !== 'tag' || props.kind === 'tags') return []
   const tag = props.item as Tag & { country?: unknown; metaId?: number }
-  const parent = appStore.meta.find(m => m.id === tag.metaId)
+  const parent = tag.metaId != null ? appStore.metaById.get(tag.metaId) : undefined
   if (!parent?.country) return []
   return parseCountries(typeof tag.country === 'string' ? tag.country : undefined)
 })
@@ -422,7 +419,8 @@ const tagCountries = computed((): string[] => {
 /** Birth date field of this tag's category when the category is marked as people. */
 const personBirthMetaId = computed((): number | null => {
   if (props.type !== 'tag' || props.kind === 'tags') return null
-  const category = appStore.meta.find(m => m.id === (props.item as Tag & {metaId?: number}).metaId)
+  const categoryId = (props.item as Tag & {metaId?: number}).metaId
+  const category = categoryId != null ? appStore.metaById.get(categoryId) : undefined
   if (!category || normalizeCategoryKind(category.categoryKind) !== 'person') return null
   return Number(category.birthDateMetaId) || null
 })
@@ -493,17 +491,8 @@ const onTagDragEnd = (): void => {
   clearMediaTagDrag()
 }
 
-const isNestedTagContextTarget = (tagId: number): boolean => {
-  return contextMenuStore.show
-    && contextMenuStore.targetNestedTagId != null
-    && Number(contextMenuStore.targetNestedTagId) === Number(tagId)
-    && contextMenuStore.targetItemId != null
-    && Number(contextMenuStore.targetItemId) === Number(props.item.id)
-}
-
 const getTagChipBind = (tag: TagWithMeta) => {
   const muted = props.mutedTags && settingsStore.mute_card_tag_colors !== '0'
-  const active = isNestedTagContextTarget(tag.id)
   const variant: ChipVariant = tag.fromFolder
     ? 'tonal'
     : (toChipVariant(tag.meta?.chipVariant) ?? 'flat')
@@ -527,15 +516,12 @@ const getTagChipBind = (tag: TagWithMeta) => {
       : textColor ? {color: textColor} : undefined,
     label: getMetaChipLabel(tag.meta),
     title: fromFolderTitle || dragTitle || tag.name || undefined,
-    size: active ? 'large' : undefined,
-    filter: active || undefined,
     prependIcon: tag.fromFolder ? 'mdi-folder-outline' : undefined,
     class: [
       muted ? 'tag-chip--muted' : undefined,
       colored ? 'tag-chip--colored' : undefined,
       light && !muted ? 'tag-chip--light' : undefined,
       tag.fromFolder ? 'tag-chip--from-folder' : undefined,
-      active ? 'active-chip' : undefined,
     ].filter(Boolean).join(' ') || undefined,
   }
 }
@@ -604,15 +590,16 @@ const formatMetaValue = (meta: ValueWithMeta): string => {
 
 const tagItems = computed((): TagWithMeta[] => {
   // Access via store (not a destructured snapshot) so getTags() replacements stay reactive.
-  const metaStore = appStore.meta
-  const tagsStore = appStore.tags
-  if (!metaStore.length || !tagsStore.length || !props.tags?.length) return []
+  // Map lookups, not find(): every card runs this for every chip.
+  const metaById = appStore.metaById
+  const tagsById = appStore.tagsById
+  if (!metaById.size || !tagsById.size || !props.tags?.length) return []
 
   const result = props.tags
     .map((i): TagWithMeta | null => {
       if (!i) return null
-      const meta = metaStore.find(m => m.id === i.metaId)
-      const tag = tagsStore.find(t => t.id === i.tagId)
+      const meta = i.metaId != null ? metaById.get(i.metaId) : undefined
+      const tag = tagsById.get(i.tagId)
       const metaId = i.metaId ?? tag?.metaId ?? meta?.id
       if (!tag || !meta || metaId == null) return null
       return {...tag, meta, metaId, fromFolder: Boolean(i.fromFolder)}
@@ -637,15 +624,15 @@ const tagGroups = computed(() =>
 )
 
 const valueItems = computed((): ValueWithMeta[] => {
-  const metaStore = appStore.meta
-  if (!metaStore.length || !props.values?.length) return []
+  const metaById = appStore.metaById
+  if (!metaById.size || !props.values?.length) return []
 
   const result = props.values
     .map((i): ValueWithMeta | null => {
       if (!i) return null
       // Skip blank stored values so cards don't render empty chips.
       if (i.value == null || i.value === '') return null
-      const meta = metaStore.find(m => m.id === i.metaId)
+      const meta = i.metaId != null ? metaById.get(i.metaId) : undefined
       return meta ? {...meta, value: i.value} : null
     })
     .filter((meta): meta is ValueWithMeta => meta !== null && !!meta.id)

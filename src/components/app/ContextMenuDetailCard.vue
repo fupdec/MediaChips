@@ -325,7 +325,8 @@ watch(
   border-radius: 0 0 17px 17px;
   background: var(--ctx-detail-surface);
   color: rgb(var(--v-theme-on-surface));
-  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.5);
+  /* Under a lifted card the stage casts one shadow for both (.context-menu-stage-shadow). */
+  box-shadow: none;
 }
 
 /* The surface under the card is opaque, so a tinted (coloured) card is tinted over it. */

@@ -87,8 +87,9 @@
           :class="{
             item: !isCards,
             'item--selecting': selectMode,
-            'item--inspector-focused': isInspectorFocused(entry.item),
-            'item--keyboard-cursor': isMediaFocused(entry.item),
+            // The focus frame steps aside while the context menu is open: the menu shows its own target.
+            'item--inspector-focused': !contextMenu.show && isInspectorFocused(entry.item),
+            'item--keyboard-cursor': !contextMenu.show && isMediaFocused(entry.item),
             'folders-virtual-grid__cell--list': isList,
             'folders-virtual-grid__cell--icons': isIcons,
           }"
@@ -232,6 +233,7 @@ import Item from '@/components/items/Item.vue'
 import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
+import {useContextMenu} from '@/stores/contextMenu'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
 import {useVirtualGridWindow} from '@/composable/useVirtualGridWindow'
@@ -328,6 +330,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const appStore = useAppStore()
 const itemsStore = useItemsStore()
+const contextMenu = useContextMenu()
 const {focused, setFocus} = useFoldersBrowserFocus()
 const layoutRef = ref<HTMLElement | null>(null)
 

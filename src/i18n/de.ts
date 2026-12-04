@@ -4564,6 +4564,7 @@ const de = {
     transcode_error: 'Die Transkodierung ist fehlgeschlagen',
     error_extension: 'Erweiterung: .{ext}',
     error_codec: 'Codec: {codec}',
+    error_source: 'Quelle: {source}',
     file_is_missing: 'fehlt.',
     playback_speed: 'Wiedergabegeschwindigkeit: {speed}',
     error_title: 'Spielerfehler',

@@ -3,6 +3,8 @@ import type { ResolveFilePathFn } from './types/builtinRoutes'
 import {projectPath} from '../shared/projectRoot'
 import type { TranscodeManager } from './types/builtinRoutes'
 import dotenv from 'dotenv'
+import {initializeProAccess} from './server/proAccess'
+import {createProFeatureMiddleware} from './server/proFeatureMiddleware'
 import path from 'path'
 import { apiErrorMessage } from '../api/types/errors'
 import { getBestLocalIp, getAllIps } from './server/network'
@@ -75,6 +77,8 @@ startEventLoopLagMonitor({
 const authService = initAuthService(db, {dataDir: path.dirname(databasesPath)})
 authService.applyPendingPasswordReset(true)
 app.use(createAuthMiddleware(authService))
+initializeProAccess(config, configPath, (db.sqlite.prepare('SELECT COUNT(*) AS total FROM media').get() as {total: number}).total)
+app.use(createProFeatureMiddleware(undefined, () => config.databases.map(entry => entry.id)))
 registerAuthRoutes(app, authService)
 
 // Answer Electron waitForBackend / SPA boot before loading Task/face/transcode graphs.

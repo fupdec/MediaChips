@@ -236,7 +236,7 @@
         <span>{{ trashLink.title }}</span>
       </v-tooltip>
 
-      <v-tooltip v-if="!IS_DEMO_BUILD" location="end">
+      <v-tooltip location="end">
         <template #activator="{ props: tipProps }">
           <v-btn
             v-bind="tipProps"
@@ -658,7 +658,6 @@
 
         <div class="sidebar-browser__footer-row">
           <router-link
-            v-if="!IS_DEMO_BUILD"
             :to="settingsLink.to"
             class="sidebar-browser__footer-main"
             :class="{'sidebar-browser__footer-main--active': isSettingsActive}"
@@ -771,7 +770,6 @@
 </template>
 
 <script setup lang="ts">
-import {IS_DEMO_BUILD} from '@/demo/demoMode'
 import {useMacTrafficLights} from '@/composable/useMacTrafficLights'
 import {SIDEBAR_PEEK_EDGE_WIDTH, useSidebarPeek} from '@/composable/useSidebarPeek'
 import {useAppShell} from '@/composable/appShell'

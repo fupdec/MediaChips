@@ -1,4 +1,5 @@
 import {computed} from 'vue'
+import {useProTrial} from './useProTrial'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useRegistrationStore} from '@/stores/registration'
@@ -19,15 +20,17 @@ export function useFreeLibraryGate() {
   const dialogsStore = useDialogsStore()
 
   const libraryCount = computed(() => registrationStore.libraryCount)
+  const trial = useProTrial()
   const registered = computed(() => registrationStore.reg)
+  const unlimited = computed(() => registered.value || trial.active.value || grandfathered.value)
   const grandfathered = computed(() => isFreeLibraryGrandfathered(appStore.config))
   const atCap = computed(() => isFreeLibraryAtCap({
-    registered: registered.value,
+    registered: registered.value || trial.active.value,
     grandfathered: grandfathered.value,
     libraryCount: libraryCount.value,
   }))
   const nearCap = computed(() => isFreeLibraryNearCap({
-    registered: registered.value,
+    registered: registered.value || trial.active.value,
     grandfathered: grandfathered.value,
     libraryCount: libraryCount.value,
   }))
@@ -45,7 +48,7 @@ export function useFreeLibraryGate() {
    * @returns true when import may proceed; false when blocked (paywall opened).
    */
   async function ensureCanImportMedia(): Promise<boolean> {
-    if (registrationStore.reg || isFreeLibraryGrandfathered(appStore.config)) return true
+    if (registrationStore.reg || trial.isActive() || isFreeLibraryGrandfathered(appStore.config)) return true
 
     const count = await registrationStore.refreshLibraryCount()
     if (!shouldBlockFreeLibraryImport({
@@ -63,6 +66,7 @@ export function useFreeLibraryGate() {
   return {
     libraryCount,
     registered,
+    unlimited,
     grandfathered,
     atCap,
     nearCap,

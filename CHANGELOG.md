@@ -7,12 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The player error card names the source the file is played from (NAS, Google Drive, OneDrive, Dropbox, web link or local files) with its icon.
+
 ### Changed
+
+- The player timeline takes clicks and drags over its whole height: wherever the hover dot shows, the cursor turns into a hand and a press seeks there.
+- Mark studio: the marks lane sits a little higher above the seek track, so pressing near the track seeks instead of starting a new mark.
+- The 30-day Pro trial now allows unlimited media imports; the free 300-item limit resumes after the trial without removing existing media.
 
 - New libraries no longer show rating and favorite in card descriptions by default (Settings → Appearance → Cards). Existing libraries keep their choice.
 - Page actions in the header (open random, review mode, edit tag category, create tab) are buttons whenever they fit; only the ones that don't fit move into a "…" menu, which disappears on wide windows.
-- Compact window header: the page now scrolls under a transparent header. Its buttons and tabs sit on translucent, blurred backgrounds so they stay readable, and a soft fade replaces the hairline once content passes beneath. The divider lines under the sidebar and inspector headers are gone.
+- Compact window header: the page now scrolls under a transparent header. Its buttons and tabs sit on dense, nearly opaque backgrounds (no blur, so scrolling stays smooth) so they stay readable, and a soft fade replaces the hairline once content passes beneath. The divider lines under the sidebar and inspector headers are gone.
 - Compact window header stays one row: buttons never wrap, notifications are always visible, and tabs are as tall as the header buttons. In selection mode the count and total size show as one compact chip (full wording in its tooltip), and the "Please select items" hint is gone.
+- Tag page: playing and exporting clips and finding similar moments moved from the panel on the page into one "Clips" menu in the header.
+- The pink glow around favorite cards is shorter and no longer spills far onto neighbouring cards.
+- Context menu opens instantly at the cursor and never moves when the enlarged card lands: the card takes the side of the menu where it shows biggest (over the sidebar too). The page behind the enlarged card is only blurred, no longer darkened, and the light shade around the target under the plain menu is gone. A right-clicked tag chip on a card is no longer enlarged and checked while its menu is open. The focus frame around the current card hides while the menu is open, and clicking a card description no longer plays a ripple.
+
+### Fixed
+
+- Smoother scrolling under the header, on the tag page and in the similar-media and face-results grids: header buttons, the tag-page header, fields and panels, and per-tile badges no longer blur what is behind them (each blur was redrawn on every scroll frame).
+- Faster opening of media pages with large tag catalogs: cards look their chips up by id instead of scanning every tag, and the sidebar tag tree re-sorts only the category whose order just loaded.
+- Grid cards no longer keep an empty row at the bottom for the "⋮" button; it floats over the card corner again.
+- The shadow around the enlarged card next to the context menu no longer vanishes from its lower part when the details finish unfolding.
+- Enforce Pro access on the server for paid operations and background duplicate auto-merging.
+
+- Docker: built-in CLIP search and face detection no longer fail with `ld-linux-x86-64.so.2: No such file or directory`. The image is now based on Debian (glibc) instead of Alpine (musl), so the bundled ONNX runtime can load.
+- **The media grid scrolls smoothly again** — the duration, resolution, rating, heart and menu chips on every card each had a live background blur, and once the blur started working in the desktop app the grid rendered hundreds of them on every scroll frame. The chips now use a denser tint without blur; marker cards too.
+- **Cards update after editing a video in the separate player window** — saving the video's info, trimming it or changing its markers from the player window now refreshes its card in the main window right away instead of showing the old data until the list was reloaded.
+- **The native player no longer shows "Buffering" over a video that plays on** — after a jump on a slow NAS or cloud stream the player could miss mpv's "seek finished" signal and keep the loading box on screen while the video ran normally.
 
 ## [3.0.0] - 2026-12-04
 

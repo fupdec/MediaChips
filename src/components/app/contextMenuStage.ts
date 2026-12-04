@@ -117,6 +117,9 @@ export function createContextMenuStage() {
   let holder: HTMLDivElement | null = null
   let source: HTMLElement | null = null
   let target: StageLayout | null = null
+  /** One shadow under the whole stage: the lifted card and the details unfolded under it. */
+  let shadow: HTMLDivElement | null = null
+  let shadowBaseHeight = 0
   let closing = false
   let closeTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -133,6 +136,7 @@ export function createContextMenuStage() {
     holder = null
     source = null
     target = null
+    shadow = null
     closing = false
   }
 
@@ -193,6 +197,13 @@ export function createContextMenuStage() {
         nextHolder.append(layer)
       })
     }
+    // The card's own shadow is drawn in its scaled space and is cut off with its body once the
+    // details have unfolded; this layer casts one shadow for the card and its details together.
+    const nextShadow = document.createElement('div')
+    nextShadow.className = 'context-menu-stage-shadow'
+    nextShadow.style.height = `${origin.height}px`
+    nextShadow.style.setProperty('--stage-scale', String(layout.scale))
+    nextHolder.append(nextShadow)
     const card = cloneCard(el, origin)
     card.classList.add('context-menu-stage-top')
     if (bodyCut > 0) {
@@ -218,12 +229,24 @@ export function createContextMenuStage() {
     holder = nextHolder
     source = el
     target = layout
+    shadow = nextShadow
+    shadowBaseHeight = origin.height
 
     // Commit the start position before moving, so the transition actually runs.
     void nextHolder.offsetWidth
     nextHolder.classList.add('is-open')
     nextBackdrop.classList.add('is-open')
     nextHolder.style.transform = transformFor(origin, layout)
+  }
+
+  /**
+   * Stretches the stage shadow down to `bottom` (viewport px): the bottom edge of the details under
+   * the card. It never gets shorter than the card itself.
+   */
+  const fitShadow = (bottom: number) => {
+    if (!shadow || !target || closing || !(target.scale > 0)) return
+    const height = Math.max(shadowBaseHeight, (bottom - target.card.top) / target.scale)
+    shadow.style.height = `${height}px`
   }
 
   /** Sends the card back to its place in the grid (or fades it if the card is gone), then cleans up. */
@@ -242,6 +265,7 @@ export function createContextMenuStage() {
     closing = true
     backdrop?.classList.remove('is-open')
     holder.classList.add('is-closing')
+    if (shadow) shadow.style.height = `${shadowBaseHeight}px`
 
     const home = source?.isConnected ? source.getBoundingClientRect() : null
     if (home && home.width > 0 && target) {
@@ -282,6 +306,7 @@ export function createContextMenuStage() {
   return {
     open,
     openBackdrop,
+    fitShadow,
     close,
     finish,
     isActive: () => holder != null && !closing,

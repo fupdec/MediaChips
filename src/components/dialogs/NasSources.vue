@@ -433,7 +433,7 @@ async function importSelected(paths: string[] = selectedPaths.value) {
       paths: queuePaths, shouldStop: () => stopped || current !== generation,
       async nextChunkSize() {
         if (!await gate.ensureCanImportMedia()) return 0
-        if (gate.registered.value || gate.grandfathered.value) return 10
+        if (gate.unlimited.value) return 10
         return Math.min(10, Math.max(0, gate.freeCap - gate.libraryCount.value))
       },
       async request(chunk) {

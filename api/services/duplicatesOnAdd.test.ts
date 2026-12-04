@@ -7,6 +7,7 @@ import {createTestDb, closeTestDb} from '../db/testUtils/createTestDb'
 import {createSettingsRepository} from '../db/repositories/settings'
 import {DUPLICATE_POLICY_SETTING, defaultDuplicatePolicy} from '../../shared/duplicateSimilarity'
 import {DUPLICATES_ON_ADD_CURSOR_SETTING, DUPLICATES_ON_ADD_SETTING} from '../../shared/duplicatesOnAdd'
+import {configureProAccess} from './proAccess'
 import {createDuplicatesOnAdd} from './duplicatesOnAdd'
 
 describe('duplicatesOnAdd', () => {
@@ -16,6 +17,7 @@ describe('duplicatesOnAdd', () => {
 
   afterEach(() => {
     worker?.dispose()
+    configureProAccess(() => ({registered: false, settled: true, grandfathered: false}))
     if (db?.sqlite) closeTestDb({sqlite: db.sqlite, dbPath})
   })
 
@@ -56,6 +58,7 @@ describe('duplicatesOnAdd', () => {
     insert(1, '/old/a.mp4', 'hash-a')
     const settings = createSettingsRepository(db.drizzle)
     settings.upsertByOption(DUPLICATE_POLICY_SETTING, JSON.stringify({...defaultDuplicatePolicy(), autoMerge: true}))
+    configureProAccess(() => ({registered: true, settled: true, grandfathered: false}))
     const merge = vi.fn(async (_db: ApiDb, input: {survivorId: number}) => ({survivor: {id: input.survivorId}})) as never
     worker = createDuplicatesOnAdd(db, {merge, backfill: vi.fn()})
     await worker.tick()
@@ -72,6 +75,20 @@ describe('duplicatesOnAdd', () => {
     expect(events).toHaveLength(1)
     expect(events[0]).toMatchObject({kind: 'merged', mediaId: 3})
     expect(merge).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports duplicates without auto-merging when Pro access has expired', async () => {
+    setup()
+    configureProAccess(() => ({registered: false, settled: true, grandfathered: false}))
+    insert(1, '/old/a.mp4', 'hash-a')
+    createSettingsRepository(db.drizzle).upsertByOption(DUPLICATE_POLICY_SETTING, JSON.stringify({...defaultDuplicatePolicy(), autoMerge: true}))
+    const merge = vi.fn()
+    worker = createDuplicatesOnAdd(db, {merge: merge as never, backfill: vi.fn()})
+    await worker.tick()
+    insert(2, 'gdrive://a', 'hash-a')
+    await worker.tick()
+    expect(merge).not.toHaveBeenCalled()
+    expect(worker.events().events[0]).toMatchObject({kind: 'found', mediaId: 2})
   })
 
   it('can be paused, resumed and told to skip pending cards', async () => {

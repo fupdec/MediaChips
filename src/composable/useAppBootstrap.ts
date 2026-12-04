@@ -49,13 +49,13 @@ import {useAppZoom} from '@/composable/useAppZoom'
 import {useSystemMenuActions} from '@/composable/useSystemMenuActions'
 import {useAppMenuCheckedState} from '@/composable/useAppMenuState'
 import type {SystemMenuAction} from '@/types/systemMenu'
-import type { GetItemsFromDbEvent, RemoveEntitiesEvent } from '@/types/itemsPage'
 import {
   setAppWindowFocused,
   syncAppWindowFocusedFromDocument,
 } from '@/utils/windowFocus'
 import {debounce} from '@/utils/debounce'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
+import {subscribeItemsListIpcRelay} from '@/composable/itemsListIpcRelay'
 import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {useIdleAutoLock} from '@/composable/useIdleAutoLock'
 
@@ -370,9 +370,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let unsubscribeZoomChanged: (() => void) | void | undefined
   let unsubscribeWindowBlur: (() => void) | void | undefined
   let unsubscribeWindowFocus: (() => void) | void | undefined
-  let unsubscribeGetItemsFromDb: (() => void) | void | undefined
-  let unsubscribePlayerUpdateVideoFrames: (() => void) | void | undefined
-  let unsubscribeRemoveEntitiesFromState: (() => void) | void | undefined
+  let unsubscribeItemsListRelay: (() => void) | undefined
   let thumbBroadcastChannel: BroadcastChannel | null = null
   let markImageChannel: BroadcastChannel | null = null
   let unbindMarkImageRelay: (() => void) | null = null
@@ -418,42 +416,22 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     unsubscribeWindowFocus = undefined
   }
 
-  const handleElectronGetItemsFromDb = (_event: unknown, data: unknown): void => {
-    listSync.getItemsFromDb(data as GetItemsFromDbEvent)
-  }
-
-  const handleElectronUpdateVideoFrames = (_event: unknown, id: unknown): void => {
-    itemsStore.refreshThumb(id as number, {broadcast: false})
-  }
-
-  const handleElectronRemoveEntitiesFromState = (_event: unknown, data: unknown): void => {
-    listSync.removeEntitiesFromState(data as RemoveEntitiesEvent)
-  }
-
   function setupPlayerElectronListeners(): void {
     if (!store.isElectron || playerElectronListenersRegistered) return
 
     playerElectronListenersRegistered = true
-    unsubscribeGetItemsFromDb = subscribeElectronIpc('getItemsFromDb', handleElectronGetItemsFromDb)
-    unsubscribePlayerUpdateVideoFrames = subscribeElectronIpc(
-      'updateVideoFrames',
-      handleElectronUpdateVideoFrames,
-    )
-    unsubscribeRemoveEntitiesFromState = subscribeElectronIpc(
-      'removeEntitiesFromState',
-      handleElectronRemoveEntitiesFromState,
-    )
+    unsubscribeItemsListRelay = subscribeItemsListIpcRelay({
+      getItemsFromDb: (event) => listSync.getItemsFromDb(event),
+      updateVideoFrames: (id) => itemsStore.refreshThumb(id, {broadcast: false}),
+      removeEntitiesFromState: (event) => listSync.removeEntitiesFromState(event),
+    })
 
     window.addEventListener('resize', saveWindowSize)
   }
 
   function teardownPlayerElectronListeners(): void {
-    unsubscribeGetItemsFromDb?.()
-    unsubscribePlayerUpdateVideoFrames?.()
-    unsubscribeRemoveEntitiesFromState?.()
-    unsubscribeGetItemsFromDb = undefined
-    unsubscribePlayerUpdateVideoFrames = undefined
-    unsubscribeRemoveEntitiesFromState = undefined
+    unsubscribeItemsListRelay?.()
+    unsubscribeItemsListRelay = undefined
     playerElectronListenersRegistered = false
   }
 

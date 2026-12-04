@@ -1,14 +1,4 @@
 <template>
-  <!-- Spotlight works for both desktop menu and mobile bottom sheet. -->
-  <Teleport to="body">
-    <div
-      v-if="spotlightVisible"
-      class="context-menu-spotlight"
-      :style="spotlightStyle"
-      aria-hidden="true"
-    />
-  </Teleport>
-
   <!-- Detail card next to the menu: the body under a lifted card, or a whole tag card for a chip. -->
   <Teleport to="body">
     <Transition name="context-menu-detail">
@@ -85,7 +75,6 @@
       v-if="contextMenu.show"
       ref="menuRoot"
       class="app-context-menu"
-      :class="stagedSide && ['app-context-menu--staged', `app-context-menu--card-${stagedSide}`]"
       :style="menuStyle"
       @mousedown.stop
       @contextmenu.prevent.stop
@@ -136,7 +125,14 @@ import {useDisplay} from 'vuetify'
 import {useContextMenu} from '@/stores/contextMenu'
 import ContextMenuNested from '@/components/elements/ContextMenuNested.vue'
 import type {ContextMenuEntry} from '@/types/stores'
-import {computeContextMenuStageLayout, type StageLayout} from './contextMenuStageLayout'
+import {
+  MENU_VIEWPORT_PAD,
+  computeContextMenuStageLayout,
+  contextMenuStageBands,
+  placeContextMenu,
+  type StageLayout,
+  type StageRect,
+} from './contextMenuStageLayout'
 import {createContextMenuStage, type StageSelection} from './contextMenuStage'
 import ContextMenuDetailCard from './ContextMenuDetailCard.vue'
 import {createContextMenuActivationGuard} from './contextMenuActivation'
@@ -173,22 +169,12 @@ interface DetailState {
 }
 
 const CONTEXT_MENU_Z_INDEX = 30000
-// Keep dimming under app bar / sticky items deck / nav chrome (~950–1000).
-const SPOTLIGHT_Z_INDEX = 900
-const SPOTLIGHT_PAD = 1
 
 const {xs} = useDisplay()
 const contextMenu = useContextMenu()
 const menuRoot = ref<HTMLElement | null>(null)
 const adjustedPos = ref({x: 0, y: 0})
 const isPositioned = ref(false)
-const spotlightRect = ref<{
-  left: number
-  top: number
-  width: number
-  height: number
-  radius: string
-} | null>(null)
 
 const menu = computed(() => contextMenu)
 const itemsStore = useItemsStore()
@@ -212,13 +198,9 @@ const detailStyle = computed(() => {
   }
 })
 
-// Nested tags use the quick-filter active chip treatment instead of a spotlight hole.
-const hasSpotlightTarget = computed(() =>
+// A grid card to lift. A nested tag chip shows its own tag card instead.
+const hasCardTarget = computed(() =>
   contextMenu.targetItemId != null && contextMenu.targetNestedTagId == null,
-)
-
-const spotlightVisible = computed(() =>
-  contextMenu.show && hasSpotlightTarget.value && spotlightRect.value != null && stagedSide.value == null,
 )
 
 const menuStyle = computed(() => ({
@@ -227,19 +209,6 @@ const menuStyle = computed(() => ({
   zIndex: CONTEXT_MENU_Z_INDEX,
   visibility: (isPositioned.value ? 'visible' : 'hidden') as 'visible' | 'hidden',
 }))
-
-const spotlightStyle = computed(() => {
-  const rect = spotlightRect.value
-  if (!rect) return {}
-  return {
-    left: `${rect.left}px`,
-    top: `${rect.top}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-    borderRadius: rect.radius,
-    zIndex: SPOTLIGHT_Z_INDEX,
-  }
-})
 
 const activationGuard = createContextMenuActivationGuard()
 
@@ -256,58 +225,6 @@ const hideNested = () => {
     if (item.type == 'menu') {
       contextMenu.setEntryShown(item, false)
     }
-  }
-}
-
-const clearSpotlight = () => {
-  spotlightRect.value = null
-}
-
-const updateSpotlight = async () => {
-  if (!contextMenu.show || !hasSpotlightTarget.value) {
-    clearSpotlight()
-    return
-  }
-
-  await nextTick()
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-
-  const el = document.querySelector('.item.item--context-target') as HTMLElement | null
-  if (!el) {
-    clearSpotlight()
-    return
-  }
-
-  const visual = (el.querySelector('.tag-chip-view, .item_wrapper') as HTMLElement | null) || el
-  const box = visual.getBoundingClientRect()
-  const styles = window.getComputedStyle(visual)
-  // Respect the target's real radius — list rows are flat (border-radius: 0),
-  // so the spotlight must be rectangular too. Only fall back for elements with
-  // no radius at all.
-  const radius = styles.borderRadius || '16px'
-
-  spotlightRect.value = {
-    left: box.left - SPOTLIGHT_PAD,
-    top: box.top - SPOTLIGHT_PAD,
-    width: box.width + SPOTLIGHT_PAD * 2,
-    height: box.height + SPOTLIGHT_PAD * 2,
-    radius,
-  }
-
-  // Keep the spotlight hole below sticky page chrome so it cannot punch
-  // through the items control deck / app bar while the card is scrolled under.
-  const chromeBottom = Math.max(
-    document.querySelector('.v-app-bar')?.getBoundingClientRect().bottom ?? 0,
-    document.querySelector('.items-control-deck')?.getBoundingClientRect().bottom ?? 0,
-  )
-  const rect = spotlightRect.value
-  if (rect.top < chromeBottom) {
-    const clipped = chromeBottom - rect.top
-    rect.top = chromeBottom
-    rect.height = Math.max(0, rect.height - clipped)
-  }
-  if (rect.height < 8) {
-    clearSpotlight()
   }
 }
 
@@ -346,12 +263,8 @@ const measureDetail = async (state: Omit<DetailState, 'measuring'>): Promise<num
  * Lifts the target card next to the menu and unfolds its details under the preview when there is
  * room; otherwise (list rows, small windows) returns null and the menu stays at the cursor.
  */
-const tryStageCard = async (
-  token: number,
-  menuWidth: number,
-  menuHeight: number,
-): Promise<StageLayout | null> => {
-  if (!hasSpotlightTarget.value) return null
+const tryStageCard = async (token: number, menuRect: StageRect): Promise<StageLayout | null> => {
+  if (!hasCardTarget.value) return null
   const el = document.querySelector('.item.item--context-target') as HTMLElement | null
   const wrapper = el?.querySelector('.item_wrapper') as HTMLElement | null
   if (!el || !wrapper || el.classList.contains('item-view-5')) return null
@@ -369,10 +282,9 @@ const tryStageCard = async (
     : box.height
   const input = {
     card: origin,
-    menu: {width: menuWidth, height: menuHeight},
+    menu: menuRect,
     viewport: {width: vw, height: vh},
     pad: VIEWPORT_PAD,
-    cursor: {x: contextMenu.x, y: contextMenu.y},
     // Tall pictures (portrait categories) would push the details off screen at full scale.
     previewHeight: bodyOffset,
     maxPreviewHeight: CARD_PREVIEW_MAX_HEIGHT,
@@ -422,6 +334,7 @@ const tryStageCard = async (
   }
 
   stage.open(el, origin, layout, selectionStack(el), detail.value ? box.height - bodyOffset : 0)
+  fitStageShadow()
   return layout
 }
 
@@ -429,11 +342,7 @@ const tryStageCard = async (
  * Targets with no grid card to lift (tag chips, tabs, search results, widgets, folder rows): the
  * item's card grows out of the clicked element next to the menu.
  */
-const tryStageStandalone = async (
-  token: number,
-  menuWidth: number,
-  menuHeight: number,
-): Promise<StageLayout | null> => {
+const tryStageStandalone = async (token: number, menuRect: StageRect): Promise<StageLayout | null> => {
   const anchor = contextMenu.anchorRect
   const media = menuDetailMedia()
   const source: ContextMenuDetailSource | null = tagDetailSourceFromMenu(contextMenu.tagMeta, contextMenu.targetNestedTagId)
@@ -443,7 +352,9 @@ const tryStageStandalone = async (
   const vw = window.innerWidth
   const vh = window.innerHeight
   const imageAspectRatio = source.kind === 'tag' ? appStore.getMetaById(source.metaId)?.imageAspectRatio : 16 / 9
-  const width = Math.min(tagChipDetailWidth(imageAspectRatio), vw - VIEWPORT_PAD * 2 - menuWidth - 16)
+  // The card takes one band beside the menu whole: as wide as it likes, or as the roomier band allows.
+  const bands = contextMenuStageBands(menuRect, {width: vw, height: vh}, VIEWPORT_PAD)
+  const width = Math.min(tagChipDetailWidth(imageAspectRatio), Math.max(bands.left, bands.right))
   if (width < TAG_CHIP_DETAIL_MIN_WIDTH) return null
 
   // Measure with the chips and fields in place, not just the name: usually they are cached from the
@@ -476,13 +387,12 @@ const tryStageStandalone = async (
   const cardHeight = Math.min(height, vh - VIEWPORT_PAD * 2)
   const layout = computeContextMenuStageLayout({
     card: {left: centerX - width / 2, top: centerY - cardHeight / 2, width, height: cardHeight},
-    menu: {width: menuWidth, height: menuHeight},
+    menu: menuRect,
     viewport: {width: vw, height: vh},
     pad: VIEWPORT_PAD,
     targetCardWidth: width,
     maxScale: 1,
     stageHeight: height,
-    cursor: {x: contextMenu.x, y: contextMenu.y},
   })
   if (!layout) {
     detail.value = null
@@ -504,7 +414,6 @@ const tryStageStandalone = async (
   return layout
 }
 
-/** Menu position when staged, null for the plain cursor menu, 'stale' when a newer layout started. */
 /**
  * A chip's tag card can grow after it is shown (its data arrives late). Lift it so it stays whole on
  * screen; it only scrolls inside when it is taller than the window.
@@ -527,30 +436,48 @@ const refitChipDetail = () => {
   }
 }
 
+/** The shadow under a lifted card reaches down to the bottom of the details unfolded under it. */
+const fitStageShadow = () => {
+  const state = detail.value
+  const root = detailRoot.value
+  if (!state || state.mode !== 'card' || state.measuring || !root) return
+  stage.fitShadow(state.top + root.offsetHeight)
+}
+
 let detailObserver: ResizeObserver | null = null
 watch(detailRoot, (el) => {
   detailObserver?.disconnect()
   detailObserver = null
   const card = el?.firstElementChild
   if (!card || typeof ResizeObserver === 'undefined') return
-  detailObserver = new ResizeObserver(() => refitChipDetail())
+  detailObserver = new ResizeObserver(() => {
+    refitChipDetail()
+    fitStageShadow()
+  })
   // Observe the content too: the card itself is capped by max-height and stops growing.
   detailObserver.observe(card)
   for (const child of Array.from(card.children)) detailObserver.observe(child)
 })
 
-const tryStage = async (
-  menuWidth: number,
-  menuHeight: number,
-): Promise<{x: number, y: number} | null | 'stale'> => {
+/**
+ * Lifts the target's card beside the menu, which is already open at the cursor and stays there: the
+ * stage only ever adds the card, so the menu is usable from the first frame.
+ */
+const stageBesideMenu = async (menuRect: StageRect) => {
   const token = ++stageToken
+  // The opener marks the target card in the same tick it opens the menu; let that render first.
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  if (token !== stageToken || !contextMenu.show) return
   // A grid card is lifted when there is one; otherwise the item's card grows out of the click.
-  let layout = hasSpotlightTarget.value ? await tryStageCard(token, menuWidth, menuHeight) : null
-  if (!layout && token === stageToken) layout = await tryStageStandalone(token, menuWidth, menuHeight)
-  if (token !== stageToken || !contextMenu.show) return 'stale'
-  if (!layout) return null
+  let layout = hasCardTarget.value ? await tryStageCard(token, menuRect) : null
+  if (!layout && token === stageToken) layout = await tryStageStandalone(token, menuRect)
+  if (token !== stageToken || !contextMenu.show) return
+  if (!layout) {
+    leaveStage()
+    return
+  }
   stagedSide.value = layout.cardSide
-  return {x: layout.menu.left, y: layout.menu.top}
 }
 
 /** In select mode the menu acts on the whole selection: show the other selected cards behind. */
@@ -568,19 +495,20 @@ const selectionStack = (el: HTMLElement): StageSelection | null => {
 }
 
 const leaveStage = () => {
+  // Drops a stage still being laid out too.
+  stageToken++
   stage.close()
   stagedSide.value = null
   detail.value = null
 }
 
-const clampToViewport = async () => {
-  const cursorX = menu.value.x || 0
-  const cursorY = menu.value.y || 0
-  const pad = 8
+/** Opens the menu at the cursor at once, then lifts the target card beside it. */
+const placeMenu = async () => {
   isPositioned.value = false
+  leaveStage()
 
   // Measure at a safe origin so fixed shrink-to-fit is not crushed against the edge.
-  adjustedPos.value = {x: pad, y: pad}
+  adjustedPos.value = {x: MENU_VIEWPORT_PAD, y: MENU_VIEWPORT_PAD}
   await nextTick()
 
   const el = menuRoot.value
@@ -589,41 +517,15 @@ const clampToViewport = async () => {
     return
   }
 
-  const w = el.offsetWidth
-  const h = el.offsetHeight
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-
-  const staged = await tryStage(w, h)
-  if (staged === 'stale') return
-  if (staged) {
-    adjustedPos.value = staged
-    await nextTick()
-    isPositioned.value = true
-    return
-  }
-  leaveStage()
-
-  let x = cursorX
-  let y = cursorY
-
-  // Prefer opening to the right of the cursor; flip left when it does not fit.
-  if (x + w > vw - pad) {
-    x = cursorX - w
-  }
-  if (x < pad) x = pad
-  if (x + w > vw - pad) x = Math.max(pad, vw - w - pad)
-
-  // Prefer opening below the cursor; flip above when it does not fit.
-  if (y + h > vh - pad) {
-    y = cursorY - h
-  }
-  if (y < pad) y = pad
-  if (y + h > vh - pad) y = Math.max(pad, vh - h - pad)
-
-  adjustedPos.value = {x, y}
-  await nextTick()
+  const size = {width: el.offsetWidth, height: el.offsetHeight}
+  const pos = placeContextMenu(
+    {x: menu.value.x || 0, y: menu.value.y || 0},
+    size,
+    {width: window.innerWidth, height: window.innerHeight},
+  )
+  adjustedPos.value = {x: pos.left, y: pos.top}
   isPositioned.value = true
+  void stageBesideMenu({...pos, ...size})
 }
 
 const onPointerDownOutside = (event: PointerEvent) => {
@@ -642,18 +544,11 @@ const onKeyDown = (event: KeyboardEvent) => {
   }
 }
 
-const onViewportChange = () => {
-  if (!contextMenu.show || !hasSpotlightTarget.value || stagedSide.value) return
-  void updateSpotlight()
-}
-
 const onResize = () => {
   // The lifted card is laid out for one window size; close rather than reshuffle it mid-resize.
   if (contextMenu.show && stagedSide.value) {
     contextMenu.show = false
-    return
   }
-  onViewportChange()
 }
 
 watch(
@@ -665,7 +560,6 @@ watch(
       contextMenu.targetNestedTagId = null
       contextMenu.anchorRect = null
       contextMenu.detailMedia = null
-      clearSpotlight()
       leaveStage()
     }
     // Opening is handled by the watcher below: it sees `show` too, and laying out twice at once
@@ -685,9 +579,8 @@ watch(
     if (!show) return
     // Each (re)open restarts the grace period before an item can be activated.
     activationGuard.opened()
-    await updateSpotlight()
     if (xs.value) return
-    await clampToViewport()
+    await placeMenu()
   },
 )
 
@@ -695,7 +588,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', onPointerDownOutside, true)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('resize', onResize)
-  window.addEventListener('scroll', onViewportChange, true)
 }
 
 onBeforeUnmount(() => {
@@ -703,7 +595,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onPointerDownOutside, true)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('resize', onResize)
-  window.removeEventListener('scroll', onViewportChange, true)
   detailObserver?.disconnect()
   stage.finish()
 })
@@ -727,12 +618,12 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 
-/* Staged mode: the target card is lifted and enlarged next to the menu over a dimmed page. */
+/* Staged mode: the target card is lifted and enlarged next to the menu over a blurred (not dimmed) page. */
 .context-menu-stage-backdrop {
   position: fixed;
   inset: 0;
   z-index: 29980;
-  background: rgba(0, 0, 0, 0.42);
+  background: transparent;
   backdrop-filter: blur(6px) saturate(0.9);
   opacity: 0;
   transition: opacity 0.22s ease;
@@ -773,9 +664,31 @@ onBeforeUnmount(() => {
   z-index: 0;
 }
 
+/* The stage casts its shadow from its own layer (below), not from the card. */
 .context-menu-stage-card > .item .item_wrapper {
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow: none;
   transition: box-shadow 0.28s ease;
+}
+
+/*
+ * One shadow for the lifted card and the details under it. It lives in the card's scaled space, so
+ * the bottom corners are divided by the scale to match the details' real 17px. It grows with the
+ * details' unfold (same delay and curve) and shrinks back on the way home.
+ */
+.context-menu-stage-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  border-radius: 17px 17px calc(17px / var(--stage-scale, 1)) calc(17px / var(--stage-scale, 1));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+  transition: height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s, opacity 0.2s ease;
+}
+
+.context-menu-stage-card.is-closing > .context-menu-stage-shadow {
+  opacity: 0;
+  transition: height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
 }
 
 .context-menu-detail {
@@ -986,47 +899,14 @@ body:has(.context-menu-stage-backdrop.is-open) .system-bar-custom.v-system-bar {
   transition: none !important;
 }
 
-.app-context-menu--staged {
-  --ctx-stage-shift: 0px;
-}
-
-/*
- * Animate the frosted panel itself, not the wrapper: an opacity/transform animation on an ancestor
- * makes it the backdrop root, so the panel's backdrop-filter would blur nothing.
- */
-.app-context-menu--staged > .context-menu {
-  animation: ctx-stage-menu-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-.app-context-menu--card-left {
-  --ctx-stage-shift: -14px;
-}
-
-.app-context-menu--card-right {
-  --ctx-stage-shift: 14px;
-}
-
-@keyframes ctx-stage-menu-in {
-  from {
-    opacity: 0;
-    transform: translateX(var(--ctx-stage-shift)) scale(0.97);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .context-menu-stage-backdrop,
+  .context-menu-stage-shadow,
   .context-menu-stage-card,
   .context-menu-stage-stack,
-  .context-menu-detail,
-  .app-context-menu--staged > .context-menu {
+  .context-menu-detail {
     transition: none;
     animation: none;
   }
-}
-
-.context-menu-spotlight {
-  position: fixed;
-  pointer-events: none;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.1);
 }
 </style>

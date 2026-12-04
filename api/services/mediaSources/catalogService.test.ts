@@ -7,6 +7,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createTestDb, closeTestDb, type TestDb} from '../../db/testUtils/createTestDb'
 import {createMediaRepository} from '../../db/repositories/media'
 import type {ApiDb} from '../../types/db'
+import {configureProAccess} from '../proAccess'
 import {createSourceCatalogService} from './catalogService'
 import {getOfflineFile, offlineDirectory} from './offline'
 import {collectCatalog} from './reconcile'
@@ -28,6 +29,7 @@ describe('complete catalog snapshots and offline tasks', () => {
   let adapter: SourceReadAdapter
   let service: ReturnType<typeof createSourceCatalogService>
   beforeEach(() => {
+    configureProAccess(() => ({registered: true, settled: true, grandfathered: false}))
     fixture = createTestDb('source-catalog')
     db = {...fixture, path: fixture.dbPath}
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-offline-test-'))
@@ -41,7 +43,7 @@ describe('complete catalog snapshots and offline tasks', () => {
       stat: vi.fn(async key => file(key)), read: vi.fn(async () => ({status: 200, headers: {}, body: Readable.from([Buffer.from('data')])})), close: vi.fn()}
     service = createSourceCatalogService(db, {open: async () => adapter, cacheBase: directory})
   })
-  afterEach(() => { service.dispose(); closeTestDb(fixture); fs.rmSync(directory, {recursive: true, force: true}) })
+  afterEach(() => { configureProAccess(() => ({registered: false, settled: true, grandfathered: false})); service.dispose(); closeTestDb(fixture); fs.rmSync(directory, {recursive: true, force: true}) })
   const root = (rootKey = '', intervalMinutes = 0) => service.saveRoot({connectionId, rootKey, intervalMinutes, name: 'Test folder'})
   const finish = async (id: string) => {
     await vi.waitFor(() => expect(service.job(id).state).not.toBe('running'))
@@ -49,6 +51,17 @@ describe('complete catalog snapshots and offline tasks', () => {
   }
   const refresh = async (id: string) => finish(service.refresh(id).id)
   const location = (id: number) => fixture.sqlite.prepare('SELECT * FROM mediaLocations WHERE mediaId = ?').get(id) as {id: string; version: string; availability: string}
+
+  it('does not refresh scheduled sources without Pro access', () => {
+    let now = Date.now()
+    service.dispose()
+    service = createSourceCatalogService(db, {open: async () => adapter, cacheBase: directory, now: () => now})
+    root('', 15)
+    now += 16 * 60_000
+    configureProAccess(() => ({registered: false, settled: true, grandfathered: false}))
+    service.tick()
+    expect(adapter.list).not.toHaveBeenCalled()
+  })
 
   it('adds, changes and marks missing originals without changing user chips or card identity', async () => {
     const folder = root()

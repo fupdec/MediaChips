@@ -402,6 +402,21 @@ $player-track-inactive-thickness: 4px;
     margin-top: 4px;
   }
 
+  &__source {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: #b9c3d3;
+    font-size: 13px;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
   &__filename {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -897,6 +912,11 @@ $player-track-inactive-thickness: 4px;
 
     position: relative;
     overflow: visible;
+    // The whole block seeks on press (see gapSeek), so it shows the hand cursor everywhere.
+    &.timeline--seekable:not(.timeline--studio):not(.timeline--trim),
+    &.timeline--seekable.timeline--studio > .timeline-slider .v-slider__container {
+      cursor: pointer;
+    }
     &:hover .mark {
       --mark-dot-size: 12px;
     }
@@ -945,8 +965,10 @@ $player-track-inactive-thickness: 4px;
       bottom: calc(var(--player-timeline-track-offset, 20px) - 16px);
     }
     &.timeline--studio {
+      // The marks lane sits above the seek track with a gap, so the track keeps its own click strip.
+      --player-timeline-preview-offset: 62px;
       padding-top: 8px;
-      min-height: 56px;
+      min-height: 64px;
 
       .preview {
         z-index: 2;
@@ -1514,7 +1536,8 @@ $player-track-inactive-thickness: 4px;
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 22px;
+    // Lifted 12px above the track centre: below it the press seeks, above it marks are created.
+    bottom: calc(var(--player-timeline-track-offset, 20px) + 12px);
     height: calc(6px + var(--marks-track-lanes, 1) * 22px);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.045);

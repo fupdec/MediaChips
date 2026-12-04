@@ -536,8 +536,11 @@ async function loadCategoryOrder(
   }
 }
 
+// One collator for all comparisons: String#localeCompare builds a new one per call.
+const nameCollator = new Intl.Collator()
+const byName = (a: Tag, b: Tag) => nameCollator.compare(String(a.name || ''), String(b.name || ''))
+
 function sortTagsForCategory(metaId: number, tags: Tag[]): Tag[] {
-  const byName = (a: Tag, b: Tag) => String(a.name || '').localeCompare(String(b.name || ''))
   const order = categoryOrder[metaId]
   if (!order?.length) return tags.sort(byName)
 
@@ -554,15 +557,36 @@ function sortTagsForCategory(metaId: number, tags: Tag[]): Tag[] {
   })
 }
 
+// Sorted lists per category, reused while that category's tags, their names and
+// its order are unchanged. Each expanded category loads its order separately, so
+// without the cache every response re-sorted every category of the library.
+type SortedTagsEntry = {source: readonly Tag[]; order: number[] | null | undefined; names: string[]; sorted: Tag[]}
+const sortedTagsCache = new Map<number, SortedTagsEntry>()
+
+function sortedTagsFor(metaId: number): Tag[] {
+  const source = appStore.tagsGroupedByMetaId.get(metaId) ?? []
+  const order = categoryOrder[metaId]
+  // Read every name (also keeps the computed subscribed to renames in place).
+  const names = source.map((tag) => String(tag.name || ''))
+  const cached = sortedTagsCache.get(metaId)
+  if (
+    cached
+    && cached.source === source
+    && cached.order === order
+    && cached.names.length === names.length
+    && cached.names.every((name, index) => name === names[index])
+  ) return cached.sorted
+  const sorted = sortTagsForCategory(metaId, [...source])
+  sortedTagsCache.set(metaId, {source, order, names, sorted})
+  return sorted
+}
+
 const tagsByMetaId = computed(() => {
   const query = search.value.trim().toLowerCase()
   const map = new Map<number, Tag[]>()
 
   for (const category of categoryRows.value) {
-    let tags = sortTagsForCategory(
-      category.id,
-      [...(appStore.getTagsByMetaId(category.id) as Tag[])],
-    )
+    let tags = sortedTagsFor(category.id)
     if (query) {
       tags = tags.filter((tag) => {
         const name = String(tag.name || '').toLowerCase()

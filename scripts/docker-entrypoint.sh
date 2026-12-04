@@ -13,16 +13,16 @@ if [ "$(id -u)" = "0" ]; then
   CURRENT_GID="$(id -g nodejs 2>/dev/null || echo "")"
 
   if [ "$CURRENT_GID" != "$PGID" ]; then
-    groupmod -o -g "$PGID" nodejs 2>/dev/null || addgroup -g "$PGID" -S nodejs
+    groupmod -o -g "$PGID" nodejs 2>/dev/null || groupadd -o -g "$PGID" nodejs
   fi
 
   if [ "$CURRENT_UID" != "$PUID" ]; then
     usermod -o -u "$PUID" -g "$PGID" nodejs 2>/dev/null \
-      || adduser -S -D -H -u "$PUID" -G nodejs nodejs
+      || useradd -o -u "$PUID" -g "$PGID" -M -s /usr/sbin/nologin nodejs
   fi
 
   chown -R nodejs:nodejs "$DATA_DIR" /app/app_storage 2>/dev/null || true
-  exec su-exec nodejs "$@"
+  exec gosu nodejs "$@"
 fi
 
 exec "$@"

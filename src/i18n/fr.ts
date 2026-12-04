@@ -4564,6 +4564,7 @@ const fr = {
     transcode_error: 'Échec du transcodage',
     error_extension: 'Extension : .{ext}',
     error_codec: 'Codec : {codec}',
+    error_source: 'Source : {source}',
     file_is_missing: 'manque.',
     playback_speed: 'Vitesse de lecture : {speed}',
     error_title: 'Erreur du joueur',

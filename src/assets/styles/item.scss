@@ -90,7 +90,6 @@
     color: #fff;
     background: rgba(0, 0, 0, 0.55);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 
@@ -151,7 +150,7 @@
     &:not(.item-tag.item-view-2):not(.item-view-4):not(.item-view-5) > .item_wrapper {
       box-shadow:
         0 0 0 1px rgba(255, 0, 75, 0.25),
-        0 0 18px 3px rgba(255, 0, 75, 0.45);
+        0 0 10px 1px rgba(255, 0, 75, 0.45);
     }
     .main-img:before {
       opacity: 1;
@@ -723,18 +722,22 @@
 }
 
 .item-menu-btn {
-  position: absolute;
-  bottom: 1px;
-  right: 1px;
   opacity: 0;
   z-index: 3;
 }
 
-// Frosted backdrop so the dots stay readable over any thumbnail or text.
-// List rows (view 5) keep the flat inline button.
+// The button floats over the card's corner and takes no room of its own.
+// Scoped under `.item` on purpose: Vuetify's `.v-btn { position: relative }`
+// has the same weight as a lone class and, loaded after this file, dropped
+// the button into the flow — every card then reserved an empty row for it.
+// Dense backdrop so the dots stay readable over any thumbnail or text.
+// No backdrop-filter: one blur per card makes the grid janky (see the chip
+// block below). List rows (view 5) keep the flat inline button.
 .item:not(.item-view-5) .item-menu-btn {
-  background-color: rgba(var(--v-theme-surface), 0.55);
-  backdrop-filter: blur(8px) saturate(1.2);
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  background-color: rgba(var(--v-theme-surface), 0.82);
 }
 
 .nested-tags {
@@ -1958,7 +1961,7 @@ body > .video-preview-container.video-preview-container--expanded {
   &.favorite .item_preview {
     box-shadow:
       0 0 0 1px rgba(255, 0, 75, 0.25),
-      0 0 18px 3px rgba(255, 0, 75, 0.45);
+      0 0 10px 1px rgba(255, 0, 75, 0.45);
   }
 
   .description {
@@ -4448,9 +4451,10 @@ body > .video-preview-container.video-preview-container--expanded {
   display: flex;
   flex-wrap: nowrap;
   border-radius: 12px;
-  background: rgba(var(--v-theme-surface), 0.45);
+  // Dense fill, no blur: the strip sits over the parallax header and every
+  // blurred box is re-rendered on each scroll frame.
+  background: rgba(var(--v-theme-surface), 0.72);
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  backdrop-filter: blur(6px);
   overflow: hidden;
 }
 
@@ -4585,9 +4589,9 @@ body > .video-preview-container.video-preview-container--expanded {
   min-width: 0;
   overflow: hidden;
   border-radius: 14px;
-  background: rgba(var(--v-theme-surface), 0.45) !important;
+  // One per field, so no blur (see .tag-page-hero).
+  background: rgba(var(--v-theme-surface), 0.72) !important;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  backdrop-filter: blur(6px);
 
   &__value,
   &__title {
@@ -4694,7 +4698,6 @@ body > .video-preview-container.video-preview-container--expanded {
     border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
     border-radius: 0;
     background: none !important;
-    backdrop-filter: none;
     overflow: visible;
   }
 
@@ -4907,7 +4910,6 @@ body > .video-preview-container.video-preview-container--expanded {
     padding: 0 8px 0 6px;
     border-radius: 999px;
     background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(4px);
     color: #fff;
     font-size: 0.75rem;
     font-weight: 600;
@@ -4972,12 +4974,16 @@ body > .video-preview-container.video-preview-container--expanded {
 
 // ---------------------------------------------------------------------------
 // Card overlays polish: rating stars, duration, resolution.
-// Shared "glass" chip look (dark translucent + blur + hairline border).
+// Shared "glass" chip look (dark translucent tint, no blur).
+// Per-card chips must not use backdrop-filter: a grid shows dozens of cards
+// with several chips each, and Chromium re-renders every blurred region on
+// each scroll frame, so hundreds of blurs make scrolling and paging crawl.
+// Single overlays (hover preview, player, menus) may still blur.
 // Everything is sized from --chip-font, which grows with the card size
 // (item__size-1..6) so chips stay proportional to the poster.
 // ---------------------------------------------------------------------------
 .item {
-  --chip-glass-bg: rgba(40, 42, 52, 0.28);
+  --chip-glass-bg: rgba(30, 32, 40, 0.55);
   --chip-glass-border: rgba(255, 255, 255, 0.22);
   --chip-star-on: #ffc83d;
   --chip-star-off: rgba(255, 255, 255, 0.32);
@@ -5028,7 +5034,6 @@ body > .video-preview-container.video-preview-container--expanded {
     border-radius: 999px;
     background: var(--chip-glass-bg);
     border: none;
-    backdrop-filter: blur(16px) saturate(160%);
 
     .v-btn .v-icon {
       color: var(--chip-star-off) !important;
@@ -5058,7 +5063,6 @@ body > .video-preview-container.video-preview-container--expanded {
     line-height: 1;
     background: var(--chip-glass-bg);
     border: none;
-    backdrop-filter: blur(16px) saturate(160%);
     font-variant-numeric: tabular-nums;
 
     .v-icon {
@@ -5081,7 +5085,6 @@ body > .video-preview-container.video-preview-container--expanded {
     border-radius: 50%;
     background: var(--chip-glass-bg);
     border: none;
-    backdrop-filter: blur(16px) saturate(160%);
     text-shadow: none;
 
     .v-selection-control:not(.v-selection-control--dirty) .v-icon {
@@ -5171,9 +5174,8 @@ body > .video-preview-container.video-preview-container--expanded {
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    background: var(--chip-glass-bg, rgba(40, 42, 52, 0.28));
+    background: var(--chip-glass-bg, rgba(30, 32, 40, 0.55));
     border: none;
-    backdrop-filter: blur(16px) saturate(160%);
   }
 
   // Resolution: two-tone badge (quality tag over exact height), top-left.
@@ -5184,7 +5186,6 @@ body > .video-preview-container.video-preview-container--expanded {
     border-radius: 0.65em;
     opacity: 0.9;
     border: none;
-    backdrop-filter: blur(16px) saturate(160%);
 
     .text {
       filter: saturate(0.55) brightness(0.9);

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AppLogEntry, AppState } from '@/types/stores'
+import type { Meta, Tag } from '@shared/entities/meta'
 
 export const useAppStore = defineStore('app', {
   state: (): AppState => ({
@@ -51,6 +52,33 @@ export const useAppStore = defineStore('app', {
     window: { focused: true },
     log: [],
   }),
+  getters: {
+    // Indexes over the catalogs, rebuilt only when the arrays (or ids) change.
+    // Every card resolves its chips and the sidebar groups every category
+    // through these, so a linear `find`/`filter` per lookup multiplied into
+    // cards x chips x tags proxy reads on each page load.
+    tagsById(state): Map<number, Tag> {
+      const map = new Map<number, Tag>()
+      for (const tag of state.tags) map.set(tag.id, tag)
+      return map
+    },
+    metaById(state): Map<number, Meta> {
+      const map = new Map<number, Meta>()
+      for (const meta of state.meta) map.set(meta.id, meta)
+      return map
+    },
+    /** Tags of each category in catalog order. Shared arrays: copy before sorting. */
+    tagsGroupedByMetaId(state): Map<number, readonly Tag[]> {
+      const map = new Map<number, Tag[]>()
+      for (const tag of state.tags) {
+        if (tag.metaId == null) continue
+        const list = map.get(tag.metaId)
+        if (list) list.push(tag)
+        else map.set(tag.metaId, [tag])
+      }
+      return map
+    },
+  },
   actions: {
     updateState<K extends keyof AppState>(key: K, value: AppState[K]) {
       this.$patch({ [key]: value } as Pick<AppState, K>)
@@ -60,13 +88,13 @@ export const useAppStore = defineStore('app', {
     },
 
     getTagById(id: number) {
-      return this.tags.find(i => i.id === id)
+      return this.tagsById.get(id)
     },
     getMetaById(id: number) {
-      return this.meta.find(i => i.id === id)
+      return this.metaById.get(id)
     },
     getTagsByMetaId(id: number) {
-      return this.tags.filter(i => i.metaId === id)
+      return [...(this.tagsGroupedByMetaId.get(id) ?? [])]
     },
   },
 })

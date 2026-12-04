@@ -1784,8 +1784,8 @@ async function onCamGirlFinderApplied(payload?: {
   max-width: calc(100% - 16px);
   padding: 4px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(6px);
+  /* Denser tint instead of a blur: one blur per card makes the grid stutter on scroll. */
+  background: rgba(0, 0, 0, 0.58);
   overflow: hidden;
   pointer-events: auto;
   width: max-content;

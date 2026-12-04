@@ -55,7 +55,6 @@
       </div>
 
       <div
-        v-ripple="{class: 'text-primary'}"
         class="description"
         tabindex="0"
         role="button"

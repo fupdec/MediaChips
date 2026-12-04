@@ -3,8 +3,13 @@
     @wheel.prevent="wheelSeek"
     @mousemove.capture="saveEvent($event); showPreview($event)"
     @mouseleave="clearPreviewHover"
+    @pointerdown="gapSeek"
     class="timeline pa-0"
-    :class="{'timeline--studio': player.studioMode, 'timeline--trim': player.trimMode}"
+    :class="{
+      'timeline--studio': player.studioMode,
+      'timeline--trim': player.trimMode,
+      'timeline--seekable': player.is_file_exists && !player.playbackError && !player.webVideoLoading,
+    }"
     ref="slider_progress"
   >
     <Transition name="up-next-slide">
@@ -124,6 +129,7 @@ const {
   handleSliderChange,
   wheelSeek,
   handleMouseSeek,
+  gapSeek,
   openMarkAtPointer,
   saveEvent,
   showPreview,

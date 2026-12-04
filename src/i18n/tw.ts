@@ -3078,6 +3078,7 @@ const tw = {
     transcode_error: '轉碼失敗',
     error_extension: '副檔名：.{ext}',
     error_codec: '編解碼器：{codec}',
+    error_source: '來源：{source}',
     file_is_missing: '遺失。',
     playback_speed: '播放速度：{speed}',
     error_title: '播放器錯誤',
