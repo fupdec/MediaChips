@@ -6,6 +6,7 @@ import globals from 'globals'
 const generatedAndVendor = [
   '**/node_modules/**',
   'dist/**',
+  'dist-demo/**',
   '.api-build/**',
   '.app-build/**',
   '.backend-build/**',

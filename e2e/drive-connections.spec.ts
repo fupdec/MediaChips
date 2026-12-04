@@ -191,11 +191,11 @@ test('Google connection settings open in a dialog, discard cancelled edits and p
   await editor.screenshot({animations: 'disabled', path: test.info().outputPath('drive-editor-mobile.png')})
 })
 
-test('Google sign-in runs in a separate window and refreshes the open adding dialog', async ({page, context}) => {
+test('Google sign-in runs in a separate window and refreshes the open adding dialog', async ({page, context, baseURL}) => {
   let connected = false
   await page.route('**/api/drive/status', route => route.fulfill({json: {configured: true, authenticated: connected, mock: false,
     hasClientId: true, clientId: 'test', redirectUri: 'http://localhost:12321/api/drive/oauth/callback'}}))
-  await page.route('**/api/drive/oauth/start', route => route.fulfill({json: {url: 'http://127.0.0.1:12321/oauth-test-complete'}}))
+  await page.route('**/api/drive/oauth/start', route => route.fulfill({json: {url: `${baseURL}/oauth-test-complete`}}))
   await context.route('**/oauth-test-complete', route => {connected = true; return route.fulfill({contentType: 'text/html', body: '<p>Connected</p>'})})
   await page.route('**/api/drive/folders/*', route => route.fulfill({json: {folderId: 'root', mock: false, files: []}}))
   await page.goto('/media?mediaTypeId=1')
@@ -213,7 +213,7 @@ test('Google sign-in runs in a separate window and refreshes the open adding dia
   await expect(dialog.getByRole('button', {name: /^(Отключить|Disconnect)$/})).toBeVisible()
 })
 
-test('a config refresh during Google sign-in does not cancel authorization', async ({page, context}) => {
+test('a config refresh during Google sign-in does not cancel authorization', async ({page, context, baseURL}) => {
   let connected = false
   let cancellationCount = 0
   let pendingChecks = 0
@@ -223,7 +223,7 @@ test('a config refresh during Google sign-in does not cancel authorization', asy
     return route.fulfill({json: {configured: true, authenticated: connected, mock: false, hasClientId: true,
       clientId: 'test-client', redirectUri: 'http://localhost:12321/api/drive/oauth/callback', oauthResult: connected ? 'connected' : 'waiting'}})
   })
-  await page.route('**/api/drive/oauth/start', route => route.fulfill({json: {oauthState, url: 'http://127.0.0.1:12321/oauth-consent-test'}}))
+  await page.route('**/api/drive/oauth/start', route => route.fulfill({json: {oauthState, url: `${baseURL}/oauth-consent-test`}}))
   await page.route('**/api/drive/oauth/cancel', route => { cancellationCount++; return route.fulfill({json: {ok: true}}) })
   await context.route('**/oauth-consent-test', route => route.fulfill({contentType: 'text/html', body: '<button onclick="location.href=\'/oauth-finish-test\'">Finish Google sign-in</button>'}))
   await context.route('**/oauth-finish-test', route => { connected = true; return route.fulfill({contentType: 'text/html', body: '<p>Connected</p>'}) })

@@ -1,5 +1,3 @@
-import {setOption} from '@/services/settingsService'
-
 export type FeatureHintDefinition = {
   id: string
   /** CSS selector(s) for ElementSpotlight. */
@@ -51,6 +49,9 @@ export const FEATURE_HINTS: FeatureHintDefinition[] = [
     action: {
       labelKey: 'feature_hints.tabs_in_sidebar_action',
       run: async () => {
+        // Loaded on use: e2e/helpers.ts imports this list under plain Node, where the API client
+        // behind settingsService (import.meta) cannot load.
+        const {setOption} = await import('@/services/settingsService')
         await setOption('1', 'tabsInSidebar')
       },
     },
