@@ -44,7 +44,7 @@ const DEFAULT_MEDIA_TYPES = [
 ] as const
 
 const MIGRATION_SETTINGS = [
-  {option: 'ratingAndFavoriteInCard', value: '1'},
+  {option: 'ratingAndFavoriteInCard', value: '0'},
   {option: 'group_chips_in_card_description', value: '1'},
   {option: 'mute_card_tag_colors', value: '1'},
   {option: 'show_preset_metadata_in_card', value: '1'},

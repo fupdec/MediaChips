@@ -1,10 +1,8 @@
 import router from '@/router'
 import { useAppStore } from '@/stores/app'
-import { useSettingsStore } from '@/stores/settings'
 import { typedApi } from '@/services/typedApi'
 import { ensureStarterMeta } from '@/services/ensureStarterMeta'
 import { getDefaultMediaTypeId, isManagedMediaType } from '@/utils/mediaType'
-import { setOption } from '@/services/settingsService'
 
 /** Returns true when the active database has no media rows. */
 export async function isLibraryEmpty(): Promise<boolean> {
@@ -20,7 +18,6 @@ export async function isLibraryEmpty(): Promise<boolean> {
 /** Ensure starter Tags exist for the current (possibly new) empty database. */
 export async function ensureSilentStarterMetaForEmptyLibrary(): Promise<void> {
   const app = useAppStore()
-  const settings = useSettingsStore()
   const mediaTypeIds = (app.mediaTypes || [])
     .filter(isManagedMediaType)
     .map((mediaType) => Number(mediaType.id))
@@ -30,10 +27,6 @@ export async function ensureSilentStarterMetaForEmptyLibrary(): Promise<void> {
 
   try {
     await ensureStarterMeta({mediaTypeIds})
-    if (settings.ratingAndFavoriteInCard !== '1') {
-      settings.updateState({key: 'ratingAndFavoriteInCard', value: '1'})
-      await setOption('1', 'ratingAndFavoriteInCard')
-    }
   } catch (error) {
     console.error('Failed to ensure starter meta for empty library:', error)
   }

@@ -320,6 +320,7 @@
 </template>
 
 <script setup lang="ts">
+import {IS_DEMO_BUILD} from '@/demo/demoMode'
 import SystemBar from '@/components/app/SystemBar.vue'
 // Tiny buttons the bar always shows: bundled with it so they don't pop in a round trip later.
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
@@ -474,7 +475,7 @@ const isTagsSurface = computed(() => {
 
 /** Add-media control in the app bar on every library surface except tag pages. */
 const showAddMediaButton = computed(() => {
-  if (itemsStore.isSelect || isTagsSurface.value) return false
+  if (IS_DEMO_BUILD || itemsStore.isSelect || isTagsSurface.value) return false
   if (route.path.startsWith('/settings')) return false
 
   return itemsStore.type === 'media'

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {IS_DEMO_BUILD} from '@/demo/demoMode'
 import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
 import {RouterLink, useRoute} from 'vue-router'
 import {useDisplay} from 'vuetify'
@@ -290,7 +291,7 @@ onUnmounted(() => {
         </v-list>
       </v-menu>
 
-      <v-tooltip location="top" :disabled="mobile">
+      <v-tooltip v-if="!IS_DEMO_BUILD" location="top" :disabled="mobile">
         <template #activator="{props}">
           <RouterLink v-bind="props" :to="settingsLink.to" class="bottom-menu__button bottom-menu__button--separator" :class="{'bottom-menu__button--active': linkActive(settingsLink)}" :aria-label="settingsLink.title">
             <v-icon>{{ settingsLink.icon }}</v-icon>

@@ -152,7 +152,7 @@ describe('postMigrations', () => {
 
       expect(
         sqlite.prepare(`SELECT value FROM settings WHERE option = 'ratingAndFavoriteInCard'`).get(),
-      ).toEqual({value: '1'})
+      ).toEqual({value: '0'})
       expect(
         sqlite.prepare(`SELECT value FROM settings WHERE option = 'show_quick_action_button'`).get(),
       ).toEqual({value: '0'})

@@ -71,10 +71,49 @@ describe('createDemoFixtureIndex', () => {
     expect(index.resolve({url: '/api/config'})).toEqual({kind: 'hit', status: 200, data: {port: 12321}})
   })
 
-  it('refuses unrecorded writes and reports unrecorded reads as misses', () => {
-    expect(index.resolve({method: 'DELETE', url: '/api/media/5'})).toEqual({kind: 'blocked'})
-    expect(index.resolve({method: 'PUT', url: '/api/config', body: {}})).toEqual({kind: 'blocked'})
+  it('refuses writes that need a real backend and reports unrecorded reads as misses', () => {
+    expect(index.resolve({method: 'POST', url: '/api/Task/addMediaBulk', body: {}})).toEqual({kind: 'blocked'})
+    expect(index.resolve({method: 'DELETE', url: '/api/cloud-accounts/3'})).toEqual({kind: 'blocked'})
+    expect(index.resolve({method: 'POST', url: '/api/switch-database', body: {}})).toEqual({kind: 'blocked'})
     expect(index.resolve({url: '/api/unknown'})).toEqual({kind: 'miss'})
+  })
+
+  it('accepts other writes in memory', () => {
+    expect(index.resolve({method: 'PUT', url: '/api/Media/7', body: '{"rating":3}'}))
+      .toEqual({kind: 'accepted', status: 200, data: {id: 7, rating: 3}})
+    expect(index.resolve({method: 'DELETE', url: '/api/Mark/2'})).toEqual({kind: 'accepted', status: 200, data: {}})
+    const created = index.resolve({method: 'POST', url: '/api/Tag', body: {name: 'New'}})
+    expect(created).toMatchObject({kind: 'accepted', data: {name: 'New'}})
+  })
+})
+
+describe('demo edits', () => {
+  it('lay accepted field updates over later answers that hold the same record', () => {
+    const index = createDemoFixtureIndex({
+      version: 1,
+      entries: [entry({
+        method: 'POST',
+        url: '/api/media/items',
+        body: '{"page":1}',
+        data: {results: [{id: 5, rating: 1, favorite: 0, name: 'a'}, {id: 6, rating: 2, favorite: 0}], tag: {id: 5, name: 'x'}},
+      })],
+    })
+    index.resolve({method: 'PUT', url: '/api/Media/5', body: {rating: 5, favorite: 1}})
+    expect(index.resolve({method: 'POST', url: '/api/media/items', body: {page: 1}})).toEqual({
+      kind: 'hit',
+      status: 200,
+      // The tag with id 5 has no rating field, so it is not the edited record.
+      data: {results: [{id: 5, rating: 5, favorite: 1, name: 'a'}, {id: 6, rating: 2, favorite: 0}], tag: {id: 5, name: 'x'}},
+    })
+  })
+
+  it('lists still fall back to the recorded answer for another filter', () => {
+    const index = createDemoFixtureIndex({
+      version: 1,
+      entries: [entry({method: 'POST', url: '/api/media/items', body: '{"page":1}', data: {page: 1}})],
+    })
+    expect(index.resolve({method: 'POST', url: '/api/media/items', body: {page: 1, tags: [3]}}))
+      .toEqual({kind: 'hit', status: 200, data: {page: 1}})
   })
 })
 

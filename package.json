@@ -25,6 +25,7 @@
     "demo:prepare": "node scripts/create-demo-profile.mjs --record",
     "demo:preview": "MEDIA_CHIPS_DEMO=1 vite preview --port 4173",
     "demo:record": "node scripts/record-demo-fixtures.mjs",
+    "demo:build": "node scripts/build-demo.mjs",
     "demo:seed": "node scripts/create-demo-profile.mjs",
     "demo:smoke": "node scripts/smoke-website-demo.mjs",
     "dev": "vite",

@@ -30,7 +30,7 @@ export function isDemoServiceWorkerPath(pathname: string): boolean {
 }
 
 function fallbackResolution(resolution: DemoResolution): {status: number; data: unknown} {
-  if (resolution.kind === 'hit') return {status: resolution.status, data: resolution.data}
+  if (resolution.kind === 'hit' || resolution.kind === 'accepted') return {status: resolution.status, data: resolution.data}
   if (resolution.kind === 'blocked') return {status: 403, data: {error: DEMO_READ_ONLY_ERROR, demo: true}}
   return {status: 404, data: {error: 'Not available in the demo', demo: true}}
 }

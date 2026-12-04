@@ -2,11 +2,15 @@
 /**
  * Records the data of the website demo (MEDIA_CHIPS_DEMO=1 build, src/demo/).
  *
- *   npm run demo:record -- --profile <MediaChips data folder> [--port 12339] [--pages 30] [--out demo-data]
+ *   npm run demo:record -- --profile <folder> [--only-roots <dir,dir>] [--port 12339] [--pages 30] [--out demo-data]
  *
  * Prepare a small demo library in the real app first (freely licensed media, tags, chips, markers,
- * thumbnails), then point --profile at its data folder (the one holding config.json and databases/).
- * The profile is copied to a temp folder: the recording never writes to it.
+ * thumbnails), then point --profile at it: either a MediaChips data folder (config.json + app_storage/)
+ * or one library folder (app_storage/<id>, the one holding db.sqlite). A library folder is recorded alone,
+ * in a fresh data folder: the app's config.json (other libraries, keys) is not used.
+ * Everything is copied to a temp folder first: the recording never writes to the source.
+ * --only-roots keeps only the media under those folders in the copy (scripts/demo-library-prune.mjs).
+ * --seed adds tags, ratings, favorites and markers to the copy (scripts/demo-library-seed.json).
  *
  * The script runs the real server on that copy, opens the UI in headless Chromium, visits the pages
  * reachable from the home screen and saves:
@@ -24,11 +28,17 @@ import {pipeline} from 'node:stream/promises'
 import {Readable} from 'node:stream'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
+import {applyDemoSettings, normalizeDemoRoots, pruneDemoLibrary} from './demo-library-prune.mjs'
+import {applyDemoSeed, planDemoSeed, readDemoSeed} from './demo-library-seed.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FIXTURES_VERSION = 1
 const MAX_VIDEO_BYTES = 80 * 1024 * 1024
-const USAGE = 'Usage: npm run demo:record -- --profile <MediaChips data folder> [--port 12339] [--pages 30] [--out demo-data] [--headed]'
+/** Originals are downloaded up to this size and then shrunk (--video-height) below MAX_VIDEO_BYTES. */
+const MAX_SOURCE_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
+const USAGE = 'Usage: npm run demo:record -- --profile <data or library folder> [--only-roots <dir,dir>] [--seed <file.json>] [--video-height 720] [--port 12339] [--pages 30] [--out demo-data] [--headed]'
+/** Not needed to record and not meant for the public demo. */
+const LIBRARY_COPY_SKIP = new Set(['backups', '__MACOSX', '.DS_Store'])
 
 // Set by readOptions() when run as a script; the exported helpers below do not use them.
 let profileSource = ''
@@ -37,6 +47,9 @@ let maxPages = 0
 let outDir = ''
 let baseUrl = ''
 let headed = false
+let onlyRoots = []
+let videoHeight = 0
+let seedFile = ''
 
 function readOptions() {
   const {values} = parseArgs({
@@ -46,6 +59,9 @@ function readOptions() {
       pages: {type: 'string', default: '30'},
       out: {type: 'string', default: 'demo-data'},
       headed: {type: 'boolean', default: false},
+      'only-roots': {type: 'string', default: ''},
+      'video-height': {type: 'string', default: '720'},
+      seed: {type: 'string', default: ''},
     },
   })
   if (!values.profile) {
@@ -58,8 +74,15 @@ function readOptions() {
   outDir = path.resolve(root, values.out)
   baseUrl = `http://127.0.0.1:${port}`
   headed = values.headed
-  if (!fs.existsSync(path.join(profileSource, 'config.json'))) {
-    console.error(`${profileSource} is not a MediaChips data folder (config.json is missing).`)
+  onlyRoots = normalizeDemoRoots(values['only-roots'])
+  videoHeight = Number(values['video-height']) || 0
+  seedFile = values.seed ? path.resolve(root, values.seed) : ''
+  if (seedFile && !fs.existsSync(seedFile)) {
+    console.error(`--seed: ${seedFile} does not exist.`)
+    process.exit(1)
+  }
+  if (!isLibraryFolder(profileSource) && !fs.existsSync(path.join(profileSource, 'config.json'))) {
+    console.error(`${profileSource} is neither a MediaChips data folder (config.json) nor a library folder (db.sqlite).`)
     process.exit(1)
   }
 }
@@ -80,12 +103,31 @@ function run(command, commandArgs) {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
-/** A private copy, so neither the server nor the recording can change the prepared library. */
+function isLibraryFolder(folder) {
+  return fs.existsSync(path.join(folder, 'db.sqlite')) && !fs.existsSync(path.join(folder, 'config.json'))
+}
+
+/**
+ * A private copy, so neither the server nor the recording can change the prepared library.
+ * Returns the copy and the db.sqlite of its active library.
+ */
 function copyProfile() {
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'mediachips-demo-record-'))
-  fs.cpSync(profileSource, copy, {recursive: true})
   const configPath = path.join(copy, 'config.json')
-  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+  let config
+  let libraryId
+  if (isLibraryFolder(profileSource)) {
+    libraryId = path.basename(profileSource)
+    fs.cpSync(profileSource, path.join(copy, 'app_storage', libraryId), {
+      recursive: true,
+      filter: source => !LIBRARY_COPY_SKIP.has(path.basename(source)),
+    })
+    config = {databases: [{id: libraryId, name: 'Demo', active: true, createdAt: Date.now()}]}
+  } else {
+    fs.cpSync(profileSource, copy, {recursive: true})
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+    libraryId = (config.databases || []).find(entry => entry.active)?.id || config.databases?.[0]?.id
+  }
   fs.writeFileSync(configPath, JSON.stringify({
     ...config,
     port,
@@ -94,7 +136,42 @@ function copyProfile() {
     onboardingCompleted: '1',
     onboardingPaused: '0',
   }, null, 2))
-  return copy
+  return {copy, database: path.join(copy, 'app_storage', String(libraryId), 'db.sqlite')}
+}
+
+/** Applies --seed through the running server, so tags and markers are created the way the app creates them. */
+async function seedCopy(database) {
+  if (!seedFile) return
+  const {default: Database} = await import('better-sqlite3')
+  const db = new Database(database, {readonly: true, fileMustExist: true})
+  let rows
+  try {
+    const hasDuration = db.prepare("SELECT 1 FROM pragma_table_info('videoMetadata') WHERE name = 'duration'").get()
+    rows = db.prepare(hasDuration
+      ? 'SELECT m.id, m.path, m.mediaTypeId, v.duration FROM media m LEFT JOIN videoMetadata v ON v.mediaId = m.id'
+      : 'SELECT id, path, mediaTypeId FROM media').all()
+  } finally {
+    db.close()
+  }
+  const plan = planDemoSeed(readDemoSeed(seedFile), rows)
+  const result = await applyDemoSeed(baseUrl, plan)
+  console.log(`[record] seed: ${result.tags} tags on ${result.media} media, ${result.marks} markers`)
+}
+
+/** Demo settings always; with --only-roots, trims the copy as well. */
+async function prepareCopy(database) {
+  if (!fs.existsSync(database)) throw new Error(`No library database at ${database}`)
+  const {default: Database} = await import('better-sqlite3')
+  const db = new Database(database)
+  try {
+    applyDemoSettings(db)
+    if (onlyRoots.length === 0) return
+    const result = pruneDemoLibrary(db, onlyRoots)
+    console.log(`[record] --only-roots: kept ${result.keptMedia} media and ${result.keptTags} tags, removed ${result.media} media, ${result.tags} tags and ${result.categories} emptied tag categories`)
+    if (result.keptMedia === 0) throw new Error('--only-roots left no media; check the folders')
+  } finally {
+    db.close()
+  }
 }
 
 async function waitForServer(timeoutMs = 180_000) {
@@ -211,23 +288,154 @@ function createRecorder() {
 }
 
 /** Videos play through /api/video/<id> with byte ranges, so take the whole file straight from the server. */
-async function saveVideos(recorder) {
+function hasFfmpeg() {
+  return spawnSync('ffmpeg', ['-version'], {stdio: 'ignore'}).status === 0
+}
+
+/** Web-friendly copy for the demo: at most `height` lines, H.264 + AAC, index up front for quick start. */
+export function shrinkVideoArgs(input, output, height) {
+  return [
+    '-hide_banner', '-loglevel', 'error', '-y', '-i', input,
+    '-vf', `scale=-2:'min(${height},ih)'`,
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '28', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '96k', '-ac', '2',
+    '-movflags', '+faststart', output,
+  ]
+}
+
+/** Downloads the video as the server streams it; returns the content type, or null when skipped. */
+async function downloadVideo(id, file, maxBytes) {
+  const response = await fetch(`${baseUrl}/api/video/${id}?source=direct`)
+  const length = Number(response.headers.get('content-length') || 0)
+  if (!response.ok || !response.body) {
+    console.warn(`[record] video ${id}: HTTP ${response.status}, skipped`)
+    return null
+  }
+  if (length > maxBytes) {
+    console.warn(`[record] video ${id}: ${Math.round(length / 1e6)} MB is too big for the demo, skipped`)
+    await response.body.cancel()
+    return null
+  }
+  await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(file))
+  return response.headers.get('content-type')
+}
+
+/**
+ * @param {Map<string, string>} sources video id -> library file path; when shrinking, ffmpeg reads a local
+ *   original directly instead of pulling gigabytes of 4K through the server.
+ */
+async function saveVideos(recorder, sources) {
+  const shrink = videoHeight > 0 && hasFfmpeg()
+  if (videoHeight > 0 && !shrink) console.warn('[record] ffmpeg not found: videos are kept as they are')
+  let before = 0
+  let after = 0
   for (const id of recorder.videoIds) {
     const key = `video:${id}`
-    const response = await fetch(`${baseUrl}/api/video/${id}?source=direct`)
-    const length = Number(response.headers.get('content-length') || 0)
-    if (!response.ok || !response.body) {
-      console.warn(`[record] video ${id}: HTTP ${response.status}, skipped`)
+    const name = fileName(key, 'video/mp4', '.mp4')
+    const target = path.join(outDir, 'files', name)
+    const local = sources.get(String(id))
+    const source = shrink && local && fs.existsSync(local) ? local : `${target}.source`
+    try {
+      if (source !== local) {
+        const type = await downloadVideo(id, shrink ? source : target, shrink ? MAX_SOURCE_VIDEO_BYTES : MAX_VIDEO_BYTES)
+        if (type === null) continue
+      }
+    } catch (error) {
+      console.warn(`[record] video ${id}: download failed (${error?.cause?.code || error?.message}), skipped`)
+      fs.rmSync(shrink ? source : target, {force: true})
       continue
     }
-    if (length > MAX_VIDEO_BYTES) {
-      console.warn(`[record] video ${id}: ${Math.round(length / 1e6)} MB is too big for the demo, skipped`)
-      await response.body.cancel()
+    if (shrink) {
+      const result = spawnSync('ffmpeg', shrinkVideoArgs(source, target, videoHeight), {stdio: ['ignore', 'ignore', 'inherit']})
+      before += fs.statSync(source).size
+      if (source !== local) fs.rmSync(source, {force: true})
+      if (result.status !== 0 || !fs.existsSync(target)) {
+        console.warn(`[record] video ${id}: ffmpeg failed, skipped`)
+        fs.rmSync(target, {force: true})
+        continue
+      }
+      after += fs.statSync(target).size
+    }
+    if (fs.statSync(target).size > MAX_VIDEO_BYTES) {
+      console.warn(`[record] video ${id}: still over ${MAX_VIDEO_BYTES / 1e6} MB, skipped`)
+      fs.rmSync(target, {force: true})
       continue
     }
-    const name = fileName(key, response.headers.get('content-type'), '.mp4')
-    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(path.join(outDir, 'files', name)))
     recorder.files[key] = `/demo/files/${name}`
+  }
+  if (shrink && before) console.log(`[record] videos shrunk to ${videoHeight}p: ${Math.round(before / 1e6)} MB -> ${Math.round(after / 1e6)} MB`)
+}
+
+const SHRINK_VIDEO_OVER = 8 * 1024 * 1024
+const SHRINK_IMAGE_OVER = 1.5 * 1024 * 1024
+const MAX_IMAGE_SIDE = 2560
+
+/**
+ * The player and full-size views load originals through /api/get-file: shrink the big ones in place, as
+ * saveVideos() does, so a 4K library does not turn into a gigabyte of static files.
+ */
+async function shrinkSavedFiles(recorder) {
+  if (videoHeight <= 0) return
+  const ffmpeg = hasFfmpeg()
+  const {default: sharp} = await import('sharp')
+  let before = 0
+  let after = 0
+  for (const [key, url] of Object.entries(recorder.files)) {
+    if (key.startsWith('video:')) continue
+    const file = path.join(outDir, 'files', path.basename(url))
+    const size = fs.statSync(file).size
+    const ext = path.extname(file).toLowerCase()
+    const temp = `${file}.shrink${ext}`
+    try {
+      if (['.mp4', '.mov', '.m4v'].includes(ext) && size > SHRINK_VIDEO_OVER && ffmpeg) {
+        const result = spawnSync('ffmpeg', shrinkVideoArgs(file, temp, videoHeight), {stdio: ['ignore', 'ignore', 'inherit']})
+        if (result.status !== 0) throw new Error('ffmpeg failed')
+      } else if (['.jpg', '.jpeg', '.webp', '.png'].includes(ext) && size > SHRINK_IMAGE_OVER) {
+        const image = sharp(file).rotate().resize(MAX_IMAGE_SIDE, MAX_IMAGE_SIDE, {fit: 'inside', withoutEnlargement: true})
+        if (ext === '.png') await image.png({compressionLevel: 9}).toFile(temp)
+        else if (ext === '.webp') await image.webp({quality: 80}).toFile(temp)
+        else await image.jpeg({quality: 82, mozjpeg: true}).toFile(temp)
+      } else {
+        continue
+      }
+      const shrunk = fs.statSync(temp).size
+      if (shrunk < size) {
+        fs.renameSync(temp, file)
+        before += size
+        after += shrunk
+      }
+    } catch (error) {
+      console.warn(`[record] could not shrink ${path.basename(file)}: ${error.message}`)
+    } finally {
+      fs.rmSync(temp, {force: true})
+    }
+  }
+  if (before) console.log(`[record] originals shrunk: ${Math.round(before / 1e6)} MB -> ${Math.round(after / 1e6)} MB`)
+}
+
+const HOVER_CARDS = 16
+const HOVER_MS = 1800
+
+/**
+ * Hover previews and the player only load on interaction: hover the cards (video clip, storyboard) and
+ * open the first one (player data, markers), so the demo has them too.
+ */
+async function exerciseCards(page) {
+  const cards = await page.locator('[data-item-id]').all()
+  for (const card of cards.slice(0, HOVER_CARDS)) {
+    if (!(await card.isVisible().catch(() => false))) continue
+    await card.scrollIntoViewIfNeeded().catch(() => {})
+    await card.hover({timeout: 2_000}).catch(() => {})
+    await page.waitForTimeout(HOVER_MS)
+  }
+  const first = cards[0]
+  if (first && await first.isVisible().catch(() => false)) {
+    // A single click opens the item (player or image viewer); a double click would open the editor.
+    await first.click({timeout: 2_000}).catch(() => {})
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await page.waitForTimeout(1_500)
+    await page.keyboard.press('Escape').catch(() => {})
+    await page.waitForLoadState('networkidle').catch(() => {})
   }
 }
 
@@ -253,6 +461,7 @@ async function crawl(page) {
         await page.keyboard.press('Escape')
       }
     }
+    await exerciseCards(page)
     const links = await page.$$eval('a[href]', (anchors) => anchors.map((anchor) => anchor.getAttribute('href') || ''))
     for (const href of links) {
       if (!href.startsWith('/') || href.startsWith('//') || href.startsWith('/api/')) continue
@@ -272,7 +481,13 @@ async function main() {
   if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) run('npm', ['run', 'build:app'])
   run('node', ['scripts/run-server.mjs', '--prepare'])
 
-  const profile = copyProfile()
+  const {copy: profile, database} = copyProfile()
+  try {
+    await prepareCopy(database)
+  } catch (error) {
+    fs.rmSync(profile, {recursive: true, force: true})
+    throw error
+  }
   const server = spawn('node', ['.backend-build/app/server.js'], {
     cwd: root,
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -289,6 +504,7 @@ async function main() {
 
   try {
     await waitForServer()
+    await seedCopy(database)
     fs.rmSync(outDir, {recursive: true, force: true})
     fs.mkdirSync(path.join(outDir, 'files'), {recursive: true})
 
@@ -317,7 +533,9 @@ async function main() {
     }
     await recorder.settle()
     await browser.close()
-    await saveVideos(recorder)
+    const videoSources = new Map([...media.values()].map(item => [String(item.id), String(item.path || '')]))
+    await saveVideos(recorder, videoSources)
+    await shrinkSavedFiles(recorder)
 
     const serverConfig = recorder.entries.find(entry => /^\/api\/config$/i.test(entry.url))?.data || {}
     const addresses = [serverConfig.ip, ...(serverConfig.ips || []), serverConfig.hostname].filter(Boolean)

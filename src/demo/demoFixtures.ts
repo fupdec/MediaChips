@@ -35,6 +35,8 @@ export interface DemoRequest {
 
 export type DemoResolution =
   | {kind: 'hit'; status: number; data: unknown}
+  /** A write nobody recorded, kept in this tab's memory so the UI behaves as if it was saved. */
+  | {kind: 'accepted'; status: number; data: unknown}
   | {kind: 'blocked'}
   | {kind: 'miss'}
 
@@ -42,6 +44,77 @@ export type DemoResolution =
 const VOLATILE_QUERY_PARAMS = new Set(['token', '_t', '_', 'cv', '_nocache'])
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
+/**
+ * Writes that need a real backend (files, imports, background jobs, remote sources, plugins, libraries,
+ * backups): the demo refuses them. Every other write (rating, favorite, tags, markers, playlists, view
+ * settings) is accepted in memory.
+ */
+const DENIED_WRITE_PATHS = [
+  /^\/api\/(task|tasksbackups|libraryreset|plugin|watchedfolder|mediatypesinwatchedfolders)(\/|$)/,
+  /^\/api\/(drive|cloud-accounts|nas|webdav|sources?|source-catalog|copy-discovery|media-copies|remote-processing)(\/|$)/,
+  /^\/api\/(stash|jellyfin|plex|emby|tmdb|scraper|web-video|metadata-transfer|original-operations)(\/|$)/,
+  /^\/api\/(switch-database|update-config|auth|transcode|check-files?|resolve-path|browse|media-roots)(\/|$)/,
+  /^\/api\/background-tasks\/(?!heavy-leases)/,
+]
+
+export function isDemoDeniedWrite(path: string): boolean {
+  return DENIED_WRITE_PATHS.some((pattern) => pattern.test(path))
+}
+
+/** `PUT /api/Media/12` -> 12: an update of one stored record. */
+function entityId(path: string): number | null {
+  const match = /^\/api\/[a-z]+\/(\d+)$/.exec(path)
+  return match ? Number(match[1]) : null
+}
+
+function parseBody(body: unknown): unknown {
+  if (typeof body !== 'string') return body
+  try {
+    return JSON.parse(body)
+  } catch {
+    return body
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Object.prototype.toString.call(value) === '[object Object]'
+}
+
+/**
+ * Field updates remembered per record id. They are laid over every later response, on objects with that
+ * id that already have all the updated fields, so a rating survives leaving and reopening a page.
+ */
+export function createDemoEdits() {
+  const patches = new Map<number, Record<string, unknown>>()
+  let nextId = 900_000
+
+  function apply(value: unknown): unknown {
+    if (!patches.size) return value
+    if (Array.isArray(value)) {
+      value.forEach(apply)
+    } else if (isPlainObject(value)) {
+      const patch = typeof value.id === 'number' ? patches.get(value.id) : undefined
+      if (patch && Object.keys(patch).every((key) => key in value)) Object.assign(value, patch)
+      Object.values(value).forEach(apply)
+    }
+    return value
+  }
+
+  function accept(method: string, path: string, rawBody: unknown): unknown {
+    const body = parseBody(rawBody)
+    const id = entityId(path)
+    if (id !== null && (method === 'PUT' || method === 'PATCH') && isPlainObject(body)) {
+      const scalars = Object.fromEntries(Object.entries(body).filter(([, v]) => v === null || typeof v !== 'object'))
+      patches.set(id, {...patches.get(id), ...scalars})
+      return {id, ...body}
+    }
+    if (method === 'POST' && isPlainObject(body)) return {id: nextId++, ...body}
+    return isPlainObject(body) || Array.isArray(body) ? body : {}
+  }
+
+  return {apply, accept}
+}
 
 export function isDemoApiPath(pathname: string): boolean {
   return /^\/api(?:\/|$)/i.test(pathname)
@@ -112,7 +185,8 @@ export interface DemoFixtureIndex {
 
 /**
  * Answers a request with the closest recorded response: the same body, then the same query,
- * then anything recorded for that route. Writes nobody recorded are refused (the demo is read-only).
+ * then anything recorded for that route. Unrecorded writes are kept in memory (createDemoEdits),
+ * except the ones only a real backend can do.
  */
 export function createDemoFixtureIndex(set: DemoFixtureSet): DemoFixtureIndex {
   const exact = new Map<string, DemoFixtureEntry>()
@@ -130,17 +204,26 @@ export function createDemoFixtureIndex(set: DemoFixtureSet): DemoFixtureIndex {
     if (!byPath.has(pathKey(method, path))) byPath.set(pathKey(method, path), entry)
   }
 
+  const edits = createDemoEdits()
+
   return {
     resolve(request) {
       const method = (request.method || 'GET').toUpperCase()
       const path = normalizeDemoPath(request.url)
       const query = normalizeDemoQuery(request.url)
+      const write = !READ_METHODS.has(method)
+      if (write && isDemoDeniedWrite(path)) return {kind: 'blocked'}
+
       const body = canonicalDemoBody(request.body)
-      const entry = exact.get(exactKey(method, path, query, body))
-        ?? byQuery.get(queryKey(method, path, query))
-        ?? byPath.get(pathKey(method, path))
-      if (entry) return {kind: 'hit', status: entry.status, data: structuredClone(entry.data)}
-      return READ_METHODS.has(method) ? {kind: 'miss'} : {kind: 'blocked'}
+      const accepted = write ? edits.accept(method, path, request.body) : undefined
+      // Lists and searches are POSTs too: those fall back to the route's recorded answer. Another body for
+      // PUT/PATCH/DELETE is another change, not the recorded one.
+      const change = write && method !== 'POST'
+      const recorded = exact.get(exactKey(method, path, query, body))
+        ?? (change ? undefined : byQuery.get(queryKey(method, path, query)) ?? byPath.get(pathKey(method, path)))
+      if (recorded) return {kind: 'hit', status: recorded.status, data: edits.apply(structuredClone(recorded.data))}
+      if (write) return {kind: 'accepted', status: 200, data: accepted}
+      return {kind: 'miss'}
     },
   }
 }

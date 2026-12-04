@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New libraries no longer show rating and favorite in card descriptions by default (Settings → Appearance → Cards). Existing libraries keep their choice.
+
 ## [3.0.0] - 2026-12-04
 
 ### Added

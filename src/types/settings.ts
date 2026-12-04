@@ -439,7 +439,7 @@ export const defaultSettingsState = (): SettingsState => ({
   conversionDestination: '',
   conversionDeleteOriginal: '0',
   conversionCompatibilityTest: '',
-  ratingAndFavoriteInCard: '1',
+  ratingAndFavoriteInCard: '0',
   group_chips_in_card_description: '1',
   mute_card_tag_colors: '1',
   show_preset_metadata_in_card: '1',

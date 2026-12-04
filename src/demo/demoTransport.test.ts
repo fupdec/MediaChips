@@ -29,13 +29,19 @@ describe('createDemoAxiosAdapter', () => {
     expect((await client().post('/api/media/items', {page: 1})).data).toEqual({results: [1]})
   })
 
-  it('refuses unrecorded writes with a 403 and reports them', async () => {
+  it('accepts ordinary writes', async () => {
+    const {status, data} = await client().put('/api/Media/1', {favorite: 1})
+    expect(status).toBe(200)
+    expect(data).toEqual({id: 1, favorite: 1})
+  })
+
+  it('refuses writes that need a backend with a 403 and reports them', async () => {
     const onBlocked = vi.fn()
-    const error = await client({onBlocked}).delete('/api/media/1').catch((e: unknown) => e)
+    const error = await client({onBlocked}).delete('/api/Plugin/1').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(AxiosError)
     expect((error as AxiosError).response?.status).toBe(403)
     expect((error as AxiosError).response?.data).toMatchObject({error: DEMO_READ_ONLY_ERROR})
-    expect(onBlocked).toHaveBeenCalledWith('DELETE', '/api/media/1')
+    expect(onBlocked).toHaveBeenCalledWith('DELETE', '/api/Plugin/1')
   })
 
   it('answers unrecorded reads with a 404 and reports them', async () => {
@@ -71,9 +77,9 @@ describe('createDemoFetch', () => {
     expect(realFetch).toHaveBeenCalledTimes(3)
   })
 
-  it('refuses unrecorded writes', async () => {
+  it('refuses writes that need a backend', async () => {
     const demoFetch = createDemoFetch(index, vi.fn() as unknown as typeof fetch)
-    const response = await demoFetch(new Request('http://localhost/api/media/1', {method: 'DELETE'}))
+    const response = await demoFetch(new Request('http://localhost/api/Task/scan', {method: 'POST', body: '{}'}))
     expect(response.status).toBe(403)
   })
 })

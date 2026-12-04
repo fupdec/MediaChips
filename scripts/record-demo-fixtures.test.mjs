@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {createPathScrubber} from './record-demo-fixtures.mjs'
+import {createPathScrubber, shrinkVideoArgs} from './record-demo-fixtures.mjs'
 
 describe('createPathScrubber', () => {
   const scrub = createPathScrubber([
@@ -34,5 +34,14 @@ describe('createPathScrubber', () => {
   it('handles Windows folders as JSON escapes them', () => {
     const windows = createPathScrubber([['C:\\Users\\owner', '/home/demo']])
     expect(windows(JSON.stringify({p: 'C:\\Users\\owner\\a.jpg'}))).toBe(JSON.stringify({p: '/home/demo\\a.jpg'}))
+  })
+})
+
+describe('shrinkVideoArgs', () => {
+  it('caps the height without upscaling and writes a fast-start mp4', () => {
+    const args = shrinkVideoArgs('in.mov', 'out.mp4', 720)
+    expect(args).toContain("scale=-2:'min(720,ih)'")
+    expect(args).toContain('+faststart')
+    expect(args.at(-1)).toBe('out.mp4')
   })
 })

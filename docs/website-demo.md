@@ -1,7 +1,35 @@
-# Website live demo (prototype)
+# Website live demo
 
-A static build of the UI that runs in the visitor's browser on recorded sample data, with no backend.
-Visitors can click through the interface; anything that would change data shows a "Not available in the demo" toast.
+A static build of the real UI that runs in the visitor's browser on recorded sample data, with no backend.
+Visitors click through the actual app: rating, favorites, tags and markers work for the session (kept in memory,
+reset on reload). Settings and adding media are hidden; features that need a server show a "Not available in the
+demo" toast.
+
+## Build it from the current code
+
+```bash
+npm run demo:build -- --profile "<library folder>" --only-roots "~/Movies/samples,~/Pictures/samples"
+```
+
+or set `MEDIA_CHIPS_DEMO_PROFILE` / `MEDIA_CHIPS_DEMO_ONLY_ROOTS` once and run `npm run demo:build`. It builds the
+UI and the backend from this checkout, records a copy of the demo library on that version, and builds
+`dist-demo/`. Run it before each upload: the demo then always matches the latest app. Without a profile it
+records the synthetic library below.
+
+- `--profile` is either one library folder (`<data folder>/app_storage/<id>`, the one holding `db.sqlite`) or
+  a whole data folder (`config.json` + `app_storage/`). A library folder is recorded alone in a fresh data
+  folder, so the app's `config.json` (other libraries, API keys) never reaches the demo. Prefer it.
+- `--only-roots` trims the **copy** to the media under those folders (`scripts/demo-library-prune.mjs`): tags
+  no kept media uses, trashed tags, faces, folder filters and the saved filters built on them, empty playlists,
+  history and remote sources go too. Use it when the library also holds media that must not be public.
+- `--seed` (default `scripts/demo-library-seed.json`, `none` to skip) adds tags with colors, ratings, favorites
+  and markers to the copy through the running server's API, keyed by file name without extension (the Pexels
+  samples). It creates the starter Tags category when the library has none. Add an entry there for new sample files.
+- The demo copy always turns off rating/favorite in card descriptions and the startup library-health toasts
+  (`DEMO_SETTINGS` in `scripts/demo-library-prune.mjs`).
+- `--video-height` (default 720, `0` keeps originals) re-encodes the videos with FFmpeg into small H.264 files;
+  local originals are read directly.
+Check the result with `npm run demo:preview` (http://localhost:4173), then upload `dist-demo/` (see Hosting).
 
 ## How it works
 
@@ -10,7 +38,11 @@ Visitors can click through the interface; anything that would change data shows 
   (`src/demo/demoTransport.ts`): a global axios adapter, a `fetch` wrapper and a silent `WebSocket` stand-in
   that answer `/api/*` from `demo/fixtures.json`.
   - Same request recorded -> that answer. Unrecorded body/query -> the first answer recorded for the route.
-  - Unrecorded write (POST/PUT/PATCH/DELETE) -> 403 + toast. Unrecorded read -> 404 + `[demo]` console warning.
+  - Unrecorded write -> accepted in memory: `PUT /api/<Model>/<id>` field updates are laid over every later
+    answer that holds that record, so a rating survives leaving the page. Writes that need a server (tasks,
+    imports, backups, libraries, plugins, remote sources: `isDemoDeniedWrite`) -> 403 + toast.
+  - Unrecorded read -> 404 + `[demo]` console warning.
+- `src/demo/demoMode.ts` (`IS_DEMO_BUILD`) hides Settings and "Add media"; `/settings` redirects to Home.
 - Files load through `<img>`/`<video>`, so `demo-sw.js` (service worker) answers `/api/get-file?url=…` and
   `/api/video/<id>` from `demo/files.json` -> `demo/files/*`. Range requests go to the static host.
 - `src/demo/DemoBadge.vue` shows a "Live demo · Download" pill.
@@ -40,9 +72,10 @@ For a profile you can inspect in the app, use `npm run demo:seed`; its path is p
    ```
 
    The profile is copied to a temp folder first, so the recording never writes to it. The script runs the real
-   server on the copy, crawls up to `--pages` (default 30) pages reachable from Home in headless Chromium, and writes
+   server on the copy, crawls up to `--pages` (default 30) pages reachable from Home in headless Chromium (hovering
+   cards for previews and opening the first item on each page), and writes
    `demo-data/` (gitignored). The home folder and profile path are replaced with `/home/demo` in all recorded data.
-   Videos over 80 MB are skipped.
+   Videos are shrunk to `--video-height` (FFmpeg); any still over 80 MB are skipped.
 3. Check locally: `npm run demo:dev` (Vite dev server with the demo data) or
    `npm run build:demo && npm run demo:preview` (http://localhost:4173).
    Gaps show up as `[demo] no recorded response for …` in the console; visit those screens in the recorder
@@ -67,8 +100,8 @@ collections, plays a video, opens an image, and rejects uncaught browser errors 
 - The host must fall back to `index.html` for unknown paths (SPA) and support HTTP Range (video seeking).
 - Embed it on the site with an `<iframe src="https://demo.mediachips.app/">` or a "Try the demo" link.
 
-## Known prototype limits
+## Known limits
 
-- Read-only: edits (tags, rating, markers) are refused; an in-memory edit layer is the next phase.
+- Edits live only in the open tab; lists are not re-sorted or re-filtered by them.
 - Filters, search and sorting return the first recorded list unless that exact request was recorded.
 - Fixtures must be re-recorded after API changes (`isDemoFixtureSet` rejects other format versions).
