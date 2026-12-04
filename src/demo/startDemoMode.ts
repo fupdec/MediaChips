@@ -1,4 +1,4 @@
-import {createDemoFixtureIndex, isDemoFixtureSet, type DemoFixtureIndex} from '@/demo/demoFixtures'
+import {createDemoFixtureIndex, isDemoFixtureSet, type DemoConfigStore, type DemoFixtureIndex} from '@/demo/demoFixtures'
 import {installDemoTransport} from '@/demo/demoTransport'
 import {setNotification} from '@/services/notificationService'
 import {i18n} from '@/i18n/loadLocale'
@@ -8,6 +8,19 @@ export const DEMO_FIXTURES_URL = '/demo/fixtures.json'
 export const DEMO_SERVICE_WORKER_URL = '/demo-sw.js'
 
 const SERVICE_WORKER_WAIT_MS = 5_000
+const DEMO_CONFIG_STORAGE_KEY = 'mediaChipsDemoConfig'
+
+/** Seen tips, language and other app config the visitor changed, kept in this browser across reloads. */
+export const demoConfigStore: DemoConfigStore = {
+  load() {
+    const raw = window.localStorage.getItem(DEMO_CONFIG_STORAGE_KEY)
+    const value: unknown = raw ? JSON.parse(raw) : null
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
+  },
+  save(patch) {
+    window.localStorage.setItem(DEMO_CONFIG_STORAGE_KEY, JSON.stringify(patch))
+  },
+}
 
 export function createBlockedNotifier(): () => void {
   let shown = false
@@ -44,7 +57,7 @@ async function loadDemoFixtures(): Promise<DemoFixtureIndex> {
   if (!response.ok) throw new Error(`Demo data is missing (${response.status} ${DEMO_FIXTURES_URL})`)
   const set: unknown = await response.json()
   if (!isDemoFixtureSet(set)) throw new Error('Demo data has an unsupported format; record it again')
-  return createDemoFixtureIndex(set)
+  return createDemoFixtureIndex(set, {configStore: demoConfigStore})
 }
 
 /**

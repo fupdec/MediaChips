@@ -92,7 +92,13 @@ async function call(baseUrl, method, url, body) {
   })
   const text = await response.text()
   if (!response.ok) throw new Error(`${method} ${url}: HTTP ${response.status} ${text.slice(0, 200)}`)
-  return text ? JSON.parse(text) : null
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    // Some task routes answer with plain text ("success").
+    return text
+  }
 }
 
 /** Same starter category the app creates for an empty library (src/services/ensureStarterMeta.ts). */

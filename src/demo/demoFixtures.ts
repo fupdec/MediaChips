@@ -54,12 +54,27 @@ const DENIED_WRITE_PATHS = [
   /^\/api\/(task|tasksbackups|libraryreset|plugin|watchedfolder|mediatypesinwatchedfolders)(\/|$)/,
   /^\/api\/(drive|cloud-accounts|nas|webdav|sources?|source-catalog|copy-discovery|media-copies|remote-processing)(\/|$)/,
   /^\/api\/(stash|jellyfin|plex|emby|tmdb|scraper|web-video|metadata-transfer|original-operations)(\/|$)/,
-  /^\/api\/(switch-database|update-config|auth|transcode|check-files?|resolve-path|browse|media-roots)(\/|$)/,
+  /^\/api\/(switch-database|auth|transcode|check-files?|resolve-path|browse|media-roots)(\/|$)/,
   /^\/api\/background-tasks\/(?!heavy-leases)/,
 ]
 
 export function isDemoDeniedWrite(path: string): boolean {
   return DENIED_WRITE_PATHS.some((pattern) => pattern.test(path))
+}
+
+const UPDATE_CONFIG_PATH = '/api/update-config'
+const CONFIG_PATH = '/api/config'
+/** App config a visitor cannot change in the demo: libraries and the license. */
+const LOCKED_CONFIG_KEYS = new Set(['databases', 'registration'])
+
+/** Where app config changes (seen hints, language, zoom) live between reloads of the demo. */
+export interface DemoConfigStore {
+  load(): Record<string, unknown> | null
+  save(patch: Record<string, unknown>): void
+}
+
+export interface DemoFixtureIndexOptions {
+  configStore?: DemoConfigStore
 }
 
 /** `PUT /api/Media/12` -> 12: an update of one stored record. */
@@ -188,7 +203,19 @@ export interface DemoFixtureIndex {
  * then anything recorded for that route. Unrecorded writes are kept in memory (createDemoEdits),
  * except the ones only a real backend can do.
  */
-export function createDemoFixtureIndex(set: DemoFixtureSet): DemoFixtureIndex {
+/** The page a list request asks for (`{page: 2, limit: 24, ...}`), 1 when it names none. */
+function requestedPage(body: unknown): number {
+  const value = parseBody(body)
+  const page = isPlainObject(value) ? Number(value.page) : NaN
+  return Number.isInteger(page) && page > 0 ? page : 1
+}
+
+/** An unrecorded later page of a list is its end, not the first page again (that loops infinite scroll). */
+function emptyPage(data: unknown): unknown {
+  return isPlainObject(data) && Array.isArray(data.items) ? {...data, items: []} : null
+}
+
+export function createDemoFixtureIndex(set: DemoFixtureSet, options: DemoFixtureIndexOptions = {}): DemoFixtureIndex {
   const exact = new Map<string, DemoFixtureEntry>()
   const byQuery = new Map<string, DemoFixtureEntry>()
   const byPath = new Map<string, DemoFixtureEntry>()
@@ -205,6 +232,12 @@ export function createDemoFixtureIndex(set: DemoFixtureSet): DemoFixtureIndex {
   }
 
   const edits = createDemoEdits()
+  let configPatch: Record<string, unknown> = {}
+  try {
+    configPatch = {...options.configStore?.load()}
+  } catch {
+    configPatch = {}
+  }
 
   return {
     resolve(request) {
@@ -214,14 +247,35 @@ export function createDemoFixtureIndex(set: DemoFixtureSet): DemoFixtureIndex {
       const write = !READ_METHODS.has(method)
       if (write && isDemoDeniedWrite(path)) return {kind: 'blocked'}
 
+      if (path === UPDATE_CONFIG_PATH && write) {
+        const body = parseBody(request.body)
+        if (!isPlainObject(body) || Object.keys(body).some((key) => LOCKED_CONFIG_KEYS.has(key))) return {kind: 'blocked'}
+        configPatch = {...configPatch, ...body}
+        try {
+          options.configStore?.save(configPatch)
+        } catch {
+          // Private mode or a full storage: the change still lasts until the tab is closed.
+        }
+        return {kind: 'accepted', status: 200, data: {ok: true}}
+      }
+
       const body = canonicalDemoBody(request.body)
       const accepted = write ? edits.accept(method, path, request.body) : undefined
       // Lists and searches are POSTs too: those fall back to the route's recorded answer. Another body for
       // PUT/PATCH/DELETE is another change, not the recorded one.
       const change = write && method !== 'POST'
-      const recorded = exact.get(exactKey(method, path, query, body))
+      const exactHit = exact.get(exactKey(method, path, query, body))
+      const recorded = exactHit
         ?? (change ? undefined : byQuery.get(queryKey(method, path, query)) ?? byPath.get(pathKey(method, path)))
-      if (recorded) return {kind: 'hit', status: recorded.status, data: edits.apply(structuredClone(recorded.data))}
+      if (recorded && !exactHit && requestedPage(request.body) > 1) {
+        const end = emptyPage(recorded.data)
+        if (end) return {kind: 'hit', status: recorded.status, data: end}
+      }
+      if (recorded) {
+        const data = edits.apply(structuredClone(recorded.data))
+        const config = path === CONFIG_PATH && method === 'GET' && isPlainObject(data) ? {...data, ...configPatch} : data
+        return {kind: 'hit', status: recorded.status, data: config}
+      }
       if (write) return {kind: 'accepted', status: 200, data: accepted}
       return {kind: 'miss'}
     },

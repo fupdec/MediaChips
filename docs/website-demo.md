@@ -2,7 +2,7 @@
 
 A static build of the real UI that runs in the visitor's browser on recorded sample data, with no backend.
 Visitors click through the actual app: rating, favorites, tags and markers work for the session (kept in memory,
-reset on reload). Settings and adding media are hidden; features that need a server show a "Not available in the
+reset on reload). Adding media is hidden and Settings shows only language, appearance and viewing; features that need a server show a "Not available in the
 demo" toast once per page load. The toast lists the unavailable features; the same explanation is
 available by hovering or focusing the demo badge.
 
@@ -40,12 +40,16 @@ Check the result with `npm run demo:preview` (http://localhost:4173), then uploa
 - `src/main.ts` calls `startDemoMode()` before the app is created. It installs the demo transport
   (`src/demo/demoTransport.ts`): a global axios adapter, a `fetch` wrapper and a silent `WebSocket` stand-in
   that answer `/api/*` from `demo/fixtures.json`.
-  - Same request recorded -> that answer. Unrecorded body/query -> the first answer recorded for the route.
+  - Same request recorded -> that answer. Unrecorded body/query -> the first answer recorded for the route,
+    except a later page of a list (`page` > 1), which comes back empty so infinite scroll ends.
+  - `POST /api/update-config` (seen tips, language, zoom) -> kept in `localStorage` and laid over
+    `GET /api/config`, so it survives a reload; library and license keys are refused.
   - Unrecorded write -> accepted in memory: `PUT /api/<Model>/<id>` field updates are laid over every later
     answer that holds that record, so a rating survives leaving the page. Writes that need a server (tasks,
     imports, backups, libraries, plugins, remote sources: `isDemoDeniedWrite`) -> 403 + toast.
   - Unrecorded read -> 404 + `[demo]` console warning.
-- `src/demo/demoMode.ts` (`IS_DEMO_BUILD`) hides Settings and "Add media"; `/settings` redirects to Home.
+- `src/demo/demoMode.ts` (`IS_DEMO_BUILD`, `DEMO_SETTINGS_TABS`) hides "Add media" and every Settings tab but
+  General (language only), Appearance and Viewing.
 - Files load through `<img>`/`<video>`, so `demo-sw.js` (service worker) answers `/api/get-file?url=…` and
   `/api/video/<id>` from `demo/files.json` -> `demo/files/*`. Range requests go to the static host.
 - `src/demo/DemoBadge.vue` shows a "Live demo · Download" pill.
@@ -76,7 +80,7 @@ For a profile you can inspect in the app, use `npm run demo:seed`; its path is p
 
    The profile is copied to a temp folder first, so the recording never writes to it. The script runs the real
    server on the copy, crawls up to `--pages` (default 30) pages reachable from Home in headless Chromium (hovering
-   cards for previews and opening the first item on each page), and writes
+   cards for previews, scrolling each grid to its end and opening the first item on each page), and writes
    `demo-data/` (gitignored). The home folder and profile path are replaced with `/home/demo` in all recorded data.
    Videos are shrunk to `--video-height` (FFmpeg); any still over 80 MB are skipped.
 3. Check locally: `npm run demo:dev` (Vite dev server with the demo data) or

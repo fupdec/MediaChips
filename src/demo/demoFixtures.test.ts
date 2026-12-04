@@ -117,6 +117,44 @@ describe('demo edits', () => {
   })
 })
 
+describe('infinite lists', () => {
+  const list = (page: number, ids: number[]) => entry({
+    method: 'POST', url: '/api/media/items', body: JSON.stringify({mediaTypeId: 1, page}), data: {items: ids.map((id) => ({id})), page},
+  })
+
+  it('serves recorded later pages and ends the list after the last one', () => {
+    const index = createDemoFixtureIndex({version: 1, entries: [list(1, [1, 2]), list(2, [3])]})
+    expect(index.resolve({method: 'POST', url: '/api/media/items', body: {mediaTypeId: 1, page: 2}}))
+      .toEqual({kind: 'hit', status: 200, data: {items: [{id: 3}], page: 2}})
+    // Not page 1 again: that would append the same cards forever.
+    expect(index.resolve({method: 'POST', url: '/api/media/items', body: {mediaTypeId: 1, page: 3}}))
+      .toEqual({kind: 'hit', status: 200, data: {items: [], page: 1}})
+  })
+})
+
+describe('app config in the demo', () => {
+  const config = entry({url: '/api/config', data: {seenFeatureHints: '', language: 'en'}})
+
+  it('keeps config changes for later reads and in the store', () => {
+    let saved: Record<string, unknown> | null = null
+    const index = createDemoFixtureIndex({version: 1, entries: [config]}, {
+      configStore: {load: () => ({language: 'de'}), save: (patch) => { saved = patch }},
+    })
+    expect(index.resolve({method: 'GET', url: '/api/config'}))
+      .toEqual({kind: 'hit', status: 200, data: {seenFeatureHints: '', language: 'de'}})
+    expect(index.resolve({method: 'POST', url: '/api/update-config', body: '{"seenFeatureHints":"tags"}'}).kind).toBe('accepted')
+    expect(saved).toEqual({language: 'de', seenFeatureHints: 'tags'})
+    expect(index.resolve({method: 'GET', url: '/api/config'}))
+      .toEqual({kind: 'hit', status: 200, data: {seenFeatureHints: 'tags', language: 'de'}})
+  })
+
+  it('refuses library and license changes', () => {
+    const index = createDemoFixtureIndex({version: 1, entries: [config]})
+    expect(index.resolve({method: 'POST', url: '/api/update-config', body: {databases: []}})).toEqual({kind: 'blocked'})
+    expect(index.resolve({method: 'POST', url: '/api/update-config', body: {registration: 'x'}})).toEqual({kind: 'blocked'})
+  })
+})
+
 describe('isDemoFixtureSet', () => {
   it('accepts only the current format', () => {
     expect(isDemoFixtureSet({version: 1, entries: []})).toBe(true)

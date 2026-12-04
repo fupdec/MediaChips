@@ -476,7 +476,76 @@ async function exerciseCards(page) {
   }
 }
 
-async function crawl(page) {
+/** Scrolls until the grid stops asking for more, so every page of an infinite list is recorded. */
+async function scrollToEnd(page, recorder) {
+  const viewport = page.viewportSize() || {width: 1440, height: 900}
+  await page.mouse.move(viewport.width / 2, viewport.height / 2)
+  // Background polling records answers all the time; only list pages say the grid grew.
+  const pages = () => recorder.entries.filter(entry => /^\/api\/media\/items$/i.test(entry.url)).length
+  let quiet = 0
+  for (let i = 0; i < 40 && quiet < 2; i += 1) {
+    const before = pages()
+    await page.mouse.wheel(0, 2500)
+    await page.waitForLoadState('networkidle', {timeout: 2000}).catch(() => {})
+    await page.waitForTimeout(300)
+    await recorder.settle()
+    quiet = pages() === before ? quiet + 1 : 0
+  }
+}
+
+/**
+ * Later pages of every recorded list, in the shape the grid asks for them while scrolling. Wheel scrolling
+ * misses some, and a shuffled list reorders on every request, so the pages are cut from one full answer
+ * after the recorded first page: every item once, none repeated.
+ */
+async function recordRemainingPages(page, recorder) {
+  const isList = entry => /^\/api\/media\/items$/i.test(entry.url) && entry.body
+  const firstPages = recorder.entries.filter(isList).filter((entry) => {
+    const body = JSON.parse(entry.body)
+    return Number(body.page) === 1 && !(body.ids || []).length && Number(entry.data?.pages) > 1
+  })
+  let added = 0
+  for (const entry of firstPages) {
+    const body = JSON.parse(entry.body)
+    const limit = Number(body.limit) || 24
+    const total = Number(entry.data.total) || limit * Number(entry.data.pages)
+    const all = await page.evaluate(async (request) => {
+      const response = await fetch('/api/media/items', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(request)})
+      return response.json()
+    }, {...body, page: 1, limit: total, skipTotals: true})
+    const shown = new Set(entry.data.items.map(item => item.id))
+    const rest = (all?.items || []).filter(item => !shown.has(item.id))
+    for (let index = 0; index * limit < rest.length; index += 1) {
+      const request = {...body, page: index + 2, skipTotals: true}
+      const key = canonicalJson(request)
+      // A page the crawl recorded may come from another shuffle: replace it.
+      for (let i = recorder.entries.length - 1; i >= 0; i -= 1) {
+        if (isList(recorder.entries[i]) && canonicalJson(recorder.entries[i].body) === key) recorder.entries.splice(i, 1)
+      }
+      recorder.entries.push({
+        method: 'POST',
+        url: '/api/media/items',
+        body: JSON.stringify(request),
+        status: 200,
+        data: {
+          items: rest.slice(index * limit, (index + 1) * limit),
+          total: null, totalFiltered: null, totalFilesize: null, page: index + 2, limit,
+        },
+      })
+      added += 1
+    }
+  }
+  await recorder.settle()
+  if (added) console.log(`[record] cut ${added} later list pages from full lists`)
+}
+
+function canonicalJson(value) {
+  const sort = (item) => Array.isArray(item) ? item.map(sort)
+    : item && typeof item === 'object' ? Object.fromEntries(Object.keys(item).sort().map(key => [key, sort(item[key])])) : item
+  return JSON.stringify(sort(typeof value === 'string' ? JSON.parse(value) : value))
+}
+
+async function crawl(page, recorder) {
   const queue = ['/', '/media?mediaTypeId=1', '/media?mediaTypeId=2', '/playlists', '/markers', '/tags']
   const seen = new Set(queue)
   let visited = 0
@@ -486,10 +555,8 @@ async function crawl(page) {
     console.log(`[record] ${visited}/${maxPages} ${route}`)
     await page.goto(`${baseUrl}${route}`, {waitUntil: 'networkidle', timeout: 10_000}).catch(() => {})
     // Lazy grids load the next rows and their thumbnails while scrolling.
-    for (let i = 0; i < 3; i += 1) {
-      await page.mouse.wheel(0, 1500)
-      await page.waitForLoadState('networkidle', {timeout: 2000}).catch(() => {})
-    }
+    await scrollToEnd(page, recorder)
+    await page.mouse.wheel(0, -100_000)
     if (route.startsWith('/media?')) {
       const first = page.locator('.item').first()
       if (await first.isVisible().catch(() => false)) {
@@ -552,7 +619,8 @@ async function main() {
     const page = await context.newPage()
     const recorder = createRecorder()
     recorder.listen(page)
-    await crawl(page)
+    await crawl(page, recorder)
+    await recordRemainingPages(page, recorder)
     // The recording UI can skip polling when it already knows the server address.
     await page.evaluate(() => fetch('/api/ping').then(response => response.json()))
     const media = new Map()
@@ -560,10 +628,17 @@ async function main() {
       if (!/^\/api\/media\/items$/i.test(entry.url)) continue
       for (const item of entry.data?.items || []) media.set(item.id, item)
     }
+    const libraryPath = String(recorder.entries.find(entry => /^\/api\/config$/i.test(entry.url))?.data?.path || '')
     for (const item of media.values()) {
-      if (item.ext === 'mp4' || item.ext === 'webm') recorder.videoIds.add(String(item.id))
+      const isVideo = ['mp4', 'webm'].includes(String(item.ext || '').replace(/^\./, '').toLowerCase())
+      if (isVideo) recorder.videoIds.add(String(item.id))
       const urls = [`/api/Media/${item.id}`, `/api/Mark/video/${item.id}`]
-      if (item.ext === 'mp4' || item.ext === 'webm') urls.push(`/api/VideoMetadata/${item.id}`)
+      // Cards of pages the crawl never scrolled to still need their thumbnails.
+      if (libraryPath) {
+        const thumb = path.join(libraryPath, 'media', isVideo ? 'videos' : 'images', 'thumbs', `${item.id}.jpg`)
+        urls.push(`/api/get-file?url=${encodeURIComponent(thumb)}`)
+      }
+      if (isVideo) urls.push(`/api/VideoMetadata/${item.id}`)
       else urls.push(`/api/get-file?url=${encodeURIComponent(item.path)}`)
       await page.evaluate(async (urls) => {
         for (const url of urls) await fetch(url).then(response => response.arrayBuffer())
