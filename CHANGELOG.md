@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-05
+
 ### Added
 
 - Tabs can be moved between the header and the sidebar from their context menu, and the Tabs section of the sidebar has a button that moves them back to the header.
