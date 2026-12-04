@@ -56,7 +56,7 @@
           :disabled="!canCreateThumb || isCreatingThumb != null"
           @click="createVideoThumb('default')"
         >
-          <v-icon size="20">mdi-image-frame</v-icon>
+          <v-icon size="20">mdi-restore</v-icon>
         </v-btn>
       </template>
     </template>
@@ -101,6 +101,7 @@
                 size="small"
                 variant="tonal"
                 color="error"
+                rounded="lg"
                 icon
                 v-tooltip:top="t('image.create_thumb_source_missing')"
                 tabindex="-1"
@@ -113,6 +114,7 @@
                   size="small"
                   variant="tonal"
                   color="primary"
+                  rounded="lg"
                   icon
                   v-tooltip:top="t('image.create_thumb_random')"
                   :loading="isCreatingThumb === 'random'"
@@ -125,13 +127,14 @@
                   size="small"
                   variant="tonal"
                   color="primary"
+                  rounded="lg"
                   icon
                   v-tooltip:top="t('image.create_thumb_default')"
                   :loading="isCreatingThumb === 'default'"
                   :disabled="!canCreateThumb || isCreatingThumb != null"
                   @click="createVideoThumb('default')"
                 >
-                  <v-icon size="18">mdi-image-frame</v-icon>
+                  <v-icon size="18">mdi-restore</v-icon>
                 </v-btn>
               </template>
             </div>

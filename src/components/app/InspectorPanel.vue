@@ -182,6 +182,7 @@
                   size="x-small"
                   variant="flat"
                   color="error"
+                  rounded="lg"
                   icon
                   class="inspector-panel__thumb-overlay-missing"
                   v-tooltip:top="t('image.create_thumb_source_missing')"
@@ -195,6 +196,7 @@
                     size="x-small"
                     variant="flat"
                     color="primary"
+                    rounded="lg"
                     icon
                     v-tooltip:top="t('image.create_thumb_random')"
                     :loading="isCreatingThumb === 'random'"
@@ -207,13 +209,14 @@
                     size="x-small"
                     variant="flat"
                     color="primary"
+                    rounded="lg"
                     icon
                     v-tooltip:top="t('image.create_thumb_default')"
                     :loading="isCreatingThumb === 'default'"
                     :disabled="!canCreateThumb || isCreatingThumb != null"
                     @click="createVideoThumb('default')"
                   >
-                    <v-icon size="16">mdi-image-frame</v-icon>
+                    <v-icon size="16">mdi-restore</v-icon>
                   </v-btn>
                 </template>
               </div>
@@ -1247,7 +1250,7 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
 }
 
 .inspector-panel__details {
-  margin-top: 6px;
+  margin-top: 0;
   // Air between the file facts and the editor toolbar / first section below.
   padding-bottom: 6px;
 
@@ -1261,7 +1264,7 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   align-items: center;
   gap: 6px;
   min-height: 26px;
-  padding: 8px 0 4px 8px;
+  padding: 4px 0 4px 8px;
   cursor: pointer;
   list-style: none;
   user-select: none;
