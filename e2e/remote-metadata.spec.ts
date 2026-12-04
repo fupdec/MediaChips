@@ -72,7 +72,10 @@ test('offers catalog source and availability filters with readable labels while 
   await page.keyboard.press('Escape')
   const availability = valueField(/^(Availability|Доступность)$/)
   await expect(availability).toBeVisible()
-  await expect(page.getByText(/Last recorded status|Последнее сохранённое состояние/)).toBeVisible()
+  // The availability hint is a tooltip (title) on the autocomplete, not inline text under the field.
+  const availabilityCard = page.locator('.filter').filter({has: page.locator('.filter__title').filter({hasText: /^(Availability|Доступность)$/})})
+  await expect(availabilityCard.locator('.filter__body [title]').first())
+    .toHaveAttribute('title', /Last recorded status|Последнее сохранённое состояние/)
   await page.getByRole('button', {name: /^(Apply|Применить)$/}).click()
   await expect.poll(() => queries.flatMap(query => query.filters || []).filter(row => row.param === 'source').map(row => row.val))
     .toContainEqual(expect.arrayContaining(['local', connection]))
