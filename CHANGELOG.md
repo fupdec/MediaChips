@@ -7,11 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-04
+
 ### Added
 
 - The player error card names the source the file is played from (NAS, Google Drive, OneDrive, Dropbox, web link or local files) with its icon.
 - Optional tabs in the sidebar (Settings → Appearance → Navigation): open tabs are listed in a sidebar section with full names instead of the header, and can be reordered, closed and edited there. A one-time hint offers the option once a tab is open.
-- Experimental offline JoyTag image-tagging CLI with pinned model integrity checks, JSONL predictions and CPU/memory measurements; application integration remains pending quality evaluation.
 
 ### Changed
 
