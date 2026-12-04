@@ -10,6 +10,7 @@
  * in a fresh data folder: the app's config.json (other libraries, keys) is not used.
  * Everything is copied to a temp folder first: the recording never writes to the source.
  * --only-roots keeps only the media under those folders in the copy (scripts/demo-library-prune.mjs).
+ * --import adds the files of those folders that the library lacks to the copy, as the app's Add media does.
  * --seed adds tags, ratings, favorites and markers to the copy (scripts/demo-library-seed.json).
  *
  * The script runs the real server on that copy, opens the UI in headless Chromium, visits the pages
@@ -29,14 +30,14 @@ import {Readable} from 'node:stream'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 import {applyDemoSettings, normalizeDemoRoots, pruneDemoLibrary} from './demo-library-prune.mjs'
-import {applyDemoSeed, planDemoSeed, readDemoSeed} from './demo-library-seed.mjs'
+import {applyDemoSeed, listImportFiles, mediaTypeForFile, planDemoSeed, readDemoSeed} from './demo-library-seed.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FIXTURES_VERSION = 1
 const MAX_VIDEO_BYTES = 80 * 1024 * 1024
 /** Originals are downloaded up to this size and then shrunk (--video-height) below MAX_VIDEO_BYTES. */
 const MAX_SOURCE_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
-const USAGE = 'Usage: npm run demo:record -- --profile <data or library folder> [--only-roots <dir,dir>] [--seed <file.json>] [--video-height 720] [--port 12339] [--pages 30] [--out demo-data] [--headed]'
+const USAGE = 'Usage: npm run demo:record -- --profile <data or library folder> [--only-roots <dir,dir>] [--import <dir,dir>] [--seed <file.json>] [--video-height 720] [--port 12339] [--pages 30] [--out demo-data] [--headed]'
 /** Not needed to record and not meant for the public demo. */
 const LIBRARY_COPY_SKIP = new Set(['backups', '__MACOSX', '.DS_Store'])
 
@@ -50,6 +51,7 @@ let headed = false
 let onlyRoots = []
 let videoHeight = 0
 let seedFile = ''
+let importRoots = []
 
 function readOptions() {
   const {values} = parseArgs({
@@ -62,6 +64,7 @@ function readOptions() {
       'only-roots': {type: 'string', default: ''},
       'video-height': {type: 'string', default: '720'},
       seed: {type: 'string', default: ''},
+      import: {type: 'string', default: ''},
     },
   })
   if (!values.profile) {
@@ -77,6 +80,7 @@ function readOptions() {
   onlyRoots = normalizeDemoRoots(values['only-roots'])
   videoHeight = Number(values['video-height']) || 0
   seedFile = values.seed ? path.resolve(root, values.seed) : ''
+  importRoots = normalizeDemoRoots(values.import)
   if (seedFile && !fs.existsSync(seedFile)) {
     console.error(`--seed: ${seedFile} does not exist.`)
     process.exit(1)
@@ -137,6 +141,39 @@ function copyProfile() {
     onboardingPaused: '0',
   }, null, 2))
   return {copy, database: path.join(copy, 'app_storage', String(libraryId), 'db.sqlite')}
+}
+
+function readLibraryPaths(Database, database) {
+  const db = new Database(database, {readonly: true, fileMustExist: true})
+  try {
+    return db.prepare('SELECT path FROM media').all().map(row => row.path)
+  } finally {
+    db.close()
+  }
+}
+
+/**
+ * --import: adds missing files through POST /api/Task/addMedia, the call the Add media dialog makes, so the
+ * copy gets the same rows, metadata and thumbnails as a real import. Originals are only read.
+ */
+async function importIntoCopy(database) {
+  if (importRoots.length === 0) return
+  const {default: Database} = await import('better-sqlite3')
+  const files = listImportFiles(importRoots, readLibraryPaths(Database, database))
+  const mediaTypes = await (await fetch(`${baseUrl}/api/MediaType`)).json()
+  let added = 0
+  for (const file of files) {
+    const type = mediaTypeForFile(Array.isArray(mediaTypes) ? mediaTypes : [], file)
+    if (!type) continue
+    const response = await fetch(`${baseUrl}/api/Task/addMedia`, {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({path: file, type, is_check_duplicates: false}),
+    })
+    if (response.status === 201) added += 1
+    else console.warn(`[record] import ${path.basename(file)}: HTTP ${response.status} ${(await response.text()).slice(0, 160)}`)
+  }
+  console.log(`[record] --import: added ${added} of ${files.length} new files`)
 }
 
 /** Applies --seed through the running server, so tags and markers are created the way the app creates them. */
@@ -504,6 +541,7 @@ async function main() {
 
   try {
     await waitForServer()
+    await importIntoCopy(database)
     await seedCopy(database)
     fs.rmSync(outDir, {recursive: true, force: true})
     fs.mkdirSync(path.join(outDir, 'files'), {recursive: true})

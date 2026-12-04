@@ -1,0 +1,29 @@
+# Apache settings for the website demo (shipped as dist-demo/.htaccess, see docs/website-demo.md).
+# The demo is a single-page app at the root of its own domain; files are served as they are.
+
+RewriteEngine On
+RewriteBase /
+
+# Real files and folders are served as they are
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Every other path opens the app (/media?mediaTypeId=1 after a reload, shared links)
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  # Always fetch the entry page and the file worker fresh, so a new upload takes effect at once
+  <FilesMatch "^(index\.html|demo-sw\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Hashed bundles never change
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
+
+AddType text/javascript .js
+AddType application/json .json
+AddType video/mp4 .mp4
+AddType image/webp .webp

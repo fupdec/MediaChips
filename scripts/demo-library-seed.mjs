@@ -13,6 +13,29 @@ export function fileStem(filePath) {
   return dot > 0 ? base.slice(0, dot) : base
 }
 
+/** The library media type whose extensions cover the file (videos, images, ...), or null. */
+export function mediaTypeForFile(mediaTypes, filePath) {
+  const ext = path.extname(String(filePath)).slice(1).toLowerCase()
+  if (!ext) return null
+  return mediaTypes.find(type => String(type.extensions || '').toLowerCase().split(',').map(item => item.trim()).includes(ext)) || null
+}
+
+/** Files of `roots` (recursive, hidden files skipped) that the library does not hold yet. */
+export function listImportFiles(roots, knownPaths) {
+  const known = new Set(knownPaths)
+  const files = []
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+      if (entry.name.startsWith('.')) continue
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.isFile() && !known.has(full)) files.push(full)
+    }
+  }
+  for (const root of roots) if (fs.existsSync(root)) walk(root)
+  return files.sort()
+}
+
 export function readDemoSeed(file) {
   const seed = JSON.parse(fs.readFileSync(file, 'utf8'))
   if (seed?.version !== 1 || typeof seed.media !== 'object' || typeof seed.tags !== 'object') {

@@ -8,10 +8,10 @@ demo" toast.
 ## Build it from the current code
 
 ```bash
-npm run demo:build -- --profile "<library folder>" --only-roots "~/Movies/samples,~/Pictures/samples"
+npm run demo:build -- --profile "<library folder>" --only-roots "~/Movies/samples,~/Pictures/samples" --import "~/Movies/samples"
 ```
 
-or set `MEDIA_CHIPS_DEMO_PROFILE` / `MEDIA_CHIPS_DEMO_ONLY_ROOTS` once and run `npm run demo:build`. It builds the
+or set `MEDIA_CHIPS_DEMO_PROFILE` / `MEDIA_CHIPS_DEMO_ONLY_ROOTS` / `MEDIA_CHIPS_DEMO_IMPORT` once and run `npm run demo:build`. It builds the
 UI and the backend from this checkout, records a copy of the demo library on that version, and builds
 `dist-demo/`. Run it before each upload: the demo then always matches the latest app. Without a profile it
 records the synthetic library below.
@@ -22,6 +22,8 @@ records the synthetic library below.
 - `--only-roots` trims the **copy** to the media under those folders (`scripts/demo-library-prune.mjs`): tags
   no kept media uses, trashed tags, faces, folder filters and the saved filters built on them, empty playlists,
   history and remote sources go too. Use it when the library also holds media that must not be public.
+- `--import` adds the files of those folders that the library lacks to the copy through the app's own
+  Add media call (metadata, thumbnails), e.g. `--import "~/Movies/samples"`. Originals are only read.
 - `--seed` (default `scripts/demo-library-seed.json`, `none` to skip) adds tags with colors, ratings, favorites
   and markers to the copy through the running server's API, keyed by file name without extension (the Pexels
   samples). It creates the starter Tags category when the library has none. Add an entry there for new sample files.
@@ -98,6 +100,8 @@ collections, plays a video, opens an image, and rejects uncaught browser errors 
 - Host `dist-demo/` at the **root of its own origin** (e.g. `demo.mediachips.app`): the router uses HTML5 history and
   the demo paths (`/demo/…`, `/demo-sw.js`) are absolute.
 - The host must fall back to `index.html` for unknown paths (SPA) and support HTTP Range (video seeking).
+- Apache / shared hosting (e.g. Reg.ru with ISPmanager): the build ships `dist-demo/.htaccess`
+  (`src/demo/demo.htaccess`) with the SPA fallback and cache headers. Upload the folder's contents, dot files included.
 - Embed it on the site with an `<iframe src="https://demo.mediachips.app/">` or a "Try the demo" link.
 
 ## Known limits

@@ -23,6 +23,7 @@ const {values} = parseArgs({
     profile: {type: 'string', default: process.env.MEDIA_CHIPS_DEMO_PROFILE || ''},
     'only-roots': {type: 'string', default: process.env.MEDIA_CHIPS_DEMO_ONLY_ROOTS || ''},
     'video-height': {type: 'string', default: '720'},
+    import: {type: 'string', default: process.env.MEDIA_CHIPS_DEMO_IMPORT || ''},
     // Tags, ratings and markers for the Pexels samples; `--seed none` records the library as it is.
     seed: {type: 'string', default: process.env.MEDIA_CHIPS_DEMO_SEED || 'scripts/demo-library-seed.json'},
     pages: {type: 'string', default: '40'},
@@ -67,6 +68,7 @@ if (values.profile) {
     '--video-height', values['video-height'],
     ...(values.seed && values.seed !== 'none' ? ['--seed', values.seed] : []),
     ...(values['only-roots'] ? ['--only-roots', values['only-roots']] : []),
+    ...(values.import ? ['--import', values.import] : []),
   ])
 } else {
   run('2/3 Record the synthetic demo library on this version', 'node', ['scripts/create-demo-profile.mjs', '--record'])

@@ -1,7 +1,9 @@
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {describe, expect, it} from 'vitest'
-import {fileStem, planDemoSeed, readDemoSeed} from './demo-library-seed.mjs'
+import {fileStem, listImportFiles, mediaTypeForFile, planDemoSeed, readDemoSeed} from './demo-library-seed.mjs'
 
 const seed = {
   version: 1,
@@ -55,6 +57,30 @@ describe('demo-library-seed.json', () => {
       expect(item.tags.length).toBeGreaterThan(0)
       if (item.update.rating) expect(item.update.rating).toBeGreaterThanOrEqual(1)
       if (item.update.rating) expect(item.update.rating).toBeLessThanOrEqual(5)
+    }
+  })
+})
+
+describe('mediaTypeForFile', () => {
+  const types = [{id: 1, extensions: 'mp4,mov'}, {id: 2, extensions: 'jpg, png'}]
+  it('picks the type by extension', () => {
+    expect(mediaTypeForFile(types, '/a/clip.MP4')?.id).toBe(1)
+    expect(mediaTypeForFile(types, '/a/pic.png')?.id).toBe(2)
+    expect(mediaTypeForFile(types, '/a/notes.txt')).toBeNull()
+    expect(mediaTypeForFile(types, '/a/noext')).toBeNull()
+  })
+})
+
+describe('listImportFiles', () => {
+  it('lists new files recursively and skips hidden and known ones', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-import-'))
+    try {
+      fs.mkdirSync(path.join(dir, 'sub'))
+      for (const name of ['a.mp4', 'b.mp4', '.DS_Store', 'sub/c.jpg']) fs.writeFileSync(path.join(dir, name), '')
+      expect(listImportFiles([dir, path.join(dir, 'missing')], [path.join(dir, 'b.mp4')]))
+        .toEqual([path.join(dir, 'a.mp4'), path.join(dir, 'sub', 'c.jpg')])
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true})
     }
   })
 })

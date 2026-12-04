@@ -49,6 +49,7 @@ function stripMdiLegacyFonts(): Plugin {
 
 const DEMO_DATA_DIR = path.resolve(import.meta.dirname, 'demo-data')
 const DEMO_SERVICE_WORKER = path.resolve(import.meta.dirname, 'src/demo/demo-sw.js')
+const DEMO_HTACCESS = path.resolve(import.meta.dirname, 'src/demo/demo.htaccess')
 
 function contentTypeFor(file: string): string {
   const ext = path.extname(file).toLowerCase()
@@ -83,6 +84,8 @@ function demoAssets(): Plugin {
     },
     generateBundle() {
       this.emitFile({type: 'asset', fileName: 'demo-sw.js', source: fs.readFileSync(DEMO_SERVICE_WORKER, 'utf8')})
+      // Apache hosts (shared hosting): SPA fallback and cache headers; other hosts ignore the file.
+      this.emitFile({type: 'asset', fileName: '.htaccess', source: fs.readFileSync(DEMO_HTACCESS, 'utf8')})
     },
     writeBundle(options) {
       if (!fs.existsSync(path.join(DEMO_DATA_DIR, 'fixtures.json'))) {
