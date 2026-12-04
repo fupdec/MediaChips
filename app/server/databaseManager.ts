@@ -9,6 +9,7 @@ import {
   setActiveConnection,
 } from '../../api/db'
 import { bootstrapDatabase } from '../../api/db/migrationRunner'
+import { clearLibraryBlock, recordLibraryBootstrapFailure } from '../../api/services/libraryCompatibility'
 import {installSourceProfiles} from '../../api/services/sourceProfiles'
 import {installChangeHistory} from '../../api/db/changeHistory'
 import { scheduleLegacyTimelineCleanup } from '../../api/services/legacyTimelineCleanup'
@@ -64,7 +65,14 @@ export function createDatabaseManager(deps: DatabaseManagerDeps) {
     deps.db.config = dbConfig
     deps.db.path_databases = deps.databasesPath
 
-    await bootstrapDatabase(dbFilePath)
+    try {
+      await bootstrapDatabase(dbFilePath)
+    } catch (err: unknown) {
+      // The connection already points at this library: keep the API off it, not just the switch.
+      if (recordLibraryBootstrapFailure(err, dbConfig.id)) deps.onDatabaseChanged?.()
+      throw err
+    }
+    clearLibraryBlock()
     installSourceProfiles(connection.sqlite, deps.databasesPath, dbConfig.id)
     installChangeHistory(connection.sqlite)
     scheduleLegacyTimelineCleanup(deps.db)

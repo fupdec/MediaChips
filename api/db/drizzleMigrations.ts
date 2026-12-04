@@ -1,4 +1,5 @@
 import {migrateMediaLocations} from './migrateMediaLocations'
+import {LibrarySchemaNewerError} from '../services/libraryCompatibility'
 import fs from 'fs'
 import {projectPath} from '../../shared/projectRoot'
 import path from 'path'
@@ -347,7 +348,7 @@ export function runDrizzleMigrations(dbPath: string) {
       const latest = sqlite.prepare('SELECT MAX(created_at) AS stamp FROM __drizzle_migrations').get() as {stamp: number | null}
       const supported = latestMigrationStamp()
       if (latest.stamp !== null && Number(latest.stamp) > supported) {
-        throw new Error('Library schema is newer than this application. Open it with a newer version or restore a compatible backup.')
+        throw new LibrarySchemaNewerError()
       }
     }
     applySqlitePragmas(sqlite)

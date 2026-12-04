@@ -686,9 +686,20 @@
   }
 }
 
+// Tabs, quick filters and the items control deck share one 16px vertical rhythm:
+// each block owns the gap above it (the deck's comes from .items-layout-container).
+.tag-page-tabs {
+  padding-top: 16px;
+
+  > .v-tabs {
+    margin-block: 0 !important;
+  }
+}
+
 // Quick filters line up with the header content instead of spanning the whole window.
-.tag-quick-filters-container {
-  padding-inline: 16px;
+// (.v-container doubles the class so this beats Vuetify's own container padding.)
+.tag-quick-filters-container.v-container {
+  padding: 16px 16px 0;
 }
 
 .tag-page--minimal .tag-quick-filters-container {
@@ -697,7 +708,7 @@
 
 .tag-quick-filters {
   overflow: visible;
-  margin: 0 0 12px;
+  margin: 0;
 
   &__shell {
     width: 100%;
@@ -1300,4 +1311,16 @@
       font-size: 0.875rem;
     }
   }
+}
+
+/*
+  Vuetify's v-window uses overflow: hidden, which makes it the scroll container of
+  the sticky items control deck: the deck stuck inside the window (blank band above
+  it, cards and pagination sliding under it) and a fixed transition height could
+  clip the grid below the pagination. `clip` keeps tab content from spilling
+  sideways without creating a scroll container, so the deck sticks to .main-scroll.
+*/
+.tag-page .tag-page-window.v-window {
+  overflow: visible;
+  overflow-x: clip;
 }

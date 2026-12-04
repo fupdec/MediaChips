@@ -639,7 +639,7 @@ export const metaApi = {
     }))
   },
 
-  listTagTrash(params?: {limit?: number}) {
+  listTagTrash(params?: {limit?: number; offset?: number}) {
     return apiClient.get<{
       items: Array<{
         kind: 'tag'

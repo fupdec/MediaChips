@@ -11,6 +11,7 @@ import { scheduleTagSlotMigration } from '../../api/services/tagSlotMigration'
 import { scheduleMisplacedTagAssetRecovery } from '../../api/services/categoryAssetMoves'
 import { scheduleLibrarySnapshots } from '../../api/services/librarySnapshots'
 import { recoverInterruptedRestoreBeforeOpen } from '../../api/services/libraryBackup'
+import { clearLibraryBlock, recordLibraryBootstrapFailure } from '../../api/services/libraryCompatibility'
 
 function setupDatabase({databasesPath, dbConfig}: { databasesPath: string; dbConfig: ServerDatabaseEntry | undefined }) {
   if (!dbConfig) {
@@ -35,6 +36,7 @@ function setupDatabase({databasesPath, dbConfig}: { databasesPath: string; dbCon
   console.log('\x1b[36m%s\x1b[0m', `Database ID: ${db.config?.id}`)
 
   bootstrapDatabase(dbPath).then(() => {
+    clearLibraryBlock()
     installSourceProfiles(drizzleConnection.sqlite, databasesPath, dbConfig.id)
     installChangeHistory(drizzleConnection.sqlite)
     console.log('\x1b[36m%s\x1b[0m', '✅ Database synchronized')
@@ -48,6 +50,9 @@ function setupDatabase({databasesPath, dbConfig}: { databasesPath: string; dbCon
     scheduleLibrarySnapshots(db)
   }).catch((err: unknown) => {
     console.log('\x1b[33m%s\x1b[0m', '⚠️ Database bootstrap error:', err instanceof Error ? apiErrorMessage(err) : String(err))
+    if (recordLibraryBootstrapFailure(err, dbConfig.id)) {
+      console.log('\x1b[31m%s\x1b[0m', '⛔ Library blocked: the API will not read or change it until a compatible library is opened.')
+    }
   })
 
   return {db, drizzleConnection}

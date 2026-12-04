@@ -119,10 +119,9 @@
           :items="catalogOptions"
           :placeholder="title"
           :disabled="is_locked"
-          :hint="parameter === 'availability' ? t('sources.catalog.observation_hint') : undefined"
-          :persistent-hint="parameter === 'availability'"
+          :title="parameter === 'availability' ? t('sources.catalog.observation_hint') : undefined"
           :menu-props="{contentClass: 'filter-catalog-menu', maxHeight: 320}"
-          hide-details="auto"
+          hide-details
           class="ma-1 pt-0"
           density="compact"
           variant="outlined"

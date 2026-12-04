@@ -23,6 +23,7 @@ import type {
 import type { SetItemsFiltersEvent } from '@shared/api/responses'
 import type { MediaItem } from '@/types/stores'
 import { normalizeEntityIds, normalizeRemoveEntitiesEvent } from '@/utils/eventPayloads'
+import {planRefetchAfterRemoval} from '@/utils/itemsAfterRemoval'
 import {
   getGroupByRequiredSort,
   isDateGroupSortField,
@@ -143,6 +144,28 @@ export function useItemsPageEvents({
     void getItemsFromDb()
   }
 
+  /** Refill the grid after a bulk removal instead of leaving an empty or thinned-out page. */
+  const refetchAfterRemoval = (removedCount: number) => {
+    const plan = planRefetchAfterRemoval({
+      removedCount,
+      onPage: ITEMS.value.itemsOnPage.length,
+      page: Number(ITEMS.value.page) || 1,
+      limit: Number(ITEMS.value.limit) || 1,
+      totalFiltered: Number(ITEMS.value.totalFiltered) || 0,
+      infinite: is_infinite_scroll.value,
+    })
+    if (plan.kind === 'load-more') {
+      maybeLoadMoreIfNearBottom()
+      return
+    }
+    if (plan.kind !== 'reload') return
+    if (plan.page !== ITEMS.value.page) {
+      itemsStore.updateState({key: 'page', value: plan.page})
+      void updatePageSetting({page: plan.page})
+    }
+    void getItemsFromDb()
+  }
+
   const handleRemoveEntitiesFromState = (event: RemoveEntitiesEvent) => {
     const payload = normalizeRemoveEntitiesEvent(event)
     if (!payload) return
@@ -155,6 +178,7 @@ export function useItemsPageEvents({
       }
       total.value = ITEMS.value.totalFiltered
       totalInDb.value = Math.max(0, totalInDb.value - ids.length)
+      refetchAfterRemoval(ids.length)
       return
     }
 

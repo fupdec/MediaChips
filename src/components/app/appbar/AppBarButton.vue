@@ -5,7 +5,7 @@
       <v-btn
         v-bind="props"
         :data-feature-hint="featureHint"
-        @click="action"
+        @click="onClick"
         :disabled="disabled"
         :color="color"
         :size="size"
@@ -31,7 +31,7 @@
   <v-btn
     v-else
     :data-feature-hint="featureHint"
-    @click="action"
+    @click="onClick"
     :disabled="disabled"
     :variant="active ? 'flat' : variant"
     :color="active ? 'primary' : color"
@@ -54,7 +54,7 @@
 import {useDisplay} from 'vuetify'
 import type { PropType } from 'vue'
 
-defineProps({
+const props = defineProps({
   action: Function as PropType<() => void>,
   icon: String,
   featureHint: String,
@@ -86,5 +86,15 @@ defineProps({
 })
 
 const {mdAndDown} = useDisplay()
+
+/**
+ * Electron/Chromium can leave a clicked header button :focus-visible, so Vuetify keeps its focus
+ * overlay on and the button looks pressed. Drop focus after a pointer click (detail > 0);
+ * keyboard activation (detail 0) keeps the focus ring.
+ */
+function onClick(event: MouseEvent) {
+  if (event.detail > 0) (event.currentTarget as HTMLElement | null)?.blur()
+  props.action?.()
+}
 </script>
 

@@ -33,14 +33,18 @@ function mapTrashRow(row: AnyRecord): TrashMediaItem {
   }
 }
 
-export function listTrashMedia(db: ApiDb, limit = 200): TrashMediaItem[] {
+/** One page of Trash, newest first. Page through with `offset` until `countTrashMedia`. */
+export function listTrashMedia(db: ApiDb, limit = 200, offset = 0): TrashMediaItem[] {
   const rows = queryAll(db, `
     SELECT id, name, basename, path, trashOriginalPath, mediaTypeId, deletedAt, trashPurgeFile, filesize
     FROM media
     WHERE deletedAt IS NOT NULL AND deletedAt != ''
-    ORDER BY deletedAt DESC
-    LIMIT :limit
-  `, {limit: Math.min(Math.max(Number(limit) || 200, 1), 500)})
+    ORDER BY deletedAt DESC, id DESC
+    LIMIT :limit OFFSET :offset
+  `, {
+    limit: Math.min(Math.max(Number(limit) || 200, 1), 500),
+    offset: Math.max(Math.floor(Number(offset) || 0), 0),
+  })
   return rows.map(mapTrashRow)
 }
 
@@ -157,6 +161,11 @@ export function softDeleteMediaMany(
 }
 
 export function restoreTrashMedia(db: ApiDb, mediaIds: number[]): number[] {
+  // One transaction: restoring thousands of rows (an accidental bulk delete) stays fast and all-or-nothing.
+  return db.sqlite.transaction((ids: number[]) => restoreTrashMediaRows(db, ids))(mediaIds)
+}
+
+function restoreTrashMediaRows(db: ApiDb, mediaIds: number[]): number[] {
   const restored: number[] = []
   for (const rawId of mediaIds) {
     const id = Number(rawId)

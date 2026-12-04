@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Settings scroll under the header like the rest of the app instead of being cut off at its lower edge, and start a little higher.
+- The Source and Availability filters show translated names, and the Availability row is as compact as the others (its note about the last saved state is now a tooltip).
+- Header buttons such as "Select visible" no longer stay highlighted as if pressed after a click, and the selection chip in the header shows just the item count (the size is in its tooltip) on a more opaque background.
+- Tag page: the media grid shows right away instead of only after a filter is applied, and the pinned control deck sticks to the top of the page instead of covering the pagination and the first row of cards.
+- Moving a whole page of media to Trash (select all visible, then delete) no longer leaves an empty grid: the page reloads with the remaining items, and a bulk delete that thins out a page refills it.
+- Trash is a wider window whose list fills its height, with compact rows that show file size, deletion date and readable NAS/cloud paths (no more `%23`/`%20`).
+- Trash shows every deleted item instead of only the newest 500, and has bulk tools to undo an accidental bulk delete: search by name or path, a "Deleted" filter that lists each delete operation with its time and size, Select all / Clear / Invert selection, Shift+click ranges, Cmd/Ctrl+A, a per-item button that selects everything deleted together, and Restore / Delete forever buttons that show how many items they affect. Large restores no longer time out, and "Empty trash" always empties the whole tab and says how many items it removes.
+
+### Security
+
+- A library saved by a newer version of MediaChips is no longer opened: the app shows a banner and refuses library requests (listing, filtering, deleting) instead of only logging the error, so older code cannot change the wrong items. Switching libraries and restoring backups still work. Folder watchers and catalog sync stand by too.
 
 ## [3.1.0] - 2026-12-04
 

@@ -198,7 +198,7 @@ export const pagesApi = {
     })
   },
 
-  listPlaylistTrash(params?: {limit?: number}) {
+  listPlaylistTrash(params?: {limit?: number; offset?: number}) {
     return apiClient.get<{
       items: Array<{
         kind: 'playlist'
@@ -223,7 +223,7 @@ export const pagesApi = {
     return apiClient.post<{deletedIds: number[]}>(API_ROUTES.playlistTrashPurgeExpired, {})
   },
 
-  listSavedFilterTrash(params?: {limit?: number}) {
+  listSavedFilterTrash(params?: {limit?: number; offset?: number}) {
     return apiClient.get<{
       items: Array<{
         kind: 'savedFilter'

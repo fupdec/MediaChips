@@ -3,11 +3,11 @@
     v-if="dialogsStore.mediaTrash.show"
     :model-value="dialogsStore.mediaTrash.show"
     @update:model-value="onDialogToggle"
-    width="860"
+    width="1080"
+    max-width="94vw"
     :fullscreen="xs"
-    scrollable
   >
-    <v-card rounded="xl">
+    <v-card rounded="xl" class="media-trash" :class="{'media-trash--fullscreen': xs}">
       <DialogHeader
         :header="t('media_trash.title')"
         :subheader="t('media_trash.subtitle', {days: retentionDays})"
@@ -17,7 +17,7 @@
         @close="close"
       />
 
-      <v-card-text class="pa-3 pa-sm-4">
+      <div class="media-trash__toolbar">
         <v-alert
           v-if="error"
           type="error"
@@ -31,63 +31,167 @@
         <v-tabs
           v-model="activeKind"
           color="primary"
+          density="compact"
           show-arrows
-          class="mb-3"
+          class="media-trash__tabs"
           :aria-label="t('media_trash.title')"
         >
           <v-tab
             v-for="tab in kindTabs"
             :key="tab.value"
             :value="tab.value"
-            :prepend-icon="kindIcon(tab.value)"
+            class="media-trash__tab"
           >
+            <v-icon size="18" :icon="kindIcon(tab.value)" class="me-2" />
             {{ tab.label }}
-            <v-badge v-if="counts[tab.value]" inline color="primary" class="ms-2"
-                     :content="counts[tab.value]" />
+            <span v-if="counts[tab.value]" class="media-trash__tab-count">{{ counts[tab.value] }}</span>
           </v-tab>
         </v-tabs>
 
-        <div class="d-flex flex-wrap ga-2 mb-3">
-          <v-btn
-            color="primary"
-            variant="tonal"
-            rounded="xl"
-            prepend-icon="mdi-restore"
-            :disabled="!selectedIds.length || busy"
-            @click="restoreSelected"
-          >
-            {{ t('media_trash.restore') }}
-          </v-btn>
-          <v-btn
-            color="error"
-            variant="tonal"
-            rounded="xl"
-            prepend-icon="mdi-delete-forever"
-            :disabled="!selectedIds.length || busy"
-            @click="confirmPurgeSelected"
-          >
-            {{ t('media_trash.purge_selected') }}
-          </v-btn>
-          <v-spacer />
-          <v-btn
-            color="error"
-            variant="text"
-            rounded="xl"
-            prepend-icon="mdi-delete-sweep"
-            :disabled="!visibleItems.length || busy"
-            @click="confirmEmptyTrash"
-          >
-            {{ t('media_trash.empty_trash') }}
-          </v-btn>
+        <div class="media-trash__filters">
+          <v-text-field
+            v-model="search"
+            :placeholder="t('media_trash.search')"
+            :aria-label="t('media_trash.search')"
+            prepend-inner-icon="mdi-magnify"
+            density="compact"
+            variant="outlined"
+            rounded="lg"
+            hide-details
+            clearable
+            single-line
+            class="media-trash__search media-trash__field"
+          />
+          <v-select
+            v-model="batchKey"
+            :items="batchOptions"
+            item-title="title"
+            item-value="value"
+            :aria-label="t('media_trash.deleted_when')"
+            prepend-inner-icon="mdi-history"
+            density="compact"
+            variant="outlined"
+            rounded="lg"
+            hide-details
+            single-line
+            :menu-props="{contentClass: 'media-trash-menu'}"
+            class="media-trash__batch media-trash__field"
+          />
         </div>
 
-        <v-progress-linear
-          v-if="loading"
-          indeterminate
-          color="primary"
-          class="mb-3"
-        />
+        <div class="media-trash__actions-bar">
+          <div class="media-trash__selection">
+            <v-checkbox-btn
+              :model-value="allVisibleSelected"
+              :indeterminate="someVisibleSelected && !allVisibleSelected"
+              :disabled="!visibleItems.length || busy"
+              density="compact"
+              color="primary"
+              :aria-label="t('media_trash.select_all_count', {count: visibleItems.length})"
+              @update:model-value="toggleSelectAll"
+            />
+            <span class="media-trash__selection-label">
+              {{ selectedIds.length
+                ? t('media_trash.selected_count', {count: selectedIds.length, total: visibleItems.length})
+                : t('media_trash.select_all_count', {count: visibleItems.length}) }}
+            </span>
+            <span v-if="selectedSize" class="media-trash__selection-size">{{ selectedSize }}</span>
+            <v-menu location="bottom start" content-class="media-trash-menu">
+              <template #activator="{props: menuProps}">
+                <v-btn
+                  v-bind="menuProps"
+                  variant="text"
+                  rounded="lg"
+                  height="36"
+                  append-icon="mdi-chevron-down"
+                  class="ms-2 media-trash__btn"
+                  :disabled="!visibleItems.length || busy"
+                >
+                  {{ t('media_trash.selection') }}
+                </v-btn>
+              </template>
+              <v-list density="compact" min-width="200">
+                <v-list-item prepend-icon="mdi-checkbox-multiple-marked-outline" :title="t('media_trash.select_all_count', {count: visibleItems.length})" @click="selectVisible(true)" />
+                <v-list-item prepend-icon="mdi-checkbox-multiple-blank-outline" :title="t('media_trash.clear_selection')" :disabled="!selected.size" @click="clearSelection" />
+                <v-list-item prepend-icon="mdi-swap-horizontal" :title="t('media_trash.invert_selection')" @click="invertSelection" />
+              </v-list>
+            </v-menu>
+          </div>
+          <div class="media-trash__bulk">
+            <v-btn
+              color="primary"
+              variant="flat"
+              rounded="lg"
+              height="36"
+              class="media-trash__btn"
+              prepend-icon="mdi-restore"
+              :disabled="!selectedIds.length || busy"
+              :loading="busy && busyAction === 'restore'"
+              @click="restoreSelected"
+            >
+              {{ selectedIds.length ? t('media_trash.restore_count', {count: selectedIds.length}) : t('media_trash.restore') }}
+            </v-btn>
+            <v-btn
+              color="error"
+              variant="tonal"
+              rounded="lg"
+              height="36"
+              class="media-trash__btn"
+              prepend-icon="mdi-delete-forever"
+              :disabled="!selectedIds.length || busy"
+              :loading="busy && busyAction === 'purge'"
+              @click="confirmPurgeSelected"
+            >
+              {{ selectedIds.length ? t('media_trash.purge_count', {count: selectedIds.length}) : t('media_trash.purge_selected') }}
+            </v-btn>
+            <v-divider v-if="!smAndDown" vertical class="mx-1 media-trash__bulk-divider" />
+            <v-btn
+              v-if="!smAndDown"
+              color="error"
+              variant="text"
+              rounded="lg"
+              height="36"
+              class="media-trash__btn"
+              prepend-icon="mdi-delete-sweep"
+              :disabled="!kindItems.length || busy"
+              @click="confirmEmptyTrash"
+            >
+              {{ t('media_trash.empty_trash') }}
+            </v-btn>
+            <!-- Narrow windows: keep the row on one line by moving the rare action into a menu. -->
+            <v-menu v-else location="bottom end" content-class="media-trash-menu">
+              <template #activator="{props: menuProps}">
+                <v-btn
+                  v-bind="menuProps"
+                  icon="mdi-dots-vertical"
+                  variant="text"
+                  density="comfortable"
+                  :aria-label="t('media_trash.empty_trash')"
+                  :disabled="busy"
+                />
+              </template>
+              <v-list density="compact" min-width="200">
+                <v-list-item
+                  prepend-icon="mdi-delete-sweep"
+                  base-color="error"
+                  :title="t('media_trash.empty_trash')"
+                  :disabled="!kindItems.length"
+                  @click="confirmEmptyTrash"
+                />
+              </v-list>
+            </v-menu>
+          </div>
+        </div>
+      </div>
 
+      <v-progress-linear
+        :active="loading"
+        indeterminate
+        color="primary"
+        height="2"
+      />
+
+      <div class="media-trash__body">
         <div
           v-if="!loading && !visibleItems.length"
           class="media-trash__empty text-center pa-6"
@@ -98,102 +202,138 @@
             class="mx-auto mb-2"
             contain
           />
-          <div class="text-subtitle-2 mt-2">{{ t('media_trash.empty') }}</div>
+          <div class="text-subtitle-2 mt-2">{{ kindItems.length ? t('media_trash.nothing_matches') : t('media_trash.empty') }}</div>
         </div>
 
-        <div
+        <v-virtual-scroll
           v-else
+          :items="listRows"
+          item-key="key"
+          :item-height="ROW_HEIGHT"
+          height="100%"
           class="media-trash__list"
+          @scroll.passive="onListScroll"
         >
-          <div
-            v-for="item in visibleItems"
-            :key="`${item.kind}:${item.id}`"
-            class="media-trash__row"
-            :class="{'media-trash__row--selected': selected.has(itemKey(item))}"
-            @click="toggleSelect(item)"
-          >
-            <v-checkbox
-              :model-value="selected.has(itemKey(item))"
-              hide-details
-              density="compact"
-              color="primary"
-              class="flex-grow-0"
-              :aria-label="itemLabel(item)"
-              @click.stop
-              @update:model-value="toggleSelect(item)"
+          <template #default="{item: row}">
+            <TrashBatchHeader
+              v-if="row.type === 'batch'"
+              class="media-trash__list-row"
+              v-bind="batchHeaderProps(row)"
+              @toggle="toggleBatch(row.ids)"
+              @restore="restoreItems(batchItems(row.ids))"
+              @purge="confirmPurgeItems(batchItems(row.ids))"
             />
-            <div class="media-trash__thumb" aria-hidden="true">
-              <v-img
-                v-if="thumbUrl(item)"
-                :src="thumbUrl(item)!"
-                cover
-                class="media-trash__thumb-img"
-                @error="onThumbError(item)"
-              >
-                <template #placeholder>
-                  <div class="media-trash__thumb-fallback">
-                    <v-icon size="22" :icon="kindIcon(item.kind, item.mediaTypeId)" />
-                  </div>
-                </template>
-                <template #error>
-                  <div class="media-trash__thumb-fallback">
-                    <v-icon size="22" :icon="kindIcon(item.kind, item.mediaTypeId)" />
-                  </div>
-                </template>
-              </v-img>
-              <div v-else class="media-trash__thumb-fallback">
-                <v-icon size="22" :icon="kindIcon(item.kind, item.mediaTypeId)" />
-              </div>
-            </div>
-            <div class="media-trash__meta min-width-0">
-              <div class="media-trash__name text-truncate" :title="itemLabel(item)">
-                {{ itemLabel(item) }}
-              </div>
-              <div
-                v-if="item.originalPath || item.path"
-                class="media-trash__path text-caption text-medium-emphasis text-truncate"
-                :title="item.originalPath || item.path || ''"
-              >
-                {{ item.originalPath || item.path }}
-              </div>
-              <div class="text-caption text-medium-emphasis">
-                {{ daysLeftLabel(item.deletedAt) }}
-                <span v-if="item.purgeFile"> · {{ t('media_trash.purge_file_hint') }}</span>
-              </div>
-            </div>
-            <div class="media-trash__actions" @click.stop>
-              <v-btn
-                size="small"
-                variant="text"
+            <div
+              v-else
+              class="media-trash__row media-trash__list-row"
+              :class="{'media-trash__row--selected': selected.has(row.key)}"
+              @click="onRowClick(row.item, $event)"
+            >
+              <v-checkbox-btn
+                :model-value="selected.has(row.key)"
+                density="compact"
                 color="primary"
-                icon="mdi-restore"
-                rounded="lg"
-                :aria-label="t('media_trash.restore')"
-                v-tooltip:top="t('media_trash.restore')"
-                :disabled="busy"
-                @click="restoreItems([item])"
+                class="flex-grow-0"
+                :aria-label="itemLabel(row.item)"
+                @click.stop="onRowClick(row.item, $event)"
               />
-              <v-btn
-                size="small"
-                variant="text"
-                color="error"
-                icon="mdi-delete-forever"
-                rounded="lg"
-                :aria-label="t('media_trash.purge')"
-                v-tooltip:top="t('media_trash.purge')"
-                :disabled="busy"
-                @click="confirmPurgeItems([item])"
-              />
+              <div class="media-trash__thumb" aria-hidden="true">
+                <v-img
+                  v-if="thumbUrl(row.item)"
+                  :src="thumbUrl(row.item)!"
+                  cover
+                  class="media-trash__thumb-img"
+                  @error="onThumbError(row.item)"
+                >
+                  <template #placeholder>
+                    <div class="media-trash__thumb-fallback">
+                      <v-icon size="18" :icon="kindIcon(row.item.kind, row.item.mediaTypeId)" />
+                    </div>
+                  </template>
+                  <template #error>
+                    <div class="media-trash__thumb-fallback">
+                      <v-icon size="18" :icon="kindIcon(row.item.kind, row.item.mediaTypeId)" />
+                    </div>
+                  </template>
+                </v-img>
+                <div v-else class="media-trash__thumb-fallback">
+                  <v-icon size="18" :icon="kindIcon(row.item.kind, row.item.mediaTypeId)" />
+                </div>
+              </div>
+              <div class="media-trash__meta">
+                <div class="media-trash__name text-truncate" :title="itemLabel(row.item)">
+                  {{ itemLabel(row.item) }}
+                </div>
+                <div
+                  v-if="row.item.originalPath || row.item.path"
+                  class="media-trash__path"
+                  :title="trashDisplayPath(row.item.originalPath || row.item.path)"
+                >
+                  <v-icon
+                    size="12"
+                    :icon="sourceIcon(row.item.originalPath || row.item.path)"
+                    class="media-trash__path-icon"
+                  />
+                  <span class="text-truncate">{{ trashDisplayPath(row.item.originalPath || row.item.path) }}</span>
+                </div>
+              </div>
+              <div class="media-trash__info">
+                <span v-if="row.item.filesize" class="media-trash__size">{{ getReadableFileSize(row.item.filesize) }}</span>
+                <span
+                  class="media-trash__days"
+                  :class="{'media-trash__days--soon': isExpiringSoon(row.item.deletedAt)}"
+                  :title="formatDateTime(row.item.deletedAt)"
+                >
+                  {{ daysLeftLabel(row.item.deletedAt) }}
+                </span>
+                <span v-if="row.item.purgeFile" class="media-trash__purge-file">{{ t('media_trash.purge_file_hint') }}</span>
+              </div>
+              <div class="media-trash__row-actions" @click.stop>
+                <v-btn
+                  size="x-small"
+                  variant="text"
+                  color="primary"
+                  icon="mdi-restore"
+                  :aria-label="t('media_trash.restore')"
+                  v-tooltip:top="t('media_trash.restore')"
+                  :disabled="busy"
+                  @click="restoreItems([row.item])"
+                />
+                <v-btn
+                  size="x-small"
+                  variant="text"
+                  color="error"
+                  icon="mdi-delete-forever"
+                  :aria-label="t('media_trash.purge')"
+                  v-tooltip:top="t('media_trash.purge')"
+                  :disabled="busy"
+                  @click="confirmPurgeItems([row.item])"
+                />
+              </div>
             </div>
-          </div>
-        </div>
-      </v-card-text>
+          </template>
+        </v-virtual-scroll>
+        <!-- The current operation's header stays visible while its rows scroll by. -->
+        <TrashBatchHeader
+          v-if="pinnedBatch && visibleItems.length"
+          class="media-trash__pinned"
+          pinned
+          v-bind="batchHeaderProps(pinnedBatch)"
+          @toggle="toggleBatch(pinnedBatch.ids)"
+          @restore="restoreItems(batchItems(pinnedBatch.ids))"
+          @purge="confirmPurgeItems(batchItems(pinnedBatch.ids))"
+        />
+      </div>
+
+      <div class="media-trash__footer text-caption text-medium-emphasis">
+        {{ t('media_trash.selection_hint') }}
+      </div>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -201,9 +341,13 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {typedApi} from '@/services/typedApi'
 import {buildLocalFileUrl} from '@/services/fileService'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import TrashBatchHeader from '@/components/dialogs/TrashBatchHeader.vue'
 import {getMediaDeleteAssetFolder} from '@/utils/mediaType'
 import {resolveMediaThumbDisplayUrl, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {getMarkImagePath} from '@/utils/markThumb'
+import {chunkIds, groupTrashBatches, loadAllTrashPages, matchesTrashSearch, rangeBetween, trashDisplayPath, trashPathParts, type TrashPathSource} from '@/utils/trashBatches'
+import {recapIntlLocale} from '@/utils/yearRecap'
+import {getReadableFileSize} from '@/services/formatUtils'
 
 type TrashKind = 'media' | 'tag' | 'mark' | 'playlist' | 'savedFilter'
 
@@ -222,8 +366,8 @@ type TrashItem = {
   mediaId?: number | null
 }
 
-const {t} = useI18n()
-const {xs} = useDisplay()
+const {t, locale} = useI18n()
+const {xs, smAndDown} = useDisplay()
 const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
 
@@ -234,6 +378,11 @@ const busy = ref(false)
 const error = ref('')
 const selected = ref(new Set<string>())
 const activeKind = ref<TrashKind>('media')
+const busyAction = ref<'restore' | 'purge' | null>(null)
+const search = ref<string | null>('')
+const batchKey = ref<string>('all')
+/** Shift+click range anchor. */
+const anchorKey = ref<string | null>(null)
 const failedThumbs = ref(new Set<string>())
 
 const kindTabs = computed(() => [
@@ -310,7 +459,49 @@ const counts = computed(() => {
   return next
 })
 
-const visibleItems = computed(() => items.value.filter((item) => item.kind === activeKind.value))
+const allVisibleSelected = computed(() =>
+  visibleItems.value.length > 0 && selectedIds.value.length === visibleItems.value.length)
+const someVisibleSelected = computed(() => selectedIds.value.length > 0)
+
+const kindItems = computed(() => items.value.filter((item) => item.kind === activeKind.value))
+
+/** Deletion batches of the current tab: one entry per bulk delete (or single delete). */
+const batches = computed(() => groupTrashBatches(kindItems.value))
+
+const sizeById = computed(() => new Map(kindItems.value.map((item) => [item.id, item.filesize || 0])))
+
+const batchOptions = computed(() => [
+  {value: 'all', title: t('media_trash.deleted_any', {count: kindItems.value.length})},
+  ...batches.value.map((batch) => {
+    const size = batch.ids.reduce((sum, id) => sum + (Number(sizeById.value.get(id)) || 0), 0)
+    const details = [t('media_trash.batch_items', {count: batch.ids.length}), size ? getReadableFileSize(size) : '']
+      .filter(Boolean).join(' · ')
+    return {
+      value: batch.key,
+      title: t('media_trash.deleted_batch', {date: formatDateTime(batch.startedAt), count: details}),
+    }
+  }),
+])
+
+const batchIdSet = computed(() => {
+  if (batchKey.value === 'all') return null
+  const batch = batches.value.find((entry) => entry.key === batchKey.value)
+  return new Set(batch?.ids || [])
+})
+
+const visibleItems = computed(() => {
+  const ids = batchIdSet.value
+  const query = search.value || ''
+  return kindItems.value.filter((item) => (!ids || ids.has(item.id)) && matchesTrashSearch(item, query))
+})
+
+watch(activeKind, () => {
+  batchKey.value = 'all'
+  anchorKey.value = null
+})
+watch(batches, (list) => {
+  if (batchKey.value !== 'all' && !list.some((batch) => batch.key === batchKey.value)) batchKey.value = 'all'
+})
 
 const selectedIds = computed(() =>
   visibleItems.value
@@ -334,12 +525,184 @@ function daysLeftLabel(deletedAt: string) {
   return t('media_trash.days_left', {days})
 }
 
+const selectedSize = computed(() => {
+  let bytes = 0
+  for (const item of visibleItems.value) {
+    if (item.filesize && selected.value.has(itemKey(item))) bytes += item.filesize
+  }
+  return bytes > 0 ? getReadableFileSize(bytes) : ''
+})
+
+const intlLocale = computed(() => recapIntlLocale(String(locale.value)))
+
+function formatDateTime(value: string) {
+  const ms = Date.parse(value)
+  if (!Number.isFinite(ms)) return ''
+  return new Date(ms).toLocaleString(intlLocale.value, {dateStyle: 'medium', timeStyle: 'short'})
+}
+
+const SOURCE_ICONS: Record<TrashPathSource, string> = {
+  local: 'mdi-folder-outline',
+  nas: 'mdi-nas',
+  gdrive: 'mdi-google-drive',
+  onedrive: 'mdi-microsoft-onedrive',
+  dropbox: 'mdi-dropbox',
+  sftp: 'mdi-server-network',
+  ftp: 'mdi-server-network',
+  webdav: 'mdi-cloud-outline',
+  web: 'mdi-web',
+  other: 'mdi-link-variant',
+}
+
+function sourceIcon(value: string | null | undefined) {
+  return SOURCE_ICONS[trashPathParts(value).source]
+}
+
+function isExpiringSoon(deletedAt: string) {
+  const ms = Date.parse(deletedAt)
+  if (!Number.isFinite(ms)) return false
+  return ms + retentionDays.value * 86400000 - Date.now() < 3 * 86400000
+}
+
+/**
+ * Header rows and item rows share one fixed height: the virtual list then positions every row
+ * arithmetically, with no measuring, and the pinned header can be found from scrollTop alone.
+ */
+const ROW_HEIGHT = 52
+
+type BatchRow = {type: 'batch'; key: string; startedAt: string; ids: number[]; size: number}
+type ListRow = BatchRow | {type: 'item'; key: string; item: TrashItem; batchRow: number}
+
+/** Visible items under one header per delete operation, newest operation first. */
+const listRows = computed<ListRow[]>(() => {
+  const byId = new Map(visibleItems.value.map((item) => [item.id, item]))
+  const rows: ListRow[] = []
+  for (const batch of groupTrashBatches(visibleItems.value)) {
+    const entries = batch.ids
+      .map((id) => byId.get(id))
+      .filter((item): item is TrashItem => Boolean(item))
+      .sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)) || b.id - a.id)
+    const size = entries.reduce((sum, item) => sum + (Number(item.filesize) || 0), 0)
+    const batchRow = rows.length
+    rows.push({type: 'batch', key: `batch:${batch.key}`, startedAt: batch.startedAt, ids: entries.map((item) => item.id), size})
+    for (const item of entries) rows.push({type: 'item', key: itemKey(item), item, batchRow})
+  }
+  return rows
+})
+
+/** Item keys in display order, for Shift+click ranges. */
+const orderedKeys = computed(() => listRows.value.flatMap((row) => row.type === 'item' ? [row.key] : []))
+
+const listScrollTop = ref(0)
+
+function onListScroll(event: Event) {
+  listScrollTop.value = (event.target as HTMLElement | null)?.scrollTop ?? 0
+}
+
+/** Header of the operation whose rows are at the top, once its own header has scrolled away. */
+const pinnedBatch = computed<BatchRow | null>(() => {
+  if (listScrollTop.value <= 0) return null
+  const top = listRows.value[Math.floor(listScrollTop.value / ROW_HEIGHT)]
+  if (!top) return null
+  const header = top.type === 'batch' ? top : listRows.value[top.batchRow]
+  if (!header || header.type !== 'batch') return null
+  // The header row itself is still (mostly) on screen: no copy needed.
+  if (top === header && listScrollTop.value % ROW_HEIGHT < ROW_HEIGHT / 2) return null
+  return header
+})
+
+watch([activeKind, batchKey, search], () => { listScrollTop.value = 0 })
+
+function batchHeaderProps(row: BatchRow) {
+  return {
+    title: formatDateTime(row.startedAt),
+    meta: [t('media_trash.batch_items', {count: row.ids.length}), row.size ? getReadableFileSize(row.size) : '']
+      .filter(Boolean).join(' · '),
+    count: row.ids.length,
+    state: batchState(row.ids),
+    disabled: busy.value,
+  }
+}
+
+function batchItems(ids: number[]) {
+  const wanted = new Set(ids)
+  return visibleItems.value.filter((item) => wanted.has(item.id))
+}
+
+function batchState(ids: number[]): 'all' | 'some' | 'none' {
+  let count = 0
+  for (const id of ids) if (selected.value.has(`${activeKind.value}:${id}`)) count++
+  return count === 0 ? 'none' : count === ids.length ? 'all' : 'some'
+}
+
+function toggleBatch(ids: number[]) {
+  const select = batchState(ids) !== 'all'
+  const next = new Set(selected.value)
+  for (const id of ids) {
+    const key = `${activeKind.value}:${id}`
+    if (select) next.add(key)
+    else next.delete(key)
+  }
+  selected.value = next
+}
+
 function toggleSelect(item: TrashItem) {
   const key = itemKey(item)
   const next = new Set(selected.value)
   if (next.has(key)) next.delete(key)
   else next.add(key)
   selected.value = next
+}
+
+function toggleSelectAll() {
+  selectVisible(!allVisibleSelected.value)
+}
+
+function selectVisible(select: boolean) {
+  const next = new Set(selected.value)
+  for (const item of visibleItems.value) {
+    if (select) next.add(itemKey(item))
+    else next.delete(itemKey(item))
+  }
+  selected.value = next
+}
+
+function clearSelection() {
+  selected.value = new Set()
+  anchorKey.value = null
+}
+
+function invertSelection() {
+  const next = new Set(selected.value)
+  for (const item of visibleItems.value) {
+    const key = itemKey(item)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+  }
+  selected.value = next
+}
+
+/** Click toggles one row; Shift+click selects the range from the last clicked row. */
+function onRowClick(item: TrashItem, event: MouseEvent | KeyboardEvent) {
+  const key = itemKey(item)
+  if (event.shiftKey && anchorKey.value) {
+    const range = rangeBetween(orderedKeys.value, anchorKey.value, key)
+    const next = new Set(selected.value)
+    for (const entry of range) next.add(entry)
+    selected.value = next
+    return
+  }
+  toggleSelect(item)
+  anchorKey.value = key
+}
+
+/** Cmd/Ctrl+A selects everything shown, unless the user is typing in the search box. */
+function onKeyDown(event: KeyboardEvent) {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'a') return
+  const target = event.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+  event.preventDefault()
+  selectVisible(true)
 }
 
 function close() {
@@ -362,15 +725,20 @@ async function refresh() {
       typedApi.purgeExpiredSavedFilterTrash().catch(() => null),
     ])
 
+    let retention = 0
+    const keepRetention = <T extends {items?: unknown[]; count?: number; retentionDays?: number}>(data: T) => {
+      if (!retention && data.retentionDays) retention = Number(data.retentionDays)
+      return {items: (data.items || []) as NonNullable<T['items']>, count: Number(data.count) || 0}
+    }
     const [media, tags, marks, playlists, savedFilters] = await Promise.all([
-      typedApi.listMediaTrash({limit: 500}),
-      typedApi.listTagTrash({limit: 500}),
-      typedApi.listMarkTrash({limit: 500}),
-      typedApi.listPlaylistTrash({limit: 500}),
-      typedApi.listSavedFilterTrash({limit: 500}),
+      loadAllTrashPages(async (offset, limit) => keepRetention((await typedApi.listMediaTrash({limit, offset})).data)),
+      loadAllTrashPages(async (offset, limit) => keepRetention((await typedApi.listTagTrash({limit, offset})).data)),
+      loadAllTrashPages(async (offset, limit) => keepRetention((await typedApi.listMarkTrash({limit, offset})).data)),
+      loadAllTrashPages(async (offset, limit) => keepRetention((await typedApi.listPlaylistTrash({limit, offset})).data)),
+      loadAllTrashPages(async (offset, limit) => keepRetention((await typedApi.listSavedFilterTrash({limit, offset})).data)),
     ])
 
-    const mediaItems: TrashItem[] = (media.data.items || []).map((item) => ({
+    const mediaItems: TrashItem[] = media.items.map((item) => ({
       kind: 'media',
       id: item.id,
       name: item.name,
@@ -382,19 +750,19 @@ async function refresh() {
       purgeFile: item.purgeFile,
       filesize: item.filesize,
     }))
-    const tagItems: TrashItem[] = (tags.data.items || []).map((item) => ({
+    const tagItems: TrashItem[] = tags.items.map((item) => ({
       ...item,
       kind: 'tag',
     }))
-    const markItems: TrashItem[] = (marks.data.items || []).map((item) => ({
+    const markItems: TrashItem[] = marks.items.map((item) => ({
       ...item,
       kind: 'mark',
     }))
-    const playlistItems: TrashItem[] = (playlists.data.items || []).map((item) => ({
+    const playlistItems: TrashItem[] = playlists.items.map((item) => ({
       ...item,
       kind: 'playlist',
     }))
-    const filterItems: TrashItem[] = (savedFilters.data.items || []).map((item) => ({
+    const filterItems: TrashItem[] = savedFilters.items.map((item) => ({
       ...item,
       kind: 'savedFilter',
     }))
@@ -402,12 +770,7 @@ async function refresh() {
     items.value = [...mediaItems, ...tagItems, ...markItems, ...playlistItems, ...filterItems]
       .sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)))
 
-    retentionDays.value = Number(
-      media.data.retentionDays
-      || tags.data.retentionDays
-      || marks.data.retentionDays
-      || 30,
-    )
+    retentionDays.value = retention || 30
     selected.value = new Set()
     failedThumbs.value = new Set()
   } catch (err) {
@@ -420,42 +783,43 @@ async function refresh() {
 async function restoreItems(targets: TrashItem[]) {
   if (!targets.length) return
   busy.value = true
+  busyAction.value = 'restore'
   error.value = ''
   try {
     const byKind = groupByKind(targets)
-    await Promise.all([
-      byKind.media.length ? typedApi.restoreMediaTrash({ids: byKind.media}) : null,
-      byKind.tag.length ? typedApi.restoreTagTrash({ids: byKind.tag}) : null,
-      byKind.mark.length ? typedApi.restoreMarkTrash({ids: byKind.mark}) : null,
-      byKind.playlist.length ? typedApi.restorePlaylistTrash({ids: byKind.playlist}) : null,
-      byKind.savedFilter.length ? typedApi.restoreSavedFilterTrash({ids: byKind.savedFilter}) : null,
-    ])
+    // Chunked and sequential: thousands of ids (an accidental bulk delete) in one body are too much.
+    for (const ids of chunkIds(byKind.media)) await typedApi.restoreMediaTrash({ids})
+    for (const ids of chunkIds(byKind.tag)) await typedApi.restoreTagTrash({ids})
+    for (const ids of chunkIds(byKind.mark)) await typedApi.restoreMarkTrash({ids})
+    for (const ids of chunkIds(byKind.playlist)) await typedApi.restorePlaylistTrash({ids})
+    for (const ids of chunkIds(byKind.savedFilter)) await typedApi.restoreSavedFilterTrash({ids})
     await refresh()
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err)
   } finally {
     busy.value = false
+    busyAction.value = null
   }
 }
 
 async function purgeItems(targets: TrashItem[]) {
   if (!targets.length) return
   busy.value = true
+  busyAction.value = 'purge'
   error.value = ''
   try {
     const byKind = groupByKind(targets)
-    await Promise.all([
-      byKind.media.length ? typedApi.purgeMediaTrash({ids: byKind.media}) : null,
-      byKind.tag.length ? typedApi.purgeTagTrash({ids: byKind.tag}) : null,
-      byKind.mark.length ? typedApi.purgeMarkTrash({ids: byKind.mark}) : null,
-      byKind.playlist.length ? typedApi.purgePlaylistTrash({ids: byKind.playlist}) : null,
-      byKind.savedFilter.length ? typedApi.purgeSavedFilterTrash({ids: byKind.savedFilter}) : null,
-    ])
+    for (const ids of chunkIds(byKind.media)) await typedApi.purgeMediaTrash({ids})
+    for (const ids of chunkIds(byKind.tag)) await typedApi.purgeTagTrash({ids})
+    for (const ids of chunkIds(byKind.mark)) await typedApi.purgeMarkTrash({ids})
+    for (const ids of chunkIds(byKind.playlist)) await typedApi.purgePlaylistTrash({ids})
+    for (const ids of chunkIds(byKind.savedFilter)) await typedApi.purgeSavedFilterTrash({ids})
     await refresh()
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err)
   } finally {
     busy.value = false
+    busyAction.value = null
   }
 }
 
@@ -477,7 +841,7 @@ function restoreSelected() {
 
 function confirmPurgeItems(targets: TrashItem[]) {
   dialogsStore.confirm.variant = 'delete'
-  dialogsStore.confirm.text = t('media_trash.purge_confirm')
+  dialogsStore.confirm.text = t('media_trash.purge_confirm_count', {count: targets.length})
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.action = () => { void purgeItems(targets) }
@@ -490,53 +854,227 @@ function confirmPurgeSelected() {
 
 function confirmEmptyTrash() {
   dialogsStore.confirm.variant = 'delete'
-  dialogsStore.confirm.text = t('media_trash.empty_confirm')
+  // "Empty trash" means the whole tab, not just what search or the batch filter shows.
+  const targets = [...kindItems.value]
+  dialogsStore.confirm.text = t('media_trash.purge_confirm_count', {count: targets.length})
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.action = () => {
-    void purgeItems(visibleItems.value)
+    void purgeItems(targets)
   }
   dialogsStore.confirm.show = true
 }
 
 onMounted(() => {
   void refresh()
+  window.addEventListener('keydown', onKeyDown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeyDown)
 })
 </script>
 
 <style scoped>
-.media-trash__empty {
-  border: 1px dashed rgba(var(--v-theme-on-surface), .16);
-  border-radius: 12px;
-}
-
-
-.media-trash__list {
+/* Header, toolbar and footer stay put; only the list scrolls. */
+.media-trash {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: min(60vh, 560px);
-  overflow: auto;
+  overflow: hidden !important;
+}
+
+.media-trash--fullscreen {
+  height: 100%;
+}
+
+.media-trash > :deep(*) {
+  flex-shrink: 0;
+}
+
+.media-trash__toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), .08);
+}
+
+.media-trash__tabs {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.media-trash__tab {
+  min-width: 0;
+  padding: 0 14px;
+  font-size: .875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.media-trash__tab-count {
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 20px;
+  background: rgba(var(--v-theme-primary), .14);
+  color: rgb(var(--v-theme-primary));
+}
+
+/* One control height across the toolbar: chips, fields and buttons are all 36px. */
+.media-trash__field :deep(.v-field) {
+  font-size: .875rem;
+}
+
+.media-trash__field :deep(.v-field__input) {
+  min-height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.media-trash__field :deep(.v-field__prepend-inner),
+.media-trash__field :deep(.v-field__append-inner),
+.media-trash__field :deep(.v-field__clearable) {
+  align-items: center;
+  padding-top: 0;
+}
+
+.media-trash__field :deep(.v-field__prepend-inner > .v-icon) {
+  font-size: 18px;
+}
+
+.media-trash__btn {
+  font-size: .875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.media-trash__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.media-trash__search {
+  flex: 1 1 280px;
+  min-width: 200px;
+}
+
+.media-trash__batch {
+  flex: 0 1 320px;
+  min-width: 240px;
+}
+
+.media-trash__actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 36px;
+}
+
+.media-trash__selection {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.media-trash__selection-label {
+  font-size: .875rem;
+  white-space: nowrap;
+}
+
+.media-trash__selection-size {
+  margin-left: 6px;
+  font-size: .75rem;
+  color: rgba(var(--v-theme-on-surface), .6);
+  white-space: nowrap;
+}
+
+.media-trash__bulk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-trash__bulk-divider {
+  height: 24px;
+  align-self: center;
+}
+
+/* An explicit height: the dialog card does not give the list a definite height to fill. */
+.media-trash .media-trash__body {
+  position: relative;
+  flex: 1 1 auto;
+  height: min(58vh, 620px);
+  min-height: 220px;
+  overflow: hidden;
+}
+
+.media-trash--fullscreen .media-trash__body {
+  height: auto;
+  flex: 1 1 0;
+}
+
+/* No vertical padding: row N starts at N * ROW_HEIGHT, which the pinned header relies on. */
+.media-trash__list {
+  position: absolute;
+  inset: 0;
+  padding: 0 12px;
+}
+
+.media-trash__list-row {
+  height: 52px; /* = ROW_HEIGHT */
+}
+
+.media-trash__pinned {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  z-index: 1;
+  height: 52px;
+  background: rgb(var(--v-theme-surface));
+}
+
+.media-trash__empty {
+  margin: 12px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), .16);
+  border-radius: 12px;
 }
 
 .media-trash__row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1px solid rgba(var(--v-theme-on-surface), .08);
-  background: rgba(var(--v-theme-on-surface), .025);
-  border-radius: 12px;
+  gap: 12px;
+  padding: 0 8px;
+  border-radius: 8px;
   cursor: pointer;
+  user-select: none;
+}
+
+.media-trash__row:hover {
+  background: rgba(var(--v-theme-on-surface), .04);
+}
+
+.media-trash__row--selected,
+.media-trash__row--selected:hover {
+  background: rgba(var(--v-theme-primary), .08);
 }
 
 .media-trash__thumb {
-  flex: 0 0 56px;
-  width: 56px;
-  height: 40px;
-  border-radius: 8px;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 36px;
+  border-radius: 5px;
   overflow: hidden;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), .06);
 }
 
 .media-trash__thumb-img {
@@ -550,30 +1088,114 @@ onMounted(() => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: rgba(var(--v-theme-on-surface), 0.45);
-}
-
-.media-trash__row:hover,
-.media-trash__row--selected {
-  background: rgba(var(--v-theme-primary), 0.08);
-}
-
-.media-trash__row--selected {
-  border-color: rgba(var(--v-theme-primary), .28);
+  color: rgba(var(--v-theme-on-surface), .45);
 }
 
 .media-trash__meta {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  line-height: 1.3;
 }
 
 .media-trash__name {
+  font-size: .875rem;
   font-weight: 600;
 }
 
-.media-trash__actions {
+.media-trash__path {
   display: flex;
-  gap: 2px;
-  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 2px;
+  font-size: .75rem;
+  color: rgba(var(--v-theme-on-surface), .55);
+}
+
+.media-trash__path-icon {
+  flex: 0 0 auto;
+  opacity: .8;
+}
+
+.media-trash__info {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  font-size: .75rem;
+  color: rgba(var(--v-theme-on-surface), .6);
+  white-space: nowrap;
+}
+
+.media-trash__size {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-trash__days {
+  min-width: 72px;
+  text-align: right;
+}
+
+.media-trash__days--soon,
+.media-trash__purge-file {
+  color: rgb(var(--v-theme-error));
+}
+
+.media-trash__row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.media-trash__row:hover .media-trash__row-actions,
+.media-trash__row--selected .media-trash__row-actions,
+.media-trash__row-actions:focus-within {
+  opacity: 1;
+}
+
+.media-trash__footer {
+  padding: 8px 20px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .08);
+}
+
+@media (hover: none) {
+  .media-trash__row-actions {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .media-trash__size {
+    display: none;
+  }
+}
+</style>
+
+<style>
+/* Menus are teleported out of the dialog, so scoped styles miss them: match the toolbar's scale. */
+.media-trash-menu .v-list {
+  padding: 4px;
+}
+
+.media-trash-menu .v-list-item {
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 6px;
+}
+
+.media-trash-menu .v-list-item-title {
+  font-size: .875rem;
+  line-height: 1.25;
+}
+
+.media-trash-menu .v-list-item__prepend > .v-icon {
+  font-size: 18px;
+}
+
+.media-trash-menu .v-list-item__prepend .v-list-item__spacer {
+  width: 10px;
 }
 </style>

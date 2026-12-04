@@ -379,9 +379,10 @@ export default function (db: ApiDb) {
 
   const listTrash = function (req: ApiRequest, res: ApiResponse) {
     try {
-      const limitRaw = (req.query as {limit?: string | number} | undefined)?.limit
-      const limit = Number(limitRaw)
-      const items = listTrashTags(db, Number.isFinite(limit) ? limit : 200)
+      const query = req.query as {limit?: string | number; offset?: string | number} | undefined
+      const limit = Number(query?.limit)
+      const offset = Number(query?.offset)
+      const items = listTrashTags(db, Number.isFinite(limit) ? limit : 200, Number.isFinite(offset) ? offset : 0)
       sendOk(res, {
         items,
         count: countTrashTags(db),

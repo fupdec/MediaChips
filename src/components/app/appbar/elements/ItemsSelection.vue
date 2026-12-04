@@ -92,7 +92,7 @@
     <DialogMetadataTransfer v-if="itemsStore.type === 'media'" v-model="metadataTransferOpen" :media-ids="itemsStore.selection" />
     <DialogOriginalOperations v-if="itemsStore.type === 'media'" v-model="originalsOpen" :media-ids="itemsStore.selection" />
 
-    <!-- One compact line: icon, count and size; the full wording is in the tooltip. -->
+    <!-- Only the count on the chip; the full wording (with size) is in the tooltip. -->
     <v-chip
       v-if="selectedCount"
       class="items-selection__count"
@@ -102,7 +102,7 @@
       label
       prepend-icon="mdi-checkbox-multiple-marked-outline"
     >
-      {{ selectedCount }}<template v-if="selectedSize"><span class="items-selection__dot">·</span>{{ selectedSize }}</template>
+      {{ selectedCount }}
       <v-tooltip activator="parent" location="bottom">{{ selectedText }}</v-tooltip>
     </v-chip>
   </div>
@@ -347,16 +347,14 @@ async function selectAll() {
 <style scoped>
 .items-selection__count {
   flex-shrink: 0;
-  /* v-chip caps itself at 100% and clips: that cut the size off after the count. */
-  max-width: none;
-  overflow: visible;
   margin-inline-start: 8px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  /* Opaque base so the blurred cards under the app bar don't show through the tonal tint. */
+  background-color: rgb(var(--v-theme-surface));
 }
 
-.items-selection__dot {
-  margin-inline: 5px;
-  opacity: 0.6;
+.items-selection__count :deep(.v-chip__underlay) {
+  opacity: 0.22;
 }
 </style>

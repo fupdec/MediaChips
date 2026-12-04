@@ -14,6 +14,7 @@ import { getAuthService } from './authRegistry'
 import { getAllIps, getBestLocalIp } from './network'
 import { pickPublicHost } from './publicHost'
 import { PRO_ENTITLEMENT_KEYS, syncProEntitlement } from './proEntitlement'
+import { getLibraryBlock } from '../../api/services/libraryCompatibility'
 
 function buildGlobalSettingsPayload(config: ServerConfig, hideSecrets = false) {
   const source = config as unknown as Record<string, unknown>
@@ -69,6 +70,8 @@ export function registerConfigRoute(
       path: activeDb ? path.join(databasesPath, activeDb.id) : '',
       databases: config.databases || [],
       activeDatabase: activeDb,
+      // Set when the active library cannot be served (e.g. written by a newer build).
+      libraryBlock: getLibraryBlock(),
       serverInfo: {
         webUrl: `http://${frontendIp}:${config.port}`,
         apiUrl: `http://${frontendIp}:${config.port}/api`,

@@ -123,7 +123,7 @@ export const mediaApi = {
     })
   },
 
-  listMarkTrash(params?: {limit?: number}) {
+  listMarkTrash(params?: {limit?: number; offset?: number}) {
     return apiClient.get<{
       items: Array<{
         kind: 'mark'
@@ -183,7 +183,7 @@ export const mediaApi = {
     return apiClient.post<BulkJobSnapshot>('/api/Media/deleteJob/resume', {id})
   },
 
-  listMediaTrash(params?: {limit?: number}) {
+  listMediaTrash(params?: {limit?: number; offset?: number}) {
     return apiClient.get<{
       items: Array<{
         id: number

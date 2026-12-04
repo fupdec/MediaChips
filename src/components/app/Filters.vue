@@ -557,7 +557,7 @@ const filterTextKeys: Record<string, string> = {
 const withFilterI18n = (items: FilterListParam[], group: string): FilterListParam[] => items.map(item => ({
   ...item,
   group,
-  textKey: filterTextKeys[String(item.param)],
+  textKey: filterTextKeys[String(item.param)] ?? item.textKey,
 }))
 
 const translateFilterText = (item: FilterListParam): string => item.textKey ? t(item.textKey) : (item.text ?? '')

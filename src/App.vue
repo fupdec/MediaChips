@@ -11,6 +11,13 @@
     @restart="handleRestartClick"
     @cancel-auto-restart="cancelAutoRelaunch"
   />
+  <ConnectionStatusBanner
+    :show="!isServerUnavailable && Boolean(libraryBlock)"
+    icon="mdi-database-lock-outline"
+    :title="t('auto_connect.library_blocked_title')"
+    :subtitle="t('auto_connect.library_blocked_subtitle')"
+    :restart-label="t('systemBar.restart')"
+  />
   <AutoConnect
     v-if="!isConnected && !isDevBrowser && !isElectronHost"
     @connected="handleServerConnected"
@@ -101,6 +108,11 @@ let backendRestartAttempts = 0
 let backendRestartInFlight = false
 
 const connectionBannerTitle = computed(() => t('auto_connect.connection_lost'))
+/** Set by the server when the active library cannot be served (written by a newer build). */
+const libraryBlock = computed(() => {
+  const block = (app.config as Record<string, unknown> | null | undefined)?.libraryBlock
+  return block && typeof block === 'object' ? block as {code?: string; message?: string} : null
+})
 
 const connectionBannerSubtitle = computed(() => {
   if (isRelaunching.value) {

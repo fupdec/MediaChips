@@ -23,6 +23,10 @@ function clampLimit(limit: number): number {
   return Math.min(Math.max(Number(limit) || 200, 1), 500)
 }
 
+function clampOffset(offset: number): number {
+  return Math.max(Math.floor(Number(offset) || 0), 0)
+}
+
 function mapTrashRow(kind: TrashEntityKind, row: AnyRecord): EntityTrashItem {
   return {
     kind,
@@ -40,14 +44,15 @@ function listTrashTable(
   table: string,
   selectSql: string,
   limit: number,
+  offset = 0,
 ): EntityTrashItem[] {
   const rows = queryAll(db, `
     SELECT ${selectSql}
     FROM ${table}
     WHERE ${inTrashSql(table)}
-    ORDER BY deletedAt DESC
-    LIMIT :limit
-  `, {limit: clampLimit(limit)})
+    ORDER BY deletedAt DESC, id DESC
+    LIMIT :limit OFFSET :offset
+  `, {limit: clampLimit(limit), offset: clampOffset(offset)})
   return rows.map((row) => mapTrashRow(kind, row))
 }
 
@@ -212,32 +217,32 @@ export function restoreTrashTags(db: ApiDb, ids: number[]): number[] {
   return restored
 }
 
-export function listTrashMarks(db: ApiDb, limit = 200): EntityTrashItem[] {
+export function listTrashMarks(db: ApiDb, limit = 200, offset = 0): EntityTrashItem[] {
   return listTrashTable(db, 'mark', 'marks', `
     id,
     COALESCE(text, type, '#' || id) AS name,
     deletedAt,
     NULL AS metaId,
     mediaId
-  `, limit)
+  `, limit, offset)
 }
 
-export function listTrashPlaylists(db: ApiDb, limit = 200): EntityTrashItem[] {
-  return listTrashTable(db, 'playlist', 'playlists', 'id, name, deletedAt, NULL AS metaId, NULL AS mediaId', limit)
+export function listTrashPlaylists(db: ApiDb, limit = 200, offset = 0): EntityTrashItem[] {
+  return listTrashTable(db, 'playlist', 'playlists', 'id, name, deletedAt, NULL AS metaId, NULL AS mediaId', limit, offset)
 }
 
-export function listTrashSavedFilters(db: ApiDb, limit = 200): EntityTrashItem[] {
-  return listTrashTable(db, 'savedFilter', 'savedFilters', 'id, name, deletedAt, metaId, NULL AS mediaId', limit)
+export function listTrashSavedFilters(db: ApiDb, limit = 200, offset = 0): EntityTrashItem[] {
+  return listTrashTable(db, 'savedFilter', 'savedFilters', 'id, name, deletedAt, metaId, NULL AS mediaId', limit, offset)
 }
 
-export function listTrashTags(db: ApiDb, limit = 200): EntityTrashItem[] {
+export function listTrashTags(db: ApiDb, limit = 200, offset = 0): EntityTrashItem[] {
   return listTrashTable(db, 'tag', 'tags', `
     id,
     COALESCE(trashOriginalName, name) AS name,
     deletedAt,
     metaId,
     NULL AS mediaId
-  `, limit)
+  `, limit, offset)
 }
 
 export function countTrashMarks(db: ApiDb): number {

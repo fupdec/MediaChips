@@ -346,6 +346,7 @@ export const MediaTrashIdsRequestSchema = z.object({
 
 export const MediaTrashListQuerySchema = z.object({
   limit: z.union([z.number(), z.string()]).optional(),
+  offset: z.union([z.number(), z.string()]).optional(),
 }).passthrough()
 
 export const BulkMetaApplyRequestSchema = z.object({

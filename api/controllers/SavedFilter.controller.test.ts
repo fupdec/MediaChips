@@ -166,10 +166,10 @@ describe('SavedFilter.controller', () => {
       mocks.countTrash.mockReturnValue(1)
       const res = createResponse()
       controller.listTrash(request({query: {limit: 'abc'}}), res)
-      expect(mocks.listTrash).toHaveBeenCalledWith(expect.anything(), 200)
+      expect(mocks.listTrash).toHaveBeenCalledWith(expect.anything(), 200, 0)
       expect(res.body).toEqual({items: [{id: 1}], count: 1, retentionDays: 30})
-      controller.listTrash(request({query: {limit: '25'}}), createResponse())
-      expect(mocks.listTrash).toHaveBeenLastCalledWith(expect.anything(), 25)
+      controller.listTrash(request({query: {limit: '25', offset: '500'}}), createResponse())
+      expect(mocks.listTrash).toHaveBeenLastCalledWith(expect.anything(), 25, 500)
     })
 
     it('restores only valid positive ids', () => {

@@ -7,7 +7,7 @@
         role="alert"
         aria-live="assertive"
       >
-        <v-icon icon="mdi-cloud-off-outline" class="connection-lost-banner__icon"/>
+        <v-icon :icon="icon || 'mdi-cloud-off-outline'" class="connection-lost-banner__icon"/>
         <div class="connection-lost-banner__body">
           <div class="connection-lost-banner__title">{{ title }}</div>
           <div
@@ -49,6 +49,7 @@
 <script setup lang="ts">
 defineProps<{
   show: boolean
+  icon?: string
   title: string
   subtitle?: string
   showRestart?: boolean

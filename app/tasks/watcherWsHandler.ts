@@ -1,4 +1,5 @@
 import {isLibraryRestoring, onLibraryRestoreStart, runLibraryBackgroundTask} from '../../api/services/libraryMaintenance'
+import {isLibraryBlocked} from '../../api/services/libraryCompatibility'
 import type { ApiDb } from '../../api/types/db'
 import type {
   AppWebSocket,
@@ -25,7 +26,7 @@ const FILE_EVENT_DEBOUNCE_MS = 200
 
 export function createWatcherWsHandler(db: ApiDb): WsHandler {
   return (ws: AppWebSocket, _req: Request) => {
-    if (isLibraryRestoring()) { ws.close(); return }
+    if (isLibraryRestoring() || isLibraryBlocked()) { ws.close(); return }
     let watcher: ParcelFolderWatcher | null = null
     let watchedFolders: WatchedFolderEntry[] = []
     const syncEngine = new WatcherSyncEngine(db)
@@ -92,7 +93,7 @@ export function createWatcherWsHandler(db: ApiDb): WsHandler {
     }
 
     const processPendingFileEvents = () => {
-      if (isLibraryRestoring() || !pendingFileEvents.length) {
+      if (isLibraryRestoring() || isLibraryBlocked() || !pendingFileEvents.length) {
         return false
       }
 
@@ -233,7 +234,7 @@ export function createWatcherWsHandler(db: ApiDb): WsHandler {
       const generation = ++startGeneration
       const autoTarget = pinSourceDb(db)
       const notifyCopyChange = (filePath: string) => {
-        if (isLibraryRestoring()) return
+        if (isLibraryRestoring() || isLibraryBlocked()) return
         try { autoTarget.assertCurrent(); requestAutomaticCopyDiscovery(autoTarget.db, [{key: filePath}], 'folder_update') }
         catch { /* A stale watcher belongs to the previous library. */ }
       }
@@ -305,7 +306,7 @@ export function createWatcherWsHandler(db: ApiDb): WsHandler {
 
     ws.on('message', async (rawMsg: unknown) => {
       try {
-        if (isLibraryRestoring()) { ws.send(JSON.stringify({type: 'error', code: 'library_restoring'})); return }
+        if (isLibraryRestoring() || isLibraryBlocked()) { ws.send(JSON.stringify({type: 'error', code: 'library_restoring'})); return }
         const data = JSON.parse(String(rawMsg)) as WatcherWsMessage
 
         switch (data.type) {

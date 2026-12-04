@@ -296,7 +296,10 @@
     </section>
 
     <div v-if="pinnedMedia.length > 0 || pinnedParentMeta.length > 0 || showPhotosTab || showGalleriesTab">
-      <div v-show="pinnedMedia.length + pinnedParentMeta.length + (showPhotosTab ? 1 : 0) + (showGalleriesTab ? 1 : 0) > 1">
+      <div
+        v-show="pinnedMedia.length + pinnedParentMeta.length + (showPhotosTab ? 1 : 0) + (showGalleriesTab ? 1 : 0) > 1"
+        class="tag-page-tabs"
+      >
         <v-tabs
           v-if="is_init"
           :model-value="tab"
@@ -339,7 +342,7 @@
 
       <v-container
         v-if="is_init && activeMediaTypeId != null && tag.id"
-        class="tag-quick-filters-container py-0"
+        class="tag-quick-filters-container"
       >
         <TagPageQuickFilters
           :tag-id="Number(tag.id)"
@@ -348,9 +351,9 @@
         />
       </v-container>
 
-      <v-window v-if="is_init" v-model="tab" class="fullwidth-tabs transparent-tabs-only">
+      <v-window v-if="is_init" v-model="tab" class="tag-page-window fullwidth-tabs transparent-tabs-only">
         <template v-for="i in pinnedMedia" :key="'media_type_tab_item'+i.mediaType.id">
-          <v-window-item :value="`media_${i.mediaType.id}`">
+          <v-window-item :value="`media_${i.mediaType.id}`" :transition="false" :reverse-transition="false">
             <LayoutItems
               v-if="tab === `media_${i.mediaType.id}`"
               :key="'media_type_' + upd + '_' + i.mediaType.id"
@@ -364,7 +367,7 @@
         </template>
 
         <template v-for="i in pinnedParentMeta" :key="'meta_tab_item'+i.id">
-          <v-window-item :value="`tag_${i.id}`">
+          <v-window-item :value="`tag_${i.id}`" :transition="false" :reverse-transition="false">
             <LayoutItems
               v-if="tab === `tag_${i.id}`"
               :key="'meta_' + upd + '_' + i.id"
@@ -377,7 +380,7 @@
           </v-window-item>
         </template>
 
-        <v-window-item v-if="showGalleriesTab" :value="GALLERIES_TAB">
+        <v-window-item v-if="showGalleriesTab" :value="GALLERIES_TAB" :transition="false" :reverse-transition="false">
           <TagGalleries
             v-if="tab === GALLERIES_TAB && tag.id"
             :tag-id="Number(tag.id)"
@@ -385,7 +388,7 @@
           />
         </v-window-item>
 
-        <v-window-item v-if="showPhotosTab" :value="PHOTOS_TAB">
+        <v-window-item v-if="showPhotosTab" :value="PHOTOS_TAB" :transition="false" :reverse-transition="false">
           <TagPhotos
             :tag-name="tag.name || ''"
             v-if="tab === PHOTOS_TAB && tag.id"
