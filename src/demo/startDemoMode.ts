@@ -7,18 +7,16 @@ import {i18n} from '@/i18n/loadLocale'
 export const DEMO_FIXTURES_URL = '/demo/fixtures.json'
 export const DEMO_SERVICE_WORKER_URL = '/demo-sw.js'
 
-const BLOCKED_TOAST_INTERVAL_MS = 4_000
 const SERVICE_WORKER_WAIT_MS = 5_000
 
-function createBlockedNotifier(): () => void {
-  let lastShownAt = 0
+export function createBlockedNotifier(): () => void {
+  let shown = false
   return () => {
-    const now = Date.now()
-    // One click can fire several writes; one toast is enough.
-    if (now - lastShownAt < BLOCKED_TOAST_INTERVAL_MS) return
-    lastShownAt = now
+    // Explain the limits once per demo load, including background retries and later clicks.
+    if (shown) return
+    shown = true
     const t = i18n.global.t
-    setNotification({type: 'info', title: t('demo.read_only_title'), text: t('demo.read_only_text')})
+    setNotification({type: 'info', title: t('demo.read_only_title'), text: t('demo.read_only_text'), timeout: 12_000})
   }
 }
 

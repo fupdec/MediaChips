@@ -10,8 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The player error card names the source the file is played from (NAS, Google Drive, OneDrive, Dropbox, web link or local files) with its icon.
+- Optional tabs in the sidebar (Settings → Appearance → Navigation): open tabs are listed in a sidebar section with full names instead of the header, and can be reordered, closed and edited there. A one-time hint offers the option once a tab is open.
+- Experimental offline JoyTag image-tagging CLI with pinned model integrity checks, JSONL predictions and CPU/memory measurements; application integration remains pending quality evaluation.
 
 ### Changed
+
+- Tag pages now show the banner across the full width at its own proportions, above one unified profile card with avatar, portrait, media counts and metadata; without a banner the card starts right below the header. A banner button on the card opens the banner cropper directly. The metadata heading is a quiet label with a collapse arrow, and the total media count no longer repeats the per-type counts under the tag name.
+
+- The live demo explains its unavailable features once per page load; the explanation remains available on the demo badge.
 
 - The player timeline takes clicks and drags over its whole height: wherever the hover dot shows, the cursor turns into a hand and a press seeks there.
 - Mark studio: the marks lane sits a little higher above the seek track, so pressing near the track seeks instead of starting a new mark.

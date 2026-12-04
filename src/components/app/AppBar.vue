@@ -16,7 +16,7 @@
       'windows-caption-space': isWinElectron && !fullscreen && (!inline || !showInspector || settingsStore.inspectorCollapsed === '1'),
     }"
     density="compact"
-    :extended="tabs.length > 0"
+    :extended="showHeaderTabs"
     extension-height="36"
     :hide-on-scroll="xs && !isWinElectron"
     :style="inline ? undefined : [gradient, {'--app-header-bg': colorRGBA}]"
@@ -252,13 +252,13 @@
       </v-btn>
     </div>
 
-    <div v-if="inline && tabs.length > 0" class="extension-tabs content-tabs-preview"><Tabs/></div>
+    <div v-if="inline && showHeaderTabs" class="extension-tabs content-tabs-preview"><Tabs :feature-hint="!noSidebar"/></div>
 
     <!-- Tabs -->
     <template #extension
-      v-if="!inline && tabs.length > 0">
+      v-if="!inline && showHeaderTabs">
       <div class="extension-tabs">
-        <Tabs/>
+        <Tabs :feature-hint="!noSidebar"/>
       </div>
     </template>
 
@@ -296,6 +296,7 @@ import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import {isFoldersRoute, useBrowserLayout} from '@/composable/useBrowserLayout'
 import {setOption} from '@/services/settingsService'
 import {useSidebarPeek} from '@/composable/useSidebarPeek'
+import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useReviewModeLauncher} from '@/composable/useReviewModeLauncher'
 import {useHeaderBarStyle} from '@/composable/useHeaderBarStyle'
 import {useAppPlatform} from '@/composable/useAppPlatform'
@@ -392,6 +393,9 @@ function stopObservingInlineHeaderHeight(): void {
 
 /* Colors */
 const tabs = computed(() => app.tabs)
+// The "tabs in the sidebar" option lists them there instead (see useNavigationLayout).
+const {useSidebarTabs} = useNavigationLayout()
+const showHeaderTabs = computed(() => tabs.value.length > 0 && !useSidebarTabs.value)
 const reg = computed(() => registrationStore.reg)
 const {
   libraryCount,

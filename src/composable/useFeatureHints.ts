@@ -207,6 +207,7 @@ export function useFeatureHints(options: {isPlayerWindow: Ref<boolean>; isShellR
       dialogsStore.onboarding?.show,
       dialogsStore.changelog?.show,
       settingsStore.sidebarCollapsed,
+      appStore.tabs.length,
       route.fullPath,
     ],
     () => {

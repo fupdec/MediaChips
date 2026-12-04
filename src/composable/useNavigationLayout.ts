@@ -24,9 +24,19 @@ export function useNavigationLayout(options: NavigationLayoutOptions = {}) {
     settingsStore.sidebarChrome === '1' || options.forceSidebarChrome === true,
   )
 
+  /**
+   * Open tabs are listed only in the sidebar, never in the header (also while the sidebar is
+   * hidden: they show when it peeks out). Bottom-bar navigation has no sidebar, so there they
+   * stay in the header instead of disappearing.
+   */
+  const useSidebarTabs = computed(() =>
+    settingsStore.tabsInSidebar === '1' && !useBottomBar.value,
+  )
+
   return {
     mobile,
     useBottomBar,
     useSidebarChrome,
+    useSidebarTabs,
   }
 }

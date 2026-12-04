@@ -17,6 +17,15 @@
       </div>
       <div class="feature-hint-tip__actions">
         <v-btn
+          v-if="activeHint.action"
+          variant="text"
+          rounded
+          size="small"
+          @click="runHintAction"
+        >
+          {{ t(activeHint.action.labelKey) }}
+        </v-btn>
+        <v-btn
           color="primary"
           variant="flat"
           rounded
@@ -49,6 +58,12 @@ const {dismissActiveHint} = useFeatureHints({
   isShellReady: toRef(props, 'isShellReady'),
 })
 const {activeHint, tipVisible, tipStyle} = useFeatureHintState()
+
+async function runHintAction(): Promise<void> {
+  const action = activeHint.value?.action
+  await dismissActiveHint(true)
+  await action?.run()
+}
 </script>
 
 <style scoped>
@@ -82,5 +97,6 @@ const {activeHint, tipVisible, tipStyle} = useFeatureHintState()
 .feature-hint-tip__actions {
   display: flex;
   justify-content: flex-end;
+  gap: 6px;
 }
 </style>

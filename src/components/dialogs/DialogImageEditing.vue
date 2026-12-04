@@ -1,12 +1,12 @@
 <template>
   <v-dialog
-    :activator="detached ? undefined : 'parent'"
+    :activator="detached || noActivator ? undefined : 'parent'"
     v-model="dialog"
     scrollable
     width="880"
     :fullscreen="xs"
   >
-    <template v-slot:activator="{ props: activatorProps }">
+    <template v-if="!noActivator" v-slot:activator="{ props: activatorProps }">
       <v-btn
         v-if="compact"
         v-bind="activatorProps"
@@ -324,6 +324,11 @@ const props = defineProps({
   tooltipLocation: {
     type: String as PropType<'top' | 'bottom' | 'start' | 'end'>,
     default: 'top',
+  },
+  /** No built-in button: the parent opens the dialog through the exposed `open()`. */
+  noActivator: {
+    type: Boolean,
+    default: false,
   },
 })
 
@@ -675,6 +680,13 @@ const closeDialog = () => {
   emit('close')
   dialog.value = false
 }
+
+/** Opens the dialog for a parent that renders its own button (see `noActivator`). */
+const open = () => {
+  dialog.value = true
+}
+
+defineExpose({open})
 
 // Lifecycle
 onMounted(() => {

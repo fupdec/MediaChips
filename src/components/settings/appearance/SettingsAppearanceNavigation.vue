@@ -21,6 +21,13 @@ const {syncLibraryNavFromLegacyFlags} = useLibraryNavItems()
     />
 
     <settings-switch
+      option="tabsInSidebar"
+      :title="t('settings_labels.appearance.tabs_in_sidebar')"
+      :hint="t('settings_labels.appearance.tabs_in_sidebar_hint')"
+      data-testid="settings-tabs-in-sidebar"
+    />
+
+    <settings-switch
       option="showPlaylistsInNavigation"
       :title="t('settings_labels.appearance.show_playlists')"
       @update="syncLibraryNavFromLegacyFlags"

@@ -437,6 +437,31 @@
         </v-expand-transition>
       </section>
 
+      <!-- Open tabs, when the "tabs in the sidebar" option moves them here from the header. -->
+      <section
+        v-if="showTabsSection"
+        class="sidebar-browser__group sidebar-browser__tabs"
+      >
+        <div class="sidebar-section">
+          <button
+            type="button"
+            class="sidebar-section__toggle"
+            :aria-expanded="tabsOpen"
+            @click="tabsOpen = !tabsOpen"
+          >
+            <v-icon
+              size="14"
+              class="sidebar-section__chevron"
+              :class="{'sidebar-section__chevron--closed': !tabsOpen}"
+            >
+              mdi-chevron-down
+            </v-icon>
+            <span class="sidebar-section__label">{{ t('tabs.section') }}</span>
+          </button>
+        </div>
+        <SidebarTabs v-show="tabsOpen"/>
+      </section>
+
       <section
         v-if="!advancedUi"
         class="sidebar-browser__group sidebar-browser__more"
@@ -793,6 +818,10 @@ import {isLibraryNavLinkActive} from '@/utils/libraryNavActive'
 import {typedApi} from '@/services/typedApi'
 import {useEventBus} from '@/utils/eventBus'
 import SidebarTagsBrowser from '@/components/app/SidebarTagsBrowser.vue'
+import {useAppStore} from '@/stores/app'
+import {useNavigationLayout} from '@/composable/useNavigationLayout'
+
+const SidebarTabs = defineAsyncComponent(() => import('@/components/app/SidebarTabs.vue'))
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 const DialogChangeHistory = defineAsyncComponent(() => import('@/components/dialogs/DialogChangeHistory.vue'))
@@ -922,6 +951,29 @@ const libraryOpen = ref(readLibraryOpen())
 watch(libraryOpen, (open) => {
   try {
     localStorage.setItem(LIBRARY_OPEN_STORAGE_KEY, open ? '1' : '0')
+  } catch {
+    // storage unavailable — keep in-memory state only
+  }
+})
+
+const appStore = useAppStore()
+const {useSidebarTabs} = useNavigationLayout()
+const showTabsSection = computed(() => useSidebarTabs.value && appStore.tabs.length > 0)
+const TABS_OPEN_STORAGE_KEY = 'mediachips.sidebarTabsOpen'
+
+function readTabsSectionOpen(): boolean {
+  try {
+    return localStorage.getItem(TABS_OPEN_STORAGE_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+const tabsOpen = ref(readTabsSectionOpen())
+
+watch(tabsOpen, (open) => {
+  try {
+    localStorage.setItem(TABS_OPEN_STORAGE_KEY, open ? '1' : '0')
   } catch {
     // storage unavailable — keep in-memory state only
   }
@@ -1561,6 +1613,21 @@ watch(
 
   > .sidebar-section {
     margin-bottom: 4px;
+  }
+}
+
+/* Open tabs: up to 40% of the height, the list scrolls inside. */
+.sidebar-browser__tabs {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: 40%;
+  min-height: 0;
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--sb-border);
+
+  > .sidebar-section {
+    flex-shrink: 0;
   }
 }
 

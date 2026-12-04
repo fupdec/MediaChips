@@ -169,6 +169,8 @@ export type SettingsState = {
   showTrashInNavigation: string
   /** Show the optional change-history button in the app bar. */
   showHistoryInAppBar: string
+  /** '1' lists open tabs in the sidebar instead of the header (sidebar navigation only). */
+  tabsInSidebar: string
   numberOfPagesLimit: string
   gapSize: string
   /** Slideshow step interval in seconds for the image viewer. */
@@ -361,6 +363,7 @@ export const defaultSettingsState = (): SettingsState => ({
   library_nav_config: '',
   showTrashInNavigation: '1',
   showHistoryInAppBar: '0',
+  tabsInSidebar: '0',
   numberOfPagesLimit: '7',
   gapSize: '2',
   imageSlideshowInterval: '4',

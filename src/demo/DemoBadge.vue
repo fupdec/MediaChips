@@ -1,7 +1,11 @@
 <template>
   <div class="demo-badge" role="note">
     <v-icon size="16" icon="mdi-flask-outline"/>
-    <span class="demo-badge__label">{{ t('demo.badge') }}</span>
+    <v-tooltip :text="t('demo.read_only_text')" max-width="420">
+      <template #activator="{ props }">
+        <span v-bind="props" class="demo-badge__label" tabindex="0">{{ t('demo.badge') }}</span>
+      </template>
+    </v-tooltip>
     <a
       class="demo-badge__link"
       :href="DEMO_DOWNLOAD_URL"

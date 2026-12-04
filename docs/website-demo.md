@@ -3,7 +3,8 @@
 A static build of the real UI that runs in the visitor's browser on recorded sample data, with no backend.
 Visitors click through the actual app: rating, favorites, tags and markers work for the session (kept in memory,
 reset on reload). Settings and adding media are hidden; features that need a server show a "Not available in the
-demo" toast.
+demo" toast once per page load. The toast lists the unavailable features; the same explanation is
+available by hovering or focusing the demo badge.
 
 ## Build it from the current code
 

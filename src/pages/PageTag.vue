@@ -108,9 +108,8 @@
       </v-card>
     </v-container>
 
-    <v-responsive
+    <section
       v-else
-      :aspect-ratio="hasGalleryImages ? headerAspectRatio : undefined"
       class="tag-header"
       :class="{
         'no-header-image': !is_header_exists && !headerUsesColorBg,
@@ -141,21 +140,43 @@
         </div>
       </div>
 
-      <v-container
-        class="profile-container"
-        :class="hasGalleryImages ? 'my-6' : 'mt-6 mb-0'"
-      >
-        <v-row align="center">
-          <v-col cols="12">
+      <v-container class="profile-container">
+        <v-row align="center" class="tag-header__category">
+          <v-col cols="12" class="d-flex align-center ga-2">
             <TagPageHierarchy
               :tag="tag"
               :meta="meta"
               @open-meta="openMetaPage"
             />
+            <template v-if="tagPageDesign === 'profile'">
+              <v-btn
+                v-tooltip:bottom="bannerActionLabel"
+                class="tag-header__banner-btn ml-auto"
+                icon="mdi-panorama-variant-outline"
+                size="small"
+                variant="text"
+                :aria-label="bannerActionLabel"
+                @click="editBanner"
+              />
+              <DialogImageEditing
+                v-if="tag.id && meta.id"
+                ref="bannerEditor"
+                detached
+                no-activator
+                :image="is_header_exists ? images.header || '' : ''"
+                :image-path="bannerImagePath"
+                :suggest-query="tag.name || ''"
+                :options="bannerCropperOptions"
+                :tag-slot="{tagId: Number(tag.id), slot: 'header'}"
+                :min-width="TAG_HEADER_SAVE_WIDTH"
+                :min-height="Math.floor(TAG_HEADER_SAVE_WIDTH / TAG_HEADER_ASPECT_RATIO)"
+                @edited="onBannerEdited"
+              />
+            </template>
           </v-col>
         </v-row>
 
-        <v-row style="position: relative;">
+        <v-row class="tag-header__identity">
           <v-col cols="12">
             <v-card
               class="tag-profile-heading text-h4 text-md-h3 text-xl-h2"
@@ -169,55 +190,78 @@
                 <v-img :src="avatarDisplaySrc" cover />
               </v-avatar>
               <v-icon v-else class="tag-profile-heading__icon" start>mdi-{{ meta.icon }}</v-icon>
-              <span class="tag-profile-heading__name-row d-inline-flex align-center">
-                <span class="tag-profile-heading__name">{{ tag.name }}</span>
-                <v-btn
-                  @click="copyTagName"
-                  variant="flat"
-                  icon
-                  :size="32"
-                  class="tag-profile-heading__copy ml-2"
-                  :class="{'tag-profile-heading__copy--done': nameCopied}"
-                  :title="t('common.copy_name')"
-                  :aria-label="t('common.copy_name')"
-                >
-                  <v-icon :icon="nameCopied ? 'mdi-check' : 'mdi-content-copy'" size="16" />
-                </v-btn>
-              </span>
+              <div class="tag-profile-heading__text">
+                <span class="tag-profile-heading__name-row d-inline-flex align-center">
+                  <span class="tag-profile-heading__name">{{ tag.name }}</span>
+                  <v-btn
+                    @click="copyTagName"
+                    variant="flat"
+                    icon
+                    :size="32"
+                    class="tag-profile-heading__copy ml-2"
+                    :class="{'tag-profile-heading__copy--done': nameCopied}"
+                    :title="t('common.copy_name')"
+                    :aria-label="t('common.copy_name')"
+                  >
+                    <v-icon :icon="nameCopied ? 'mdi-check' : 'mdi-content-copy'" size="16" />
+                  </v-btn>
+                </span>
+                <div v-if="pinnedMedia.length" class="tag-profile-heading__stats">
+                  <span v-for="entry in pinnedMedia" :key="entry.mediaType.id" class="tag-profile-heading__stat">
+                    <v-icon :icon="`mdi-${entry.mediaType.icon}`" size="15" />
+                    <strong>{{ (mediaCountsByType[entry.mediaType.id] ?? 0).toLocaleString() }}</strong>
+                    <span>{{ getMediaTypeName(entry.mediaType, t) }}</span>
+                  </span>
+                </div>
+              </div>
             </v-card>
           </v-col>
         </v-row>
 
-        <v-row align="start">
+        <v-row align="start" class="tag-header__details">
           <v-col
             v-if="galleryImages.length > 0"
             cols="12"
             md="3"
-            class="d-flex align-self-start"
+            class="tag-header__portrait d-flex align-self-start"
           >
             <TagPageGallery
               :images="galleryImages"
               :aspect-ratio="meta?.imageAspectRatio"
-              :hover-reveal="is_header_exists"
             />
           </v-col>
           <v-col
             cols="12"
             :md="hasGalleryImages ? 9 : 12"
-            style="position:relative;"
+            class="tag-header__metadata"
           >
             <v-expansion-panels v-model="panel" multiple focusable>
               <v-expansion-panel class="rounded-xl tag-panel" :key="0">
-                <v-expansion-panel-title class="tag-panel__title" ripple hide-actions style="position: relative">
-                  <div class="buttons-right d-flex ga-2">
-                    <v-btn @click.stop="editMetaTag" color="primary" class="pr-4" rounded size="small" variant="flat">
+                <v-expansion-panel-title class="tag-panel__title" :ripple="tagPageDesign !== 'profile'" hide-actions style="position: relative">
+                  <div class="buttons-right d-flex align-center ga-2">
+                    <v-btn
+                      @click.stop="editMetaTag"
+                      color="primary"
+                      class="pr-4"
+                      rounded
+                      size="small"
+                      :variant="tagPageDesign === 'profile' ? 'tonal' : 'flat'"
+                    >
                       <v-icon start>mdi-pencil</v-icon>
                       {{ t('common.edit') }}
                     </v-btn>
                   </div>
 
                   <div class="meta-card-name tag-metadata-heading d-inline-flex align-center ga-2">
-                    <v-icon size="20" aria-hidden="true">mdi-card-text-outline</v-icon>
+                    <v-icon
+                      v-if="tagPageDesign === 'profile'"
+                      class="tag-panel__chevron"
+                      :class="{'tag-panel__chevron--open': panel.includes(0)}"
+                      icon="mdi-chevron-down"
+                      size="20"
+                      aria-hidden="true"
+                    />
+                    <v-icon v-else size="20" aria-hidden="true">mdi-card-text-outline</v-icon>
                     <span>{{ t('meta.fields.metadata') }}</span>
                   </div>
                   <v-progress-linear
@@ -249,7 +293,7 @@
           </v-col>
         </v-row>
       </v-container>
-    </v-responsive>
+    </section>
 
     <div v-if="pinnedMedia.length > 0 || pinnedParentMeta.length > 0 || showPhotosTab || showGalleriesTab">
       <div v-show="pinnedMedia.length + pinnedParentMeta.length + (showPhotosTab ? 1 : 0) + (showGalleriesTab ? 1 : 0) > 1">
@@ -366,7 +410,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, onBeforeUnmount, watch} from 'vue'
+import {ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
@@ -392,6 +436,7 @@ import type {AppBarOverflowAction, AppBarOverflowMenuEntry} from '@/components/a
 import {markerMomentsEnabled} from '@/services/markerMomentPreferences'
 import TagPageQuickFilters from '@/components/tags/TagPageQuickFilters.vue'
 import TagPageHierarchy from '@/components/tags/TagPageHierarchy.vue'
+import {TAG_HEADER_SAVE_WIDTH} from '@shared/tagImages'
 import {registerPageTagLayoutRemount, registerPageTagRefresh} from '@/composable/pageTagLayoutRemount'
 import {onMetaCatalogChanged} from '@/composable/metaCatalog'
 import path from 'path-browserify';
@@ -402,7 +447,6 @@ import {getUrlParam} from '@/services/routeService'
 import {setNotification} from '@/services/notificationService'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {
-  getTagPageHeaderAspectRatio,
   resolveAutoTagPageDesign,
   type TagPageDesign,
 } from '@/utils/tagPageDesign'
@@ -517,7 +561,6 @@ const activeMediaTypeId = computed((): number | null => {
   const id = Number(tab.value.replace('media_', ''))
   return Number.isFinite(id) ? id : null
 })
-const headerAspectRatio = computed(() => getTagPageHeaderAspectRatio(tagPageDesign.value))
 const avatarSize = computed(() => {
   if (tagPageDesign.value === 'minimal') {
     return 48
@@ -555,7 +598,8 @@ const nativeHeaderParallax = typeof CSS !== 'undefined'
   && CSS.supports('animation-timeline', '--tag-header')
   && CSS.supports('view-timeline-name', '--tag-header')
   && CSS.supports('animation-range', 'exit-crossing 0% exit-crossing 100%')
-const headerParallaxActive = computed(() => Boolean(headerBackgroundSrc.value) && !prefersReducedMotion())
+// A fitted banner must stay still: overscan and parallax would crop its edges.
+const headerParallaxActive = computed(() => Boolean(headerBackgroundSrc.value) && !is_header_exists.value && !prefersReducedMotion())
 const headerParallaxStyle = computed(() => {
   if (!headerParallaxActive.value) return undefined
 
@@ -1056,6 +1100,37 @@ const editMetaTag = async () => {
   } catch (error) {
     console.error('Failed to refresh tag before editing:', error)
   }
+}
+
+// Banner shortcut: one click opens the cropper for the header slot.
+const DialogImageEditing = defineAsyncComponent(() => import('@/components/dialogs/DialogImageEditing.vue'))
+const TAG_HEADER_ASPECT_RATIO = 2.3
+const bannerEditor = ref<{open: () => void} | null>(null)
+const bannerActionLabel = computed(() => is_header_exists.value ? t('tags.banner_change') : t('tags.banner_add'))
+const bannerImagePath = computed(() => appStore.dbPath && meta.value.id && tag.value.id
+  ? path.join(appStore.dbPath, 'meta', String(meta.value.id), `${tag.value.id}_header.jpg`)
+  : '')
+const bannerCropperOptions = {
+  aspectRatio: TAG_HEADER_ASPECT_RATIO,
+  viewMode: 1,
+  autoCropArea: 1,
+  movable: true,
+  rotatable: true,
+  scalable: true,
+  zoomable: true,
+  cropBoxMovable: true,
+  cropBoxResizable: true,
+}
+
+const editBanner = () => {
+  bannerEditor.value?.open()
+}
+
+const onBannerEdited = async () => {
+  if (meta.value.id && tag.value.id) {
+    refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.value.id, tag.value.id)
+  }
+  await getImages({cacheBust: Date.now()})
 }
 
 const changeTab = async (tab_value: string | null) => {

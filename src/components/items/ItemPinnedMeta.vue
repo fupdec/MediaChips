@@ -49,7 +49,7 @@
           </div>
         </div>
 
-        <div v-for="meta in preset_meta" :key="meta.name" class="tag-page-stat">
+        <div v-for="meta in tagPagePresetMeta" :key="meta.name" class="tag-page-stat">
           <div class="tag-page-stat__value">{{ meta.value || item[meta.name] || 0 }}</div>
           <div class="tag-page-stat__label">
             <v-icon size="14">mdi-{{ meta.icon }}</v-icon>
@@ -388,6 +388,8 @@ const presetMetaProps: PresetMetaProps = {
 
 const {preset_meta: presetMetaSource} = usePresetMeta(presetMetaProps)
 const preset_meta = computed(() => (props.kind === 'tags' ? [] : presetMetaSource.value))
+// The tag page shows media counts per type under the tag name; a total here would repeat them.
+const tagPagePresetMeta = computed(() => preset_meta.value.filter((meta) => meta.name !== 'numberOfMedia'))
 
 const settingsStore = useSettingsStore()
 const appStore = useAppStore()

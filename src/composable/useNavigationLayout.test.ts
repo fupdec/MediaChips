@@ -90,4 +90,33 @@ describe('useNavigationLayout', () => {
     expect(useBottomBar.value).toBe(true)
     expect(useSidebarChrome.value).toBe(true)
   })
+
+  it('keeps tabs in the header by default', () => {
+    const { useSidebarTabs } = useNavigationLayout()
+
+    expect(useSidebarTabs.value).toBe(false)
+  })
+
+  it('moves tabs to the sidebar when the option is on, also with a hidden sidebar', async () => {
+    const { useSettingsStore } = await import('@/stores/settings')
+    const settingsStore = useSettingsStore()
+    settingsStore.tabsInSidebar = '1'
+
+    const { useSidebarTabs } = useNavigationLayout()
+    expect(useSidebarTabs.value).toBe(true)
+
+    settingsStore.sidebarCollapsed = '1'
+    expect(useSidebarTabs.value).toBe(true)
+  })
+
+  it('keeps tabs in the header with bottom-bar navigation', async () => {
+    const { useSettingsStore } = await import('@/stores/settings')
+    const settingsStore = useSettingsStore()
+    settingsStore.tabsInSidebar = '1'
+    mobileRef.value = true
+
+    const { useSidebarTabs } = useNavigationLayout()
+
+    expect(useSidebarTabs.value).toBe(false)
+  })
 })

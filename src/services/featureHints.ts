@@ -1,3 +1,5 @@
+import {setOption} from '@/services/settingsService'
+
 export type FeatureHintDefinition = {
   id: string
   /** CSS selector(s) for ElementSpotlight. */
@@ -8,6 +10,11 @@ export type FeatureHintDefinition = {
   routeTypes?: Array<'media'>
   /** Expand the browser sidebar before measuring the target. */
   ensureSidebarExpanded?: boolean
+  /** Optional second button that applies the feature right from the tip (the hint is then marked seen). */
+  action?: {
+    labelKey: string
+    run: () => void | Promise<void>
+  }
 }
 
 /**
@@ -33,6 +40,20 @@ export const FEATURE_HINTS: FeatureHintDefinition[] = [
     titleKey: 'feature_hints.drag_tags_title',
     bodyKey: 'feature_hints.drag_tags_body',
     routeTypes: ['media'],
+  },
+  {
+    // The tab row exists only with at least one open tab and with sidebar navigation (Tabs.vue
+    // sets the attribute), so the hint waits for the first open tab.
+    id: 'tabs-in-sidebar',
+    selector: '[data-feature-hint="tabs-in-sidebar"]',
+    titleKey: 'feature_hints.tabs_in_sidebar_title',
+    bodyKey: 'feature_hints.tabs_in_sidebar_body',
+    action: {
+      labelKey: 'feature_hints.tabs_in_sidebar_action',
+      run: async () => {
+        await setOption('1', 'tabsInSidebar')
+      },
+    },
   },
 ]
 
