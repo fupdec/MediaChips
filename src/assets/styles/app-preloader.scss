@@ -188,7 +188,7 @@ body {
 }
 
 .main-scroll:has(.session-focus-bar) .items-control-deck--browser {
-  --deck-sticky-top: 48px;
+  --deck-sticky-top: calc(var(--content-header-h, 0px) + 48px);
 }
 
 /* Browser layout: keep cards/sidebar/inspector from highlighting text while navigating. */
@@ -304,19 +304,38 @@ body {
 }
 
 // The sidebar preview owns no fixed app bar or separate system bar.
-// The content header sits above the scroller instead of scrolling away with the page.
+// The content header floats over the scroller: the page slides under its transparent band and
+// only the header's own controls stay on top. AppBar keeps --content-header-h at its live height
+// (one row, or two when the tabs wrap), so the content starts below it and sticky bars stop there.
 .app-main-layout.sidebar-chrome-layout {
   --app-content-offset-top: var(--v-layout-top, 0px);
+  --content-header-h: 48px;
   display: flex;
   flex-direction: column;
 
   > .content-actions-preview {
-    flex: 0 0 auto;
+    position: absolute;
+    // v-main makes room for the sidebar and the inspector with padding; an absolute box ignores
+    // it, so the header takes the same offsets to stay between the two panels.
+    top: var(--v-layout-top, 0px);
+    left: var(--v-layout-left, 0px);
+    right: var(--v-layout-right, 0px);
+    z-index: 3;
   }
 
   > .main-scroll {
     flex: 1 1 0;
     height: auto;
     min-height: 0;
+    // Keyboard/anchor scrolling lands below the header, not under it.
+    scroll-padding-top: var(--content-header-h);
+    // Own stacking context: card badges and previews (z-index up to 1000+) stay under the
+    // header instead of competing with it.
+    isolation: isolate;
+
+    > .main-scroll-inner {
+      padding-top: var(--content-header-h);
+      box-sizing: border-box;
+    }
   }
 }

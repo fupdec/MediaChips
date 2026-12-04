@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex align-center" style="height: 40px;">
+  <div class="d-flex align-center flex-nowrap" style="height: 40px;">
     <AppBarButton
       icon="select-off"
       :text="t('appbar.buttons.unselect')"
@@ -92,7 +92,19 @@
     <DialogMetadataTransfer v-if="itemsStore.type === 'media'" v-model="metadataTransferOpen" :media-ids="itemsStore.selection" />
     <DialogOriginalOperations v-if="itemsStore.type === 'media'" v-model="originalsOpen" :media-ids="itemsStore.selection" />
 
-    <span class="text-caption ml-6" v-html="selectedText"></span>
+    <!-- One compact line: icon, count and size; the full wording is in the tooltip. -->
+    <v-chip
+      v-if="selectedCount"
+      class="items-selection__count"
+      size="small"
+      variant="tonal"
+      color="primary"
+      label
+      prepend-icon="mdi-checkbox-multiple-marked-outline"
+    >
+      {{ selectedCount }}<template v-if="selectedSize"><span class="items-selection__dot">·</span>{{ selectedSize }}</template>
+      <v-tooltip activator="parent" location="bottom">{{ selectedText }}</v-tooltip>
+    </v-chip>
   </div>
 </template>
 
@@ -156,19 +168,21 @@ const filesizes = computed(() => filesize.value == null
   ? (sizeLoading.value ? '…' : '—')
   : getReadableFileSize(filesize.value))
 
+const selectedCount = computed(() => (
+  itemsStore.selection.length + (route.path === '/folders' ? fsSelection.selectedCount : 0)
+))
+
+/** Total size of the selection; only media know it (not folder entries picked on /folders). */
+const selectedSize = computed(() => (
+  itemsStore.type === 'media' && !(route.path === '/folders' && fsSelection.selectedCount)
+    ? filesizes.value
+    : ''
+))
+
+/** Full wording for the count chip's tooltip (the chip only shows with a selection). */
 const selectedText = computed(() => {
-  const selection = itemsStore.selection.length + (route.path === '/folders' ? fsSelection.selectedCount : 0)
-
-  if (!selection) {
-    return t('appbar.buttons.Please_select_items')
-  }
-
-  let text = `${selection} ${t('appbar.buttons.selected')}`
-
-  if (itemsStore.type === 'media' && !(route.path === '/folders' && fsSelection.selectedCount)) {
-    text += `, ${filesizes.value}`
-  }
-
+  let text = `${selectedCount.value} ${t('appbar.buttons.selected')}`
+  if (selectedSize.value) text += `, ${selectedSize.value}`
   return text
 })
 
@@ -329,3 +343,20 @@ async function selectAll() {
   else await itemsStore.selectAllFiltered()
 }
 </script>
+
+<style scoped>
+.items-selection__count {
+  flex-shrink: 0;
+  /* v-chip caps itself at 100% and clips: that cut the size off after the count. */
+  max-width: none;
+  overflow: visible;
+  margin-inline-start: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.items-selection__dot {
+  margin-inline: 5px;
+  opacity: 0.6;
+}
+</style>

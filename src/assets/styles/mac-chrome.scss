@@ -37,35 +37,37 @@ html.window-inactive {
     --sb-active-fg: rgba(var(--v-theme-on-surface), 0.85);
   }
 
-  .app-main-layout.sidebar-chrome-layout > .content-actions-preview,
+  // The content header fades its controls, not itself: opacity on the header would cut the
+  // glass of its buttons off from the page behind it (an opacity < 1 parent is a backdrop root).
+  .app-main-layout.sidebar-chrome-layout > .content-actions-preview > *,
   .sidebar-chrome-preview {
     opacity: 0.62;
   }
 }
 
-.app-main-layout.sidebar-chrome-layout > .content-actions-preview,
+.app-main-layout.sidebar-chrome-layout > .content-actions-preview > *,
 .sidebar-chrome-preview {
   transition: opacity 0.15s ease;
 }
 
-// Scroll edge: a hairline and a soft shadow appear once the page slides under the header.
-// They live on a separate layer that only fades its opacity: the compositor runs that fade
-// even while the main thread is busy with a scrolling grid, whereas a box-shadow/border-color
-// transition waited for the scroll to end before it showed.
+// Scroll edge: the header itself is transparent and the page slides under it. Once something
+// is under it, a soft fade (a blur that tapers off downwards plus a tint of the page colour)
+// keeps its buttons and tabs readable without drawing a hard line. It lives on its own layer
+// that only fades its opacity, so the compositor runs the fade even while a busy grid scrolls.
 .app-main-layout.sidebar-chrome-layout > .content-actions-preview {
-  position: relative;
-  z-index: 3;
-  border-bottom: 1px solid transparent;
-
-  &::after {
+  &::before {
     content: '';
     position: absolute;
-    inset-inline: 0;
-    top: 100%;
-    height: 12px;
-    margin-top: -1px;
-    border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-    background: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0));
+    inset: 0 0 -18px;
+    z-index: -1;
+    background: linear-gradient(
+      rgba(var(--v-theme-background), 0.78),
+      rgba(var(--v-theme-background), 0.5) 60%,
+      rgba(var(--v-theme-background), 0)
+    );
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    mask-image: linear-gradient(#000 55%, transparent);
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s ease;
@@ -73,6 +75,6 @@ html.window-inactive {
   }
 }
 
-.app-main-layout.sidebar-chrome-layout.content-scrolled > .content-actions-preview::after {
+.app-main-layout.sidebar-chrome-layout.content-scrolled > .content-actions-preview::before {
   opacity: 1;
 }

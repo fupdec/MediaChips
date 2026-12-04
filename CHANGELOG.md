@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - New libraries no longer show rating and favorite in card descriptions by default (Settings → Appearance → Cards). Existing libraries keep their choice.
+- Page actions in the header (open random, review mode, edit tag category, create tab) are buttons whenever they fit; only the ones that don't fit move into a "…" menu, which disappears on wide windows.
+- Compact window header: the page now scrolls under a transparent header. Its buttons and tabs sit on translucent, blurred backgrounds so they stay readable, and a soft fade replaces the hairline once content passes beneath. The divider lines under the sidebar and inspector headers are gone.
+- Compact window header stays one row: buttons never wrap, notifications are always visible, and tabs are as tall as the header buttons. In selection mode the count and total size show as one compact chip (full wording in its tooltip), and the "Please select items" hint is gone.
 
 ## [3.0.0] - 2026-12-04
 

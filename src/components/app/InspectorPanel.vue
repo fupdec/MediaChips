@@ -1091,7 +1091,6 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   padding: 6px 8px 6px 12px;
   z-index: 2;
   background: rgb(var(--v-theme-surface));
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
   min-height: 44px;
   box-sizing: border-box;
   flex-shrink: 0;

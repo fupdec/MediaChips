@@ -1280,8 +1280,8 @@ watch(
 
 .sidebar-chrome-preview {
   flex-shrink: 0;
-  padding: 12px 10px 10px;
-  border-bottom: 1px solid var(--sb-border);
+  /* No divider under the header any more: the sections start right below the search. */
+  padding: 12px 10px 2px;
 
   &--titlebar {
     padding-top: 0;
@@ -1551,6 +1551,7 @@ watch(
   flex-shrink: 0;
   max-height: 50%;
   overflow-y: auto;
+  /* The first section header lines up with the top of the page's control deck. */
   padding: 8px 8px 6px;
   border-bottom: 1px solid var(--sb-border);
   scrollbar-width: thin;

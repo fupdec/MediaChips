@@ -99,7 +99,8 @@
     --deck-gap: 10px;
     --deck-radius: 16px;
     --deck-control-h: 40px;
-    --deck-sticky-top: 8px;
+    /* Under the floating content header (sidebar chrome) the deck stops below it. */
+    --deck-sticky-top: calc(var(--content-header-h, 0px) + 8px);
 
     position: sticky;
     top: var(--deck-sticky-top);

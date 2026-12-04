@@ -4,6 +4,7 @@
   <v-defaults-provider :defaults="INLINE_DEFAULTS" :disabled="!inline">
   <component
     :is="inline ? 'section' : VAppBar"
+    ref="headerRef"
     :color="colorRGBA"
     class="app-header"
     :class="{
@@ -54,12 +55,15 @@
 
     <!-- LEFT AREA -->
     <div class="app-bar-container px-1 d-flex align-center flex-1">
+      <!-- Page actions give way when the header gets narrow (they clip, the "more" menu takes the
+           page actions); notifications and the panel toggle at the end always stay visible. -->
+      <div class="app-header__left">
       <ItemsSelection v-if="itemsStore.isSelect"/>
 
       <div
         v-if="isMediaOrTagPage && !itemsStore.isSelect"
         :key="itemsStore.type"
-        class="d-flex align-center app-header__group"
+        class="d-flex align-center app-header__group app-header__group--overflow"
       >
 
         <AppBarButton v-if="showAddMediaButton" feature-hint="network-sources" :action="() => appShell.showAddMediaDialog()" :text="t('media.adding.add_media')" icon="plus"/>
@@ -74,64 +78,7 @@
           :active="itemsStore.isSelect"
         />
 
-        <v-menu
-          v-model="moreMenuOpen"
-          location="bottom"
-          :transition="false"
-          :close-on-content-click="false"
-          content-class="app-bar-more-menu"
-        >
-          <template #activator="{ props: menuProps }">
-            <v-btn
-              v-bind="menuProps"
-              icon
-              variant="text"
-              :aria-label="t('appbar.buttons.more')"
-            >
-              <v-icon>mdi-dots-vertical</v-icon>
-            </v-btn>
-          </template>
-
-          <v-list
-            density="compact"
-            class="context-menu"
-            :lines="false"
-            nav
-            rounded="lg"
-            min-width="180"
-          >
-            <v-list-item
-              v-if="advancedUi"
-              :disabled="route.path === '/tag'"
-              link
-              prepend-icon="mdi-tab"
-              :title="t('appbar.buttons.create_tab')"
-              @click="runFromMoreMenu(createTab)"
-            />
-            <v-list-item
-              v-if="advancedUi && itemsStore.type == 'tag'"
-              link
-              prepend-icon="mdi-wrench-cog"
-              :title="t('appbar.buttons.edit_meta')"
-              @click="runFromMoreMenu(editMetaFromMenu)"
-            />
-            <v-list-item
-              :disabled="randomItemLoading || itemsStore.totalFiltered == 0"
-              link
-              prepend-icon="mdi-dice-5"
-              :title="t('appbar.buttons.open_random')"
-              @click="runFromMoreMenu(openRandomItem)"
-            />
-            <v-list-item
-              v-if="advancedUi"
-              :disabled="itemsStore.entities.length == 0"
-              link
-              prepend-icon="mdi-card-search-outline"
-              :title="t('review_mode.open')"
-              @click="runFromMoreMenu(openReviewFromMenu)"
-            />
-          </v-list>
-        </v-menu>
+        <AppBarOverflowActions :actions="pageActions"/>
 
         <ItemsEditMeta
           v-if="itemsStore.type == 'tag'"
@@ -178,6 +125,7 @@
         class="d-flex align-center app-header__group"
       >
         <AppBarButton feature-hint="network-sources" :action="() => appShell.showAddMediaDialog()" :text="t('media.adding.add_media')" icon="plus"/>
+      </div>
       </div>
 
       <v-spacer v-if="!inline"/>
@@ -326,6 +274,8 @@ import SystemBar from '@/components/app/SystemBar.vue'
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import Documentation from '@/components/app/appbar/Documentation.vue'
 import MediaTrash from '@/components/app/appbar/MediaTrash.vue'
+import AppBarOverflowActions from '@/components/app/appbar/AppBarOverflowActions.vue'
+import type {AppBarOverflowAction} from '@/components/app/appbar/overflowActions'
 import {loadAppBarTabs, loadGlobalSearch, loadNotifications} from '@/components/app/appBarChunks'
 import {computed, defineAsyncComponent, onMounted, onUnmounted, ref} from 'vue'
 import {VAppBar} from 'vuetify/components'
@@ -410,6 +360,34 @@ const {isMac, isElectron} = useAppPlatform()
 /* Fullscreen state — hide traffic-light spacer in native fullscreen */
 const fullscreen = ref(false)
 const itemsEditMetaRef = ref<{editMeta: () => void} | null>(null)
+
+/*
+  The inline (sidebar chrome) header floats over the scrolling page; the layout reads its live
+  height from --content-header-h to pad the content and offset sticky bars under it.
+*/
+const headerRef = ref<HTMLElement | {$el?: unknown} | null>(null)
+let headerResizeObserver: ResizeObserver | null = null
+let headerLayoutEl: HTMLElement | null = null
+
+function observeInlineHeaderHeight(): void {
+  if (!inline || typeof ResizeObserver === 'undefined') return
+  const raw = headerRef.value
+  const el = raw instanceof HTMLElement ? raw : (raw?.$el instanceof HTMLElement ? raw.$el : null)
+  headerLayoutEl = el?.closest<HTMLElement>('.app-main-layout') ?? null
+  if (!el || !headerLayoutEl) return
+  const layout = headerLayoutEl
+  headerResizeObserver = new ResizeObserver(() => {
+    layout.style.setProperty('--content-header-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+  })
+  headerResizeObserver.observe(el)
+}
+
+function stopObservingInlineHeaderHeight(): void {
+  headerResizeObserver?.disconnect()
+  headerResizeObserver = null
+  headerLayoutEl?.style.removeProperty('--content-header-h')
+  headerLayoutEl = null
+}
 
 /* Colors */
 const tabs = computed(() => app.tabs)
@@ -505,14 +483,46 @@ async function syncFullscreenState() {
 }
 
 const randomItemLoading = ref(false)
-const moreMenuOpen = ref(false)
 const utilityMenuOpen = ref(false)
 const changeHistoryOpen = ref(false)
 
-function runFromMoreMenu(action: () => void | Promise<void>) {
-  moreMenuOpen.value = false
-  void action()
-}
+/**
+ * Page actions shown as buttons while they fit in the header; the ones that don't fit move into
+ * the "more" menu. Earlier entries are kept on the bar longest, so the everyday ones go first.
+ */
+const pageActions = computed<AppBarOverflowAction[]>(() => {
+  const list: AppBarOverflowAction[] = [{
+    id: 'open-random',
+    icon: 'dice-5',
+    text: t('appbar.buttons.open_random'),
+    disabled: randomItemLoading.value || itemsStore.totalFiltered == 0,
+    run: openRandomItem,
+  }]
+  if (!advancedUi.value) return list
+  list.push({
+    id: 'review-mode',
+    icon: 'card-search-outline',
+    text: t('review_mode.open'),
+    disabled: itemsStore.entities.length == 0,
+    run: openReviewFromMenu,
+  })
+  if (itemsStore.type == 'tag') {
+    list.push({
+      id: 'edit-meta',
+      icon: 'wrench-cog',
+      text: t('appbar.buttons.edit_meta'),
+      run: editMetaFromMenu,
+    })
+  }
+  list.push({
+    id: 'create-tab',
+    icon: 'tab',
+    text: t('appbar.buttons.create_tab'),
+    disabled: route.path === '/tag',
+    run: createTab,
+  })
+  return list
+})
 
 async function openRandomItem() {
   // If already loading, skip to avoid double-clicks.
@@ -619,12 +629,14 @@ onMounted(() => {
   unsubscribeEnterFullScreen = subscribeElectronIpc('enter-full-screen', handleEnterFullScreen)
   unsubscribeLeaveFullScreen = subscribeElectronIpc('leave-full-screen', handleLeaveFullScreen)
   window.addEventListener('focus', syncFullscreenState)
+  observeInlineHeaderHeight()
 })
 
 onUnmounted(() => {
   unsubscribeEnterFullScreen?.()
   unsubscribeLeaveFullScreen?.()
   window.removeEventListener('focus', syncFullscreenState)
+  stopObservingInlineHeaderHeight()
 })
 </script>
 
@@ -646,10 +658,16 @@ onUnmounted(() => {
 
   .app-bar-container {
     order: 2;
-    flex: 0 1 auto !important;
+    /* Takes the free space before the tabs do, but only up to what its buttons need: the rest
+       goes back to the tabs. It may shrink to nothing (its page actions clip, see
+       .app-header__left), so the header always stays one row. */
+    flex: 1000 1 0 !important;
     width: auto;
     min-width: 0;
-    flex-wrap: wrap;
+    max-width: max-content;
+    /* Buttons never wrap onto a second line: page actions shrink into their "more" menu,
+       and when even the rest does not fit next to the tabs, the tabs take a row of their own. */
+    flex-wrap: nowrap;
     gap: 4px;
     margin-inline-start: auto;
     padding-inline: 0 !important;
@@ -667,10 +685,11 @@ onUnmounted(() => {
 
   .content-tabs-preview {
     order: 1;
-    flex: 1 1 280px;
+    /* Leftover space after the buttons, but never less than 400px (40% on a narrow header). */
+    flex: 1 1 0;
     width: 0;
-    min-width: 0;
-    /* Exactly the 26px tab row, centred on the header line (the classic 28px box sat them high). */
+    min-width: min(400px, 40%);
+    /* Exactly the tab row, centred on the header line (the classic 28px box sat them high). */
     min-height: 0;
     align-self: center;
     align-items: center;
@@ -680,6 +699,54 @@ onUnmounted(() => {
 
   :deep(.v-tabs) {
     width: 100%;
+    /* Tabs are as tall as the header buttons here (Tabs.vue sets 26px for the classic bar). */
+    --v-tabs-height: var(--app-header-btn) !important;
+    height: var(--app-header-btn);
+  }
+
+  /*
+    Taller pills: a 24px round image inset 4px (+1px border) on every side, the close cross
+    centred 7px from the right edge, the title 5px after the image (or 10px from the edge).
+  */
+  .content-tabs-preview :deep(.v-tab) {
+    height: var(--app-header-btn) !important;
+    min-height: var(--app-header-btn) !important;
+    line-height: calc(var(--app-header-btn) - 2px);
+    padding-left: 4px;
+    padding-right: 30px;
+    font-size: 0.8125rem;
+    /* Never squeezed by the row (it scrolls instead) and never spills into the next tab:
+       a long title ends in an ellipsis before the close cross. */
+    flex: 0 0 auto;
+    overflow: hidden;
+
+    > .v-btn__content {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .tab-name {
+      margin-left: 6px;
+
+      &:has(.tab-avatar, .tab-initials, .tab-icon) {
+        margin-left: 0;
+      }
+    }
+
+    .tab-avatar,
+    .tab-initials,
+    .tab-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    .tab-initials {
+      font-size: 10px;
+    }
+
+    .close-btn {
+      right: 7px;
+    }
   }
 
   /*
@@ -689,13 +756,68 @@ onUnmounted(() => {
   */
   :deep(.v-slide-group--has-affixes) {
     .v-slide-group__container {
-      clip-path: inset(0 28px round 13px);
+      /* Cut at the middle of each 28px arrow: the tabs run in under its glass half-way. */
+      clip-path: inset(0 14px round calc(var(--app-header-btn) / 2));
     }
 
     .v-slide-group__prev,
     .v-slide-group__next {
       background-color: transparent;
     }
+  }
+
+  /*
+    The header is transparent and the page scrolls under it, so its controls carry their own
+    glass: a translucent surface that blurs whatever passes beneath, with a hairline edge.
+    The ring is inset: the page-actions row clips everything outside its 34px line.
+    Filled (active/primary) buttons keep their colour.
+  */
+  --header-glass-bg: rgba(var(--v-theme-surface), 0.72);
+  --header-glass-edge: rgba(var(--v-theme-on-surface), 0.1);
+  --header-glass-hover: rgba(var(--v-theme-on-surface), 0.06);
+
+  :deep(.v-btn:not(.v-tab):not(.close-btn):not(.v-btn--variant-flat):not(.v-btn--variant-elevated)) {
+    background-color: var(--header-glass-bg);
+    box-shadow: inset 0 0 0 1px var(--header-glass-edge);
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  }
+
+  .content-tabs-preview :deep(.v-tab) {
+    background-color: var(--header-glass-bg);
+    box-shadow: inset 0 0 0 1px var(--header-glass-edge);
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+
+    &:hover {
+      background-color: var(--header-glass-bg);
+      background-image: linear-gradient(var(--header-glass-hover), var(--header-glass-hover));
+    }
+  }
+
+  /* The selected tab keeps its primary border; the ring would draw a second edge inside it. */
+  .content-tabs-preview :deep(.v-tab.v-tab--selected) {
+    &,
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.9);
+      background-image: none;
+      box-shadow: none;
+    }
+  }
+
+  .content-tabs-preview :deep(.v-slide-group--has-affixes) {
+    .v-slide-group__prev,
+    .v-slide-group__next {
+      background-color: var(--header-glass-bg);
+      box-shadow: inset 0 0 0 1px var(--header-glass-edge);
+      backdrop-filter: blur(14px) saturate(1.6);
+      -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    }
+  }
+
+  :deep(.v-chip) {
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
   }
 
   /* No sidebar under the macOS traffic lights (bottom-bar navigation): keep their corner free,
@@ -729,6 +851,27 @@ onUnmounted(() => {
 
   .app-bar-container {
     gap: var(--app-header-gap);
+  }
+
+  /* Gives way first when the row is short: shrinks and clips instead of pushing the rest out. */
+  .app-header__left {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    gap: var(--app-header-gap);
+  }
+
+  /* Its page actions row may shrink to nothing: everything then sits in the "more" menu. */
+  .app-header__group--overflow {
+    min-width: 0;
+  }
+
+  /* Never squeezed or pushed out of the header. */
+  .app-bar-notifications,
+  .app-header__panel-toggle {
+    flex-shrink: 0;
   }
 
   :deep(.v-btn:not(.v-tab):not(.close-btn)) {
