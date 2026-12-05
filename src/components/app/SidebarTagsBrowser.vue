@@ -322,6 +322,7 @@ import {useHierarchyReparent} from '@/composable/useHierarchyReparent'
 import {setNotification} from '@/services/notificationService'
 import {typedApi} from '@/services/typedApi'
 import type {Meta, Tag} from '@/types/stores'
+import {clearMediaTagDrag, writeMediaTagDragPayload} from '@/utils/mediaTagDrag'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -362,6 +363,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearMediaTagDrag()
   toolbarObserver?.disconnect()
   toolbarObserver = null
 })
@@ -630,6 +632,7 @@ const canDragCategoryToNest = computed(() =>
 )
 
 function onHierarchyDragEnd() {
+  clearMediaTagDrag()
   draggingTagIds.value = []
   draggingMetaId.value = null
   dropTargetMetaId.value = null
@@ -642,10 +645,14 @@ function onTagDragStart(tag: Tag, event: DragEvent) {
   suppressNextClick.value = true
   draggingTagIds.value = [Number(tag.id)]
   draggingMetaId.value = null
-  if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', String(tag.id))
-  }
+  hideHoverImage()
+  writeMediaTagDragPayload(event, {
+    tagId: Number(tag.id),
+    metaId: Number(tag.metaId),
+    name: tag.name,
+    icon: typeof tag.icon === 'string' ? tag.icon : undefined,
+    color: tag.color,
+  })
 }
 
 function onCategoryItemDragStart(category: Meta, event: DragEvent) {

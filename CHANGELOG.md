@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tags can be dragged from the sidebar onto media and tag cards to assign them.
+
 ### Fixed
 
 - Date equality filters now match the entire selected day instead of only timestamps at midnight.

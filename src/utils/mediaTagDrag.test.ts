@@ -6,6 +6,8 @@ import {
   isMediaTagDragEvent,
   parseMediaTagDragPayload,
   setMediaTagDragActive,
+  writeMediaTagDragPayload,
+  readMediaTagDragPayload,
 } from './mediaTagDrag'
 
 describe('mediaTagDrag', () => {
@@ -55,6 +57,29 @@ describe('mediaTagDrag', () => {
         types: ['Files'],
       } as DataTransfer,
     })).toBe(false)
+  })
+
+  it('makes a sidebar tag available to card drops without a source media', () => {
+    const data = new Map<string, string>()
+    const transfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) || '',
+      get types() { return [...data.keys()] },
+      effectAllowed: 'none',
+    } as DataTransfer
+    const event = {dataTransfer: transfer} as DragEvent
+    expect(writeMediaTagDragPayload(event, {
+      tagId: 12, metaId: 3, name: 'Action', icon: 'tag', color: '#ff0000',
+    })).toBe(true)
+    expect(transfer.effectAllowed).toBe('copyMove')
+    expect(isMediaTagDragActive()).toBe(true)
+    expect(isMediaTagDragEvent(event)).toBe(true)
+    expect(readMediaTagDragPayload(event)).toEqual({
+      tagId: 12, metaId: 3, sourceMediaId: 0,
+      name: 'Action', icon: 'tag', color: '#ff0000',
+    })
+    clearMediaTagDrag()
+    expect(isMediaTagDragActive()).toBe(false)
   })
 
   it('tracks active drag state', () => {
