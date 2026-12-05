@@ -97,7 +97,7 @@ function getFileRequestPath(req: ApiRequest): string | null {
 
 function applyCorsHeaders(req: ApiRequest, res: ApiResponse) {
   const requestOrigin = req.headers.origin
-  if (typeof requestOrigin === 'string' && isAllowedOrigin(requestOrigin)) {
+  if (typeof requestOrigin === 'string' && isAllowedOrigin(requestOrigin, req.headers.host)) {
     res.setHeader('Access-Control-Allow-Origin', requestOrigin)
     res.setHeader('Vary', 'Origin')
     return

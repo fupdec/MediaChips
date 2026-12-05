@@ -44,6 +44,7 @@ export const publicLookup: LookupFunction = (host, options, callback) => {
 }
 
 export const publicHttpsAgent = new https.Agent({lookup: publicLookup})
+export const publicHttpAgent = new http.Agent({lookup: publicLookup})
 
 /** yt-dlp follows embeds and redirects itself; constrain those connections as well. */
 export async function startExtractionProxy() {

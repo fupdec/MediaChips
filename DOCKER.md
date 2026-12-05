@@ -78,6 +78,7 @@ Image architectures: `linux/amd64`, `linux/arm64`.
 | `MEDIA_CHIPS_DATA_DIR` | Persistent data root (`config.json`, `app_storage/`) |
 | `MEDIA_CHIPS_ALLOW_LAN` | Bind `0.0.0.0` and allow LAN browser origins |
 | `MEDIA_CHIPS_PUBLIC_HOST` | LAN/NAS IP used in the “open on other devices” link |
+| `MEDIA_CHIPS_ALLOWED_HOSTS` | Extra host names the server answers to, e.g. your reverse-proxy domain (`media.example.com, *.home.example.org`). IPs, single-label names and `.local` / `.lan` / `.home.arpa` / `.internal` names work without it. Other names get `403 Host is not allowed` (DNS-rebinding guard) |
 | `MEDIA_CHIPS_MEDIA_ROOTS` | Optional comma-separated mount roots (default: directories under `/media`) |
 | `PUID` / `PGID` | Run as this UID/GID (Synology permission match) |
 | `TZ` | Container timezone, e.g. `Europe/Berlin`. Date filters use it to decide which day a stored timestamp falls on; without it the container runs in UTC |

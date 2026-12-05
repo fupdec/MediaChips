@@ -48,6 +48,8 @@ Opening links such as the buy page, Discord or GitHub just opens your browser.
 
 If you enable LAN access or run the Docker image, other devices on your network can open the library in a browser. Use the password protection option in the settings, and do not expose the port to the internet without a reverse proxy and your own authentication. See [DOCKER.md](../DOCKER.md).
 
+The server also refuses requests whose `Host` is a public domain name it does not know (DNS-rebinding guard, `app/server/allowedHosts.ts`): with LAN access off only loopback names pass; with it on, IP addresses, local names, this computer's name, `MEDIA_CHIPS_PUBLIC_HOST` and names listed in `MEDIA_CHIPS_ALLOWED_HOSTS` pass. Pictures downloaded from a URL go only to public web addresses, checked again on every redirect (`api/services/remoteImageDownload.ts`).
+
 ## Check it yourself
 
 - **Block it:** run MediaChips offline or with a firewall rule. Everything except the items in the table above keeps working.

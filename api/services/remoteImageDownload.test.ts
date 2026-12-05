@@ -8,6 +8,7 @@ vi.mock('axios', () => ({
 
 import axios from 'axios'
 import { downloadRemoteImage } from './remoteImageDownload'
+import { publicHttpAgent, publicHttpsAgent } from './webVideo/network'
 
 describe('downloadRemoteImage', () => {
   beforeEach(() => {
@@ -16,6 +17,7 @@ describe('downloadRemoteImage', () => {
 
   it('returns downloaded image bytes for valid responses', async () => {
     vi.mocked(axios.get).mockResolvedValue({
+      status: 200,
       data: Buffer.alloc(256, 1),
       headers: {'content-type': 'image/jpeg'},
     })
@@ -29,6 +31,7 @@ describe('downloadRemoteImage', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue({
+        status: 200,
         data: Buffer.alloc(256, 2),
         headers: {'content-type': 'image/jpeg'},
       })
@@ -40,6 +43,7 @@ describe('downloadRemoteImage', () => {
 
   it('rejects unsupported content types', async () => {
     vi.mocked(axios.get).mockResolvedValue({
+      status: 200,
       data: Buffer.alloc(256, 3),
       headers: {'content-type': 'text/html'},
     })
@@ -51,6 +55,7 @@ describe('downloadRemoteImage', () => {
 
   it('prefers theporndb.net referer for TPDB CDN URLs', async () => {
     vi.mocked(axios.get).mockResolvedValue({
+      status: 200,
       data: Buffer.alloc(256, 4),
       headers: {'content-type': 'image/jpeg'},
     })
@@ -69,4 +74,58 @@ describe('downloadRemoteImage', () => {
       }),
     )
   })
+
+  it.each([
+    'http://127.0.0.1/admin.png',
+    'http://169.254.169.254/latest/meta-data/',
+    'http://192.168.1.1/router.png',
+    'http://[::1]/x.png',
+    'http://localhost:12321/api/get-file?url=/etc/passwd',
+    'http://nas.local/photo.jpg',
+    'http://router/photo.jpg',
+    'https://user:pass@cdn.example.com/a.jpg',
+    'file:///etc/passwd',
+    'ftp://cdn.example.com/a.jpg',
+  ])('refuses %s without making a request', async (url) => {
+    await expect(downloadRemoteImage(url, {retries: 1})).rejects.toThrow(/image url/i)
+    expect(axios.get).not.toHaveBeenCalled()
+  })
+
+  it('downloads through the DNS-checking agents with env proxies and auto-redirects off', async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      status: 200,
+      data: Buffer.alloc(256, 5),
+      headers: {'content-type': 'image/png'},
+    })
+
+    await downloadRemoteImage('http://cdn.example.com/a.png', {retries: 1})
+
+    const options = vi.mocked(axios.get).mock.calls[0][1] as Record<string, unknown>
+    expect(options).toMatchObject({proxy: false, maxRedirects: 0})
+    expect(options.httpAgent).toBe(publicHttpAgent)
+    expect(options.httpsAgent).toBe(publicHttpsAgent)
+  })
+
+  it('follows a redirect to another public host', async () => {
+    vi.mocked(axios.get)
+      .mockResolvedValueOnce({status: 302, data: Buffer.alloc(0), headers: {location: 'https://img.example.org/b.jpg'}})
+      .mockResolvedValueOnce({status: 200, data: Buffer.alloc(256, 6), headers: {'content-type': 'image/jpeg'}})
+
+    const buffer = await downloadRemoteImage('https://cdn.example.com/a.jpg', {retries: 1})
+    expect(buffer.length).toBe(256)
+    expect(vi.mocked(axios.get).mock.calls[1][0]).toBe('https://img.example.org/b.jpg')
+  })
+
+  it('refuses a redirect into the private network', async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      status: 302,
+      data: Buffer.alloc(0),
+      headers: {location: 'http://169.254.169.254/latest/meta-data/'},
+    })
+
+    await expect(downloadRemoteImage('https://cdn.example.com/a.jpg', {retries: 1}))
+      .rejects.toThrow(/public web address/)
+    expect(vi.mocked(axios.get).mock.calls.every(([url]) => !String(url).includes('169.254'))).toBe(true)
+  })
 })
+

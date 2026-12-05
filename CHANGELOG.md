@@ -110,6 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Updated the WebSocket library used by the server (LAN and Docker) to fix a memory-exhaustion denial of service, along with other dependency fixes.
+- With LAN access on (including the Docker image), the server only answers requests addressed to an IP address, a local name (`nas`, `*.local`, `*.lan`, …), this computer's name or `MEDIA_CHIPS_PUBLIC_HOST`, so a web page can no longer read the library through DNS rebinding. If you open MediaChips through your own domain behind a reverse proxy, add it to the new `MEDIA_CHIPS_ALLOWED_HOSTS` setting (comma-separated, `*.example.com` allowed); such domains are also accepted as browser origins now.
+- Downloading a picture from a URL (tag photos, posters from TMDB and scrapers) refuses addresses on this computer and the local network, including through redirects, so the download cannot be used to read routers, NAS admin pages or cloud metadata services.
 
 ## [3.2.0] - 2026-12-05
 
