@@ -32,8 +32,8 @@
 <script setup lang="ts">
 import {ref, computed, watch, defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {getApiErrorMessage, type VFormInstance} from '@/types/vue'
-import {useNotificationsStore} from '@/stores/notifications'
+import type {VFormInstance} from '@/types/vue'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {typedApi} from '@/services/typedApi'
 import {useDialogsStore} from '@/stores/dialogs'
 import {reloadTabsCatalog} from '@/composable/appCatalogs'
@@ -51,9 +51,6 @@ interface EditingTab {
 
 const dialogsStore = useDialogsStore()
 const {t} = useI18n()
-const notifyRequestError = (error: unknown) => {
-  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
-}
 
 const valid = ref(false)
 const dialogIcons = ref(false)
@@ -115,7 +112,7 @@ const save = async () => {
   } catch (error) {
     console.error('Error saving tab:', error)
     // Keep the dialog open with the user's edits instead of pretending it saved.
-    notifyRequestError(error)
+    void notifyRequestError(error)
     return
   }
 

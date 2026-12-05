@@ -87,6 +87,7 @@
 import {ref, computed, onMounted, onBeforeUnmount, shallowRef, nextTick, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
 import {useAppStore} from '@/stores/app'
@@ -382,7 +383,7 @@ const deleteTag = async () => {
 
     notificationsStore.setNotification({
       type: 'info',
-      title: 'The tag has been deleted',
+      title: t('meta.dialogs.tag_deleted'),
       text: deletedTagName,
     })
 
@@ -399,6 +400,7 @@ const deleteTag = async () => {
     listSync.getItemsFromDb({type: 'tag'})
   } catch (error) {
     console.error('Error deleting tag:', error)
+    void notifyRequestError(error)
   }
 }
 

@@ -30,6 +30,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {useI18n} from 'vue-i18n'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {typedApi} from '@/services/typedApi'
 import { useItemsStore } from '@/stores/items'
 import type {MediaItem, Tag} from '@/types/stores'
@@ -98,6 +99,7 @@ watch(rating, async (val) => {
     })
   } catch (error) {
     console.error('Error updating rating:', error)
+    void notifyRequestError(error)
     if (props.item.id === itemId) {
       rating.value = props.item.rating as number | undefined
     }

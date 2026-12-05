@@ -13,6 +13,24 @@ export function escapeLikePattern(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
 }
 
+/** SQLite LIKE folds case only for ASCII; other letters need mc_lower on both sides. */
+export function needsUnicodeCaseFold(query: string): boolean {
+  return /[^\u0000-\u007f]/.test(query)
+}
+
+/**
+ * Column to match with LIKE. Wrapped in mc_lower only for non-ASCII queries, so
+ * Latin searches keep SQLite's fast built-in LIKE and "отпуск" finds "Отпуск".
+ */
+export function likeSubjectSql(column: string, query: string): string {
+  return needsUnicodeCaseFold(query) ? `mc_lower(${column})` : column
+}
+
+/** `%query%` LIKE pattern, lower-cased to pair with likeSubjectSql. */
+export function containsLikePattern(query: string): string {
+  return `%${escapeLikePattern(needsUnicodeCaseFold(query) ? query.toLowerCase() : query)}%`
+}
+
 export function normalizeSearchLimit(value: unknown): number {
   const limit = Number(value)
   if (!Number.isFinite(limit) || limit <= 0) return GLOBAL_SEARCH_DEFAULT_LIMIT

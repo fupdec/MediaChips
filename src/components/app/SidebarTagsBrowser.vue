@@ -348,6 +348,7 @@ import type {Meta, Tag} from '@/types/stores'
 import {clearMediaTagDrag, writeMediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {setTagDragImage} from '@/utils/tagDragGhost'
 import {splitHighlightSegments, type HighlightSegment} from '@/utils/highlightSegments'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -986,6 +987,7 @@ async function toggleCategoryHidden(category: Meta): Promise<void> {
     await reloadMetaCatalog()
   } catch (error) {
     console.error('Failed updating meta.hidden', error)
+    void notifyRequestError(error)
   } finally {
     togglingHiddenId.value = null
   }

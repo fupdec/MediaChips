@@ -92,8 +92,8 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted} from 'vue'
 import type {PropType} from 'vue'
-import {getApiErrorMessage, type VFormInstance} from '@/types/vue'
-import {useNotificationsStore} from '@/stores/notifications'
+import type {VFormInstance} from '@/types/vue'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 import {typedApi} from '@/services/typedApi'
@@ -125,9 +125,6 @@ const emit = defineEmits(['close', 'updatePlaylist', 'delete'])
 
 const {smAndDown} = useDisplay()
 const {t} = useI18n()
-const notifyRequestError = (error: unknown) => {
-  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
-}
 
 const dialogLocal = ref(props.dialog)
 const dialogDelete = ref(false)
@@ -201,7 +198,7 @@ const applyName = async () => {
     emit('updatePlaylist')
   } catch (error) {
     console.error(error)
-    notifyRequestError(error)
+    void notifyRequestError(error)
   }
 }
 

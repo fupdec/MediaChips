@@ -272,8 +272,8 @@
 
 <script setup lang="ts">
 import {ref, computed, watch} from 'vue'
-import {getApiErrorMessage, type VFormInstance} from '@/types/vue'
-import {useNotificationsStore} from '@/stores/notifications'
+import type {VFormInstance} from '@/types/vue'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {usePlayerStore} from '@/stores/player'
@@ -324,9 +324,6 @@ const playerStore = usePlayerStore()
 const dialogsStore = useDialogsStore()
 const itemsStore = useItemsStore()
 const {t} = useI18n()
-const notifyRequestError = (error: unknown) => {
-  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
-}
 
 const form = ref<VFormInstance>(null)
 const mixedTagKeys = ref<MixedTagKey[]>([])
@@ -661,7 +658,7 @@ const remove = async () => {
     playerStore.studioMode = false
   } catch (error) {
     console.warn('Failed deleting mark', error)
-    notifyRequestError(error)
+    void notifyRequestError(error)
   } finally {
     deleting.value = false
   }

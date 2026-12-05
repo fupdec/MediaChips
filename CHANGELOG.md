@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Resolution labels and grouping account for wide and portrait frames: cinema-wide 4K (3840×1600) shows as 4K / UHD instead of 1600p / FHD, 1920×800 as 1080p, and a portrait 1080×1920 clip as 1080p instead of 1920p.
 
+- Date filters take the day of stored timestamps in local time: media edited at 23:30 on Jul 6 matches "Jul 6" instead of "Jul 7" when you are east or west of UTC. Date fields stored without a time keep their day. On Docker/NAS servers this follows the container's `TZ` setting.
+
+- Global search matches notes, text file content and tag names in any letter case for non-Latin queries too ("отпуск" finds "Отпуск"), without slowing down Latin searches.
+
+- Toggling favorite or rating on a card, deleting a tag, reordering a playlist, creating a marker in the player studio, opening a tag in a new tab, hiding a tag category and pinning, reordering or hiding fields in a media type now show an error when the request fails. A failed playlist reorder reloads the saved order. The "tag deleted" notice is translated.
+
 - Bitrates are shown in decimal units with one decimal below 10 Mbps, matching other players: 1.5 Mbps no longer reads "1 Mbps" and 800 kbps no longer reads "781 Kbps".
 
 - Filter dates are formatted in the app language for Italian, Korean, Polish, Turkish and Traditional Chinese too.

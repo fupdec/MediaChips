@@ -21,6 +21,7 @@ import {
   type MarkDragMode,
 } from '@/utils/playerMarkStudio'
 import type { PlayerMark } from '@/types/player'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 
 export type { MarkDragMode }
 
@@ -264,6 +265,7 @@ async function createRangeMark(time: number, end: number) {
     await refreshThumb(created.id)
   } catch (e) {
     console.error(e)
+    void notifyRequestError(e)
   }
 }
 

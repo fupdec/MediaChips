@@ -2,9 +2,12 @@ import {describe, expect, it} from 'vitest'
 import {
   combineMediaMatchSources,
   combineTagMatchSources,
+  containsLikePattern,
   escapeLikePattern,
+  likeSubjectSql,
   mergeMediaSearchRows,
   mergeTagSearchRows,
+  needsUnicodeCaseFold,
   normalizeSearchLimit,
   normalizeSearchTagIds,
 } from './globalSearchMerge'
@@ -57,5 +60,16 @@ describe('globalSearchMerge', () => {
     )
     expect(withContent[0]?.matchedContent).toBe('…hello…')
     expect(withContent[0]?.matchSource).toBe('both')
+  })
+})
+
+describe('unicode-aware LIKE helpers', () => {
+  it('keeps plain LIKE for ASCII queries and folds case for other letters', () => {
+    expect(likeSubjectSql('media.name', 'Action')).toBe('media.name')
+    expect(containsLikePattern('Act_1%')).toBe('%Act\\_1\\%%')
+    expect(needsUnicodeCaseFold('Action')).toBe(false)
+    expect(likeSubjectSql('media.name', 'Отпуск')).toBe('mc_lower(media.name)')
+    expect(containsLikePattern('Отпуск')).toBe('%отпуск%')
+    expect(needsUnicodeCaseFold('über')).toBe(true)
   })
 })

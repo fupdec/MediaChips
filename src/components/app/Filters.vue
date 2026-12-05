@@ -261,8 +261,7 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted, onUnmounted, provide} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useNotificationsStore} from '@/stores/notifications'
-import {getApiErrorMessage} from '@/types/vue'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useDisplay} from 'vuetify'
 import dayjs from 'dayjs'
 import {cloneFilters, filtersEqual} from '@/utils/filterClone'
@@ -338,9 +337,6 @@ const contextMenuStore = useContextMenu()
 const settingsStore = useSettingsStore()
 const pageCommands = useItemsPageCommands()
 const {t} = useI18n()
-const notifyRequestError = (error: unknown) => {
-  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
-}
 const {width} = useDisplay()
 
 const useTopPanel = computed(() => true)
@@ -913,7 +909,7 @@ const apply = async () => {
     saveJoin(),
   ])
   const saveError = results.find((result) => result != null)
-  if (saveError) notifyRequestError(saveError)
+  if (saveError) void notifyRequestError(saveError)
 
   itemsStore.updateState({key: "filters", value: cloneFilters(filters.value)})
   await Promise.resolve(pageCommands.setFilters({filters: filters.value}))
@@ -978,13 +974,13 @@ const saveCurrentAsNamed = async (name: string, icon?: string) => {
     savedFilter = Array.isArray(data) ? data[0] : data
   } catch (error) {
     console.error('Error saving view:', error)
-    notifyRequestError(error)
+    void notifyRequestError(error)
     return
   }
 
   if (savedFilter?.id && hasSavableFilters.value) {
     const rowsError = await addFilterRows(savedFilter.id, true)
-    if (rowsError) notifyRequestError(rowsError)
+    if (rowsError) void notifyRequestError(rowsError)
   }
 
   await getSavedFilters()

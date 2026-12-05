@@ -79,6 +79,7 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {getTextDataType} from '@/services/metaTypeUtils'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import {useMetaAssignment} from '@/composable/useMetaAssignment'
@@ -232,6 +233,7 @@ const executeConfirm = async () => {
     await refresh()
   } catch (e) {
     console.error('Assignment action failed:', e)
+    void notifyRequestError(e)
   } finally {
     cancelConfirm()
   }
@@ -245,6 +247,7 @@ const confirmPinMetaToType = async (meta: Meta) => {
     await loadPinnedMetaItems()
   } catch (e) {
     console.error('Error pinning meta:', e)
+    void notifyRequestError(e)
   }
 }
 
@@ -265,6 +268,7 @@ const confirmPinChildMeta = async (childMeta: Meta) => {
     await loadPinnedChildMeta()
   } catch (e) {
     console.error('Error pinning child meta:', e)
+    void notifyRequestError(e)
   }
 }
 
@@ -312,6 +316,7 @@ const onChildMetaReorder = async (items: PinnedChildMetaAssignment[]) => {
     emit('pinned-meta-updated')
   } catch (e) {
     console.error('Error reordering child meta:', e)
+    void notifyRequestError(e)
     await loadPinnedChildMeta()
   }
 }
@@ -328,6 +333,7 @@ const onMetaItemsReorder = async (items: MetaInMediaTypeRow[]) => {
     emit('meta-updated', pinnedMetaItems.value)
   } catch (e) {
     console.error('Error reordering pinned meta:', e)
+    void notifyRequestError(e)
     await loadPinnedMetaItems()
   }
 }
@@ -340,6 +346,7 @@ const toggleMetaInMediaTypeShow = async (item: MetaInMediaTypeRow) => {
     await loadPinnedMetaItems()
   } catch (e) {
     console.error('Error toggling pinned meta visibility:', e)
+    void notifyRequestError(e)
   }
 }
 
@@ -351,6 +358,7 @@ const toggleChildMetaShow = async (item: PinnedChildMetaAssignment) => {
     await loadPinnedChildMeta()
   } catch (e) {
     console.error('Error toggling child meta visibility:', e)
+    void notifyRequestError(e)
   }
 }
 

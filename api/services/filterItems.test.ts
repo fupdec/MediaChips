@@ -1,5 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {filterItems, parseItemsFromDb} from './filterItems'
+
+// Date filters use the local day of timestamps; pin the zone for stable results.
+process.env.TZ = 'UTC'
 import type {ParsedItem} from '../../app/types/items'
 
 function item(partial: Partial<ParsedItem> & {id: number}): ParsedItem {
@@ -121,4 +124,23 @@ it.each([
     'media', items, 'id', 'asc', false,
   )
   expect(result.map(row => row.id)).toEqual(expected)
+})
+
+it('uses the local day of timestamps in the fallback date filter', () => {
+  const previous = process.env.TZ
+  process.env.TZ = 'America/New_York'
+  try {
+    const items = [
+      item({id: 1, createdAt: '2026-12-05T02:00:00.000Z'}),
+      item({id: 2, createdAt: '2026-12-04T03:00:00.000Z'}),
+      item({id: 3, createdAt: '2026-12-04'}),
+    ]
+    const result = filterItems(
+      [{param: 'createdAt', type: 'date', cond: '=', val: '2026-12-04', active: true}],
+      'media', items, 'id', 'asc', false,
+    )
+    expect(result.map(row => row.id)).toEqual([1, 3])
+  } finally {
+    process.env.TZ = previous
+  }
 })

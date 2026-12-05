@@ -7,6 +7,9 @@ import {
   stringFilterValue,
 } from './filterSqlCompare'
 
+// Day comparisons use the process time zone; pin it so results do not depend on the machine.
+process.env.TZ = 'UTC'
+
 describe('filterSqlCompare', () => {
   it('builds number comparisons', () => {
     expect(compareNumberSql('media.rating', '>', ':v')).toBe(
@@ -22,7 +25,7 @@ describe('filterSqlCompare', () => {
       return `:p${params.length}`
     }
     expect(buildDateComparison('media.createdAt', '>=', '2024-01-01', nextParam)).toBe(
-      'date(media.createdAt) >= date(:p1)',
+      "date(media.createdAt, CASE WHEN length(media.createdAt) > 10 THEN 'localtime' ELSE '+0 days' END) >= date(:p1)",
     )
     expect(buildDateComparison('media.createdAt', '>', '2024-01-01T10:00:00Z', nextParam)).toBe(
       "CAST(strftime('%s', media.createdAt) AS INTEGER) > CAST(strftime('%s', :p2) AS INTEGER)",
@@ -91,5 +94,24 @@ it('treats the selected day as a whole day for range comparisons', () => {
     }
   } finally {
     db.close()
+  }
+})
+
+it('takes the local day of stored UTC timestamps, but not of plain dates', () => {
+  const previous = process.env.TZ
+  process.env.TZ = 'America/New_York'
+  const db = new Database(':memory:')
+  try {
+    const clause = buildDateComparison('value', '=', '2026-12-04', () => ':day')
+    const matches = db.prepare(`SELECT ${clause} AS matches FROM (SELECT :value AS value)`)
+    // 02:00 UTC on Dec 5 is 21:00 on Dec 4 in New York.
+    expect(matches.get({value: '2026-12-05T02:00:00.000Z', day: '2026-12-04'})).toEqual({matches: 1})
+    expect(matches.get({value: '2026-12-04T12:00:00.000Z', day: '2026-12-04'})).toEqual({matches: 1})
+    expect(matches.get({value: '2026-12-04T03:00:00.000Z', day: '2026-12-04'})).toEqual({matches: 0})
+    // A date field value is a calendar day already and must not shift.
+    expect(matches.get({value: '2026-12-04', day: '2026-12-04'})).toEqual({matches: 1})
+  } finally {
+    db.close()
+    process.env.TZ = previous
   }
 })

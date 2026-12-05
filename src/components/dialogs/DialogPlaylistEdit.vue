@@ -125,8 +125,8 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted} from 'vue';
 import type {PropType} from 'vue'
-import {getApiErrorMessage, type VFormInstance} from '@/types/vue'
-import {useNotificationsStore} from '@/stores/notifications'
+import type {VFormInstance} from '@/types/vue'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify';
 import {storeToRefs} from 'pinia';
@@ -171,9 +171,6 @@ const {smAndDown} = useDisplay();
 const appStore = useAppStore();
 const {mediaPath} = storeToRefs(appStore);
 const {t} = useI18n()
-const notifyRequestError = (error: unknown) => {
-  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
-}
 
 const listView = ref(false);
 const dialogLocal = ref(props.dialog);
@@ -247,7 +244,7 @@ const apply = async () => {
     emit("updatePlaylist");
   } catch (e) {
     console.error(e);
-    notifyRequestError(e)
+    void notifyRequestError(e)
   }
 };
 
@@ -343,7 +340,7 @@ const removeVideo = async (video: PlaylistMediaLink) => {
     await getVideos();
   } catch (error) {
     console.error(error);
-    notifyRequestError(error)
+    void notifyRequestError(error)
   }
 };
 
@@ -361,6 +358,9 @@ const reorderVideos = async () => {
     emit("updatePlaylist");
   } catch (error) {
     console.error(error);
+    void notifyRequestError(error)
+    // Show the saved order again instead of the one that was not stored.
+    await getVideos()
   }
 };
 

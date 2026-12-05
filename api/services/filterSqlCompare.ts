@@ -41,9 +41,12 @@ export function buildDateComparison(
   const valueKey = nextParam(value)
   // The date picker supplies a calendar day, not an exact midnight timestamp:
   // compare whole days, so "greater than Jul 6" excludes Jul 6 20:07 and
-  // "less than or equal Jul 6" includes it.
+  // "less than or equal Jul 6" includes it. Timestamps are stored in UTC, so
+  // their day is taken in local time (what the user saw when editing at 23:30);
+  // plain YYYY-MM-DD values (date fields) are already calendar days.
   const dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
-  const columnTime = dayOnly ? `date(${columnExpr})` : `CAST(strftime('%s', ${columnExpr}) AS INTEGER)`
+  const columnDay = `date(${columnExpr}, CASE WHEN length(${columnExpr}) > 10 THEN 'localtime' ELSE '+0 days' END)`
+  const columnTime = dayOnly ? columnDay : `CAST(strftime('%s', ${columnExpr}) AS INTEGER)`
   const filterTime = dayOnly ? `date(${valueKey})` : `CAST(strftime('%s', ${valueKey}) AS INTEGER)`
 
   switch (cond) {

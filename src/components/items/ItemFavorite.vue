@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {useI18n} from 'vue-i18n'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 import {typedApi} from '@/services/typedApi'
 import { useItemsStore } from '@/stores/items'
 import type {MediaItem, Tag} from '@/types/stores'
@@ -41,6 +42,7 @@ const toggleFavorite = async () => {
     if (props.item.id === id) itemsStore.updateItemField({id, field: 'favorite', value})
   } catch (error) {
     console.error('Error updating favorite:', error)
+    void notifyRequestError(error)
   } finally {
     pending.value = false
   }

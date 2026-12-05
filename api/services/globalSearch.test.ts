@@ -228,6 +228,20 @@ describe('globalSearch FTS', () => {
     }
   })
 
+  it('matches non-ASCII bookmark notes regardless of letter case', async () => {
+    const { sqlite, db, dbPath } = createSearchTestDb()
+
+    try {
+      sqlite.prepare(`UPDATE media SET bookmark = 'Снято в Отпуске' WHERE name = 'Drama Night'`).run()
+      for (const query of ['отпуске', 'ОТПУСКЕ', 'Отпуске']) {
+        const results = await searchMediaByBookmark(db, query, 10) as Array<{name?: string}>
+        expect(results.map((row) => row.name)).toEqual(['Drama Night'])
+      }
+    } finally {
+      closeTestDb({sqlite, dbPath})
+    }
+  })
+
   it('finds media by bookmark notes', async () => {
     const { sqlite, db, dbPath } = createSearchTestDb()
 

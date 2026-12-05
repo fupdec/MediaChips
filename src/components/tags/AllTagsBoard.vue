@@ -371,6 +371,7 @@ import {
   canReparentCategory,
   flattenTagCategories,
 } from '@/utils/tagCategoryTree'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -728,6 +729,7 @@ async function toggleCategoryHidden(category: Meta): Promise<void> {
     await reloadMetaCatalog()
   } catch (error) {
     console.error('Failed updating meta.hidden', error)
+    void notifyRequestError(error)
   } finally {
     togglingHiddenId.value = null
   }

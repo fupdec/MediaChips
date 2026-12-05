@@ -60,6 +60,7 @@ import {
   getZipArchivePath,
   zipArchiveBasename,
 } from '@shared/zipPath'
+import {notifyRequestError} from '@/services/requestErrorNotice'
 
 interface DeleteItemPayload extends DeleteEntityOnePayload {
   with_file: boolean
@@ -887,6 +888,7 @@ export default function useItemContextMenu(
       void reloadTabsCatalog()
     } catch (e) {
       console.error(e)
+      void notifyRequestError(e)
     }
   }
 

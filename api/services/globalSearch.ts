@@ -9,7 +9,8 @@ import {
   type GlobalSearchTagResult,
 } from './ftsQuery'
 import {
-  escapeLikePattern,
+  containsLikePattern,
+  likeSubjectSql,
   mergeMediaSearchRows,
   mergeTagSearchRows,
   normalizeSearchLimit,
@@ -60,7 +61,7 @@ async function searchMediaByNameLike(
   sqlLimit: number,
   pinnedTagIds: number[] = [],
 ) {
-  const pattern = `%${escapeLikePattern(trimmed)}%`
+  const pattern = containsLikePattern(trimmed)
   const pinnedJoin = pinnedTagIds.length ? PINNED_MEDIA_JOIN : ''
   const replacements: Record<string, unknown> = {pattern, limit: sqlLimit}
   if (pinnedTagIds.length) Object.assign(replacements, pinnedTagReplacements(pinnedTagIds))
@@ -70,7 +71,7 @@ async function searchMediaByNameLike(
               ${pinnedJoin}
               LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId
               LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId
-     WHERE media.name LIKE :pattern ESCAPE '\\'
+     WHERE ${likeSubjectSql('media.name', trimmed)} LIKE :pattern ESCAPE '\\'
        AND ${MEDIA_NOT_IN_TRASH_SQL}
      LIMIT :limit`, replacements)
 }
@@ -164,7 +165,7 @@ async function searchMediaByBookmark(
   if (!trimmed) return []
 
   const sqlLimit = normalizeSearchLimit(limit)
-  const pattern = `%${escapeLikePattern(trimmed)}%`
+  const pattern = containsLikePattern(trimmed)
   const pinnedJoin = pinnedTagIds.length ? PINNED_MEDIA_JOIN : ''
   const replacements: Record<string, unknown> = {pattern, limit: sqlLimit}
   if (pinnedTagIds.length) Object.assign(replacements, pinnedTagReplacements(pinnedTagIds))
@@ -174,7 +175,7 @@ async function searchMediaByBookmark(
               ${pinnedJoin}
               LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId
               LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId
-     WHERE media.bookmark LIKE :pattern ESCAPE '\\'
+     WHERE ${likeSubjectSql('media.bookmark', trimmed)} LIKE :pattern ESCAPE '\\'
        AND ${MEDIA_NOT_IN_TRASH_SQL}
      LIMIT :limit`, replacements)
 
@@ -204,7 +205,7 @@ async function searchMediaByContent(
   if (!trimmed) return []
 
   const sqlLimit = normalizeSearchLimit(limit)
-  const pattern = `%${escapeLikePattern(trimmed)}%`
+  const pattern = containsLikePattern(trimmed)
   const pinnedJoin = pinnedTagIds.length ? PINNED_MEDIA_JOIN : ''
   const replacements: Record<string, unknown> = {pattern, limit: sqlLimit}
   if (pinnedTagIds.length) Object.assign(replacements, pinnedTagReplacements(pinnedTagIds))
@@ -215,7 +216,7 @@ async function searchMediaByContent(
               LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId
               LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId
               INNER JOIN textContent ON media.id = textContent.mediaId
-     WHERE textContent.content LIKE :pattern ESCAPE '\\'
+     WHERE ${likeSubjectSql('textContent.content', trimmed)} LIKE :pattern ESCAPE '\\'
        AND ${MEDIA_NOT_IN_TRASH_SQL}
      LIMIT :limit`, replacements)
 
@@ -241,7 +242,7 @@ async function searchTagsByNameLike(
   sqlLimit: number,
   options: SearchTagsByNameOptions,
 ) {
-  const pattern = `%${escapeLikePattern(trimmed)}%`
+  const pattern = containsLikePattern(trimmed)
   const scope = buildTagScopeClause(options)
   const replacements: Record<string, unknown> = {
     pattern,
@@ -254,8 +255,8 @@ async function searchTagsByNameLike(
 
   return queryAll(db, `${TAG_SEARCH_SELECT}
      FROM tags
-     WHERE (name LIKE :pattern ESCAPE '\\'
-        OR synonyms LIKE :pattern ESCAPE '\\')
+     WHERE (${likeSubjectSql('name', trimmed)} LIKE :pattern ESCAPE '\\'
+        OR ${likeSubjectSql('synonyms', trimmed)} LIKE :pattern ESCAPE '\\')
      ${metaClause}
      LIMIT :limit`, replacements)
 }
@@ -325,7 +326,7 @@ async function searchTagsByBookmark(
 
   const options = normalizeSearchTagsOptions(limitOrOptions, maybeOptions)
   const sqlLimit = normalizeSearchLimit(options.limit)
-  const pattern = `%${escapeLikePattern(trimmed)}%`
+  const pattern = containsLikePattern(trimmed)
   const scope = buildTagScopeClause(options)
   const metaClause = scope.clause.replace(/tags\.metaId/g, 'metaId').replace(/tags\.id/g, 'id')
   const replacements: Record<string, unknown> = {
@@ -336,7 +337,7 @@ async function searchTagsByBookmark(
 
   const rows = await queryAll(db, `${TAG_BOOKMARK_SEARCH_SELECT}
      FROM tags
-     WHERE bookmark LIKE :pattern ESCAPE '\\'
+     WHERE ${likeSubjectSql('bookmark', trimmed)} LIKE :pattern ESCAPE '\\'
      ${metaClause}
      LIMIT :limit`, replacements)
 
@@ -520,7 +521,7 @@ async function searchGlobalMediaPage(
     : ''
   const tagJoin = tagIds.length ? 'LEFT JOIN tagMatches ON tagMatches.mediaId = media.id' : ''
   const tagMatch = tagIds.length ? 'tagMatches.mediaId IS NOT NULL' : '0'
-  const nameMatch = trimmed ? "media.name LIKE :pattern ESCAPE '\\'" : '0'
+  const nameMatch = trimmed ? `${likeSubjectSql('media.name', trimmed)} LIKE :pattern ESCAPE '\\'` : '0'
   const candidates = `FROM media
                 ${pinnedJoin}
                 LEFT JOIN scored ON scored.id = media.id
@@ -530,7 +531,7 @@ async function searchGlobalMediaPage(
          AND (${trimmed ? `scored.id IS NOT NULL OR ${nameMatch} OR ${tagMatch}` : pinnedTagIds.length ? '1' : '0'})`
   const replacements = {
     match, tagIds, mediaTypeId, offset, limit: limit + 1,
-    pattern: `%${escapeLikePattern(trimmed)}%`,
+    pattern: containsLikePattern(trimmed),
     ...pinnedTagReplacements(pinnedTagIds),
   }
   if (options.countOnly) {
