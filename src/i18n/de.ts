@@ -2547,6 +2547,8 @@ const de = {
       tabs_in_sidebar_hint: 'Offene Tabs in der Seitenleiste statt in der Kopfzeile anzeigen. Mit der unteren Navigationsleiste bleiben sie in der Kopfzeile.',
       browser_layout: 'Browser-Layout',
       browser_layout_hint: 'Erweiterte Tags-Seitenleiste links und Inspektor rechts. Zwischen Ansicht und Inline-Bearbeitung umschalten.',
+      context_menu_card_preview: 'Karte beim Öffnen des Kontextmenüs vergrößern',
+      context_menu_card_preview_hint: 'Vergrößert die Karte und verwischt den Hintergrund. Ausschalten, um nur das Menü am Mauszeiger anzuzeigen.',
       inspector_inline_edit: 'Inline-Bearbeitung im Inspektor',
       inspector_inline_edit_hint: 'Bewertung, Tags und Metadaten im Inspektor bearbeiten statt nur anzuzeigen',
       sticky_control_deck: "Angeheftete Steuerleiste",

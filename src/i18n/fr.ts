@@ -2547,6 +2547,8 @@ const fr = {
       tabs_in_sidebar_hint: 'Afficher les onglets ouverts dans la barre latérale au lieu de l\'en-tête. Avec la navigation en bas, ils restent dans l\'en-tête.',
       browser_layout: 'Disposition du navigateur',
       browser_layout_hint: 'Barre latérale de balises à gauche et panneau d’inspecteur à droite. Basculez entre affichage et édition en ligne.',
+      context_menu_card_preview: 'Agrandir la fiche à l’ouverture du menu contextuel',
+      context_menu_card_preview_hint: 'Affiche une fiche agrandie et floute l’arrière-plan. Désactivez pour afficher uniquement le menu près du curseur.',
       inspector_inline_edit: 'Édition dans l’inspecteur',
       inspector_inline_edit_hint: 'Modifier note, balises et métadonnées dans l’inspecteur au lieu de seulement les afficher',
       sticky_control_deck: "Barre de commandes fixe",

@@ -2547,6 +2547,8 @@ const cn = {
       tabs_in_sidebar_hint: '在侧边栏而不是顶栏中列出打开的标签页。使用底部导航栏时，标签页仍在顶栏中。',
       browser_layout: '浏览器布局',
       browser_layout_hint: '左侧展开标签侧边栏，右侧检查器面板。可在查看与内联编辑之间切换。',
+      context_menu_card_preview: '打开右键菜单时放大卡片',
+      context_menu_card_preview_hint: '显示放大的卡片并模糊背景。关闭后仅在光标位置显示菜单。',
       inspector_inline_edit: '检查器内联编辑',
       inspector_inline_edit_hint: '在检查器中编辑评分、标签和元数据，而不只是查看',
       sticky_control_deck: "固定控制栏",

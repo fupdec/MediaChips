@@ -37,6 +37,18 @@ describe('settingsService.setOption', () => {
     vi.useFakeTimers()
   })
 
+  it('persists disabling the context-menu card preview without changing other appearance settings', async () => {
+    const settings = useSettingsStore()
+    expect(settings.contextMenuCardPreview).toBe('1')
+    const stickyControlDeck = settings.stickyControlDeck
+    const pending = setOption('0', 'contextMenuCardPreview')
+    expect(settings.contextMenuCardPreview).toBe('0')
+    await vi.advanceTimersByTimeAsync(10)
+    await pending
+    expect(putSetting).toHaveBeenCalledWith('contextMenuCardPreview', '0')
+    expect(settings.stickyControlDeck).toBe(stickyControlDeck)
+  })
+
   it('updates the store immediately', async () => {
     const settings = useSettingsStore()
     const pending = setOption('1', 'sceneAutoApplyOnExactMatch')

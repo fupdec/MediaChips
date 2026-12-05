@@ -1581,6 +1581,8 @@ const tr = {
       tabs_in_sidebar_hint: 'Açık sekmeleri başlık yerine kenar çubuğunda göster. Alt gezinme çubuğuyla başlıkta kalırlar.',
       browser_layout: 'Tarayıcı düzeni',
       browser_layout_hint: 'Solda genişletilmiş etiket kenar çubuğu ve sağda bir denetçi paneli. Denetçiyi görüntüleme ile satır içi düzenleme arasında değiştirin.',
+      context_menu_card_preview: 'Bağlam menüsü açıldığında kartı büyüt',
+      context_menu_card_preview_hint: 'Kartı büyütür ve arka planı bulanıklaştırır. Yalnızca imlecin yanında menüyü göstermek için kapatın.',
       inspector_inline_edit: 'Denetçide satır içi düzenleme',
       inspector_inline_edit_hint: 'Ayrıntıları yalnızca görüntülemek yerine puanı, etiketleri ve meta verileri denetçide düzenleyin',
       sticky_control_deck: 'Sabit kontrol paneli',

@@ -151,6 +151,8 @@ export type SettingsState = {
    * '0' — deck scrolls away with the page.
    */
   stickyControlDeck: string
+  /** Enlarge the context-menu target card over a blurred background. */
+  contextMenuCardPreview: string
   /** '1' when the browser-layout sidebar is collapsed. */
   sidebarCollapsed: string
   /**
@@ -356,6 +358,7 @@ export const defaultSettingsState = (): SettingsState => ({
   advancedUi: '1',
   inspectorInlineEdit: '1',
   stickyControlDeck: '1',
+  contextMenuCardPreview: '1',
   sidebarCollapsed: '0',
   sidebarChrome: '1',
   showPlaylistsInNavigation: '1',

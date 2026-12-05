@@ -2547,6 +2547,8 @@ const pt = {
       tabs_in_sidebar_hint: 'Mostrar as guias abertas na barra lateral em vez do cabeçalho. Com a navegação inferior, elas ficam no cabeçalho.',
       browser_layout: 'Layout do navegador',
       browser_layout_hint: 'Barra lateral de tags à esquerda e painel inspetor à direita. Alterne entre ver e editar no inspetor.',
+      context_menu_card_preview: 'Ampliar o cartão ao abrir o menu de contexto',
+      context_menu_card_preview_hint: 'Mostra o cartão ampliado e desfoca o fundo. Desative para mostrar apenas o menu junto ao cursor.',
       inspector_inline_edit: 'Edição no inspetor',
       inspector_inline_edit_hint: 'Editar classificação, tags e metadados no inspetor em vez de só ver',
       sticky_control_deck: "Barra de controles fixa",

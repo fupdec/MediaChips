@@ -1581,6 +1581,8 @@ const ko = {
       tabs_in_sidebar_hint: '열린 탭을 헤더 대신 사이드바에 표시합니다. 하단 내비게이션을 쓰면 헤더에 남습니다.',
       browser_layout: '브라우저 레이아웃',
       browser_layout_hint: '왼쪽에 확장된 태그 사이드바, 오른쪽에 인스펙터 패널이 표시됩니다. 인스펙터를 보기와 바로 편집 사이에서 전환할 수 있습니다.',
+      context_menu_card_preview: '컨텍스트 메뉴를 열 때 카드 확대',
+      context_menu_card_preview_hint: '카드를 확대하고 배경을 흐리게 표시합니다. 끄면 커서 위치에 메뉴만 표시합니다.',
       inspector_inline_edit: '인스펙터 바로 편집',
       inspector_inline_edit_hint: '세부 정보를 보기만 하는 대신 인스펙터에서 평점, 태그, 메타데이터를 편집합니다',
       sticky_control_deck: '고정 컨트롤 데크',

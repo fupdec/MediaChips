@@ -1581,6 +1581,8 @@ const tw = {
       tabs_in_sidebar_hint: '在側邊欄而非頂列中列出開啟的分頁。使用底部導覽列時，分頁仍在頂列中。',
       browser_layout: '瀏覽器版面配置',
       browser_layout_hint: '左側為展開的標籤側邊欄，右側為檢視面板。可在檢視與就地編輯之間切換檢視面板。',
+      context_menu_card_preview: '開啟快顯功能表時放大卡片',
+      context_menu_card_preview_hint: '顯示放大的卡片並模糊背景。關閉後僅在游標位置顯示功能表。',
       inspector_inline_edit: '檢視面板就地編輯',
       inspector_inline_edit_hint: '在檢視面板中編輯評分、標籤與中繼資料，而不只是檢視詳細資料',
       sticky_control_deck: '固定控制列',

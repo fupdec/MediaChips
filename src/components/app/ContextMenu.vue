@@ -147,6 +147,7 @@ import {
   tagDetailSourceFromMenu,
   type ContextMenuDetailSource,
 } from './contextMenuDetail'
+import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore} from '@/stores/items'
 import {useAppStore} from '@/stores/app'
 import {loadPinnedChildMetaForHover, loadTagForHover} from '@/services/tagHoverCache'
@@ -185,6 +186,8 @@ const isPositioned = ref(false)
 const menu = computed(() => contextMenu)
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
+const settingsStore = useSettingsStore()
+const cardPreviewEnabled = computed(() => settingsStore.contextMenuCardPreview !== '0')
 const stage = createContextMenuStage()
 /** Side the lifted card sits on next to the menu; null while the menu is in its plain cursor mode. */
 const stagedSide = ref<'left' | 'right' | null>(null)
@@ -470,6 +473,7 @@ watch(detailRoot, (el) => {
  * stage only ever adds the card, so the menu is usable from the first frame.
  */
 const stageBesideMenu = async (menuRect: StageRect) => {
+  if (!cardPreviewEnabled.value) return
   const token = ++stageToken
   // The opener marks the target card in the same tick it opens the menu; let that render first.
   await nextTick()
@@ -531,7 +535,7 @@ const placeMenu = async () => {
   )
   adjustedPos.value = {x: pos.left, y: pos.top}
   isPositioned.value = true
-  void stageBesideMenu({...pos, ...size})
+  if (cardPreviewEnabled.value) void stageBesideMenu({...pos, ...size})
 }
 
 const onPointerDownOutside = (event: PointerEvent) => {
@@ -580,6 +584,7 @@ watch(
     contextMenu.show,
     contextMenu.targetItemId,
     contextMenu.targetNestedTagId,
+    cardPreviewEnabled.value,
   ] as const,
   async ([, , show]) => {
     if (!show) return

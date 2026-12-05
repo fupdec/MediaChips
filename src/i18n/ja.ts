@@ -2547,6 +2547,8 @@ const ja = {
       tabs_in_sidebar_hint: '開いているタブをヘッダーではなくサイドバーに表示します。下部ナビゲーションでは、ヘッダーに残ります。',
       browser_layout: 'ブラウザのレイアウト',
       browser_layout_hint: '左側にタグサイドバー、右側にインスペクター。表示とインライン編集を切り替えます。',
+      context_menu_card_preview: 'コンテキストメニューを開くときにカードを拡大',
+      context_menu_card_preview_hint: 'カードを拡大し、背景をぼかします。オフにすると、カーソルの位置にメニューだけを表示します。',
       inspector_inline_edit: 'インスペクターでインライン編集',
       inspector_inline_edit_hint: '詳細表示だけでなく、評価・タグ・メタデータをインスペクターで編集',
       sticky_control_deck: "操作バーを固定",

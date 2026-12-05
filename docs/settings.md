@@ -9,7 +9,9 @@ links remain available; this change does not migrate or reset stored preferences
   password hint, idle auto-lock and SFW mode.
 - **Appearance**: theme, colors, zoom, navigation, cards, filter matching and display, editor display,
   spacing, pagination and virtual image grid. The change-history button in the
-  top bar is optional and hidden by default; enable it under Navigation.
+  top bar is optional and hidden by default; enable it under Navigation. Under Interface,
+  disable the context-menu card preview to open a plain menu at the cursor without
+  enlarging the card or blurring the background. The preview is enabled by default.
 - **Viewing**: system/built-in player, separate window, playback position, view counting,
   transcoding, permanent conversion quality/resolution, transcode cache,
   static/hover previews and image slideshow interval/loop.

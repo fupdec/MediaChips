@@ -1581,6 +1581,8 @@ const it = {
       tabs_in_sidebar_hint: 'Mostra le schede aperte nella barra laterale invece che nell\'intestazione. Con la navigazione in basso restano nell\'intestazione.',
       browser_layout: 'Layout del browser',
       browser_layout_hint: "Barra laterale dei tag espansa a sinistra e pannello ispettore a destra. Passa l'ispettore tra visualizzazione e modifica diretta.",
+      context_menu_card_preview: 'Ingrandisci la scheda quando apri il menu contestuale',
+      context_menu_card_preview_hint: 'Mostra la scheda ingrandita e sfoca lo sfondo. Disattiva per mostrare solo il menu accanto al cursore.',
       inspector_inline_edit: "Modifica diretta nell'ispettore",
       inspector_inline_edit_hint: "Modifica valutazione, tag e metadati nell'ispettore invece di limitarti a visualizzare i dettagli",
       sticky_control_deck: 'Barra di controllo fissa',

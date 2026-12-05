@@ -2547,6 +2547,8 @@ const es = {
       tabs_in_sidebar_hint: 'Mostrar las pestañas abiertas en la barra lateral en lugar del encabezado. Con la navegación inferior se quedan en el encabezado.',
       browser_layout: 'Diseño del navegador',
       browser_layout_hint: 'Barra lateral de etiquetas a la izquierda y panel de inspector a la derecha. Alterna entre ver y editar en el inspector.',
+      context_menu_card_preview: 'Ampliar la ficha al abrir su menú contextual',
+      context_menu_card_preview_hint: 'Muestra la ficha ampliada y desenfoca el fondo. Desactiva para mostrar solo el menú junto al cursor.',
       inspector_inline_edit: 'Edición en el inspector',
       inspector_inline_edit_hint: 'Editar valoración, etiquetas y metadatos en el inspector en lugar de solo verlos',
       sticky_control_deck: "Barra de controles fija",
