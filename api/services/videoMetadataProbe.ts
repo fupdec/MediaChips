@@ -1,6 +1,8 @@
 import {ffprobe, resolveFfprobeDuration} from '../utils/ffmpeg'
 import {
   estimateBitrate,
+  findPrimaryVideoStream,
+  getStreamDisplayDimensions,
   isUsableDuration,
   resolveStreamFps,
   type FfprobeStream,
@@ -51,15 +53,13 @@ export async function probeVideoMetadata(pathToFile: string): Promise<VideoMetad
     let codec: string | undefined
     let fps: number | undefined
 
-    for (const stream of info.streams) {
-      if (stream.codec_type !== 'video') continue
-      const streamWidth = Number(stream.width)
-      const streamHeight = Number(stream.height)
+    const stream = findPrimaryVideoStream(info.streams)
+    if (stream) {
+      const {width: streamWidth, height: streamHeight} = getStreamDisplayDimensions(stream)
       width = Number.isFinite(streamWidth) && streamWidth > 0 ? streamWidth : undefined
       height = Number.isFinite(streamHeight) && streamHeight > 0 ? streamHeight : undefined
       codec = stream.codec_name
       fps = resolveStreamFps(stream, resolvedDuration)
-      break
     }
 
     const bitrate = Number.isFinite(Number(info.format.bit_rate)) && Number(info.format.bit_rate) > 0

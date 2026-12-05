@@ -22,9 +22,12 @@ describe('filterSqlCompare', () => {
       return `:p${params.length}`
     }
     expect(buildDateComparison('media.createdAt', '>=', '2024-01-01', nextParam)).toBe(
-      "CAST(strftime('%s', media.createdAt) AS INTEGER) >= CAST(strftime('%s', :p1) AS INTEGER)",
+      'date(media.createdAt) >= date(:p1)',
     )
-    expect(params).toEqual(['2024-01-01'])
+    expect(buildDateComparison('media.createdAt', '>', '2024-01-01T10:00:00Z', nextParam)).toBe(
+      "CAST(strftime('%s', media.createdAt) AS INTEGER) > CAST(strftime('%s', :p2) AS INTEGER)",
+    )
+    expect(params).toEqual(['2024-01-01', '2024-01-01T10:00:00Z'])
   })
 
   it('normalizes string filter values and comparisons', () => {
@@ -66,3 +69,27 @@ for (const cond of ['=', 'equal', '!==', 'not equal'] as const) {
     }
   })
 }
+
+it('treats the selected day as a whole day for range comparisons', () => {
+  const db = new Database(':memory:')
+  try {
+    const sameDayEvening = '2026-12-04T20:07:00Z'
+    const nextDay = '2026-12-05T09:00:00Z'
+    const prevDay = '2026-12-03T23:59:59Z'
+    const expected: Record<string, [number, number, number]> = {
+      '>': [0, 1, 0],
+      '>=': [1, 1, 0],
+      '<': [0, 0, 1],
+      '<=': [1, 0, 1],
+    }
+    for (const [cond, [same, next, prev]] of Object.entries(expected)) {
+      const clause = buildDateComparison('value', cond as never, '2026-12-04', () => ':day')
+      const matches = db.prepare(`SELECT ${clause} AS matches FROM (SELECT :value AS value)`)
+      expect(matches.get({value: sameDayEvening, day: '2026-12-04'})).toEqual({matches: same})
+      expect(matches.get({value: nextDay, day: '2026-12-04'})).toEqual({matches: next})
+      expect(matches.get({value: prevDay, day: '2026-12-04'})).toEqual({matches: prev})
+    }
+  } finally {
+    db.close()
+  }
+})

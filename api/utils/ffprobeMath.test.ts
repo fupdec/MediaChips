@@ -2,6 +2,8 @@ import {describe, expect, it} from 'vitest'
 import {
   acceptKeyframeHit,
   estimateBitrate,
+  findPrimaryVideoStream,
+  getStreamDisplayDimensions,
   getVideoStreamDimensions,
   normalizeFfprobePayload,
   parseFrameRate,
@@ -61,4 +63,27 @@ describe('ffprobeMath', () => {
     expect(acceptKeyframeHit(0, 10)).toBeNull()
     expect(acceptKeyframeHit(8, 10)).toBe(8)
   })
+})
+
+it('ignores embedded cover art when reading video dimensions', () => {
+  const streams = [
+    {codec_type: 'video', codec_name: 'mjpeg', width: 1280, height: 720, disposition: {attached_pic: 1}},
+    {codec_type: 'audio', codec_name: 'aac'},
+    {codec_type: 'video', codec_name: 'hevc', width: 3840, height: 2160, disposition: {attached_pic: 0}},
+  ]
+  expect(findPrimaryVideoStream(streams)?.codec_name).toBe('hevc')
+  expect(getVideoStreamDimensions({streams})).toMatchObject({width: 3840, height: 2160})
+  // A file whose only picture is the cover still reports it rather than nothing.
+  expect(findPrimaryVideoStream([streams[0]!])?.codec_name).toBe('mjpeg')
+})
+
+it('swaps width and height for portrait phone clips stored with a 90° rotation', () => {
+  const displayMatrix = {codec_type: 'video', width: 1920, height: 1080, side_data_list: [{side_data_type: 'Display Matrix', rotation: -90}]}
+  expect(getStreamDisplayDimensions(displayMatrix)).toEqual({width: 1080, height: 1920})
+  expect(getVideoStreamDimensions({streams: [displayMatrix]})).toMatchObject({width: 1080, height: 1920})
+  expect(getStreamDisplayDimensions({codec_type: 'video', width: 1920, height: 1080, tags: {rotate: '270'}}))
+    .toEqual({width: 1080, height: 1920})
+  expect(getStreamDisplayDimensions({codec_type: 'video', width: 1920, height: 1080, tags: {rotate: '180'}}))
+    .toEqual({width: 1920, height: 1080})
+  expect(getStreamDisplayDimensions({codec_type: 'video', width: 1920, height: 1080})).toEqual({width: 1920, height: 1080})
 })

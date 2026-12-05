@@ -131,13 +131,52 @@ export function estimateBitrate(sizeBytes: unknown, durationSeconds: number): nu
   return Math.round((size * 8) / durationSeconds)
 }
 
+/** Embedded cover art is reported as a video stream; it is not the video itself. */
+export function isAttachedPictureStream(stream: FfprobeStream): boolean {
+  const disposition = stream.disposition as {attached_pic?: number | boolean} | undefined
+  return Boolean(disposition?.attached_pic)
+}
+
+/**
+ * The real video stream: MP4/MKV files with cover art often list a small
+ * JPEG/PNG "video" stream first, which made a 4K file show up as 720p.
+ */
+export function findPrimaryVideoStream<T extends FfprobeStream>(streams: T[] | undefined): T | undefined {
+  const videos = (streams || []).filter((stream) => stream.codec_type === 'video')
+  return videos.find((stream) => !isAttachedPictureStream(stream)) ?? videos[0]
+}
+
+/** Rotation in degrees from the display matrix (new ffprobe) or the legacy `rotate` tag. */
+export function getStreamRotation(stream: FfprobeStream | undefined): number {
+  if (!stream) return 0
+  const sideData = Array.isArray(stream.side_data_list) ? stream.side_data_list as Array<{rotation?: unknown}> : []
+  for (const entry of sideData) {
+    const rotation = Number(entry?.rotation)
+    if (Number.isFinite(rotation) && rotation !== 0) return rotation
+  }
+  const tags = stream.tags as {rotate?: unknown} | undefined
+  const tagged = Number(tags?.rotate)
+  return Number.isFinite(tagged) ? tagged : 0
+}
+
+/**
+ * Width/height as the video is shown: phones store portrait clips as
+ * landscape frames plus a 90° rotation, and players (and our thumbnails)
+ * apply it, so the stored size has to follow.
+ */
+export function getStreamDisplayDimensions(stream: FfprobeStream | undefined): {width: number; height: number} {
+  const width = Number(stream?.width) || 0
+  const height = Number(stream?.height) || 0
+  const quarterTurns = Math.round(getStreamRotation(stream) / 90)
+  return Math.abs(quarterTurns) % 2 === 1 ? {width: height, height: width} : {width, height}
+}
+
 export function getVideoStreamDimensions(
   probe: {streams?: FfprobeStream[]},
   fallbackAspectRatio = 16 / 9,
 ) {
-  const videoStream = probe.streams?.find((stream) => stream.codec_type === 'video')
-  const width = Number(videoStream?.width) || 0
-  const height = Number(videoStream?.height) || 0
+  const videoStream = findPrimaryVideoStream(probe.streams)
+  const {width, height} = getStreamDisplayDimensions(videoStream)
 
   if (width > 0 && height > 0) {
     return {

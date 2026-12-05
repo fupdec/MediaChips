@@ -38,13 +38,12 @@ export function buildDateComparison(
   nextParam: SqlParamBinder,
 ): string | null {
   const valueKey = nextParam(value)
-  // The date picker supplies a calendar day, not an exact midnight timestamp.
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    if (cond === 'equal' || cond === '=') return `date(${columnExpr}) = date(${valueKey})`
-    if (cond === 'not equal' || cond === '!==') return `date(${columnExpr}) != date(${valueKey})`
-  }
-  const columnTime = `CAST(strftime('%s', ${columnExpr}) AS INTEGER)`
-  const filterTime = `CAST(strftime('%s', ${valueKey}) AS INTEGER)`
+  // The date picker supplies a calendar day, not an exact midnight timestamp:
+  // compare whole days, so "greater than Jul 6" excludes Jul 6 20:07 and
+  // "less than or equal Jul 6" includes it.
+  const dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  const columnTime = dayOnly ? `date(${columnExpr})` : `CAST(strftime('%s', ${columnExpr}) AS INTEGER)`
+  const filterTime = dayOnly ? `date(${valueKey})` : `CAST(strftime('%s', ${valueKey}) AS INTEGER)`
 
   switch (cond) {
     case 'equal':

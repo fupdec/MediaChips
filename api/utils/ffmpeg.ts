@@ -174,7 +174,8 @@ async function ffprobeDurationFromPackets(filePath: string): Promise<number | nu
     }
 
     try {
-      const videoPts = await readLastPts('v:0')
+      // `V` skips attached pictures (cover art) that some MP4/MKV files store first.
+      const videoPts = await readLastPts('V:0')
       if (videoPts != null) return videoPts
     } catch {
       // Fall through to audio packets.
@@ -219,7 +220,7 @@ async function findPreviousKeyframeTime(
     const fromFrames = async () => {
       const {stdout} = await runProcess(getFfprobePath(), [
         '-v', 'error',
-        '-select_streams', 'v:0',
+        '-select_streams', 'V:0',
         '-skip_frame', 'nokey',
         '-show_entries', 'frame=pts_time',
         '-of', 'csv=p=0',
@@ -232,7 +233,7 @@ async function findPreviousKeyframeTime(
     const fromPackets = async () => {
       const {stdout} = await runProcess(getFfprobePath(), [
         '-v', 'error',
-        '-select_streams', 'v:0',
+        '-select_streams', 'V:0',
         '-show_entries', 'packet=pts_time,flags',
         '-of', 'csv=p=0',
         '-read_intervals', interval,
@@ -691,7 +692,7 @@ export function buildConversionArgs(input: string, output: string, options: {
   if (!profile) throw new Error('Unsupported conversion quality')
   const args = ['-hide_banner', '-y']
   if (options.duration != null) args.push('-t', String(Math.max(0.1, options.duration)))
-  args.push('-progress', 'pipe:2', '-nostats', '-i', input, '-map', '0:v:0', '-map', '0:a?', '-sn', '-dn')
+  args.push('-progress', 'pipe:2', '-nostats', '-i', input, '-map', '0:V:0', '-map', '0:a?', '-sn', '-dn')
   const scale = buildConversionScale(options.resolution)
   if (scale) args.push('-vf', scale)
   const encoder = resolveConversionVideoEncoder(options.codec)

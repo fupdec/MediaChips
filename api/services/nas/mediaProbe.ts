@@ -38,7 +38,7 @@ export async function createNasThumbnail(url: string, output: string, kind: stri
       : 0
     await exec(getFfmpegPath(), ['-nostdin', '-hide_banner', '-loglevel', 'error', '-max_alloc', '67108864', '-threads', '1', ...inputOptions,
       ...(seek ? ['-ss', String(seek)] : []), '-i', url,
-      '-map', kind === 'audio' ? `0:${coverIndex}` : '0:v:0', '-an', '-threads', '1',
+      '-map', kind === 'audio' ? `0:${coverIndex}` : '0:V:0', '-an', '-threads', '1',
       '-vf', "scale='min(640,iw)':-2", '-frames:v', '1', '-q:v', '3', '-f', 'image2', '-y', output],
       {signal, timeout: 45_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024, windowsHide: true})
   }, {signal, priority: -10})

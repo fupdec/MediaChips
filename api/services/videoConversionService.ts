@@ -4,6 +4,7 @@ import path from 'path'
 import { randomUUID } from 'crypto'
 import { convertVideoFile, ffprobe, resolveFfprobeDuration, type ConversionCodec, type ConversionQuality, type ConversionResolution } from '../utils/ffmpeg'
 import { createMediaRepository } from '../db/repositories/media'
+import { findPrimaryVideoStream } from '../utils/ffprobeMath'
 import { parseMediaFilePath } from '../../shared/mediaPath'
 import { invalidateMediaDerivedCaches } from './mediaCacheInvalidation'
 import type { ApiDb } from '../types/db'
@@ -29,7 +30,7 @@ function uniqueOutput(destination: string, source: string, codec: ConversionCode
 
 async function probeInput(source: string) {
   const probe = await ffprobe(source)
-  const video = probe.streams?.find((stream) => stream.codec_type === 'video')
+  const video = findPrimaryVideoStream(probe.streams)
   if (!video) throw new Error('Source is not a usable video')
   return {probe}
 }
@@ -43,7 +44,7 @@ function estimateOutputSizeBytes(sourceSizeBytes: number, sourceHeight: number, 
 }
 
 function validateOutput(filePath: string, probe: Awaited<ReturnType<typeof ffprobe>>, codec: ConversionCodec) {
-  const video = probe.streams?.find((stream) => stream.codec_type === 'video')
+  const video = findPrimaryVideoStream(probe.streams)
   const audio = probe.streams?.find((stream) => stream.codec_type === 'audio')
   const formatName = String((probe.format as Record<string, unknown> | undefined)?.format_name || '')
   const duration = Number(probe.format?.duration)
@@ -65,7 +66,7 @@ async function processItem(db: ApiDb, job: ConversionJob, item: ConversionItem, 
   const inputProbe = await probeInput(source)
   const duration = await resolveFfprobeDuration(source, inputProbe.probe.format?.duration)
   if (!duration || duration <= 0) throw new Error('Source has no usable duration')
-  const sourceVideo = inputProbe.probe.streams?.find((stream) => stream.codec_type === 'video')
+  const sourceVideo = findPrimaryVideoStream(inputProbe.probe.streams)
   item.estimatedSizeBytes = estimateOutputSizeBytes(
     fs.statSync(source).size,
     Number(sourceVideo?.height) || 0,

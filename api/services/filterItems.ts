@@ -140,7 +140,6 @@ export function filterItems(
           is_match = false
         } else {
           const compareDay = typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)
-            && (cond === '=' || cond === 'equal' || cond === '!==' || cond === 'not equal')
           const dayTime = (date: Date) => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
           is_match = compareNumber(cond,
             compareDay ? dayTime(filterDate) : filterDate.getTime(),

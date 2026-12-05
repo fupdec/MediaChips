@@ -27,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Date filters compare whole calendar days for every condition: "greater than Jul 6" no longer includes media edited later on Jul 6, and "less than or equal Jul 6" now includes them ([#146](https://github.com/fupdec/MediaChips/issues/146)).
+
+- Videos with embedded cover art (common in MP4 files from Apple apps and in MKV) now report the real video resolution instead of the cover's size, for example 4K instead of 720p ([#157](https://github.com/fupdec/MediaChips/issues/157)); conversion and live playback no longer pick the cover image as the video. Rescan metadata of affected files to update them.
+
+- Portrait videos recorded on phones (stored as landscape frames with a rotation flag) now get portrait width and height, so cards, the vertical badge and orientation grouping match what the player shows. Rescan metadata of affected files to update them.
+
 - The Source filter's "only" condition now finds cards stored only on Google Drive, NAS or another remote source; before, it never matched a remote card because each one also carries its connection.
 
 - Moving cards to Trash now warns when selected cards hold several file copies (for example a local file and a Google Drive copy) and offers to detach one source's copies from the selected cards instead, keeping the cards and their other files.

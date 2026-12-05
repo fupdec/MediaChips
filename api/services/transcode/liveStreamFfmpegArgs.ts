@@ -71,7 +71,7 @@ export function buildFfmpegLiveArgs({
   if (hasDuration) {
     args.push('-t', String(duration))
   }
-  args.push('-map', ...(audioOnly ? ['0:a:0'] : ['0:v:0', '-map', '0:a:0?']))
+  args.push('-map', ...(audioOnly ? ['0:a:0'] : ['0:V:0', '-map', '0:a:0?']))
 
   if (audioOnly) {
     if (copyCodecs) {
