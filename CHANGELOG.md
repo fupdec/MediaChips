@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The sidebar Tags section header now has a single actions menu (all tags, expand/collapse, add category, edit) instead of four buttons, and the tag search highlights the matched letters in tag and category names.
 
+- Scrolling the media grid is smoother: inserting a row no longer re-styles the whole page, and opening a context menu no longer makes later page changes slower.
+
 - Dragging a tag is easier to follow: tags from the sidebar and the session focus tray show a clear pill preview with the tag color, icon and category; sidebar categories that can take the tag are marked while the others fade, and the hovered one is highlighted with a drop icon; media and tag cards show a quiet drop outline during the drag and an “Add” / “Move” label on the card under the cursor.
 
 ### Fixed

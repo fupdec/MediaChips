@@ -187,10 +187,6 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-.main-scroll:has(.session-focus-bar) .items-control-deck--browser {
-  --deck-sticky-top: calc(var(--content-header-h, 0px) + 48px);
-}
-
 /* Browser layout: keep cards/sidebar/inspector from highlighting text while navigating. */
 .app-main-layout.has-browser-layout {
   .main-scroll,

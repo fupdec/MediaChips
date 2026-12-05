@@ -10,6 +10,13 @@ import {opaqueCardBackground} from './contextMenuDetail'
 const CLOSE_DURATION_MS = 300
 const SETTLE_FADE_MS = 120
 const LIFTED_ATTR = 'data-context-lifted'
+/**
+ * Set on <body> while the backdrop is up. A class instead of `body:has(.context-menu-stage-backdrop.is-open)`:
+ * a :has() anchor on <body> makes Chrome re-style the whole page on every DOM change once the menu was used.
+ */
+export const STAGE_OPEN_BODY_CLASS = 'context-menu-stage-open'
+
+const setBodyStageOpen = (open: boolean) => document.body.classList.toggle(STAGE_OPEN_BODY_CLASS, open)
 const TRANSIENT_ITEM_CLASSES = [
   'item--keyboard-cursor',
   'item--inspector-focused',
@@ -132,6 +139,7 @@ export function createContextMenuStage() {
     backdrop?.remove()
     holder?.remove()
     source?.removeAttribute(LIFTED_ATTR)
+    setBodyStageOpen(false)
     backdrop = null
     holder = null
     source = null
@@ -160,6 +168,7 @@ export function createContextMenuStage() {
     backdrop = nextBackdrop
     void nextBackdrop.offsetWidth
     nextBackdrop.classList.add('is-open')
+    setBodyStageOpen(true)
   }
 
   /** Shows the card at `layout`; calling it again for the card already on stage is a no-op. */
@@ -236,6 +245,7 @@ export function createContextMenuStage() {
     void nextHolder.offsetWidth
     nextHolder.classList.add('is-open')
     nextBackdrop.classList.add('is-open')
+    setBodyStageOpen(true)
     nextHolder.style.transform = transformFor(origin, layout)
   }
 
@@ -259,11 +269,13 @@ export function createContextMenuStage() {
     if (!holder) {
       closing = true
       backdrop?.classList.remove('is-open')
+    setBodyStageOpen(false)
       closeTimer = setTimeout(finish, CLOSE_DURATION_MS)
       return
     }
     closing = true
     backdrop?.classList.remove('is-open')
+    setBodyStageOpen(false)
     holder.classList.add('is-closing')
     if (shadow) shadow.style.height = `${shadowBaseHeight}px`
 

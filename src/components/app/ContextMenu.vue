@@ -824,7 +824,7 @@ onBeforeUnmount(() => {
 }
 
 /* The Windows title bar stays above the dimmed page, so its window buttons can be seen and used. */
-body:has(.context-menu-stage-backdrop.is-open) .system-bar-custom.v-system-bar {
+body.context-menu-stage-open .system-bar-custom.v-system-bar {
   /* Above the lifted card (29990) and its details (29995), under the menu itself (30000). */
   z-index: 29999 !important;
 }
