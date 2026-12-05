@@ -21,7 +21,7 @@ describe('filterTypedColumnSql', () => {
     expect(buildTypedMetaValueClause('v', {type: 'number', cond: '>', val: 3} as never, nextParam))
       .toContain('CAST(v AS REAL)')
     expect(buildTypedEntityColumnClause('media.name', {type: 'string', cond: 'equal', val: 'Hi'} as never, nextParam))
-      .toContain('LOWER(media.name)')
+      .toContain('mc_lower(media.name)')
   })
 
   it('falls back unknown types to string comparisons', () => {
@@ -31,9 +31,9 @@ describe('filterTypedColumnSql', () => {
       return `:p${params.length}`
     }
     expect(buildTypedMetaValueClause('v', {type: 'text', cond: 'includes', val: 'x'} as never, nextParam))
-      .toContain('LOWER(v) LIKE')
+      .toContain('mc_lower(v) LIKE')
     expect(buildTypedEntityColumnClause('media.oshash', {type: 'url', cond: 'equal', val: 'abc'} as never, nextParam))
-      .toContain('LOWER(media.oshash) = LOWER')
+      .toContain('mc_lower(media.oshash) = mc_lower')
     expect(params).toEqual(['%x%', 'abc'])
   })
 })

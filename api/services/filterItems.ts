@@ -11,6 +11,7 @@ import {normalizeExt, parseExtList} from '../utils/ext'
 import {getItemSortIteratee} from '../utils/metaValueSort'
 import {resolveMetaId} from '../utils/metaId'
 import {catalogSourceOnlyMatch} from '../utils/catalogSourceFilterValues'
+import {matchesFilterRegex} from '../db/textFunctions'
 import {normalizeFiltersJoinMode, type FiltersJoinMode} from '../utils/filtersJoinMode'
 
 export function parseItemsFromDb(items: DbItemRow[]) {
@@ -176,8 +177,8 @@ export function filterItems(
         } else if (cond == 'not null') {
           is_match = Boolean(item_val);
         } else if (cond == 'regex') {
-          const regex = new RegExp(filterText, 'i');
-          is_match = Boolean(itemText.match(regex));
+          // An invalid pattern typed by the user matches nothing instead of failing the whole list.
+          is_match = matchesFilterRegex(filterText, itemText)
         }
       } else if (type === 'array' || type === 'select') {
         let tags: Array<number | string> = []

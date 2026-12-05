@@ -66,10 +66,10 @@ function buildMarkSearchSql(
   if (!trimmed) return null
   replacements.markSearch = `%${escapeLikePattern(trimmed.toLowerCase())}%`
   return `(
-    LOWER(COALESCE(marks.text, '')) LIKE :markSearch ESCAPE '\\'
-    OR LOWER(COALESCE(media.name, '')) LIKE :markSearch ESCAPE '\\'
-    OR LOWER(COALESCE(media.basename, '')) LIKE :markSearch ESCAPE '\\'
-    OR LOWER(COALESCE(tags.name, '')) LIKE :markSearch ESCAPE '\\'
+    mc_lower(COALESCE(marks.text, '')) LIKE :markSearch ESCAPE '\\'
+    OR mc_lower(COALESCE(media.name, '')) LIKE :markSearch ESCAPE '\\'
+    OR mc_lower(COALESCE(media.basename, '')) LIKE :markSearch ESCAPE '\\'
+    OR mc_lower(COALESCE(tags.name, '')) LIKE :markSearch ESCAPE '\\'
   )`
 }
 

@@ -40,13 +40,13 @@ describe('filterSqlCompare', () => {
       return `:p${params.length}`
     }
     expect(buildStringComparison('media.name', 'equal', 'Hi', nextParam)).toBe(
-      'LOWER(media.name) = LOWER(:p1)',
+      'mc_lower(media.name) = mc_lower(:p1)',
     )
     expect(buildStringComparison('media.name', 'is null', null, nextParam)).toBe(
       "(media.name IS NULL OR media.name = '')",
     )
     expect(buildStringComparison('media.name', 'includes', 'Clip', nextParam)).toBe(
-      'LOWER(media.name) LIKE :p2',
+      "mc_lower(media.name) LIKE :p2 ESCAPE '\\'",
     )
     expect(params).toEqual(['Hi', '%clip%'])
   })

@@ -6,8 +6,8 @@
         icon="mdi-page-first"
         variant="text"
         size="x-small"
-        aria-label="First page"
-        title="First page"
+        :aria-label="t('items.pagination_first')"
+        :title="t('items.pagination_first')"
         @click="go(1)"
       />
       <v-btn
@@ -15,8 +15,8 @@
         variant="text"
         size="x-small"
         :disabled="page <= 1"
-        aria-label="Previous page"
-        title="PageUp (Shift: −10)"
+        :aria-label="t('items.pagination_prev')"
+        :title="`${t('items.pagination_prev')} (PageUp, Shift: −10)`"
         @click="go(page - 1)"
       />
 
@@ -35,7 +35,7 @@
             inputmode="numeric"
             autocomplete="off"
             :style="{ width: inputWidth + 'ch' }"
-            :aria-label="`Page ${page} of ${pages}`"
+            :aria-label="t('common.page_of', {page, total: pages})"
             @focus="onFocus"
             @blur="onBlur"
             @input="onInput"
@@ -76,7 +76,7 @@
         v-if="!lastPageVisible"
         type="button"
         class="items-pagination__page items-pagination__last"
-        :aria-label="`Page ${pages}`"
+        :aria-label="t('items.pagination_page', {page: pages})"
         @click="go(pages)"
       >
         / {{ pages }}
@@ -87,8 +87,8 @@
         variant="text"
         size="x-small"
         :disabled="page >= pages"
-        aria-label="Next page"
-        title="PageDown (Shift: +10)"
+        :aria-label="t('items.pagination_next')"
+        :title="`${t('items.pagination_next')} (PageDown, Shift: +10)`"
         @click="go(page + 1)"
       />
       <!-- No separate "last page" button: the last page is always reachable,

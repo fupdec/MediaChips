@@ -1,5 +1,6 @@
 import type {FilterCondition, SqlParamBinder} from '../types/mediaFilter'
 import {buildFolderPathLikePatterns} from '../utils/watcherFolderPaths'
+import {escapeLikePattern} from './globalSearchMerge'
 
 export function compareNumberSql(
   columnExpr: string,
@@ -93,11 +94,11 @@ export function buildStringComparison(
 
   if (cond === 'equal' || cond === '=') {
     const valueKey = nextParam(stringFilterValue(val))
-    return `LOWER(${columnExpr}) = LOWER(${valueKey})`
+    return `mc_lower(${columnExpr}) = mc_lower(${valueKey})`
   }
   if (cond === 'not equal' || cond === '!==') {
     const valueKey = nextParam(stringFilterValue(val))
-    return `(${columnExpr} IS NULL OR LOWER(${columnExpr}) != LOWER(${valueKey}))`
+    return `(${columnExpr} IS NULL OR mc_lower(${columnExpr}) != mc_lower(${valueKey}))`
   }
 
   if (cond === 'under folder') {
@@ -110,18 +111,19 @@ export function buildStringComparison(
   if (cond === 'starts with') {
     const prefix = stringFilterValue(val).toLowerCase().trim()
     if (!prefix) return '0 = 1'
-    const patternKey = nextParam(`${prefix}%`)
-    return `LOWER(${columnExpr}) LIKE ${patternKey}`
+    const patternKey = nextParam(`${escapeLikePattern(prefix)}%`)
+    return `mc_lower(${columnExpr}) LIKE ${patternKey} ESCAPE '\\'`
   }
 
   const normalized = stringFilterValue(val).toLowerCase().trim()
-  const patternKey = nextParam(`%${normalized}%`)
+  // mc_lower: SQLite LOWER/LIKE fold only ASCII; escape so "50%" or "a_b" match literally.
+  const patternKey = nextParam(`%${escapeLikePattern(normalized)}%`)
 
   if (cond === 'includes' || cond === 'like') {
-    return `LOWER(${columnExpr}) LIKE ${patternKey}`
+    return `mc_lower(${columnExpr}) LIKE ${patternKey} ESCAPE '\\'`
   }
   if (cond === 'excludes' || cond === 'not like') {
-    return `(${columnExpr} IS NULL OR LOWER(${columnExpr}) NOT LIKE ${patternKey})`
+    return `(${columnExpr} IS NULL OR mc_lower(${columnExpr}) NOT LIKE ${patternKey} ESCAPE '\\')`
   }
 
   return null

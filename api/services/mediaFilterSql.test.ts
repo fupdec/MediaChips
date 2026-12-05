@@ -163,9 +163,9 @@ describe('buildMediaFilterQuery', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
 
-    expect(result.whereSql).toContain('LOWER(media.oshash) = LOWER')
-    expect(result.whereSql).toContain('LOWER(media.visualHash) LIKE')
-    expect(result.whereSql).toContain('LOWER(media.contentHash) = LOWER')
+    expect(result.whereSql).toContain('mc_lower(media.oshash) = mc_lower')
+    expect(result.whereSql).toContain('mc_lower(media.visualHash) LIKE')
+    expect(result.whereSql).toContain('mc_lower(media.contentHash) = mc_lower')
   })
 
   it('supports exact string match conditions', () => {
@@ -176,7 +176,7 @@ describe('buildMediaFilterQuery', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
 
-    expect(result.whereSql).toContain('LOWER(media.name) = LOWER')
+    expect(result.whereSql).toContain('mc_lower(media.name) = mc_lower')
   })
 
   it('supports under folder path prefix matching', () => {
@@ -201,7 +201,7 @@ describe('buildMediaFilterQuery', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
 
-    expect(result.whereSql).toContain('LOWER(media.path) LIKE')
+    expect(result.whereSql).toContain('mc_lower(media.path) LIKE')
     expect(Object.values(result.replacements)).toContain('/media/videos/%')
   })
 

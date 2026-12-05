@@ -6,6 +6,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import {migrate} from 'drizzle-orm/better-sqlite3/migrator'
 import {projectPath} from '../../../shared/projectRoot'
 import { applySqlitePragmas } from '../pragmas'
+import { registerTextFunctions } from '../textFunctions'
 import { runDrizzleMigrations } from '../drizzleMigrations'
 import { repairSchemaColumns, repairMissingTables, repairMissingIndexes } from '../schemaRepair'
 import * as schema from '../schema'
@@ -58,6 +59,7 @@ export function createTestDb(prefix = 'test', throughMigration?: string): TestDb
 
   const sqlite = new Database(dbPath)
   applySqlitePragmas(sqlite)
+  registerTextFunctions(sqlite)
   if (!throughMigration) {
     repairSchemaColumns(sqlite)
     repairMissingTables(sqlite)

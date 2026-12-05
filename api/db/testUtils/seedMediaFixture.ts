@@ -8,6 +8,7 @@ import path from 'path'
 import Database from 'better-sqlite3'
 import {drizzle} from 'drizzle-orm/better-sqlite3'
 import {applySqlitePragmas} from '../pragmas'
+import { registerTextFunctions } from '../textFunctions'
 import {runDrizzleMigrations} from '../drizzleMigrations'
 import {repairSchemaColumns, repairMissingTables, repairMissingIndexes} from '../schemaRepair'
 import * as schema from '../schema'
@@ -50,6 +51,7 @@ function openFixtureDb(dbPath: string): TestDb {
   runDrizzleMigrations(dbPath)
   const sqlite = new Database(dbPath)
   applySqlitePragmas(sqlite)
+  registerTextFunctions(sqlite)
   repairSchemaColumns(sqlite)
   repairMissingTables(sqlite)
   repairMissingIndexes(sqlite)
