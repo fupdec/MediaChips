@@ -2118,20 +2118,20 @@ async function executeFsOperation(
         const copied = data.copied?.length || 0
         const failed = data.failed?.length || 0
         if (copied > 0) {
-          setNotification({type: 'success', title: `Copied ${copied} item(s)`})
+          setNotification({type: 'success', title: t('notifications_text.entries_copied', {count: copied})})
         }
         if (failed > 0) {
-          setNotification({type: 'error', title: `Failed to copy ${failed} item(s)`})
+          setNotification({type: 'error', title: t('notifications_text.entries_copy_failed', {count: failed})})
         }
       } else {
         const {data} = await typedApi.moveEntries(entries, destination)
         const moved = data.moved?.length || 0
         const failed = data.failed?.length || 0
         if (moved > 0) {
-          setNotification({type: 'success', title: `Moved ${moved} item(s)`})
+          setNotification({type: 'success', title: t('notifications_text.entries_moved', {count: moved})})
         }
         if (failed > 0) {
-          setNotification({type: 'error', title: `Failed to move ${failed} item(s)`})
+          setNotification({type: 'error', title: t('notifications_text.entries_move_failed', {count: failed})})
         }
       }
       await loadBrowse()

@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Resolution labels and grouping account for wide and portrait frames: cinema-wide 4K (3840×1600) shows as 4K / UHD instead of 1600p / FHD, 1920×800 as 1080p, and a portrait 1080×1920 clip as 1080p instead of 1920p.
 
+- After the upgrade, a one-time background task re-reads the size of local videos already in the library, so files affected by the cover-art and rotation fixes get correct resolution labels without a manual update. It runs a few files at a time, pauses while heavy tasks run, resumes after a restart and shows in the Tasks panel.
+
+- The Errors tab of media adding says why each file failed instead of listing only its path, and a failure to link tags parsed from file paths is reported there instead of stopping the remaining import steps.
+
+- Notifications about missing files, playlists without playable videos, paths that cannot be opened, and copying or moving entries in Folders are translated.
+
 - Date filters take the day of stored timestamps in local time: media edited at 23:30 on Jul 6 matches "Jul 6" instead of "Jul 7" when you are east or west of UTC. Date fields stored without a time keep their day. On Docker/NAS servers this follows the container's `TZ` setting.
 
 - Global search matches notes, text file content and tag names in any letter case for non-Latin queries too ("отпуск" finds "Отпуск"), without slowing down Latin searches.
@@ -51,9 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Pagination buttons in the media grid have translated tooltips and screen-reader labels.
 
-- Videos with embedded cover art (common in MP4 files from Apple apps and in MKV) now report the real video resolution instead of the cover's size, for example 4K instead of 720p ([#157](https://github.com/fupdec/MediaChips/issues/157)); conversion and live playback no longer pick the cover image as the video. Rescan metadata of affected files to update them.
+- Videos with embedded cover art (common in MP4 files from Apple apps and in MKV) now report the real video resolution instead of the cover's size, for example 4K instead of 720p ([#157](https://github.com/fupdec/MediaChips/issues/157)); conversion and live playback no longer pick the cover image as the video. Videos already in the library are corrected automatically in the background.
 
-- Portrait videos recorded on phones (stored as landscape frames with a rotation flag) now get portrait width and height, so cards, the vertical badge and orientation grouping match what the player shows. Rescan metadata of affected files to update them.
+- Portrait videos recorded on phones (stored as landscape frames with a rotation flag) now get portrait width and height, so cards, the vertical badge and orientation grouping match what the player shows. Videos already in the library are corrected automatically in the background.
 
 - The Source filter's "only" condition now finds cards stored only on Google Drive, NAS or another remote source; before, it never matched a remote card because each one also carries its connection.
 

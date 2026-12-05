@@ -21,6 +21,7 @@ const TASK_ICONS: Record<BackgroundTaskKind, string> = {
   sourceCatalog: 'folder-sync-outline',
   offlineCopy: 'cloud-download-outline',
   copyDiscovery: 'content-copy',
+  videoDimensions: 'aspect-ratio',
   libraryBackup: 'content-save-plus-outline',
 }
 

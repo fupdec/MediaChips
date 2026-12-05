@@ -15,6 +15,7 @@ import {checkFileExists} from '@/services/fileService'
 import {isMediaFileAvailable, hasUsableMediaCopy} from '@/services/mediaCopyAvailability'
 import {getDateForDB} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
+import {translateLazy} from '@/services/lazyTranslate'
 import {openPath} from '@/services/shellService'
 import type { FilterObject } from '@/types/common'
 import type { EntityUpdatePayload } from '@shared/api/responses'
@@ -228,7 +229,7 @@ export const useItemsStore = defineStore('items', {
       if (!isFileExists) {
         setNotification({
           type: 'error',
-          title: 'File not found on path',
+          title: await translateLazy('notifications_text.file_not_found'),
           text: imagePath,
         })
         return
@@ -342,8 +343,7 @@ export const useItemsStore = defineStore('items', {
         if (!targetVideo) {
           setNotification({
             type: 'error',
-            title: 'File not found on path',
-            text: 'No playable videos found in playlist',
+            title: await translateLazy('notifications_text.no_playable_in_playlist'),
           })
           return false
         }
@@ -354,7 +354,7 @@ export const useItemsStore = defineStore('items', {
         if (!isFileExists) {
           setNotification({
             type: 'error',
-            title: 'File not found on path',
+            title: await translateLazy('notifications_text.file_not_found'),
             text: targetVideo.path
           })
           return false

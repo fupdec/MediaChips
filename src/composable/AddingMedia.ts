@@ -674,10 +674,9 @@ export const useMediaAdding = () => {
               appendBulkLiteAddedResponse(task.value, data)
             } catch (error) {
               console.error('Bulk addMedia chunk failed:', error)
-              const message = error instanceof Error ? error.message : String(error)
-              task.value.errors.push(`bulk chunk @${offset}: ${message}`)
+              const message = getApiErrorMessage(error, t('media.adding.error_title'))
               for (const filePath of chunk) {
-                task.value.errors.push(filePath)
+                task.value.errors.push(`${filePath}: ${message}`)
               }
               if (task.value.errors.length > 5_000) {
                 task.value.errors = task.value.errors.slice(0, 5_000)
@@ -720,7 +719,8 @@ export const useMediaAdding = () => {
             }
           } catch (error) {
             console.error(`Error adding file ${filePath}:`, error)
-            task.value.errors.push(filePath)
+            // Same "path: reason" form as remote imports, so the Errors tab says why.
+            task.value.errors.push(`${filePath}: ${getApiErrorMessage(error, t('media.adding.error_title'))}`)
           }
 
           current += 1
@@ -932,10 +932,20 @@ export const useMediaAdding = () => {
         if (!valsChunk.length) continue
 
         if (onlyNew) {
+          let linkError: unknown = null
           for (const item of valsChunk) {
-            // createOne expects a flat {mediaId, tagId, metaId} body (not {data: item}).
-            const response = await typedApi.createTagsInMediaOne(item)
-            if (response.data?.[1]) parsedCount += 1
+            try {
+              // createOne expects a flat {mediaId, tagId, metaId} body (not {data: item}).
+              const response = await typedApi.createTagsInMediaOne(item)
+              if (response.data?.[1]) parsedCount += 1
+            } catch (error) {
+              // One failed link must not abort the rest of the import's follow-up steps.
+              console.error('Error linking parsed path tag:', error)
+              linkError ??= error
+            }
+          }
+          if (linkError) {
+            task.value.errors.push(t('media.adding.error_link_tags', {message: getApiErrorMessage(linkError, t('common.error'))}))
           }
         } else {
           try {
@@ -943,6 +953,7 @@ export const useMediaAdding = () => {
             parsedCount += valsChunk.length
           } catch (error) {
             console.error('Error linking parsed path tags:', error)
+            task.value.errors.push(t('media.adding.error_link_tags', {message: getApiErrorMessage(error, t('common.error'))}))
           }
         }
       }

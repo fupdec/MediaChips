@@ -1,5 +1,6 @@
 import { typedApi } from '@/services/typedApi'
 import { setNotification } from '@/services/notificationService'
+import { translateLazy } from '@/services/lazyTranslate'
 import { getElectronAPI, getElectronOperable } from '@/services/electronBridge'
 
 interface AxiosLikeError {
@@ -8,10 +9,8 @@ interface AxiosLikeError {
 }
 
 function notifyOpenPathError(message: string): void {
-  setNotification({
-    type: 'error',
-    title: 'Failed to open path',
-    text: message,
+  void translateLazy('notifications_text.open_path_failed', {}, 'Could not open the path').then((title) => {
+    setNotification({type: 'error', title, text: message})
   })
 }
 

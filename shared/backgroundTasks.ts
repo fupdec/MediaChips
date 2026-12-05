@@ -8,6 +8,8 @@ export type BackgroundTaskKind =
   | 'sourceCatalog'
   | 'offlineCopy'
   | 'copyDiscovery'
+  /** One-time re-read of local video sizes (cover art, rotation) after an upgrade. */
+  | 'videoDimensions'
   /** A ZIP backup a user started; listed so every window sees it until it is written. */
   | 'libraryBackup'
 
