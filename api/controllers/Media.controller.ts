@@ -1,3 +1,4 @@
+import {suggestEditorTagsFromSimilar} from '../services/editorTagSuggestions'
 import {getBulkJob, normalizeBulkIds, resumeBulkJob, startBulkJob, stopBulkJob, type BulkJobSnapshot} from '../services/bulkJobs'
 import {getMediaSelectionStats} from '../services/mediaSelectionStats'
 import {createRequestAbortSignal} from '../services/requestAbortSignal'
@@ -192,9 +193,10 @@ export default function (db: ApiDb) {
     }
   }
 
-  const suggestTagsFromSimilar = function (req: ApiRequest, res: ApiResponse) {
+  const suggestTagsFromSimilar = async function (req: ApiRequest, res: ApiResponse) {
     try {
       const body = getRequestBody<{
+        method?: 'visual' | 'clip'
         seedId?: number
         mediaIds?: Array<number | string>
         neighborLimit?: number
@@ -202,6 +204,11 @@ export default function (db: ApiDb) {
         minCount?: number
         apply?: boolean
       }>(req)
+      if (body.method === 'clip') {
+        // Editor suggestions are read-only; accepting a chip edits the local form.
+        sendOk(res, await suggestEditorTagsFromSimilar(db, Number(body.seedId)))
+        return
+      }
       const options = {
         neighborLimit: body.neighborLimit,
         tagLimit: body.tagLimit,

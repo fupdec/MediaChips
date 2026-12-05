@@ -50,6 +50,7 @@ export const MediaSimilarByVisualRequestSchema = z.object({
 }).passthrough()
 
 export const MediaSuggestTagsFromSimilarRequestSchema = z.object({
+  method: z.enum(['visual', 'clip']).optional(),
   mediaIds: z.array(z.coerce.number().int().positive()).min(1).max(200).optional(),
   seedId: z.coerce.number().int().positive().optional(),
   neighborLimit: z.coerce.number().int().positive().max(80).optional(),

@@ -1,4 +1,12 @@
 const it = {
+  tag_suggestions: {
+    title: "Suggerimenti da video simili",
+    explanation: "Tag comuni a più video visivamente simili. Premi un tag per aggiungerlo e salva le modifiche come di consueto.",
+    similar_videos: "Fotogrammi simili",
+    add: "Aggiungi tag: {name}",
+    more: "Altro",
+  },
+
   openverse: {
     "title": "Cerca su Openverse",
     "query": "Nome del tag o ricerca",
@@ -871,6 +879,10 @@ const it = {
       list: 'Elenco',
     },
     jump_to_page_hint: 'Fai clic e digita un numero di pagina, poi premi Invio',
+    pagination_first: 'Prima pagina',
+    pagination_prev: 'Pagina precedente',
+    pagination_next: 'Pagina successiva',
+    pagination_page: 'Pagina {page}',
   },
   onboarding: {
     title: 'Benvenuto',
@@ -879,10 +891,6 @@ const it = {
     back: 'Indietro',
     next: 'Avanti',
     finish: 'Continua',
-    pagination_first: 'Prima pagina',
-    pagination_prev: 'Pagina precedente',
-    pagination_next: 'Pagina successiva',
-    pagination_page: 'Pagina {page}',
     open_settings: 'Apri le impostazioni',
     open_library: 'Apri la libreria',
     open_plugins: 'Apri i plugin',

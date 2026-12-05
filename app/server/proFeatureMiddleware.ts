@@ -16,6 +16,7 @@ export function proFeatureForRequest(method: string, path: string, body: any, da
     if (/^(duplicatedb|streammergelibrary)$/.test(task)) return 'multi_library'
   }
   if (/^\/api\/media\/(semanticsearch|similarbyclip)$/.test(route)) return 'ai_search'
+  if (route === '/api/media/suggesttagsfromsimilar' && body?.method === 'clip') return 'ai_search'
   if (/^\/api\/(jellyfin|plex|emby)\//.test(route)) return 'media_servers'
   if (method === 'POST' && route === '/api/update-config' && Array.isArray(body?.databases) && body.databases.length > 1 && body.databases.some((entry: {id?: string}) => !databaseIds.includes(entry?.id || ''))) return 'multi_library'
   if (method === 'PUT' && route === '/api/setting/duplicatesimilaritypolicy' && parseDuplicatePolicy(body?.value).autoMerge) return 'duplicate_automerge'

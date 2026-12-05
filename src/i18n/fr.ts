@@ -1,4 +1,12 @@
 const fr = {
+  tag_suggestions: {
+    title: "Suggestions de vidéos similaires",
+    explanation: "Tags communs à plusieurs vidéos visuellement similaires. Cliquez sur un tag pour l’ajouter, puis enregistrez vos modifications comme d’habitude.",
+    similar_videos: "Images vidéo similaires",
+    add: "Ajouter le tag : {name}",
+    more: "Plus",
+  },
+
   openverse: {
     "title": "Rechercher sur Openverse",
     "query": "Nom du tag ou recherche",
@@ -1432,6 +1440,10 @@ const fr = {
     scroll_to_top: 'Faire défiler vers le haut',
     drop_video_or_folder: 'Déposez des vidéos ou des fichiers pour les ajouter',
     jump_to_page_hint: 'Cliquez, saisissez un numéro de page puis appuyez sur Entrée',
+    pagination_first: 'Première page',
+    pagination_prev: 'Page précédente',
+    pagination_next: 'Page suivante',
+    pagination_page: 'Page {page}',
     no_media_or_meta_with_tag: 'Aucun type de média ou catégorie de balise lié pour cette balise',
     tag_load_failed: 'Échec du chargement de la page de balises',
     tag_not_found: 'Balise introuvable',
@@ -1440,10 +1452,6 @@ const fr = {
     group_by_none: 'Désactivé',
     group_by_first_letter: 'A–Z',
     group_by_date_day: 'Jour',
-    pagination_first: 'Première page',
-    pagination_prev: 'Page précédente',
-    pagination_next: 'Page suivante',
-    pagination_page: 'Page {page}',
     group_by_date_month: 'Mois',
     group_by_date_year: 'Année',
     group_by_rating: 'Note',

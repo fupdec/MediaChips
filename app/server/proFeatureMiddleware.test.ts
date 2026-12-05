@@ -27,6 +27,11 @@ describe('Pro API enforcement', () => {
       ['POST', '/api/drive/oauth/cancel'], ['GET', '/api/drive/oauth/callback'],
     ]) expect(proFeatureForRequest(method, path, {})).toBeNull()
   })
+  it('protects CLIP tag suggestions while preserving existing visual-hash suggestions', () => {
+    expect(proFeatureForRequest('POST', '/api/Media/suggestTagsFromSimilar', {method: 'clip'})).toBe('ai_search')
+    expect(proFeatureForRequest('POST', '/api/Media/suggestTagsFromSimilar', {method: 'visual'})).toBeNull()
+    expect(proFeatureForRequest('POST', '/api/Media/suggestTagsFromSimilar', {})).toBeNull()
+  })
   it('checks multiple libraries and auto-merge payloads', () => {
     expect(proFeatureForRequest('POST', '/api/update-config', {databases: [{id: 'a'}]})).toBeNull()
     expect(proFeatureForRequest('POST', '/api/update-config', {databases: [{id: 'a'}, {id: 'b'}]}, ['a', 'b'])).toBeNull()

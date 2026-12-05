@@ -1,4 +1,12 @@
 const cn = {
+  tag_suggestions: {
+    title: "相似视频的标签建议",
+    explanation: "多个视觉相似视频共有的标签。点击标签即可添加，然后照常保存更改。",
+    similar_videos: "画面相似的视频",
+    add: "添加标签：{name}",
+    more: "更多",
+  },
+
   openverse: {
     "title": "在 Openverse 中搜索",
     "query": "标签名称或搜索内容",
@@ -1432,6 +1440,10 @@ const cn = {
     scroll_to_top: '滚动到顶部',
     drop_video_or_folder: '拖放视频、文件或文件夹以添加',
     jump_to_page_hint: '点击并输入页码，然后按 Enter',
+    pagination_first: '第一页',
+    pagination_prev: '上一页',
+    pagination_next: '下一页',
+    pagination_page: '第 {page} 页',
     no_media_or_meta_with_tag: '此标签没有关联的媒体类型或标签分类',
     tag_load_failed: '无法加载标签页面',
     tag_not_found: '未找到标签',
@@ -1440,10 +1452,6 @@ const cn = {
     group_by_none: '关闭',
     group_by_first_letter: 'A–Z',
     group_by_date_day: '日',
-    pagination_first: '第一页',
-    pagination_prev: '上一页',
-    pagination_next: '下一页',
-    pagination_page: '第 {page} 页',
     group_by_date_month: '月',
     group_by_date_year: '年',
     group_by_rating: '评分',

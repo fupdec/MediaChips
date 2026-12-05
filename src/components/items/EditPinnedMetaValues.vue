@@ -536,6 +536,15 @@
           </div>
 
           <template v-for="entry in fieldEntries" :key="entry.key">
+            <EditorTagSuggestions
+              v-if="entry.kind === 'header' && entry.section === 'attrs' && showEditorTagSuggestions && showTagsSection"
+              class="field--full"
+              :compact="isInspectorLayout"
+              :media-id="Number(currentItemId)"
+              :meta-ids="mixedMetaIds"
+              :selected="suggestionSelectedTags"
+              @add="addSuggestedTag"
+            />
             <EditingSectionHeader
               v-if="entry.kind === 'header'"
               :ref="(el) => setSectionEl(entry.section, el)"
@@ -794,6 +803,8 @@
 </template>
 
 <script setup lang="ts">
+import EditorTagSuggestions, {type EditorTagSuggestion} from '@/components/items/EditorTagSuggestions.vue'
+import {isVideoMediaType} from '@/utils/mediaType'
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import {ref, computed, onMounted, onUnmounted, watch, reactive} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -1202,6 +1213,23 @@ const mixedTagsValue = computed(() => {
   }
   return keys
 })
+
+const showEditorTagSuggestions = computed(() => (props.layout === 'hero' || isInspectorLayout.value)
+  && isMedia.value
+  && isVideoMediaType(appStore.mediaTypes.find(type => type.id === props.media?.mediaTypeId)))
+
+// Include inherited folder tags too; suggesting those would only create redundant direct links.
+const suggestionSelectedTags = computed(() => [...new Set([
+  ...mixedTagsValue.value,
+  ...(props.media?.tags ?? []).filter(tag => tag.fromFolder).map(tag => `${tag.metaId}:${tag.tagId}`),
+])])
+
+function addSuggestedTag(tag: EditorTagSuggestion) {
+  if (!mixedMetaIds.value.includes(tag.metaId)) return
+  const key = `${tag.metaId}:${tag.tagId}`
+  if (suggestionSelectedTags.value.includes(key)) return
+  setMixedTagsValue([...mixedTagsValue.value, key])
+}
 
 const mixedTagsDirty = computed(() =>
   arrayAssignedItems.value.some((item) => !equalOld(getItemKey(item), 'array')),

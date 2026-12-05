@@ -9,15 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Video editing and the inspector align the suggestion icon with field icons and fits as many suggested tags as the row allows, showing More only for overflow. It suggests tags shared by similar indexed videos in a compact row: accept individual tags into the form, see color-accented suggestions with a click-only explanation panel above the hint icon with a separate list of contributing videos with thumbnail previews and the specific tags each one supports, labelled as matches by video frames. Equal-height rows keep tags on one line with a hidden-tag count; previews use the card hover/live/big-preview settings and open playback over the editor without saving or closing it and more tags in a plain compact dropdown, with category icons in both the strip and the dropdown; dropdown rows show a colored icon and plain text and inspect the contributing video names. Suggestions do not start indexing or change saved metadata automatically.
+
 - Appearance settings can disable the enlarged card and blurred background when opening a context menu.
 
 - Tags can be dragged from the sidebar onto media and tag cards to assign them.
 
 ### Changed
 
-- The player connection and buffering overlay shows the resource name and icon.
-
 - The context menu of a tag on a card says «Убрать» in Russian instead of «Удалить», so taking a tag off a card no longer reads like deleting the tag.
+
+- The player connection and buffering overlay shows the resource name and icon.
 
 - The media context menu groups opening, card data, related media and file operations consistently for one card and a selection. Collection actions appear next to editing; specialized folder organization is under file operations. Copy titles, file names or full paths for one or several cards. A single selected card retains its opening and similarity actions; missing files offer a single locate command. Submenus respect disabled actions and support opening by click or keyboard. Bulk file operations check the selected originals and report skipped missing files instead of depending on the card used to open the menu.
 
@@ -28,8 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dragging a tag is easier to follow: tags from the sidebar and the session focus tray show a clear pill preview with the tag color, icon and category; sidebar categories that can take the tag are marked while the others fade, and the hovered one is highlighted with a drop icon; media and tag cards show a quiet drop outline during the drag and an “Add” / “Move” label on the card under the cursor.
 
 ### Fixed
-
-- Resolution labels and grouping account for wide and portrait frames: cinema-wide 4K (3840×1600) shows as 4K / UHD instead of 1600p / FHD, 1920×800 as 1080p, and a portrait 1080×1920 clip as 1080p instead of 1920p.
 
 - After the upgrade, a one-time background task re-reads the size of local videos already in the library, so files affected by the cover-art and rotation fixes get correct resolution labels without a manual update. It runs a few files at a time, pauses while heavy tasks run, resumes after a restart and shows in the Tasks panel.
 
@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Global search matches notes, text file content and tag names in any letter case for non-Latin queries too ("отпуск" finds "Отпуск"), without slowing down Latin searches.
 
 - Toggling favorite or rating on a card, deleting a tag, reordering a playlist, creating a marker in the player studio, opening a tag in a new tab, hiding a tag category and pinning, reordering or hiding fields in a media type now show an error when the request fails. A failed playlist reorder reloads the saved order. The "tag deleted" notice is translated.
+
+- Resolution labels and grouping account for wide and portrait frames: cinema-wide 4K (3840×1600) shows as 4K / UHD instead of 1600p / FHD, 1920×800 as 1080p, and a portrait 1080×1920 clip as 1080p instead of 1920p.
 
 - Bitrates are shown in decimal units with one decimal below 10 Mbps, matching other players: 1.5 Mbps no longer reads "1 Mbps" and 800 kbps no longer reads "781 Kbps".
 
@@ -56,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text filters treat `%` and `_` literally, so "includes 50%" no longer matches "500" and "my_clip" no longer matches "myXclip".
 
 - Pagination buttons in the media grid have translated tooltips and screen-reader labels.
+
+- Date filters compare whole calendar days for every condition: "greater than Jul 6" no longer includes media edited later on Jul 6, and "less than or equal Jul 6" now includes them ([#146](https://github.com/fupdec/MediaChips/issues/146)).
 
 - Videos with embedded cover art (common in MP4 files from Apple apps and in MKV) now report the real video resolution instead of the cover's size, for example 4K instead of 720p ([#157](https://github.com/fupdec/MediaChips/issues/157)); conversion and live playback no longer pick the cover image as the video. Videos already in the library are corrected automatically in the background.
 

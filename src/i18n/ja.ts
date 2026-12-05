@@ -1,4 +1,12 @@
 const ja = {
+  tag_suggestions: {
+    title: "類似動画からの候補",
+    explanation: "見た目が似ている複数の動画に共通するタグです。タグをクリックして追加し、通常どおり変更を保存してください。",
+    similar_videos: "フレームが似ている動画",
+    add: "タグを追加: {name}",
+    more: "もっと見る",
+  },
+
   openverse: {
     "title": "Openverse で検索",
     "query": "タグ名または検索キーワード",
@@ -1432,6 +1440,10 @@ const ja = {
     scroll_to_top: '一番上までスクロール',
     drop_video_or_folder: 'ビデオまたはファイルをドロップして追加します',
     jump_to_page_hint: 'クリックしてページ番号を入力し、Enter を押します',
+    pagination_first: '最初のページ',
+    pagination_prev: '前のページ',
+    pagination_next: '次のページ',
+    pagination_page: '{page} ページ',
     no_media_or_meta_with_tag: 'このタグにはリンクされたメディア タイプまたはタグ カテゴリがありません',
     tag_load_failed: 'タグページの読み込みに失敗しました',
     tag_not_found: 'タグが見つかりません',
@@ -1440,10 +1452,6 @@ const ja = {
     group_by_none: 'オフ',
     group_by_first_letter: 'A–Z',
     group_by_date_day: '日',
-    pagination_first: '最初のページ',
-    pagination_prev: '前のページ',
-    pagination_next: '次のページ',
-    pagination_page: '{page} ページ',
     group_by_date_month: '月',
     group_by_date_year: '年',
     group_by_rating: '評価',

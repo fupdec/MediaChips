@@ -1,4 +1,12 @@
 const ru = {
+  tag_suggestions: {
+    title: "Подсказки по похожим",
+    explanation: "Теги, общие для нескольких визуально похожих видео. Нажмите на тег, чтобы добавить его, и сохраните изменения как обычно.",
+    similar_videos: "Похожи по кадрам",
+    add: "Добавить тег: {name}",
+    more: "Ещё",
+  },
+
   openverse: {
     "title": "Поиск Openverse",
     "query": "Название тега или поисковый запрос",
@@ -2078,6 +2086,10 @@ const ru = {
     scroll_to_top: 'Прокрутить наверх',
     drop_video_or_folder: 'Перетащите видео, файлы или папку, чтобы добавить их',
     jump_to_page_hint: 'Нажмите и введите номер страницы, затем Enter',
+    pagination_first: 'Первая страница',
+    pagination_prev: 'Предыдущая страница',
+    pagination_next: 'Следующая страница',
+    pagination_page: 'Страница {page}',
     no_media_or_meta_with_tag: 'Для этого тега не закреплены типы медиа или категории тегов',
     tag_load_failed: 'Не удалось загрузить страницу тега',
     tag_not_found: 'Тег не найден',
@@ -2086,10 +2098,6 @@ const ru = {
     group_by_none: 'Выкл',
     group_by_first_letter: 'A–Z',
     group_by_date_day: 'День',
-    pagination_first: 'Первая страница',
-    pagination_prev: 'Предыдущая страница',
-    pagination_next: 'Следующая страница',
-    pagination_page: 'Страница {page}',
     group_by_date_month: 'Месяц',
     group_by_date_year: 'Год',
     group_by_rating: 'Рейтинг',

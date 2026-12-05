@@ -1,4 +1,12 @@
 const pt = {
+  tag_suggestions: {
+    title: "Sugestões de vídeos semelhantes",
+    explanation: "Tags comuns a vários vídeos visualmente semelhantes. Clique numa tag para a adicionar e guarde as alterações como habitualmente.",
+    similar_videos: "Fotogramas semelhantes",
+    add: "Adicionar tag: {name}",
+    more: "Mais",
+  },
+
   openverse: {
     "title": "Pesquisar no Openverse",
     "query": "Nome da tag ou pesquisa",
@@ -1432,6 +1440,10 @@ const pt = {
     scroll_to_top: 'Role para cima',
     drop_video_or_folder: 'Solte vídeos ou arquivos para adicioná-los',
     jump_to_page_hint: 'Clique, digite o número da página e pressione Enter',
+    pagination_first: 'Primeira página',
+    pagination_prev: 'Página anterior',
+    pagination_next: 'Próxima página',
+    pagination_page: 'Página {page}',
     no_media_or_meta_with_tag: 'Não há tipos de mídia vinculados ou categorias de tags para esta tag',
     tag_load_failed: 'Falha ao carregar a página de tags',
     tag_not_found: 'Etiqueta não encontrada',
@@ -1440,10 +1452,6 @@ const pt = {
     group_by_none: 'Desligado',
     group_by_first_letter: 'A–Z',
     group_by_date_day: 'Dia',
-    pagination_first: 'Primeira página',
-    pagination_prev: 'Página anterior',
-    pagination_next: 'Próxima página',
-    pagination_page: 'Página {page}',
     group_by_date_month: 'Mês',
     group_by_date_year: 'Ano',
     group_by_rating: 'Avaliação',

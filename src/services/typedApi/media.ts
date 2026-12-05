@@ -255,6 +255,7 @@ export const mediaApi = {
   },
 
   suggestTagsFromSimilar(body: {
+    method?: 'visual' | 'clip'
     seedId?: number
     mediaIds?: number[]
     neighborLimit?: number
@@ -266,7 +267,8 @@ export const mediaApi = {
       mediaId?: number
       hasVisualHash?: boolean
       neighborCount?: number
-      suggestions?: Array<{tagId: number; metaId: number; name: string; count: number}>
+      suggestions?: Array<{tagId: number; metaId: number; name: string; count: number; neighborIds?: number[]}>
+      neighbors?: Array<{id: number; name: string}>
       applied?: number
       items?: Array<{
         mediaId: number

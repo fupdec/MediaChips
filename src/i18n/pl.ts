@@ -1,4 +1,12 @@
 const pl = {
+  tag_suggestions: {
+    title: "Podpowiedzi z podobnych filmów",
+    explanation: "Tagi wspólne dla kilku podobnych wizualnie filmów. Kliknij tag, aby go dodać, i zapisz zmiany jak zwykle.",
+    similar_videos: "Podobne kadry filmów",
+    add: "Dodaj tag: {name}",
+    more: "Więcej",
+  },
+
   openverse: {
     "title": "Szukaj w Openverse",
     "query": "Nazwa tagu lub zapytanie",
@@ -871,6 +879,10 @@ const pl = {
       list: 'Lista',
     },
     jump_to_page_hint: 'Kliknij i wpisz numer strony, a następnie naciśnij Enter',
+    pagination_first: 'Pierwsza strona',
+    pagination_prev: 'Poprzednia strona',
+    pagination_next: 'Następna strona',
+    pagination_page: 'Strona {page}',
   },
   onboarding: {
     title: 'Witaj',
@@ -879,10 +891,6 @@ const pl = {
     back: 'Wstecz',
     next: 'Dalej',
     finish: 'Kontynuuj',
-    pagination_first: 'Pierwsza strona',
-    pagination_prev: 'Poprzednia strona',
-    pagination_next: 'Następna strona',
-    pagination_page: 'Strona {page}',
     open_settings: 'Otwórz ustawienia',
     open_library: 'Otwórz bibliotekę',
     open_plugins: 'Otwórz wtyczki',

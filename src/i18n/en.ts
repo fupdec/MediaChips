@@ -1,4 +1,12 @@
 const en = {
+  tag_suggestions: {
+    title: "Suggestions from similar videos",
+    explanation: "Tags shared by several visually similar videos. Click a tag to add it; save your changes as usual.",
+    similar_videos: "Similar video frames",
+    add: "Add tag: {name}",
+    more: "More",
+  },
+
   openverse: {
     "title": "Search Openverse",
     "query": "Tag name or search query",
@@ -2078,6 +2086,10 @@ const en = {
     scroll_to_top: 'Scroll to top',
     drop_video_or_folder: 'Drop video or files to add them',
     jump_to_page_hint: 'Click and type a page number, then press Enter',
+    pagination_first: 'First page',
+    pagination_prev: 'Previous page',
+    pagination_next: 'Next page',
+    pagination_page: 'Page {page}',
     no_media_or_meta_with_tag: 'No linked media types or tag categories for this tag',
     tag_load_failed: 'Failed to load tag page',
     tag_not_found: 'Tag not found',
@@ -2086,10 +2098,6 @@ const en = {
     group_by_none: 'Off',
     group_by_first_letter: 'A–Z',
     group_by_date_day: 'Day',
-    pagination_first: 'First page',
-    pagination_prev: 'Previous page',
-    pagination_next: 'Next page',
-    pagination_page: 'Page {page}',
     group_by_date_month: 'Month',
     group_by_date_year: 'Year',
     group_by_rating: 'Rating',

@@ -763,7 +763,7 @@ async function semanticSearchMedia(
 async function findSimilarByClip(
   db: ApiDb,
   seedId: number,
-  options: {limit?: number} = {},
+  options: {limit?: number; encodeSeedIfMissing?: boolean} = {},
 ) {
   const id = Number(seedId)
   if (!Number.isFinite(id) || id <= 0) {
@@ -783,7 +783,7 @@ async function findSimilarByClip(
     LIMIT 1
   `, {mediaId: id, model: CLIP_EMBEDDING_INDEX_KEY})
 
-  if (!seedRow) {
+  if (!seedRow && options.encodeSeedIfMissing !== false) {
     // Try to create on demand from preview.
     try {
       await upsertClipEmbeddingForMedia(db, id)

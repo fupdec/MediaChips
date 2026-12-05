@@ -1,4 +1,12 @@
 const tr = {
+  tag_suggestions: {
+    title: "Benzer videolardan öneriler",
+    explanation: "Görsel olarak benzer birkaç videonun ortak etiketleri. Eklemek için etikete tıklayın ve değişiklikleri her zamanki gibi kaydedin.",
+    similar_videos: "Benzer video kareleri",
+    add: "Etiket ekle: {name}",
+    more: "Daha fazla",
+  },
+
   openverse: {
     "title": "Openverse'te ara",
     "query": "Etiket adı veya arama sorgusu",
@@ -871,6 +879,10 @@ const tr = {
       list: 'Liste',
     },
     jump_to_page_hint: "Tıklayıp bir sayfa numarası yazın, ardından Enter'a basın",
+    pagination_first: 'İlk sayfa',
+    pagination_prev: 'Önceki sayfa',
+    pagination_next: 'Sonraki sayfa',
+    pagination_page: 'Sayfa {page}',
   },
   onboarding: {
     title: 'Hoş geldiniz',
@@ -879,10 +891,6 @@ const tr = {
     back: 'Geri',
     next: 'İleri',
     finish: 'Devam',
-    pagination_first: 'İlk sayfa',
-    pagination_prev: 'Önceki sayfa',
-    pagination_next: 'Sonraki sayfa',
-    pagination_page: 'Sayfa {page}',
     open_settings: 'Ayarları aç',
     open_library: 'Kütüphaneyi aç',
     open_plugins: 'Eklentileri aç',

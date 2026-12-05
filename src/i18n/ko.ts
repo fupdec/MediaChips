@@ -1,4 +1,12 @@
 const ko = {
+  tag_suggestions: {
+    title: "유사한 동영상의 추천 태그",
+    explanation: "시각적으로 유사한 여러 동영상에 공통으로 사용된 태그입니다. 태그를 눌러 추가하고 평소처럼 변경 사항을 저장하세요.",
+    similar_videos: "프레임이 유사한 동영상",
+    add: "태그 추가: {name}",
+    more: "더 보기",
+  },
+
   openverse: {
     "title": "Openverse에서 검색",
     "query": "태그 이름 또는 검색어",
@@ -871,6 +879,10 @@ const ko = {
       list: '목록',
     },
     jump_to_page_hint: '클릭하고 페이지 번호를 입력한 다음 Enter를 누르세요',
+    pagination_first: '첫 페이지',
+    pagination_prev: '이전 페이지',
+    pagination_next: '다음 페이지',
+    pagination_page: '{page}페이지',
   },
   onboarding: {
     title: '환영합니다',
@@ -879,10 +891,6 @@ const ko = {
     back: '이전',
     next: '다음',
     finish: '계속',
-    pagination_first: '첫 페이지',
-    pagination_prev: '이전 페이지',
-    pagination_next: '다음 페이지',
-    pagination_page: '{page}페이지',
     open_settings: '설정 열기',
     open_library: '라이브러리 열기',
     open_plugins: '플러그인 열기',

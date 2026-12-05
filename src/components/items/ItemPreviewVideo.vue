@@ -377,6 +377,7 @@ const props = withDefaults(defineProps<{
   media: MediaItem
   isFileExists: boolean
   previewHost?: 'grid' | 'embedded' | 'compact'
+  inlinePlayback?: boolean
   previewActive?: boolean
   thumbUrl?: string
   previewStartTime?: number
@@ -392,6 +393,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   'update-big-preview': [value: boolean]
+  play: []
 }>()
 
 const store = useAppStore()
@@ -920,7 +922,13 @@ const {
   clearContextMenu: () => {
     contextMenuStore.show = false
   },
-  playVideo: (payload) => itemsStore.playVideo(payload),
+  playVideo: (payload) => {
+    if (props.inlinePlayback) {
+      emit('play')
+      return itemsStore.playVideo({...payload, player: 'builtin', inline: true, videos: [payload.video]})
+    }
+    return itemsStore.playVideo(payload)
+  },
   syncMediaItem: (mediaId) => {
     listSync.getItemsFromDb({ids: [mediaId], type: 'media'})
   },

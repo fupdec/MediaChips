@@ -1,4 +1,12 @@
 const tw = {
+  tag_suggestions: {
+    title: "相似影片的標籤建議",
+    explanation: "多個視覺相似影片共有的標籤。點選標籤即可新增，然後照常儲存變更。",
+    similar_videos: "畫面相似的影片",
+    add: "新增標籤：{name}",
+    more: "更多",
+  },
+
   openverse: {
     "title": "在 Openverse 中搜尋",
     "query": "標籤名稱或搜尋內容",
@@ -871,6 +879,10 @@ const tw = {
       list: '清單',
     },
     jump_to_page_hint: '點擊並輸入頁碼，然後按 Enter',
+    pagination_first: '第一頁',
+    pagination_prev: '上一頁',
+    pagination_next: '下一頁',
+    pagination_page: '第 {page} 頁',
   },
   onboarding: {
     title: '歡迎',
@@ -879,10 +891,6 @@ const tw = {
     back: '返回',
     next: '下一步',
     finish: '繼續',
-    pagination_first: '第一頁',
-    pagination_prev: '上一頁',
-    pagination_next: '下一頁',
-    pagination_page: '第 {page} 頁',
     open_settings: '開啟設定',
     open_library: '開啟媒體庫',
     open_plugins: '開啟外掛程式',
