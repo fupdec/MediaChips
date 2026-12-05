@@ -1,0 +1,1150 @@
+/* Styles of EditPinnedMetaValues.vue, unscoped as they were in the component. */
+.fav-btn {
+  .v-selection-control,
+  .v-checkbox-btn {
+    min-height: 24px !important;
+  }
+}
+
+.editing-color-field {
+  cursor: pointer;
+
+  .v-field {
+    cursor: pointer;
+  }
+
+  &__swatch {
+    cursor: pointer;
+  }
+
+  &__eyedropper {
+    margin-inline-end: 2px;
+  }
+}
+
+.editing--hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: stretch;
+
+  // Expanded video player: stack the media above the form.
+  &:has(.embedded-expanded) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .editing-aside.editing-aside {
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      position: relative;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .editing-nav__item {
+      display: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .editing-aside.editing-aside {
+      width: 100%;
+      padding: 0;
+      margin: 0 0 8px;
+      position: relative;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .editing-nav__item {
+      display: none;
+    }
+  }
+}
+
+.editing-aside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 200px;
+  min-width: 0;
+
+  // Full mode: pin the whole panel (media + section nav) while the form scrolls,
+  // same as the collapsed rail. Taller than the viewport → scrolls on its own.
+  &:not(.editing-aside--collapsed) {
+    position: sticky;
+    top: calc(4px - var(--editing-aside-bleed));
+    z-index: 1;
+    align-self: start;
+    max-height: var(--editing-aside-max-h, calc(100dvh - 180px));
+    overflow-y: auto;
+    // overflow clips the media card shadow / nav border: give them room.
+    width: calc(200px + 2 * var(--editing-aside-bleed));
+    padding: var(--editing-aside-bleed);
+    margin: calc(-1 * var(--editing-aside-bleed));
+    --editing-aside-bleed: 6px;
+    padding-bottom: 18px;
+    margin-bottom: -18px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+
+    .editing-nav {
+      position: static;
+    }
+  }
+
+  &--collapsed {
+    width: auto;
+  }
+
+  .edit-dialog-hero__media {
+    max-width: 100%;
+  }
+}
+
+.editing-main {
+  min-width: 0;
+}
+
+// Hero: start the right column at the same height as the left panel's
+// outlined media frame, so the two columns' top edges line up.
+.editing--hero > .editing-main {
+  padding-top: var(--editing-main-offset-top, 3px);
+}
+
+// Stacked (expanded video / narrow) — no side-by-side edge to match.
+.editing--hero:has(.embedded-expanded) > .editing-main {
+  padding-top: 0;
+}
+
+@media (max-width: 760px) {
+  .editing--hero > .editing-main {
+    padding-top: 0;
+  }
+}
+
+/* Floats over the corner of the media block, so it takes no vertical space. */
+.editing-aside__bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  // Solid backing so the button stays readable on top of any picture.
+  border-radius: 8px; // same as the button's rounded="lg", so no backing shows at its corners
+  overflow: hidden;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 28%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+// Visible while the pointer is over the media block (or the button itself / keyboard focus).
+.editing-aside__bar:hover,
+.editing-aside__bar:focus-within,
+.editing-aside__bar:has(+ .edit-dialog-hero__media:hover) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .editing-aside__bar {
+    opacity: 1;
+  }
+}
+
+.editing-rail {
+  position: sticky;
+  top: 4px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.16);
+  border-radius: 14px;
+  background: rgb(var(--v-theme-surface));
+
+  &__sep {
+    width: 60%;
+    height: 1px;
+    margin-block: 2px;
+    background: rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+
+  .v-btn {
+    opacity: 0.8;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .editing-rail {
+    flex-direction: row;
+    align-self: flex-start;
+
+    .editing-rail__sep {
+      width: 1px;
+      height: 20px;
+      margin-block: 0;
+      margin-inline: 2px;
+    }
+  }
+}
+
+.editing-nav {
+  position: sticky;
+  top: 4px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.16);
+  border-radius: var(--edit-deck-radius, 16px);
+  background: rgb(var(--v-theme-surface));
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+    text-align: start;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(var(--v-theme-primary), 0.08);
+      outline: none;
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 0 4px 10px;
+  }
+
+  &__head-title {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.55;
+  }
+
+  &__icon {
+    opacity: 0.65;
+  }
+
+  &__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(var(--v-theme-on-surface), 0.07);
+
+    &--done {
+      background: rgba(var(--v-theme-success), 0.15);
+      color: rgb(var(--v-theme-success));
+    }
+  }
+}
+
+.editing .editing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+  align-items: start;
+
+  > .field,
+  > .field--full {
+    min-width: 0;
+  }
+
+  > .field--full {
+    grid-column: 1 / -1;
+  }
+
+  .editing-group-header {
+    scroll-margin-top: 8px;
+  }
+
+  .editing-more {
+    display: flex;
+    justify-content: center;
+    margin-top: -2px;
+  }
+}
+
+.editing .editing-grid--main {
+  container-type: inline-size;
+  grid-auto-flow: row dense;
+}
+
+// Rating + favorite needs ~2 columns; span them once the grid has at least 2 tracks.
+@container (min-width: 608px) {
+  .editing--sections .editing-grid--main > .field--identity {
+    grid-column: span 2;
+  }
+}
+
+// Fallback for a single narrow column: let favorite wrap under the stars.
+.editing--sections .field--identity .editing-rating-field--identity {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.editing {
+  .editing-field-card {
+    position: relative;
+  }
+
+  .field {
+    position: relative;
+  }
+
+  .editing-section__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .editing-section__group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  .editing-section__group--filters + .editing-section__group--tags {
+    margin-inline-start: 10px;
+  }
+
+  // Pinned to the right edge with a fixed width; the free space stays on its left.
+  .editing-section__group--search {
+    flex: 0 1 20rem;
+    min-width: 12rem;
+    margin-inline-start: auto;
+  }
+
+  .editing-section__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    // Body padding is smaller vertically than horizontally — top it up so the
+    // gap under the card matches the gap on its right.
+    margin-bottom: calc(var(--edit-deck-pad-x, 0px) - var(--edit-deck-pad-y, 0px));
+    padding: 28px 16px;
+    border: 1px dashed rgba(var(--v-theme-on-surface), 0.14);
+    border-radius: 14px;
+    background: rgba(var(--v-theme-on-surface), 0.02);
+    text-align: center;
+  }
+
+  .editing-section__empty-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 10px;
+    border-radius: 50%;
+    background: rgba(var(--v-theme-primary), 0.1);
+    color: rgb(var(--v-theme-primary));
+  }
+
+  .editing-section__empty-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: rgba(var(--v-theme-on-surface), 0.87);
+  }
+
+  .editing-section__empty-hint {
+    margin-top: 4px;
+    font-size: 0.8125rem;
+    color: rgba(var(--v-theme-on-surface), 0.6);
+  }
+
+  .editing-section__tags-icon {
+    flex: 0 0 auto;
+    opacity: 0.6;
+  }
+
+  .editing-section__group-label {
+    display: none;
+  }
+
+  .editing-section__search {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+
+  .editing-section__tags-segmented,
+  .editing-section__filters {
+    flex: 0 0 auto;
+  }
+}
+// ─── Property-list rows (hero/default layouts) ─────────────────────────────
+// Label column on the left, value on the right, no nested surfaces. Empty
+// values read as a quiet "Add…" placeholder; the field surface appears on
+// hover/focus. Edited rows get a primary accent bar.
+.editing--sections {
+  --prop-label-w: 168px;
+
+  --prop-control-h: var(--edit-deck-control-h, 40px);
+  --prop-chip-pad: 8px;
+  --prop-row-pad-x: 12px;
+  --prop-row-pad-y: 4px;
+  --prop-row-gap: 4px;
+  --prop-col-gap: 16px;
+
+  // One column: every label sits in the same column, values start on one line.
+  .editing-grid,
+  .editing-grid--main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--prop-row-gap);
+  }
+
+  // The identity strip used to `span 2`, which created an implicit second
+  // column and pushed neighbouring fields off the right edge.
+  .editing-grid--main > .field--identity,
+  .editing-grid--main > .field--full {
+    grid-column: 1 / -1;
+  }
+
+  // Section headers share the rows' left edge (icon over icon) and run to the
+  // same right edge as the toolbar / strip.
+  .editing-group-header {
+    padding: 24px 0 8px var(--prop-row-pad-x);
+  }
+
+  .editing-grid--main + .editing-group-header {
+    padding-top: 24px;
+  }
+
+  .editing-group-header:first-child {
+    padding-top: 8px;
+  }
+
+  .field {
+    container-type: inline-size;
+  }
+
+  .editing-field-card.prop-row {
+    display: grid !important;
+    // Restore column exists only when a restore button is shown, so an empty
+    // track + column-gap don't widen the right inset.
+    grid-template-columns: var(--prop-label-w) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--prop-col-gap);
+    min-height: calc(var(--prop-control-h) + 2 * var(--prop-row-pad-y));
+    padding: var(--prop-row-pad-y) var(--prop-row-pad-y) var(--prop-row-pad-y) var(--prop-row-pad-x) !important;
+
+    &:has(> .editing-field-restore--float) {
+      grid-template-columns: var(--prop-label-w) minmax(0, 1fr) auto;
+      column-gap: var(--prop-col-gap);
+    }
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none;
+    transition: background-color 120ms ease, box-shadow 120ms ease;
+
+    &:hover {
+      background: rgba(var(--v-theme-on-surface), 0.035) !important;
+    }
+
+    &:focus-within {
+      background: rgba(var(--v-theme-primary), 0.05) !important;
+    }
+
+    // Floating restore sits in its own column instead of overlaying the input.
+    &:has(.editing-field-restore--float) {
+      padding-inline-end: var(--prop-row-pad-y) !important;
+    }
+
+    .editing-field-restore--float {
+      // Stay in the grid flow but remain the containing block: with
+      // position: static the tonal underlay (absolute, inset 0, radius 50%)
+      // escaped to the row card and painted a primary ellipse over it.
+      position: relative;
+      inset: auto;
+      align-self: center;
+      transform: none;
+      box-shadow: none;
+
+      &:hover {
+        transform: scale(1.06);
+      }
+    }
+
+    > .v-input,
+    > .editing-rating-field {
+      grid-column: 2;
+      min-width: 0;
+    }
+
+    // Icons live in the label column.
+    .v-input__prepend {
+      display: none;
+    }
+
+    .v-field {
+      --v-field-padding-start: 10px;
+      --v-field-padding-end: 6px;
+      border-radius: 8px;
+      background: transparent !important;
+      box-shadow: none !important;
+      transition: background-color 120ms ease;
+    }
+
+    .v-field__overlay {
+      display: none;
+    }
+
+    &:hover .v-field,
+    .v-field--focused {
+      background: rgba(var(--v-theme-on-surface), 0.05) !important;
+    }
+
+    .v-field--focused {
+      box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.55) !important;
+    }
+
+
+
+    .v-field__input input::placeholder,
+    .v-field__input textarea::placeholder {
+      color: rgba(var(--v-theme-on-surface), 0.38);
+      opacity: 1;
+    }
+
+    // Secondary controls (sort, dropdown arrow, clear) only on hover/focus.
+    .v-field__append-inner > :not(.editing-field-restore),
+    .v-field__clearable {
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    &:hover,
+    &:focus-within {
+      .v-field__append-inner > :not(.editing-field-restore),
+      .v-field__clearable {
+        opacity: 1;
+      }
+    }
+
+    .v-input__details {
+      padding-inline: 10px;
+    }
+
+    .editing-rating-field {
+      min-height: var(--prop-control-h);
+      padding-inline-start: 2px;
+    }
+
+    .editing-rating-field__hint {
+      inset-inline-start: calc(var(--prop-label-w) + var(--prop-col-gap) + 8px);
+    }
+
+    .v-checkbox {
+      margin-inline-start: 2px;
+    }
+
+    // Row aligns items to start (multi-line fields); a bare checkbox is
+    // shorter than the label column, so center it on the label instead.
+    > .v-checkbox {
+      align-self: center;
+    }
+  }
+
+  // Counters: compact, never stretched across the whole row.
+  .prop-row--number .v-number-input,
+  .field:has(> .prop-row .v-number-input) .v-number-input {
+    max-width: 220px;
+  }
+
+  .prop-row__label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: var(--prop-control-h);
+    grid-column: 1;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: rgba(var(--v-theme-on-surface), 0.78);
+    transition: color 120ms ease;
+  }
+
+  .prop-row__icon {
+    flex: 0 0 auto;
+    opacity: 0.6;
+  }
+
+  .prop-row__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .prop-row__match {
+    background: rgba(var(--v-theme-primary), 0.16);
+    color: rgb(var(--v-theme-primary));
+    border-radius: 3px;
+    font-weight: 600;
+    padding: 0 1px;
+  }
+
+  .prop-row--empty:not(:focus-within) .prop-row__label {
+    color: rgba(var(--v-theme-on-surface), 0.5);
+  }
+
+  .prop-row:focus-within .prop-row__label {
+    color: rgb(var(--v-theme-primary));
+
+    .prop-row__icon {
+      opacity: 0.9;
+    }
+  }
+
+  // Narrow cell: label above value (inspector keeps the label column — see below).
+  @container (max-width: 420px) {
+    &:not(.editing--inspector) .editing-field-card.prop-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0;
+
+      &:has(> .editing-field-restore--float) {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      padding-top: 6px !important;
+
+      .prop-row__label {
+        grid-column: 1 / -1;
+        min-height: 24px;
+        font-size: 0.8125rem;
+      }
+
+      > .v-input,
+      > .editing-rating-field {
+        grid-column: 1;
+      }
+    }
+  }
+
+  // Rating / favorite / views: a regular prop row (no own surface). The lead
+  // label sits in the label column, so the stars start where other values do;
+  // favorite and views follow inline as quieter secondary pairs.
+  .editing-field-card--identity {
+    display: flex !important;
+    align-items: center;
+    min-height: calc(var(--prop-control-h) + 2 * var(--prop-row-pad-y));
+    margin-block: 0;
+    padding: var(--prop-row-pad-y) var(--prop-row-pad-y) var(--prop-row-pad-y) var(--prop-row-pad-x) !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background-color 120ms ease;
+
+    &:hover {
+      background: rgba(var(--v-theme-on-surface), 0.035) !important;
+    }
+
+    &:focus-within {
+      background: rgba(var(--v-theme-primary), 0.05) !important;
+    }
+
+    .editing-rating-field--identity {
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      align-items: center;
+      row-gap: 4px;
+      column-gap: 0;
+      min-height: var(--prop-control-h);
+      padding-inline-start: 0;
+    }
+
+    .editing-rating-field__name {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      color: rgba(var(--v-theme-on-surface), 0.6);
+      margin-inline-end: 14px;
+    }
+
+    // Lead label = label column of a prop row.
+    .editing-rating-field__name--lead {
+      flex: 0 0 auto;
+      width: calc(var(--prop-label-w) + var(--prop-col-gap));
+      margin-inline-end: 0;
+      font-weight: 500;
+      color: rgba(var(--v-theme-on-surface), 0.78);
+    }
+
+    &:focus-within .editing-rating-field__name--lead {
+      color: rgb(var(--v-theme-primary));
+    }
+
+    .editing-rating-field__sep {
+      width: 1px;
+      height: 20px;
+      margin-inline: 32px;
+      background: rgba(var(--v-theme-on-surface), 0.12);
+    }
+
+    // Stars: same visual weight as an input line, slight negative inset so
+    // the first star lines up with input text.
+    .v-rating {
+      margin-inline-start: -4px;
+    }
+
+    // A little air between stars: easier to hit the right one.
+    .v-rating .v-btn {
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+      margin-inline: 1px;
+    }
+
+    .v-rating .v-icon {
+      font-size: 24px !important;
+    }
+
+    .fav-btn .v-icon {
+      font-size: 24px !important;
+    }
+
+    .editing-field-restore--float {
+      // Stay in the grid flow but remain the containing block: with
+      // position: static the tonal underlay (absolute, inset 0, radius 50%)
+      // escaped to the row card and painted a primary ellipse over it.
+      position: relative;
+      inset: auto;
+      transform: none;
+      box-shadow: none;
+      margin-inline-start: auto;
+    }
+  }
+
+  // Views stepper: transparent like other fields, surface on hover/focus only.
+  .editing-views-inline {
+    flex: 0 0 auto;
+    width: 140px;
+
+    .v-field {
+      border-radius: 8px;
+      background: transparent !important;
+      box-shadow: none !important;
+      transition: background-color 120ms ease;
+    }
+
+    .v-field__overlay {
+      display: none;
+    }
+
+    .v-field__input {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .editing-field-card--identity:hover .editing-views-inline .v-field,
+  .editing-views-inline:focus-within .v-field {
+    background: rgba(var(--v-theme-on-surface), 0.05) !important;
+  }
+
+  .editing-views-inline .v-field--focused {
+    box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.55) !important;
+  }
+}
+
+// ─── Value alignment inside prop rows ──────────────────────────────────────
+// item.scss reserves 14px on top of filled/solo fields (and multi-selects) for
+// a floating label. Prop rows have no in-field label, so that space only pushed
+// the text / chips below the row label. The doubled classes out-rank those
+// rules (they use :not() chains + !important).
+.editing.editing--sections .editing-field-card.prop-row.prop-row {
+  .v-input.v-input .v-field.v-field.v-field {
+    --v-field-padding-top: 0px;
+    --v-field-padding-bottom: 0px;
+    --v-input-padding-top: 0px;
+    align-items: flex-start !important;
+  }
+
+  // Single-line text / number / select: text centred in the control height.
+  .v-input.v-input .v-field.v-field.v-field .v-field__input.v-field__input {
+    min-height: var(--prop-control-h) !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    align-items: center !important;
+  }
+
+  // Textarea keeps a small symmetric inset so wrapped lines don't touch the edge.
+  .v-textarea.v-textarea .v-field.v-field.v-field .v-field__input.v-field__input:not(.v-textarea__sizer) {
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+    line-height: 1.35 !important;
+  }
+
+  // Chips (tags, country, mixed tags): first row of chips on the label line,
+  // following rows wrap below with the same gap; equal inset top and bottom.
+  .v-autocomplete--multiple.v-input,
+  .v-combobox--multiple.v-input,
+  .v-select--multiple.v-input {
+    --v-input-padding-top: 0px;
+    --v-input-padding-bottom: 0px;
+
+    .v-field.v-field.v-field .v-field__input.v-field__input {
+      min-height: var(--prop-control-h) !important;
+      padding-block: var(--prop-chip-pad) !important;
+      align-content: center !important;
+      align-items: center !important;
+      row-gap: 6px !important;
+      column-gap: 6px !important;
+    }
+
+    .v-field.v-field.v-field.v-field--dirty .v-field__input.v-field__input,
+    .v-field.v-field.v-field.v-field--active .v-field__input.v-field__input {
+      padding-top: var(--prop-chip-pad) !important;
+    }
+
+    .v-field__input.v-field__input > input {
+      min-height: 24px;
+      align-self: center;
+    }
+  }
+
+  // Affixes (sort, arrow, clear, restore, eyedropper) on the first line.
+  .v-input.v-input .v-field.v-field.v-field {
+    .v-field__prepend-inner,
+    .v-field__append-inner,
+    .v-field__clearable {
+      align-self: flex-start !important;
+      align-items: center !important;
+      min-height: var(--prop-control-h);
+      margin-top: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+  }
+}
+// Views counter in the rating strip: same floating-label padding problem —
+// centre the number vertically and keep it level with the strip labels.
+.editing.editing--sections .editing-views-inline.editing-views-inline.v-input.v-input {
+  align-self: center;
+
+  .v-field.v-field.v-field {
+    --v-field-padding-top: 0px;
+    --v-field-padding-bottom: 0px;
+    --v-input-padding-top: 0px;
+    align-items: center !important;
+  }
+
+  .v-field.v-field.v-field .v-field__input.v-field__input {
+    min-height: var(--prop-control-h) !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    align-items: center !important;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .v-field__append-inner,
+  .v-field__prepend-inner {
+    align-self: stretch !important;
+    align-items: center !important;
+    padding-top: 0 !important;
+  }
+}
+// ─── Number steppers (prop rows + views in the rating strip) ────────────────
+// One look for every split number input: at rest only the value and faint
+// −/+ are visible; on row hover / focus the surface, light dividers and
+// stronger buttons appear. (The generic "hide append-inner at rest" rule hid
+// only the + and left the − visible, so the two states looked different.)
+.editing.editing--sections .editing-field-card.v-card {
+  .v-number-input.v-input .v-field .v-field__prepend-inner > .v-number-input__control,
+  .v-number-input.v-input .v-field .v-field__append-inner > .v-number-input__control {
+    opacity: 1;
+  }
+
+  .v-number-input.v-input .v-number-input__control .v-btn {
+    opacity: 0.45;
+    transition: opacity 120ms ease;
+  }
+
+  .v-number-input.v-input .v-number-input__control .v-divider {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &:hover .v-number-input.v-input,
+  .v-number-input.v-input:focus-within {
+    .v-number-input__control .v-btn {
+      opacity: 0.85;
+    }
+
+    .v-number-input__control .v-divider {
+      opacity: var(--v-border-opacity, 0.12);
+    }
+  }
+}
+// ─── Inspector (right side panel) ──────────────────────────────────────────
+// Same property list as the edit dialog, scaled to a ~360px panel: narrow
+// label column, shorter controls, tighter section headers. No `zoom` hack —
+// sizes come from the shared prop-row variables.
+.editing.editing--inspector.editing--sections {
+  --prop-label-w: 88px;
+  --prop-control-h: 30px;
+  --prop-chip-pad: 3px;
+  --prop-row-pad-x: 8px;
+  --prop-row-pad-y: 1px;
+  --prop-row-gap: 1px;
+  --prop-col-gap: 8px;
+
+  .editing-form {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .editing-group-header {
+    min-height: 26px;
+    gap: 6px;
+    padding: 14px 0 4px var(--prop-row-pad-x);
+
+    &:first-child {
+      padding-top: 2px;
+    }
+
+    .editing-group-header__icon {
+      font-size: 15px !important;
+    }
+
+    .editing-group-header__title {
+      font-size: 0.6875rem;
+      letter-spacing: 0.05em;
+    }
+
+    .editing-group-header__count {
+      font-size: 0.6875rem;
+      padding: 0 5px;
+    }
+  }
+
+  .editing-grid--main + .editing-group-header {
+    padding-top: 14px;
+  }
+
+  // Tags-mode toggle in the section header: pill-sized.
+  .editing-section__tags-segmented {
+    .settings-segmented__option {
+      min-height: 20px;
+      padding: 1px 6px;
+      font-size: 0.65rem;
+    }
+  }
+
+  .editing-section__toolbar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 4px 0 14px;
+  }
+
+  .editing-section__group--search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .editing-section__filters .settings-segmented__option {
+    min-height: 22px;
+    padding: 2px 6px;
+    font-size: 0.65rem;
+  }
+
+  .editing-section__search .v-field {
+    --v-input-control-height: 28px;
+    min-height: 28px;
+    font-size: 0.75rem;
+  }
+
+  .editing-section__search .v-field__input {
+    min-height: 28px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .editing-field-card.prop-row,
+  .editing-field-card--identity {
+    border-radius: 8px !important;
+  }
+
+  .editing-field-card.prop-row {
+    .v-field {
+      --v-field-padding-start: 6px;
+      --v-field-padding-end: 4px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+    }
+
+    .v-field__input,
+    .v-field__input input,
+    .v-field__input textarea {
+      font-size: 0.8125rem !important;
+    }
+
+    .v-field__append-inner .v-icon,
+    .v-field__prepend-inner .v-icon,
+    .v-field__clearable .v-icon {
+      font-size: 16px !important;
+    }
+
+    .v-number-input .v-btn {
+      width: 24px !important;
+      min-width: 24px !important;
+      height: 24px !important;
+    }
+
+    .v-chip {
+      --v-chip-height: 22px;
+      height: 22px !important;
+      font-size: 0.75rem !important;
+      padding-inline: 6px !important;
+    }
+
+    .v-chip .v-icon {
+      font-size: 13px !important;
+    }
+
+    .editing-field-restore {
+      transform: scale(0.85);
+    }
+  }
+
+  .prop-row__label {
+    gap: 6px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .prop-row__icon {
+    font-size: 15px !important;
+    width: 15px;
+    height: 15px;
+  }
+
+  .prop-row--number .v-number-input,
+  .field:has(> .prop-row .v-number-input) .v-number-input {
+    max-width: 150px;
+  }
+
+  // Rating strip: lead label in the label column, stars, then a bare heart
+  // (its own label would not fit in the panel width).
+  .editing-field-card--identity {
+    .editing-rating-field--identity {
+      flex-wrap: nowrap;
+    }
+
+    .editing-rating-field__name {
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .editing-rating-field__name:not(.editing-rating-field__name--lead) {
+      display: none;
+    }
+
+    .editing-rating-field__sep {
+      height: 16px;
+      margin-inline: 8px;
+    }
+
+    .v-rating .v-btn {
+      width: 26px !important;
+      height: 26px !important;
+      min-width: 26px !important;
+      margin-inline: 0;
+    }
+
+    .v-rating .v-icon,
+    .fav-btn .v-icon {
+      font-size: 20px !important;
+    }
+
+    .fav-btn .v-selection-control {
+      min-height: 26px;
+    }
+  }
+
+  // Very narrow panel (dragged down to its minimum): label above value.
+  @container (max-width: 230px) {
+    .editing-field-card.prop-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0;
+
+      &:has(> .editing-field-restore--float) {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .prop-row__label {
+        grid-column: 1 / -1;
+        min-height: 20px;
+      }
+
+      > .v-input,
+      > .editing-rating-field {
+        grid-column: 1;
+      }
+    }
+  }
+}
+
+// ─── Two-column property list (dialog) ──────────────────────────────────────
+// Short fields marked `.field--half` (see pairHalves) share a row once the form
+// is wide enough that each half keeps the label column (> 420px, otherwise the
+// row would switch to "label above"). Everything else spans the full row.
+.editing.editing--sections:not(.editing--inspector) .editing-form {
+  container: edit-form / inline-size;
+}
+
+@container edit-form (min-width: 900px) {
+  .editing.editing--sections .editing-grid.editing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > .field--half {
+      grid-column: auto;
+    }
+  }
+}
