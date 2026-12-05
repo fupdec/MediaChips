@@ -99,6 +99,16 @@ export function useVirtualGridWindow<T>(
   /** After fling/drag settles, remeasure once for late layout (chips/thumbs). */
   const SCROLL_IDLE_MEASURE_MS = 90
 
+  /**
+   * Grid width as of the last measureLayout (bind, resize, option or item changes). Scroll frames and row
+   * measuring use it instead of reading clientWidth, which forces style and layout of whatever changed since.
+   */
+  let layoutWidth = 0
+  const readLayoutWidth = () => {
+    layoutWidth = layoutRef.value?.clientWidth || 0
+    return layoutWidth
+  }
+
   const getOptions = () => ({
     size: layoutOptions.value.size,
     gapSize: layoutOptions.value.gapSize,
@@ -111,7 +121,7 @@ export function useVirtualGridWindow<T>(
     leanCards: Boolean(layoutOptions.value.leanCards),
     leanRatingRow: Boolean(layoutOptions.value.leanRatingRow),
     imageAspectRatio: layoutOptions.value.imageAspectRatio,
-    containerWidth: layoutRef.value?.clientWidth || 0,
+    containerWidth: layoutWidth || readLayoutWidth(),
     columnCount: columnCount.value,
   })
 
@@ -238,8 +248,9 @@ export function useVirtualGridWindow<T>(
     const layoutEl = layoutRef.value
     if (!layoutEl) return
 
+    const width = readLayoutWidth()
     const options = getOptions()
-    const metrics = getLayoutMetrics(layoutEl.clientWidth, options)
+    const metrics = getLayoutMetrics(width, options)
     const nextCols = metrics.columnCount
     const nextSignature = [
       nextCols,
@@ -275,7 +286,7 @@ export function useVirtualGridWindow<T>(
 
     const estimated = estimateRowHeight({
       ...options,
-      containerWidth: layoutEl.clientWidth,
+      containerWidth: width,
       columnCount: columnCount.value,
     })
     estimatedStride.value = estimated
