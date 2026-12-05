@@ -10,6 +10,9 @@ import {
   highlightGlobalSearchText,
   textMatchesGlobalSearchQuery,
   formatFilterDateDisplay,
+  getReadableVideoHeight,
+  getReadableBitrate,
+  getReadableVideoQuality,
 } from '@/services/formatUtils'
 
 describe('formatUtils', () => {
@@ -78,5 +81,35 @@ describe('formatUtils', () => {
     expect(formatFilterDateDisplay('2024-03-15', 'cn')).toMatch(/2024/)
     expect(formatFilterDateDisplay(null)).toBe('')
     expect(formatFilterDateDisplay('not-a-date')).toBe('not-a-date')
+  })
+})
+
+describe('video resolution labels', () => {
+  it.each([
+    [3840, 2160, 'UHD', '4K'],
+    [3840, 1600, 'UHD', '4K'],
+    [2560, 1440, 'FHD', '1440p'],
+    [1920, 1080, 'FHD', '1080p'],
+    [1920, 800, 'FHD', '1080p'],
+    [1440, 1080, 'FHD', '1080p'],
+    [1280, 720, 'HD', '720p'],
+    [854, 480, 'SD', '480p'],
+    [1080, 1920, 'Vert', '1080p'],
+  ])('%ix%i -> %s / %s', (width, height, quality, label) => {
+    expect(getReadableVideoQuality(width, height)).toBe(quality)
+    expect(getReadableVideoHeight(width, height)).toBe(label)
+  })
+})
+
+describe('getReadableBitrate', () => {
+  it.each([
+    [1_500_000, '1.5 Mbps'],
+    [8_000_000, '8 Mbps'],
+    [24_600_000, '25 Mbps'],
+    [800_000, '800 Kbps'],
+    [999_999, '1000 Kbps'],
+    [128, '128 bps'],
+  ])('%i -> %s', (value, label) => {
+    expect(getReadableBitrate(value)).toBe(label)
   })
 })

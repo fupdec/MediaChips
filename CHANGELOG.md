@@ -27,7 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Date filters compare whole calendar days for every condition: "greater than Jul 6" no longer includes media edited later on Jul 6, and "less than or equal Jul 6" now includes them ([#146](https://github.com/fupdec/MediaChips/issues/146)).
+- Resolution labels and grouping account for wide and portrait frames: cinema-wide 4K (3840×1600) shows as 4K / UHD instead of 1600p / FHD, 1920×800 as 1080p, and a portrait 1080×1920 clip as 1080p instead of 1920p.
+
+- Bitrates are shown in decimal units with one decimal below 10 Mbps, matching other players: 1.5 Mbps no longer reads "1 Mbps" and 800 kbps no longer reads "781 Kbps".
+
+- Filter dates are formatted in the app language for Italian, Korean, Polish, Turkish and Traditional Chinese too.
+
+- Failed requests now show an error instead of failing silently when renaming a playlist, smart playlist or tab, removing a video from a playlist, removing a tag from a card, opening a tag in a new tab, adding a tab or media type, deleting a marker, and saving filters or a named view. The tab editor stays open with your changes when saving fails, and filters are still applied when saving a filter row fails.
 
 - Text filters and the marks search now ignore letter case in any language: "includes отпуск" finds "Отпуск", "equal über" finds "ÜBER". Before, only Latin letters were case-insensitive.
 

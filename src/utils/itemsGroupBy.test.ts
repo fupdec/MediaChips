@@ -45,6 +45,11 @@ describe('new group keys', () => {
     expect(getItemBitrateBucketKey({bitrate: 2_500_000})).toBe('1_5m')
     expect(getItemResolutionKey({width: 1920, height: 1080})).toBe('1080p')
     expect(getItemResolutionKey({width: 3840, height: 2160})).toBe('2160p')
+    expect(getItemResolutionKey({width: 1080, height: 1920})).toBe('1080p')
+    expect(getItemResolutionKey({width: 3840, height: 1600})).toBe('2160p')
+    expect(getItemResolutionKey({width: 1916, height: 800})).toBe('1080p')
+    expect(getItemResolutionKey({width: 1280, height: 720})).toBe('720p')
+    expect(getItemResolutionKey({width: 640, height: 480})).toBe('sd')
   })
 
   it('groups by pinned meta tags', () => {

@@ -301,6 +301,7 @@ import {useItemsFiltersController} from '@/composable/itemsFiltersController'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import {useSessionFocusStore} from '@/stores/sessionFocus'
 import translate, {toLocale} from '@/utils/translate'
+import {getApiErrorMessage} from '@/types/vue'
 import {toChipVariant, type ChipVariant} from '@/utils/chipVariant'
 import {resolveTagChipColor} from '@shared/tagChipColor'
 import {useRouter} from "vue-router"
@@ -397,6 +398,12 @@ const contextMenuStore = useContextMenu()
 const dialogsStore = useDialogsStore()
 const itemsStore = useItemsStore()
 const notificationsStore = useNotificationsStore()
+const notifyRequestError = (error: unknown) => {
+  notificationsStore.setNotification({
+    type: 'error',
+    text: getApiErrorMessage(error, translate('common.error', {}, toLocale(settingsStore.locale))),
+  })
+}
 const scraperStore = useScraperStore()
 
 const listSync = useItemsListSync()
@@ -853,6 +860,7 @@ const openNewTab = (tag: TagWithMeta): void => {
     })
     .catch((e) => {
       console.error(e)
+      notifyRequestError(e)
     })
 }
 
@@ -885,6 +893,7 @@ const removeTag = (tag: TagWithMeta): void => {
     })
     .catch((e) => {
       console.error(e)
+      notifyRequestError(e)
     })
 }
 

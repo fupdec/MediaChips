@@ -442,18 +442,34 @@ export function getItemBitrateBucketKey(item: GroupableItem): string {
   return 'gte50m'
 }
 
-export function getItemResolutionKey(item: GroupableItem): string {
-  const width = Number(item.width)
-  const height = Number(item.height)
-  const candidates = [width, height].filter((value) => Number.isFinite(value) && value > 0)
-  if (!candidates.length) return '#'
+/**
+ * Slack for the width-based estimate, so cropped encodes (1916x800,
+ * 3832x1600) still reach the standard tier their width belongs to.
+ */
+export const RESOLUTION_WIDTH_SLACK = 16
 
-  // Use the shorter side so 1920x1080 and 1080x1920 both map to 1080p.
-  const shortSide = Math.min(...candidates)
-  if (shortSide < 720) return 'sd'
-  if (shortSide < 1080) return '720p'
-  if (shortSide < 1440) return '1080p'
-  if (shortSide < 2160) return '1440p'
+/**
+ * Height a video "counts as": the short side, or the 16:9 height its long side
+ * implies. 1920x1080 and 1080x1920 are 1080p, and cinema-wide 3840x1600 is 4K
+ * rather than 1440p (and 1920x800 is 1080p rather than 720p).
+ * Mirrored in SQL by mediaGroupBySql ('resolution').
+ */
+export function getEffectiveVideoHeight(width: unknown, height: unknown): number | null {
+  const w = Number(width)
+  const h = Number(height)
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null
+  const shortSide = Math.min(w, h)
+  const longSide = Math.max(w, h)
+  return Math.max(shortSide, (longSide * 9) / 16 + RESOLUTION_WIDTH_SLACK)
+}
+
+export function getItemResolutionKey(item: GroupableItem): string {
+  const effective = getEffectiveVideoHeight(item.width, item.height)
+  if (effective == null) return '#'
+  if (effective < 720) return 'sd'
+  if (effective < 1080) return '720p'
+  if (effective < 1440) return '1080p'
+  if (effective < 2160) return '1440p'
   return '2160p'
 }
 

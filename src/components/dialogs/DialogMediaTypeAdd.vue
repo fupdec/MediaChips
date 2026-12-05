@@ -77,7 +77,8 @@
 <script setup lang="ts">
 import {ref, computed, defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {VFormInstance} from '@/types/vue'
+import {getApiErrorMessage, type VFormInstance} from '@/types/vue'
+import {useNotificationsStore} from '@/stores/notifications'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -91,6 +92,9 @@ defineProps({
 const emit = defineEmits(['close', 'added'])
 
 const {t} = useI18n()
+const notifyRequestError = (error: unknown) => {
+  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
+}
 const form = ref<VFormInstance>(null)
 
 const valid = ref(false)
@@ -143,6 +147,7 @@ async function addMeta() {
     close()
   } catch (error) {
     console.error('Error adding media type:', error)
+    notifyRequestError(error)
   }
 }
 

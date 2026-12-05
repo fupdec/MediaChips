@@ -261,6 +261,8 @@
 <script setup lang="ts">
 import {ref, computed, watch, onMounted, onUnmounted, provide} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useNotificationsStore} from '@/stores/notifications'
+import {getApiErrorMessage} from '@/types/vue'
 import {useDisplay} from 'vuetify'
 import dayjs from 'dayjs'
 import {cloneFilters, filtersEqual} from '@/utils/filterClone'
@@ -336,6 +338,9 @@ const contextMenuStore = useContextMenu()
 const settingsStore = useSettingsStore()
 const pageCommands = useItemsPageCommands()
 const {t} = useI18n()
+const notifyRequestError = (error: unknown) => {
+  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
+}
 const {width} = useDisplay()
 
 const useTopPanel = computed(() => true)
@@ -894,19 +899,29 @@ const apply = async () => {
       })
     } catch (error) {
       console.error('Error saving filtersJoin:', error)
+      return error
     }
   }
-  await Promise.all([
+  // Filters still apply when a write fails, but the user is told they were not
+  // saved (one notice for the whole batch) instead of losing them on reload.
+  const results = await Promise.all([
     addFilterRows(savedFilter?.id),
-    ...removedIds.map((id) => typedApi.deleteFilterRow(id)),
+    ...removedIds.map((id) => typedApi.deleteFilterRow(id).then(() => null, (error: unknown) => {
+      console.error('Error deleting filter row:', error)
+      return error
+    })),
     saveJoin(),
   ])
+  const saveError = results.find((result) => result != null)
+  if (saveError) notifyRequestError(saveError)
 
   itemsStore.updateState({key: "filters", value: cloneFilters(filters.value)})
   await Promise.resolve(pageCommands.setFilters({filters: filters.value}))
 }
 
-const addFilterRows = async (filterId: number | null | undefined, isSavedFilter = false) => {
+/** Resolves to the first write error (or null), so callers can report it once. */
+const addFilterRows = async (filterId: number | null | undefined, isSavedFilter = false): Promise<unknown> => {
+  let firstError: unknown = null
   const jobs: Array<Promise<void>> = []
   for (let index = 0; index < filters.value.length; index++) {
     const filter = filters.value[index]
@@ -929,10 +944,12 @@ const addFilterRows = async (filterId: number | null | undefined, isSavedFilter 
         }
       } catch (error) {
         console.error('Error adding filter row:', error)
+        firstError ??= error
       }
     })())
   }
   await Promise.all(jobs)
+  return firstError
 }
 
 const saveCurrentAsNamed = async (name: string, icon?: string) => {
@@ -961,11 +978,13 @@ const saveCurrentAsNamed = async (name: string, icon?: string) => {
     savedFilter = Array.isArray(data) ? data[0] : data
   } catch (error) {
     console.error('Error saving view:', error)
+    notifyRequestError(error)
     return
   }
 
   if (savedFilter?.id && hasSavableFilters.value) {
-    await addFilterRows(savedFilter.id, true)
+    const rowsError = await addFilterRows(savedFilter.id, true)
+    if (rowsError) notifyRequestError(rowsError)
   }
 
   await getSavedFilters()

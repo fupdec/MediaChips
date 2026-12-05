@@ -3,6 +3,7 @@ import type { FilterCondition, FilterObject, ReadableFileSize } from '@/types/co
 import {checkColorForDarkText, hexToRgba as hexToRgbaFromHeader, isNearWhiteColor} from '@/utils/headerColorUtils'
 import {tokenMatchesQueryPart} from '@shared/globalSearchMatch'
 import {tagChipNeedsContrastText, tagChipNeedsOutlinedInk} from '@shared/tagChipColor'
+import {getEffectiveVideoHeight} from '@shared/itemsGroupBy'
 
 export {textMatchesGlobalSearchQuery} from '@shared/globalSearchMatch'
 
@@ -109,24 +110,36 @@ export function getReadableDuration(duration: number): string {
   return hStr + mStr + ':' + sStr
 }
 
+/** Bitrates are decimal (1 Mbps = 1,000,000 bps, as ffprobe and players report them). */
 export function getReadableBitrate(value: number): string {
-  if (value > 1_000_000) return (value / 1024 / 1024 - 0.01).toFixed(0) + ' Mbps'
-  if (value > 1000) return (value / 1024 - 0.01).toFixed(0) + ' Kbps'
-  return value + ' bps'
+  if (value >= 1_000_000) {
+    const mbps = value / 1_000_000
+    return (mbps < 10 ? Number(mbps.toFixed(1)) : Math.round(mbps)) + ' Mbps'
+  }
+  if (value >= 1000) return Math.round(value / 1000) + ' Kbps'
+  return Math.round(value) + ' bps'
 }
 
 export function getReadableVideoQuality(width: number, height: number): string {
   if (width > height) {
-    if (height < 720) return 'SD'
-    if (height < 1080) return 'HD'
-    if (height < 1800) return 'FHD'
+    const effective = getEffectiveVideoHeight(width, height) ?? height
+    if (effective < 720) return 'SD'
+    if (effective < 1080) return 'HD'
+    if (effective < 1800) return 'FHD'
     return 'UHD'
   }
   return 'Vert'
 }
 
+/** Short label like "1080p" / "4K", using the same tiers as resolution grouping. */
 export function getReadableVideoHeight(width: number, height: number): string {
-  return height > 1800 && width > height ? '4K' : height + 'p'
+  const effective = getEffectiveVideoHeight(width, height)
+  if (effective == null) return height + 'p'
+  if (effective >= 1800) return '4K'
+  if (effective >= 1440) return '1440p'
+  if (effective >= 1080) return '1080p'
+  if (effective >= 720) return '720p'
+  return Math.min(width, height) + 'p'
 }
 
 export function getFileNameFromPath(fullPath: string): string {
@@ -151,6 +164,11 @@ const FILTER_DATE_LOCALES: Record<string, string> = {
   pt: 'pt-BR',
   ru: 'ru',
   cn: 'zh-CN',
+  tw: 'zh-TW',
+  it: 'it',
+  ko: 'ko',
+  pl: 'pl',
+  tr: 'tr',
 }
 
 /** Display-only formatting for filter date values stored as YYYY-MM-DD. */

@@ -1,4 +1,5 @@
 import type {ItemsGroupBy, ItemsGroupSummary} from '../../shared/itemsGroupBy'
+import {RESOLUTION_WIDTH_SLACK} from '../../shared/itemsGroupBy'
 import {
   BITRATE_BUCKETS,
   FILESIZE_BUCKETS,
@@ -279,23 +280,30 @@ export function buildMediaGroupKeySqlExpr(
         unknownWhen: 'videoMetadata.bitrate IS NULL OR videoMetadata.bitrate <= 0',
       })
     case 'resolution': {
-      const shortSide = `CASE
+      // Same as getEffectiveVideoHeight (shared/itemsGroupBy).
+      const effectiveHeight = `CASE
         WHEN COALESCE(videoMetadata.width, imageMetadata.width) IS NULL
           OR COALESCE(videoMetadata.height, imageMetadata.height) IS NULL
           OR COALESCE(videoMetadata.width, imageMetadata.width) <= 0
           OR COALESCE(videoMetadata.height, imageMetadata.height) <= 0
         THEN NULL
-        ELSE MIN(
-          COALESCE(videoMetadata.width, imageMetadata.width),
-          COALESCE(videoMetadata.height, imageMetadata.height)
+        ELSE MAX(
+          MIN(
+            COALESCE(videoMetadata.width, imageMetadata.width),
+            COALESCE(videoMetadata.height, imageMetadata.height)
+          ),
+          MAX(
+            COALESCE(videoMetadata.width, imageMetadata.width),
+            COALESCE(videoMetadata.height, imageMetadata.height)
+          ) * 9.0 / 16 + ${RESOLUTION_WIDTH_SLACK}
         )
       END`
       return `CASE
-        WHEN (${shortSide}) IS NULL THEN '#'
-        WHEN (${shortSide}) < 720 THEN 'sd'
-        WHEN (${shortSide}) < 1080 THEN '720p'
-        WHEN (${shortSide}) < 1440 THEN '1080p'
-        WHEN (${shortSide}) < 2160 THEN '1440p'
+        WHEN (${effectiveHeight}) IS NULL THEN '#'
+        WHEN (${effectiveHeight}) < 720 THEN 'sd'
+        WHEN (${effectiveHeight}) < 1080 THEN '720p'
+        WHEN (${effectiveHeight}) < 1440 THEN '1080p'
+        WHEN (${effectiveHeight}) < 2160 THEN '1440p'
         ELSE '2160p'
       END`
     }

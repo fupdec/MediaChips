@@ -10,6 +10,8 @@
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { getApiErrorMessage } from '@/types/vue'
+import { useNotificationsStore } from '@/stores/notifications'
 
 import { useItemsStore } from '@/stores/items'
 
@@ -29,6 +31,9 @@ const items = useItemsStore()
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
+const notifyRequestError = (error: unknown) => {
+  useNotificationsStore().setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
+}
 
 const ENV = items.environment
 
@@ -60,6 +65,7 @@ async function add() {
 
   } catch (e) {
     console.error(e)
+    notifyRequestError(e)
   }
 }
 </script>
