@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Tags can be dragged from the sidebar onto media and tag cards to assign them.
 
+### Changed
+
+- The media context menu groups opening, card data, related media and file operations consistently for one card and a selection. Collection actions appear next to editing; specialized folder organization is under file operations. Copy titles, file names or full paths for one or several cards. A single selected card retains its opening and similarity actions; missing files offer a single locate command. Submenus respect disabled actions and support opening by click or keyboard. Bulk file operations check the selected originals and report skipped missing files instead of depending on the card used to open the menu.
+
 ### Fixed
 
 - Bulk duplicate merging no longer shows an extra toast listing unavailable backup files alongside the group summary.

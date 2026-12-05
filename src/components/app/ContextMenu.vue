@@ -34,6 +34,7 @@
   >
     <v-card max-height="80vh" class="menu">
       <v-list density="compact" class="px-2">
+        <v-list-subheader v-if="selectionCount">{{ t('originals.selected_count', {count: selectionCount}) }}</v-list-subheader>
         <template v-for="(item, i) in menu.content" :key="i">
           <v-list-item
             v-if="item.type == 'item'"
@@ -81,6 +82,7 @@
     >
       <v-list density="compact" class="context-menu" :lines="false" nav rounded="lg" elevation="8">
         <div class="wrapper">
+          <v-list-subheader v-if="selectionCount">{{ t('originals.selected_count', {count: selectionCount}) }}</v-list-subheader>
           <template v-for="(item, i) in menu.content" :key="i">
             <v-list-item
               v-if="item.type == 'item'"
@@ -119,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import {useI18n} from 'vue-i18n'
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 import {useDisplay} from 'vuetify'
@@ -149,6 +152,9 @@ import {useAppStore} from '@/stores/app'
 import {loadPinnedChildMetaForHover, loadTagForHover} from '@/services/tagHoverCache'
 import {loadMediaForHover} from '@/services/mediaHoverCache'
 import type {MediaItem, Tag} from '@/types/stores'
+
+const {t} = useI18n()
+const selectionCount = computed(() => contextMenu.selectionCount)
 
 interface DetailState {
   mode: 'card' | 'chip'

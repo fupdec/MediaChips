@@ -15,7 +15,8 @@
       <div v-for="(sub, i) in item.menu" :key="i" style="padding-left: 10px">
         <v-list-item
           v-if="sub.type == 'item'"
-          @click="activate(sub.action)"
+          :disabled="sub.disabled"
+          @click="activate(sub)"
           :active="false"
         >
           <template v-slot:prepend>
@@ -42,6 +43,12 @@
       class="pr-3"
       link
       @mouseenter="open"
+      @click="open"
+      @keydown.enter.prevent="openFromKeyboard"
+      @keydown.space.prevent="openFromKeyboard"
+      @keydown.right.prevent="openFromKeyboard"
+      :aria-expanded="isOpen"
+      aria-haspopup="menu"
     >
       <v-list-item-title class="d-flex align-items-center align-center justify-space-between">
         <div class="d-flex align-items-center align-center">
@@ -61,6 +68,8 @@
         class="app-context-menu app-context-menu--nested"
         :style="submenuStyle"
         @mouseenter="open"
+        @keydown.left.prevent.stop="closeFromKeyboard"
+        @keydown.esc.prevent.stop="closeFromKeyboard"
         @pointerdown.stop
         @mousedown.stop
         @contextmenu.prevent.stop
@@ -77,8 +86,9 @@
             <template v-for="(sub, i) in item.menu" :key="i">
               <v-list-item
                 v-if="sub.type == 'item'"
+                :disabled="sub.disabled"
                 @mouseenter="onPlainItemEnter"
-                @click="activate(sub.action)"
+                @click="activate(sub)"
                 class="pr-3"
                 link
               >
@@ -157,8 +167,9 @@ watch(() => contextMenu.show, (show) => {
   if (!show) isOpen.value = false
 })
 
-const activate = (originalFunction?: (...args: unknown[]) => unknown) => {
-  originalFunction?.()
+const activate = (entry: ContextMenuEntry) => {
+  if (props.item.disabled || entry.disabled) return
+  entry.action?.()
   contextMenu.show = false
 }
 
@@ -208,12 +219,26 @@ const placeSubmenu = async () => {
 }
 
 const open = () => {
+  if (props.item.disabled) return
   // Close other menus at this level before opening (v-menu used to do this).
   emit('close-siblings')
   emit('show-parent')
   contextMenu.setEntryShown(props.item, true)
   isOpen.value = true
   void placeSubmenu()
+}
+
+const openFromKeyboard = async () => {
+  if (props.item.disabled) return
+  open()
+  await nextTick()
+  submenuRoot.value?.querySelector<HTMLElement>('.v-list-item:not(.v-list-item--disabled)')?.focus()
+}
+
+const closeFromKeyboard = () => {
+  isOpen.value = false
+  contextMenu.setEntryShown(props.item, false)
+  resolveActivatorEl()?.focus()
 }
 
 const onPlainItemEnter = () => {

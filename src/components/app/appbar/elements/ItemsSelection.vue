@@ -38,6 +38,7 @@
       </template>
 
       <v-list density="compact" class="context-menu" :lines="false" nav rounded="lg">
+        <v-list-subheader>{{ t('originals.selected_count', {count: selectedCount}) }}</v-list-subheader>
         <SelectionMenuEntries
           v-if="supportsBulkEdit"
           :entries="selectionMenu"

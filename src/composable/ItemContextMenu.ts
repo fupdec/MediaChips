@@ -32,6 +32,7 @@ import {isInAppTextPreviewPath} from '@/utils/textPreview'
 import {setNotification} from '@/services/notificationService'
 import {refreshMediaFileInfoMany} from '@/services/mediaFileInfoService'
 import {runFaceDetectionForMediaIds} from '@/composable/useFaceDetectionTask'
+import {checkFileExists} from '@/services/fileService'
 import {openPath} from '@/services/shellService'
 import {detectAppPlatform} from '@/composable/useAppPlatform'
 import {copyToClipboard} from '@/utils/copyToClipboard'
@@ -53,6 +54,7 @@ import {useSessionFocusStore} from '@/stores/sessionFocus'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import type { DeleteEntityOnePayload, ParsePathTagEntry } from '@shared/api/responses'
 import type { ItemContextMenuEntry } from '@/types/itemsPage'
+import {joinMenuGroups, normalizeMenuDividers} from '@/utils/menuDividers'
 import type { MediaItem, Meta, Playlist, Tag } from '@/types/stores'
 import {
   getZipArchivePath,
@@ -75,6 +77,17 @@ export interface ItemContextMenuOptions {
 }
 
 type ContextItem = PageItem
+type MenuTranslate = (key: string, params?: Record<string, string | number>) => string
+interface MediaMenuContext {
+  select: boolean
+  selectionEmpty: boolean
+  selectedIds: () => number[]
+  isVideo: boolean
+  isAudio: boolean
+  isImage: boolean
+  pageItem: boolean
+  missing: boolean
+}
 
 export default function useItemContextMenu(
   item: ContextItem,
@@ -110,6 +123,7 @@ export default function useItemContextMenu(
   const tmdbPersonBatch = useTmdbPersonAutoScrapeBatch()
 
   const isSelectMode = () => !options.singleItem && itemsStore.isSelect
+  const isSingleTarget = () => !isSelectMode() || (itemsStore.selection.length === 1 && itemsStore.selection[0] === item.id)
 
   const currentMediaType = computed(() => {
     if (isMediaPageItem(item, type)) {
@@ -121,6 +135,10 @@ export default function useItemContextMenu(
   const getContextMenu = (): ItemContextMenuEntry[] => {
     const locale = settingsStore.locale as Locale
     const t = (key: string, params: Record<string, string | number> = {}) => translate(key, params, locale)
+    if (type === 'media') {
+      return normalizeMenuDividers([...getMediaContextMenu(t), {type: 'divider'}, ...getMenuTail(t)])
+    }
+
     const contextMenu: ItemContextMenuEntry[] = []
     const canAutoScrape = type === 'tag'
       && isAdultUiAvailable()
@@ -128,9 +146,6 @@ export default function useItemContextMenu(
     const canTmdbPersonAutoScrape = type === 'tag'
       && isTmdbUiAvailable()
       && isTmdbPersonCategory(meta, itemsStore.sortedAssigned)
-    const canSceneAutoScrape = type === 'media'
-      && isAdultUiAvailable()
-      && isVideoMediaType(currentMediaType.value)
 
     if (!isSelectMode()) {
       contextMenu.push({
@@ -139,19 +154,6 @@ export default function useItemContextMenu(
         icon: 'pencil',
         action: editItem,
       })
-
-      if (type === 'media' && sessionFocusStore.isActive) {
-        contextMenu.push({
-          name: sessionFocusStore.tags.length === 1
-            ? t('session_focus.apply_menu', {name: sessionFocusStore.tag?.name || ''})
-            : t('session_focus.apply_all_menu', {count: sessionFocusStore.tags.length}),
-          type: 'item',
-          icon: 'bullseye-arrow',
-          action: () => {
-            void applyFocusTagToMediaIds([item.id])
-          },
-        })
-      }
 
       if (type === 'tag' && isTagPageItem(item, type) && meta) {
         const colorTarget = {tagId: item.id, metaId: meta.id, colorsEnabled: meta.color}
@@ -214,20 +216,6 @@ export default function useItemContextMenu(
         },
       })
 
-      if (type === 'media' && sessionFocusStore.isActive) {
-        contextMenu.push({
-          name: sessionFocusStore.tags.length === 1
-            ? t('session_focus.apply_menu', {name: sessionFocusStore.tag?.name || ''})
-            : t('session_focus.apply_all_menu', {count: sessionFocusStore.tags.length}),
-          type: 'item',
-          icon: 'bullseye-arrow',
-          disabled: itemsStore.selection.length === 0,
-          action: () => {
-            void applyFocusTagToMediaIds([...itemsStore.selection])
-          },
-        })
-      }
-
       if (type === 'tag' && sessionFocusStore.isActive) {
         contextMenu.push({
           name: t('session_focus.apply_all_menu', {count: sessionFocusStore.tags.length}),
@@ -281,16 +269,6 @@ export default function useItemContextMenu(
         })
       }
 
-      if (type === 'media') {
-        contextMenu.push({
-          name: t('context_menu.merge_media'),
-          type: 'item',
-          icon: 'set-merge',
-          disabled: itemsStore.selection.length < 2,
-          action: openMediaMerge,
-        })
-      }
-
       if (canAutoScrape) {
         contextMenu.push({
           name: t('context_menu.bulk_auto_scrape'),
@@ -313,18 +291,6 @@ export default function useItemContextMenu(
           action: () => {
             if (!meta) return
             void tmdbPersonBatch.runForSelection(meta)
-          },
-        })
-      }
-
-      if (canSceneAutoScrape) {
-        contextMenu.push({
-          name: t('context_menu.bulk_auto_scrape_scenes'),
-          type: 'item',
-          icon: 'cloud-download',
-          disabled: itemsStore.selection.length === 0 || sceneScraperStore.autoScrapeInProgress || heavyBusy('sceneScraperBatch'),
-          action: () => {
-            void runSceneScrapeForSelection()
           },
         })
       }
@@ -390,458 +356,36 @@ export default function useItemContextMenu(
         })
         contextMenu.push({type: 'divider'})
       }
-    } else if (type === 'media') {
-      // File tools + find-similar submenus (single-item and multi-select).
-      const selectionEmpty = isSelectMode() && itemsStore.selection.length === 0
-      const toolsMenu: ItemContextMenuEntry[] = []
-      const similarMenu: ItemContextMenuEntry[] = []
-
-      const openCardAction = (kind: 'copies' | 'originals' | 'relink' | 'history' | 'metadata') => {
-        if (!isMediaPageItem(item, type)) return
-        const mediaIds = isSelectMode() ? [...itemsStore.selection] : [item.id]
-        if (!mediaIds.length) return
-        dialogsStore.mediaCardAction = {kind, mediaIds, media: item}
-      }
-      const cardActions = [
-        {kind: 'copies', key: 'copies.title', icon: 'file-multiple-outline', single: true},
-        {kind: 'originals', key: 'originals.title', icon: 'file-cog-outline'},
-        {kind: 'relink', key: 'media.relink.locate', icon: 'file-link-outline', single: true},
-        {kind: 'history', key: 'change_history.title', icon: 'history', single: true},
-        {kind: 'metadata', key: 'metadata_transfer.title', icon: 'database-export-outline'},
-      ] as const
-      const fileMenu: ItemContextMenuEntry[] = []
-      for (const entry of cardActions) {
-        if ('single' in entry && entry.single && isSelectMode()) continue
-        fileMenu.push({
-          name: t(entry.key),
-          type: 'item',
-          icon: entry.icon,
-          disabled: selectionEmpty,
-          action: () => openCardAction(entry.kind),
-        })
-      }
-      // Order: Edit, Tools, Manage file, divider, Find similar/duplicates, divider.
-      // Appended once all submenus are built (see below).
-      const manageFileEntry: ItemContextMenuEntry = {
-        name: t('context_menu.manage_file'),
-        type: 'menu',
-        icon: 'file-cog-outline',
-        disabled: selectionEmpty,
-        menu: fileMenu,
-      }
-
-      toolsMenu.push({
-        name: t('context_menu.parse_tags_in_path'),
-        type: 'item',
-        icon: 'text-box-search',
-        disabled: selectionEmpty,
-        action: parseMetadata,
-      })
-
-      if (isVideoMediaType(currentMediaType.value)) {
-        toolsMenu.push({
-          name: t('context_menu.detect_faces'),
-          type: 'item',
-          icon: 'face-recognition',
-          disabled: !is_file_exists || selectionEmpty || batchHeavyBusy('faceDetection'),
-          action: detectFacesForSelection,
-        })
-        toolsMenu.push({
-          name: t('context_menu.convert_video'),
-          type: 'item',
-          icon: 'sync',
-          disabled: !is_file_exists || selectionEmpty,
-          action: openVideoConversion,
-        })
-        toolsMenu.push({
-          name: t('context_menu.generate_chapters'),
-          type: 'item',
-          icon: 'bookmark-multiple-outline',
-          disabled: !is_file_exists || selectionEmpty || batchHeavyBusy('autoChapters'),
-          action: generateChaptersForSelection,
-        })
-
-        if (isMediaPageItem(item, type)) {
-          toolsMenu.push({
-            name: t('context_menu.apply_tags_from_similar'),
-            type: 'item',
-            icon: 'tag-plus-outline',
-            disabled: selectionEmpty,
-            action: applyTagsFromSimilar,
-          })
-          similarMenu.push({
-            name: t('context_menu.more_like_this'),
-            type: 'item',
-            icon: 'image-search-outline',
-            // Seed is the right-clicked item (also available while multi-selecting).
-            action: openMoreLikeThis,
-          })
-          similarMenu.push({
-            name: t('context_menu.semantically_similar'),
-            type: 'item',
-            icon: 'brain',
-            action: openSemanticallySimilar,
-          })
-          similarMenu.push({
-            name: t('context_menu.play_similar_radio'),
-            type: 'item',
-            icon: 'radio-tower',
-            disabled: !is_file_exists,
-            action: playSimilarRadio,
-          })
-        }
-      }
-
-      if (
-        isImageMediaType(currentMediaType.value)
-        && isMediaPageItem(item, type)
-      ) {
-        similarMenu.push({
-          name: t('context_menu.semantically_similar'),
-          type: 'item',
-          icon: 'brain',
-          action: openSemanticallySimilar,
-        })
-      }
-
-      // One entry using the shared similarity policy (exact copies, pending, other versions).
-      // Legacy per-field modes (path / size / fingerprint / visual hash) stay in the app bar and Settings.
-      // While multi-selecting two or more cards, the whole selection is checked; otherwise the seed is the right-clicked item.
-      const bulkDuplicates = isSelectMode() && itemsStore.selection.length > 1
-      const duplicatesEntry: ItemContextMenuEntry | null = isMediaPageItem(item, type)
-        ? {
-          name: t('context_menu.find_duplicates'),
-          type: 'item' as const,
-          icon: 'content-duplicate',
-          action: () => bulkDuplicates ? findDuplicatesOfSelection('similarity') : findDuplicatesOfItem('similarity'),
-        }
-        : null
-
-      const similarGroup: ItemContextMenuEntry[] = []
-      if (similarMenu.length) {
-        similarGroup.push({
-          name: t('context_menu.find_similar'),
-          type: 'menu',
-          icon: 'compare',
-          menu: similarMenu,
-        })
-      }
-      if (duplicatesEntry) similarGroup.push(duplicatesEntry)
-      if (toolsMenu.length) {
-        contextMenu.push({
-          name: t('context_menu.tools'),
-          type: 'menu',
-          icon: 'wrench',
-          menu: toolsMenu,
-        })
-      }
-      contextMenu.push(manageFileEntry)
-      if (similarGroup.length) {
-        contextMenu.push({type: 'divider'}, ...similarGroup)
-      }
-      contextMenu.push({type: 'divider'})
-
-      if (canSceneAutoScrape && isMediaPageItem(item, type) && !isSelectMode()) {
-        contextMenu.push({
-          name: t('context_menu.auto_scrape_scene'),
-          type: 'item',
-          icon: 'cloud-download',
-          disabled: sceneScraperStore.autoScrapeInProgress,
-          action: () => {
-            void autoScrapeSingleScene()
-          },
-        })
-      }
-
-      contextMenu.push({
-        name: t('context_menu.update_file_info'),
-        type: 'item',
-        icon: 'file-sync-outline',
-        disabled: !is_file_exists || selectionEmpty,
-        action: updateFileInfo,
-      })
-
-      // Playback + playlist
-      const isPlaylistMedia = isVideoMediaType(currentMediaType.value)
-        || isAudioMediaType(currentMediaType.value)
-
-      if (!isSelectMode()) {
-        contextMenu.push({type: 'divider'})
-
-        if (isVideoMediaType(currentMediaType.value)) {
-          const playInMenu: ItemContextMenuEntry[] = [
-            {
-              name: t('context_menu.mediachips_player'),
-              type: 'item',
-              icon: 'open-in-app',
-              disabled: !is_file_exists,
-              action: () => {
-                play()
-              },
-            },
-            {
-              name: t('context_menu.external_player'),
-              type: 'item',
-              icon: 'open-in-new',
-              disabled: !is_file_exists,
-              action: () => {
-                play(true)
-              },
-            },
-            {
-              name: t('context_menu.mpv'),
-              type: 'item',
-              icon: 'play-box',
-              disabled: !is_file_exists,
-              action: () => {
-                void openInExternalPlayer('mpv')
-              },
-            },
-          ]
-
-          if (detectAppPlatform().isMac) {
-            playInMenu.push({
-              name: t('context_menu.iina'),
-              type: 'item',
-              icon: 'play-box-outline',
-              disabled: !is_file_exists,
-              action: () => {
-                void openInExternalPlayer('iina')
-              },
-            })
-          }
-
-          contextMenu.push({
-            name: t('context_menu.play_video_in'),
-            type: 'menu',
-            icon: 'play-circle',
-            disabled: !is_file_exists,
-            menu: playInMenu,
-          })
-        }
-
-        if (isAudioMediaType(currentMediaType.value)) {
-          contextMenu.push({
-            name: t('context_menu.play_audio_in'),
-            type: 'menu',
-            icon: 'play-circle',
-            disabled: !is_file_exists,
-            menu: [
-              {
-                name: t('context_menu.mediachips_player'),
-                type: 'item',
-                icon: 'open-in-app',
-                disabled: !is_file_exists,
-                action: () => {
-                  play()
-                },
-              },
-              {
-                name: t('context_menu.external_player'),
-                type: 'item',
-                icon: 'open-in-new',
-                disabled: !is_file_exists,
-                action: () => {
-                  play(true)
-                },
-              },
-            ],
-          })
-        }
-
-        if (resolveOpenMediaKind(currentMediaType.value) === 'view-image') {
-          contextMenu.push({
-            name: t('context_menu.view_image'),
-            type: 'item',
-            icon: 'image-search',
-            disabled: !is_file_exists,
-            action: () => {
-              if (isMediaPageItem(item, type)) {
-                itemsStore.viewImage({image: item})
-              }
-            },
-          })
-          contextMenu.push({
-            name: t('context_menu.open_image_file'),
-            type: 'item',
-            icon: 'file-image',
-            disabled: !is_file_exists,
-            action: () => {
-              openPath(mediaPageItemPath(item, type))
-            },
-          })
-        }
-
-        {
-          const textKind = resolveOpenMediaKind(currentMediaType.value, {
-            path: mediaPageItemPath(item, type),
-          })
-          if (textKind === 'open-path' || textKind === 'preview-text') {
-            const path = mediaPageItemPath(item, type)
-            if (isInAppTextPreviewPath(path)) {
-              contextMenu.push({
-                name: t('context_menu.preview_text_file'),
-                type: 'item',
-                icon: 'eye',
-                disabled: !is_file_exists,
-                action: () => {
-                  openTextMedia({...item, path} as MediaItem)
-                },
-              })
-            }
-            contextMenu.push({
-              name: t('context_menu.open_text_file'),
-              type: 'item',
-              icon: 'file-document-outline',
-              disabled: !is_file_exists,
-              action: () => {
-                openTextMedia({...item, path} as MediaItem, {forceExternal: true})
-              },
-            })
-          }
-        }
-      }
-
-      if (isPlaylistMedia) {
-        if (isSelectMode()) {
-          contextMenu.push({type: 'divider'})
-        }
-
-        const getMediaIdsForPlaylist = (): number[] => {
-          if (isSelectMode()) return [...itemsStore.selection]
-          return [item.id]
-        }
-
-        const menuPlaylists: ItemContextMenuEntry[] = [
-          {
-            name: t('playlists.create_playlist'),
-            type: 'item',
-            icon: 'playlist-plus',
-            action: () => {
-              dialogsStore.createPlaylistForMedia(getMediaIdsForPlaylist())
-            },
-          },
-        ]
-
-        if ((playlistsStore || []).length > 0) {
-          menuPlaylists.push({type: 'divider'})
-          menuPlaylists.push(...(playlistsStore || []).map((playlist: Playlist) => ({
-            name: String(playlist.name ?? ''),
-            type: 'item',
-            icon: 'plus',
-            action: async () => {
-              await addMediaToPlaylist(item.id, playlist.id)
-            },
-          })))
-        }
-
-        contextMenu.push({
-          name: t('playlists.add_to_playlist'),
-          type: 'menu',
-          icon: 'playlist-plus',
-          menu: menuPlaylists,
-          disabled: isSelectMode() && itemsStore.selection.length === 0,
-        })
-      }
-
-      if (isImageMediaType(currentMediaType.value)) {
-        if (isSelectMode()) {
-          contextMenu.push({type: 'divider'})
-        }
-        contextMenu.push({
-          name: t('galleries.add_to_gallery'),
-          type: 'item',
-          icon: 'image-album',
-          disabled: isSelectMode() && itemsStore.selection.length === 0,
-          action: () => {
-            dialogsStore.openAddToGallery(isSelectMode() ? [...itemsStore.selection] : [item.id])
-          },
-        })
-        contextMenu.push({
-          name: t('tags.photos_add_to_tag'),
-          type: 'item',
-          icon: 'account-box-outline',
-          disabled: isSelectMode() && itemsStore.selection.length === 0,
-          action: () => {
-            dialogsStore.openAddToTagPhotos(isSelectMode() ? [...itemsStore.selection] : [item.id])
-          },
-        })
-      }
-
-      // File location / management
-      contextMenu.push({type: 'divider'})
-      if (!isSelectMode()) {
-        contextMenu.push({
-          name: t('context_menu.open_files_folder'),
-          type: 'item',
-          icon: 'folder-open',
-          disabled: !is_file_exists,
-          action: () => {
-            openPath(mediaPageItemPath(item, type), true)
-          },
-        })
-      }
-      contextMenu.push({
-        name: t('context_menu.move_file_to'),
-        type: 'item',
-        icon: 'file-move',
-        disabled: (isSelectMode() && itemsStore.selection.length === 0) || !is_file_exists || operationsStore.moving.active,
-        action: moveTo,
-      })
-
-      contextMenu.push({
-        name: t('context_menu.organize_by_tag'),
-        type: 'item',
-        icon: 'folder-plus',
-        disabled: (isSelectMode() && itemsStore.selection.length === 0) || !is_file_exists,
-        action: organizeFolderByTag,
-      })
-
-      contextMenu.push({type: 'divider'})
     }
 
-    if (!isSelectMode()) {
-      if (type === 'media' && isMediaPageItem(item, type)) {
-        contextMenu.push({
-          name: t('context_menu.copy_name'),
-          type: 'item',
-          icon: 'content-copy',
-          action: copyItemName,
-        })
-        contextMenu.push({
-          name: t('context_menu.copy_path'),
-          type: 'item',
-          icon: 'content-copy',
-          disabled: !mediaPageItemPath(item, type),
-          action: copyItemPath,
-        })
-      } else if (type === 'tag' && isTagPageItem(item, type)) {
-        contextMenu.push({
-          name: t('context_menu.copy_name'),
-          type: 'item',
-          icon: 'content-copy',
-          action: copyItemName,
-        })
-      }
+    if (!isSelectMode() && isTagPageItem(item, type)) {
+      contextMenu.push({type: 'divider'})
+      contextMenu.push({
+        name: t('context_menu.copy_name'),
+        type: 'item',
+        icon: 'content-copy',
+        action: copyItemName,
+      })
     }
 
-    const is_selected = itemsStore.selection.includes(item.id)
+    contextMenu.push({type: 'divider'}, ...getMenuTail(t))
+    return normalizeMenuDividers(contextMenu)
+  }
+
+  /** Select toggle (card menus only) and Delete: the end of every item menu. */
+  const getMenuTail = (t: MenuTranslate): ItemContextMenuEntry[] => {
+    const tail: ItemContextMenuEntry[] = []
     if (!options.singleItem && options.selectionControls !== false) {
-      const last = contextMenu[contextMenu.length - 1]
-      if (last?.type !== 'divider') {
-        contextMenu.push({type: 'divider'})
-      }
-      contextMenu.push({
-        name: is_selected ? t('appbar.buttons.unselect') : t('appbar.buttons.select'),
-        icon: is_selected ? 'checkbox-blank-outline' : 'checkbox-marked-outline',
+      const isSelected = itemsStore.selection.includes(item.id)
+      tail.push({
+        name: isSelected ? t('appbar.buttons.unselect') : t('appbar.buttons.select'),
+        icon: isSelected ? 'checkbox-blank-outline' : 'checkbox-marked-outline',
         type: 'item',
         action: (event?: unknown) => toggleSelect(event as MouseEvent),
       })
-
-      contextMenu.push({type: 'divider'})
+      tail.push({type: 'divider'})
     }
-
-    contextMenu.push({
+    tail.push({
       name: t('common.delete'),
       type: 'item',
       icon: 'delete',
@@ -849,8 +393,258 @@ export default function useItemContextMenu(
       disabled: isSelectMode() && itemsStore.selection.length === 0,
       action: deleteItem,
     })
+    return tail
+  }
 
-    return contextMenu
+  /**
+   * Media menu. Entries that act on the same thing sit together: open, the card's data, similar cards, the file.
+   * Frequent actions stay at the top level; rare ones go into a submenu next to their relatives. One card and a
+   * selection share the groups and their order: a selection only drops entries that act on one card and swaps Edit
+   * for Bulk edit.
+   */
+  const getMediaContextMenu = (t: MenuTranslate): ItemContextMenuEntry[] => {
+    const select = isSelectMode()
+    const mediaType = currentMediaType.value
+    const ctx: MediaMenuContext = {
+      select: select && !isSingleTarget(),
+      selectionEmpty: select && itemsStore.selection.length === 0,
+      selectedIds: () => select ? [...itemsStore.selection] : [item.id],
+      isVideo: isVideoMediaType(mediaType),
+      isAudio: isAudioMediaType(mediaType),
+      isImage: isImageMediaType(mediaType),
+      pageItem: isMediaPageItem(item, type),
+      missing: isSingleTarget() && !is_file_exists,
+    }
+    return joinMenuGroups([
+      isSingleTarget() ? getMediaOpenGroup(t, ctx) : [],
+      getMediaEditGroup(t, ctx),
+      getMediaSimilarGroup(t, ctx),
+      getMediaFileGroup(t, ctx),
+    ])
+  }
+
+  const openCardAction = (kind: 'copies' | 'originals' | 'relink' | 'history' | 'metadata', select: boolean) => {
+    if (!isMediaPageItem(item, type)) return
+    const mediaIds = select ? [...itemsStore.selection] : [item.id]
+    if (!mediaIds.length) return
+    dialogsStore.mediaCardAction = {kind, mediaIds, media: item}
+  }
+
+  const menuItem = (name: string, icon: string, action: () => unknown, disabled = false): ItemContextMenuEntry =>
+    ({name, type: 'item', icon, disabled, action})
+
+  /** A submenu that would hold a single entry shows that entry instead. */
+  const submenu = (name: string, icon: string, entries: ItemContextMenuEntry[]): ItemContextMenuEntry[] => {
+    const items = entries.filter(entry => entry.type !== 'divider')
+    if (!items.length) return []
+    if (items.length === 1) return items
+    return [{name, type: 'menu', icon, menu: entries}]
+  }
+
+  const getMediaOpenGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    // A card whose file is gone cannot be opened: offer to find the file instead of disabled play entries.
+    if (ctx.missing && ctx.pageItem) {
+      return [menuItem(t('media.relink.locate'), 'file-link-outline', () => openCardAction('relink', false))]
+    }
+    const group: ItemContextMenuEntry[] = []
+    const mediaType = currentMediaType.value
+
+    if (ctx.isVideo || ctx.isAudio) {
+      group.push(menuItem(t('common.play'), 'play-circle', () => play()))
+      const openWith = [menuItem(t('context_menu.external_player'), 'open-in-new', () => play(true))]
+      if (ctx.isVideo) {
+        openWith.push(menuItem(t('context_menu.mpv'), 'play-box', () => { void openInExternalPlayer('mpv') }))
+        if (detectAppPlatform().isMac) {
+          openWith.push(menuItem(t('context_menu.iina'), 'play-box-outline', () => { void openInExternalPlayer('iina') }))
+        }
+      }
+      group.push(...submenu(t('context_menu.open_with'), 'open-in-new', openWith))
+    }
+
+    if (resolveOpenMediaKind(mediaType) === 'view-image') {
+      group.push(menuItem(t('context_menu.view_image'), 'image-search', () => {
+        if (isMediaPageItem(item, type)) itemsStore.viewImage({image: item})
+      }))
+      group.push(menuItem(t('context_menu.open_image_file'), 'file-image', () => {
+        openPath(mediaPageItemPath(item, type))
+      }))
+    }
+
+    const path = mediaPageItemPath(item, type)
+    const textKind = resolveOpenMediaKind(mediaType, {path})
+    if (textKind === 'open-path' || textKind === 'preview-text') {
+      if (isInAppTextPreviewPath(path)) {
+        group.push(menuItem(t('context_menu.preview_text_file'), 'eye', () => {
+          openTextMedia({...item, path} as MediaItem)
+        }))
+      }
+      group.push(menuItem(t('context_menu.open_text_file'), 'file-document-outline', () => {
+        openTextMedia({...item, path} as MediaItem, {forceExternal: true})
+      }))
+    }
+    return group
+  }
+
+  /** The card's data: editing, automatic filling, history, and the collections the card belongs to. */
+  const getMediaEditGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    const {select, selectionEmpty, selectedIds} = ctx
+    const group: ItemContextMenuEntry[] = [select
+      ? menuItem(t('context_menu.bulk_edit'), 'pencil-plus', () => {
+        dialogsStore.bulkEditingItems = true
+        itemsStore.isSelect = false
+      }, selectionEmpty)
+      : menuItem(t('common.edit'), 'pencil', editItem)]
+
+    // Focus mode exists for quick manual tagging, so its action stays one click away.
+    if (sessionFocusStore.isActive) {
+      group.push(menuItem(
+        sessionFocusStore.tags.length === 1
+          ? t('session_focus.apply_menu', {name: sessionFocusStore.tag?.name || ''})
+          : t('session_focus.apply_all_menu', {count: sessionFocusStore.tags.length}),
+        'bullseye-arrow',
+        () => applyFocusTagToMediaIds(selectedIds()),
+        selectionEmpty,
+      ))
+    }
+
+    if (ctx.isVideo || ctx.isAudio) {
+      const menuPlaylists: ItemContextMenuEntry[] = [
+        menuItem(t('playlists.create_playlist'), 'playlist-plus', () => {
+          dialogsStore.createPlaylistForMedia(selectedIds())
+        }),
+      ]
+      if ((playlistsStore || []).length > 0) {
+        menuPlaylists.push({type: 'divider'})
+        menuPlaylists.push(...(playlistsStore || []).map((playlist: Playlist) =>
+          menuItem(String(playlist.name ?? ''), 'plus', () => addMediaToPlaylist(item.id, playlist.id))))
+      }
+      group.push({
+        name: t('playlists.add_to_playlist'),
+        type: 'menu',
+        icon: 'playlist-plus',
+        menu: menuPlaylists,
+        disabled: selectionEmpty,
+      })
+    }
+
+    if (ctx.isImage) {
+      group.push(menuItem(t('galleries.add_to_gallery'), 'image-album', () => {
+        dialogsStore.openAddToGallery(selectedIds())
+      }, selectionEmpty))
+      group.push(menuItem(t('tags.photos_add_to_tag'), 'account-box-outline', () => {
+        dialogsStore.openAddToTagPhotos(selectedIds())
+      }, selectionEmpty))
+    }
+
+    // Everything that fills tags and marks from the path, similar cards, the picture or an online database.
+    const autoFill: ItemContextMenuEntry[] = [
+      menuItem(t('context_menu.parse_tags_in_path'), 'text-box-search', parseMetadata, selectionEmpty),
+    ]
+    if (ctx.isVideo) {
+      if (ctx.pageItem) {
+        autoFill.push(menuItem(t('context_menu.apply_tags_from_similar'), 'tag-plus-outline', applyTagsFromSimilar, selectionEmpty))
+      }
+      autoFill.push(menuItem(
+        t('context_menu.detect_faces'),
+        'face-recognition',
+        detectFacesForSelection,
+        ctx.missing || selectionEmpty || batchHeavyBusy('faceDetection'),
+      ))
+      autoFill.push(menuItem(
+        t('context_menu.generate_chapters'),
+        'bookmark-multiple-outline',
+        generateChaptersForSelection,
+        ctx.missing || selectionEmpty || batchHeavyBusy('autoChapters'),
+      ))
+      if (isAdultUiAvailable()) {
+        if (select) {
+          autoFill.push(menuItem(
+            t('context_menu.bulk_auto_scrape_scenes'),
+            'cloud-download',
+            () => runSceneScrapeForSelection(),
+            selectionEmpty || sceneScraperStore.autoScrapeInProgress || heavyBusy('sceneScraperBatch'),
+          ))
+        } else if (ctx.pageItem) {
+          autoFill.push(menuItem(
+            t('context_menu.auto_scrape_scene'),
+            'cloud-download',
+            () => autoScrapeSingleScene(),
+            sceneScraperStore.autoScrapeInProgress,
+          ))
+        }
+      }
+    }
+    group.push(...submenu(t('context_menu.auto_fill'), 'auto-fix', autoFill))
+
+    if (ctx.pageItem) {
+      const metadata: ItemContextMenuEntry[] = []
+      if (isSingleTarget()) metadata.push(menuItem(t('change_history.title'), 'history', () => openCardAction('history', select)))
+      metadata.push(menuItem(t('metadata_transfer.title'), 'database-export-outline', () => openCardAction('metadata', select), selectionEmpty))
+      group.push(...submenu(t('context_menu.metadata_menu'), 'database-outline', metadata))
+    }
+
+    return group
+  }
+
+  const getMediaSimilarGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    if (!ctx.pageItem) return []
+    const group: ItemContextMenuEntry[] = []
+
+    // "Find similar" is seeded by one card, so a selection does not offer it (it would ignore the selection).
+    if (isSingleTarget()) {
+      const similarMenu: ItemContextMenuEntry[] = []
+      if (ctx.isVideo) similarMenu.push(menuItem(t('context_menu.more_like_this'), 'image-search-outline', openMoreLikeThis))
+      if (ctx.isVideo || ctx.isImage) similarMenu.push(menuItem(t('context_menu.semantically_similar'), 'brain', openSemanticallySimilar))
+      if (ctx.isVideo) similarMenu.push(menuItem(t('context_menu.play_similar_radio'), 'radio-tower', playSimilarRadio, ctx.missing))
+      if (similarMenu.length) {
+        group.push(...submenu(t('context_menu.find_similar'), 'compare', similarMenu))
+      }
+    }
+
+    // One entry using the shared similarity policy (exact copies, pending, other versions).
+    // Legacy per-field modes (path / size / fingerprint / visual hash) stay in the app bar and Settings.
+    // While multi-selecting two or more cards, the whole selection is checked; otherwise the seed is the right-clicked item.
+    group.push(menuItem(t('context_menu.find_duplicates'), 'content-duplicate', () =>
+      ctx.select ? findDuplicatesOfSelection('similarity') : findDuplicatesOfItem('similarity'), ctx.selectionEmpty))
+
+    if (ctx.select && itemsStore.selection.length >= 2) {
+      group.push(menuItem(t('context_menu.merge_media'), 'set-merge', openMediaMerge, itemsStore.selection.length < 2))
+    }
+    return group
+  }
+
+  /** The file itself: where it is, copying its name or path, moving it, and rare file operations. */
+  const getMediaFileGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    const {select, selectionEmpty, missing} = ctx
+    const group: ItemContextMenuEntry[] = []
+
+    if (isSingleTarget()) {
+      group.push(menuItem(t('context_menu.open_files_folder'), 'folder-open', () => {
+        openPath(mediaPageItemPath(item, type), true)
+      }, missing))
+    }
+    if (ctx.pageItem) {
+      group.push(...submenu(t('context_menu.copy_menu'), 'content-copy', [
+        menuItem(t(isSingleTarget() ? 'context_menu.copy_title' : 'context_menu.copy_titles'), 'content-copy', () => copyMediaValues('title'), selectionEmpty),
+        menuItem(t(isSingleTarget() ? 'context_menu.copy_filename' : 'context_menu.copy_filenames'), 'content-copy', () => copyMediaValues('filename'), selectionEmpty || (isSingleTarget() && !mediaPageItemPath(item, type))),
+        menuItem(t(isSingleTarget() ? 'context_menu.copy_full_path' : 'context_menu.copy_paths'), 'content-copy', () => copyMediaValues('path'), selectionEmpty || (isSingleTarget() && !mediaPageItemPath(item, type))),
+      ]))
+    }
+    group.push(menuItem(t(isSingleTarget() ? 'context_menu.move_file_to' : 'context_menu.move_files_to'), 'file-move', moveTo, selectionEmpty || missing || operationsStore.moving.active))
+
+    const fileMenu: ItemContextMenuEntry[] = [menuItem(t('context_menu.organize_by_tag'), 'folder-plus', organizeFolderByTag, selectionEmpty || missing)]
+    if (ctx.pageItem) {
+      if (isSingleTarget()) fileMenu.push(menuItem(t('copies.title'), 'file-multiple-outline', () => openCardAction('copies', select)))
+      fileMenu.push(menuItem(t('originals.title'), 'file-cog-outline', () => openCardAction('originals', select), selectionEmpty))
+      if (isSingleTarget() && !missing) fileMenu.push(menuItem(t('media.relink.locate'), 'file-link-outline', () => openCardAction('relink', select)))
+    }
+    fileMenu.push(menuItem(t('context_menu.update_file_info'), 'file-sync-outline', updateFileInfo, missing || selectionEmpty))
+    if (ctx.isVideo) {
+      fileMenu.push({type: 'divider'})
+      fileMenu.push(menuItem(t('context_menu.convert_video'), 'sync', openVideoConversion, missing || selectionEmpty))
+    }
+    group.push(...submenu(t(isSingleTarget() ? 'context_menu.file_menu' : 'context_menu.files_menu'), 'file-document-multiple-outline', fileMenu))
+    return group
   }
 
   const editItem = (): void => {
@@ -873,11 +667,12 @@ export default function useItemContextMenu(
     })
   }
 
-  const findDuplicatesOfSelection = (mode: string): void => {
+  const findDuplicatesOfSelection = async (mode: string): Promise<void> => {
     if (!isMediaPageItem(item, type)) return
     const targetMediaIds = [...new Set(itemsStore.selection.map(Number).filter((id) => Number.isFinite(id) && id > 0))]
-    if (targetMediaIds.length < 2) {
-      findDuplicatesOfItem(mode)
+    if (!targetMediaIds.length) return
+    if (targetMediaIds.length === 1) {
+      dialogsStore.openDuplicateReview({duplicatesBy: mode, targetMediaId: targetMediaIds[0]})
       return
     }
     const mediaTypeId = Number(item.mediaTypeId || itemsStore.environment?.media_type_id)
@@ -1060,11 +855,15 @@ export default function useItemContextMenu(
     })
   }
 
-  const copyItemPath = (): void => {
-    if (!isMediaPageItem(item, type)) return
-    const locale = settingsStore.locale as Locale
-    void copyToClipboard(mediaPageItemPath(item, type), {
-      successText: translate('common.copied', {}, locale),
+  const copyMediaValues = async (kind: 'title' | 'filename' | 'path'): Promise<void> => {
+    const media = isSelectMode()
+      ? await resolveSelectedMediaItems([...itemsStore.selection])
+      : (isMediaPageItem(item, type) ? [item] : [])
+    const values = media.map(entry => kind === 'title' ? String(entry.name ?? '')
+      : kind === 'filename' ? path.basename((entry.path || '').replace(/\\/g, '/')) : entry.path || '')
+    if (!values.some(Boolean)) return
+    await copyToClipboard(values.join('\n'), {
+      successText: translate('common.copied', {}, settingsStore.locale as Locale),
     })
   }
 
@@ -1161,11 +960,41 @@ export default function useItemContextMenu(
     }
   }
 
+  // Check the selected originals, never the unrelated card used to anchor a bulk menu.
+  const availableFileTargets = async (): Promise<MediaItem[]> => {
+    const ids = isSelectMode() ? [...itemsStore.selection] : [item.id]
+    const locale = settingsStore.locale as Locale
+    let cancelled = false
+    const taskId = ids.length > 1 ? tasksStore.setTask({
+      title: translate('context_menu.check_files', {}, locale),
+      icon: 'file-search-outline',
+      progress: 0,
+      action: () => { cancelled = true },
+    }) : null
+    try {
+      const media = isSelectMode() ? await resolveSelectedMediaItems(ids)
+        : (isMediaPageItem(item, type) ? [item] : [])
+      const available: MediaItem[] = []
+      for (const [index, entry] of media.entries()) {
+        if (cancelled) return []
+        if (entry.path && await checkFileExists(entry.path)) available.push(entry)
+        if (taskId !== null) tasksStore.updateTask(taskId, {progress: (index + 1) / ids.length * 100})
+      }
+      if (cancelled) return []
+      if (available.length < ids.length) {
+        await setNotification({
+          type: 'warning',
+          text: translate('context_menu.available_files', {available: available.length, total: ids.length}, locale),
+        })
+      }
+      return available
+    } finally {
+      if (taskId !== null) tasksStore.updateTask(taskId, {done: true, action: undefined})
+    }
+  }
+
   const openVideoConversion = async (): Promise<void> => {
-    const videos = isSelectMode()
-      ? await resolveSelectedMediaItems(itemsStore.selection)
-      : (isMediaPageItem(item, type) ? [item] : [])
-    const valid = videos.filter((video) => Boolean(video.path))
+    const valid = await availableFileTargets()
     if (!valid.length) return
     dialogsStore.openVideoConversion(valid)
   }
@@ -1461,11 +1290,10 @@ export default function useItemContextMenu(
     }
   }
 
-  const moveTo = (): void => {
-    if (!is_file_exists) return
-
-    let ids = [item.id]
-    if (isSelectMode()) ids = itemsStore.selection
+  const moveTo = async (): Promise<void> => {
+    const media = await availableFileTargets()
+    const ids = media.map(entry => entry.id)
+    if (!ids.length) return
 
     const cb = (id?: number): void => {
       if (id == null) return
@@ -1478,17 +1306,14 @@ export default function useItemContextMenu(
     operationsStore.moving.dialog = true
     operationsStore.moving.ids = ids
     operationsStore.moving.items = null
-    operationsStore.moving.folderPath = path.dirname(mediaPageItemPath(item, type))
+    operationsStore.moving.folderPath = path.dirname(media[0].path || '')
     operationsStore.moving.callback = cb
   }
 
-  const organizeFolderByTag = (): void => {
-    if (!is_file_exists) return
-
-    let ids = [item.id]
-    if (isSelectMode()) {
-      ids = itemsStore.selection
-    }
+  const organizeFolderByTag = async (): Promise<void> => {
+    const media = await availableFileTargets()
+    const ids = media.map(entry => entry.id)
+    if (!ids.length) return
     operationsStore.create_folder_move_media.ids = ids
     operationsStore.create_folder_move_media.dialog = true
   }

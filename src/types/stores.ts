@@ -115,6 +115,7 @@ export interface ContextMenuEntry {
 }
 
 export interface ContextMenuPayload {
+  selectionCount?: number
   x?: number
   y?: number
   content?: ContextMenuEntry[]

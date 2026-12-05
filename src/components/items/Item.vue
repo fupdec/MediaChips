@@ -1010,6 +1010,7 @@ const showContextMenu = (e: MouseEvent) => {
 
   contextMenu.value.showContextMenu({
     content: content as ContextMenuEntry[],
+    selectionCount: itemsStore.isSelect ? itemsStore.selection.length : 0,
     x: e.clientX,
     y: e.clientY,
     tagMeta: props.meta,

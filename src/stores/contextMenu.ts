@@ -6,6 +6,7 @@ import type { ContextMenuAnchorRect, ContextMenuEntry, ContextMenuPayload, Media
 export const useContextMenu = defineStore('contextMenu', {
   state: () => ({
     show: false,
+    selectionCount: 0,
     content: null as ContextMenuEntry[] | null,
     tagMeta: null as unknown,
     targetItemId: null as number | null,
@@ -46,6 +47,7 @@ export const useContextMenu = defineStore('contextMenu', {
       }
 
       setTimeout(() => {
+        this.selectionCount = contextMenu.selectionCount ?? 0
         this.x = contextMenu.x || 0
         this.y = contextMenu.y || 0
         this.content = contextMenu.content || null
