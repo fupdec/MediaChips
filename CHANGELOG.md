@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Date equality filters now match the entire selected day instead of only timestamps at midnight.
 
+- The "connection to the server lost" banner no longer covers the window buttons (Windows caption buttons, macOS traffic lights) and the window can still be dragged by it.
+
 - With "Sync dark mode with the system" on, the app now follows the OS switching between light and dark while it is running, not only right after the option is toggled.
 - On macOS, "Install and restart" after an update download now actually quits and relaunches the app instead of leaving it open until it is closed by hand.
 - The "What's new" and version history dialogs are readable in dark mode: their entries no longer show as white cards with white text.

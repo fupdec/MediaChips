@@ -4,6 +4,7 @@
       <div
         v-if="show"
         class="connection-lost-banner"
+        :class="chrome !== 'none' && `connection-lost-banner--${chrome}`"
         role="alert"
         aria-live="assertive"
       >
@@ -47,6 +48,12 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue'
+import {useMacTrafficLights} from '@/composable/useMacTrafficLights'
+import {useMainWindowFullscreen} from '@/composable/useMainWindowFullscreen'
+import {isWinElectronUi} from '@/utils/electronUi'
+import {resolveConnectionBannerChrome} from '@/components/app/connectionBannerChrome'
+
 defineProps<{
   show: boolean
   icon?: string
@@ -63,6 +70,15 @@ defineEmits<{
   restart: []
   'cancel-auto-restart': []
 }>()
+
+const {trafficLightsVisible} = useMacTrafficLights()
+const {isFullscreen} = useMainWindowFullscreen()
+const winElectronUi = isWinElectronUi()
+const chrome = computed(() => resolveConnectionBannerChrome({
+  macTrafficLightsVisible: trafficLightsVisible.value,
+  winElectronUi,
+  fullscreen: isFullscreen.value,
+}))
 </script>
 
 <style scoped>
@@ -80,6 +96,29 @@ defineEmits<{
   color: #fff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
   pointer-events: auto;
+}
+
+/* Frameless window: the banner covers the title row, so it stays a drag handle. */
+.connection-lost-banner--mac-traffic-lights,
+.connection-lost-banner--win-caption {
+  min-height: 48px;
+  -webkit-app-region: drag;
+}
+
+.connection-lost-banner--mac-traffic-lights .connection-lost-banner__actions,
+.connection-lost-banner--win-caption .connection-lost-banner__actions {
+  -webkit-app-region: no-drag;
+}
+
+/* Native traffic lights at x=18 (electron/mainWindow.ts) are drawn above the page: start after them. */
+.connection-lost-banner--mac-traffic-lights {
+  padding-left: 92px;
+}
+
+/* Caption buttons are page elements (SystemBar.vue, 3 x 46px): end before them so they stay visible. */
+.connection-lost-banner--win-caption {
+  right: 138px;
+  border-bottom-right-radius: 8px;
 }
 
 .connection-lost-banner__icon {
