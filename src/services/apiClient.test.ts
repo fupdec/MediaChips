@@ -116,6 +116,23 @@ describe('apiClient auth headers', () => {
       }),
     )
   })
+
+  it('sends no token or client header to external services (CORS preflight)', async () => {
+    mockGetAuthToken.mockReturnValue('test-token')
+    await apiClient.post('https://mediachips.app/wp-json/mediachips/v1/license/activate', {license_code: 'x'})
+    const config = vi.mocked(axios.request).mock.calls.at(-1)?.[0]
+    expect(config?.headers).toEqual({})
+  })
+
+  it('keeps own headers for absolute urls on the app server', async () => {
+    mockGetAuthToken.mockReturnValue('test-token')
+    await apiClient.get('http://127.0.0.1:12321/api/ping', {baseURL: 'http://127.0.0.1:12321'})
+    const config = vi.mocked(axios.request).mock.calls.at(-1)?.[0]
+    expect(config?.headers).toEqual(expect.objectContaining({
+      Authorization: 'Bearer test-token',
+      'X-MediaChips-Client': expect.any(String),
+    }))
+  })
 })
 
 

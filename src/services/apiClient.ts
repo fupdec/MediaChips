@@ -28,21 +28,47 @@ function withBaseUrl(url: string, config: AxiosRequestConfig = {}) {
   return buildApiUrl(url, baseUrl)
 }
 
+function originOf(url: string): string | null {
+  try {
+    const base = typeof window !== 'undefined' ? window.location?.href : undefined
+    return new URL(url, base || 'http://localhost').origin
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Whether a request goes to this app's own server. Absolute URLs elsewhere (the
+ * license service, third-party APIs) must not get the session token or the client
+ * header: the token would leak, and a custom header fails the remote CORS preflight
+ * (axios then reports a bare "Network Error").
+ */
+export function isOwnApiRequest(path: string, baseUrl: string): boolean {
+  if (!/^https?:\/\//i.test(path)) return true
+  const target = originOf(path)
+  if (!target) return false
+  if (baseUrl && originOf(baseUrl) === target) return true
+  return typeof window !== 'undefined' && window.location?.origin === target
+}
+
+function ownApiHeaders(path: string, config: AxiosRequestConfig) {
+  if (!isOwnApiRequest(path, config.baseURL ?? getApiBaseUrl())) return {}
+  const token = getAuthToken()
+  return {
+    ...clientInstanceHeaders(),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
 function resolveRequestConfig(
   urlOrConfig: string | AxiosRequestConfig,
   config: AxiosRequestConfig = {},
 ): AxiosRequestConfig {
-  const token = getAuthToken()
-  const authHeaders = {
-    ...clientInstanceHeaders(),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
-
   if (typeof urlOrConfig === 'string') {
     return {
       ...config,
       headers: {
-        ...authHeaders,
+        ...ownApiHeaders(urlOrConfig, config),
         ...config.headers,
       },
       url: withBaseUrl(urlOrConfig, config),
@@ -52,7 +78,7 @@ function resolveRequestConfig(
   return {
     ...urlOrConfig,
     headers: {
-      ...authHeaders,
+      ...ownApiHeaders(urlOrConfig.url || '', urlOrConfig),
       ...urlOrConfig.headers,
     },
     url: withBaseUrl(urlOrConfig.url || '', urlOrConfig),
