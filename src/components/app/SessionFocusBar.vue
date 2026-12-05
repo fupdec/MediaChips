@@ -59,6 +59,7 @@
               variant="tonal"
               label
               closable
+              close-icon="mdi-close"
               :draggable="true"
               class="session-focus-tray__entry"
               :prepend-icon="entry.icon ? `mdi-${entry.icon}` : undefined"
@@ -76,9 +77,22 @@
               label
               class="session-focus-tray__entry session-focus-tray__entry--more"
               :class="{'session-focus-tray__entry--more-hidden': overflowCount <= 0}"
-              :title="overflowNames"
             >
               +{{ overflowCount || '0' }}
+              <v-tooltip
+                v-if="overflowCount > 0"
+                activator="parent"
+                location="top"
+                max-width="320"
+              >
+                <div
+                  v-for="(name, i) in overflowNames"
+                  :key="i"
+                  class="session-focus-tray__more-name"
+                >
+                  {{ name }}
+                </div>
+              </v-tooltip>
             </v-chip>
           </template>
         </div>
@@ -186,8 +200,8 @@ const canApplyToTargets = computed(() =>
   itemsStore.selection.length > 0 || Number(itemsStore.selected_last) > 0,
 )
 const overflowNames = computed(() => {
-  if (overflowCount.value <= 0) return ''
-  return focusTags.value.slice(-overflowCount.value).map((tag) => tag.name).join(', ')
+  if (overflowCount.value <= 0) return []
+  return focusTags.value.slice(-overflowCount.value).map((tag) => tag.name)
 })
 
 function recalcOverflow() {
@@ -287,6 +301,17 @@ watch(
   overflow: hidden;
 }
 
+.session-focus-tray__entry :deep(.v-chip__close) {
+  opacity: 0.4;
+  font-size: 0.85em;
+  transition: opacity 0.15s ease;
+}
+
+.session-focus-tray__entry:hover :deep(.v-chip__close),
+.session-focus-tray__entry :deep(.v-chip__close:focus-visible) {
+  opacity: 0.85;
+}
+
 .session-focus-tray__entry-name {
   display: block;
   min-width: 0;
@@ -306,6 +331,12 @@ watch(
   justify-content: center;
   font-weight: 600;
   cursor: default;
+}
+
+.session-focus-tray__more-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .session-focus-tray__entry--more-hidden {
