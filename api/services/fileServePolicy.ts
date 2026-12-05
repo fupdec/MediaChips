@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { isPathInside } from '../utils/isPathInside'
+import { mediaFileKind } from '../../shared/mediaFormats'
 
 /**
  * Guard for /api/get-file. The endpoint resolves arbitrary absolute paths
@@ -30,6 +31,18 @@ const BLOCKED_BASENAMES = new Set([
   'web data',
 ])
 
+/**
+ * Picture, video and audio files are served from anywhere: the UI previews files
+ * before they are added (folder browsing, watched-folder pending tiles). Every other
+ * type — documents, text, archives, configs — only when it belongs to the library.
+ */
+const EXTRA_OPEN_MEDIA_EXTENSIONS = new Set(['.tif', '.tiff', '.heic', '.heif', '.svg', '.opus', '.ico'])
+
+export function isOpenMediaExtension(ext: string): boolean {
+  const normalized = ext.toLowerCase()
+  return EXTRA_OPEN_MEDIA_EXTENSIONS.has(normalized) || mediaFileKind(`x${normalized}`) !== null
+}
+
 const POSIX_SYSTEM_ROOTS = ['/etc', '/proc', '/sys', '/dev', '/private/etc', '/private/var/db']
 
 export type FileServeDecision = {allowed: true} | {allowed: false; reason: string}
@@ -38,6 +51,11 @@ export type FileServePolicyOptions = {
   /** Folders whose hidden / extensionless files are app-managed (thumbs, meta). */
   trustedRoots?: Array<string | null | undefined>
   platform?: NodeJS.Platform
+  /**
+   * When given, files that are not pictures/video/audio are served only if this
+   * says they belong to the library (asked with the requested and the real path).
+   */
+  isLibraryPath?: (filePath: string) => boolean
 }
 
 type PathApi = typeof path.posix
@@ -97,6 +115,11 @@ export function evaluateFileServe(filePath: string, options: FileServePolicyOpti
 
   if (hasHiddenSegment(resolved, pathApi)) return {allowed: false, reason: 'hidden-path'}
   if (!ext) return {allowed: false, reason: 'no-extension'}
+
+  if (options.isLibraryPath && !isOpenMediaExtension(ext)) {
+    const inLibrary = options.isLibraryPath(filePath) || (resolved !== filePath && options.isLibraryPath(resolved))
+    if (!inLibrary) return {allowed: false, reason: 'not-in-library'}
+  }
 
   return {allowed: true}
 }

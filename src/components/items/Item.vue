@@ -177,7 +177,7 @@
           v-if="advancedUi && !lean && meta?.synonyms && item.synonyms"
           class="px-1 synonyms text-medium-emphasis"
           :title="synonymsPlainText"
-          v-html="item.synonyms"
+          v-html="sanitizeInlineHtml(item.synonyms)"
         />
 
         <ItemPinnedMeta
@@ -304,6 +304,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {toggleMixedGridSelection} from '@/composable/mixedGridSelection'

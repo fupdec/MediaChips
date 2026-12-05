@@ -83,7 +83,7 @@
       </template>
 
       <span v-else-if="filter.type === 'number'" class="filter-chip__value">
-        <span v-html="getValForTypeNumber(filter.param, filter.val)"/>
+        <span v-html="sanitizeInlineHtml(getValForTypeNumber(filter.param, filter.val))"/>
       </span>
 
       <span v-else-if="filter.type === 'date'" class="filter-chip__value">
@@ -99,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {computed, ref} from 'vue'
 import type { PropType } from 'vue'
 import {useI18n} from 'vue-i18n'

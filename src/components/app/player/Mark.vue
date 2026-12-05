@@ -55,7 +55,7 @@
           </v-btn>
         </div>
 
-        <div class="time" :title="fullTime" v-html="time"/>
+        <div class="time" :title="fullTime" v-html="sanitizeInlineHtml(time)"/>
       </v-img>
     </v-sheet>
   </div>

@@ -166,10 +166,10 @@
               </span>
             </div>
             <div class="d-flex align-baseline">
-              <span v-html="search ? item.raw.name_parsed || item.raw.name : item.raw.name"/>
+              <span v-html="sanitizeInlineHtml(search ? item.raw.name_parsed || item.raw.name : item.raw.name)"/>
               <span
                 v-if="meta.synonyms && item.raw.synonyms"
-                v-html="search ? item.raw.synonyms_parsed || item.raw.synonyms : item.raw.synonyms"
+                v-html="sanitizeInlineHtml(search ? item.raw.synonyms_parsed || item.raw.synonyms : item.raw.synonyms)"
                 class="synonyms"
               />
             </div>
@@ -264,6 +264,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, onMounted, onUnmounted, watch, nextTick, useAttrs} from 'vue'
 import {useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'

@@ -79,4 +79,14 @@ describe('openExistingPath', () => {
     await openExistingPath('data', false, deps)
     expect(deps.openInFileManager).toHaveBeenCalledWith('/abs/data', {revealInFolder: false})
   })
+
+  it.each(['C:\\Downloads\\setup.exe', '/Applications/Calculator.app', '/home/me/run.sh'])(
+    'reveals launchable %s in its folder instead of running it', async (target) => {
+      const deps = hooks({isDirectory: () => target.endsWith('.app')})
+      await expect(openExistingPath(target, false, deps)).resolves.toEqual({success: true})
+      expect(deps.showItemInFolder).toHaveBeenCalledWith(target)
+      expect(deps.openPath).not.toHaveBeenCalled()
+      expect(deps.openInFileManager).not.toHaveBeenCalled()
+    },
+  )
 })

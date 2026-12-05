@@ -25,6 +25,7 @@ import { registerShellIpc } from './electron/shellIpc'
 import { registerBridgeIpc } from './electron/bridgeIpc'
 import { createMpvNativeController, isNativePlayerEnabled } from './electron/mpvNative'
 import { registerWindowChromeIpc } from './electron/windowChromeIpc'
+import { installIpcSenderGuard, setTrustedRendererUrl } from './electron/ipcSenderGuard'
 import { clearStaleServiceWorkers } from './electron/serviceWorkerCleanup'
 import {
   createWindowBoundsPersistence,
@@ -257,6 +258,16 @@ const getRendererUrl = (search = '') => {
     : syncPortFromConfigFile()
   return buildRendererUrl({port, search})
 }
+
+// Every ipcMain handler registered below refuses frames outside the renderer origin.
+// The port comes from the cached config (no file read per IPC call); the windows
+// refresh it via syncPortFromConfigFile() before each load.
+installIpcSenderGuard()
+setTrustedRendererUrl(() => buildRendererUrl({
+  port: useViteDevServer
+    ? Number(process.env.VITE_DEV_SERVER_PORT || 3000)
+    : resolveListenPort(shellConfig.port),
+}))
 
 const getLoadingPageUrl = () => buildLoadingPageUrl({
   appRoot,

@@ -39,7 +39,7 @@
 
         <v-sheet
           class="time"
-          v-html="time"
+          v-html="sanitizeInlineHtml(time)"
         />
       </div>
 
@@ -97,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, watch, onMounted, onUnmounted} from 'vue'
 import type {PropType} from 'vue'
 import {useAppStore} from '@/stores/app'

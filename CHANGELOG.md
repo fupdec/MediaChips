@@ -119,6 +119,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated the WebSocket library used by the server (LAN and Docker) to fix a memory-exhaustion denial of service, along with other dependency fixes.
 - With LAN access on (including the Docker image), the server only answers requests addressed to an IP address, a local name (`nas`, `*.local`, `*.lan`, …), this computer's name or `MEDIA_CHIPS_PUBLIC_HOST`, so a web page can no longer read the library through DNS rebinding. If you open MediaChips through your own domain behind a reverse proxy, add it to the new `MEDIA_CHIPS_ALLOWED_HOSTS` setting (comma-separated, `*.example.com` allowed); such domains are also accepted as browser origins now.
 - Downloading a picture from a URL (tag photos, posters from TMDB and scrapers) refuses addresses on this computer and the local network, including through redirects, so the download cannot be used to read routers, NAS admin pages or cloud metadata services.
+- Tag and media synonyms, tag names in the tag picker, filter values, marker times and confirmation and error dialogs are now escaped like other library text, so markup in imported metadata cannot inject content into the app. A test keeps every raw-HTML spot in the interface escaped or explicitly reviewed.
+- The desktop app's main process only answers its own pages: requests from any other page or frame are refused. "Open" on a program, script or app bundle shows it in its folder instead of running it, and drag previews read image files only.
+- The server hands out documents, text files, archives and other non-media files only when they belong to the library: an item, a verified copy, a file in a watched folder (or, in Docker, under the media roots). Pictures, video and audio still open from any folder, so previews before adding keep working; a text file outside the library can no longer be read through the app.
 
 ## [3.2.0] - 2026-12-05
 

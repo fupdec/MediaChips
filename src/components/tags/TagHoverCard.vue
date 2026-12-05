@@ -54,7 +54,7 @@
         <div
           v-if="tag.synonyms"
           class="item-hover-card__synonyms text-medium-emphasis"
-          v-html="tag.synonyms"
+          v-html="sanitizeInlineHtml(tag.synonyms)"
         />
 
         <div
@@ -102,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import { computed, nextTick, ref, watch } from 'vue'
 
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'

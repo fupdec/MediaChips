@@ -39,4 +39,38 @@ describe('evaluateFileServe', () => {
     expect(evaluateFileServe('/home/me/.config/MediaChips/app_storage/default/media/thumbs/42', options).allowed).toBe(true)
     expect(evaluateFileServe('/home/me/.config/other/secret.jpg', options).allowed).toBe(false)
   })
+
+  describe('with a library check', () => {
+    const library = new Set(['/Users/me/Books/novel.pdf', '/Users/me/Notes/todo.md', '/Users/me/Comics/issue1.cbz'])
+    const options = {...posix, isLibraryPath: (target: string) => library.has(target)}
+
+    it('serves pictures, video and audio from anywhere (previews before adding)', () => {
+      expect(evaluateFileServe('/Users/me/Downloads/clip.mkv', options).allowed).toBe(true)
+      expect(evaluateFileServe('/Users/me/Desktop/photo.HEIC', options).allowed).toBe(true)
+      expect(evaluateFileServe('/Users/me/Music/song.opus', options).allowed).toBe(true)
+    })
+
+    it('serves other files only when they belong to the library', () => {
+      expect(evaluateFileServe('/Users/me/Books/novel.pdf', options).allowed).toBe(true)
+      expect(evaluateFileServe('/Users/me/Notes/todo.md', options).allowed).toBe(true)
+      expect(evaluateFileServe('/Users/me/Comics/issue1.cbz', options).allowed).toBe(true)
+    })
+
+    it.each([
+      '/Users/me/Documents/passwords.txt',
+      '/Users/me/Documents/taxes.xlsx',
+      '/Users/me/Library/Application Support/Firefox/Profiles/abc/logins.json',
+      '/Users/me/Downloads/archive.zip',
+    ])('refuses %s outside the library', (target) => {
+      expect(evaluateFileServe(target, options)).toEqual({allowed: false, reason: 'not-in-library'})
+    })
+
+    it('keeps app-managed folders open and secrets closed regardless of the library', () => {
+      const trusted = {...options, trustedRoots: ['/data/app_storage']}
+      expect(evaluateFileServe('/data/app_storage/meta/notes.json', trusted).allowed).toBe(true)
+      const withKey = {...posix, isLibraryPath: () => true}
+      expect(evaluateFileServe('/Users/me/keys/server.pem', withKey)).toEqual({allowed: false, reason: 'sensitive-file'})
+    })
+  })
 })
+

@@ -27,3 +27,58 @@ describe('logMissingFileOnce', () => {
     expect(String(spy.mock.calls[5][0])).toContain('15 more missing files')
   })
 })
+
+describe('/api/get-file library rule', () => {
+  it('serves media from anywhere but other files only from the library', async () => {
+    const fs = await import('fs')
+    const os = await import('os')
+    const path = await import('path')
+    const express = (await import('express')).default
+    const Database = (await import('better-sqlite3')).default
+    const {registerGetFileRoutes} = await import('./getFileRoutes')
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-get-file-'))
+    const sqlite = new Database(':memory:')
+    sqlite.exec(`
+      CREATE TABLE media (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, trashOriginalPath TEXT);
+      CREATE TABLE verifiedMediaCopies (id INTEGER PRIMARY KEY, mediaId INTEGER, path TEXT NOT NULL);
+      CREATE TABLE watchedFolders (id INTEGER PRIMARY KEY, path TEXT);
+    `)
+    const write = (name: string, body = 'x'.repeat(64)) => {
+      const file = path.join(dir, name)
+      fs.mkdirSync(path.dirname(file), {recursive: true})
+      fs.writeFileSync(file, body)
+      return file
+    }
+    const libraryDoc = write('library/book.pdf')
+    const strayDoc = write('documents/passwords.txt')
+    const strayClip = write('downloads/clip.mp4')
+    const pending = write('inbox/new-notes.md')
+    sqlite.prepare('INSERT INTO media (path) VALUES (?)').run(libraryDoc)
+    sqlite.prepare('INSERT INTO watchedFolders (path) VALUES (?)').run(path.join(dir, 'inbox'))
+
+    const app = express()
+    registerGetFileRoutes({
+      app,
+      db: {sqlite} as never,
+      resolveFilePath: (target) => (fs.existsSync(target) ? target : null),
+    })
+    const server = app.listen(0, '127.0.0.1')
+    await new Promise((resolve) => server.once('listening', resolve))
+    const {port} = server.address() as {port: number}
+    const status = async (target: string) =>
+      (await fetch(`http://127.0.0.1:${port}/api/get-file?url=${encodeURIComponent(target)}`)).status
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      expect(await status(libraryDoc)).toBe(200)
+      expect(await status(pending)).toBe(200)
+      expect(await status(strayClip)).toBe(200)
+      expect(await status(strayDoc)).toBe(403)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+      sqlite.close()
+      fs.rmSync(dir, {recursive: true, force: true})
+    }
+  })
+})

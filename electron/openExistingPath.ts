@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import {openPathInFileManager} from '../api/services/openPathInFileManager'
+import {isLaunchablePath} from './localFileSafety'
 
 export type OpenExistingPathHooks = {
   openPath: (target: string) => Promise<string>
@@ -46,7 +47,8 @@ export async function openExistingPath(
   const isDirectory = hooks.isDirectory || pathIsDirectory
   const replyTimeoutMs = hooks.replyTimeoutMs ?? 2_500
 
-  if (revealInFolder) {
+  // Programs, scripts and app bundles are shown in their folder, never launched.
+  if (revealInFolder || isLaunchablePath(absolutePath)) {
     try {
       hooks.showItemInFolder(absolutePath)
       return {success: true}

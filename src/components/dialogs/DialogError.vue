@@ -30,7 +30,7 @@
         >
           <div
             class="error-dialog__text"
-            v-html="dialogsStore.error.text"
+            v-html="sanitizeInlineHtml(dialogsStore.error.text)"
           />
         </v-alert>
       </v-card-text>
@@ -55,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useI18n} from 'vue-i18n'
 

@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import {ipcMain, nativeImage, type IpcMainEvent, type NativeImage} from 'electron'
 import {normalizeMediaPath} from '../api/utils/normalizeUserPath'
+import {isPreviewImagePath} from './localFileSafety'
 
 function escapeXml(value: string): string {
   return value
@@ -186,7 +187,7 @@ export function registerMediaDragIpc(): void {
         return
       }
       const normalized = normalizeMediaPath(rawPath)
-      if (!normalized || !fs.existsSync(normalized)) {
+      if (!normalized || !isPreviewImagePath(normalized) || !fs.existsSync(normalized)) {
         event.returnValue = null
         return
       }

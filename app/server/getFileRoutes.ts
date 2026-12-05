@@ -13,6 +13,7 @@ import { createRequestAbortSignal } from '../../api/services/requestAbortSignal'
 import { isVirtualZipPath, readZipEntryBuffer } from '../../api/services/zipGallery'
 import { parseVirtualZipPath } from '../../api/services/zipVirtualPath'
 import { evaluateFileServe } from '../../api/services/fileServePolicy'
+import { createLibraryPathCheck } from '../../api/services/libraryPathCheck'
 import { resizeImageToMaxEdge } from '../../api/services/imageMedia'
 
 const FILE_MIME_TYPES = {
@@ -118,8 +119,13 @@ function parseMaxEdge(req: ApiRequest): number | null {
   return edge
 }
 
-function rejectBlockedFile(res: ApiResponse, filePath: string, trustedRoots: string[]): boolean {
-  const decision = evaluateFileServe(filePath, {trustedRoots})
+function rejectBlockedFile(
+  res: ApiResponse,
+  filePath: string,
+  trustedRoots: string[],
+  isLibraryPath: (filePath: string) => boolean,
+): boolean {
+  const decision = evaluateFileServe(filePath, {trustedRoots, isLibraryPath})
   if (decision.allowed) return false
   console.warn(`[get-file] refused ${decision.reason}: ${filePath}`)
   res.status(403).json({error: 'File type is not served', reason: decision.reason})
@@ -138,6 +144,8 @@ export function registerGetFileRoutes({
   /** App-managed folders (thumbs, meta images) exempt from hidden/extensionless checks. */
   trustedRoots?: string[]
 }) {
+  const isLibraryPath = createLibraryPathCheck(db)
+
   async function handleGetFile(req: ApiRequest, res: ApiResponse, {headOnly = false} = {}) {
     applyCorsHeaders(req, res)
     // Served bytes are user files (SVG/HTML-ish content included): never sniff them
@@ -154,7 +162,7 @@ export function registerGetFileRoutes({
     try {
       if (isVirtualZipPath(originalFilePath)) {
         const zipPath = parseVirtualZipPath(originalFilePath)?.zipPath
-        if (zipPath && rejectBlockedFile(res, zipPath, trustedRoots)) return
+        if (zipPath && rejectBlockedFile(res, zipPath, trustedRoots, isLibraryPath)) return
         const entry = await readZipEntryBuffer(originalFilePath)
         if (!entry) {
           console.error('ZIP entry not found:', originalFilePath)
@@ -222,7 +230,9 @@ export function registerGetFileRoutes({
         })
       }
 
-      if (rejectBlockedFile(res, resolvedPath, trustedRoots)) return
+      // A moved/remapped file resolves elsewhere; the library knows it by the requested path.
+      if (rejectBlockedFile(res, resolvedPath, trustedRoots, (candidate) =>
+        isLibraryPath(candidate) || isLibraryPath(originalFilePath))) return
 
       const ext = path.extname(resolvedPath).toLowerCase()
       const contentType = FILE_MIME_TYPES[ext as keyof typeof FILE_MIME_TYPES] || 'application/octet-stream'

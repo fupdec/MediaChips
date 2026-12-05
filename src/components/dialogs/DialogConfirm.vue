@@ -30,7 +30,7 @@
           class="confirm-dialog__text text-body-1"
           :class="variant === 'delete' ? 'error-text' : undefined"
         >
-          <slot><span v-html="text" /></slot>
+          <slot><span v-html="sanitizeInlineHtml(text)" /></slot>
         </div>
 
         <v-alert
@@ -134,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 
