@@ -1,0 +1,137 @@
+import {describe, expect, it} from 'vitest'
+import type {SettingsSearchItem} from '@/utils/settingsNavigation'
+import {
+  buildFlatResults,
+  buildMediaGroups,
+  buildTagGroups,
+  getMatchedSynonymsText,
+  getMatchedTags,
+  matchedTagChipLabel,
+  navigableRowIndices,
+  normalizeSearchMedia,
+  normalizeSearchTags,
+  shouldShowMatchedSynonyms,
+  sortGroups,
+  type GlobalSearchTag,
+  type SearchGroup,
+} from './globalSearchResults'
+
+const mediaTypes = [{id: 1, name: 'Videos', icon: 'video'}, {id: 2, name: 'Images', icon: 'image'}]
+const metas = [{id: 10, name: 'Studios', icon: 'domain'}, {id: 20, name: 'Actors', icon: 'account'}]
+const titles = {tags: 'Tags', filtered: 'Filtered', settings: 'Settings', documentation: 'Docs'}
+
+const media = (id: number, mediaTypeId: number) => normalizeSearchMedia([{id, name: `m${id}`, mediaTypeId}])[0]
+const tag = (id: number, metaId: number) => normalizeSearchTags([{id, name: `t${id}`, metaId}])[0]
+const setting = (section: string) => ({tab: 'appearance', section, title: section}) as unknown as SettingsSearchItem
+
+function group(id: string, count: number, extra: Partial<SearchGroup> = {}): SearchGroup {
+  return {
+    group_id: id,
+    is_media: id.startsWith('media'),
+    data: Array.from({length: count}, (_, index) => media(index + 1, 1)),
+    ...extra,
+  }
+}
+
+describe('normalizing API results', () => {
+  it('turns nulls and empty matches into undefined', () => {
+    expect(normalizeSearchMedia([{id: 1, name: null, matchedBookmark: '', matchedContent: '', matchedTags: []}])[0])
+      .toMatchObject({name: undefined, matchedBookmark: undefined, matchedContent: undefined, matchedTags: undefined})
+    expect(normalizeSearchTags([{id: 2, name: 'A', synonyms: null, metaId: null}])[0])
+      .toMatchObject({synonyms: undefined, metaId: undefined})
+  })
+})
+
+describe('grouping and ordering', () => {
+  it('groups media by type and tags by category, dropping unknown ones', () => {
+    const mediaGroups = buildMediaGroups([media(1, 2), media(2, 1), media(3, 2), media(4, 99)], mediaTypes, (type) => type.name)
+    expect(mediaGroups.map((g) => [g.group_id, g.name, g.data.length])).toEqual([['media-1', 'Videos', 1], ['media-2', 'Images', 2]])
+    const tagGroups = buildTagGroups([tag(1, 20), tag(2, 30)], metas)
+    expect(tagGroups).toHaveLength(1)
+    expect(tagGroups[0]).toMatchObject({group_id: 'meta-20', name: 'Actors', icon: 'account', is_media: false})
+  })
+
+  it('puts tag groups first and keeps the library order of categories and types', () => {
+    const groups = [
+      ...buildMediaGroups([media(1, 2), media(2, 1)], mediaTypes, (type) => type.name),
+      ...buildTagGroups([tag(1, 20), tag(2, 10)], metas),
+    ]
+    expect(sortGroups(groups, mediaTypes, metas).map((g) => g.group_id)).toEqual(['meta-10', 'meta-20', 'media-1', 'media-2'])
+  })
+})
+
+describe('buildFlatResults', () => {
+  const all = (g: SearchGroup) => g.data.length
+
+  it('lists groups, a show-more row for hidden or paged results, then settings and docs', () => {
+    const rows = buildFlatResults({
+      groups: [group('media-1', 3, {nextOffset: 50}), group('media-2', 4)],
+      sectioned: false,
+      visibleCount: (g) => Math.min(g.data.length, 2),
+      settings: [setting('theme')],
+      documentation: [setting('intro')],
+      titles,
+    })
+    expect(rows.map((row) => row.id)).toEqual([
+      'h-media-1', 'media-1-1', 'media-1-2', 'more-media-1',
+      'h-media-2', 'media-2-1', 'media-2-2', 'more-media-2',
+      'section-settings', 'setting-appearance-theme',
+      'section-documentation', 'doc-intro',
+    ])
+    expect(rows[3]).toMatchObject({kind: 'show-more', hiddenCount: 1})
+  })
+
+  it('omits show-more when everything is visible and nothing is paged', () => {
+    const rows = buildFlatResults({groups: [group('media-1', 2)], sectioned: false, visibleCount: all, settings: [], documentation: [], titles})
+    expect(rows.map((row) => row.kind)).toEqual(['header', 'item', 'item'])
+  })
+
+  it('splits tags and filtered media into sections when tags are pinned, without settings', () => {
+    const rows = buildFlatResults({
+      groups: [group('media-1', 1), group('meta-10', 1, {is_media: false})],
+      sectioned: true,
+      visibleCount: all,
+      settings: [setting('theme')],
+      documentation: [],
+      titles,
+    })
+    expect(rows.map((row) => row.id)).toEqual(['section-tags', 'h-meta-10', 'meta-10-1', 'section-filtered', 'h-media-1', 'media-1-1'])
+  })
+
+  it('lets the keyboard land on results, settings and show-more only', () => {
+    const rows = buildFlatResults({
+      groups: [group('media-1', 2)],
+      sectioned: false,
+      visibleCount: () => 1,
+      settings: [setting('theme')],
+      documentation: [],
+      titles,
+    })
+    expect(navigableRowIndices(rows).map((index) => rows[index].kind)).toEqual(['item', 'show-more', 'setting'])
+  })
+})
+
+describe('matched text', () => {
+  it('shows matched synonyms of tag rows only', () => {
+    const synonymTag = {id: 1, name: 'Ann', synonyms: 'Anna, Annie', matchSource: 'synonym'} as GlobalSearchTag
+    expect(getMatchedSynonymsText(synonymTag)).toBe('Anna, Annie')
+    expect(getMatchedSynonymsText({...synonymTag, matchedSynonyms: ['Annie']})).toBe('Annie')
+    expect(shouldShowMatchedSynonyms(synonymTag, false)).toBe(true)
+    expect(shouldShowMatchedSynonyms(synonymTag, true)).toBe(false)
+  })
+
+  it('returns matched tag chips for media rows only', () => {
+    const item = normalizeSearchMedia([{id: 1, matchedTags: [{id: 3, name: 'Beach'}]}])[0]
+    expect(getMatchedTags(item, true)).toEqual([{id: 3, name: 'Beach'}])
+    expect(getMatchedTags(item, false)).toEqual([])
+  })
+
+  it('labels a chip with whatever the query matched', () => {
+    const chip = {id: 1, name: 'Anna Smith', matchedSynonyms: ['Annie'], matchedBookmark: 'favourite scene'}
+    expect(matchedTagChipLabel(chip, '')).toBe('Anna Smith')
+    expect(matchedTagChipLabel(chip, 'smith')).toBe('Anna Smith')
+    expect(matchedTagChipLabel(chip, 'annie')).toBe('Annie')
+    expect(matchedTagChipLabel(chip, 'favourite')).toBe('favourite scene')
+    expect(matchedTagChipLabel({...chip, matchSource: 'synonym'}, 'zzz')).toBe('Annie')
+  })
+})

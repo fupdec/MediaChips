@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {
+  buildSemanticPlaylist,
   countSeekableHits,
+  parseSemanticHits,
   hasSemanticSceneTarget,
   hasUsableSceneSeek,
   pickFirstSeekableInTopN,
@@ -71,5 +73,41 @@ describe('countSeekableHits', () => {
       {time: 3},
       {time: 8},
     ])).toBe(2)
+  })
+})
+
+describe('parseSemanticHits', () => {
+  it('keeps valid ids in rank order and scene positions per id', () => {
+    const hits = parseSemanticHits({
+      ids: [5, '3', 0, -1, 'x', 7],
+      hits: [{id: 5, time: 12.5, tileIndex: 2}, {id: 3, time: -1, tileIndex: 'a'}, {id: 'bad', time: 4}, {id: 7, time: 0}],
+    })
+    expect(hits.ids).toEqual([5, 3, 7])
+    expect([...hits.times]).toEqual([[5, 12.5], [7, 0]])
+    expect([...hits.tiles]).toEqual([[5, 2]])
+    // A scene at 0 s is not worth a jump.
+    expect(hits.seekableCount).toBe(1)
+  })
+
+  it('prefers the server count of seekable hits and survives an empty response', () => {
+    expect(parseSemanticHits({ids: [1], hits: [{id: 1, time: 9}], seekableCount: 4}).seekableCount).toBe(4)
+    expect(parseSemanticHits(null)).toMatchObject({ids: [], seekableCount: 0})
+  })
+})
+
+describe('buildSemanticPlaylist', () => {
+  it('plays matching videos in rank order from their scene', () => {
+    const hits = parseSemanticHits({ids: [2, 1, 3, 4], hits: [{id: 1, time: 30, tileIndex: 4}, {id: 3, tileIndex: 1}]})
+    const items = new Map([
+      [1, {id: 1, path: '/a.mp4', kind: 'video'}],
+      [2, {id: 2, path: '/b.mp4', kind: 'video'}],
+      [3, {id: 3, path: '/c.jpg', kind: 'image'}],
+      [4, {id: 4, path: '', kind: 'video'}],
+    ])
+    const playlist = buildSemanticPlaylist(hits, items, (item) => item.kind === 'video')
+    expect(playlist).toEqual([
+      {id: 2, path: '/b.mp4', kind: 'video'},
+      {id: 1, path: '/a.mp4', kind: 'video', segmentStart: 30, semanticTileIndex: 4},
+    ])
   })
 })

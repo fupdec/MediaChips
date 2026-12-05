@@ -33,84 +33,51 @@ import {getDefaultMediaTypeId, isVideoMediaType} from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
 import {useOpenMediaList} from '@/utils/openMediaList'
-import {highlightGlobalSearchText, textMatchesGlobalSearchQuery} from '@/services/formatUtils'
+import {highlightGlobalSearchText} from '@/services/formatUtils'
 import {debounce} from '@/utils/debounce'
 import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {checkFileExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
+import {formatNlMixSeekTime} from '@/services/nlPlaylistMix'
 import {
-  formatNlMixSeekTime,
-  nlMixSourceMessageKey,
-  playNlPlaylistMix,
-  resolveNlPlaylistMix,
-  saveNlPlaylistMix,
-} from '@/services/nlPlaylistMix'
-import {
+  buildSemanticPlaylist,
   hasUsableSceneSeek,
+  parseSemanticHits,
   pickFirstSeekableInTopN,
 } from '@/services/semanticScenePlay'
 import {useGlobalSearchSemantic} from '@/composable/useGlobalSearchSemantic'
+import {useNlMixPlayback} from '@/composable/useNlMixPlayback'
 import type { ContextMenuEntry, MediaItem, Meta, Tag } from '@/types/stores'
 import type {CommandPaletteCommand} from '@/composable/commandPaletteCommands'
 import {useProFeatureGate} from '@/composable/useProFeatureGate'
-
-type MatchedSearchTag = {
-  id: number
-  name: string
-  metaId?: number | null
-  matchSource?: 'name' | 'synonym' | 'bookmark' | 'both'
-  matchedSynonyms?: string[]
-  matchedBookmark?: string
-}
-
-type GlobalSearchMedia = MediaItem & {
-  matchSource?: 'name' | 'tag' | 'bookmark' | 'content' | 'both'
-  matchedTags?: MatchedSearchTag[]
-  matchedBookmark?: string
-  matchedContent?: string
-}
-
-type GlobalSearchTag = Tag & {
-  matchSource?: 'name' | 'synonym' | 'bookmark' | 'both'
-  matchedSynonyms?: string[]
-  matchedBookmark?: string
-}
+import {
+  buildFlatResults,
+  buildMediaGroups,
+  buildTagGroups,
+  getMatchedBookmarkText,
+  getMatchedContentText,
+  getMatchedSynonymsText,
+  getMatchedTags,
+  matchedTagChipLabel,
+  navigableRowIndices,
+  normalizeSearchMedia,
+  normalizeSearchTags,
+  shouldShowMatchedBookmark,
+  shouldShowMatchedContent,
+  shouldShowMatchedSynonyms,
+  sortGroups,
+  type FlatResultRow,
+  type GlobalSearchMedia,
+  type GlobalSearchTag,
+  type MatchedSearchTag,
+  type SearchGroup,
+} from '@/utils/globalSearchResults'
 
 type PinnedSearchTag = {
   id: number
   name: string
   metaId?: number | null
 }
-
-function groupByKey<T>(items: T[], key: keyof T): Record<string, T[]> {
-  const grouped: Record<string, T[]> = {}
-  for (const item of items) {
-    const groupKey = String(item[key])
-    ;(grouped[groupKey] ??= []).push(item)
-  }
-  return grouped
-}
-
-interface SearchGroup {
-  data: Array<GlobalSearchMedia | GlobalSearchTag>
-  name?: string
-  icon?: string
-  mediaTypeId?: number
-  metaId?: number
-  is_media: boolean
-  group_id: string
-  nextOffset?: number | null
-  totalMatches?: number
-  loadingMore?: boolean
-}
-
-type FlatResultRow =
-  | { kind: 'documentation'; item: SettingsSearchItem; id: string }
-  | { kind: 'setting'; item: SettingsSearchItem; id: string }
-  | { kind: 'section'; section: 'tags' | 'filtered' | 'settings' | 'documentation'; title: string; id: string }
-  | { kind: 'header'; group: SearchGroup; id: string }
-  | { kind: 'item'; group: SearchGroup; item: GlobalSearchMedia | GlobalSearchTag; id: string }
-  | { kind: 'show-more'; group: SearchGroup; hiddenCount: number; id: string }
 
 const {t, locale} = useI18n()
 const router = useRouter()
@@ -123,7 +90,6 @@ const imageViewerStore = useImageViewerStore()
 const contextMenuStore = useContextMenu()
 const settingsStore = useSettingsStore()
 const proGate = useProFeatureGate()
-const mixBusy = ref(false)
 const meta = computed(() => app.meta)
 const mediaTypes = computed(() => app.mediaTypes)
 
@@ -248,86 +214,26 @@ function visibleGroupCount(group: SearchGroup) {
     : Math.min(group.data.length, GROUP_PREVIEW_LIMIT)
 }
 
-const flatResults = computed((): FlatResultRow[] => {
-  const flat: FlatResultRow[] = []
-  const showSections = pinnedTags.value.length > 0
-  const tagGroups = results.value.filter((group) => !group.is_media)
-  const mediaGroups = results.value.filter((group) => group.is_media)
-  const groupsToRender = showSections
-    ? [...tagGroups, ...mediaGroups]
-    : results.value
-
-  const appendGroup = (group: SearchGroup) => {
-    flat.push({kind: 'header', group, id: `h-${group.group_id}`})
-
-    const visibleCount = visibleGroupCount(group)
-    const visibleItems = group.data.slice(0, visibleCount)
-
-    for (const item of visibleItems) {
-      flat.push({
-        kind: 'item',
-        group,
-        item,
-        id: `${group.group_id}-${item.id}`,
-      })
-    }
-
-    const hiddenCount = group.data.length - visibleCount
-    if (hiddenCount || group.nextOffset != null) {
-      flat.push({
-        kind: 'show-more',
-        group,
-        hiddenCount,
-        id: `more-${group.group_id}`,
-      })
-    }
-  }
-
-  if (showSections) {
-    if (tagGroups.length) {
-      flat.push({
-        kind: 'section',
-        section: 'tags',
-        title: t('globalSearch.sectionTags'),
-        id: 'section-tags',
-      })
-      for (const group of tagGroups) appendGroup(group)
-    }
-    if (mediaGroups.length) {
-      flat.push({
-        kind: 'section',
-        section: 'filtered',
-        title: t('globalSearch.sectionFiltered'),
-        id: 'section-filtered',
-      })
-      for (const group of mediaGroups) appendGroup(group)
-    }
-    return flat
-  }
-
-  for (const group of groupsToRender) appendGroup(group)
-  if (settingsMatches.value.length) {
-    flat.push({kind: 'section', section: 'settings', title: t('common.settings'), id: 'section-settings'})
-    for (const item of settingsMatches.value) flat.push({kind: 'setting', item, id: `setting-${item.tab}-${item.section}`})
-  }
-  if (documentationMatches.value.length) {
-    flat.push({kind: 'section', section: 'documentation', title: t('documentation.title'), id: 'section-documentation'})
-    for (const item of documentationMatches.value) flat.push({kind: 'documentation', item, id: `doc-${item.section}`})
-  }
-  return flat
-})
+const flatResults = computed((): FlatResultRow[] => buildFlatResults({
+  groups: results.value,
+  sectioned: pinnedTags.value.length > 0,
+  visibleCount: visibleGroupCount,
+  settings: settingsMatches.value,
+  documentation: documentationMatches.value,
+  titles: {
+    tags: t('globalSearch.sectionTags'),
+    filtered: t('globalSearch.sectionFiltered'),
+    settings: t('common.settings'),
+    documentation: t('documentation.title'),
+  },
+}))
 
 const resultsScrollHeight = computed(() => {
   const contentHeight = flatResults.value.length * ROW_HEIGHT
   return Math.min(Math.max(contentHeight, 120), RESULTS_MAX_HEIGHT)
 })
 
-const navigableIndices = computed(() =>
-  flatResults.value.reduce<number[]>((indices, row, index) => {
-    if (row.kind === 'item' || row.kind === 'setting' || row.kind === 'documentation' || row.kind === 'show-more') indices.push(index)
-    return indices
-  }, []),
-)
+const navigableIndices = computed(() => navigableRowIndices(flatResults.value))
 
 const hasActiveSearch = computed(() =>
   Boolean(query.value.trim() || pinnedTags.value.length),
@@ -358,6 +264,13 @@ const {
   enableSceneJump,
   visualSearchQuickSampleSize,
 } = useGlobalSearchSemantic({dialog, query, loading, hasActiveSearch, searchSemantic})
+
+const {busy: mixBusy, playAsMix} = useNlMixPlayback({
+  t,
+  query,
+  mediaTypeId: resolveSemanticMediaTypeId,
+  onStart: () => { dialog.value = false },
+})
 
 const selectedIsTag = computed(() => {
   const row = flatResults.value[selectedIndex.value]
@@ -683,100 +596,6 @@ function onDialogClose() {
   nextTick(() => action())
 }
 
-function normalizeSearchMedia(
-  items: Array<{
-    id: number
-    name?: string | null
-    path?: string
-    mediaTypeId?: number
-    width?: number | null
-    height?: number | null
-    matchSource?: 'name' | 'tag' | 'bookmark' | 'content' | 'both'
-    matchedBookmark?: string
-    matchedContent?: string
-    matchedTags?: MatchedSearchTag[]
-  }>,
-): GlobalSearchMedia[] {
-  return items.map((item) => ({
-    ...item,
-    name: item.name ?? undefined,
-    matchedBookmark: item.matchedBookmark || undefined,
-    matchedContent: item.matchedContent || undefined,
-    matchedTags: item.matchedTags?.length ? item.matchedTags : undefined,
-  }))
-}
-
-function normalizeSearchTags(
-  items: Array<{
-    id: number
-    name?: string | null
-    synonyms?: string | null
-    metaId?: number | null
-    matchSource?: 'name' | 'synonym' | 'bookmark' | 'both'
-    matchedSynonyms?: string[]
-    matchedBookmark?: string
-  }>,
-): GlobalSearchTag[] {
-  return items.map((item) => ({
-    ...item,
-    name: item.name ?? undefined,
-    synonyms: item.synonyms ?? undefined,
-    metaId: item.metaId ?? undefined,
-    matchedBookmark: item.matchedBookmark || undefined,
-  }))
-}
-
-function buildMediaGroups(data: GlobalSearchMedia[]) {
-  const grouped = groupByKey(data, 'mediaTypeId')
-
-  return Object.keys(grouped).map(id => {
-    const type = mediaTypes.value.find(item => item.id === Number(id))
-    if (!type) return null
-
-    return {
-      data: grouped[id],
-      name: getMediaTypeName(type, t),
-      icon: type.icon,
-      mediaTypeId: type.id,
-      is_media: true,
-      group_id: `media-${type.id}`,
-    }
-  }).filter(Boolean) as SearchGroup[]
-}
-
-function buildTagGroups(data: GlobalSearchTag[]) {
-  const grouped = groupByKey(data, 'metaId')
-
-  return Object.keys(grouped).map(metaId => {
-    const m = meta.value.find(item => item.id === Number(metaId))
-    if (!m) return null
-
-    return {
-      data: grouped[metaId],
-      name: m.name,
-      icon: m.icon,
-      metaId: m.id,
-      is_media: false,
-      group_id: `meta-${m.id}`,
-    }
-  }).filter(Boolean) as SearchGroup[]
-}
-
-function sortGroups(groups: SearchGroup[]) {
-  return groups.sort((a, b) => {
-    if (a.is_media !== b.is_media) return a.is_media ? 1 : -1
-
-    if (a.is_media) {
-      const ai = mediaTypes.value.findIndex(item => item.id === a.mediaTypeId)
-      const bi = mediaTypes.value.findIndex(item => item.id === b.mediaTypeId)
-      return ai - bi
-    }
-
-    const ai = meta.value.findIndex(item => item.id === a.metaId)
-    const bi = meta.value.findIndex(item => item.id === b.metaId)
-    return ai - bi
-  })
-}
 
 async function searchSemantic() {
   mediaCorrectedQuery.value = ''
@@ -812,29 +631,8 @@ async function searchSemantic() {
 
     if (signal.aborted) return
 
-    const ids = Array.isArray(searchRes.data?.ids)
-      ? searchRes.data.ids.map(Number).filter((id) => Number.isFinite(id) && id > 0)
-      : []
-
-    const hitTimes = new Map<number, number>()
-    const hitTiles = new Map<number, number>()
-    for (const hit of Array.isArray(searchRes.data?.hits) ? searchRes.data.hits : []) {
-      const id = Number(hit?.id)
-      if (!Number.isFinite(id) || id <= 0) continue
-      const time = Number(hit?.time)
-      if (Number.isFinite(time) && time >= 0) {
-        hitTimes.set(id, time)
-      }
-      const tileIndex = Number(hit?.tileIndex)
-      if (Number.isFinite(tileIndex) && tileIndex >= 0) {
-        hitTiles.set(id, tileIndex)
-      }
-    }
-
-    const seekableCount = Number(
-      searchRes.data?.seekableCount
-      ?? [...hitTimes.values()].filter((time) => hasUsableSceneSeek(time)).length,
-    )
+    const hits = parseSemanticHits(searchRes.data)
+    const {ids, seekableCount} = hits
 
     semanticHealth.value = {
       modelStatus: String(searchRes.data?.modelStatus || semanticHealth.value?.modelStatus || 'unknown'),
@@ -880,21 +678,8 @@ async function searchSemantic() {
       if (Number.isFinite(id) && id > 0) basicsById.set(id, item as MediaItem)
     }
 
-    const playlist = ids
-      .map((id) => {
-        const item = basicsById.get(id)
-        if (!item) return null
-        const type = mediaTypes.value.find((entry) => entry.id === Number(item.mediaTypeId))
-        if (!isVideoMediaType(type)) return null
-        const time = hitTimes.get(id)
-        const tileIndex = hitTiles.get(id)
-        return {
-          ...item,
-          ...(time != null ? {segmentStart: time} : {}),
-          ...(tileIndex != null ? {semanticTileIndex: tileIndex} : {}),
-        } as MediaItem
-      })
-      .filter((item): item is MediaItem => Boolean(item?.path))
+    const playlist: MediaItem[] = buildSemanticPlaylist(hits, basicsById, (item) =>
+      isVideoMediaType(mediaTypes.value.find((entry) => entry.id === Number(item.mediaTypeId))))
 
     const showAllMatches = () => {
       void openMediaList({
@@ -945,7 +730,7 @@ async function searchSemantic() {
       useNotificationsStore().updateNotification(notificationId, {
         title: t('globalSearch.scene_play_jumped_title'),
         text: t('globalSearch.scene_play_jumped_query', {
-          time: formatSceneSeekTime(seekTime),
+          time: formatNlMixSeekTime(seekTime),
           query: queryLabel,
         }),
         icon: 'check-circle-outline',
@@ -958,7 +743,7 @@ async function searchSemantic() {
       ...(hasSeek
         ? [{
           id: 'jump-to-scene',
-          text: t('globalSearch.scene_play_jump', {time: formatSceneSeekTime(seekTime)}),
+          text: t('globalSearch.scene_play_jump', {time: formatNlMixSeekTime(seekTime)}),
           icon: 'skip-forward',
           action: async (notification: {id?: number}) => {
             const ok = await playMatchingScene()
@@ -994,11 +779,11 @@ async function searchSemantic() {
         ? (
           played
             ? t('globalSearch.scene_play_jumped_query', {
-              time: formatSceneSeekTime(seekTime),
+              time: formatNlMixSeekTime(seekTime),
               query: queryLabel,
             })
             : t('globalSearch.scene_play_text_at_query', {
-              time: formatSceneSeekTime(seekTime),
+              time: formatNlMixSeekTime(seekTime),
               query: queryLabel,
             })
         )
@@ -1025,108 +810,6 @@ async function searchSemantic() {
   }
 }
 
-async function playAsMix() {
-  const q = query.value.trim()
-  if (!q || mixBusy.value) return
-
-  mixBusy.value = true
-  try {
-    const mix = await resolveNlPlaylistMix(q, {
-      mediaTypeId: resolveSemanticMediaTypeId(),
-    })
-    if (!mix.videos.length) {
-      setNotification({
-        type: 'info',
-        title: t('globalSearch.play_mix'),
-        text: t('playlists.mix_empty'),
-      })
-      return
-    }
-
-    dialog.value = false
-
-    const {played, seekTime} = await playNlPlaylistMix(mix)
-    if (!played) {
-      setNotification({
-        type: 'error',
-        title: t('globalSearch.play_mix'),
-        text: t('playlists.preparing_playback_failed'),
-      })
-      return
-    }
-
-    setNotification({
-      type: 'success',
-      title: t('globalSearch.play_mix'),
-      text: [
-        t(`playlists.${nlMixSourceMessageKey(mix.source)}`),
-        seekTime > 0
-          ? t('playlists.mix_playing_at', {count: mix.videos.length, time: formatNlMixSeekTime(seekTime)})
-          : t('playlists.mix_playing', {count: mix.videos.length}),
-      ].join(' · '),
-      icon: 'playlist-music',
-      timeout: 10000,
-      actions: [
-        {
-          id: 'nl-mix-show-list',
-          text: t('playlists.mix_show_list'),
-          icon: 'view-grid-outline',
-          action: () => {
-            void openMediaList({
-              mediaTypeId: resolveSemanticMediaTypeId() ?? undefined,
-              ids: mix.ids,
-              filters: mix.filters.length ? mix.filters : undefined,
-              scope: {kind: 'semantic', label: mix.phrase},
-            })
-          },
-          hide: true,
-        },
-        {
-          id: 'nl-mix-save',
-          text: t('playlists.mix_save'),
-          icon: 'content-save-outline',
-          action: async () => {
-            try {
-              const saved = await saveNlPlaylistMix(mix)
-              setNotification({
-                type: 'success',
-                title: t('playlists.mix_save'),
-                text: saved.kind === 'smart'
-                  ? t('playlists.mix_saved_smart', {name: saved.name})
-                  : t('playlists.mix_saved_static', {name: saved.name}),
-              })
-            } catch (error) {
-              setNotification({
-                type: 'error',
-                title: t('playlists.mix_save'),
-                text: error instanceof Error ? error.message : String(error),
-              })
-            }
-          },
-          hide: true,
-        },
-      ],
-    })
-  } catch (error) {
-    console.error('Play as mix failed:', error)
-    setNotification({
-      type: 'error',
-      title: t('globalSearch.play_mix'),
-      text: error instanceof Error ? error.message : String(error),
-    })
-  } finally {
-    mixBusy.value = false
-  }
-}
-
-function formatSceneSeekTime(seconds: number): string {
-  const total = Math.max(0, Math.floor(Number(seconds) || 0))
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
-}
 
 async function loadGroupMatchCounts(q: string, tagIds: number[], signal: AbortSignal) {
   await Promise.all(results.value.map(async (group) => {
@@ -1206,10 +889,10 @@ async function search() {
       cachedHighlightQuery = effectiveQuery
     }
 
-    const mediaGroups = buildMediaGroups(normalizeSearchMedia(searchRes.data.media || []))
+    const mediaGroups = buildMediaGroups(normalizeSearchMedia(searchRes.data.media || []), mediaTypes.value, (type) => getMediaTypeName(type, t))
     for (const group of mediaGroups) group.nextOffset = 0
-    const tagGroups = buildTagGroups(normalizeSearchTags(searchRes.data.tags || []))
-    results.value = sortGroups([...mediaGroups, ...tagGroups])
+    const tagGroups = buildTagGroups(normalizeSearchTags(searchRes.data.tags || []), meta.value)
+    results.value = sortGroups([...mediaGroups, ...tagGroups], mediaTypes.value, meta.value)
     void loadGroupMatchCounts(effectiveQuery, tagIds, signal)
   } catch (e: unknown) {
     const err = e as { code?: string; name?: string }
@@ -1599,35 +1282,6 @@ function showResultHover(event: MouseEvent, row: FlatResultRow) {
   })
 }
 
-function getMatchedSynonymsText(item: GlobalSearchTag): string {
-  if (item.matchedSynonyms?.length) {
-    return item.matchedSynonyms.join(', ')
-  }
-  if (item.matchSource === 'synonym' && item.synonyms) {
-    return item.synonyms
-  }
-  return ''
-}
-
-function getMatchedBookmarkText(item: GlobalSearchMedia | GlobalSearchTag): string {
-  if (item.matchedBookmark) return item.matchedBookmark
-  return ''
-}
-
-function getMatchedContentText(item: GlobalSearchMedia | GlobalSearchTag): string {
-  if (!('matchedContent' in item)) return ''
-  const content = (item as GlobalSearchMedia).matchedContent
-  return typeof content === 'string' ? content : ''
-}
-
-function getMatchedTags(item: GlobalSearchMedia | GlobalSearchTag, isMedia: boolean): MatchedSearchTag[] {
-  if (!isMedia) return []
-  const media = item as GlobalSearchMedia
-  if (!media.matchedTags?.length) return []
-  // Show chips whenever backend attached matched tags (tag-only or name+tag).
-  return media.matchedTags
-}
-
 /** Matched-tag chips of a result row; empty for tag rows and for media without matched tags. */
 function rowMatchedTags(row: {item: GlobalSearchMedia | GlobalSearchTag; group: {is_media?: boolean}}): MatchedSearchTag[] {
   return getMatchedTags(row.item, Boolean(row.group.is_media))
@@ -1642,37 +1296,7 @@ function openMatchedTag(tag: MatchedSearchTag) {
 }
 
 function getMatchedTagChipLabel(tag: MatchedSearchTag): string {
-  const query = cachedHighlightQuery
-  if (!query) return tag.name
-
-  if (textMatchesGlobalSearchQuery(tag.name, query)) return tag.name
-
-  const synonym = tag.matchedSynonyms?.find((entry) => textMatchesGlobalSearchQuery(entry, query))
-  if (synonym) return synonym
-
-  if (tag.matchedBookmark && textMatchesGlobalSearchQuery(tag.matchedBookmark, query)) {
-    return tag.matchedBookmark
-  }
-
-  if (tag.matchSource === 'synonym' && tag.matchedSynonyms?.[0]) {
-    return tag.matchedSynonyms[0]
-  }
-
-  return tag.name
-}
-
-function shouldShowMatchedSynonyms(item: GlobalSearchMedia | GlobalSearchTag, isMedia: boolean): boolean {
-  if (isMedia) return false
-  const tag = item as GlobalSearchTag
-  return Boolean(tag.matchedSynonyms?.length || tag.matchSource === 'synonym')
-}
-
-function shouldShowMatchedBookmark(item: GlobalSearchMedia | GlobalSearchTag): boolean {
-  return Boolean(item.matchedBookmark)
-}
-
-function shouldShowMatchedContent(item: GlobalSearchMedia | GlobalSearchTag): boolean {
-  return Boolean(getMatchedContentText(item))
+  return matchedTagChipLabel(tag, cachedHighlightQuery)
 }
 
 function getNameHighlighted(text: string) {
