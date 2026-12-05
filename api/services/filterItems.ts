@@ -138,7 +138,12 @@ export function filterItems(
         if (Number.isNaN(itemDate.getTime()) || Number.isNaN(filterDate.getTime())) {
           is_match = false
         } else {
-          is_match = compareNumber(cond, filterDate.getTime(), itemDate.getTime())
+          const compareDay = typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)
+            && (cond === '=' || cond === 'equal' || cond === '!==' || cond === 'not equal')
+          const dayTime = (date: Date) => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+          is_match = compareNumber(cond,
+            compareDay ? dayTime(filterDate) : filterDate.getTime(),
+            compareDay ? dayTime(itemDate) : itemDate.getTime())
         }
       } else if (type === 'number' || type === 'rating') {
         if (item_val === null || item_val === undefined || item_val === '') {

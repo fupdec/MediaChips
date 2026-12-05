@@ -1,3 +1,4 @@
+import Database from 'better-sqlite3'
 import {describe, expect, it} from 'vitest'
 import {
   buildDateComparison,
@@ -47,3 +48,21 @@ describe('filterSqlCompare', () => {
     expect(params).toEqual(['Hi', '%clip%'])
   })
 })
+
+for (const cond of ['=', 'equal', '!==', 'not equal'] as const) {
+  it(`matches the entire selected date with ${cond}`, () => {
+    const db = new Database(':memory:')
+    try {
+      const clause = buildDateComparison('value', cond, '2026-12-04', () => ':day')
+      const matches = db.prepare(`SELECT ${clause} AS matches FROM (SELECT :value AS value)`)
+      for (const value of ['2026-12-04', '2026-12-04T00:00:00Z', '2026-12-04T14:30:00Z', '2026-12-04T23:59:59.999Z']) {
+        expect(matches.get({value, day: '2026-12-04'})).toEqual({matches: cond === '=' || cond === 'equal' ? 1 : 0})
+      }
+      for (const value of ['2026-12-03T23:59:59Z', '2026-12-05T00:00:00Z']) {
+        expect(matches.get({value, day: '2026-12-04'})).toEqual({matches: cond === '=' || cond === 'equal' ? 0 : 1})
+      }
+    } finally {
+      db.close()
+    }
+  })
+}

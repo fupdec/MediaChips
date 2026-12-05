@@ -88,3 +88,19 @@ describe('filterItems', () => {
     expect(filtered.map((row) => row.id)).toEqual([1, 3])
   })
 })
+
+it.each(['=', 'equal', '!==', 'not equal'])('compares calendar dates with %s in the fallback filter', (cond) => {
+  const items = [
+    item({id: 1, createdAt: '2026-12-04T00:00:00Z'}),
+    item({id: 2, createdAt: '2026-12-04T14:30:00Z'}),
+    item({id: 3, createdAt: '2026-12-04T23:59:59.999Z'}),
+    item({id: 4, createdAt: '2026-12-03T23:59:59Z'}),
+    item({id: 5, createdAt: '2026-12-05T00:00:00Z'}),
+    item({id: 6, createdAt: ''}),
+  ]
+  const result = filterItems(
+    [{param: 'createdAt', type: 'date', cond, val: '2026-12-04', active: true}],
+    'media', items, 'id', 'asc', false,
+  )
+  expect(result.map(row => row.id)).toEqual(cond === '=' || cond === 'equal' ? [1, 2, 3] : [4, 5])
+})
