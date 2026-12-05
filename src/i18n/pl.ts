@@ -858,6 +858,8 @@ const pl = {
     tag_moved: 'Przeniesiono tag „{name}”',
     tag_already_on_card: 'Tag „{name}” jest już na tej karcie',
     tag_transfer_failed: 'Nie udało się przenieść tagu',
+    tag_drop_add: 'Dodaj „{name}”',
+    tag_drop_move: 'Przenieś „{name}”',
     view: {
       card: 'Karta',
       timeline: 'Oś czasu',
@@ -4336,6 +4338,7 @@ const pl = {
     all_tags: 'Wszystkie tagi',
     tags_search: 'Znajdź lub dodaj tag…',
     clear_search: 'Wyczyść wyszukiwanie',
+    tags_actions: 'Akcje tagów',
     tags_empty: 'Brak kategorii tagów',
     no_matching_tags: 'Brak pasujących tagów',
     create_tag: 'Utwórz „{name}”',

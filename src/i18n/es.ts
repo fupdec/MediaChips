@@ -842,6 +842,7 @@ const es = {
     all_tags: 'Todas las etiquetas',
     tags_search: 'Buscar o añadir una etiqueta…',
     clear_search: 'Borrar búsqueda',
+    tags_actions: 'Acciones de etiquetas',
     tags_empty: 'Aún no hay categorías de etiquetas',
     no_matching_tags: 'No hay etiquetas coincidentes',
     create_tag: 'Crear «{name}»',
@@ -1520,6 +1521,8 @@ const es = {
     tag_moved: 'Etiqueta «{name}» movida',
     tag_already_on_card: 'La etiqueta «{name}» ya está en esta tarjeta',
     tag_transfer_failed: 'No se pudo transferir la etiqueta',
+    tag_drop_add: 'Añadir «{name}»',
+    tag_drop_move: 'Mover «{name}»',
     view: {
       card: 'Tarjeta',
       timeline: 'Línea de tiempo',

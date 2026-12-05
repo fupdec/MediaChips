@@ -2,6 +2,7 @@ import {describe, expect, it, beforeEach} from 'vitest'
 import {
   clearMediaTagDrag,
   encodeMediaTagDragPayload,
+  getActiveMediaTagDragPayload,
   isMediaTagDragActive,
   isMediaTagDragEvent,
   parseMediaTagDragPayload,
@@ -88,5 +89,16 @@ describe('mediaTagDrag', () => {
     expect(isMediaTagDragActive()).toBe(true)
     clearMediaTagDrag()
     expect(isMediaTagDragActive()).toBe(false)
+  })
+
+  it('exposes the active payload only while a drag is active', () => {
+    setMediaTagDragActive(true, {tagId: 5, metaId: 2, name: 'Night'})
+    expect(getActiveMediaTagDragPayload()).toMatchObject({tagId: 5, name: 'Night'})
+    setMediaTagDragActive(true)
+    expect(getActiveMediaTagDragPayload()).toMatchObject({tagId: 5})
+    clearMediaTagDrag()
+    expect(getActiveMediaTagDragPayload()).toBeNull()
+    setMediaTagDragActive(true)
+    expect(getActiveMediaTagDragPayload()).toBeNull()
   })
 })

@@ -85,16 +85,17 @@ export function writeSessionFocusTagsDrag(event: DragEvent, tags: SessionFocusTa
   const encoded = encodeSessionFocusTagsPayload(tags)
   transfer.setData(SESSION_FOCUS_TAGS_DRAG_MIME, encoded)
   const first = tags[0]
-  transfer.setData(MEDIA_TAG_DRAG_MIME, encodeMediaTagDragPayload({
+  const payload = {
     tagId: first.tagId,
     metaId: first.metaId,
     sourceMediaId: 0,
     name: first.name,
     icon: first.icon,
     color: first.color,
-  }))
+  }
+  transfer.setData(MEDIA_TAG_DRAG_MIME, encodeMediaTagDragPayload(payload))
   transfer.setData('text/plain', encoded)
   transfer.effectAllowed = 'copy'
-  setMediaTagDragActive(true)
+  setMediaTagDragActive(true, payload)
   return true
 }

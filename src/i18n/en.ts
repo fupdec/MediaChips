@@ -1488,6 +1488,7 @@ const en = {
     all_tags: 'All tags',
     tags_search: 'Find or add a tag…',
     clear_search: 'Clear search',
+    tags_actions: 'Tag actions',
     tags_empty: 'No tag categories yet',
     no_matching_tags: 'No matching tags',
     create_tag: 'Create "{name}"',
@@ -2166,6 +2167,8 @@ const en = {
     tag_moved: 'Tag “{name}” moved',
     tag_already_on_card: 'Tag “{name}” is already on this card',
     tag_transfer_failed: 'Could not transfer the tag',
+    tag_drop_add: 'Add “{name}”',
+    tag_drop_move: 'Move “{name}”',
     view: {
       card: 'Card',
       timeline: 'Timeline',

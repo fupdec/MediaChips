@@ -22,6 +22,7 @@
       {'item--keyboard-cursor': isKeyboardCursor},
       {'item--context-target': is_context_target},
       {'item--tag-drop-target': isTagDropTarget},
+      {'item--tag-drop-ready': isTagDropReady && !isTagDropTarget},
       `item__size-${isFluidCard ? 3 : Math.round(itemsStore.size)}`,
       `item-view-${itemsStore.view}`,
     ]"
@@ -281,6 +282,24 @@
         />
       </button>
     </div>
+
+    <div
+      v-if="isTagDropTarget"
+      class="item-tag-drop-overlay"
+      aria-hidden="true"
+    >
+      <span class="item-tag-drop-overlay__label">
+        <v-icon
+          size="16"
+          :icon="tagDropMove ? 'mdi-swap-horizontal' : 'mdi-tag-plus'"
+        />
+        <span class="item-tag-drop-overlay__text">
+          {{ tagDropMove
+            ? t('items.tag_drop_move', {name: activeTagDrag?.name || ''})
+            : t('items.tag_drop_add', {name: activeTagDrag?.name || ''}) }}
+        </span>
+      </span>
+    </div>
   </div>
 </template>
 
@@ -322,11 +341,13 @@ import {
 import {buildMediaDragGhostDataUrl} from '@/utils/mediaDragGhost'
 import {
   clearMediaTagDrag,
+  getActiveMediaTagDragPayload,
   isMediaTagDragActive,
   isMediaTagDragEvent,
   onMediaTagDragChange,
   readMediaTagDragPayload,
 } from '@/utils/mediaTagDrag'
+import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {useMediaTagTransfer} from '@/composable/useMediaTagTransfer'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import {writeSessionFocusTagsDrag} from '@/utils/sessionFocusDrag'
@@ -405,11 +426,17 @@ const itemRootRef = ref<HTMLElement | null>(null)
 const checkedFilePath = ref<string | null>(null)
 const isTagDropTarget = ref(false)
 const mediaTagDragActive = ref(isMediaTagDragActive())
+const activeTagDrag = ref<MediaTagDragPayload | null>(getActiveMediaTagDragPayload())
+const tagDropMove = ref(false)
 const { isInView, wasInView } = useLazyInView(itemRootRef, { rootMargin: '800px 0px' })
 
 let unsubscribeMediaTagDrag: (() => void) | null = onMediaTagDragChange((active) => {
   mediaTagDragActive.value = active
-  if (!active) isTagDropTarget.value = false
+  activeTagDrag.value = active ? getActiveMediaTagDragPayload() : null
+  if (!active) {
+    isTagDropTarget.value = false
+    tagDropMove.value = false
+  }
 })
 
 const showPreview = computed(() => props.eagerPreview || isInView.value)
@@ -800,19 +827,45 @@ const onMediaDragStart = (event: DragEvent) => {
   })
 }
 
+/** The dragged tag would land on itself (its own tag card / the card it came from). */
+const isOwnTagDrag = (payload: MediaTagDragPayload | null): boolean => {
+  if (!payload) return false
+  if (props.type === 'tag') return Number(payload.tagId) === Number(tagItem.value?.id)
+  const sourceId = Number(payload.sourceMediaId)
+  return sourceId > 0 && sourceId === Number(mediaItem.value?.id)
+}
+
+/** Faint outline on every card that can take the dragged tag. */
+const isTagDropReady = computed(() => {
+  if (!mediaTagDragActive.value) return false
+  if (props.type === 'media' && !mediaItem.value) return false
+  if (props.type === 'tag' && !tagItem.value) return false
+  if (props.type !== 'media' && props.type !== 'tag') return false
+  return !isOwnTagDrag(activeTagDrag.value)
+})
+
 const canAcceptMediaTagDrop = (event: DragEvent): boolean => {
   if (!mediaTagDragActive.value && !isMediaTagDragEvent(event)) return false
+  if (isOwnTagDrag(activeTagDrag.value)) return false
   if (props.type === 'media' && mediaItem.value) return true
   if (props.type === 'tag' && tagItem.value) return true
   return false
 }
 
 const onMediaTagDragOver = (event: DragEvent) => {
+  // Own card: keep the drop from falling through to the grid behind it.
+  if (mediaTagDragActive.value && isOwnTagDrag(activeTagDrag.value)) {
+    event.stopPropagation()
+    return
+  }
   if (!canAcceptMediaTagDrop(event)) return
   event.preventDefault()
   event.stopPropagation()
+  tagDropMove.value = props.type === 'media'
+    && event.shiftKey
+    && Number(activeTagDrag.value?.sourceMediaId) > 0
   if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = props.type === 'tag' || !event.shiftKey ? 'copy' : 'move'
+    event.dataTransfer.dropEffect = tagDropMove.value ? 'move' : 'copy'
   }
   isTagDropTarget.value = true
 }
@@ -822,6 +875,7 @@ const onMediaTagDragLeave = (event: DragEvent) => {
   const next = event.relatedTarget
   if (next instanceof Node && itemRootRef.value?.contains(next)) return
   isTagDropTarget.value = false
+  tagDropMove.value = false
 }
 
 const onMediaTagDrop = async (event: DragEvent) => {

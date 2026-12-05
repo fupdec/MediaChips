@@ -11,6 +11,7 @@ export type MediaTagDragPayload = {
 }
 
 let mediaTagDragActive = false
+let activeMediaTagDragPayload: MediaTagDragPayload | null = null
 const listeners = new Set<(active: boolean) => void>()
 
 function notifyListeners() {
@@ -23,7 +24,14 @@ export function isMediaTagDragActive(): boolean {
   return mediaTagDragActive
 }
 
-export function setMediaTagDragActive(active: boolean) {
+/** Payload of the tag being dragged; `getData` is unavailable during dragover. */
+export function getActiveMediaTagDragPayload(): MediaTagDragPayload | null {
+  return mediaTagDragActive ? activeMediaTagDragPayload : null
+}
+
+export function setMediaTagDragActive(active: boolean, payload?: MediaTagDragPayload | null) {
+  if (!active) activeMediaTagDragPayload = null
+  else if (payload) activeMediaTagDragPayload = {...payload}
   if (mediaTagDragActive === active) return
   mediaTagDragActive = active
   notifyListeners()
@@ -91,7 +99,7 @@ export function writeMediaTagDragPayload(event: DragEvent, payload: MediaTagDrag
   transfer.setData(MEDIA_TAG_DRAG_MIME, encoded)
   transfer.setData('text/plain', encoded)
   transfer.effectAllowed = 'copyMove'
-  setMediaTagDragActive(true)
+  setMediaTagDragActive(true, payload)
   return true
 }
 

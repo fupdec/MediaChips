@@ -1488,6 +1488,7 @@ const ru = {
     all_tags: 'Все теги',
     tags_search: 'Найти или добавить тег…',
     clear_search: 'Очистить поиск',
+    tags_actions: 'Действия с тегами',
     tags_empty: 'Категорий тегов пока нет',
     no_matching_tags: 'Нет подходящих тегов',
     create_tag: 'Создать «{name}»',
@@ -2166,6 +2167,8 @@ const ru = {
     tag_moved: 'Тег «{name}» перемещён',
     tag_already_on_card: 'Тег «{name}» уже есть на этой карточке',
     tag_transfer_failed: 'Не удалось перенести тег',
+    tag_drop_add: 'Добавить «{name}»',
+    tag_drop_move: 'Переместить «{name}»',
     view: {
       card: 'Карточка',
       timeline: 'Таймлайн',

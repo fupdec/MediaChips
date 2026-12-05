@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {
   canNestCategoryUnder,
   canReparentCategory,
+  categoryDropState,
   categoryPathLabel,
   flattenTagCategories,
   hasEmptyCategoryNestTarget,
@@ -74,5 +75,19 @@ describe('tagCategoryTree', () => {
       {id: 5, name: 'Tags', type: 'array' as const, parentMetaId: 28, hidden: false, order: 0, icon: 'tag'},
     ]
     expect(categoryPathLabel(5, unnamedParent)).toBe('Tags')
+  })
+
+  it('resolves sidebar drop states for dragged tags and categories', () => {
+    const metas = [
+      {id: 1, name: 'People', type: 'array' as const, parentMetaId: null, hidden: false, order: 0, icon: 'account'},
+      {id: 2, name: 'Hair', type: 'array' as const, parentMetaId: 1, hidden: false, order: 0, icon: 'hair-dryer'},
+      {id: 3, name: 'Places', type: 'array' as const, parentMetaId: null, hidden: false, order: 1, icon: 'map'},
+    ]
+    expect(categoryDropState(metas[2], metas, {}, 0)).toBeNull()
+    expect(categoryDropState(metas[0], metas, {tagMetaIds: [3]}, 0)).toBe('blocked')
+    expect(categoryDropState(metas[2], metas, {tagMetaIds: [3]}, 0)).toBe('source')
+    expect(categoryDropState(metas[1], metas, {tagMetaIds: [3]}, 0)).toBe('ready')
+    expect(categoryDropState(metas[0], metas, {metaId: 1}, 0)).toBe('source')
+    expect(categoryDropState(metas[1], metas, {metaId: 1}, 0)).toBe('blocked')
   })
 })

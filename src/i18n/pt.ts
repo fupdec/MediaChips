@@ -842,6 +842,7 @@ const pt = {
     all_tags: 'Todas as tags',
     tags_search: 'Encontrar ou adicionar tag…',
     clear_search: 'Limpar pesquisa',
+    tags_actions: 'Ações de tags',
     tags_empty: 'Ainda não há categorias de tags',
     no_matching_tags: 'Nenhuma tag correspondente',
     create_tag: 'Criar “{name}”',
@@ -1520,6 +1521,8 @@ const pt = {
     tag_moved: 'Tag “{name}” movida',
     tag_already_on_card: 'A tag “{name}” já está neste cartão',
     tag_transfer_failed: 'Não foi possível transferir a tag',
+    tag_drop_add: 'Adicionar “{name}”',
+    tag_drop_move: 'Mover “{name}”',
     view: {
       card: 'Cartão',
       timeline: 'Linha do tempo',

@@ -5,6 +5,7 @@
     :class="{
       'sidebar-tags-browser--editing': editMode,
       'sidebar-tags-browser--nest-drag': canDragCategoryToNest,
+      'sidebar-tags-browser--dragging': isHierarchyDragging,
     }"
   >
     <div
@@ -152,6 +153,7 @@
             'sidebar-tags-browser__category--hidden': category.hidden,
             'sidebar-tags-browser__category--editing': editMode,
             'sidebar-tags-browser__category--drop': dropTargetMetaId === category.id,
+            [`sidebar-tags-browser__category--drop-${dropStateFor(category)}`]: dropStateFor(category) != null,
           }"
           :style="{paddingInlineStart: `${categoryTreeDepth(category) * 12}px`}"
           @dragover.prevent="onCategoryDragOver(category, $event)"
@@ -203,7 +205,13 @@
               >
                 mdi-{{ category.icon }}
               </v-icon>
-              <span class="sidebar-tags-browser__category-name">{{ category.name }}</span>
+              <span class="sidebar-tags-browser__category-name"><template
+                v-for="(part, index) in highlight(category.name)"
+                :key="index"
+              ><mark
+                v-if="part.match"
+                class="sidebar-tags-browser__match"
+              >{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
               <span
                 v-if="!editMode"
                 class="sidebar-tags-browser__category-count"
@@ -211,6 +219,15 @@
                 {{ tagsForMeta(category.id).length }}
               </span>
             </button>
+
+            <v-icon
+              v-if="dropTargetMetaId === category.id"
+              size="16"
+              color="primary"
+              class="sidebar-tags-browser__drop-hint"
+            >
+              {{ draggingMetaId != null ? 'mdi-file-tree-outline' : 'mdi-tray-arrow-down' }}
+            </v-icon>
 
             <div
               v-if="editMode"
@@ -252,7 +269,7 @@
               @click="onTagClick(tag, $event)"
               @mouseenter="onTagHover($event, tag, category)"
               @mouseleave="hideHoverImage"
-              @dragstart.stop="onTagDragStart(tag, $event)"
+              @dragstart.stop="onTagDragStart(tag, category, $event)"
               @dragend="onHierarchyDragEnd"
             >
               <span
@@ -260,7 +277,13 @@
                 :class="{'sidebar-tags-browser__tag-swatch--empty': !tag.color}"
                 :style="tag.color ? {backgroundColor: tag.color} : undefined"
               />
-              <span class="sidebar-tags-browser__tag-name">{{ tag.name }}</span>
+              <span class="sidebar-tags-browser__tag-name"><template
+                v-for="(part, index) in highlight(tag.name)"
+                :key="index"
+              ><mark
+                v-if="part.match"
+                class="sidebar-tags-browser__match"
+              >{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
               <v-icon
                 v-if="tag.favorite"
                 size="12"
@@ -311,7 +334,7 @@ import {createTagsInteractive} from '@/composable/createTagsInteractive'
 import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {getDefaultTagCategoryId} from '@/services/ensureStarterMeta'
 import {
-  canReparentCategory,
+  categoryDropState,
   flattenTagCategories,
   hasEmptyCategoryNestTarget,
   isTagCategoryGroup,
@@ -323,6 +346,8 @@ import {setNotification} from '@/services/notificationService'
 import {typedApi} from '@/services/typedApi'
 import type {Meta, Tag} from '@/types/stores'
 import {clearMediaTagDrag, writeMediaTagDragPayload} from '@/utils/mediaTagDrag'
+import {setTagDragImage} from '@/utils/tagDragGhost'
+import {splitHighlightSegments, type HighlightSegment} from '@/utils/highlightSegments'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -389,6 +414,10 @@ function clearSearch(): void {
 }
 
 const searchTrimmed = computed(() => search.value.trim())
+
+function highlight(text: string | null | undefined): HighlightSegment[] {
+  return splitHighlightSegments(text, searchTrimmed.value)
+}
 
 const createCategories = computed(() => {
   return categoryRows.value.filter((category) =>
@@ -641,18 +670,46 @@ function onHierarchyDragEnd() {
   }, 250)
 }
 
-function onTagDragStart(tag: Tag, event: DragEvent) {
+function onTagDragStart(tag: Tag, category: Meta, event: DragEvent) {
   suppressNextClick.value = true
   draggingTagIds.value = [Number(tag.id)]
   draggingMetaId.value = null
   hideHoverImage()
+  const icon = typeof tag.icon === 'string' && tag.icon ? tag.icon : undefined
   writeMediaTagDragPayload(event, {
     tagId: Number(tag.id),
     metaId: Number(tag.metaId),
     name: tag.name,
-    icon: typeof tag.icon === 'string' ? tag.icon : undefined,
+    icon,
     color: tag.color,
   })
+  setTagDragImage(event, [{
+    name: String(tag.name || ''),
+    color: tag.color,
+    icon: icon || category.icon || null,
+  }], {subtitle: category.name})
+}
+
+const isHierarchyDragging = computed(() =>
+  draggingMetaId.value != null || draggingTagIds.value.length > 0,
+)
+
+const draggingTagMetaIds = computed(() => {
+  if (!draggingTagIds.value.length) return []
+  const byId = new Map((appStore.tags || []).map((tag) => [Number(tag.id), Number(tag.metaId)]))
+  return draggingTagIds.value
+    .map((id) => byId.get(id))
+    .filter((metaId): metaId is number => metaId != null)
+})
+
+function dropStateFor(category: Meta) {
+  if (!isHierarchyDragging.value) return null
+  return categoryDropState(
+    category,
+    categoryRows.value,
+    {metaId: draggingMetaId.value, tagMetaIds: draggingTagMetaIds.value},
+    tagCountByMetaId.value[Number(category.id)] || 0,
+  )
 }
 
 function onCategoryItemDragStart(category: Meta, event: DragEvent) {
@@ -670,32 +727,15 @@ function onCategoryItemDragStart(category: Meta, event: DragEvent) {
 }
 
 function onCategoryDragOver(category: Meta, event: DragEvent) {
-  if (draggingMetaId.value != null) {
-    if (
-      canReparentCategory(
-        draggingMetaId.value,
-        Number(category.id),
-        categoryRows.value,
-        tagCountByMetaId.value[Number(category.id)] || 0,
-      )
-    ) {
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-      dropTargetMetaId.value = category.id
-    } else {
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'none'
-      dropTargetMetaId.value = null
-    }
+  const state = dropStateFor(category)
+  if (state == null) return
+  if (state === 'ready') {
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    dropTargetMetaId.value = category.id
     return
   }
-
-  if (!draggingTagIds.value.length) return
-  if (isTagCategoryGroup(category, categoryRows.value)) {
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'none'
-    dropTargetMetaId.value = null
-    return
-  }
-  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-  dropTargetMetaId.value = category.id
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'none'
+  if (dropTargetMetaId.value === category.id) dropTargetMetaId.value = null
 }
 
 function onCategoryDragLeave(category: Meta, event: DragEvent) {
@@ -706,6 +746,10 @@ function onCategoryDragLeave(category: Meta, event: DragEvent) {
 }
 
 function onDropToCategory(category: Meta) {
+  if (isHierarchyDragging.value && dropStateFor(category) !== 'ready') {
+    onHierarchyDragEnd()
+    return
+  }
   if (draggingMetaId.value != null) {
     const source = categoryRows.value.find((item) => Number(item.id) === draggingMetaId.value)
     onHierarchyDragEnd()
@@ -1142,10 +1186,44 @@ async function onMetaCreated(): Promise<void> {
     opacity: 0.55;
   }
 
-  &--drop {
-    outline: 2px dashed rgb(var(--v-theme-primary));
-    outline-offset: -2px;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
+
+  /* While dragging: droppable groups get an accent bar, the rest steps back. */
+  &--drop-ready > .sidebar-tags-browser__category-header {
+    box-shadow: inset 3px 0 0 rgba(var(--v-theme-primary), 0.55);
   }
+
+  &--drop-source,
+  &--drop-blocked {
+    opacity: 0.4;
+  }
+
+  &--drop {
+    background: rgba(var(--v-theme-primary), 0.08);
+    box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+
+    > .sidebar-tags-browser__category-header {
+      border-radius: 8px 8px 0 0;
+      background:
+        linear-gradient(rgba(var(--v-theme-primary), 0.16), rgba(var(--v-theme-primary), 0.16)),
+        rgb(var(--v-theme-surface));
+      box-shadow:
+        inset 2px 0 0 rgb(var(--v-theme-primary)),
+        inset -2px 0 0 rgb(var(--v-theme-primary)),
+        inset 0 2px 0 rgb(var(--v-theme-primary));
+    }
+
+    > .sidebar-tags-browser__category-header:only-child {
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+    }
+  }
+}
+
+.sidebar-tags-browser__drop-hint {
+  flex-shrink: 0;
+  margin-inline-end: 6px;
+  pointer-events: none;
 }
 
 .sidebar-tags-browser__category-ghost {
@@ -1343,5 +1421,13 @@ async function onMetaCreated(): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sidebar-tags-browser__match {
+  padding: 0;
+  border-radius: 2px;
+  background: rgba(var(--v-theme-primary), 0.28);
+  color: inherit;
+  font-weight: 600;
 }
 </style>

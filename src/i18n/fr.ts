@@ -842,6 +842,7 @@ const fr = {
     all_tags: 'Tous les tags',
     tags_search: 'Trouver ou ajouter un tag…',
     clear_search: 'Effacer la recherche',
+    tags_actions: 'Actions sur les tags',
     tags_empty: 'Aucune catégorie de tags pour le moment',
     no_matching_tags: 'Aucun tag correspondant',
     create_tag: 'Créer « {name} »',
@@ -1520,6 +1521,8 @@ const fr = {
     tag_moved: 'Tag « {name} » déplacé',
     tag_already_on_card: 'Le tag « {name} » est déjà sur cette carte',
     tag_transfer_failed: 'Impossible de transférer le tag',
+    tag_drop_add: 'Ajouter « {name} »',
+    tag_drop_move: 'Déplacer « {name} »',
     view: {
       card: 'Carte',
       timeline: 'Chronologie',

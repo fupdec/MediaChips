@@ -858,6 +858,8 @@ const ko = {
     tag_moved: '태그 “{name}”을(를) 이동했습니다',
     tag_already_on_card: '태그 “{name}”은(는) 이미 이 카드에 있습니다',
     tag_transfer_failed: '태그를 전송하지 못했습니다',
+    tag_drop_add: '“{name}” 추가',
+    tag_drop_move: '“{name}” 이동',
     view: {
       card: '카드',
       timeline: '타임라인',
@@ -4336,6 +4338,7 @@ const ko = {
     all_tags: '모든 태그',
     tags_search: '태그 찾기 또는 추가…',
     clear_search: '검색어 지우기',
+    tags_actions: '태그 작업',
     tags_empty: '태그 카테고리가 아직 없습니다',
     no_matching_tags: '일치하는 태그 없음',
     create_tag: '"{name}" 만들기',

@@ -842,6 +842,7 @@ const ja = {
     all_tags: 'すべてのタグ',
     tags_search: 'タグを検索または追加…',
     clear_search: '検索をクリア',
+    tags_actions: 'タグの操作',
     tags_empty: 'タグカテゴリがまだありません',
     no_matching_tags: '一致するタグがありません',
     create_tag: '「{name}」を作成',
@@ -1520,6 +1521,8 @@ const ja = {
     tag_moved: 'タグ「{name}」を移動しました',
     tag_already_on_card: 'タグ「{name}」はこのカードに既にあります',
     tag_transfer_failed: 'タグを転送できませんでした',
+    tag_drop_add: '「{name}」を追加',
+    tag_drop_move: '「{name}」を移動',
     view: {
       card: 'カード',
       timeline: 'タイムライン',

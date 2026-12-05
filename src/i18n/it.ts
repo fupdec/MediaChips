@@ -858,6 +858,8 @@ const it = {
     tag_moved: 'Tag “{name}” spostato',
     tag_already_on_card: 'Il tag “{name}” è già su questa scheda',
     tag_transfer_failed: 'Impossibile trasferire il tag',
+    tag_drop_add: 'Aggiungi «{name}»',
+    tag_drop_move: 'Sposta «{name}»',
     view: {
       card: 'Scheda',
       timeline: 'Cronologia',
@@ -4336,6 +4338,7 @@ const it = {
     all_tags: 'Tutti i tag',
     tags_search: 'Trova o aggiungi un tag…',
     clear_search: 'Cancella la ricerca',
+    tags_actions: 'Azioni sui tag',
     tags_empty: 'Ancora nessuna categoria di tag',
     no_matching_tags: 'Nessun tag corrispondente',
     create_tag: 'Crea "{name}"',

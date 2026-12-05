@@ -858,6 +858,8 @@ const tw = {
     tag_moved: '已移動標籤「{name}」',
     tag_already_on_card: '標籤「{name}」已在這張卡片上',
     tag_transfer_failed: '無法轉移標籤',
+    tag_drop_add: '新增「{name}」',
+    tag_drop_move: '移動「{name}」',
     view: {
       card: '卡片',
       timeline: '時間軸',
@@ -4336,6 +4338,7 @@ const tw = {
     all_tags: '所有標籤',
     tags_search: '尋找或新增標籤…',
     clear_search: '清除搜尋',
+    tags_actions: '標籤操作',
     tags_empty: '尚無標籤類別',
     no_matching_tags: '沒有相符的標籤',
     create_tag: '建立「{name}」',

@@ -2522,6 +2522,19 @@ $player-track-inactive-thickness: 4px;
     font-size: 14px;
     text-align: center;
   }
+
+  &__source {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
 }
 
 // ── Side panels (playlist & marks) ──────────────────────────

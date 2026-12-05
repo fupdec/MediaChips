@@ -15,7 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The player connection and buffering overlay shows the resource name and icon.
+
 - The media context menu groups opening, card data, related media and file operations consistently for one card and a selection. Collection actions appear next to editing; specialized folder organization is under file operations. Copy titles, file names or full paths for one or several cards. A single selected card retains its opening and similarity actions; missing files offer a single locate command. Submenus respect disabled actions and support opening by click or keyboard. Bulk file operations check the selected originals and report skipped missing files instead of depending on the card used to open the menu.
+
+- The sidebar Tags section header now has a single actions menu (all tags, expand/collapse, add category, edit) instead of four buttons, and the tag search highlights the matched letters in tag and category names.
+
+- Dragging a tag is easier to follow: tags from the sidebar and the session focus tray show a clear pill preview with the tag color, icon and category; sidebar categories that can take the tag are marked while the others fade, and the hovered one is highlighted with a drop icon; media and tag cards show a quiet drop outline during the drag and an “Add” / “Move” label on the card under the cursor.
 
 ### Fixed
 

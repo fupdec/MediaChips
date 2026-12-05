@@ -858,6 +858,8 @@ const tr = {
     tag_moved: '“{name}” etiketi taşındı',
     tag_already_on_card: '“{name}” etiketi bu kartta zaten var',
     tag_transfer_failed: 'Etiket aktarılamadı',
+    tag_drop_add: '“{name}” ekle',
+    tag_drop_move: '“{name}” taşı',
     view: {
       card: 'Kart',
       timeline: 'Zaman çizelgesi',
@@ -4336,6 +4338,7 @@ const tr = {
     all_tags: 'Tüm etiketler',
     tags_search: 'Etiket bul veya ekle…',
     clear_search: 'Aramayı temizle',
+    tags_actions: 'Etiket işlemleri',
     tags_empty: 'Henüz etiket kategorisi yok',
     no_matching_tags: 'Eşleşen etiket yok',
     create_tag: '"{name}" oluştur',

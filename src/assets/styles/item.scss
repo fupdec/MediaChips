@@ -34,15 +34,59 @@
     z-index: 1;
   }
 
+  /* A tag is being dragged: every card that can take it shows a quiet drop zone. */
+  &--tag-drop-ready {
+    outline: 1px dashed rgba(var(--v-theme-primary), 0.55);
+    outline-offset: 2px;
+    border-radius: 17px;
+  }
+
   &--tag-drop-target {
-    outline: 2px dashed rgb(var(--v-theme-primary));
+    outline: 2px solid rgb(var(--v-theme-primary));
     outline-offset: 2px;
     border-radius: 17px;
     z-index: 2;
 
     .item_wrapper {
-      box-shadow: inset 0 0 0 2px rgba(var(--v-theme-primary), 0.35);
+      box-shadow:
+        inset 0 0 0 2px rgba(var(--v-theme-primary), 0.35),
+        0 6px 18px rgba(var(--v-theme-primary), 0.28);
     }
+  }
+
+  .item-tag-drop-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    border-radius: inherit;
+    background: rgba(var(--v-theme-primary), 0.18);
+    pointer-events: none;
+    animation: item-tag-drop-in 0.12s ease-out;
+  }
+
+  .item-tag-drop-overlay__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 12px 5px 9px;
+    border-radius: 999px;
+    background: rgb(var(--v-theme-primary));
+    color: rgb(var(--v-theme-on-primary));
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  .item-tag-drop-overlay__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .item-select-overlay {
@@ -3044,7 +3088,8 @@ body > .video-preview-container.video-preview-container--expanded {
     &.item--selecting,
     &.item--inspector-focused,
     &.item--keyboard-cursor,
-    &.item--tag-drop-target {
+    &.item--tag-drop-target,
+    &.item--tag-drop-ready {
       border-radius: 999px;
     }
 
@@ -5449,5 +5494,15 @@ body > .video-preview-container.video-preview-container--expanded {
   .item-rating-native,
   .item-favorite-native {
     pointer-events: none;
+  }
+}
+
+@keyframes item-tag-drop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }

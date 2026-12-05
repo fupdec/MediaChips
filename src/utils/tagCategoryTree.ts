@@ -146,3 +146,31 @@ export function canReparentCategory(
   const children = buildChildrenMap(parentById)
   return nodeDepth(metaId, parentById) + subtreeHeight(metaId, children) <= MAX_META_TREE_DEPTH
 }
+
+/** How a sidebar category reacts while a tag or a category is dragged over the tree. */
+export type CategoryDropState = 'ready' | 'source' | 'blocked'
+
+export interface CategoryDragSource {
+  /** Category being dragged to be nested. */
+  metaId?: number | null
+  /** Categories the dragged tags currently belong to. */
+  tagMetaIds?: number[]
+}
+
+export function categoryDropState(
+  category: MetaLike,
+  all: MetaLike[],
+  drag: CategoryDragSource,
+  tagsInCategory: number,
+): CategoryDropState | null {
+  const id = Number(category.id)
+  if (drag.metaId != null) {
+    if (id === Number(drag.metaId)) return 'source'
+    return canReparentCategory(Number(drag.metaId), id, all, tagsInCategory) ? 'ready' : 'blocked'
+  }
+  const tagMetaIds = drag.tagMetaIds || []
+  if (!tagMetaIds.length) return null
+  if (isTagCategoryGroup(category, all)) return 'blocked'
+  if (tagMetaIds.every((metaId) => Number(metaId) === id)) return 'source'
+  return 'ready'
+}

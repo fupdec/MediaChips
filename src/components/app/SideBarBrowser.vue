@@ -567,68 +567,65 @@
             :class="{'sidebar-section__actions--pinned': tagsEditMode}"
           >
             <v-btn
+              v-if="tagsEditMode"
               icon
               size="x-small"
-              variant="text"
-              :aria-label="tagsAllExpanded
-                ? t('browser_layout.collapse_all_categories')
-                : t('browser_layout.expand_all_categories')"
-              @click="toggleAllTagCategories"
+              variant="flat"
+              color="primary"
+              :aria-label="t('navigation.done_editing_menu')"
+              @click="tagsEditMode = false"
             >
               <v-tooltip activator="parent" location="bottom">
-                {{ tagsAllExpanded
-                  ? t('browser_layout.collapse_all_categories')
-                  : t('browser_layout.expand_all_categories') }}
+                {{ t('navigation.done_editing_menu') }}
               </v-tooltip>
-              <v-icon size="16">
-                {{ tagsAllExpanded ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal' }}
-              </v-icon>
+              <v-icon size="16">mdi-check</v-icon>
             </v-btn>
-            <v-btn
-              icon
-              size="x-small"
-              :variant="tagsEditMode ? 'flat' : 'text'"
-              :color="tagsEditMode ? 'primary' : undefined"
-              :aria-label="tagsEditMode
-                ? t('navigation.done_editing_menu')
-                : t('navigation.edit_menu_items')"
-              @click="tagsEditMode = !tagsEditMode"
+            <v-menu
+              v-else
+              location="bottom end"
             >
-              <v-tooltip activator="parent" location="bottom">
-                {{ tagsEditMode
-                  ? t('navigation.done_editing_menu')
-                  : t('navigation.edit_menu_items') }}
-              </v-tooltip>
-              <v-icon size="16">
-                {{ tagsEditMode ? 'mdi-check' : 'mdi-pencil-outline' }}
-              </v-icon>
-            </v-btn>
-            <v-btn
-              icon
-              size="x-small"
-              variant="text"
-              :aria-label="t('all_tags.add_category')"
-              @click="openCreateCategoryFromSidebar"
-            >
-              <v-tooltip activator="parent" location="bottom">
-                {{ t('all_tags.add_category') }}
-              </v-tooltip>
-              <v-icon size="16">mdi-plus</v-icon>
-            </v-btn>
-            <v-btn
-              icon
-              size="x-small"
-              :to="allTagsLink.to"
-              :exact="allTagsLink.exact"
-              :variant="isAllTagsActive ? 'flat' : 'text'"
-              :color="isAllTagsActive ? 'primary' : undefined"
-              :aria-label="allTagsLink.title"
-            >
-              <v-tooltip activator="parent" location="bottom">
-                {{ allTagsLink.title }}
-              </v-tooltip>
-              <v-icon size="16">{{ allTagsLink.icon }}</v-icon>
-            </v-btn>
+              <template #activator="{props: tagsMenuProps}">
+                <v-btn
+                  icon
+                  size="x-small"
+                  variant="text"
+                  :aria-label="t('browser_layout.tags_actions')"
+                  v-bind="tagsMenuProps"
+                >
+                  <v-icon size="16">mdi-dots-horizontal</v-icon>
+                </v-btn>
+              </template>
+              <v-list
+                density="compact"
+                class="sidebar-section__menu"
+              >
+                <v-list-item
+                  :prepend-icon="allTagsLink.icon"
+                  :title="allTagsLink.title"
+                  :to="allTagsLink.to"
+                  :exact="allTagsLink.exact"
+                  :active="isAllTagsActive"
+                  color="primary"
+                />
+                <v-list-item
+                  :prepend-icon="tagsAllExpanded ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal'"
+                  :title="tagsAllExpanded
+                    ? t('browser_layout.collapse_all_categories')
+                    : t('browser_layout.expand_all_categories')"
+                  @click="toggleAllTagCategories"
+                />
+                <v-list-item
+                  prepend-icon="mdi-plus"
+                  :title="t('all_tags.add_category')"
+                  @click="openCreateCategoryFromSidebar"
+                />
+                <v-list-item
+                  prepend-icon="mdi-pencil-outline"
+                  :title="t('navigation.edit_menu_items')"
+                  @click="tagsEditMode = true"
+                />
+              </v-list>
+            </v-menu>
           </div>
         </div>
 
@@ -1751,6 +1748,27 @@ watch(
 
   :deep(.v-btn) {
     border-radius: 7px;
+  }
+}
+
+.sidebar-section__menu {
+  padding: 2px 0 !important;
+
+  :deep(.v-list-item) {
+    min-height: 28px !important;
+    padding-inline: 8px 12px !important;
+  }
+
+  :deep(.v-list-item-title) {
+    font-size: 0.8125rem;
+  }
+
+  :deep(.v-list-item__prepend > .v-icon) {
+    font-size: 16px;
+  }
+
+  :deep(.v-list-item__spacer) {
+    width: 8px !important;
   }
 }
 

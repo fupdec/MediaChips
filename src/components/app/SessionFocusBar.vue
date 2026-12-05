@@ -131,6 +131,8 @@ import {useI18n} from 'vue-i18n'
 import {useSessionFocusStore} from '@/stores/sessionFocus'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import {useItemsStore} from '@/stores/items'
+import {useAppStore} from '@/stores/app'
+import {setTagDragImage} from '@/utils/tagDragGhost'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import {recalcChipBarOverflow} from '@/utils/chipBarOverflow'
 import {FLOATING_BOTTOM_DOCK_HOST} from '@/utils/floatingBottomDock'
@@ -158,6 +160,7 @@ const {t} = useI18n()
 const route = useRoute()
 const focusStore = useSessionFocusStore()
 const itemsStore = useItemsStore()
+const appStore = useAppStore()
 const {
   clearFocus,
   browseWithFocus,
@@ -195,7 +198,13 @@ function recalcOverflow() {
 }
 
 function onChipDragStart(event: DragEvent, tag: typeof focusTags.value[number]) {
-  writeSessionFocusTagsDrag(event, [tag])
+  if (!writeSessionFocusTagsDrag(event, [tag])) return
+  const category = (appStore.meta || []).find((meta) => Number(meta.id) === Number(tag.metaId))
+  setTagDragImage(event, [{
+    name: tag.name,
+    color: tag.color,
+    icon: tag.icon || category?.icon || null,
+  }], {subtitle: category?.name})
 }
 
 function onChipDragEnd() {

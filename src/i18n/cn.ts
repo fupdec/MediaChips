@@ -842,6 +842,7 @@ const cn = {
     all_tags: '全部标签',
     tags_search: '查找或添加标签…',
     clear_search: '清除搜索',
+    tags_actions: '标签操作',
     tags_empty: '还没有标签分类',
     no_matching_tags: '没有匹配的标签',
     create_tag: '创建“{name}”',
@@ -1520,6 +1521,8 @@ const cn = {
     tag_moved: '已移动标签“{name}”',
     tag_already_on_card: '标签“{name}”已在此卡片上',
     tag_transfer_failed: '无法转移标签',
+    tag_drop_add: '添加“{name}”',
+    tag_drop_move: '移动“{name}”',
     view: {
       card: '卡片',
       timeline: '时间轴',
