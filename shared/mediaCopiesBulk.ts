@@ -1,5 +1,9 @@
-/** `mediaIds` limits the plan to these cards (e.g. the current selection); omitted = the whole library. */
-export type DetachCopiesQuery = {prefix: string; onlyUnavailable?: boolean; mediaIds?: number[]}
+/**
+ * `mediaIds` limits the plan to these cards (e.g. the current selection); omitted = the whole library.
+ * `allExceptPrimary` ignores `prefix` and detaches every copy except the card's primary one (the preferred copy, else the
+ * copy at the card's own path); it always needs `mediaIds`.
+ */
+export type DetachCopiesQuery = {prefix?: string; onlyUnavailable?: boolean; mediaIds?: number[]; allExceptPrimary?: boolean}
 export type DetachCopyPlanItem = {
   mediaId: number
   title: string

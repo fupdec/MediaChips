@@ -2640,6 +2640,10 @@ const pl = {
       delete_confirm: 'Typ multimediów zostanie usunięty razem ze wszystkimi dodanymi multimediami.',
     },
     detach_copies: {
+      all_menu: "Odłącz wszystkie kopie",
+      all_title: "Odłącz wszystkie kopie oprócz głównej",
+      all_hint: "Zostawia tylko główną kopię każdej karty (preferowaną, a w przeciwnym razie własny plik karty) i odłącza pozostałe. Pliki nigdy nie są usuwane. Tagi, oceny i znaczniki pozostają bez zmian.",
+      all_nothing: "Te karty nie mają innych kopii.",
       scope_selection: "Tylko wybrane karty: {count}.",
       title: 'Odłącz kopie według prefiksu ścieżki',
       hint: 'Usuwa kopie plików, których ścieżka zaczyna się od podanego folderu, z każdej karty, która ma jeszcze inne kopie. Pliki nigdy nie są usuwane, a ostatnia kopia karty jest zawsze zachowywana. Tagi, oceny i znaczniki pozostają bez zmian.',

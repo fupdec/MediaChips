@@ -1,9 +1,9 @@
 import {eq, isNull} from 'drizzle-orm'
 import type {ApiDb} from '../../types/db'
 import {media} from '../../db/schema/media'
-import {verifiedMediaCopies} from '../../db/schema/mediaCopies'
+import {mediaCopyPreferences, verifiedMediaCopies} from '../../db/schema/mediaCopies'
 import type {DetachCopiesQuery, DetachCopiesPreview, DetachCopiesResult, DetachCopyPlanItem} from '../../../shared/mediaCopiesBulk'
-import {detachMediaCopy} from './copies'
+import {canonicalPath, detachMediaCopy} from './copies'
 import {sourceError} from './context'
 
 export const DETACH_PREVIEW_LIMIT = 500
@@ -21,9 +21,10 @@ export function pathUnderPrefix(path: string, prefix: string): boolean {
 }
 
 function plan(db: ApiDb, query: DetachCopiesQuery) {
-  if (!normalize(query.prefix)) throw sourceError('prefix_required', 400)
+  const prefix = query.prefix || ''
+  if (query.allExceptPrimary ? !query.mediaIds : !normalize(prefix)) throw sourceError('prefix_required', 400)
   const rows = db.drizzle.select({id: verifiedMediaCopies.id, mediaId: verifiedMediaCopies.mediaId, path: verifiedMediaCopies.path,
-    availability: verifiedMediaCopies.availability, title: media.name})
+    availability: verifiedMediaCopies.availability, title: media.name, cardPath: media.path})
     .from(verifiedMediaCopies).innerJoin(media, eq(media.id, verifiedMediaCopies.mediaId)).where(isNull(media.deletedAt)).all()
   const byCard = new Map<number, typeof rows>()
   const scope = query.mediaIds ? new Set(query.mediaIds) : null
@@ -31,10 +32,18 @@ function plan(db: ApiDb, query: DetachCopiesQuery) {
     if (scope && !scope.has(row.mediaId)) continue
     byCard.set(row.mediaId, [...(byCard.get(row.mediaId) || []), row])
   }
+  const preferred = query.allExceptPrimary
+    ? new Map(db.drizzle.select().from(mediaCopyPreferences).all().map(row => [row.mediaId, row.copyId]))
+    : new Map<number, string>()
+  /** The copy the card keeps in "all except primary" mode: the preferred one, else the card's own path, else the first. */
+  const primaryOf = (mediaId: number, copies: typeof rows) => copies.find(copy => copy.id === preferred.get(mediaId))
+    || copies.find(copy => copy.path === canonicalPath(copy.cardPath)) || copies[0]
   const items: DetachCopyPlanItem[] = []
   let skippedAllMatch = 0
   for (const [mediaId, copies] of byCard) {
-    const matching = copies.filter(copy => pathUnderPrefix(copy.path, query.prefix) && (!query.onlyUnavailable || copy.availability === 'unavailable'))
+    const primary = query.allExceptPrimary ? primaryOf(mediaId, copies) : null
+    const matching = copies.filter(copy => (primary ? copy !== primary : pathUnderPrefix(copy.path, prefix))
+      && (!query.onlyUnavailable || copy.availability === 'unavailable'))
     if (!matching.length) continue
     const keep = copies.filter(copy => !matching.includes(copy))
     if (!keep.length) { skippedAllMatch += 1; continue }

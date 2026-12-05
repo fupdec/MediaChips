@@ -63,6 +63,22 @@ describe('bulk copy detachment by path prefix', () => {
     expect(copyCandidates(db, b.id)).toHaveLength(2)
   })
 
+  it('keeps only the primary copy of the given cards in all-except-primary mode', () => {
+    const a = card('A', ['/local/a.mp4', 'nas://c1/a.mp4', 'gdrive://file-a'])
+    const b = card('B', ['/local/b.mp4', 'nas://c1/b.mp4'])
+    const single = card('S', ['/local/s.mp4'])
+    fixture.sqlite.prepare('INSERT INTO mediaCopyPreferences (mediaId, copyId) VALUES (?, ?)').run(b.id, `${b.id}-1`)
+    expect(() => previewDetachCopies(db, {allExceptPrimary: true})).toThrow('prefix_required')
+    const preview = previewDetachCopies(db, {allExceptPrimary: true, mediaIds: [a.id, b.id, single.id]})
+    expect(preview).toMatchObject({totalCards: 2, totalCopies: 3, skippedAllMatch: 0})
+    expect(applyDetachCopies(db, {allExceptPrimary: true, mediaIds: [a.id, b.id, single.id], expectedCopies: 3})).toEqual({cards: 2, copies: 3, failed: []})
+    // No preference: the card's own path stays. A preferred copy wins over the card path, which is repointed to it.
+    expect(copyCandidates(db, a.id).map(copy => copy.path)).toEqual(['/local/a.mp4'])
+    expect(copyCandidates(db, b.id).map(copy => copy.path)).toEqual(['nas://c1/b.mp4'])
+    expect(createMediaRepository(db.drizzle).findById(b.id)?.path).toBe('nas://c1/b.mp4')
+    expect(copyCandidates(db, single.id)).toHaveLength(1)
+  })
+
   it('derives one detach prefix per remote source', () => {
     expect(remoteCopySourcePrefix('gdrive://abc')).toBe('gdrive://')
     expect(remoteCopySourcePrefix('gdrive://conn/abc')).toBe('gdrive://')

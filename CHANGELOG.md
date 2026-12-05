@@ -15,7 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Tags can be dragged from the sidebar onto media and tag cards to assign them.
 
+- The file menu of a card (or a selection) can detach all copies except each card's main one, after a preview. Files are not deleted.
+
 ### Changed
+
+- The context menu closes when the window loses focus, e.g. after a click outside the app.
+
+- The detach-copies-by-prefix dialog shows the plan as cards with removed and kept paths, and its detach button sits left of Check, showing the copy count once there is something to detach.
 
 - The context menu of a tag on a card says «Убрать» in Russian instead of «Удалить», so taking a tag off a card no longer reads like deleting the tag.
 

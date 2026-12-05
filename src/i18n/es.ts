@@ -3734,6 +3734,10 @@ const es = {
       visual_match_reason_thumbnailFrame: "Con #{id}: la miniatura del vídeo #{thumbnailId} coincide con el fotograma {frame} del otro vídeo",
     },
     detach_copies: {
+      all_menu: "Desvincular todas las copias",
+      all_title: "Desvincular todas las copias excepto la principal",
+      all_hint: "Conserva solo la copia principal de cada tarjeta (la preferida o, si no, el archivo propio de la tarjeta) y desvincula el resto. Los archivos nunca se eliminan. Etiquetas, valoraciones y marcadores no cambian.",
+      all_nothing: "Estas tarjetas no tienen otras copias.",
       scope_selection: "Solo las tarjetas seleccionadas: {count}.",
       title: "Desvincular copias por prefijo de ruta",
       hint: "Quita las copias cuya ruta empieza por la carpeta indicada en todas las fichas que conserven otras copias. Los archivos nunca se borran y la última copia de una ficha siempre se mantiene. Etiquetas, valoraciones y marcas no cambian.",

@@ -137,6 +137,7 @@
       v-model="dialogsStore.detachCopies.show"
       :initial-prefix="dialogsStore.detachCopies.prefix"
       :media-ids="dialogsStore.detachCopies.mediaIds"
+      :all-except-primary="dialogsStore.detachCopies.allExceptPrimary"
       @applied="onDetachCopiesApplied"
     />
 

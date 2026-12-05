@@ -1,36 +1,57 @@
 <template>
   <v-dialog v-model="dialog" width="960" scrollable :persistent="busy">
     <v-card rounded="xl" class="detach-dialog">
-      <DialogHeader :header="t('media.detach_copies.title')" icon="link-variant-off" :buttons="headerButtons" :closable="!busy" @close="dialog = false" />
+      <DialogHeader :header="t(allExceptPrimary ? 'media.detach_copies.all_title' : 'media.detach_copies.title')" icon="link-variant-off" :buttons="headerButtons" :closable="!busy" @close="dialog = false" />
       <v-card-text class="detach-dialog__body">
-        <v-alert type="info" variant="tonal" density="compact" class="mb-4">
-          {{ t('media.detach_copies.hint') }}
-          <div v-if="mediaIds" class="mt-1 font-weight-medium">{{ t('media.detach_copies.scope_selection', {count: mediaIds.length}) }}</div>
-        </v-alert>
-        <v-text-field v-model="prefix" :label="t('media.detach_copies.prefix')" :hint="t('media.detach_copies.prefix_hint')" persistent-hint
-          :disabled="busy" variant="outlined" density="comfortable" rounded="lg" @keyup.enter="preview">
+        <div class="detach-hint">
+          <v-icon icon="mdi-information-outline" size="20" class="detach-hint__icon" />
+          <div>
+            {{ t(allExceptPrimary ? 'media.detach_copies.all_hint' : 'media.detach_copies.hint') }}
+            <div v-if="mediaIds" class="mt-1 font-weight-medium">{{ t('media.detach_copies.scope_selection', {count: mediaIds.length}) }}</div>
+          </div>
+        </div>
+        <v-text-field v-if="!allExceptPrimary" v-model="prefix" :label="t('media.detach_copies.prefix')" :hint="t('media.detach_copies.prefix_hint')" persistent-hint
+          :disabled="busy" variant="outlined" density="comfortable" rounded="lg" class="detach-prefix" prepend-inner-icon="mdi-folder-outline"
+          @keyup.enter="preview">
           <template #append-inner>
-            <v-btn icon="mdi-folder-open" variant="text" size="small" :disabled="busy" :title="t('common.select')" @click="browse = true" />
+            <v-btn icon="mdi-folder-search-outline" variant="text" size="small" :disabled="busy" :title="t('common.select')" @click="browse = true" />
           </template>
         </v-text-field>
-        <v-checkbox v-model="onlyUnavailable" :label="t('media.detach_copies.only_unavailable')" :disabled="busy" hide-details density="compact" />
-        <v-alert v-if="error" type="error" variant="tonal" class="mt-4">{{ error }}</v-alert>
+        <v-checkbox v-model="onlyUnavailable" :label="t('media.detach_copies.only_unavailable')" :disabled="busy" hide-details density="compact"
+          color="primary" class="mt-1" />
+        <v-alert v-if="error" type="error" variant="tonal" rounded="lg" density="compact" class="mt-3">{{ error }}</v-alert>
         <template v-if="result">
-          <div v-if="!result.totalCopies" class="mt-4">{{ t('media.detach_copies.nothing') }}</div>
-          <div v-else class="mt-4 text-body-2">{{ t('media.detach_copies.summary', {cards: result.totalCards, copies: result.totalCopies}) }}</div>
-          <div v-if="result.skippedAllMatch" class="mt-1 text-caption text-medium-emphasis">
-            {{ t('media.detach_copies.skipped', {count: result.skippedAllMatch}) }}
+          <div v-if="!result.totalCopies" class="detach-empty">
+            <v-icon icon="mdi-check-circle-outline" size="20" />
+            {{ t(allExceptPrimary ? 'media.detach_copies.all_nothing' : 'media.detach_copies.nothing') }}
           </div>
-          <div v-if="result.totalCards > result.cards.length" class="mt-1 text-caption text-medium-emphasis">
-            {{ t('media.detach_copies.shown', {shown: result.cards.length, total: result.totalCards}) }}
+          <div v-else class="detach-summary">
+            <div class="detach-summary__main">
+              <v-icon icon="mdi-link-variant-off" size="20" color="error" />
+              <span>{{ t('media.detach_copies.summary', {cards: result.totalCards, copies: result.totalCopies}) }}</span>
+            </div>
+            <div v-if="result.skippedAllMatch" class="detach-summary__note">
+              <v-icon icon="mdi-shield-check-outline" size="16" />
+              {{ t('media.detach_copies.skipped', {count: result.skippedAllMatch}) }}
+            </div>
+            <div v-if="result.totalCards > result.cards.length" class="detach-summary__note">
+              <v-icon icon="mdi-format-list-bulleted" size="16" />
+              {{ t('media.detach_copies.shown', {shown: result.cards.length, total: result.totalCards}) }}
+            </div>
           </div>
-          <v-list v-if="result.cards.length" class="mt-2 detach-dialog__results" lines="three">
-            <v-list-item v-for="card in result.cards" :key="card.mediaId">
-              <div class="text-body-2 mb-1">{{ card.title || `#${card.mediaId}` }}</div>
-              <div v-for="copy in card.detach" :key="copy.copyId" class="text-caption detach-path text-error">− {{ copy.path }}</div>
-              <div v-for="copy in card.keep" :key="copy.path" class="text-caption detach-path text-success">+ {{ copy.path }}</div>
-            </v-list-item>
-          </v-list>
+          <div v-if="result.cards.length" class="detach-results">
+            <div v-for="card in result.cards" :key="card.mediaId" class="detach-card">
+              <div class="detach-card__title" :title="card.title || `#${card.mediaId}`">{{ card.title || `#${card.mediaId}` }}</div>
+              <div v-for="copy in card.detach" :key="copy.copyId" class="detach-path detach-path--remove" :title="copy.path">
+                <v-icon icon="mdi-minus" size="14" class="detach-path__sign" />
+                <span class="detach-path__text">{{ copy.path }}</span>
+              </div>
+              <div v-for="copy in card.keep" :key="copy.path" class="detach-path detach-path--keep" :title="copy.path">
+                <v-icon icon="mdi-check" size="14" class="detach-path__sign" />
+                <span class="detach-path__text">{{ copy.path }}</span>
+              </div>
+            </div>
+          </div>
         </template>
       </v-card-text>
     </v-card>
@@ -54,6 +75,8 @@ const props = defineProps<{
   initialPrefix?: string
   /** Limits detachment to these cards; omitted = the whole library. */
   mediaIds?: number[] | null
+  /** Ignore the prefix: detach every copy except each card's primary one (needs `mediaIds`). */
+  allExceptPrimary?: boolean
 }>()
 const emit = defineEmits<{'update:modelValue': [value: boolean]; applied: []}>()
 const {t} = useI18n()
@@ -66,20 +89,28 @@ const browse = ref(false)
 const error = ref('')
 const result = ref<DetachCopiesPreview | null>(null)
 
-const query = () => ({prefix: prefix.value.trim(), onlyUnavailable: onlyUnavailable.value, ...(props.mediaIds ? {mediaIds: props.mediaIds} : {})})
-const canPreview = computed(() => !busy.value && Boolean(prefix.value.trim()))
+const query = () => props.allExceptPrimary
+  ? {allExceptPrimary: true, onlyUnavailable: onlyUnavailable.value, mediaIds: props.mediaIds || []}
+  : {prefix: prefix.value.trim(), onlyUnavailable: onlyUnavailable.value, ...(props.mediaIds ? {mediaIds: props.mediaIds} : {})}
+const canPreview = computed(() => !busy.value && (props.allExceptPrimary ? Boolean(props.mediaIds?.length) : Boolean(prefix.value.trim())))
 const headerButtons = computed(() => [
-  {text: t('media.detach_copies.check'), icon: 'magnify', color: 'primary', outlined: true, disabled: !canPreview.value,
-    loading: busy.value && !saving.value, action: preview, order: 0},
+  // Destructive action sits left of Check, away from the close button.
   {text: t('media.detach_copies.apply', {count: result.value?.totalCopies || 0}), icon: 'link-variant-off', color: 'error',
-    disabled: busy.value || !result.value?.totalCopies, loading: saving.value, action: apply, order: 1},
+    kind: result.value?.totalCopies ? 'tonal' as const : 'quiet' as const,
+    disabled: busy.value || !result.value?.totalCopies, loading: saving.value, action: apply, order: 0},
+  {text: t('media.detach_copies.check'), icon: 'magnify', color: 'primary', kind: 'primary' as const, disabled: !canPreview.value,
+    loading: busy.value && !saving.value, action: preview, order: 1},
 ])
 const onBrowse = (paths: string[]) => { if (paths[0]) prefix.value = String(normalizePastedFilePath(paths[0]) || '') }
 function reset() { result.value = null; error.value = '' }
-watch([prefix, onlyUnavailable], reset)
+watch([prefix, onlyUnavailable], () => {
+  reset()
+  // Nothing to type in this mode, so the checkbox is the only input: refresh the plan right away.
+  if (props.allExceptPrimary) void preview()
+})
 watch(dialog, (open) => { if (open) { prefix.value = props.initialPrefix || ''; onlyUnavailable.value = false; reset() } })
-// Mounted already open (from a delete confirmation): show the plan for the prefilled source right away.
-if (dialog.value && prefix.value) void preview()
+// Mounted already open (from a delete confirmation or the card menu): show the plan right away.
+if (dialog.value && (prefix.value || props.allExceptPrimary)) void preview()
 
 async function preview() {
   if (!canPreview.value) return
@@ -116,7 +147,102 @@ async function apply() {
 
 <style scoped>
 .detach-dialog { overflow: hidden; }
-.detach-dialog__body { padding: 24px !important; }
-.detach-dialog__results { max-height: 380px; overflow-y: auto; }
-.detach-path { word-break: break-all; }
+.detach-dialog__body { padding: 20px 24px 24px !important; }
+
+.detach-hint {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  background: rgba(var(--v-theme-info), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+.detach-hint__icon { flex-shrink: 0; margin-top: 1px; color: rgb(var(--v-theme-info)); }
+
+.detach-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  background: rgba(var(--v-theme-success), 0.08);
+  color: rgb(var(--v-theme-success));
+}
+
+.detach-summary {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--v-theme-error), 0.25);
+  background: rgba(var(--v-theme-error), 0.05);
+}
+.detach-summary__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.detach-summary__note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding-left: 2px;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.detach-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 380px;
+  margin-top: 12px;
+  padding-right: 4px;
+  overflow-y: auto;
+}
+.detach-card {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background: rgb(var(--v-theme-surface));
+}
+.detach-card__title {
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detach-path {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.detach-path__sign { flex-shrink: 0; margin-top: 2px; }
+.detach-path__text { min-width: 0; word-break: break-all; }
+.detach-path--remove {
+  color: rgb(var(--v-theme-error));
+  background: rgba(var(--v-theme-error), 0.07);
+}
+.detach-path--remove .detach-path__text { text-decoration: line-through; text-decoration-color: rgba(var(--v-theme-error), 0.45); }
+.detach-path--keep {
+  color: rgb(var(--v-theme-success));
+  background: rgba(var(--v-theme-success), 0.07);
+}
 </style>

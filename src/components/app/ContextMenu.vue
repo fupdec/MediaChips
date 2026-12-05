@@ -554,6 +554,11 @@ const onKeyDown = (event: KeyboardEvent) => {
   }
 }
 
+/** A click in another app (or outside the window) never reaches the page; the window losing focus is the only signal. */
+const onWindowBlur = () => {
+  if (contextMenu.show) contextMenu.show = false
+}
+
 const onResize = () => {
   // The lifted card is laid out for one window size; close rather than reshuffle it mid-resize.
   if (contextMenu.show && stagedSide.value) {
@@ -599,6 +604,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', onPointerDownOutside, true)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('resize', onResize)
+  window.addEventListener('blur', onWindowBlur)
 }
 
 onBeforeUnmount(() => {
@@ -606,6 +612,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onPointerDownOutside, true)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('blur', onWindowBlur)
   detailObserver?.disconnect()
   stage.finish()
 })

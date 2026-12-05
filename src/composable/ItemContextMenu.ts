@@ -636,6 +636,7 @@ export default function useItemContextMenu(
     const fileMenu: ItemContextMenuEntry[] = [menuItem(t('context_menu.organize_by_tag'), 'folder-plus', organizeFolderByTag, selectionEmpty || missing)]
     if (ctx.pageItem) {
       if (isSingleTarget()) fileMenu.push(menuItem(t('copies.title'), 'file-multiple-outline', () => openCardAction('copies', select)))
+      fileMenu.push(menuItem(t('media.detach_copies.all_menu'), 'link-variant-off', () => detachAllCopies(ctx.selectedIds()), selectionEmpty))
       fileMenu.push(menuItem(t('originals.title'), 'file-cog-outline', () => openCardAction('originals', select), selectionEmpty))
       if (isSingleTarget() && !missing) fileMenu.push(menuItem(t('media.relink.locate'), 'file-link-outline', () => openCardAction('relink', select)))
     }
@@ -646,6 +647,15 @@ export default function useItemContextMenu(
     }
     group.push(...submenu(t(isSingleTarget() ? 'context_menu.file_menu' : 'context_menu.files_menu'), 'file-document-multiple-outline', fileMenu))
     return group
+  }
+
+  /** Opens the detach preview for these cards, keeping only each card's primary copy. */
+  const detachAllCopies = (mediaIds: number[]): void => {
+    if (!mediaIds.length) return
+    dialogsStore.detachCopies.prefix = ''
+    dialogsStore.detachCopies.mediaIds = [...mediaIds]
+    dialogsStore.detachCopies.allExceptPrimary = true
+    dialogsStore.detachCopies.show = true
   }
 
   const editItem = (): void => {
@@ -1708,6 +1718,7 @@ export default function useItemContextMenu(
           dialogsStore.confirm.noticeAction = () => {
             dialogsStore.detachCopies.prefix = prefixes.length === 1 ? prefixes[0] : ''
             dialogsStore.detachCopies.mediaIds = [...selectedIds]
+            dialogsStore.detachCopies.allExceptPrimary = false
             dialogsStore.detachCopies.show = true
           }
         }

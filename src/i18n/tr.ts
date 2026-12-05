@@ -2640,6 +2640,10 @@ const tr = {
       delete_confirm: 'Medya türü, eklenen tüm medyayla birlikte kaldırılacak.',
     },
     detach_copies: {
+      all_menu: "Tüm kopyaları ayır",
+      all_title: "Ana kopya dışındaki tüm kopyaları ayır",
+      all_hint: "Her kartın yalnızca ana kopyasını (tercih edilen, yoksa kartın kendi dosyası) tutar ve diğerlerini ayırır. Dosyalar asla silinmez. Etiketler, puanlar ve işaretler değişmez.",
+      all_nothing: "Bu kartların başka kopyası yok.",
       scope_selection: "Yalnızca seçili kartlar: {count}.",
       title: 'Kopyaları yol önekine göre ayır',
       hint: 'Yolu verilen klasörle başlayan dosya kopyalarını, başka kopyası kalan her karttan kaldırır. Dosyalar asla silinmez ve bir kartın son kopyası her zaman saklanır. Etiketler, puanlar ve işaretçiler değişmez.',

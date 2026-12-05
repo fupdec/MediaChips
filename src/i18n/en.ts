@@ -4253,6 +4253,10 @@ const en = {
       delete_confirm: 'The media type will be removed with all added media.',
     },
     detach_copies: {
+      all_menu: "Detach all copies",
+      all_title: "Detach all copies except the main one",
+      all_hint: "Keeps only the main copy of each card (the preferred one, otherwise the card's own file) and detaches the rest. Files are never deleted. Tags, ratings and markers are unchanged.",
+      all_nothing: "These cards have no other copies.",
       scope_selection: "Only the selected cards: {count}.",
       title: "Detach copies by path prefix",
       hint: "Removes file copies whose path starts with the given folder from every card that has other copies left. Files are never deleted, and a card's last copy is always kept. Tags, ratings and markers are unchanged.",

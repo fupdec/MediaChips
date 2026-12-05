@@ -3734,6 +3734,10 @@ const pt = {
       visual_match_reason_thumbnailFrame: "Com #{id}: a miniatura do vídeo #{thumbnailId} corresponde ao quadro {frame} do outro vídeo",
     },
     detach_copies: {
+      all_menu: "Desvincular todas as cópias",
+      all_title: "Desvincular todas as cópias exceto a principal",
+      all_hint: "Mantém apenas a cópia principal de cada cartão (a preferida, senão o próprio arquivo do cartão) e desvincula as demais. Os arquivos nunca são excluídos. Tags, avaliações e marcadores não mudam.",
+      all_nothing: "Estes cartões não têm outras cópias.",
       scope_selection: "Apenas os cartões selecionados: {count}.",
       title: "Desvincular cópias por prefixo de caminho",
       hint: "Remove as cópias cujo caminho começa pela pasta indicada em todos os cartões que mantenham outras cópias. Os arquivos nunca são apagados e a última cópia de um cartão é sempre mantida. Tags, avaliações e marcadores não mudam.",

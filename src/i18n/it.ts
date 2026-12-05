@@ -2640,6 +2640,10 @@ const it = {
       delete_confirm: 'Il tipo di media verrà rimosso insieme a tutti i media aggiunti.',
     },
     detach_copies: {
+      all_menu: "Scollega tutte le copie",
+      all_title: "Scollega tutte le copie tranne la principale",
+      all_hint: "Mantiene solo la copia principale di ogni scheda (quella preferita, altrimenti il file della scheda) e scollega le altre. I file non vengono mai eliminati. Tag, valutazioni e marcatori restano invariati.",
+      all_nothing: "Queste schede non hanno altre copie.",
       scope_selection: "Solo le schede selezionate: {count}.",
       title: 'Scollega le copie per prefisso del percorso',
       hint: "Rimuove le copie di file il cui percorso inizia con la cartella indicata da ogni scheda che ha ancora altre copie. I file non vengono mai eliminati e l'ultima copia di una scheda viene sempre conservata. Tag, valutazioni e marcatori restano invariati.",

@@ -3734,6 +3734,10 @@ const fr = {
       visual_match_reason_thumbnailFrame: "Avec #{id} : la vignette de la vidéo #{thumbnailId} correspond à l’image {frame} de l’autre vidéo",
     },
     detach_copies: {
+      all_menu: "Détacher toutes les copies",
+      all_title: "Détacher toutes les copies sauf la principale",
+      all_hint: "Ne garde que la copie principale de chaque fiche (la copie préférée, sinon le fichier de la fiche) et détache les autres. Les fichiers ne sont jamais supprimés. Tags, notes et marqueurs restent inchangés.",
+      all_nothing: "Ces fiches n'ont pas d'autres copies.",
       scope_selection: "Seulement les cartes sélectionnées : {count}.",
       title: "Détacher des copies par préfixe de chemin",
       hint: "Retire les copies dont le chemin commence par le dossier indiqué pour toutes les fiches qui conservent d'autres copies. Les fichiers ne sont jamais supprimés et la dernière copie d'une fiche est toujours conservée. Tags, notes et repères restent inchangés.",

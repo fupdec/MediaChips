@@ -3734,6 +3734,10 @@ const de = {
       visual_match_reason_thumbnailFrame: "Mit #{id}: Das Vorschaubild von Video #{thumbnailId} stimmt mit Einzelbild {frame} des anderen Videos überein",
     },
     detach_copies: {
+      all_menu: "Alle Kopien lösen",
+      all_title: "Alle Kopien außer der Hauptkopie lösen",
+      all_hint: "Behält für jede Karte nur die Hauptkopie (die bevorzugte, sonst die eigene Datei der Karte) und löst die übrigen. Dateien werden nie gelöscht. Tags, Bewertungen und Marker bleiben unverändert.",
+      all_nothing: "Diese Karten haben keine weiteren Kopien.",
       scope_selection: "Nur die ausgewählten Karten: {count}.",
       title: "Kopien nach Pfadpräfix trennen",
       hint: "Entfernt Dateikopien, deren Pfad mit dem angegebenen Ordner beginnt, bei allen Karten mit weiteren Kopien. Dateien werden nie gelöscht; die letzte Kopie einer Karte bleibt immer erhalten. Tags, Bewertungen und Marker bleiben unverändert.",

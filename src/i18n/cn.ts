@@ -3734,6 +3734,10 @@ const cn = {
       visual_match_reason_thumbnailFrame: "与 #{id} 比较：视频 #{thumbnailId} 的缩略图与另一视频的第 {frame} 帧一致",
     },
     detach_copies: {
+      all_menu: "解除所有副本",
+      all_title: "解除除主副本外的所有副本",
+      all_hint: "每张卡片只保留主副本（首选副本，否则为卡片自身文件），解除其余副本的关联。文件不会被删除。标签、评分和标记保持不变。",
+      all_nothing: "这些卡片没有其他副本。",
       scope_selection: "仅限所选卡片：{count}",
       title: "按路径前缀解除副本",
       hint: "对仍有其他副本的所有卡片，移除路径以指定文件夹开头的副本。文件不会被删除，卡片的最后一个副本始终保留。标签、评分和标记不变。",
