@@ -294,6 +294,12 @@
     border-radius: 17px;
     box-shadow: 0px 4px 13px 0px #0000002b;
   }
+  // Vuetify's `hover` card paints a resting elevation on ::before: crisp shadows offset 1-2px
+  // down. Hidden along the straight top edge, they stick out along the rounded top corners
+  // as a thin grey arc around the thumbnail. The card has its own soft shadow above.
+  .item_wrapper.v-card--hover::before {
+    box-shadow: none;
+  }
   .description {
     height: 100%;
     border-radius: 0 0 16px 16px;
@@ -1660,6 +1666,17 @@
         position: absolute;
         pointer-events: none;
       }
+    }
+  }
+  // A cover poster fills the frame, so the black letterbox backdrop is never seen —
+  // except along the rounded corners: Chromium clips each layer on its own with
+  // anti-aliasing, so the black under the poster bled into the edge pixels as a grey /
+  // dark arc at the card's (and edit dialog's) top corners. The expanded preview keeps
+  // its black plate.
+  &:not(.video-preview-container--expanded) .thumb.thumb--cover {
+    &,
+    .v-img__img {
+      background-color: transparent;
     }
   }
   .preview-unavailable-notice {
