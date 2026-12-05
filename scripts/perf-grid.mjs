@@ -28,6 +28,9 @@
  *   --scroll-js       scroll the page container from script with the pointer parked away from the grid (no hover effects)
  *   --hover           no scrolling: sweep the pointer over the cards instead (measures hover cost only)
  *   --cls             report which DOM elements cause layout shifts (top selectors by CLS)
+ *   --invalidations   record style invalidation tracking and report which DOM changes and selectors
+ *                     trigger style recalcs (tracking slows the page: compare its timings only with
+ *                     other --invalidations runs)
  *   --static <dir>    serve the frontend from another build (vite build --outDir <dir>); API stays on the running server
  *   --setting k=v     override a setting in the test browser only, e.g. --setting virtualImageGrid=1
  */
@@ -35,6 +38,12 @@ import {chromium} from '@playwright/test'
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {extname, join, resolve} from 'node:path'
+import {
+  INVALIDATION_CATEGORY,
+  mergeInvalidationSummaries,
+  printInvalidationSummary,
+  summarizeInvalidations,
+} from './perf-invalidations.mjs'
 
 const argv = process.argv.slice(2)
 const has = (name) => argv.includes(`--${name}`)
@@ -58,6 +67,7 @@ const config = {
   keepTrace: has('keep-trace'),
   headed: has('headed'),
   clsReport: has('cls'),
+  invalidations: has('invalidations'),
   scrollJs: has('scroll-js'),
   hover: has('hover'),
   staticDir: opt('static', '') ? resolve(opt('static', '')) : '',
@@ -77,6 +87,7 @@ const TRACE_CATEGORIES = [
   'disabled-by-default-devtools.timeline.stack',
   'loading',
   'blink.user_timing',
+  ...(config.invalidations ? [INVALIDATION_CATEGORY] : []),
 ]
 
 const median = (values) => {
@@ -123,6 +134,7 @@ function analyze(events) {
 }
 
 const clsLogs = []
+const invalidationLogs = []
 
 async function runOnce(browser, index) {
   const context = await browser.newContext({
@@ -273,6 +285,7 @@ async function runOnce(browser, index) {
     writeFileSync(join(config.out, `${config.label}-run${index + 1}.trace.json.gz`), gzipSync(traceBuffer))
   }
   if (config.clsReport) clsLogs.push(shiftLog)
+  if (config.invalidations) invalidationLogs.push(summarizeInvalidations(events, 40))
   return {...analyze(events), wallMs, domNodesEnd: dom.nodes, rowsEnd: dom.rows, itemsEnd: dom.items}
 }
 
@@ -351,6 +364,10 @@ async function main() {
   printTable(`Median of ${used.length} runs`, summary.median)
 
   if (config.clsReport) printClsReport(clsLogs.slice(clsLogs.length > 2 ? 1 : 0))
+  if (config.invalidations) {
+    summary.invalidations = mergeInvalidationSummaries(invalidationLogs.slice(invalidationLogs.length > 2 ? 1 : 0))
+    printInvalidationSummary(summary.invalidations)
+  }
 
   mkdirSync(config.out, {recursive: true})
   const file = join(config.out, `${config.label}.json`)
