@@ -39,6 +39,10 @@ function isDialogOpen(): boolean {
   return Boolean(document.querySelector('.v-dialog.v-overlay--active'))
 }
 
+/**
+ * Only called after a real drop: raising the window while a drag merely passes
+ * over it would cover the app the user is dragging to and steal the release.
+ */
 function requestMainWindowFocus() {
   window.electronAPI?.invoke?.('focusMainWindow').catch(() => {})
 }
@@ -131,7 +135,6 @@ export function useGlobalMediaDrop() {
     }
     event.preventDefault()
     showDropzone()
-    requestMainWindowFocus()
   }
 
   const handleHoverDragOver = (event: DragEvent) => {
@@ -195,6 +198,7 @@ export function useGlobalMediaDrop() {
       return
     }
 
+    requestMainWindowFocus()
     void startDroppedMediaAdding({
       paths,
       mediaTypeId,
@@ -215,7 +219,6 @@ export function useGlobalMediaDrop() {
       unsubscribeHover = window.mediaDragAPI.onHoverChange((active) => {
         if (active) {
           showDropzone()
-          if (!isOutboundMediaDragActive() && !isDialogOpen()) requestMainWindowFocus()
         } else {
           resetDropzone()
         }

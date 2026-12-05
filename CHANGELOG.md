@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Dragging a file (for example a screenshot) from another app across the MediaChips window no longer brings MediaChips to the front: the window used to cover the app you were dragging to, so releasing the mouse added the file to MediaChips. Files are added only when you actually drop them on MediaChips.
+
 - The Country filter on tag pages: "excludes" no longer hides tags without a country, and country names that contain a comma work ("only Korea, Republic of" finds those tags, "Congo" no longer also matches "Congo, The Democratic Republic of the").
 
 - Lists opened from the home page and Session focus (added on a day or in a month, favorites, continue watching, with/without focus tags) always match all of their conditions: a media page left in "match any" mode showed the whole library for a day or month.
