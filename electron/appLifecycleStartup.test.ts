@@ -8,6 +8,7 @@ const handlers = vi.hoisted(() => new Map<string, (...args: unknown[]) => unknow
 
 vi.mock('electron', () => ({
   app: {on: (event: string, handler: (...args: unknown[]) => unknown) => { handlers.set(event, handler) }},
+  autoUpdater: {on: (event: string, handler: (...args: unknown[]) => unknown) => { handlers.set(`updater:${event}`, handler) }},
   dialog: {showErrorBox: vi.fn()},
   ipcMain: {handle: vi.fn(), on: vi.fn()},
 }))
@@ -80,5 +81,28 @@ describe('startup on ready', () => {
     createAppLifecycleController(deps).register()
     await handlers.get('ready')!()
     expect(deps.createWindow).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('quit for an update', () => {
+  beforeEach(() => handlers.clear())
+
+  it('stops hiding to the tray as soon as quitAndInstall starts closing windows', () => {
+    const deps = makeDeps({
+      supportsTray: true,
+      getMinimizeToTray: () => true,
+      hasTrayIcon: () => true,
+    })
+    const controller = createAppLifecycleController(deps)
+    controller.register()
+    expect(controller.shouldHideOnClose()).toBe(true)
+
+    // Electron closes all windows before emitting `before-quit` during quitAndInstall.
+    handlers.get('updater:before-quit-for-update')!()
+
+    expect(controller.isQuitting()).toBe(true)
+    expect(controller.shouldHideOnClose()).toBe(false)
+    expect(deps.destroyTray).toHaveBeenCalledTimes(1)
+    expect(deps.closeServerListener).toHaveBeenCalledTimes(1)
   })
 })

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With "Sync dark mode with the system" on, the app now follows the OS switching between light and dark while it is running, not only right after the option is toggled.
+- On macOS, "Install and restart" after an update download now actually quits and relaunches the app instead of leaving it open until it is closed by hand.
+- The "What's new" and version history dialogs are readable in dark mode: their entries no longer show as white cards with white text.
+
 ## [3.2.0] - 2026-12-05
 
 ### Added

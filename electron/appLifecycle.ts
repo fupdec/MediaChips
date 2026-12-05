@@ -1,6 +1,7 @@
 import path from 'path'
 import {
   app,
+  autoUpdater as nativeAutoUpdater,
   dialog,
   ipcMain,
   type BrowserWindow,
@@ -288,18 +289,25 @@ export function createAppLifecycleController(deps: {
     // Dock Quit / Cmd+Q / app menu Quit call app.quit(), which closes windows.
     // If minimize-to-tray is on, the close handler would preventDefault+hide and
     // abort that quit — mark quitting first so hide-on-close is skipped.
-    app.on('before-quit', () => {
+    function prepareForQuit(source: string) {
       quitting = true
       try { deps.destroyTray() } catch (error) {
-        console.warn('destroyTray during before-quit failed:', error)
+        console.warn(`destroyTray during ${source} failed:`, error)
       }
       try { deps.hideLoadingWindow() } catch (error) {
-        console.warn('hideLoadingWindow during before-quit failed:', error)
+        console.warn(`hideLoadingWindow during ${source} failed:`, error)
       }
       try { deps.closeServerListener() } catch (error) {
-        console.warn('closeServerListener during before-quit failed:', error)
+        console.warn(`closeServerListener during ${source} failed:`, error)
       }
-    })
+    }
+
+    app.on('before-quit', () => prepareForQuit('before-quit'))
+
+    // quitAndInstall (Squirrel.Mac / electron-updater) closes every window *before* app.quit(),
+    // so `before-quit` comes too late: the hide-to-tray close handler would cancel the close and
+    // the app would never restart into the downloaded update. Mark quitting as soon as it starts.
+    nativeAutoUpdater.on('before-quit-for-update', () => prepareForQuit('before-quit-for-update'))
 
     process.on('uncaughtException', (error: NodeJS.ErrnoException) => {
       if (error.code === 'EADDRINUSE') {

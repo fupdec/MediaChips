@@ -1,4 +1,4 @@
-import {app, BrowserWindow, type BrowserWindowConstructorOptions} from 'electron'
+import {app, autoUpdater, BrowserWindow, type BrowserWindowConstructorOptions} from 'electron'
 
 /**
  * Windows native player: the player window is two windows.
@@ -40,6 +40,8 @@ export function createPlayerFrame(options: BrowserWindowConstructorOptions): Pla
   window.setMenu(null)
   const frame: PlayerFrame = {window, allowClose: false}
   app.on('before-quit', () => { frame.allowClose = true })
+  // quitAndInstall closes windows before `before-quit`; a vetoed close here aborts the update restart.
+  autoUpdater.on('before-quit-for-update', () => { frame.allowClose = true })
   return frame
 }
 

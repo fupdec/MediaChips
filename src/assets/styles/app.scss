@@ -1813,14 +1813,16 @@ html.dev-text-selection body * {
 }
 
 
+// Changelog / version history markup (v-html). Theme colours only, so the
+// cards and their text stay readable in both light and dark mode.
 .stylish-article {
   h2 {
-    color: #1f2937;
+    color: rgb(var(--v-theme-on-surface));
     font-size: 24px;
     font-weight: 700;
     margin: 30px 0 15px 0;
     padding-bottom: 8px;
-    border-bottom: 3px solid #3b82f6;
+    border-bottom: 3px solid rgb(var(--v-theme-primary));
   }
 
   h2:first-child {
@@ -1828,26 +1830,32 @@ html.dev-text-selection body * {
   }
 
   h3 {
-    color: #2563eb;
+    color: rgb(var(--v-theme-primary));
     font-size: 18px;
     font-weight: 600;
     margin: 20px 0 10px 0;
     padding-left: 10px;
-    border-left: 3px solid #60a5fa;
+    border-left: 3px solid rgba(var(--v-theme-primary), 0.6);
   }
 
-  p {
-    background: #f8fafc;
-    padding: 14px 18px;
-    margin: 12px 0 20px 0;
-    border-radius: 8px;
-    border-left: 4px solid #dbeafe;
+  p,
+  li {
+    color: rgb(var(--v-theme-on-surface));
+    background: rgba(var(--v-theme-on-surface), 0.05);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
   }
 
-  p:hover {
-    background: #eef2ff;
+  p {
+    padding: 14px 18px;
+    margin: 12px 0 20px 0;
+    border-radius: 8px;
+    border-left: 4px solid rgba(var(--v-theme-primary), 0.3);
+  }
+
+  p:hover,
+  li:hover {
+    background: rgba(var(--v-theme-primary), 0.1);
     transform: translateX(4px);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   }
@@ -1865,24 +1873,24 @@ html.dev-text-selection body * {
   li {
     padding: 6px 8px;
     margin: 8px 0;
-    background: #f8fafc;
-    border-left: 4px solid #3b82f6;
+    border-left: 4px solid rgb(var(--v-theme-primary));
     border-radius: 6px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-    transition: all 0.3s ease;
+
     p {
       margin-bottom: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    p:hover {
+      background: transparent;
+      transform: none;
+      box-shadow: none;
     }
   }
 
-  li:hover {
-    background: #eef2ff;
-    transform: translateX(4px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  }
-
   strong {
-    color: #1e40af;
+    color: rgb(var(--v-theme-primary));
   }
 }
 

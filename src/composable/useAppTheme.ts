@@ -8,9 +8,23 @@ import {
 
 export function resolveIsDarkMode(settings: SettingsState) {
   if (settings.system_dark_mode == '1') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
+    return window.matchMedia(SYSTEM_DARK_QUERY).matches
   }
   return settings.darkMode == '1'
+}
+
+const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)'
+
+/**
+ * Re-runs `onChange` whenever the OS switches between light and dark, so the
+ * "sync with system" option follows the OS while the app is open, not just at startup.
+ */
+export function watchSystemColorScheme(onChange: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
+  const media = window.matchMedia(SYSTEM_DARK_QUERY)
+  const listener = () => onChange()
+  media.addEventListener('change', listener)
+  return () => media.removeEventListener('change', listener)
 }
 
 export function applyAppThemeColors(theme: ReturnType<typeof useTheme>, settings: SettingsState) {

@@ -5,24 +5,18 @@ import {useTheme} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import SettingsGroupPanel from '@/components/ui/SettingsGroupPanel.vue'
+import {useAppTheme} from '@/composable/useAppTheme'
 
 const settingsStore = useSettingsStore()
 const theme = useTheme()
 const {t} = useI18n()
+const {applyTheme} = useAppTheme()
 
 const SETTINGS = computed(() => settingsStore)
 
-async function syncDarkModeWithSystem(value: string) {
-  const match = window.matchMedia('(prefers-color-scheme: dark)')
-
-  if (value == '1') {
-    theme.change(match.matches ? 'dark' : 'light')
-    match.addEventListener('change', e => {
-      theme.change(e.matches ? 'dark' : 'light')
-    })
-  } else {
-    theme.change(SETTINGS.value.darkMode == '1' ? 'dark' : 'light')
-  }
+// The OS change listener lives in useAppBootstrap; here we only re-apply on toggle.
+function syncDarkModeWithSystem() {
+  applyTheme()
 }
 
 async function toggleDarkMode(value: string) {

@@ -44,7 +44,7 @@ import {isDesktopElectronUi} from '@/utils/electronUi'
 import {openLowDbMigrationIfNeeded} from '@/composable/useLowDbMigration'
 import {invalidateHomeMediaCache} from '@/composable/useHomeMedia'
 import {useOperationsStore} from '@/stores/operations'
-import {useAppTheme} from '@/composable/useAppTheme'
+import {useAppTheme, watchSystemColorScheme} from '@/composable/useAppTheme'
 import {useAppZoom} from '@/composable/useAppZoom'
 import {useSystemMenuActions} from '@/composable/useSystemMenuActions'
 import {useAppMenuCheckedState} from '@/composable/useAppMenuState'
@@ -87,6 +87,9 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     onLock: lockApp,
   })
   const {applyTheme} = useAppTheme()
+  const stopSystemColorSchemeWatch = watchSystemColorScheme(() => {
+    if (settingsStore.system_dark_mode === '1') applyTheme()
+  })
   const {isWindowMaximized} = useWindowMaximizedState()
   const nativeMenuState = useAppMenuCheckedState()
   let stopNativeMenuStateSync: (() => void) | undefined
@@ -752,6 +755,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     shellRevealSent = false
     cleanupMediaAdding?.()
     stopNativeMenuStateSync?.()
+    stopSystemColorSchemeWatch()
     unbindMainAppEventBus()
     unbindMarkImageChannel()
     thumbBroadcastChannel?.removeEventListener('message', handleThumbBroadcast)
