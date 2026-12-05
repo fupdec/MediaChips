@@ -18,6 +18,14 @@ body {
   overscroll-behavior-x: none;
 }
 
+// Freeze endless animations (task gear, progress spinners) while the window is in the background;
+// see WINDOW_BACKGROUND_CLASS in utils/windowFocus.ts.
+html.app-window-background *,
+html.app-window-background *::before,
+html.app-window-background *::after {
+  animation-play-state: paused !important;
+}
+
 pre {
   font-family: inherit;
 }

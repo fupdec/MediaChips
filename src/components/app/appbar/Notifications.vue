@@ -2,7 +2,8 @@
   <div class="notifications-menu">
     <!-- The wrapper is the menu activator, so the gear badge opens the panel just like the bell. -->
     <div ref="activatorRef" class="notifications-bell" :class="{'notifications-bell--busy': !!taskSummary}">
-      <!-- A running task shows a gear badge (spinning unless paused); otherwise a dot marks unread items. -->
+      <!-- A running task shows a still gear badge (grey when paused); otherwise a dot marks unread items.
+           It does not spin: an endless animation kept the GPU process redrawing ~30% of a core. -->
       <v-badge
         :model-value="!!taskSummary || !!badge"
         :dot="!taskSummary"
@@ -16,7 +17,6 @@
           <v-icon
             icon="mdi-cog"
             class="notifications-bell__gear"
-            :class="{'notifications-bell__gear--spin': !taskSummary.paused}"
             data-testid="notifications-task-badge"
           />
         </template>
@@ -453,12 +453,6 @@ const closeAll = () => {
 <style lang="scss" scoped>
 @use "../../../assets/styles/notification-card" as card;
 
-@keyframes notifications-gear-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .notifications-menu {
   display: inline-flex;
   align-items: center;
@@ -614,10 +608,6 @@ const closeAll = () => {
 
   &__gear {
     font-size: 12px !important;
-
-    &--spin {
-      animation: notifications-gear-spin 2.4s linear infinite;
-    }
   }
 
   // The gear badge carries an icon, so it is a little larger than Vuetify's text badge.

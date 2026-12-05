@@ -52,6 +52,7 @@ import type {SystemMenuAction} from '@/types/systemMenu'
 import {
   setAppWindowFocused,
   syncAppWindowFocusedFromDocument,
+  syncWindowBackgroundClass,
 } from '@/utils/windowFocus'
 import {debounce} from '@/utils/debounce'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
@@ -373,6 +374,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let unsubscribeZoomChanged: (() => void) | void | undefined
   let unsubscribeWindowBlur: (() => void) | void | undefined
   let unsubscribeWindowFocus: (() => void) | void | undefined
+  let stopWindowBackgroundClassSync: (() => void) | undefined
   let unsubscribeItemsListRelay: (() => void) | undefined
   let thumbBroadcastChannel: BroadcastChannel | null = null
   let markImageChannel: BroadcastChannel | null = null
@@ -390,6 +392,11 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     : useIdleAutoLock({lockApp})
 
   function setupWindowFocusTracking(): void {
+    stopWindowBackgroundClassSync = watch(
+      () => store.window.focused,
+      (focused) => syncWindowBackgroundClass(focused),
+      {immediate: true},
+    )
     if (store.isElectron) {
       // Electron blur/focus/occlusion from main is authoritative (macOS Spaces safe).
       // Document focus alone is unreliable when MediaChips sits on another desktop.
@@ -410,6 +417,9 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   function teardownWindowFocusTracking(): void {
+    stopWindowBackgroundClassSync?.()
+    stopWindowBackgroundClassSync = undefined
+    syncWindowBackgroundClass(true)
     window.removeEventListener('focus', syncAppWindowFocusedFromDocument)
     window.removeEventListener('blur', syncAppWindowFocusedFromDocument)
     document.removeEventListener('visibilitychange', syncAppWindowFocusedFromDocument)

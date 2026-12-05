@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A background task no longer keeps the computer busy while MediaChips sits in the background: the task gear on the notifications bell no longer spins, and other spinners and progress bars pause until the window is focused again (an idle window with a running task spent about 30% of a CPU core redrawing the spinning gear).
 - Dragging a file (for example a screenshot) from another app across the MediaChips window no longer brings MediaChips to the front: the window used to cover the app you were dragging to, so releasing the mouse added the file to MediaChips. Files are added only when you actually drop them on MediaChips.
 
 - The Country filter on tag pages: "excludes" no longer hides tags without a country, and country names that contain a comma work ("only Korea, Republic of" finds those tags, "Congo" no longer also matches "Congo, The Democratic Republic of the").
