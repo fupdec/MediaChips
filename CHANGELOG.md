@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-05
+
 ### Added
 
 - Video editing and the inspector align the suggestion icon with field icons and fits as many suggested tags as the row allows, showing More only for overflow. It suggests tags shared by similar indexed videos in a compact row: accept individual tags into the form, see color-accented suggestions with a click-only explanation panel above the hint icon with a separate list of contributing videos with thumbnail previews and the specific tags each one supports, labelled as matches by video frames. Equal-height rows keep tags on one line with a hidden-tag count; previews use the card hover/live/big-preview settings and open playback over the editor without saving or closing it and more tags in a plain compact dropdown, with category icons in both the strip and the dropdown; dropdown rows show a colored icon and plain text and inspect the contributing video names. Suggestions do not start indexing or change saved metadata automatically.
