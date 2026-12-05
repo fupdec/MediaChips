@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scrolling a library with NAS (WebDAV, SFTP, FTP) media no longer stalls: reading metadata and covers from the NAS now runs fully in the background, pauses while you scroll and resumes shortly after, instead of holding up the cards and pages being loaded.
 - "Update file info" on NAS media probes the file again and waits for the result, so it corrects size, duration, resolution and codec after a file was replaced on the NAS, even right after a failed attempt. NAS items in a selection are refreshed one at a time.
 
+### Security
+
+- Updated the WebSocket library used by the server (LAN and Docker) to fix a memory-exhaustion denial of service, along with other dependency fixes.
+
 ## [3.2.0] - 2026-12-05
 
 ### Added
