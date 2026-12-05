@@ -1,17 +1,17 @@
 const tr = {
   openverse: {
-    "title": "Search Openverse",
-    "query": "Tag name or search query",
-    "search": "Search",
-    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
-    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
-    "empty": "No images found.",
-    "source": "Source",
+    "title": "Openverse'te ara",
+    "query": "Etiket adı veya arama sorgusu",
+    "search": "Ara",
+    "notice": "Sorgunuz Openverse'e gönderilir. Önizlemeler harici kaynaklardan yüklenir. İçe aktarırken yazar ve lisans kaydedilir.",
+    "failed": "Arama veya içe aktarma başarısız oldu. Lütfen daha sonra tekrar deneyin; görsel kullanılamıyor ya da zaten içe aktarılmış olabilir.",
+    "empty": "Görsel bulunamadı.",
+    "source": "Kaynak",
     "credit": "Yazar ve lisans",
     "modified": "Orijinalinden kırpılmış veya yeniden boyutlandırılmış olabilir.",
-    "import": "Import photo",
-    "previous": "Previous",
-    "next": "Next"
+    "import": "Fotoğrafı içe aktar",
+    "previous": "Önceki",
+    "next": "Sonraki"
 },
 
   settingsLayout: {

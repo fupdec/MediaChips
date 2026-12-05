@@ -1,17 +1,17 @@
 const fr = {
   openverse: {
-    "title": "Search Openverse",
-    "query": "Tag name or search query",
-    "search": "Search",
-    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
-    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
-    "empty": "No images found.",
+    "title": "Rechercher sur Openverse",
+    "query": "Nom du tag ou recherche",
+    "search": "Rechercher",
+    "notice": "Votre requête est envoyée à Openverse. Les aperçus sont chargés depuis des sources externes. L'auteur et la licence sont enregistrés lors de l'import.",
+    "failed": "La recherche ou l'import a échoué. Réessayez plus tard ; l'image est peut-être indisponible ou déjà importée.",
+    "empty": "Aucune image trouvée.",
     "source": "Source",
     "credit": "Auteur et licence",
     "modified": "Peut avoir été recadrée ou redimensionnée par rapport à l’original.",
-    "import": "Import photo",
-    "previous": "Previous",
-    "next": "Next"
+    "import": "Importer la photo",
+    "previous": "Précédent",
+    "next": "Suivant"
 },
 
   copies: {

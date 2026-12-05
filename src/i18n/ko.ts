@@ -1,17 +1,17 @@
 const ko = {
   openverse: {
-    "title": "Search Openverse",
-    "query": "Tag name or search query",
-    "search": "Search",
-    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
-    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
-    "empty": "No images found.",
-    "source": "Source",
+    "title": "Openverse에서 검색",
+    "query": "태그 이름 또는 검색어",
+    "search": "검색",
+    "notice": "검색어가 Openverse로 전송됩니다. 미리보기는 외부 소스에서 불러옵니다. 가져올 때 작성자와 라이선스가 저장됩니다.",
+    "failed": "검색 또는 가져오기에 실패했습니다. 나중에 다시 시도하세요. 이미지를 사용할 수 없거나 이미 가져왔을 수 있습니다.",
+    "empty": "이미지를 찾을 수 없습니다.",
+    "source": "출처",
     "credit": "저작자 및 라이선스",
     "modified": "원본에서 자르거나 크기를 조정했을 수 있습니다.",
-    "import": "Import photo",
-    "previous": "Previous",
-    "next": "Next"
+    "import": "사진 가져오기",
+    "previous": "이전",
+    "next": "다음"
 },
 
   settingsLayout: {

@@ -1,17 +1,17 @@
 const tw = {
   openverse: {
-    "title": "Search Openverse",
-    "query": "Tag name or search query",
-    "search": "Search",
-    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
-    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
-    "empty": "No images found.",
-    "source": "Source",
+    "title": "在 Openverse 中搜尋",
+    "query": "標籤名稱或搜尋內容",
+    "search": "搜尋",
+    "notice": "你的搜尋內容會傳送到 Openverse。預覽圖從外部來源載入。匯入時會儲存作者與授權資訊。",
+    "failed": "搜尋或匯入失敗。請稍後再試；圖片可能無法使用或已經匯入。",
+    "empty": "找不到圖片。",
+    "source": "來源",
     "credit": "作者與授權",
     "modified": "可能已對原圖進行裁切或縮放。",
-    "import": "Import photo",
-    "previous": "Previous",
-    "next": "Next"
+    "import": "匯入照片",
+    "previous": "上一頁",
+    "next": "下一頁"
 },
 
   settingsLayout: {

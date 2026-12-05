@@ -1,17 +1,17 @@
 const ja = {
   openverse: {
-    "title": "Search Openverse",
-    "query": "Tag name or search query",
-    "search": "Search",
-    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
-    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
-    "empty": "No images found.",
-    "source": "Source",
+    "title": "Openverse で検索",
+    "query": "タグ名または検索キーワード",
+    "search": "検索",
+    "notice": "検索内容は Openverse に送信されます。プレビューは外部のソースから読み込まれます。インポート時に作者とライセンスが保存されます。",
+    "failed": "検索またはインポートに失敗しました。後でもう一度お試しください。画像が利用できないか、すでにインポートされている可能性があります。",
+    "empty": "画像が見つかりません。",
+    "source": "出典",
     "credit": "作者とライセンス",
     "modified": "元の画像からトリミングまたはサイズ変更されている場合があります。",
-    "import": "Import photo",
-    "previous": "Previous",
-    "next": "Next"
+    "import": "写真をインポート",
+    "previous": "前へ",
+    "next": "次へ"
 },
 
   copies: {

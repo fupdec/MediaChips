@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On macOS, "Install and restart" after an update download now actually quits and relaunches the app instead of leaving it open until it is closed by hand.
 - The "What's new" and version history dialogs are readable in dark mode: their entries no longer show as white cards with white text.
 - Scrolling a library with NAS (WebDAV, SFTP, FTP) media no longer stalls: reading metadata and covers from the NAS now runs fully in the background, pauses while you scroll and resumes shortly after, instead of holding up the cards and pages being loaded.
+- The Openverse photo search dialog is translated into all languages instead of showing English outside English and Russian.
 - "Update file info" on NAS media probes the file again and waits for the result, so it corrects size, duration, resolution and codec after a file was replaced on the NAS, even right after a failed attempt. NAS items in a selection are refreshed one at a time.
 
 ### Security

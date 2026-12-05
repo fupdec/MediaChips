@@ -1,17 +1,17 @@
 const cn = {
   openverse: {
-    "title": "Search Openverse",
-    "query": "Tag name or search query",
-    "search": "Search",
-    "notice": "Your query is sent to Openverse. Previews load from external sources. Author and license are saved on import.",
-    "failed": "Search or import failed. Please try again later; the image may be unavailable or already imported.",
-    "empty": "No images found.",
-    "source": "Source",
+    "title": "在 Openverse 中搜索",
+    "query": "标签名称或搜索内容",
+    "search": "搜索",
+    "notice": "你的搜索内容会发送到 Openverse。预览图从外部来源加载。导入时会保存作者和许可信息。",
+    "failed": "搜索或导入失败。请稍后重试；图片可能不可用或已被导入。",
+    "empty": "未找到图片。",
+    "source": "来源",
     "credit": "作者与许可",
     "modified": "可能已对原图进行裁剪或缩放。",
-    "import": "Import photo",
-    "previous": "Previous",
-    "next": "Next"
+    "import": "导入照片",
+    "previous": "上一页",
+    "next": "下一页"
 },
 
   copies: {
