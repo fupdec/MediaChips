@@ -1110,7 +1110,7 @@ const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
         action: undefined,
       }
       : {
-        name: t('common.remove'),
+        name: t('items.unassign_tag'),
         type: 'item',
         icon: 'close',
         color: 'error',

@@ -860,6 +860,7 @@ const pl = {
     tag_transfer_failed: 'Nie udało się przenieść tagu',
     tag_drop_add: 'Dodaj „{name}”',
     tag_drop_move: 'Przenieś „{name}”',
+    unassign_tag: 'Odłącz',
     view: {
       card: 'Karta',
       timeline: 'Oś czasu',

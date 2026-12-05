@@ -1527,6 +1527,7 @@ const cn = {
     tag_transfer_failed: '无法转移标签',
     tag_drop_add: '添加“{name}”',
     tag_drop_move: '移动“{name}”',
+    unassign_tag: '移除',
     view: {
       card: '卡片',
       timeline: '时间轴',

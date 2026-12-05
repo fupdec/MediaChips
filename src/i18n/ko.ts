@@ -860,6 +860,7 @@ const ko = {
     tag_transfer_failed: '태그를 전송하지 못했습니다',
     tag_drop_add: '“{name}” 추가',
     tag_drop_move: '“{name}” 이동',
+    unassign_tag: '해제',
     view: {
       card: '카드',
       timeline: '타임라인',

@@ -860,6 +860,7 @@ const tr = {
     tag_transfer_failed: 'Etiket aktarılamadı',
     tag_drop_add: '“{name}” ekle',
     tag_drop_move: '“{name}” taşı',
+    unassign_tag: 'Kaldır',
     view: {
       card: 'Kart',
       timeline: 'Zaman çizelgesi',

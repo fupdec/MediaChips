@@ -1527,6 +1527,7 @@ const es = {
     tag_transfer_failed: 'No se pudo transferir la etiqueta',
     tag_drop_add: 'Añadir «{name}»',
     tag_drop_move: 'Mover «{name}»',
+    unassign_tag: 'Quitar',
     view: {
       card: 'Tarjeta',
       timeline: 'Línea de tiempo',

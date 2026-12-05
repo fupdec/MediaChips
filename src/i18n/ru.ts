@@ -2173,6 +2173,7 @@ const ru = {
     tag_transfer_failed: 'Не удалось перенести тег',
     tag_drop_add: 'Добавить «{name}»',
     tag_drop_move: 'Переместить «{name}»',
+    unassign_tag: 'Убрать',
     view: {
       card: 'Карточка',
       timeline: 'Таймлайн',

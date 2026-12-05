@@ -860,6 +860,7 @@ const tw = {
     tag_transfer_failed: '無法轉移標籤',
     tag_drop_add: '新增「{name}」',
     tag_drop_move: '移動「{name}」',
+    unassign_tag: '移除',
     view: {
       card: '卡片',
       timeline: '時間軸',

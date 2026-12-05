@@ -2173,6 +2173,7 @@ const en = {
     tag_transfer_failed: 'Could not transfer the tag',
     tag_drop_add: 'Add “{name}”',
     tag_drop_move: 'Move “{name}”',
+    unassign_tag: 'Remove',
     view: {
       card: 'Card',
       timeline: 'Timeline',

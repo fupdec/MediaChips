@@ -860,6 +860,7 @@ const it = {
     tag_transfer_failed: 'Impossibile trasferire il tag',
     tag_drop_add: 'Aggiungi «{name}»',
     tag_drop_move: 'Sposta «{name}»',
+    unassign_tag: 'Togli',
     view: {
       card: 'Scheda',
       timeline: 'Cronologia',

@@ -1527,6 +1527,7 @@ const de = {
     tag_transfer_failed: 'Tag konnte nicht übertragen werden',
     tag_drop_add: '„{name}“ hinzufügen',
     tag_drop_move: '„{name}“ verschieben',
+    unassign_tag: 'Entfernen',
     view: {
       card: 'Karte',
       timeline: 'Zeitleiste',

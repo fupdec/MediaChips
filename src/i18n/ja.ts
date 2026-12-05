@@ -1527,6 +1527,7 @@ const ja = {
     tag_transfer_failed: 'タグを転送できませんでした',
     tag_drop_add: '「{name}」を追加',
     tag_drop_move: '「{name}」を移動',
+    unassign_tag: '外す',
     view: {
       card: 'カード',
       timeline: 'タイムライン',

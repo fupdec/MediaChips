@@ -1527,6 +1527,7 @@ const pt = {
     tag_transfer_failed: 'Não foi possível transferir a tag',
     tag_drop_add: 'Adicionar “{name}”',
     tag_drop_move: 'Mover “{name}”',
+    unassign_tag: 'Retirar',
     view: {
       card: 'Cartão',
       timeline: 'Linha do tempo',
