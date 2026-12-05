@@ -49,7 +49,7 @@ describe('filterSqlCompare', () => {
       "(media.name IS NULL OR media.name = '')",
     )
     expect(buildStringComparison('media.name', 'includes', 'Clip', nextParam)).toBe(
-      "mc_lower(media.name) LIKE :p2 ESCAPE '\\'",
+      "(media.name != '' AND mc_lower(media.name) LIKE :p2 ESCAPE '\\')",
     )
     expect(params).toEqual(['Hi', '%clip%'])
   })

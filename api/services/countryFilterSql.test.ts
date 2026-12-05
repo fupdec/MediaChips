@@ -19,10 +19,10 @@ function binder() {
 }
 
 describe('countryFilterSql', () => {
-  it('builds delimiter-aware country match SQL', () => {
+  it('matches countries through the parsed country list', () => {
     const sql = buildTagCountryMatchSql('t', ':c')
-    expect(sql).toContain('t.country = :c')
-    expect(sql).toContain("LIKE :c || char(")
+    expect(sql).toContain('instr(t.country, :c) > 0')
+    expect(sql).toContain('mc_country_has(t.country, :c) = 1')
   })
 
   it('builds media country existence and match clauses', () => {

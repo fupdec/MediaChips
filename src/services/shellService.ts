@@ -10,7 +10,8 @@ interface AxiosLikeError {
 
 function notifyOpenPathError(message: string): void {
   void translateLazy('notifications_text.open_path_failed', {}, 'Could not open the path').then((title) => {
-    setNotification({type: 'error', title, text: message})
+    // An empty path has no detail worth showing; the translated title says enough.
+    setNotification({type: 'error', title, ...(message ? {text: message} : {})})
   })
 }
 
@@ -36,7 +37,7 @@ export async function openPath(entryPath: string, isDirectory?: boolean) {
   const normalizedPath = String(entryPath || '').trim()
   if (!normalizedPath) {
     const message = 'Path is required'
-    notifyOpenPathError(message)
+    notifyOpenPathError('')
     throw new Error(message)
   }
 

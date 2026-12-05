@@ -3,12 +3,17 @@ import type { SqlParamBinder } from '../types/mediaFilter'
 import type { TagArrayJoinResult } from './tagArrayFilterSql'
 import {normalizeFilterTagIds} from './tagArrayFilterSql'
 
-/** SQL: media.path is under folderPaths.path (separator-normalized). */
+/**
+ * SQL: media.path is under folderPaths.path (separator-normalized). A literal prefix
+ * compare like isMediaPathUnderFolder: with LIKE, "_" or "%" in a folder name were
+ * wildcards and folder tags leaked to files of look-alike folders.
+ */
 export function buildMediaPathUnderFolderSql(
   mediaPathExpr = 'media.path',
   folderPathExpr = 'fp.path',
 ): string {
-  return `REPLACE(${mediaPathExpr}, '\\', '/') LIKE RTRIM(REPLACE(${folderPathExpr}, '\\', '/'), '/') || '/%'`
+  const prefix = `RTRIM(REPLACE(${folderPathExpr}, '\\', '/'), '/')`
+  return `(length(${prefix}) > 0 AND substr(LOWER(REPLACE(${mediaPathExpr}, '\\', '/')), 1, length(${prefix}) + 1) = LOWER(${prefix}) || '/')`
 }
 
 /**

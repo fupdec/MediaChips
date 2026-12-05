@@ -102,6 +102,7 @@
 import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
+import {appIntlLocale} from '@/services/formatUtils'
 import { useDialogsStore } from '@/stores/dialogs'
 import { useWhatsNewHighlights } from '@/composable/useWhatsNewHighlights'
 import { WHATS_NEW_HIGHLIGHTS, type WhatsNewHighlight } from '@/services/whatsNewHighlights'
@@ -124,7 +125,7 @@ const emptyEntry: ChangelogDialogEntry = {
 }
 
 const { xs } = useDisplay()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const dialogsStore = useDialogsStore()
 
 const { trialDaysLeft, runHighlight: openHighlight } = useWhatsNewHighlights()
@@ -171,7 +172,7 @@ watch(entries, (value) => {
 
 function formatDate(value: string) {
   try {
-    return new Date(value).toLocaleDateString()
+    return new Date(value).toLocaleDateString(appIntlLocale(locale.value))
   } catch {
     return value
   }

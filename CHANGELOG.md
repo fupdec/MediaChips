@@ -31,6 +31,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Country filter on tag pages: "excludes" no longer hides tags without a country, and country names that contain a comma work ("only Korea, Republic of" finds those tags, "Congo" no longer also matches "Congo, The Democratic Republic of the").
+
+- Lists opened from the home page and Session focus (added on a day or in a month, favorites, continue watching, with/without focus tags) always match all of their conditions: a media page left in "match any" mode showed the whole library for a day or month.
+
+- The Markers page sorts marks into Bookmarks and Chapters the same way as the player: a bookmark whose icon was saved as `mdi-movie-open-outline` counts as a chapter, and a tagged bookmark with the chapter icon no longer disappears from both filters.
+
+- Text filters treat a field saved as an empty string like a field with no value: "includes" with an empty search text no longer matches it, and "excludes" keeps it.
+
+- Folder tags and the "under folder" filter treat `_` and `%` in folder names literally: a tag on `my_stuff` no longer also applies to files in `myXstuff`.
+
+- File sizes use binary units consistently (1 KB = 1024 B): 1,000,001 bytes shows as 976.56 KB instead of 0.94 MB.
+
+- An invalid regex in a filter row now blocks applying the filters, like other missing values, instead of silently matching nothing.
+
+- Dates in the version history, changelog, library list, source refresh times and the media overview follow the app language instead of the system one.
+
+- Reordering tag categories shows an error when saving the new order fails, instead of the order silently jumping back.
+
 - After the upgrade, a one-time background task re-reads the size of local videos already in the library, so files affected by the cover-art and rotation fixes get correct resolution labels without a manual update. It runs a few files at a time, pauses while heavy tasks run, resumes after a restart and shows in the Tasks panel.
 
 - The Errors tab of media adding says why each file failed instead of listing only its path, and a failure to link tags parsed from file paths is reported there instead of stopping the remaining import steps.

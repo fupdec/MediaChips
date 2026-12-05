@@ -80,7 +80,7 @@ Image architectures: `linux/amd64`, `linux/arm64`.
 | `MEDIA_CHIPS_PUBLIC_HOST` | LAN/NAS IP used in the “open on other devices” link |
 | `MEDIA_CHIPS_MEDIA_ROOTS` | Optional comma-separated mount roots (default: directories under `/media`) |
 | `PUID` / `PGID` | Run as this UID/GID (Synology permission match) |
-| `TZ` | Container timezone |
+| `TZ` | Container timezone, e.g. `Europe/Berlin`. Date filters use it to decide which day a stored timestamp falls on; without it the container runs in UTC |
 | `FFMPEG_PATH` / `FFPROBE_PATH` | System ffmpeg binaries in the image |
 | `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | Main Google Drive OAuth client (also reused by extra Google Drive accounts without their own) |
 | `GOOGLE_OAUTH_REDIRECT_URI` | Optional Google Drive callback; a loopback address on a port other than the API port is ignored |

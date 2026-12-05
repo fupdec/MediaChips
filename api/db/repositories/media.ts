@@ -154,7 +154,7 @@ export function createMediaRepository(db: DrizzleClient) {
     /** Ordered missing-media scan rows (path existence + size/oshash match). */
     findAllForMissingScanOrderedById(folder?: string): MediaMissingScanRow[] {
       const patterns = folder ? buildFolderPathLikePatterns(folder) : []
-      const inFolder = patterns.length ? or(...patterns.map(pattern => like(media.path, pattern))) : undefined
+      const inFolder = patterns.length ? or(...patterns.map(pattern => sql`${media.path} LIKE ${pattern} ESCAPE '\\'`)) : undefined
       return db.select({
         id: media.id,
         path: media.path,
@@ -191,7 +191,7 @@ export function createMediaRepository(db: DrizzleClient) {
         path: media.path,
       })
         .from(media)
-        .where(or(...patterns.map((pattern) => like(media.path, pattern))))
+        .where(or(...patterns.map((pattern) => sql`${media.path} LIKE ${pattern} ESCAPE '\\'`)))
         .all()
     },
 
@@ -228,7 +228,7 @@ export function createMediaRepository(db: DrizzleClient) {
         return this.findPathEntriesByMediaTypeIds(typeIds)
       }
 
-      const pathConditions = patterns.map((pattern) => like(media.path, pattern))
+      const pathConditions = patterns.map((pattern) => sql`${media.path} LIKE ${pattern} ESCAPE '\\'`)
 
       return db.select({
         id: media.id,
@@ -563,7 +563,7 @@ export function createMediaRepository(db: DrizzleClient) {
 
         const inherited = db.select({id: media.id, mediaTypeId: media.mediaTypeId})
           .from(media)
-          .where(or(...patterns.map((pattern) => like(media.path, pattern))))
+          .where(or(...patterns.map((pattern) => sql`${media.path} LIKE ${pattern} ESCAPE '\\'`)))
           .all()
         for (const row of inherited) found.set(row.id, row.mediaTypeId)
       }

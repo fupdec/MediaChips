@@ -19,6 +19,7 @@ const itemsStore = {
   duplicates_by: null as string | null,
   listScopeIds: null as number[] | null,
   listScope: null as unknown,
+  filtersJoin: 'and' as 'and' | 'or',
   updateState: vi.fn(),
 }
 
@@ -71,6 +72,7 @@ describe('openMediaList', () => {
     itemsStore.filters = []
     itemsStore.listScopeIds = null
     itemsStore.listScope = null
+    itemsStore.filtersJoin = 'and'
   })
 
   it('waits for filters controller before applySaved from home', async () => {
@@ -107,5 +109,30 @@ describe('openMediaList', () => {
     expect(filtersController.applySaved).toHaveBeenCalledWith([filter])
     expect(pageCommands.setSortBy).toHaveBeenCalledWith('mediaCreatedAt')
     expect(pageCommands.setGroupBy).toHaveBeenCalledWith('dateDay')
+  })
+
+  it('switches the page to "match all" before applying preset rows', async () => {
+    filtersRegistered = true
+    itemsStore.filtersJoin = 'or'
+    let joinWhenApplied: string | null = null
+    filtersController.applySaved.mockImplementationOnce(async () => {
+      joinWhenApplied = itemsStore.filtersJoin
+    })
+    const {useOpenMediaList} = await import('./openMediaList')
+    await useOpenMediaList().openMediaList({
+      filters: [
+        {param: 'createdAt', type: 'date', cond: '>=', val: '2026-12-05'},
+        {param: 'createdAt', type: 'date', cond: '<', val: '2026-12-06'},
+      ] as never,
+    })
+    expect(joinWhenApplied).toBe('and')
+  })
+
+  it('leaves the join mode alone for a scoped id list', async () => {
+    filtersRegistered = true
+    itemsStore.filtersJoin = 'or'
+    const {useOpenMediaList} = await import('./openMediaList')
+    await useOpenMediaList().openMediaList({ids: [1, 2]})
+    expect(itemsStore.filtersJoin).toBe('or')
   })
 })

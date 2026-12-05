@@ -76,22 +76,21 @@ export function getFilterObject(obj: Partial<FilterObject> = {}): FilterObject {
 export function getReadableFileSize(bytes: number, isObject?: false): string
 export function getReadableFileSize(bytes: number, isObject: true): ReadableFileSize
 export function getReadableFileSize(bytes: number, isObject = false): string | ReadableFileSize {
-  const result: ReadableFileSize = { number: bytes, text: '' }
+  const result: ReadableFileSize = { number: bytes, text: 'B' }
 
-  if (bytes > 1e12) {
-    result.number = (bytes / 1024 / 1024 / 1024 / 1024 - 0.01).toFixed(2)
-    result.text = 'TB'
-  } else if (bytes > 1e9) {
-    result.number = (bytes / 1024 / 1024 / 1024 - 0.01).toFixed(2)
-    result.text = 'GB'
-  } else if (bytes > 1e6) {
-    result.number = (bytes / 1024 / 1024 - 0.01).toFixed(2)
-    result.text = 'MB'
-  } else if (bytes > 1000) {
-    result.number = (bytes / 1024 - 0.01).toFixed(2)
-    result.text = 'KB'
-  } else {
-    result.text = 'B'
+  // Binary units throughout (1 KB = 1024 B), as file managers on Windows show them. The old
+  // mix of decimal thresholds and binary division printed 1,000,001 bytes as "0.94 MB".
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = -1
+  // Plain bytes stay exact below 1 KB; above it, step up when the next unit would round to 1.00.
+  while (unit < units.length - 1 && (unit < 0 ? value >= 1024 : Number((value / 1024).toFixed(2)) >= 1)) {
+    value /= 1024
+    unit += 1
+  }
+  if (unit >= 0) {
+    result.number = value.toFixed(2)
+    result.text = units[unit]
   }
 
   return isObject ? result : `${result.number} ${result.text}`
@@ -150,12 +149,13 @@ export function getFileExtensionFromPath(fullPath: string): string {
   return fullPath.split('.').pop()!.toLowerCase()
 }
 
-export function getDateFromMs(ms: number): string {
+export function getDateFromMs(ms: number, locale?: string | null): string {
   const date = new Date(ms)
-  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString()
+  const intl = appIntlLocale(locale)
+  return date.toLocaleDateString(intl) + ' ' + date.toLocaleTimeString(intl)
 }
 
-const FILTER_DATE_LOCALES: Record<string, string> = {
+const APP_INTL_LOCALES: Record<string, string> = {
   en: 'en',
   de: 'de',
   es: 'es',
@@ -169,6 +169,11 @@ const FILTER_DATE_LOCALES: Record<string, string> = {
   ko: 'ko',
   pl: 'pl',
   tr: 'tr',
+}
+
+/** BCP-47 tag for an app locale code ("cn" -> "zh-CN"), so dates follow the app language, not the OS. */
+export function appIntlLocale(locale?: string | null): string | undefined {
+  return APP_INTL_LOCALES[String(locale || '')] || undefined
 }
 
 /** Display-only formatting for filter date values stored as YYYY-MM-DD. */
@@ -191,7 +196,7 @@ export function formatFilterDateDisplay(value: unknown, locale?: string | null):
     return raw
   }
 
-  const resolvedLocale = FILTER_DATE_LOCALES[String(locale || '')] || undefined
+  const resolvedLocale = appIntlLocale(locale)
   return date.toLocaleDateString(resolvedLocale, {
     year: 'numeric',
     month: 'long',

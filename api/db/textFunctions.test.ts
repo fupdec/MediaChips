@@ -52,4 +52,22 @@ describe('textFunctions', () => {
     expect(matchesFilterRegex('(', 'text')).toBe(false)
     expect(matchesFilterRegex('a', null)).toBe(false)
   })
+  it('reads tag country lists like the JS filter', () => {
+    const sqlite = open()
+    const has = (stored: string | null, name: string) => (
+      sqlite.prepare('SELECT mc_country_has(?, ?) AS m').get(stored, name) as {m: number}
+    ).m
+    const count = (stored: string | null) => (
+      sqlite.prepare('SELECT mc_country_count(?) AS n').get(stored) as {n: number}
+    ).n
+    expect(has('Korea, Republic of', 'Korea, Republic of')).toBe(1)
+    expect(has('Congo, The Democratic Republic of the', 'Congo')).toBe(0)
+    expect(has('France\x1EItaly', 'Italy')).toBe(1)
+    expect(has('France,Italy', 'Italy')).toBe(1)
+    expect(has(null, 'France')).toBe(0)
+    expect(count('Korea, Republic of')).toBe(1)
+    expect(count('France\x1EItaly')).toBe(2)
+    expect(count('')).toBe(0)
+    expect(count(null)).toBe(0)
+  })
 })

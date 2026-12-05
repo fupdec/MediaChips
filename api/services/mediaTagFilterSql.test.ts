@@ -1,6 +1,7 @@
 /**
  * @vitest-environment node
  */
+import Database from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
 import {
   buildMediaPathUnderFolderSql,
@@ -12,7 +13,25 @@ describe('buildMediaPathUnderFolderSql', () => {
   it('normalizes separators for path prefix matching', () => {
     const sql = buildMediaPathUnderFolderSql('media.path', 'fp.path')
     expect(sql).toContain("REPLACE(media.path, '\\', '/')")
-    expect(sql).toContain("RTRIM(REPLACE(fp.path, '\\', '/'), '/') || '/%'")
+    expect(sql).toContain("RTRIM(REPLACE(fp.path, '\\', '/'), '/')")
+  })
+
+  it('matches folder prefixes literally, like isMediaPathUnderFolder', () => {
+    const db = new Database(':memory:')
+    try {
+      const sql = buildMediaPathUnderFolderSql(':media', ':folder')
+      const under = db.prepare(`SELECT ${sql} AS under`)
+      const check = (media: string, folder: string) => (under.get({media, folder}) as {under: number}).under
+      expect(check('/Videos/my_stuff/a.mp4', '/Videos/my_stuff')).toBe(1)
+      expect(check('/Videos/myXstuff/a.mp4', '/Videos/my_stuff')).toBe(0)
+      expect(check('/Videos/100%/a.mp4', '/Videos/100%')).toBe(1)
+      expect(check('/Videos/100 percent/a.mp4', '/Videos/100%')).toBe(0)
+      expect(check('C:\\Videos\\Clips\\a.mp4', 'c:/videos/clips/')).toBe(1)
+      expect(check('/Videos/ClipsMore/a.mp4', '/Videos/Clips')).toBe(0)
+      expect(check('/Videos/a.mp4', '')).toBe(0)
+    } finally {
+      db.close()
+    }
   })
 })
 

@@ -966,16 +966,20 @@ async function createTagInCategory(metaId: number): Promise<void> {
 async function onCategoryReorderEnd(): Promise<void> {
   categoryDragging.value = false
 
+  let orderError: unknown = null
   await Promise.all(
     categoryRows.value.map(async (category, index) => {
       try {
         await typedApi.updateMeta(category.id, {order: index})
       } catch (error) {
         console.error('Failed updating meta order', category.id, error)
+        orderError ??= error
       }
     }),
   )
 
+  // The reload shows what was actually saved; say why the order jumped back.
+  if (orderError) void notifyRequestError(orderError)
   await reloadMetaCatalog()
 }
 

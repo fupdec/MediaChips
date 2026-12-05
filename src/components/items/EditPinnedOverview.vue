@@ -114,6 +114,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {appIntlLocale} from '@/services/formatUtils'
 import {useSettingsStore} from '@/stores/settings'
 import {setOption} from '@/services/settingsService'
 import dayjs from 'dayjs'
@@ -181,7 +182,8 @@ const getDateByKey = (key: string) => {
   const date = props.item?.[key]
   if (date) {
     const dateObj = new Date(date as string | number | Date)
-    return dateObj.toLocaleDateString() + ' ' + dateObj.toLocaleTimeString()
+    const intl = appIntlLocale(settingsStore.locale)
+    return dateObj.toLocaleDateString(intl) + ' ' + dateObj.toLocaleTimeString(intl)
   }
   return t('common.none')
 }

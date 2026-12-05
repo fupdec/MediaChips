@@ -24,8 +24,8 @@
         <section v-for="root in roots" :key="root.id" class="catalog-controls__root">
           <div class="catalog-controls__row">
             <strong>{{ root.name || t('sources.refresh.folder') }}</strong>
-            <span v-if="root.lastCompletedAt" class="catalog-controls__date">{{ t('sources.refresh.completed', {date: new Date(root.lastCompletedAt).toLocaleString()}) }}</span>
-            <span v-if="root.nextRunAt" class="catalog-controls__date">{{ t('sources.refresh.next', {date: new Date(root.nextRunAt).toLocaleString()}) }}</span>
+            <span v-if="root.lastCompletedAt" class="catalog-controls__date">{{ t('sources.refresh.completed', {date: new Date(root.lastCompletedAt).toLocaleString(appIntlLocale(locale))}) }}</span>
+            <span v-if="root.nextRunAt" class="catalog-controls__date">{{ t('sources.refresh.next', {date: new Date(root.nextRunAt).toLocaleString(appIntlLocale(locale))}) }}</span>
             <v-btn v-if="root.intervalMinutes" variant="text" size="x-small" :disabled="pending || !!running" @click="disableSchedule(root)">{{ t('sources.refresh.disable') }}</v-btn>
           </div>
           <div v-if="root.lastError" class="catalog-controls__root-error text-error" role="alert">{{ errorText(root.lastError) }}</div>
@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {appIntlLocale} from '@/services/formatUtils'
 import {sourceCatalogApi as api} from '@/services/typedApi/sourceCatalog'
 import type {CatalogRoot, SourceJob} from '@shared/sourceCatalog'
 import {useAppStore} from '@/stores/app'
@@ -66,7 +67,7 @@ const props = defineProps<{connectionId: string; rootKey: string; name: string}>
 const emit = defineEmits<{updated: []}>()
 const visible = defineModel<boolean>({default: false})
 const app = useAppStore()
-const {t, te} = useI18n()
+const {t, te, locale} = useI18n()
 const roots = ref<CatalogRoot[]>([])
 const interval = ref(0)
 const running = ref<SourceJob>()

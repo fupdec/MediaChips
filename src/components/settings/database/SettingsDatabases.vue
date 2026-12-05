@@ -87,7 +87,7 @@
             <span class="databases-card__stat">
               <v-icon icon="mdi-calendar-outline" size="14" class="mr-1"/>
               {{ t('settings_labels.database.created') }}
-              {{ getDateFromMs(item.createdAt) }}
+              {{ getDateFromMs(item.createdAt, locale) }}
             </span>
             <span class="databases-card__stat databases-card__stat--mono">
               ID {{ item.id }}
@@ -309,7 +309,7 @@ const store = useAppStore()
 const proGate = useProFeatureGate()
 const dialogsStore = useDialogsStore()
 const tasksStore = useTasksStore()
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 /* state */
 const dbName = ref('')

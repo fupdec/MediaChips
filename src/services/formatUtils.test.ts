@@ -12,6 +12,7 @@ import {
   formatFilterDateDisplay,
   getReadableVideoHeight,
   getReadableBitrate,
+  appIntlLocale,
   getReadableVideoQuality,
 } from '@/services/formatUtils'
 
@@ -23,7 +24,14 @@ describe('formatUtils', () => {
 
   it('formats file sizes', () => {
     expect(getReadableFileSize(500)).toBe('500 B')
-    expect(getReadableFileSize(2048)).toMatch(/KB/)
+    expect(getReadableFileSize(1023)).toBe('1023 B')
+    expect(getReadableFileSize(1024)).toBe('1.00 KB')
+    expect(getReadableFileSize(2048)).toBe('2.00 KB')
+    expect(getReadableFileSize(1_000_001)).toBe('976.56 KB')
+    expect(getReadableFileSize(1024 * 1024 * 1.5)).toBe('1.50 MB')
+    expect(getReadableFileSize(1024 ** 3 - 1)).toBe('1.00 GB')
+    expect(getReadableFileSize(5 * 1024 ** 4)).toBe('5.00 TB')
+    expect(getReadableFileSize(2048, true)).toEqual({number: '2.00', text: 'KB'})
   })
 
   it('detects dark text on dark backgrounds', () => {
@@ -111,5 +119,16 @@ describe('getReadableBitrate', () => {
     [128, '128 bps'],
   ])('%i -> %s', (value, label) => {
     expect(getReadableBitrate(value)).toBe(label)
+  })
+})
+
+describe('appIntlLocale', () => {
+  it('maps app locale codes to Intl tags and leaves unknown ones to the runtime', () => {
+    expect(appIntlLocale('cn')).toBe('zh-CN')
+    expect(appIntlLocale('tw')).toBe('zh-TW')
+    expect(appIntlLocale('pt')).toBe('pt-BR')
+    expect(appIntlLocale('ru')).toBe('ru')
+    expect(appIntlLocale('xx')).toBeUndefined()
+    expect(appIntlLocale(null)).toBeUndefined()
   })
 })

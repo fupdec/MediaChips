@@ -102,7 +102,7 @@ describe('buildMediaFilterQuery', () => {
 
     expect(result.joinSql).toContain('FROM tagsInFolders tif')
     expect(result.joinSql).toContain('media.mediaTypeId = :mediaTypeId')
-    expect(result.joinSql).toContain("LIKE RTRIM(REPLACE(fp.path")
+    expect(result.joinSql).toContain("RTRIM(REPLACE(fp.path")
     expect(result.joinSql).toContain('UNION')
   })
 
@@ -189,7 +189,7 @@ describe('buildMediaFilterQuery', () => {
 
     expect(result.whereSql).toContain('media.path LIKE')
     expect(Object.values(result.replacements)).toEqual(
-      expect.arrayContaining(['/media/videos/%', '/media/videos\\%']),
+      expect.arrayContaining(['/media/videos/%', '/media/videos\\\\%']),
     )
   })
 

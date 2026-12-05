@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import {parseCountries} from '../utils/country'
 
 const REGISTERED = new WeakSet<object>()
 const REGEX_CACHE_LIMIT = 64
@@ -29,7 +30,37 @@ export function unicodeLower(value: unknown): string | null {
   return value == null ? null : String(value).toLowerCase()
 }
 
-/** Text helpers used by filters: `mc_lower(text)` and `regexp(pattern, text)` (also backs the REGEXP operator). */
+/**
+ * Whether a stored tag country list holds `name`. Parsed like the JS filter, so names that
+ * contain a comma ("Korea, Republic of") are one country and "Congo" does not match
+ * "Congo, The Democratic Republic of the".
+ */
+export function countryListHas(stored: unknown, name: unknown): boolean {
+  if (stored == null || name == null || name === '') return false
+  return parsedCountries(String(stored)).includes(String(name))
+}
+
+export function countryListCount(stored: unknown): number {
+  return stored == null ? 0 : parsedCountries(String(stored)).length
+}
+
+const COUNTRY_CACHE_LIMIT = 512
+const countryCache = new Map<string, string[]>()
+
+/** Legacy comma lists are parsed against every known name; a filter asks about the same few lists per row. */
+function parsedCountries(stored: string): string[] {
+  const cached = countryCache.get(stored)
+  if (cached) return cached
+  const parsed = parseCountries(stored)
+  if (countryCache.size >= COUNTRY_CACHE_LIMIT) countryCache.delete(countryCache.keys().next().value as string)
+  countryCache.set(stored, parsed)
+  return parsed
+}
+
+/**
+ * Text helpers used by filters: `mc_lower(text)`, `regexp(pattern, text)` (also backs the
+ * REGEXP operator), `mc_country_has(country, name)` and `mc_country_count(country)`.
+ */
 export function registerTextFunctions(sqlite: Database.Database): void {
   const key = sqlite as object
   if (REGISTERED.has(key)) return
@@ -37,5 +68,9 @@ export function registerTextFunctions(sqlite: Database.Database): void {
   sqlite.function('regexp', {deterministic: true}, (pattern: unknown, value: unknown) => (
     matchesFilterRegex(pattern, value) ? 1 : 0
   ))
+  sqlite.function('mc_country_has', {deterministic: true}, (stored: unknown, name: unknown) => (
+    countryListHas(stored, name) ? 1 : 0
+  ))
+  sqlite.function('mc_country_count', {deterministic: true}, (stored: unknown) => countryListCount(stored))
   REGISTERED.add(key)
 }

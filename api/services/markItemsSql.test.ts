@@ -12,6 +12,7 @@ import {
   countMarksFiltered,
   queryMarkPageIds,
 } from './markItemsSql'
+import {matchesMarkTypeFilter} from './markItemsFilter'
 
 function createMarksTestDb(): ApiDb & {dbPath: string} {
   const {sqlite, drizzle, dbPath} = createSharedTestDb('mark-items-sql')
@@ -113,5 +114,57 @@ describe('loadMarkItems', () => {
     })
     expect(result.totalFiltered).toBe(1)
     expect(result.items[0].id).toBe(4)
+  })
+})
+
+describe('mark type filters match the player', () => {
+  const MARKS = [
+    {id: 11, type: 'favorite', icon: null, tagId: null},
+    {id: 12, type: 'bookmark', icon: null, tagId: null},
+    {id: 13, type: 'bookmark', icon: 'flag', tagId: null},
+    {id: 14, type: 'bookmark', icon: 'movie-open-outline', tagId: null},
+    {id: 15, type: 'bookmark', icon: 'mdi-movie-open-outline', tagId: null},
+    {id: 16, type: 'scene', icon: null, tagId: null},
+    {id: 17, type: 'Scene', icon: null, tagId: null},
+    {id: 18, type: 'meta', icon: null, tagId: 100},
+    {id: 19, type: 'meta', icon: null, tagId: 200},
+    {id: 20, type: 'bookmark', icon: ' MDI-movie-open-outline ', tagId: null},
+    {id: 21, type: 'bookmark', icon: 'movie-open-outline', tagId: 100},
+  ]
+  const TAG_META: Record<number, number> = {100: 10, 200: 20}
+  let db: ApiDb & {dbPath: string}
+
+  beforeEach(() => {
+    db = createMarksTestDb()
+    db.sqlite.exec(`
+      DELETE FROM marks;
+      INSERT INTO meta (id, name, createdAt, updatedAt) VALUES (20, 'Places', '2024-01-01', '2024-01-01');
+      INSERT INTO tags (id, name, metaId, createdAt, updatedAt) VALUES (200, 'Beach', 20, '2024-01-01', '2024-01-01');
+    `)
+    const insert = db.sqlite.prepare('INSERT INTO marks (id, type, time, tagId, mediaId, icon) VALUES (?, ?, ?, ?, 1, ?)')
+    for (const mark of MARKS) insert.run(mark.id, mark.type, mark.id, mark.tagId, mark.icon)
+  })
+
+  afterEach(() => {
+    closeTestDb({sqlite: db.sqlite, dbPath: db.dbPath})
+  })
+
+  it.each([
+    [['favorite']],
+    [['bookmark']],
+    [['chapter']],
+    [[10]],
+    [['20']],
+    [['bookmark', 'chapter']],
+    [['favorite', 'bookmark', 'chapter', 10, 20]],
+  ])('%j', (types) => {
+    const sql = queryMarkPageIds(db, {types, sortBy: 'id', sortDir: 'asc', limit: 100})
+    const player = MARKS
+      .filter((mark) => matchesMarkTypeFilter({
+        ...mark,
+        tag: mark.tagId ? {metaId: TAG_META[mark.tagId]} : null,
+      } as never, types))
+      .map((mark) => mark.id)
+    expect(sql).toEqual(player)
   })
 })

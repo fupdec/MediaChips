@@ -1,32 +1,18 @@
 import type {FilterLike} from '../types/db'
 import type {SqlParamBinder} from '../types/mediaFilter'
-import {COUNTRY_DELIMITER} from '../utils/country'
 
-const COUNTRY_DELIMITER_SQL = `char(${COUNTRY_DELIMITER.charCodeAt(0)})`
-
+/**
+ * The tag's country list contains the country. `mc_country_has` parses the list like the JS
+ * filter (names with commas stay whole); `instr` is an exact, cheap pre-check.
+ */
 export function buildTagCountryMatchSql(tagAlias: string, countryKey: string) {
   const countryColumn = `${tagAlias}.country`
-
-  return `(
-    ${countryColumn} = ${countryKey}
-    OR ${countryColumn} LIKE ${countryKey} || ${COUNTRY_DELIMITER_SQL} || '%'
-    OR ${countryColumn} LIKE '%' || ${COUNTRY_DELIMITER_SQL} || ${countryKey} || ${COUNTRY_DELIMITER_SQL} || '%'
-    OR ${countryColumn} LIKE '%' || ${COUNTRY_DELIMITER_SQL} || ${countryKey}
-    OR ${countryColumn} LIKE ${countryKey} || ',%'
-    OR ${countryColumn} LIKE '%,' || ${countryKey} || ',%'
-    OR ${countryColumn} LIKE '%,' || ${countryKey}
-  )`
+  return `(instr(${countryColumn}, ${countryKey}) > 0 AND mc_country_has(${countryColumn}, ${countryKey}) = 1)`
 }
 
-/** Token count for delimiter/comma-separated country strings (non-empty → ≥ 1). */
+/** Number of countries in a stored list (0 for empty). */
 function buildCountryTokenCountSql(countryColumn: string): string {
-  return `(
-    CASE
-      WHEN ${countryColumn} IS NULL OR TRIM(${countryColumn}) = '' THEN 0
-      ELSE 1 + LENGTH(${countryColumn})
-        - LENGTH(REPLACE(REPLACE(${countryColumn}, ${COUNTRY_DELIMITER_SQL}, ''), ',', ''))
-    END
-  )`
+  return `mc_country_count(${countryColumn})`
 }
 
 function buildCountryMatchCountSql(

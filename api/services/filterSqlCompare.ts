@@ -107,7 +107,7 @@ export function buildStringComparison(
   if (cond === 'under folder') {
     const patterns = buildFolderPathLikePatterns(stringFilterValue(val))
     if (!patterns.length) return '0 = 1'
-    const clauses = patterns.map((pattern) => `${columnExpr} LIKE ${nextParam(pattern)}`)
+    const clauses = patterns.map((pattern) => `${columnExpr} LIKE ${nextParam(pattern)} ESCAPE '\\'`)
     return `(${clauses.join(' OR ')})`
   }
 
@@ -122,11 +122,12 @@ export function buildStringComparison(
   // mc_lower: SQLite LOWER/LIKE fold only ASCII; escape so "50%" or "a_b" match literally.
   const patternKey = nextParam(`%${escapeLikePattern(normalized)}%`)
 
+  // An empty value contains nothing (same as the "empty" condition), even for an empty search text.
   if (cond === 'includes' || cond === 'like') {
-    return `mc_lower(${columnExpr}) LIKE ${patternKey} ESCAPE '\\'`
+    return `(${columnExpr} != '' AND mc_lower(${columnExpr}) LIKE ${patternKey} ESCAPE '\\')`
   }
   if (cond === 'excludes' || cond === 'not like') {
-    return `(${columnExpr} IS NULL OR mc_lower(${columnExpr}) NOT LIKE ${patternKey} ESCAPE '\\')`
+    return `(${columnExpr} IS NULL OR ${columnExpr} = '' OR mc_lower(${columnExpr}) NOT LIKE ${patternKey} ESCAPE '\\')`
   }
 
   return null

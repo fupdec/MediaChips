@@ -3,6 +3,7 @@ import {queryAll, queryGet} from '../db/utils/rawQuery'
 import {MEDIA_NOT_IN_TRASH_SQL} from '../../shared/mediaTrash'
 import {notInTrashSql} from '../../shared/entityTrash'
 import {escapeLikePattern} from './globalSearchMerge'
+import {CHAPTER_MARK_ICON} from '../../shared/markIcons'
 
 const MARKS_FROM = `
 FROM marks
@@ -21,6 +22,21 @@ export type MarkListQueryOptions = {
   clipsOnly?: boolean
 }
 
+/** Icon without the optional `mdi-` prefix, like normalizeMarkIcon (empty when unset). */
+const MARK_ICON_SQL = `(CASE
+  WHEN lower(substr(trim(COALESCE(marks.icon, '')), 1, 4)) = 'mdi-' THEN substr(trim(marks.icon), 5)
+  ELSE trim(COALESCE(marks.icon, ''))
+END)`
+
+/** Same rule as isChapterMark: bookmark with the chapter icon (or legacy scene), without a tag. */
+const CHAPTER_MARK_SQL = `(
+  marks.tagId IS NULL
+  AND (
+    (marks.type = 'bookmark' AND ${MARK_ICON_SQL} = '${CHAPTER_MARK_ICON}')
+    OR lower(COALESCE(marks.type, '')) = 'scene'
+  )
+)`
+
 function buildMarkTypeSql(
   types: Array<number | string>,
   replacements: Record<string, unknown>,
@@ -32,17 +48,10 @@ function buildMarkTypeSql(
     clauses.push(`marks.type = 'favorite'`)
   }
   if (types.includes('bookmark')) {
-    // Plain bookmarks: type=bookmark and not the chapter icon (null icon counts as bookmark).
-    clauses.push(`(
-      marks.type = 'bookmark'
-      AND COALESCE(marks.icon, 'bookmark') != 'movie-open-outline'
-    )`)
+    clauses.push(`(marks.type = 'bookmark' AND NOT ${CHAPTER_MARK_SQL})`)
   }
   if (types.includes('chapter') || types.includes('scene')) {
-    clauses.push(`(
-      (marks.type = 'bookmark' AND marks.icon = 'movie-open-outline' AND marks.tagId IS NULL)
-      OR (lower(COALESCE(marks.type, '')) = 'scene' AND marks.tagId IS NULL)
-    )`)
+    clauses.push(CHAPTER_MARK_SQL)
   }
 
   const metaIds = [...new Set(

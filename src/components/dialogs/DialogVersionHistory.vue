@@ -64,12 +64,13 @@
 <script setup lang="ts">
 import {ref, computed, onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {appIntlLocale} from '@/services/formatUtils'
 import {useDisplay} from 'vuetify'
 import {useDialogsStore} from '@/stores/dialogs'
 import DialogHeader from "@/components/elements/DialogHeader.vue"
 import { getMergedVersionHistory } from '@/services/changelog'
 
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 
 interface VersionEntry {
@@ -107,7 +108,7 @@ const updateActive = (version: VersionEntry) => {
 const convertDate = (str: string) => {
   try {
     const date = new Date(str)
-    return date.toLocaleDateString()
+    return date.toLocaleDateString(appIntlLocale(locale.value))
   } catch (error) {
     console.error('Date conversion error:', error)
     return str // Возвращаем исходную строку в случае ошибки

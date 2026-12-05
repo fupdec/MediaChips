@@ -148,6 +148,9 @@ export function useOpenMediaList() {
     }
 
     if (filters?.length) {
+      // Preset rows (a day range, tags of a focus session) are meant to all hold; a page left
+      // in "match any" mode would OR them and show the whole library.
+      itemsStore.filtersJoin = 'and'
       await Promise.resolve(filtersController.applySaved(filters))
     }
 

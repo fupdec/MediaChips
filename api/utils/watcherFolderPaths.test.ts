@@ -6,7 +6,7 @@ describe('buildFolderPathLikePatterns', () => {
     const patterns = buildFolderPathLikePatterns('/media/videos')
 
     expect(patterns).toContain('/media/videos/%')
-    expect(patterns).toContain('/media/videos\\%')
+    expect(patterns).toContain('/media/videos\\\\%')
   })
 
   it('strips trailing separators before building patterns', () => {
@@ -14,5 +14,10 @@ describe('buildFolderPathLikePatterns', () => {
 
     expect(patterns).toContain('/media/videos/%')
     expect(patterns.some((pattern) => pattern.includes('//%'))).toBe(false)
+  })
+
+  it('escapes LIKE wildcards in folder names', () => {
+    expect(buildFolderPathLikePatterns('/media/my_stuff')).toContain('/media/my\\_stuff/%')
+    expect(buildFolderPathLikePatterns('/media/100%')).toContain('/media/100\\%/%')
   })
 })

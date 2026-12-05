@@ -163,8 +163,7 @@
           variant="outlined"
           rounded
           :placeholder="t('regex_builder.pattern')"
-          :error="Boolean(regexPatternError)"
-          :error-messages="regexPatternError"
+          :rules="[() => !regexPatternError || regexPatternError]"
           hide-details="auto"
         >
           <template #append-inner>

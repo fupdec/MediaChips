@@ -144,3 +144,22 @@ it('uses the local day of timestamps in the fallback date filter', () => {
     process.env.TZ = previous
   }
 })
+
+it('reads zone-less SQLite timestamps as UTC in the fallback date filter', () => {
+  const previous = process.env.TZ
+  process.env.TZ = 'America/New_York'
+  try {
+    // 02:00 UTC on Dec 5 is still Dec 4 in New York; SQLite's date(x, 'localtime') agrees.
+    const items = [
+      item({id: 1, updatedAt: '2026-12-05 02:00:00'}),
+      item({id: 2, updatedAt: '2026-12-05 12:00:00'}),
+    ]
+    const result = filterItems(
+      [{param: 'updatedAt', type: 'date', cond: '=', val: '2026-12-04', active: true}],
+      'media', items, 'id', 'asc', false,
+    )
+    expect(result.map(row => row.id)).toEqual([1])
+  } finally {
+    process.env.TZ = previous
+  }
+})

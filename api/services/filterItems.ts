@@ -77,6 +77,13 @@ const isTruthyValue = (value: unknown) => (
   value === '1' || value === 1 || value === true || value === 'true' || value === 'TRUE'
 )
 
+/** Stored timestamps without a zone ("2026-07-06 23:30:00", from CURRENT_TIMESTAMP) are UTC, as SQLite reads them. */
+export function parseStoredDate(raw: unknown): Date {
+  const text = String(raw ?? '').trim()
+  const naive = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/.exec(text)
+  return new Date(naive ? `${naive[1]}T${naive[2]}Z` : text)
+}
+
 export function filterItems(
   filters_all: FilterLike[],
   type: string,
@@ -135,7 +142,7 @@ export function filterItems(
           is_match = !is_match;
         }
       } else if (type === 'date') {
-        const itemDate = new Date(String(item_val ?? ''))
+        const itemDate = parseStoredDate(item_val)
         const filterDate = new Date(String(val ?? ''))
         if (Number.isNaN(itemDate.getTime()) || Number.isNaN(filterDate.getTime())) {
           is_match = false
@@ -211,6 +218,9 @@ export function filterItems(
         } else if (cond === 'not null') { // не пусто
           is_match = !isEmpty(tags);
         } else if (cond === 'not in') {
+          is_match = !tags.some((tagId) => filterValues.includes(tagId))
+        } else if (cond === 'not in all' && by === 'ext') {
+          // A file has one format, so "excludes all" means none of them (same as SQL).
           is_match = !tags.some((tagId) => filterValues.includes(tagId))
         } else if (cond === 'not in all') { // excludes all (missing at least one)
           if (!filterValues.length) {
