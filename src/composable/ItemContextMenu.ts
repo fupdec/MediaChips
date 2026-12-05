@@ -70,6 +70,8 @@ export interface ItemContextMenuOptions {
   x?: number
   /** Force single-item menu/actions (e.g. global search results). */
   singleItem?: boolean
+  /** Hide card-specific selection controls in the app bar menu. */
+  selectionControls?: boolean
 }
 
 type ContextItem = PageItem
@@ -824,7 +826,7 @@ export default function useItemContextMenu(
     }
 
     const is_selected = itemsStore.selection.includes(item.id)
-    if (!options.singleItem) {
+    if (!options.singleItem && options.selectionControls !== false) {
       const last = contextMenu[contextMenu.length - 1]
       if (last?.type !== 'divider') {
         contextMenu.push({type: 'divider'})

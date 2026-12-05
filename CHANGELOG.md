@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bulk duplicate merging no longer shows an extra toast listing unavailable backup files alongside the group summary.
 
+- The app bar selection menu now shares bulk actions, submenus and availability rules with the card context menu.
+
 - Date equality filters now match the entire selected day instead of only timestamps at midnight.
 
 - The "connection to the server lost" banner no longer covers the window buttons (Windows caption buttons, macOS traffic lights) and the window can still be dragged by it.

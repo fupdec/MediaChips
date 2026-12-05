@@ -38,59 +38,21 @@
       </template>
 
       <v-list density="compact" class="context-menu" :lines="false" nav rounded="lg">
-        <v-list-item
+        <SelectionMenuEntries
           v-if="supportsBulkEdit"
-          link
-          prepend-icon="mdi-pencil-plus"
-          :title="t('common.edit')"
-          :disabled="itemsStore.selection.length === 0"
-          @click="runFromMoreMenu(openBulkEdit)"
+          :entries="selectionMenu"
+          @activate="runFromMoreMenu"
         />
         <v-list-item
-          v-if="itemsStore.type === 'media'"
-          link
-          prepend-icon="mdi-set-merge"
-          :title="t('context_menu.merge_media')"
-          :disabled="itemsStore.selection.length < 2"
-          @click="runFromMoreMenu(openMediaMerge)"
-        />
-        <v-list-item
-          v-if="supportsBulkEdit && sessionFocusStore.isActive"
-          link
-          prepend-icon="mdi-bullseye-arrow"
-          :title="sessionFocusStore.tags.length === 1
-            ? t('session_focus.apply_short', {name: sessionFocusStore.tag?.name || ''})
-            : t('session_focus.apply_all_short')"
-          :disabled="itemsStore.selection.length === 0"
-          @click="runFromMoreMenu(applyFocusToSelection)"
-        />
-        <v-list-item
+          v-else
           link
           prepend-icon="mdi-delete"
           :title="t('common.delete')"
           :disabled="itemsStore.selection.length === 0"
           @click="runFromMoreMenu(openDelete)"
         />
-        <v-list-item
-          v-if="itemsStore.type === 'media'"
-          link
-          prepend-icon="mdi-file-swap-outline"
-          :title="t('metadata_transfer.title')"
-          @click="runFromMoreMenu(() => { metadataTransferOpen = true })"
-        />
-        <v-list-item
-          v-if="itemsStore.type === 'media'"
-          link
-          prepend-icon="mdi-file-cog-outline"
-          :title="t('originals.title')"
-          :disabled="itemsStore.selection.length === 0"
-          @click="runFromMoreMenu(() => { originalsOpen = true })"
-        />
       </v-list>
     </v-menu>
-
-    <DialogMetadataTransfer v-if="itemsStore.type === 'media'" v-model="metadataTransferOpen" :media-ids="itemsStore.selection" />
-    <DialogOriginalOperations v-if="itemsStore.type === 'media'" v-model="originalsOpen" :media-ids="itemsStore.selection" />
 
     <!-- Only the count on the chip; the full wording (with size) is in the tooltip. -->
     <v-chip
@@ -109,19 +71,17 @@
 </template>
 
 <script setup lang="ts">
-import {computed, defineAsyncComponent, ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useRoute} from 'vue-router'
 import {selectAllMixedGridEntries} from '@/composable/mixedGridSelection'
 import {useSelectionFilesize} from '@/composable/useSelectionFilesize'
-import {resolveSelectedMediaItems} from '@/utils/resolveSelection'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
-import {useSessionFocusStore} from '@/stores/sessionFocus'
-import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import useItemContextMenu from '@/composable/ItemContextMenu'
+import SelectionMenuEntries from './SelectionMenuEntries.vue'
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {typedApi} from '@/services/typedApi'
@@ -129,18 +89,12 @@ import {setNotification} from '@/services/notificationService'
 import {useEventBus} from '@/utils/eventBus'
 import type {MediaItem, Tag} from '@/types/stores'
 
-const DialogMetadataTransfer = defineAsyncComponent(() => import('@/components/dialogs/DialogMetadataTransfer.vue'))
-const DialogOriginalOperations = defineAsyncComponent(() => import('@/components/dialogs/DialogOriginalOperations.vue'))
 const moreMenuOpen = ref(false)
-const metadataTransferOpen = ref(false)
-const originalsOpen = ref(false)
 const fsSelection = useFsBrowseSelection()
 const route = useRoute()
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
-const sessionFocusStore = useSessionFocusStore()
-const {applyFocusTagToMediaIds, applyTrayToItems} = useSessionFocusActions()
 const eventBus = useEventBus()
 const {t} = useI18n()
 
@@ -190,38 +144,17 @@ function toggleSelect() {
   itemsStore.toggleSelectMode()
 }
 
-function openBulkEdit() {
-  if (itemsStore.selection.length === 0) return
-  dialogsStore.bulkEditingItems = true
-  itemsStore.isSelect = false
-}
+const selectionMenu = computed(() => {
+  if (!supportsBulkEdit.value) return []
+  const item = resolveRepresentativeItem()
+  return useItemContextMenu(item, itemsStore.type, selectionMeta.value, true, null, {
+    selectionControls: false,
+  }).getContextMenu()
+})
 
-function applyFocusToSelection() {
-  if (!sessionFocusStore.isActive || itemsStore.selection.length === 0) return
-  if (itemsStore.type === 'tag') {
-    void applyTrayToItems([...itemsStore.selection], 'tag')
-    return
-  }
-  void applyFocusTagToMediaIds([...itemsStore.selection])
-}
-
-function runFromMoreMenu(action: () => void | Promise<void>) {
+function runFromMoreMenu(action: () => unknown) {
   moreMenuOpen.value = false
   action()
-}
-
-async function openMediaMerge() {
-  if (itemsStore.type !== 'media' || itemsStore.selection.length < 2) return
-  const ids = [...itemsStore.selection]
-  try {
-    const selectedMedia = await resolveSelectedMediaItems(ids)
-    if (selectedMedia.length !== new Set(ids).size) throw new Error('Some selected media are unavailable')
-    dialogsStore.openMediaMerge(selectedMedia)
-    itemsStore.isSelect = false
-  } catch (error) {
-    console.error('Failed loading media for merge', error)
-    setNotification({type: 'error', title: t('media.dialogs.merge_media_failed')})
-  }
 }
 
 function openDelete() {

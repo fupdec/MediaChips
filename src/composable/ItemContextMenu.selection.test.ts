@@ -160,3 +160,19 @@ it('retries a ZIP gallery through another selected entry after a failed request'
   expect(mocks.items.selection).toEqual([])
   errorLog.mockRestore()
 })
+
+describe('shared bulk menu', () => {
+  it('keeps the same actions in the app bar without the individual card selection control', () => {
+    const item = {id: 1, name: 'first', metaId: 5} as Tag
+    const card = useItemContextMenu(item, 'tag', null, true, null).getContextMenu()
+    const appBar = useItemContextMenu(item, 'tag', null, true, null, {
+      selectionControls: false,
+    }).getContextMenu()
+    const actions = (entries: typeof card) => entries
+      .filter(entry => entry.type !== 'divider' && entry.icon !== 'checkbox-blank-outline')
+      .map(({name, icon, disabled}) => ({name, icon, disabled}))
+    expect(actions(appBar)).toEqual(actions(card))
+    expect(card.some(entry => entry.icon === 'checkbox-blank-outline')).toBe(true)
+    expect(appBar.some(entry => entry.icon === 'checkbox-blank-outline')).toBe(false)
+  })
+})
