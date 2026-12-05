@@ -375,6 +375,7 @@ import PagePickerField from '@/components/elements/PagePickerField.vue'
 import {pickerOption} from '@/utils/pagePickerField'
 import {getErrorResponseData} from '@/types/vue'
 import {useItemsListSync} from '@/composable/itemsListSync'
+import {duplicateMergeNotifications} from '@/utils/duplicateMergeNotifications'
 import type {MediaDuplicateGroupsResult} from '@shared/api/responses'
 import type {MediaItem} from '@/types/stores'
 
@@ -390,8 +391,6 @@ const BULK_SKIP_FLUSH = 10
 /** Groups merged at once in a batch: where it starts, and the most it grows to while the provider keeps up. */
 const MERGE_START_CONCURRENCY = 3
 const MERGE_MAX_CONCURRENCY = 8
-/** Paths listed in a merge-issue notification; the rest are counted. */
-const ISSUE_LINES = 5
 
 type ReviewGroup = {
   key: string
@@ -814,12 +813,10 @@ async function mergeGroupItems(originalGroup: ReviewGroup, syncList = true) {
 }
 
 /** Unavailable copies and retained files, reported once however many groups merged. */
-function notifyMergeIssues(results: MergeResult[]) {
-  const unavailable = results.flatMap((res) => res.unavailableCopyPaths || [])
-  const warnings = results.flatMap((res) => res.fileWarnings || [])
-  const list = (lines: string[]) => [...lines.slice(0, ISSUE_LINES), ...(lines.length > ISSUE_LINES ? [`+${lines.length - ISSUE_LINES}`] : [])].join('\n')
-  if (unavailable.length) notificationsStore.setNotification({type: 'info', title: t('media.dialogs.duplicate_review_unavailable_copies'), text: list(unavailable)})
-  if (warnings.length) notificationsStore.setNotification({type: 'warning', title: t('duplicateSimilarity.filesRetained'), text: list(warnings)})
+function notifyMergeIssues(results: MergeResult[], bulk = false) {
+  for (const notification of duplicateMergeNotifications(results, bulk)) {
+    notificationsStore.setNotification({...notification, title: t(notification.title)})
+  }
 }
 
 type MergeResult = Awaited<ReturnType<typeof typedApi.mergeMedia>>['data']
@@ -930,7 +927,7 @@ async function mergeAllSuggested(automatic = false) {
       })
       skipGroups(mergedKeys)
       syncMainList(results)
-      notifyMergeIssues(results)
+      notifyMergeIssues(results, true)
       notificationsStore.setNotification({
         type: failed ? 'warning' : 'success',
         title: failed

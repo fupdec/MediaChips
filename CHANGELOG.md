@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Bulk duplicate merging no longer shows an extra toast listing unavailable backup files alongside the group summary.
+
 - Date equality filters now match the entire selected day instead of only timestamps at midnight.
 
 - With "Sync dark mode with the system" on, the app now follows the OS switching between light and dark while it is running, not only right after the option is toggled.
