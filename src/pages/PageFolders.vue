@@ -945,6 +945,15 @@ import type {FsBrowseEntry} from '@/components/folders/FsBrowseEntry'
 import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {useTasksStore} from '@/stores/tasks'
 import {pendingFolderCrumbs} from '@/utils/pendingFolderCrumbs'
+import {
+  readFoldersPageState,
+  resolveSavedPath,
+  resolveSavedPresenceFilter,
+  resolveSavedViewMode,
+  writeFoldersPageState,
+  type FoldersViewMode,
+} from '@/utils/foldersPageState'
+import {useFolderNameDialog} from '@/composable/useFolderNameDialog'
 
 type Breadcrumb = {
   path: string
@@ -990,58 +999,9 @@ const sortParam = computed({
     sort.value = value
   },
 })
-const foldersPageStorageKey = 'mediachips:folders-page-state'
-
-type FoldersViewMode = 'cards' | 'icons' | 'list'
-
-type FoldersPageState = {
-  presenceFilter?: PresenceFilter
-  browseMode?: 'library' | 'filesystem'
-  /** @deprecated prefer viewMode */
-  listMode?: boolean
-  viewMode?: FoldersViewMode
-  showFiltersPanel?: boolean
-  path?: string | null
-  libraryPath?: string | null
-  filesystemPath?: string
-}
-
-function readFoldersPageState(): FoldersPageState {
-  if (typeof window === 'undefined') return {}
-  try {
-    const raw = window.localStorage.getItem(foldersPageStorageKey)
-    if (!raw) return {}
-    const value = JSON.parse(raw) as FoldersPageState
-    return value && typeof value === 'object' ? value : {}
-  } catch {
-    return {}
-  }
-}
-
-function writeFoldersPageState(patch: Partial<FoldersPageState>) {
-  if (typeof window === 'undefined') return
-  try {
-    const current = readFoldersPageState()
-    window.localStorage.setItem(foldersPageStorageKey, JSON.stringify({...current, ...patch}))
-  } catch {
-    // Storage can be unavailable in restricted browser contexts.
-  }
-}
-
-function resolveSavedViewMode(state: FoldersPageState): FoldersViewMode {
-  if (state.viewMode === 'cards' || state.viewMode === 'icons' || state.viewMode === 'list') {
-    return state.viewMode
-  }
-  return state.listMode === true ? 'list' : 'cards'
-}
-
 const savedFoldersPageState = readFoldersPageState()
 const foldersViewMode = ref<FoldersViewMode>(resolveSavedViewMode(savedFoldersPageState))
-const presenceFilter = ref<PresenceFilter>(
-  savedFoldersPageState.presenceFilter === 'library' || savedFoldersPageState.presenceFilter === 'new'
-    ? savedFoldersPageState.presenceFilter
-    : 'all',
-)
+const presenceFilter = ref<PresenceFilter>(resolveSavedPresenceFilter(savedFoldersPageState))
 const showAppearancePanel = ref(false)
 const showFiltersPanel = ref(savedFoldersPageState.showFiltersPanel === true)
 const folderTagsByPath = ref<Record<string, FolderBrowseTagChip[]>>({})
@@ -1072,14 +1032,6 @@ const folderPickerOpen = ref(false)
 const folderPickerOperation = ref<'copy' | 'move'>('copy')
 const folderPickerEntries = ref<{path: string; name: string}[]>([])
 
-const createFolderOpen = ref(false)
-/** One name dialog serves "new folder", "new file" and "rename". */
-const nameDialogMode = ref<'folder' | 'file' | 'rename'>('folder')
-const renameTarget = ref<{path: string; name: string} | null>(null)
-const createFolderName = ref('')
-const createFolderBusy = ref(false)
-const createFolderError = ref('')
-const createFolderInputRef = ref<{focus?: () => void} | null>(null)
 
 const clipboardEntriesContainerRef = ref<HTMLElement | null>(null)
 const clipboardOverflowCount = ref(0)
@@ -1465,123 +1417,38 @@ function onSelectPlace(path: string | null) {
   navigateTo(path)
 }
 
-function joinFsPath(parent: string, name: string) {
-  const separator = parent.includes('\\') ? '\\' : '/'
-  return parent.endsWith('/') || parent.endsWith('\\')
-    ? `${parent}${name}`
-    : `${parent}${separator}${name}`
-}
-
-function openCreateFolderDialog() {
-  if (!currentPath.value || isRemoteBrowse.value) return
-  nameDialogMode.value = 'folder'
-  createFolderName.value = ''
-  createFolderError.value = ''
-  createFolderOpen.value = true
-}
-
-function openCreateFileDialog() {
-  if (!currentPath.value || isRemoteBrowse.value) return
-  nameDialogMode.value = 'file'
-  createFolderName.value = ''
-  createFolderError.value = ''
-  createFolderOpen.value = true
-}
-
-function openRenameDialog(target: {path: string; name: string}) {
-  if (isRemoteBrowse.value || !target.path) return
-  nameDialogMode.value = 'rename'
-  renameTarget.value = target
-  createFolderName.value = target.name
-  createFolderError.value = ''
-  createFolderOpen.value = true
-  // Select the base name only, like Explorer/Finder, so the extension survives a quick edit.
-  void nextTick(() => {
-    const input = document.querySelector<HTMLInputElement>('.folders-page__name-dialog input')
-    if (!input) return
-    const dot = target.name.lastIndexOf('.')
-    input.focus()
-    input.setSelectionRange(0, dot > 0 ? dot : target.name.length)
-  })
-}
-
-const nameDialogTitle = computed(() => nameDialogMode.value === 'rename'
-  ? t('folders_browser.rename_entry')
-  : nameDialogMode.value === 'file' ? t('folders_browser.new_file') : t('folders_browser.new_folder'))
-const nameDialogLabel = computed(() => nameDialogMode.value === 'rename'
-  ? t('folders_browser.rename_prompt')
-  : nameDialogMode.value === 'file' ? t('folders_browser.new_file_prompt') : t('folders_browser.new_folder_prompt'))
-const nameDialogIcon = computed(() => nameDialogMode.value === 'rename'
-  ? 'pencil-outline'
-  : nameDialogMode.value === 'file' ? 'file-plus-outline' : 'folder-plus-outline')
-
-function focusCreateFolderInput() {
-  void nextTick(() => {
-    createFolderInputRef.value?.focus?.()
-  })
-}
-
-async function submitCreateFolder() {
-  const name = createFolderName.value.trim()
-  const parent = currentPath.value
-  if (!parent || createFolderBusy.value) return
-
-  if (!name) {
-    createFolderError.value = t('folders_browser.new_folder_prompt')
-    return
-  }
-  if (/[/\\]/.test(name) || name === '.' || name === '..') {
-    createFolderError.value = t('folders_browser.new_folder_invalid')
-    return
-  }
-
-  createFolderBusy.value = true
-  createFolderError.value = ''
-  try {
-    if (nameDialogMode.value === 'rename') {
-      const target = renameTarget.value
-      if (!target) return
-      if (name === target.name) {
-        createFolderOpen.value = false
-        return
-      }
-      const {data} = await typedApi.renameEntry(target.path, name)
-      createFolderOpen.value = false
-      const wasFocused = browserFocus.value
-      setNotification({type: 'success', title: t('folders_browser.rename_done', {name})})
-      await loadBrowse()
-      if (wasFocused?.kind === 'folder' && wasFocused.path === target.path) {
-        setFocus({kind: 'folder', path: data.renamed})
-      } else if (wasFocused?.kind === 'pending' && wasFocused.path === target.path) {
-        const entry = pendingFiles.value.find((file) => file.path === data.renamed)
-        if (entry) onFocusPendingFile(entry)
-        else clearFocus()
-      }
-      return
-    }
-    if (nameDialogMode.value === 'file') {
-      await typedApi.createFile(joinFsPath(parent, name))
-    } else {
-      await typedApi.createFolder(joinFsPath(parent, name))
-    }
-    createFolderOpen.value = false
-    createFolderName.value = ''
-    setNotification({
-      type: 'success',
-      title: nameDialogMode.value === 'file'
-        ? t('folders_browser.new_file_done', {name})
-        : t('folders_browser.new_folder_done', {name}),
-    })
+const {
+  open: createFolderOpen,
+  mode: nameDialogMode,
+  name: createFolderName,
+  busy: createFolderBusy,
+  error: createFolderError,
+  inputRef: createFolderInputRef,
+  title: nameDialogTitle,
+  label: nameDialogLabel,
+  icon: nameDialogIcon,
+  openCreateFolder: openCreateFolderDialog,
+  openCreateFile: openCreateFileDialog,
+  openRename: openRenameDialog,
+  focusInput: focusCreateFolderInput,
+  submit: submitCreateFolder,
+} = useFolderNameDialog({
+  t,
+  currentPath,
+  isRemoteBrowse,
+  onCreated: () => loadBrowse(),
+  onRenamed: async (target, renamedPath) => {
+    const wasFocused = browserFocus.value
     await loadBrowse()
-  } catch (err: unknown) {
-    createFolderError.value = (err as {response?: {data?: {message?: string}}; message?: string})
-      ?.response?.data?.message
-      || (err as {message?: string})?.message
-      || t('folders_browser.new_folder_error')
-  } finally {
-    createFolderBusy.value = false
-  }
-}
+    if (wasFocused?.kind === 'folder' && wasFocused.path === target.path) {
+      setFocus({kind: 'folder', path: renamedPath})
+    } else if (wasFocused?.kind === 'pending' && wasFocused.path === target.path) {
+      const entry = pendingFiles.value.find((file) => file.path === renamedPath)
+      if (entry) onFocusPendingFile(entry)
+      else clearFocus()
+    }
+  },
+})
 
 async function loadPlaces() {
   try {
@@ -2758,10 +2625,7 @@ onMounted(() => {
   eventBus.on('folders:go-up', goUp)
   eventBus.on('folders:history-back', goHistoryBack)
   eventBus.on('folders:history-forward', goHistoryForward)
-  const restoredPath = savedFoldersPageState.path
-    || savedFoldersPageState.libraryPath
-    || savedFoldersPageState.filesystemPath
-    || null
+  const restoredPath = resolveSavedPath(savedFoldersPageState)
   if (!pathFromQuery.value && restoredPath) {
     // Keep the library-roots entry from the immediate path watch so Back works.
     void router.replace({
