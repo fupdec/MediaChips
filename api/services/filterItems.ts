@@ -10,6 +10,7 @@ import {parseCountries} from '../utils/country'
 import {normalizeExt, parseExtList} from '../utils/ext'
 import {getItemSortIteratee} from '../utils/metaValueSort'
 import {resolveMetaId} from '../utils/metaId'
+import {catalogSourceOnlyMatch} from '../utils/catalogSourceFilterValues'
 import {normalizeFiltersJoinMode, type FiltersJoinMode} from '../utils/filtersJoinMode'
 
 export function parseItemsFromDb(items: DbItemRow[]) {
@@ -214,6 +215,8 @@ export function filterItems(
           } else {
             is_match = !filterValues.every((entry) => tags.includes(entry))
           }
+        } else if (cond === 'in only' && by === 'source') {
+          is_match = catalogSourceOnlyMatch(tags, filterValues.map(String))
         } else if (cond === 'in only') {
           is_match = !isEmpty(filterValues)
             && tags.length === filterValues.length

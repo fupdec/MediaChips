@@ -3,7 +3,10 @@
     <v-card rounded="xl" class="detach-dialog">
       <DialogHeader :header="t('media.detach_copies.title')" icon="link-variant-off" :buttons="headerButtons" :closable="!busy" @close="dialog = false" />
       <v-card-text class="detach-dialog__body">
-        <v-alert type="info" variant="tonal" density="compact" class="mb-4">{{ t('media.detach_copies.hint') }}</v-alert>
+        <v-alert type="info" variant="tonal" density="compact" class="mb-4">
+          {{ t('media.detach_copies.hint') }}
+          <div v-if="mediaIds" class="mt-1 font-weight-medium">{{ t('media.detach_copies.scope_selection', {count: mediaIds.length}) }}</div>
+        </v-alert>
         <v-text-field v-model="prefix" :label="t('media.detach_copies.prefix')" :hint="t('media.detach_copies.prefix_hint')" persistent-hint
           :disabled="busy" variant="outlined" density="comfortable" rounded="lg" @keyup.enter="preview">
           <template #append-inner>
@@ -45,11 +48,17 @@ import type {DetachCopiesPreview} from '@shared/mediaCopiesBulk'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DialogBrowseFolder from './DialogBrowseFolder.vue'
 
-const props = defineProps<{modelValue: boolean}>()
+const props = defineProps<{
+  modelValue: boolean
+  /** Prefilled prefix, e.g. `gdrive://` when opened from a delete confirmation. */
+  initialPrefix?: string
+  /** Limits detachment to these cards; omitted = the whole library. */
+  mediaIds?: number[] | null
+}>()
 const emit = defineEmits<{'update:modelValue': [value: boolean]; applied: []}>()
 const {t} = useI18n()
 const dialog = computed({get: () => props.modelValue, set: (value) => emit('update:modelValue', value)})
-const prefix = ref('')
+const prefix = ref(props.initialPrefix || '')
 const onlyUnavailable = ref(false)
 const busy = ref(false)
 const saving = ref(false)
@@ -57,7 +66,7 @@ const browse = ref(false)
 const error = ref('')
 const result = ref<DetachCopiesPreview | null>(null)
 
-const query = () => ({prefix: prefix.value.trim(), onlyUnavailable: onlyUnavailable.value})
+const query = () => ({prefix: prefix.value.trim(), onlyUnavailable: onlyUnavailable.value, ...(props.mediaIds ? {mediaIds: props.mediaIds} : {})})
 const canPreview = computed(() => !busy.value && Boolean(prefix.value.trim()))
 const headerButtons = computed(() => [
   {text: t('media.detach_copies.check'), icon: 'magnify', color: 'primary', outlined: true, disabled: !canPreview.value,
@@ -68,7 +77,9 @@ const headerButtons = computed(() => [
 const onBrowse = (paths: string[]) => { if (paths[0]) prefix.value = String(normalizePastedFilePath(paths[0]) || '') }
 function reset() { result.value = null; error.value = '' }
 watch([prefix, onlyUnavailable], reset)
-watch(dialog, (open) => { if (open) { prefix.value = ''; onlyUnavailable.value = false; reset() } })
+watch(dialog, (open) => { if (open) { prefix.value = props.initialPrefix || ''; onlyUnavailable.value = false; reset() } })
+// Mounted already open (from a delete confirmation): show the plan for the prefilled source right away.
+if (dialog.value && prefix.value) void preview()
 
 async function preview() {
   if (!canPreview.value) return

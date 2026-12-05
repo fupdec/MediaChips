@@ -111,7 +111,13 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       checkBox2: false,
       checkBox2Text: '',
       checkBox2RequiresPrimary: false,
+      /** Optional warning under the text with its own button; the button closes the dialog without confirming. */
+      notice: '',
+      noticeActionText: '',
+      noticeAction: null as (() => void) | null,
     },
+    /** Bulk "detach copies by path prefix"; `mediaIds` limits it to those cards. */
+    detachCopies: { show: false, prefix: '', mediaIds: null as number[] | null },
     playlistAdd: { show: false, mediaIds: [] as number[] },
     galleryAdd: { show: false, mediaIds: [] as number[] },
     /** "New gallery" dialog of the Galleries page, opened from the app bar. */

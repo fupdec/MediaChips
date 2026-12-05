@@ -2626,6 +2626,7 @@ const ko = {
       delete_confirm: '미디어 유형이 추가된 모든 미디어와 함께 제거됩니다.',
     },
     detach_copies: {
+      scope_selection: "선택한 카드만: {count}개",
       title: '경로 접두사로 사본 분리',
       hint: '다른 사본이 남아 있는 모든 카드에서 경로가 지정한 폴더로 시작하는 파일 사본을 제거합니다. 파일은 삭제되지 않으며 카드의 마지막 사본은 항상 유지됩니다. 태그, 평점, 마커는 변경되지 않습니다.',
       prefix: '경로 접두사',
@@ -2689,6 +2690,8 @@ const ko = {
     delete_from_app_confirm: '앱에서 미디어를 삭제할까요?',
     move_to_trash_confirm: '휴지통으로 이동할까요? 30일 이내에 복원할 수 있습니다.',
     delete_impact: '라이브러리 항목: {count}개, 총 크기 {size}. 더 이상 라이브러리에 없음: {missing}.',
+    delete_copies_notice: "선택한 카드 {count}개에 파일 사본이 여러 개 있습니다(예: 로컬과 클라우드). 휴지통으로 이동하면 카드가 모든 사본과 함께 제거됩니다. 한 소스의 사본만 제거하려면 대신 연결을 해제하세요. 카드, 칩, 나머지 파일은 유지됩니다.",
+    delete_copies_detach: "대신 사본 연결 해제",
     delete_zip_confirm: '선택한 미디어를 앱에서 삭제할까요?<br><br>ZIP 갤러리: <b>{archives}</b>',
     organize: {
       title: '태그별로 드라이브의 파일 정리',

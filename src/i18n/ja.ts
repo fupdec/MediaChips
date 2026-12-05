@@ -3615,6 +3615,8 @@ const ja = {
     delete_from_app_confirm: 'アプリからメディアを削除しますか?',
     move_to_trash_confirm: 'メディアをゴミ箱に移動しますか? 30日以内に復元できます。',
     delete_impact: 'ライブラリの項目: {count}、合計サイズ {size}。すでにライブラリにない項目: {missing}。',
+    delete_copies_notice: "選択した {count} 件のカードには複数のファイルコピー（ローカルとクラウドなど）があります。ゴミ箱に移すと、カードはすべてのコピーごと削除されます。1 つのソースのコピーだけを外すには、代わりにリンクを解除してください。カード、チップ、ほかのファイルは残ります。",
+    delete_copies_detach: "代わりにコピーのリンクを解除",
     delete_zip_confirm: '選択したメディアをアプリから削除しますか?<br><br>ZIP ギャラリー: <b>{archives}</b>',
     organize: {
       title: 'ドライブ上のファイルをタグで整理する',
@@ -3718,6 +3720,7 @@ const ja = {
       visual_match_reason_thumbnailFrame: "#{id} と比較: 動画 #{thumbnailId} のサムネイルが、もう一方の動画のフレーム {frame} と一致",
     },
     detach_copies: {
+      scope_selection: "選択したカードのみ: {count}",
       title: "パスの接頭辞でコピーを解除",
       hint: "指定したフォルダで始まるパスのコピーを、他のコピーが残るすべてのカードから外します。ファイルは削除されず、カードの最後のコピーは常に残ります。タグ、評価、マーカーは変わりません。",
       prefix: "パスの接頭辞",

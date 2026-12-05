@@ -33,6 +33,31 @@
           <slot><span v-html="text" /></slot>
         </div>
 
+        <v-alert
+          v-if="notice"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mt-4 text-left text-body-2"
+        >
+          {{ notice }}
+          <div
+            v-if="noticeActionText"
+            class="mt-2"
+          >
+            <v-btn
+              size="small"
+              variant="tonal"
+              color="warning"
+              rounded="pill"
+              prepend-icon="mdi-link-variant-off"
+              @click="emit('noticeAction')"
+            >
+              {{ noticeActionText }}
+            </v-btn>
+          </div>
+        </v-alert>
+
         <v-checkbox
           v-if="checkBoxText"
           :model-value="checkBox"
@@ -122,6 +147,7 @@ const emit = defineEmits<{
   confirm: []
   delete: []
   remove: []
+  noticeAction: []
 }>()
 
 const props = withDefaults(defineProps<{
@@ -139,6 +165,9 @@ const props = withDefaults(defineProps<{
   /** When set, confirm stays disabled until this phrase is typed. */
   confirmPhrase?: string
   confirmPhraseLabel?: string
+  /** Warning shown under the text, with an optional alternative action button. */
+  notice?: string
+  noticeActionText?: string
 }>(), {
   text: '',
   persistent: false,

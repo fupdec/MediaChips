@@ -3615,6 +3615,8 @@ const de = {
     delete_from_app_confirm: 'Medien aus App löschen?',
     move_to_trash_confirm: 'Medien in den Papierkorb verschieben? Wiederherstellung innerhalb von 30 Tagen möglich.',
     delete_impact: 'Bibliothekseinträge: {count}, Gesamtgröße {size}. Nicht mehr in der Bibliothek: {missing}.',
+    delete_copies_notice: "{count} ausgewählte Karten haben mehrere Dateikopien (z. B. lokal und in einer Cloud). Der Papierkorb entfernt jede Karte mit allen Kopien. Um nur die Kopien einer Quelle zu entfernen, trennen Sie sie stattdessen: Karten, Chips und die übrigen Dateien bleiben erhalten.",
+    delete_copies_detach: "Stattdessen Kopien trennen",
     delete_zip_confirm: 'Ausgewählte Medien aus der App löschen?<br><br>ZIP Galerie: <b>{archives}</b>',
     organize: {
       title: 'Organisieren Sie Dateien auf dem Laufwerk nach Tags',
@@ -3718,6 +3720,7 @@ const de = {
       visual_match_reason_thumbnailFrame: "Mit #{id}: Das Vorschaubild von Video #{thumbnailId} stimmt mit Einzelbild {frame} des anderen Videos überein",
     },
     detach_copies: {
+      scope_selection: "Nur die ausgewählten Karten: {count}.",
       title: "Kopien nach Pfadpräfix trennen",
       hint: "Entfernt Dateikopien, deren Pfad mit dem angegebenen Ordner beginnt, bei allen Karten mit weiteren Kopien. Dateien werden nie gelöscht; die letzte Kopie einer Karte bleibt immer erhalten. Tags, Bewertungen und Marker bleiben unverändert.",
       prefix: "Pfadpräfix",

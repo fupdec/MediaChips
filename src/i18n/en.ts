@@ -4239,6 +4239,7 @@ const en = {
       delete_confirm: 'The media type will be removed with all added media.',
     },
     detach_copies: {
+      scope_selection: "Only the selected cards: {count}.",
       title: "Detach copies by path prefix",
       hint: "Removes file copies whose path starts with the given folder from every card that has other copies left. Files are never deleted, and a card's last copy is always kept. Tags, ratings and markers are unchanged.",
       prefix: "Path prefix",
@@ -4302,6 +4303,8 @@ const en = {
     delete_from_app_confirm: 'Delete media from app?',
     move_to_trash_confirm: 'Move to Trash? You can restore within 30 days.',
     delete_impact: 'Library entries: {count}, total size {size}. Not in the library anymore: {missing}.',
+    delete_copies_notice: "{count} selected cards have several file copies (for example local and in a cloud). Moving to Trash removes each card with all of its copies. To remove only one source's copies, detach them instead: cards, chips and the other files stay.",
+    delete_copies_detach: "Detach copies instead",
     delete_zip_confirm: 'Delete selected media from app?<br><br>ZIP gallery: <b>{archives}</b>',
     organize: {
       title: 'Organize files on drive by tag',

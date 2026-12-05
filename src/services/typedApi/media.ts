@@ -55,7 +55,13 @@ export type BulkJobSnapshot = {
   doneCount: number; failedCount: number; remaining: number
 }
 
-export type MediaSelectionStats = {count: number; filesize: number; missing: number; unknownSize: number}
+export type MediaSelectionStats = {
+  count: number; filesize: number; missing: number; unknownSize: number
+  /** Selected cards with several linked file copies; trashing them removes every copy. */
+  multiCopyCards: number
+  /** Detach prefixes of the remote sources among those copies (e.g. `gdrive://`). */
+  multiCopyRemotePrefixes: string[]
+}
 
 export const mediaApi = {
   getCloudMediaMetadata(ids: number[], config?: AxiosRequestConfig) {

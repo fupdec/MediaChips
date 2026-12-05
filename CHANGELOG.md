@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Source filter's "only" condition now finds cards stored only on Google Drive, NAS or another remote source; before, it never matched a remote card because each one also carries its connection.
+
+- Moving cards to Trash now warns when selected cards hold several file copies (for example a local file and a Google Drive copy) and offers to detach one source's copies from the selected cards instead, keeping the cards and their other files.
+
 - Bulk duplicate merging no longer shows an extra toast listing unavailable backup files alongside the group summary.
 
 - The app bar selection menu now shares bulk actions, submenus and availability rules with the card context menu.

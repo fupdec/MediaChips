@@ -26,7 +26,11 @@ function plan(db: ApiDb, query: DetachCopiesQuery) {
     availability: verifiedMediaCopies.availability, title: media.name})
     .from(verifiedMediaCopies).innerJoin(media, eq(media.id, verifiedMediaCopies.mediaId)).where(isNull(media.deletedAt)).all()
   const byCard = new Map<number, typeof rows>()
-  for (const row of rows) byCard.set(row.mediaId, [...(byCard.get(row.mediaId) || []), row])
+  const scope = query.mediaIds ? new Set(query.mediaIds) : null
+  for (const row of rows) {
+    if (scope && !scope.has(row.mediaId)) continue
+    byCard.set(row.mediaId, [...(byCard.get(row.mediaId) || []), row])
+  }
   const items: DetachCopyPlanItem[] = []
   let skippedAllMatch = 0
   for (const [mediaId, copies] of byCard) {

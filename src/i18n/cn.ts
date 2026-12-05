@@ -3615,6 +3615,8 @@ const cn = {
     delete_from_app_confirm: '从应用中删除媒体？',
     move_to_trash_confirm: '将媒体移到回收站？可在 30 天内恢复。',
     delete_impact: '库中条目：{count}，总大小 {size}。已不在库中：{missing}。',
+    delete_copies_notice: "所选的 {count} 张卡片有多个文件副本（例如本地和云端）。移到回收站会删除卡片及其所有副本。若只想移除某个来源的副本，请改为解除链接：卡片、标签和其他文件都会保留。",
+    delete_copies_detach: "改为解除副本链接",
     delete_zip_confirm: '从应用程序中删除选定的媒体？<br><br>ZIP 图库：<b>{archives}</b>',
     organize: {
       title: '按标签整理磁盘上的文件',
@@ -3718,6 +3720,7 @@ const cn = {
       visual_match_reason_thumbnailFrame: "与 #{id} 比较：视频 #{thumbnailId} 的缩略图与另一视频的第 {frame} 帧一致",
     },
     detach_copies: {
+      scope_selection: "仅限所选卡片：{count}",
       title: "按路径前缀解除副本",
       hint: "对仍有其他副本的所有卡片，移除路径以指定文件夹开头的副本。文件不会被删除，卡片的最后一个副本始终保留。标签、评分和标记不变。",
       prefix: "路径前缀",

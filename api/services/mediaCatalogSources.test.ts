@@ -162,7 +162,8 @@ describe('remote metadata and catalog search', () => {
     const all = (await items()).items as ParsedItem[]
     for (const param of ['source', 'availability']) {
       for (const cond of ['in', 'not in', 'in all', 'not in all', 'in only', 'is null', 'not null']) {
-        for (const values of [[], param === 'source' ? ['nas', `connection:${nas}`] : ['unavailable']]) {
+        const sourceValues = [['nas', `connection:${nas}`], ['gdrive'], ['connection:google-drive'], ['gdrive', 'local']]
+        for (const values of [[], ...(param === 'source' ? sourceValues : [['unavailable']])]) {
           const filters = [filter(param, values, 'array', cond)]
           const sql = (await items(filters)).items.map(row => row.id)
           const js = filterItems(filters, 'media', all, 'id', 'desc', false).map(row => row.id)
@@ -170,6 +171,22 @@ describe('remote metadata and catalog search', () => {
         }
       }
     }
+  })
+
+  it('matches "only" against kinds and connections separately', async () => {
+    const only = (values: string[]) => items([filter('source', values, 'array', 'in only')]).then(result => result.items.map(row => row.id))
+    expect(await only(['gdrive'])).toEqual([3])
+    expect(await only(['connection:google-drive'])).toEqual([3])
+    expect(await only(['gdrive', 'connection:google-drive'])).toEqual([3])
+    expect(await only(['nas'])).toEqual([2])
+    expect(await only(['local'])).toEqual([1])
+    // A merged card with a local and a Drive copy is not "only Drive".
+    fixture.sqlite.exec(`INSERT INTO verifiedMediaCopies (id, mediaId, path, relationship, version, sha256, oshash, verificationMethod, size, contentType, availability, verifiedAt) VALUES
+      ('m1', 3, 'gdrive://drive-file', 'copy', 'v', '', 'abc', 'oshash', 300, 'video/mp4', 'available', '2026'),
+      ('m2', 3, '/local-copy.mp4', 'copy', 'v', '', 'abc', 'oshash', 300, 'video/mp4', 'available', '2026')`)
+    invalidateMediaDerivedCaches()
+    expect(await only(['gdrive'])).toEqual([])
+    expect(await only(['gdrive', 'local'])).toEqual([3])
   })
 
   it('retains the local classification when a local card also has a remote original', async () => {

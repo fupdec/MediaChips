@@ -2626,6 +2626,7 @@ const it = {
       delete_confirm: 'Il tipo di media verrà rimosso insieme a tutti i media aggiunti.',
     },
     detach_copies: {
+      scope_selection: "Solo le schede selezionate: {count}.",
       title: 'Scollega le copie per prefisso del percorso',
       hint: "Rimuove le copie di file il cui percorso inizia con la cartella indicata da ogni scheda che ha ancora altre copie. I file non vengono mai eliminati e l'ultima copia di una scheda viene sempre conservata. Tag, valutazioni e marcatori restano invariati.",
       prefix: 'Prefisso del percorso',
@@ -2689,6 +2690,8 @@ const it = {
     delete_from_app_confirm: "Eliminare i media dall'app?",
     move_to_trash_confirm: 'Spostare nel Cestino? Puoi ripristinare entro 30 giorni.',
     delete_impact: 'Voci della libreria: {count}, dimensione totale {size}. Non più nella libreria: {missing}.',
+    delete_copies_notice: "{count} schede selezionate hanno più copie del file (ad esempio locale e nel cloud). Il cestino rimuove ogni scheda con tutte le sue copie. Per rimuovere solo le copie di una sorgente, scollegale: schede, chip e altri file restano.",
+    delete_copies_detach: "Scollega le copie invece",
     delete_zip_confirm: "Eliminare dall'app i media selezionati?<br><br>Galleria ZIP: <b>{archives}</b>",
     organize: {
       title: "Organizza i file sull'unità per tag",

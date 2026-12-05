@@ -5,6 +5,7 @@ import {createMediaRepository} from '../../db/repositories/media'
 import type {ApiDb} from '../../types/db'
 import {copyCandidates} from './copies'
 import {applyDetachCopies, pathUnderPrefix, previewDetachCopies} from './copyBulkDetach'
+import {remoteCopySourcePrefix} from '../../../shared/mediaCopiesBulk'
 
 describe('bulk copy detachment by path prefix', () => {
   let fixture: TestDb
@@ -49,5 +50,25 @@ describe('bulk copy detachment by path prefix', () => {
     expect(previewDetachCopies(db, {prefix: '/Volumes/NAS', onlyUnavailable: true}).totalCopies).toBe(0)
     expect(() => applyDetachCopies(db, {prefix: '/Volumes/NAS', expectedCopies: 5})).toThrow('plan_changed')
     expect(() => previewDetachCopies(db, {prefix: '  '})).toThrow('prefix_required')
+  })
+
+  it('detaches Drive copies only on the given cards when scoped to a selection', () => {
+    const a = card('A', ['gdrive://file-a', '/local/a.mp4'])
+    const b = card('B', ['gdrive://file-b', '/local/b.mp4'])
+    expect(pathUnderPrefix('gdrive://file-a', 'gdrive://')).toBe(true)
+    expect(previewDetachCopies(db, {prefix: 'gdrive://'}).totalCards).toBe(2)
+    expect(previewDetachCopies(db, {prefix: 'gdrive://', mediaIds: [a.id]})).toMatchObject({totalCards: 1, totalCopies: 1})
+    expect(applyDetachCopies(db, {prefix: 'gdrive://', mediaIds: [a.id], expectedCopies: 1})).toEqual({cards: 1, copies: 1, failed: []})
+    expect(copyCandidates(db, a.id).map(copy => copy.path)).toEqual(['/local/a.mp4'])
+    expect(copyCandidates(db, b.id)).toHaveLength(2)
+  })
+
+  it('derives one detach prefix per remote source', () => {
+    expect(remoteCopySourcePrefix('gdrive://abc')).toBe('gdrive://')
+    expect(remoteCopySourcePrefix('gdrive://conn/abc')).toBe('gdrive://')
+    expect(remoteCopySourcePrefix('nas://c1/dir/a.mp4')).toBe('nas://c1')
+    expect(remoteCopySourcePrefix('onedrive://acc/item')).toBe('onedrive://acc')
+    expect(remoteCopySourcePrefix('/local/a.mp4')).toBeNull()
+    expect(remoteCopySourcePrefix('D:\\a.mp4')).toBeNull()
   })
 })

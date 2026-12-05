@@ -124,9 +124,20 @@
       :check-box2="dialogsStore.confirm.checkBox2"
       :check-box2-requires-primary="dialogsStore.confirm.checkBox2RequiresPrimary"
       @update:check-box="dialogsStore.confirm.checkBox = $event"
+      :notice="dialogsStore.confirm.notice"
+      :notice-action-text="dialogsStore.confirm.noticeActionText"
       @update:check-box2="dialogsStore.confirm.checkBox2 = $event"
       @close="closeConfirmDialog"
       @confirm="runConfirmDialog"
+      @notice-action="runConfirmNoticeAction"
+    />
+
+    <DialogDetachCopies
+      v-if="dialogsStore.detachCopies.show"
+      v-model="dialogsStore.detachCopies.show"
+      :initial-prefix="dialogsStore.detachCopies.prefix"
+      :media-ids="dialogsStore.detachCopies.mediaIds"
+      @applied="onDetachCopiesApplied"
     />
 
     <DialogTagTrashConflict v-if="dialogsStore.tagTrashConflict.show" />
@@ -244,6 +255,7 @@ import {usePluginsStore} from '@/stores/plugins'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {useAppHotkeys} from '@/composable/useAppHotkeys'
+import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import {useBrowserLayoutHotkeys} from '@/composable/useBrowserLayoutHotkeys'
 import {useItemsSelectionScope} from '@/composable/useItemsSelectionScope'
 import {useItemsSelectionHotkeys} from '@/composable/useItemsSelectionHotkeys'
@@ -387,6 +399,9 @@ const DialogMediaInbox = defineAsyncComponent(() =>
 const DialogConfirm = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogConfirm.vue')
 )
+const DialogDetachCopies = defineAsyncComponent(() =>
+  import('@/components/dialogs/DialogDetachCopies.vue')
+)
 const DialogTagTrashConflict = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogTagTrashConflict.vue')
 )
@@ -413,6 +428,7 @@ const watcherStore = useWatcherStore()
 const mediaInboxStore = useMediaInboxStore()
 const operationsStore = useOperationsStore()
 const itemsStore = useItemsStore()
+const itemsPageCommands = useItemsPageCommands()
 const pluginsStore = usePluginsStore()
 const {t} = useI18n()
 const { showShortcuts: showKeyboardShortcuts, openPlayerDocs: openPlayerHotkeyDocs } = useAppHotkeys()
@@ -518,6 +534,20 @@ function closeConfirmDialog() {
   dialogsStore.confirm.checkBox2 = false
   dialogsStore.confirm.checkBox2RequiresPrimary = false
   dialogsStore.confirm.variant = 'delete'
+  dialogsStore.confirm.notice = ''
+  dialogsStore.confirm.noticeActionText = ''
+  dialogsStore.confirm.noticeAction = null
+}
+
+function runConfirmNoticeAction() {
+  const action = dialogsStore.confirm.noticeAction
+  closeConfirmDialog()
+  action?.()
+}
+
+function onDetachCopiesApplied() {
+  // Detached copies change source/availability of the cards on screen.
+  void itemsPageCommands.reloadItems()
 }
 
 function runConfirmDialog() {

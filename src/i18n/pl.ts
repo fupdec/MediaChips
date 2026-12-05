@@ -2626,6 +2626,7 @@ const pl = {
       delete_confirm: 'Typ multimediów zostanie usunięty razem ze wszystkimi dodanymi multimediami.',
     },
     detach_copies: {
+      scope_selection: "Tylko wybrane karty: {count}.",
       title: 'Odłącz kopie według prefiksu ścieżki',
       hint: 'Usuwa kopie plików, których ścieżka zaczyna się od podanego folderu, z każdej karty, która ma jeszcze inne kopie. Pliki nigdy nie są usuwane, a ostatnia kopia karty jest zawsze zachowywana. Tagi, oceny i znaczniki pozostają bez zmian.',
       prefix: 'Prefiks ścieżki',
@@ -2689,6 +2690,8 @@ const pl = {
     delete_from_app_confirm: 'Usunąć multimedia z aplikacji?',
     move_to_trash_confirm: 'Przenieść do Kosza? Możesz przywrócić w ciągu 30 dni.',
     delete_impact: 'Wpisy biblioteki: {count}, łączny rozmiar {size}. Już nie w bibliotece: {missing}.',
+    delete_copies_notice: "Wybrane karty ({count}) mają kilka kopii pliku (np. lokalną i w chmurze). Kosz usuwa każdą kartę ze wszystkimi kopiami. Aby usunąć tylko kopie z jednego źródła, odłącz je zamiast tego: karty, chipy i pozostałe pliki zostaną.",
+    delete_copies_detach: "Zamiast tego odłącz kopie",
     delete_zip_confirm: 'Usunąć zaznaczone multimedia z aplikacji?<br><br>Galeria ZIP: <b>{archives}</b>',
     organize: {
       title: 'Uporządkuj pliki na dysku według tagu',

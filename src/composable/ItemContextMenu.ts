@@ -1660,33 +1660,55 @@ export default function useItemContextMenu(
       dialogsStore.confirm.checkBox2Text = ''
     }
 
-    if (type === 'media' && bulkSelection && selectedIds.length > 1) {
+    dialogsStore.confirm.notice = ''
+    dialogsStore.confirm.noticeActionText = ''
+    dialogsStore.confirm.noticeAction = null
+    if (type === 'media' && !hasZipGallery && selectedIds.length > 0) {
       // Show the real consequences (also for pages not loaded) before the user confirms.
+      const showImpact = bulkSelection && selectedIds.length > 1
       const scope = itemsStore.filterSelectionScope
-      const wholeFilter = scope && scope.revision === itemsStore.selectionRevision && scope.count === selectedIds.length
+      const wholeFilter = bulkSelection && scope && scope.revision === itemsStore.selectionRevision && scope.count === selectedIds.length
         ? scope.filter
         : null
       const baseText = dialogsStore.confirm.text
       const request = wholeFilter
         ? typedApi.getMediaFilterSelectionStats(wholeFilter).then(response => response.data)
         : (async () => {
-          const total = {count: 0, filesize: 0, missing: 0, unknownSize: 0}
+          const total = {count: 0, filesize: 0, missing: 0, unknownSize: 0, multiCopyCards: 0, multiCopyRemotePrefixes: [] as string[]}
+          const prefixes = new Set<string>()
           for (let offset = 0; offset < selectedIds.length; offset += 5000) {
             const {data} = await typedApi.getMediaSelectionStats(selectedIds.slice(offset, offset + 5000))
             total.count += data.count
             total.filesize += data.filesize
             total.missing += data.missing
             total.unknownSize += data.unknownSize
+            total.multiCopyCards += data.multiCopyCards || 0
+            for (const prefix of data.multiCopyRemotePrefixes || []) prefixes.add(prefix)
           }
+          total.multiCopyRemotePrefixes = [...prefixes].sort()
           return total
         })()
       void request.then(data => {
         if (!dialogsStore.confirm.show || dialogsStore.confirm.text !== baseText) return
-        dialogsStore.confirm.text = `${baseText}\n${translate('media.delete_impact', {
-          count: data.count,
-          size: getReadableFileSize(data.filesize),
-          missing: data.missing,
-        }, locale)}`
+        if (showImpact) {
+          dialogsStore.confirm.text = `${baseText}\n${translate('media.delete_impact', {
+            count: data.count,
+            size: getReadableFileSize(data.filesize),
+            missing: data.missing,
+          }, locale)}`
+        }
+        const multiCopyCards = Number(data.multiCopyCards) || 0
+        if (multiCopyCards > 0) {
+          // Trash removes the whole card with every copy; offer detaching one source's copies instead.
+          const prefixes = data.multiCopyRemotePrefixes || []
+          dialogsStore.confirm.notice = translate('media.delete_copies_notice', {count: multiCopyCards}, locale)
+          dialogsStore.confirm.noticeActionText = translate('media.delete_copies_detach', {}, locale)
+          dialogsStore.confirm.noticeAction = () => {
+            dialogsStore.detachCopies.prefix = prefixes.length === 1 ? prefixes[0] : ''
+            dialogsStore.detachCopies.mediaIds = [...selectedIds]
+            dialogsStore.detachCopies.show = true
+          }
+        }
       }).catch(error => console.warn('Failed loading delete impact', error))
     }
 

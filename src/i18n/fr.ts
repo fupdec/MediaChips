@@ -3615,6 +3615,8 @@ const fr = {
     delete_from_app_confirm: 'Supprimer le média de l\'application ?',
     move_to_trash_confirm: 'Déplacer le média vers la Corbeille ? Vous pouvez le restaurer sous 30 jours.',
     delete_impact: 'Entrées de la bibliothèque : {count}, taille totale {size}. Plus dans la bibliothèque : {missing}.',
+    delete_copies_notice: "{count} cartes sélectionnées ont plusieurs copies de fichier (par exemple locale et dans un cloud). La corbeille supprime chaque carte avec toutes ses copies. Pour retirer seulement les copies d'une source, détachez-les : les cartes, chips et autres fichiers sont conservés.",
+    delete_copies_detach: "Détacher les copies à la place",
     delete_zip_confirm: 'Supprimer le média sélectionné de la galerie app?<br><br>ZIP : <b>{archives}</b>',
     organize: {
       title: 'Organiser les fichiers sur le lecteur par balise',
@@ -3718,6 +3720,7 @@ const fr = {
       visual_match_reason_thumbnailFrame: "Avec #{id} : la vignette de la vidéo #{thumbnailId} correspond à l’image {frame} de l’autre vidéo",
     },
     detach_copies: {
+      scope_selection: "Seulement les cartes sélectionnées : {count}.",
       title: "Détacher des copies par préfixe de chemin",
       hint: "Retire les copies dont le chemin commence par le dossier indiqué pour toutes les fiches qui conservent d'autres copies. Les fichiers ne sont jamais supprimés et la dernière copie d'une fiche est toujours conservée. Tags, notes et repères restent inchangés.",
       prefix: "Préfixe de chemin",

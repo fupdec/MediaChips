@@ -2,7 +2,7 @@ import type {ApiDb, FilterLike} from '../types/db'
 import type {SqlParamBinder} from '../types/mediaFilter'
 import {queryAll} from '../db/utils/rawQuery'
 import {invalidateMediaDerivedCaches} from './mediaCacheInvalidation'
-import {parseCatalogSourceFilterValues} from '../utils/catalogSourceFilterValues'
+import {parseCatalogSourceFilterValues, splitCatalogSourceValues} from '../utils/catalogSourceFilterValues'
 
 // Catalog observations only. None of these expressions opens a source or its vault.
 const fallbackKind = `CASE
@@ -57,6 +57,15 @@ export function buildCatalogSourceClause(filter: FilterLike, nextParam: SqlParam
     if (['in', 'in all', 'in only'].includes(String(filter.cond))) return '0 = 1'
     if (['not in', 'not in all'].includes(String(filter.cond))) return '1 = 1'
     return null
+  }
+  if (filter.cond === 'in only' && filter.param === 'source') {
+    // Kinds and connections are matched separately: a Drive card has both `gdrive` and `connection:google-drive`.
+    return '(' + splitCatalogSourceValues(values).map(group => {
+      const groupKeys = group.values.map(nextParam)
+      const sameGroup = `value ${group.connections ? 'LIKE' : 'NOT LIKE'} 'connection:%'`
+      return `(SELECT count(*) FROM json_each(${tokens}) WHERE ${sameGroup}) = ${groupKeys.length} AND `
+        + groupKeys.map(key => `EXISTS (SELECT 1 FROM json_each(${tokens}) WHERE value = ${key})`).join(' AND ')
+    }).join(' AND ') + ')'
   }
   const keys = values.map(nextParam)
   const any = `EXISTS (SELECT 1 FROM json_each(${tokens}) WHERE value IN (${keys.join(', ')}))`

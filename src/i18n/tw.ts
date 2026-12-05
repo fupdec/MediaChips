@@ -2626,6 +2626,7 @@ const tw = {
       delete_confirm: '媒體類型將連同所有已新增的媒體一併移除。',
     },
     detach_copies: {
+      scope_selection: "僅限所選卡片：{count}",
       title: '依路徑前綴分離副本',
       hint: '從仍有其他副本的每張卡片中，移除路徑以指定資料夾開頭的檔案副本。檔案絕不會被刪除，卡片的最後一個副本一律會保留。標籤、評分與標記不會變動。',
       prefix: '路徑前綴',
@@ -2689,6 +2690,8 @@ const tw = {
     delete_from_app_confirm: '要從應用程式中刪除媒體嗎？',
     move_to_trash_confirm: '要移到垃圾桶嗎？你可以在 30 天內還原。',
     delete_impact: '媒體庫項目：{count} 個，總大小 {size}。已不在媒體庫中：{missing}。',
+    delete_copies_notice: "所選的 {count} 張卡片有多個檔案副本（例如本機和雲端）。移到垃圾桶會刪除卡片及其所有副本。若只想移除某個來源的副本，請改為解除連結：卡片、標籤和其他檔案都會保留。",
+    delete_copies_detach: "改為解除副本連結",
     delete_zip_confirm: '要從應用程式中刪除所選媒體嗎？<br><br>ZIP 圖庫：<b>{archives}</b>',
     organize: {
       title: '依標籤整理磁碟上的檔案',

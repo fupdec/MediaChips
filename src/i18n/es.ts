@@ -3615,6 +3615,8 @@ const es = {
     delete_from_app_confirm: '¿Eliminar medio de la aplicación?',
     move_to_trash_confirm: '¿Mover el medio a la Papelera? Puedes restaurarlo en 30 días.',
     delete_impact: 'Entradas de la biblioteca: {count}, tamaño total {size}. Ya no están en la biblioteca: {missing}.',
+    delete_copies_notice: "{count} tarjetas seleccionadas tienen varias copias del archivo (por ejemplo, local y en la nube). La papelera elimina cada tarjeta con todas sus copias. Para quitar solo las copias de un origen, desvincúlalas: las tarjetas, chips y demás archivos se conservan.",
+    delete_copies_detach: "Desvincular copias en su lugar",
     delete_zip_confirm: '¿Eliminar medios seleccionados de la aplicación? <br><br>ZIP galería: <b>{archives}</b>',
     organize: {
       title: 'Organizar archivos en el disco por etiqueta',
@@ -3718,6 +3720,7 @@ const es = {
       visual_match_reason_thumbnailFrame: "Con #{id}: la miniatura del vídeo #{thumbnailId} coincide con el fotograma {frame} del otro vídeo",
     },
     detach_copies: {
+      scope_selection: "Solo las tarjetas seleccionadas: {count}.",
       title: "Desvincular copias por prefijo de ruta",
       hint: "Quita las copias cuya ruta empieza por la carpeta indicada en todas las fichas que conserven otras copias. Los archivos nunca se borran y la última copia de una ficha siempre se mantiene. Etiquetas, valoraciones y marcas no cambian.",
       prefix: "Prefijo de ruta",

@@ -3615,6 +3615,8 @@ const pt = {
     delete_from_app_confirm: 'Excluir mídia do aplicativo?',
     move_to_trash_confirm: 'Mover a mídia para a Lixeira? Você pode restaurá-la em 30 dias.',
     delete_impact: 'Entradas da biblioteca: {count}, tamanho total {size}. Já não estão na biblioteca: {missing}.',
+    delete_copies_notice: "{count} cartões selecionados têm várias cópias do arquivo (por exemplo, local e na nuvem). A lixeira remove cada cartão com todas as suas cópias. Para remover apenas as cópias de uma origem, desvincule-as: cartões, chips e os outros arquivos permanecem.",
+    delete_copies_detach: "Desvincular cópias em vez disso",
     delete_zip_confirm: 'Excluir mídia selecionada do aplicativo?<br><br>ZIP galeria: <b>{archives}</b>',
     organize: {
       title: 'Organize arquivos no drive por tag',
@@ -3718,6 +3720,7 @@ const pt = {
       visual_match_reason_thumbnailFrame: "Com #{id}: a miniatura do vídeo #{thumbnailId} corresponde ao quadro {frame} do outro vídeo",
     },
     detach_copies: {
+      scope_selection: "Apenas os cartões selecionados: {count}.",
       title: "Desvincular cópias por prefixo de caminho",
       hint: "Remove as cópias cujo caminho começa pela pasta indicada em todos os cartões que mantenham outras cópias. Os arquivos nunca são apagados e a última cópia de um cartão é sempre mantida. Tags, avaliações e marcadores não mudam.",
       prefix: "Prefixo do caminho",

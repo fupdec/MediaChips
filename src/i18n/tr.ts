@@ -2626,6 +2626,7 @@ const tr = {
       delete_confirm: 'Medya türü, eklenen tüm medyayla birlikte kaldırılacak.',
     },
     detach_copies: {
+      scope_selection: "Yalnızca seçili kartlar: {count}.",
       title: 'Kopyaları yol önekine göre ayır',
       hint: 'Yolu verilen klasörle başlayan dosya kopyalarını, başka kopyası kalan her karttan kaldırır. Dosyalar asla silinmez ve bir kartın son kopyası her zaman saklanır. Etiketler, puanlar ve işaretçiler değişmez.',
       prefix: 'Yol öneki',
@@ -2689,6 +2690,8 @@ const tr = {
     delete_from_app_confirm: 'Medya uygulamadan silinsin mi?',
     move_to_trash_confirm: "Çöp Kutusu'na taşınsın mı? 30 gün içinde geri yükleyebilirsiniz.",
     delete_impact: 'Kütüphane girdileri: {count}, toplam boyut {size}. Artık kütüphanede olmayan: {missing}.',
+    delete_copies_notice: "Seçili {count} kartın birden çok dosya kopyası var (örneğin yerel ve bulutta). Çöp kutusu her kartı tüm kopyalarıyla birlikte kaldırır. Yalnızca bir kaynağın kopyalarını kaldırmak için bunun yerine bağlantılarını kaldırın: kartlar, çipler ve diğer dosyalar kalır.",
+    delete_copies_detach: "Bunun yerine kopyaların bağlantısını kaldır",
     delete_zip_confirm: 'Seçili medya uygulamadan silinsin mi?<br><br>ZIP galeri: <b>{archives}</b>',
     organize: {
       title: 'Sürücüdeki dosyaları etikete göre düzenle',
