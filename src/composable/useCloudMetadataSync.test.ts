@@ -1,9 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {effectScope, reactive, ref, type EffectScope} from 'vue'
 import type {MediaItem} from '@/types/stores'
-import {CLOUD_METADATA_SYNC_MS, cloudMetadataRetryDelayMs, useCloudMetadataSync} from './useCloudMetadataSync'
+import {CLOUD_METADATA_SYNC_MS, SCROLL_HOLD_MS, SCROLL_PING_MS, cloudMetadataRetryDelayMs, useCloudMetadataSync} from './useCloudMetadataSync'
 
 const load = vi.hoisted(() => vi.fn())
+const hold = vi.hoisted(() => vi.fn(async () => ({})))
 const refreshThumb = vi.hoisted(() => vi.fn())
 vi.mock('@/services/fileService', () => ({buildLocalFileUrl: (file: string, _outside: boolean, version: number) => `/api/get-file?url=${encodeURIComponent(file)}&_t=${version}`}))
 let app: {dbPath: string; localhost: string; mediaPath: string; mediaTypes: Array<{id: number; type: string}>}
@@ -14,7 +15,7 @@ vi.mock('@/stores/app', () => ({useAppStore: () => app}))
 vi.mock('@/stores/items', () => ({useItemsStore: () => items}))
 vi.mock('@/stores/dialogs', () => ({useDialogsStore: () => dialogs}))
 vi.mock('@/composable/useHomeMedia', () => ({getLoadedHomeMedia: () => home}))
-vi.mock('@/services/typedApi', () => ({typedApi: {getCloudMediaMetadata: load}}))
+vi.mock('@/services/typedApi', () => ({typedApi: {getCloudMediaMetadata: load, holdRemoteBackgroundWork: hold}}))
 vi.mock('@/services/apiClient', () => ({getApiBaseUrl: (state: typeof app) => state.localhost}))
 let scope: EffectScope
 const enabled = ref(true)
@@ -25,7 +26,7 @@ const metadata = (item: MediaItem) => ({...item, duration: 90, width: 1920, heig
 const advance = () => vi.advanceTimersByTimeAsync(CLOUD_METADATA_SYNC_MS)
 function start() { scope = effectScope(); scope.run(() => useCloudMetadataSync(enabled)) }
 beforeEach(() => {
-  vi.useFakeTimers(); load.mockReset(); refreshThumb.mockClear(); enabled.value = true
+  vi.useFakeTimers(); load.mockReset(); hold.mockClear(); refreshThumb.mockClear(); enabled.value = true
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   app = reactive({dbPath: '/library-a', localhost: 'http://server-a', mediaPath: '/library-a/media', mediaTypes: [{id: 1, type: 'video'}, {id: 2, type: 'image'}, {id: 3, type: 'audio'}]})
   items = reactive({itemsOnPage: [], entities: [], navigationItems: [], refreshThumb})
@@ -163,5 +164,43 @@ describe('live cloud metadata cards', () => {
     expect(load.mock.calls[0][0]).toEqual([1, 2])
     expect(items.itemsOnPage[0]).toMatchObject({duration: 20, fps: 29.97, bitrate: 4000000, codec: 'H264'})
     expect(items.itemsOnPage[1]).toMatchObject({width: 1920, height: 1080})
+  })
+})
+
+describe('scrolling over NAS cards', () => {
+  const nas = (id: number) => cloud(id, {path: `nas://11111111-1111-4111-8111-111111111111/${id}.mp4`})
+  const scroll = () => window.dispatchEvent(new Event('scroll'))
+
+  it('asks the server to hold NAS work at most once per ping window while scrolling', async () => {
+    items.itemsOnPage.push(nas(1))
+    start()
+    scroll(); scroll(); scroll()
+    expect(hold).toHaveBeenCalledTimes(1)
+    expect(hold).toHaveBeenCalledWith(SCROLL_HOLD_MS)
+    await vi.advanceTimersByTimeAsync(SCROLL_PING_MS)
+    scroll()
+    expect(hold).toHaveBeenCalledTimes(2)
+  })
+
+  it('stays quiet without NAS cards and after the composable is disposed', async () => {
+    items.itemsOnPage.push(cloud(1))
+    start(); scroll()
+    expect(hold).not.toHaveBeenCalled()
+    items.itemsOnPage.push(nas(2))
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(SCROLL_PING_MS)
+    scroll()
+    expect(hold).not.toHaveBeenCalled()
+  })
+
+  it('postpones card patches until the scroll settles', async () => {
+    items.itemsOnPage.push(cloud(1))
+    start()
+    await vi.advanceTimersByTimeAsync(CLOUD_METADATA_SYNC_MS - 200)
+    scroll()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(load).not.toHaveBeenCalled()
+    await advance()
+    expect(load).toHaveBeenCalledTimes(1)
   })
 })

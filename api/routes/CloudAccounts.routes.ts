@@ -18,6 +18,7 @@ import {WebVideoFrameSchema} from '../../shared/webVideo'
 import {createCloudPlaybackSessions} from '../services/cloudPlayback'
 import {completeOAuth, oauthLaunchMode, oauthResultPage, parseOAuthReturnUrl, registerOAuthHandler} from '../services/oauthFlow'
 import {getDriveConfig} from '../services/cloudDrive/config'
+import {holdNasBackgroundWork, NAS_INTERACTION_HOLD_MAX_MS} from '../services/nas/foregroundActivity'
 
 export default function registerCloudAccounts(app: Express, db: ApiDb) {
   const accounts = getCloudAccounts(), router = express.Router()
@@ -85,6 +86,12 @@ export default function registerCloudAccounts(app: Express, db: ApiDb) {
       else await pipeline(result.body, res)
     } finally { res.removeListener('close', abort); controller.abort(); adapter.close() }
   }
+  // The UI repeats this while the user scrolls a page with remote cards: NAS probes and previews wait meanwhile.
+  router.post('/metadata/hold', route((req, res) => {
+    const {ms} = z.object({ms: z.number().int().min(0).max(NAS_INTERACTION_HOLD_MAX_MS)}).strict().parse(req.body)
+    holdNasBackgroundWork(ms)
+    res.status(204).end()
+  }))
   router.post('/metadata/snapshot', route((req, res) => {
     const {ids} = z.object({ids: z.array(z.number().int().positive()).min(1).max(64)}).strict().parse(req.body)
     const current = pinSourceDb(db).db

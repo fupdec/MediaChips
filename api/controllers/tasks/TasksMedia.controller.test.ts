@@ -14,7 +14,15 @@ const {
   fileExists,
   resolveExistingPath,
   stat,
+  nasRequest,
+  nasRefresh,
+  refreshCloudMediaMetadata,
+  readCloudMediaMetadata,
 } = vi.hoisted(() => ({
+  nasRequest: vi.fn(),
+  nasRefresh: vi.fn(),
+  refreshCloudMediaMetadata: vi.fn(),
+  readCloudMediaMetadata: vi.fn(),
   findMediaById: vi.fn(),
   findByIds: vi.fn(),
   updateById: vi.fn(),
@@ -75,6 +83,20 @@ vi.mock('../../services/zipGallery', () => ({
   isVirtualZipPath: () => false,
   getZipEntryInfo: vi.fn(),
 }))
+
+vi.mock('../../services/nas/mediaAssets', () => ({
+  getNasMediaAssets: () => ({request: nasRequest, refresh: nasRefresh}),
+}))
+
+vi.mock('../../services/cloudAccounts/metadataBackfill', () => ({refreshCloudMediaMetadata}))
+
+vi.mock('../../services/cloudAccounts/libraryMetadata', () => ({readCloudMediaMetadata}))
+
+vi.mock('../../services/mediaSources/context', () => ({
+  pinSourceDb: (db: unknown) => ({db, assertCurrent: vi.fn()}),
+}))
+
+const nasPath = 'nas://11111111-1111-4111-8111-111111111111/movie.mp4'
 
 import createTasksMediaController from './TasksMedia.controller'
 
@@ -154,6 +176,44 @@ describe('TasksMedia.controller updateMediaInfo', () => {
     expect(refreshMediaInfo).toHaveBeenCalledWith(media, {id: 1, type: 'video'})
     expect(updateById).toHaveBeenCalledWith(22810, {filesize: 1234})
   })
+
+  it('answers at once for a NAS card and leaves the network probe to the background', async () => {
+    findMediaById.mockReturnValue({id: 7, path: nasPath, mediaTypeId: 1})
+    const res = createResponse()
+
+    await controller.updateMediaInfo({body: {id: 7}} as ApiRequest, res)
+
+    expect(res.body).toBe('success')
+    expect(nasRequest).toHaveBeenCalledWith(7)
+    expect(nasRefresh).not.toHaveBeenCalled()
+    expect(refreshCloudMediaMetadata).not.toHaveBeenCalled()
+  })
+
+  it('waits for a forced NAS re-probe when the user asks to update file info', async () => {
+    findMediaById.mockReturnValue({id: 7, path: nasPath, mediaTypeId: 1})
+    let finish!: () => void
+    nasRefresh.mockReturnValue(new Promise<boolean>(resolve => { finish = () => resolve(true) }))
+    const res = createResponse()
+
+    const pending = controller.updateMediaInfo({body: {id: 7, force: true}} as ApiRequest, res)
+    await vi.waitFor(() => expect(nasRefresh).toHaveBeenCalledWith(7))
+    expect(res.body).toBeUndefined()
+    finish(); await pending
+
+    expect(res.body).toBe('success')
+    expect(nasRequest).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed forced NAS re-probe instead of claiming success', async () => {
+    findMediaById.mockReturnValue({id: 7, path: nasPath, mediaTypeId: 1})
+    nasRefresh.mockRejectedValue(new Error('NAS offline'))
+    const res = createResponse()
+
+    await controller.updateMediaInfo({body: {id: 7, force: true}} as ApiRequest, res)
+
+    expect(res.body).not.toBe('success')
+    expect(res.statusCode).toBeGreaterThanOrEqual(400)
+  })
 })
 
 describe('TasksMedia.controller ensureMediaMetadataBulk', () => {
@@ -194,5 +254,17 @@ describe('TasksMedia.controller ensureMediaMetadataBulk', () => {
         {id: 2, width: 100, height: 50, duration: 12, filesize: 99},
       ],
     })
+  })
+
+  it('returns known NAS metadata without waiting for the probe', async () => {
+    findByIds.mockReturnValue([{id: 8, path: nasPath, mediaTypeId: 1}])
+    readCloudMediaMetadata.mockReturnValue({id: 8, path: nasPath, width: 0, height: 0, duration: 0, filesize: 5})
+    const res = createResponse()
+
+    await controller.ensureMediaMetadataBulk({body: {ids: [8]}} as ApiRequest, res)
+
+    expect(nasRequest).toHaveBeenCalledWith(8)
+    expect(refreshCloudMediaMetadata).not.toHaveBeenCalled()
+    expect(res.body).toEqual({items: [{id: 8, path: nasPath, width: 0, height: 0, duration: 0, filesize: 5}]})
   })
 })

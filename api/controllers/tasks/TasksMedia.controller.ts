@@ -441,7 +441,22 @@ export default function createTasksMediaController(shared: TaskControllerShared)
 
       if (media) {
         const mediaPath = String(media.path || '')
-        if (isCloudMediaPath(mediaPath) || isDriveMediaPath(mediaPath) || isNasMediaPath(mediaPath)) {
+        if (isNasMediaPath(mediaPath)) {
+          const {getNasMediaAssets} = await import('../../services/nas/mediaAssets')
+          if (req.body.force === true) {
+            // "Update file info": the user waits for the new values, so probe now even if the card looks complete.
+            await getNasMediaAssets(db).refresh(Number(media_id))
+            sendOk(res, 'success')
+            return
+          }
+          // Automatic refreshes (inspector, card backfill): a NAS probe reads the file over the network and can take a
+          // minute, so answer now and let the metadata snapshot poll pick the result up. Holding these requests would
+          // block the browser's connections to the app.
+          getNasMediaAssets(db).request(Number(media_id))
+          sendOk(res, 'success')
+          return
+        }
+        if (isCloudMediaPath(mediaPath) || isDriveMediaPath(mediaPath)) {
           const {refreshCloudMediaMetadata} = await import('../../services/cloudAccounts/metadataBackfill')
           await refreshCloudMediaMetadata(db, Number(media_id))
           sendOk(res, 'success')
@@ -534,8 +549,14 @@ export default function createTasksMediaController(shared: TaskControllerShared)
         if (isCloudMediaPath(mediaPath) || isDriveMediaPath(mediaPath) || isNasMediaPath(mediaPath)) {
           const {pinSourceDb} = await import('../../services/mediaSources/context')
           const pinned = pinSourceDb(db)
-          const {refreshCloudMediaMetadata} = await import('../../services/cloudAccounts/metadataBackfill')
-          try { await refreshCloudMediaMetadata(db, mediaId) } catch { /* Keep known metadata while a source is offline. */ }
+          if (isNasMediaPath(mediaPath)) {
+            // Scroll prefetch: reply with what is known, probe in the background (see updateMediaInfo).
+            const {getNasMediaAssets} = await import('../../services/nas/mediaAssets')
+            getNasMediaAssets(db).request(mediaId)
+          } else {
+            const {refreshCloudMediaMetadata} = await import('../../services/cloudAccounts/metadataBackfill')
+            try { await refreshCloudMediaMetadata(db, mediaId) } catch { /* Keep known metadata while a source is offline. */ }
+          }
           pinned.assertCurrent()
           const {readCloudMediaMetadata} = await import('../../services/cloudAccounts/libraryMetadata')
           return readCloudMediaMetadata(pinned.db, mediaId)

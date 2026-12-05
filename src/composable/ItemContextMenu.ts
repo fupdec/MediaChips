@@ -1176,7 +1176,7 @@ export default function useItemContextMenu(
       ids = [item.id]
     }
 
-    const updated = await refreshMediaFileInfoMany(ids)
+    const updated = await refreshMediaFileInfoMany(ids, undefined, {force: true})
 
     const locale = settingsStore.locale as Locale
     await setNotification({

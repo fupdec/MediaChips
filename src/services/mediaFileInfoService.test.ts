@@ -1,8 +1,9 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
-const {app, updateItem, updateMediaInfo, getMediaItems} = vi.hoisted(() => ({
+const {app, updateItem, resolveMediaById, updateMediaInfo, getMediaItems} = vi.hoisted(() => ({
   app: {dbPath: 'a', baseUrl: 'http://server-a'},
   updateItem: vi.fn(),
+  resolveMediaById: vi.fn(),
   updateMediaInfo: vi.fn(async () => ({})),
   getMediaItems: vi.fn(async ({ids}: {ids: number[]}) => ({
     data: {
@@ -29,10 +30,11 @@ vi.mock('@/stores/dialogs', () => ({
   }),
 }))
 
-vi.mock('@/stores/items', () => ({useItemsStore: () => ({updateItem})}))
+vi.mock('@/stores/items', () => ({useItemsStore: () => ({updateItem, resolveMediaById})}))
 vi.mock('@/stores/app', () => ({useAppStore: () => app}))
 vi.mock('@/services/apiClient', () => ({getApiBaseUrl: () => app.baseUrl}))
 
+import {nasMediaPath} from '@shared/remoteMedia'
 import {
   pickMediaFileInfo,
   refreshMediaFileInfo,
@@ -109,6 +111,35 @@ describe('refreshMediaFileInfoMany', () => {
     expect(maxInFlight).toBeGreaterThan(1)
     expect(updateMediaInfo).toHaveBeenCalledTimes(4)
   })
+
+  it('forces the re-probe and sends NAS cards one at a time next to local ones', async () => {
+    const nas = new Set([2, 3, 4])
+    resolveMediaById.mockImplementation((id: number) => ({
+      id, path: nas.has(id) ? nasMediaPath('11111111-1111-4111-8111-111111111111', `${id}.mp4`) : `/videos/${id}.mp4`,
+    }))
+    let nasInFlight = 0, maxNasInFlight = 0, localInFlight = 0, maxLocalInFlight = 0
+    updateMediaInfo.mockImplementation(async (id: number) => {
+      if (nas.has(id)) maxNasInFlight = Math.max(maxNasInFlight, ++nasInFlight)
+      else maxLocalInFlight = Math.max(maxLocalInFlight, ++localInFlight)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      if (nas.has(id)) nasInFlight -= 1
+      else localInFlight -= 1
+      return {}
+    })
+
+    expect(await refreshMediaFileInfoMany([1, 2, 3, 4, 5, 6], 4, {force: true})).toEqual([1, 2, 3, 4, 5, 6])
+    expect(maxNasInFlight).toBe(1)
+    expect(maxLocalInFlight).toBe(3)
+    expect(updateMediaInfo).toHaveBeenCalledWith(2, {force: true})
+    expect(updateMediaInfo).toHaveBeenCalledWith(1, {force: true})
+  })
+
+  it('keeps automatic refreshes unforced and at full concurrency', async () => {
+    resolveMediaById.mockReturnValue({path: nasMediaPath('11111111-1111-4111-8111-111111111111', 'a.mp4')})
+    await refreshMediaFileInfoMany([1, 2], 2)
+    expect(updateMediaInfo).toHaveBeenCalledWith(1)
+    expect(resolveMediaById).not.toHaveBeenCalled()
+  })
 })
 
 
@@ -123,6 +154,16 @@ describe('file metadata refresh isolation', () => {
     expect(await first).toEqual(await second)
     expect(getMediaItems).toHaveBeenCalledTimes(1)
     expect(updateItem).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not let a forced refresh reuse an automatic one in flight', async () => {
+    const quiet = deferred<{}>()
+    updateMediaInfo.mockReturnValueOnce(quiet.promise)
+    const automatic = refreshMediaFileInfo(1)
+    const forced = refreshMediaFileInfo(1, {force: true})
+    expect(updateMediaInfo).toHaveBeenNthCalledWith(2, 1, {force: true})
+    quiet.resolve({})
+    await Promise.all([automatic, forced])
   })
 
   it.each(['library', 'server'])('separates refreshes when switching %s during a probe', async mode => {

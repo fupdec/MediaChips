@@ -61,6 +61,10 @@ export const mediaApi = {
   getCloudMediaMetadata(ids: number[], config?: AxiosRequestConfig) {
     return apiClient.post<{items: CloudMediaMetadataSnapshot[]}>('/api/cloud-accounts/metadata/snapshot', {ids}, config)
   },
+  /** Asks the server to hold NAS probes and previews for `ms` while the user scrolls. */
+  holdRemoteBackgroundWork(ms: number) {
+    return apiClient.post<void>('/api/cloud-accounts/metadata/hold', {ms}, {timeout: 5_000})
+  },
   previewMediaRelink(body: {id: number; oldPath: string; newPath: string} | {oldRoot: string; newRoot: string}) {
     return apiClient.post<{candidates: MediaRelinkCandidate[]}>('/api/Media/relink/preview', body)
   },

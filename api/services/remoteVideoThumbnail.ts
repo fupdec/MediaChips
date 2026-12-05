@@ -13,7 +13,6 @@ import {getCloudDriveService} from './cloudDrive'
 import {getCloudAccounts} from './cloudAccounts/accounts'
 import {pinSourceDb} from './mediaSources/context'
 import {createConcurrencyQueue} from './concurrencyQueue'
-import {runLibraryBackgroundTask} from './libraryMaintenance'
 
 const queue = createConcurrencyQueue(3, {maxPending: 32})
 const libraries = new WeakMap<object, {pending: Map<string, Promise<string | null>>; failed: Map<string, number>}>()
@@ -32,9 +31,8 @@ export async function ensureRemoteVideoThumbnail(db: ApiDb, mediaId: number): Pr
     if (nasThumbnailVersion(file)) return file
     // A slow NAS probe must not hold image HTTP connections open. The metadata
     // snapshot poll refreshes the card once the background worker has a cover.
-    void runLibraryBackgroundTask(() => getNasMediaAssets(db).ensure(mediaId)).catch(() => {
-      /* Offline NAS is retried by the background worker. */
-    })
+    // It waits while the user scrolls or plays from the NAS instead of competing with it.
+    getNasMediaAssets(db).request(mediaId)
     return null
   }
   const drive = parseDriveMediaPath(source), cloud = parseCloudMediaPath(source)

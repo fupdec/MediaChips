@@ -192,8 +192,9 @@ export const tasksApi = {
     return apiClient.post(API_ROUTES.taskCreateMarkThumb, body)
   },
 
-  updateMediaInfo(id: number) {
-    return apiClient.post(API_ROUTES.taskUpdateMediaInfo, { id })
+  /** `force`: an explicit user refresh that waits for a fresh probe even of NAS files with complete metadata. */
+  updateMediaInfo(id: number, options: {force?: boolean} = {}) {
+    return apiClient.post(API_ROUTES.taskUpdateMediaInfo, options.force ? { id, force: true } : { id })
   },
 
   ensureImageDimensions(id: number) {

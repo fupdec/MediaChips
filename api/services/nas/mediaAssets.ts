@@ -23,6 +23,12 @@ const RETRY_MS = 15 * 60_000, SUCCESS_RETRY_MS = 24 * 60 * 60_000
 export const NAS_PROBE_MAX_BYTES = 32 * 1024 * 1024
 export const NAS_THUMB_MAX_BYTES = 64 * 1024 * 1024
 const queue = createConcurrencyQueue(1, {maxPending: 32})
+/**
+ * Cards the user scrolls past ask for their cover and metadata. Few enough waiters that they all fit the queue once
+ * the user stops (an overflow would count as a failure and park the card for RETRY_MS); the periodic worker covers
+ * the rest of the library.
+ */
+export const NAS_REQUEST_MAX_WAITING = 16
 
 export function createNasMediaAssetsService(db: ApiDb, options: {
   open?: typeof openSource; probe?: typeof probeNasMedia; thumbnail?: typeof createNasThumbnail; now?: () => number
@@ -33,8 +39,10 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
   const failed = new Map<string, number>()
   const controller = new AbortController()
   const cursors = new WeakMap<object, {id: number; nextScan: number}>()
+  const waiting = new Set<number>()
   let ticking = false
-  const ensure = async (id: number, mode: {background?: boolean} = {}): Promise<boolean> => {
+  /** `force` is an explicit user refresh: re-probe even after a recent failure or with complete metadata. */
+  const ensure = async (id: number, mode: {background?: boolean; force?: boolean} = {}): Promise<boolean> => {
     controller.signal.throwIfAborted()
     // Wait here, not inside the queue: a waiting background unit would hold the only slot and stall cards the user is looking at.
     if (mode.background) await waitForNasForegroundIdle(controller.signal)
@@ -46,15 +54,15 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
     const source = resolved.card.path, key = `${current.path}:${id}:${source}:${resolved.location.version}`
     const existing = pending.get(key)
     if (existing) return existing
-    if ((failed.get(key) || 0) > now()) return false
+    if (!mode.force && (failed.get(key) || 0) > now()) return false
     const state = readNasAssetsState(current.path, id, source, resolved.location.version)
     const destination = nasThumbnailPath(current.path, kind, id)
     const cachedThumbnail = nasThumbnailVersion(destination)
-    if (state && state.retryAt > now() && (state.thumbnail !== 'ready' || cachedThumbnail)) return false
+    if (!mode.force && state && state.retryAt > now() && (state.thumbnail !== 'ready' || cachedThumbnail)) return false
     const known = readCloudMediaMetadata(current, id)!
     const metadataComplete = kind === 'image' ? known.width > 0 && known.height > 0
       : known.duration > 0 && known.bitrate > 0 && !!known.codec && (kind !== 'video' || (known.width > 0 && known.height > 0 && known.fps > 0))
-    if (metadataComplete && known.filesize > 0 && cachedThumbnail) return false
+    if (!mode.force && metadataComplete && known.filesize > 0 && cachedThumbnail) return false
     const assertCurrent = () => {
       pinned.assertCurrent(); controller.signal.throwIfAborted()
       const latest = resolveMediaLocation(current, id)
@@ -83,7 +91,8 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
       finally { input.close() }
       const afterProbe = await stat()
       if (afterProbe.version !== file.version || afterProbe.size !== file.size) throw sourceError('source_changed')
-      let changed = current.drizzle.transaction(tx => fillCloudMediaMetadata({drizzle: tx}, id, kind, {...file, mediaMetadata: probe.metadata}))
+      let changed = current.drizzle.transaction(tx => fillCloudMediaMetadata({drizzle: tx}, id, kind, {...file, mediaMetadata: probe.metadata},
+        {overwriteTechnical: !!mode.force}))
       if (changed) invalidateMediaDerivedCaches()
       let thumbnail: NasAssetsState['thumbnail'] = nasThumbnailVersion(destination) ? 'ready' : 'pending'
       if (thumbnail !== 'ready' && kind === 'audio' && probe.coverIndex == null) thumbnail = 'unavailable'
@@ -122,7 +131,7 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
         assertCurrent(); await fs.rename(temporary, marker)
       } finally { await fs.rm(temporary, {force: true}) }
       return changed
-    }), {signal: controller.signal}).catch(err => {
+    }), {signal: controller.signal}).then(changed => { failed.delete(key); return changed }, err => {
       if (failed.size >= 5000) failed.delete(failed.keys().next().value!)
       failed.set(key, now() + RETRY_MS)
       throw err
@@ -132,6 +141,26 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
   }
   return {
     ensure,
+    /**
+     * Fire-and-forget for card requests: never makes an HTTP response wait for a network probe. It holds off while
+     * the user scrolls or streams from the NAS, and waits outside the library lock so a restore is never held up.
+     */
+    request(id: number): void {
+      if (controller.signal.aborted || waiting.has(id) || waiting.size >= NAS_REQUEST_MAX_WAITING) return
+      waiting.add(id)
+      void waitForNasForegroundIdle(controller.signal)
+        .then(() => runLibraryBackgroundTask(() => ensure(id)))
+        .catch(() => { /* Offline NAS is retried by the background worker. */ })
+        .finally(() => waiting.delete(id))
+    },
+    /**
+     * "Update file info" on a NAS card: the user waits for the answer, so it neither yields to scrolling nor skips a
+     * card whose metadata looks complete (the file may have been replaced with the same name). A success clears the
+     * failure cooldown left by earlier attempts.
+     */
+    async refresh(id: number): Promise<boolean> {
+      return ensure(id, {force: true})
+    },
     tick() {
       return runLibraryBackgroundTask(async () => {
         if (ticking || controller.signal.aborted || isNasForegroundBusy()) return

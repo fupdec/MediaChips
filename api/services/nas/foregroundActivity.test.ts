@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it} from 'vitest'
 import {
   beginNasForegroundWork, isNasForegroundBusy, resetNasForegroundForTests, setNasForegroundClockForTests,
-  waitForNasForegroundIdle, NAS_FOREGROUND_GRACE_MS,
+  waitForNasForegroundIdle, NAS_FOREGROUND_GRACE_MS, holdNasBackgroundWork, NAS_INTERACTION_HOLD_MAX_MS,
 } from './foregroundActivity'
 
 afterEach(() => resetNasForegroundForTests())
@@ -27,6 +27,31 @@ describe('nas foreground activity gate', () => {
     const waiting = waitForNasForegroundIdle(controller.signal)
     controller.abort()
     await expect(waiting).rejects.toBeTruthy()
+  })
+})
+
+describe('scroll hold', () => {
+  it('holds background work only for the requested window, bounded and without a grace tail', () => {
+    let t = 3_000_000
+    setNasForegroundClockForTests(() => t)
+    holdNasBackgroundWork(2_000)
+    expect(isNasForegroundBusy()).toBe(true)
+    t += 2_001
+    expect(isNasForegroundBusy()).toBe(false)
+    holdNasBackgroundWork(10 * 60_000)
+    t += NAS_INTERACTION_HOLD_MAX_MS + 1
+    expect(isNasForegroundBusy()).toBe(false)
+  })
+
+  it('never shortens a longer hold and ignores junk', () => {
+    let t = 4_000_000
+    setNasForegroundClockForTests(() => t)
+    holdNasBackgroundWork(4_000)
+    holdNasBackgroundWork(100)
+    holdNasBackgroundWork(Number.NaN)
+    holdNasBackgroundWork(-5)
+    t += 3_000
+    expect(isNasForegroundBusy()).toBe(true)
   })
 })
 

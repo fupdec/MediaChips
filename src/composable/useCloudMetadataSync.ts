@@ -22,6 +22,15 @@ export const CLOUD_METADATA_SYNC_MS = 5000
 export const CLOUD_METADATA_MAX_RETRY_MS = 30_000
 export const cloudMetadataRetryDelayMs = (tries: number) =>
   Math.min(CLOUD_METADATA_MAX_RETRY_MS, CLOUD_METADATA_SYNC_MS * 2 ** Math.max(0, tries - 1))
+/**
+ * While the user scrolls a page with NAS cards, the server holds NAS probes and previews: they read whole chunks of
+ * files over the network and would compete with the thumbnails and pages the user is scrolling through. A scroll has
+ * no end event, so the hold is repeated at most every SCROLL_PING_MS and simply runs out SCROLL_HOLD_MS later.
+ */
+export const SCROLL_HOLD_MS = 2500
+export const SCROLL_PING_MS = 1000
+/** Card patches re-render the grid; they wait until the scroll settles. */
+export const SCROLL_SETTLE_MS = 1000
 const BATCH_SIZE = 64
 const numericFields = ['filesize', 'duration', 'width', 'height', 'bitrate', 'fps'] as const
 const textFields = ['codec', 'title', 'artist', 'album'] as const
@@ -63,8 +72,21 @@ export function useCloudMetadataSync(enabled: Ref<boolean>) {
   ] as MediaItem[]
   const targets = () => [...cards(), ...items.navigationItems]
 
+  let lastScrollAt = 0, lastHoldAt = 0
+  const onScroll = () => {
+    const now = Date.now()
+    lastScrollAt = now
+    if (!enabled.value || !app.dbPath || now - lastHoldAt < SCROLL_PING_MS) return
+    lastHoldAt = now
+    if (!cards().some(item => isNasMediaPath(item.path))) return
+    void typedApi.holdRemoteBackgroundWork(SCROLL_HOLD_MS).catch(() => { /* Older server or offline: nothing to hold. */ })
+  }
+  const scrollEvents = ['scroll', 'wheel', 'touchmove'] as const
+  for (const type of scrollEvents) window.addEventListener(type, onScroll, {capture: true, passive: true})
+
   const tick = async () => {
     if (!enabled.value || !app.dbPath || controller || document.visibilityState === 'hidden') return
+    if (Date.now() - lastScrollAt < SCROLL_SETTLE_MS) return
     const candidates = cards().filter(item => needsMetadata(item,
       app.mediaTypes.find(type => Number(type.id) === Number(item.mediaTypeId))?.type || '',
     ))
@@ -127,6 +149,7 @@ export function useCloudMetadataSync(enabled: Ref<boolean>) {
   }
   const stop = watch([enabled, context], reset, {immediate: true, flush: 'sync'})
   onScopeDispose(() => {
+    for (const type of scrollEvents) window.removeEventListener(type, onScroll, true)
     stop(); generation++
     clearInterval(timer); controller?.abort(); controller = undefined
   })

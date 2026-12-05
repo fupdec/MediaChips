@@ -8,8 +8,13 @@ import {createImageMetadataRepository} from '../../db/repositories/imageMetadata
 
 const positive = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0
 
-/** Fill gaps only: user edits, playback position and known technical fields are retained. */
-export function fillCloudMediaMetadata(db: Pick<ApiDb, 'drizzle'>, mediaId: number, kind: string, file: Pick<SourceObject, 'size' | 'mediaMetadata'>): boolean {
+/**
+ * Fill gaps only: user edits, playback position and known technical fields are retained. `overwriteTechnical` (an
+ * explicit re-probe) replaces measured fields and the file size with the new values; title, artist and album stay.
+ */
+export function fillCloudMediaMetadata(db: Pick<ApiDb, 'drizzle'>, mediaId: number, kind: string, file: Pick<SourceObject, 'size' | 'mediaMetadata'>,
+  options: {overwriteTechnical?: boolean} = {}): boolean {
+  const overwrite = !!options.overwriteTechnical
   if (!['video', 'audio', 'image'].includes(kind)) return false
   const image = kind === 'image'
   const videos = createVideoMetadataRepository(db.drizzle)
@@ -23,10 +28,10 @@ export function fillCloudMediaMetadata(db: Pick<ApiDb, 'drizzle'>, mediaId: numb
     const value = file.mediaMetadata?.[key]
     const previous = (current as Record<string, unknown> | undefined)?.[key]
     if (['codec', 'title', 'artist', 'album'].includes(key)) {
-      if ((typeof previous !== 'string' || !previous.trim()) && typeof value === 'string' && value.trim()) {
-        Object.assign(patch, {[key]: value.trim().slice(0, 1000)})
-      }
-    } else if (!positive(previous) && positive(value)) {
+      const text = typeof value === 'string' ? value.trim().slice(0, 1000) : ''
+      const empty = typeof previous !== 'string' || !previous.trim()
+      if (text && (empty || (overwrite && key === 'codec' && previous !== text))) Object.assign(patch, {[key]: text})
+    } else if (positive(value) && (!positive(previous) || (overwrite && Number(previous) !== Number(value)))) {
       Object.assign(patch, {[key]: value})
     }
   }
@@ -36,7 +41,8 @@ export function fillCloudMediaMetadata(db: Pick<ApiDb, 'drizzle'>, mediaId: numb
   } else if (!current || hasPatch) videos.updateByMediaId(mediaId, patch)
   const mediaRepo = createMediaRepository(db.drizzle)
   const card = mediaRepo.findById(mediaId)
-  const fillSize = card && !positive(card.filesize) && Number.isSafeInteger(file.size) && file.size > 0
+  const fillSize = card && (!positive(card.filesize) || (overwrite && Number(card.filesize) !== file.size))
+    && Number.isSafeInteger(file.size) && file.size > 0
   if (fillSize) mediaRepo.updateById(mediaId, {filesize: file.size})
   return hasPatch || !!fillSize
 }

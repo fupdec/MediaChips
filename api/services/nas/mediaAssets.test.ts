@@ -19,6 +19,7 @@ import {nasFileVersion, type SourceReadAdapter} from '../mediaSources/adapter'
 import {parseSourceRange} from '../mediaSources/range'
 import {getFfmpegPath} from '../../utils/ffmpegPaths'
 import {createNasMediaAssetsService} from './mediaAssets'
+import {holdNasBackgroundWork, resetNasForegroundForTests, setNasForegroundClockForTests} from './foregroundActivity'
 import {nasThumbnailPath, nasThumbnailSnapshot, readNasAssetsState} from './mediaAssetsState'
 
 vi.mock('../mediaCacheInvalidation', () => ({invalidateMediaDerivedCaches: vi.fn()}))
@@ -153,6 +154,27 @@ describe('NAS metadata and thumbnails over bounded range reads', () => {
     expect(createMediaRepository(db.drizzle).findById(mediaId)?.filesize).toBe(fs.statSync(source).size)
     expect(fs.readFileSync(thumb())).toEqual(custom)
   })
+  it('refresh re-probes a card with complete metadata and corrects stale technical fields', async () => {
+    createVideoMetadataRepository(db.drizzle).create({mediaId, duration: 99, width: 640, height: 360, fps: 30, bitrate: 1000, codec: 'hevc'})
+    fs.mkdirSync(path.dirname(thumb()), {recursive: true})
+    const custom = fs.readFileSync(path.join(base, 'photo.jpg'))
+    fs.writeFileSync(thumb(), custom)
+    const worker = service()
+    expect(await worker.ensure(mediaId)).toBe(false); expect(reads).toHaveLength(0)
+    expect(await worker.refresh(mediaId)).toBe(true)
+    expect(meta()).toMatchObject({duration: 2, width: 320, height: 180, fps: 12, codec: 'h264'})
+    expect(fs.readFileSync(thumb())).toEqual(custom)
+  })
+  it('refresh ignores the failure backoff and a success clears it', async () => {
+    const probe = vi.fn()
+      .mockRejectedValueOnce(new Error('NAS dropped the connection'))
+      .mockResolvedValue({metadata: {duration: 2, width: 320, height: 180}, coverIndex: undefined})
+    const worker = service({probe, thumbnail: async () => { throw new Error('skip cover') }})
+    await expect(worker.ensure(mediaId)).rejects.toThrow('NAS dropped')
+    expect(await worker.ensure(mediaId)).toBe(false); expect(probe).toHaveBeenCalledTimes(1)
+    await worker.refresh(mediaId)
+    expect(probe).toHaveBeenCalledTimes(2); expect(meta()?.duration).toBe(2)
+  })
   it('processes newly imported files on the next background tick without waiting for the retry interval', async () => {
     const worker = service()
     await worker.tick()
@@ -201,6 +223,22 @@ describe('NAS metadata and thumbnails over bounded range reads', () => {
     }})
     await expect(worker.ensure(mediaId)).rejects.toThrow()
     expect(meta()).toBeUndefined(); expect(fs.existsSync(destination)).toBe(false)
+  })
+  it('defers card requests while the user scrolls and runs each card once afterwards', async () => {
+    let clock = 5_000_000
+    setNasForegroundClockForTests(() => clock)
+    try {
+      holdNasBackgroundWork(3_000)
+      const probe = vi.fn(async () => ({metadata: {duration: 2, width: 320, height: 180}, coverIndex: undefined}))
+      const worker = service({probe, thumbnail: async () => { throw new Error('skip cover') }})
+      const opened = open.mock.calls.length
+      worker.request(mediaId); worker.request(mediaId)
+      await new Promise(resolve => setTimeout(resolve, 700))
+      expect(probe).not.toHaveBeenCalled(); expect(open.mock.calls.length).toBe(opened)
+      clock += 3_001
+      await vi.waitFor(() => expect(meta()?.duration).toBe(2), {timeout: 3_000})
+      expect(probe).toHaveBeenCalledTimes(1)
+    } finally { resetNasForegroundForTests() }
   })
   it('cancels processing on disposal', async () => {
     const probe = vi.fn((_url: string, signal: AbortSignal) => new Promise<Awaited<ReturnType<typeof import('./mediaProbe').probeNasMedia>>>((_resolve, reject) => {

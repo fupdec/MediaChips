@@ -137,6 +137,17 @@ it('fills image dimensions and audio fields without touching the library title',
   expect(meta(audio)).toMatchObject({duration: 100, codec: 'aac', title: 'Song', artist: 'Artist', album: 'Album'})
   expect(createMediaRepository(db.drizzle).findById(audio)?.name).not.toBe('Song')
 })
+it('overwrites measured fields on an explicit re-probe but keeps tag text', () => {
+  const audio = add('onedrive', 'audio', 'audio')
+  fillCloudMediaMetadata(db, audio, 'audio', {size: 10, mediaMetadata: {duration: 100, codec: 'aac', bitrate: 128000, title: 'Mine', artist: 'Me'}})
+  const next = {size: 20, mediaMetadata: {duration: 180, codec: 'flac', bitrate: 900000, title: 'Tagged', artist: 'Them'}}
+  expect(fillCloudMediaMetadata(db, audio, 'audio', next)).toBe(false)
+  expect(meta(audio)).toMatchObject({duration: 100, codec: 'aac', bitrate: 128000})
+  expect(fillCloudMediaMetadata(db, audio, 'audio', next, {overwriteTechnical: true})).toBe(true)
+  expect(meta(audio)).toMatchObject({duration: 180, codec: 'flac', bitrate: 900000, title: 'Mine', artist: 'Me'})
+  expect(createMediaRepository(db.drizzle).findById(audio)?.filesize).toBe(20)
+  expect(fillCloudMediaMetadata(db, audio, 'audio', next, {overwriteTechnical: true})).toBe(false)
+})
 it.each(['gdrive', 'onedrive', 'dropbox'] as const)('reimport fills missing %s metadata instead of leaving a zero row', async provider => {
   const {key, request} = fixtureRequest(provider)
   const source = createCloudAdapter(provider, async () => 'token', request)
