@@ -53,3 +53,49 @@ export function resolveFoldersHotkey(input: {
 
   return null
 }
+
+export type FoldersPageKeyAction =
+  | 'new-folder'
+  | 'new-file'
+  | 'rename'
+  | 'delete-selected'
+  | 'delete-folder'
+  | 'delete-pending'
+  | null
+
+/**
+ * File-manager shortcuts of the Folders page (create, rename, delete). Media cards keep the library's own delete
+ * flow, so Delete on a focused media card is left to the app-wide hotkeys.
+ */
+export function resolveFoldersPageKey(input: {
+  code: string
+  metaKey?: boolean
+  ctrlKey?: boolean
+  altKey?: boolean
+  shiftKey?: boolean
+  /** A local folder is open, so entries can be created in it. */
+  canCreate: boolean
+  /** Not in selection mode and not browsing a remote source. */
+  canEditEntries: boolean
+  focusedKind: FoldersFocusKind
+  hasSelection: boolean
+}): FoldersPageKeyAction {
+  const mod = Boolean(input.metaKey || input.ctrlKey)
+  const alt = Boolean(input.altKey)
+  const shift = Boolean(input.shiftKey)
+
+  if (mod && input.code === 'KeyN' && shift !== alt) {
+    if (!input.canCreate) return null
+    return shift ? 'new-folder' : 'new-file'
+  }
+  if (!input.canEditEntries) return null
+
+  if (input.code === 'F2' && !mod && !alt && input.focusedKind) return 'rename'
+
+  if (!alt && !shift && (input.code === 'Delete' || (mod && input.code === 'Backspace'))) {
+    if (input.hasSelection) return 'delete-selected'
+    if (input.focusedKind === 'folder') return 'delete-folder'
+    if (input.focusedKind === 'pending') return 'delete-pending'
+  }
+  return null
+}

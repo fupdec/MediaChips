@@ -903,7 +903,7 @@ import {useEventBus} from '@/utils/eventBus'
 import {usePlayerStore} from '@/stores/player'
 import {isBlockingOverlayOpen, isTypingTarget} from '@/utils/keyboardTarget'
 import {typedApi} from '@/services/typedApi'
-import {importRemoteFile, isRemoteFolderPath, isRemoteMediaPath, listRemoteDirectory, listRemotePlaces, resolveRemoteBreadcrumbs} from '@/services/foldersRemote'
+import {isRemoteFolderPath, listRemoteDirectory, listRemotePlaces, resolveRemoteBreadcrumbs} from '@/services/foldersRemote'
 import {remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
 import {setNotification} from '@/services/notificationService'
 import {openPath} from '@/services/shellService'
@@ -919,7 +919,7 @@ import {
   stepFolderNavHistory,
 } from '@/utils/folderNavHistory'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
-import {findMediaTypeById, getMediaDeleteAssetFolder, inferMediaTypeFromPaths, isVideoMediaType, parseMediaTypeExtensions} from '@/utils/mediaType'
+import {findMediaTypeById, getMediaDeleteAssetFolder, isVideoMediaType, parseMediaTypeExtensions} from '@/utils/mediaType'
 import {CARD_THUMB_MAX_EDGE, resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import {useItemsThumbPrefetch} from '@/composable/useItemsThumbPrefetch'
 import {useMediaTagTransfer} from '@/composable/useMediaTagTransfer'
@@ -932,7 +932,6 @@ import {
 } from '@shared/libraryFolderBrowseUi'
 import {
   filterUnifiedPendingFiles,
-  folderBrowsePathKey,
   mergeUnifiedFolderBrowse,
   sortUnifiedPendingFiles,
   type PresenceFilter,
@@ -943,7 +942,6 @@ import type {FolderBrowseTagChip, FolderBrowseTileModel} from '@/components/fold
 import type {BrowsePlace} from '@/services/typedApi/browse'
 import type {FsBrowseEntry} from '@/components/folders/FsBrowseEntry'
 import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
-import {useTasksStore} from '@/stores/tasks'
 import {pendingFolderCrumbs} from '@/utils/pendingFolderCrumbs'
 import {
   readFoldersPageState,
@@ -954,6 +952,14 @@ import {
   type FoldersViewMode,
 } from '@/utils/foldersPageState'
 import {useFolderNameDialog} from '@/composable/useFolderNameDialog'
+import {usePendingFileIngest} from '@/composable/usePendingFileIngest'
+import {resolveFoldersPageKey} from '@/utils/foldersHotkeys'
+import {
+  buildFolderContextMenu,
+  buildFsFileContextMenu,
+  folderNameFromPath,
+  type FoldersMenuActions,
+} from '@/utils/foldersContextMenus'
 
 type Breadcrumb = {
   path: string
@@ -970,7 +976,6 @@ const {preview: previewFile} = useFilePreview()
 const registrationStore = useRegistrationStore()
 const contextMenuStore = useContextMenu()
 const dialogsStore = useDialogsStore()
-const tasksStore = useTasksStore()
 const appShell = useAppShell()
 const eventBus = useEventBus()
 const {transferTagToMedia} = useMediaTagTransfer()
@@ -1013,7 +1018,6 @@ const contextTagsMenuOpen = ref(false)
 const contextTagsPath = ref('')
 const folderTagsManagerOpen = ref(false)
 const contextTagsActivator = ref<HTMLButtonElement | null>(null)
-const ingestingPaths = ref(new Set<string>())
 
 const showHidden = ref(false)
 const places = ref<BrowsePlace[]>([])
@@ -1891,264 +1895,46 @@ function toggleFolderSelectFromMenu(folder: FolderBrowseTileModel) {
   fsSelection.toggleFolder(folder)
 }
 
-function folderSelectMenuEntry(
-  folder: FolderBrowseTileModel,
-  wasSelected: boolean,
-): ContextMenuEntry {
-  return {
-    name: wasSelected ? t('appbar.buttons.unselect') : t('appbar.buttons.select'),
-    icon: wasSelected ? 'checkbox-blank-outline' : 'checkbox-marked-outline',
-    type: 'item',
-    action: () => toggleFolderSelectFromMenu(folder),
-  }
+const folderMenuActions: Omit<FoldersMenuActions, 'toggleFolderSelect'> = {
+  openFolder: (path) => navigateTo(path),
+  playAll: (path) => { void playAllInPath(path) },
+  copyName: (name) => {
+    void copyToClipboard(name, {successText: t('folders_browser.copy_names_done', {count: 1})})
+  },
+  copyPath: (path) => { void copyToClipboard(path) },
+  editFolderTags: (path) => { void openTagsForPath(path) },
+  reveal: (path) => revealPath(path),
+  rename: (target) => openRenameDialog(target),
+  copyTo: (entries) => { void onCopySelectedTo(entries) },
+  moveTo: (entries) => { void onMoveSelectedTo(entries) },
+  deleteFolder: (path) => { void deleteFolderWithConfirm(path) },
+  deleteSelected: () => { void onDeleteSelected() },
+  copySelectedNames: () => { void onCopyNames() },
+  addSelectedToLibrary: () => addSelectedToLibrary(),
+  pendingFile: (path, action) => { void ensurePendingAction(path, action) },
 }
 
 function onFolderContextMenu(event: MouseEvent, folderPath: string) {
   setFocus({kind: 'folder', path: folderPath})
-  const folderName = folderPath.split(/[/\\]/).filter(Boolean).pop() || folderPath
-  const folder: FolderBrowseTileModel = {path: folderPath, name: folderName, mediaCount: 0}
-  const wasSelected = fsSelection.isSelected(folderPath)
-  const contextEntries = [{path: folderPath, name: folderName}]
-
-  const selected = fsSelection.selectedEntries
-  if (itemsStore.isSelect && wasSelected && selected.length > 1) {
-    const content: ContextMenuEntry[] = [
-      {
-        name: t('folders_browser.copy_names'),
-        type: 'item',
-        icon: 'content-copy',
-        action: () => { void onCopyNames() },
-      },
-      {type: 'divider' as const},
-      {
-        name: t('folders_browser.add_selected'),
-        type: 'item',
-        icon: 'plus',
-        action: () => addSelectedToLibrary(),
-      },
-      {
-        name: t('folders_browser.copy_selected'),
-        type: 'item',
-        icon: 'content-copy',
-        action: () => { void onCopySelectedTo() },
-      },
-      {
-        name: t('folders_browser.move_selected'),
-        type: 'item',
-        icon: 'file-move-outline',
-        action: () => { void onMoveSelectedTo() },
-      },
-      {type: 'divider' as const},
-      folderSelectMenuEntry(folder, wasSelected),
-      {type: 'divider' as const},
-      {
-        name: t('folders_browser.delete_selected'),
-        type: 'item',
-        icon: 'delete',
-        color: 'error',
-        action: () => { void onDeleteSelected() },
-      },
-    ]
-    contextMenuStore.showContextMenu({
-      content,
-      x: event.clientX,
-      y: event.clientY,
-    })
-    return
-  }
-
-  const content: ContextMenuEntry[] = [
-    {
-      name: t('folders_browser.open_folder'),
-      type: 'item',
-      icon: 'folder-open',
-      action: () => navigateTo(folderPath),
-    },
-    {
-      name: t('folders_browser.play_all'),
-      type: 'item',
-      icon: 'play',
-      action: () => { void playAllInPath(folderPath) },
-    },
-    {type: 'divider' as const},
-    {
-      name: t('folders_browser.copy_names'),
-      type: 'item',
-      icon: 'content-copy',
-      action: () => {
-        void copyToClipboard(folderName, {successText: t('folders_browser.copy_names_done', {count: 1})})
-      },
-    },
-    {
-      name: t('context_menu.copy_path'),
-      type: 'item',
-      icon: 'content-copy',
-      action: () => { void copyToClipboard(folderPath) },
-    },
-    {type: 'divider' as const},
-    {
-      name: t('media.adding.folder_tags_edit'),
-      type: 'item',
-      icon: 'tag-multiple-outline',
-      action: () => openTagsForPath(folderPath),
-    },
-    {
-      name: t('folders_browser.reveal'),
-      type: 'item',
-      icon: 'folder-outline',
-      action: () => revealPath(folderPath),
-    },
-    {
-      name: t('folders_browser.rename_entry'),
-      type: 'item',
-      icon: 'pencil-outline',
-      action: () => openRenameDialog({path: folderPath, name: folderName}),
-    },
-    {type: 'divider' as const},
-    {
-      name: t('folders_browser.copy_selected'),
-      type: 'item',
-      icon: 'content-copy',
-      action: () => { void onCopySelectedTo(contextEntries) },
-    },
-    {
-      name: t('folders_browser.move_selected'),
-      type: 'item',
-      icon: 'file-move-outline',
-      action: () => { void onMoveSelectedTo(contextEntries) },
-    },
-    {type: 'divider' as const},
-    folderSelectMenuEntry(folder, wasSelected),
-    {type: 'divider' as const},
-    {
-      name: t('folders_browser.delete_folder'),
-      type: 'item',
-      icon: 'delete',
-      color: 'error',
-      action: () => { void deleteFolderWithConfirm(folderPath) },
-    },
-  ]
-  contextMenuStore.showContextMenu({
-    content,
-    x: event.clientX,
-    y: event.clientY,
-  })
+  const folder: FolderBrowseTileModel = {path: folderPath, name: folderNameFromPath(folderPath), mediaCount: 0}
+  const selected = fsSelection.isSelected(folderPath)
+  const content = buildFolderContextMenu(t, {
+    path: folderPath,
+    selected,
+    selectionActive: itemsStore.isSelect && selected && fsSelection.selectedEntries.length > 1,
+  }, {...folderMenuActions, toggleFolderSelect: () => toggleFolderSelectFromMenu(folder)})
+  contextMenuStore.showContextMenu({content, x: event.clientX, y: event.clientY})
 }
 
-function onFsFileContextMenu(_event: MouseEvent, entry: FsBrowseEntry) {
+function onFsFileContextMenu(event: MouseEvent, entry: FsBrowseEntry) {
   fsSelection.selectFsFile(entry)
   onFocusPendingFile(entry)
-
-  const selected = fsSelection.selectedEntries
-  if (selected.length > 1) {
-    const content: ContextMenuEntry[] = [
-      {
-        name: t('folders_browser.add_selected'),
-        type: 'item',
-        icon: 'plus',
-        action: () => addSelectedToLibrary(),
-      },
-      {
-        name: t('folders_browser.copy_names'),
-        type: 'item',
-        icon: 'content-copy',
-        action: () => { void onCopyNames() },
-      },
-      {type: 'divider' as const},
-      {
-        name: t('folders_browser.copy_selected'),
-        type: 'item',
-        icon: 'content-copy',
-        action: () => { void onCopySelectedTo() },
-      },
-      {
-        name: t('folders_browser.move_selected'),
-        type: 'item',
-        icon: 'file-move-outline',
-        action: () => { void onMoveSelectedTo() },
-      },
-      {type: 'divider' as const},
-      {
-        name: t('folders_browser.delete_selected'),
-        type: 'item',
-        icon: 'delete',
-        color: 'error',
-        action: () => { void onDeleteSelected() },
-      },
-    ]
-    contextMenuStore.showContextMenu({
-      content,
-      x: _event.clientX,
-      y: _event.clientY,
-    })
-    return
-  }
-
-  const content: ContextMenuEntry[] = [
-    {
-      name: t('folders_browser.add_to_library'),
-      type: 'item',
-      icon: 'plus',
-      action: () => { void ensurePendingAction(entry.path, 'add') },
-    },
-    {
-      name: t('common.editing'),
-      type: 'item',
-      icon: 'pencil',
-      action: () => { void ensurePendingAction(entry.path, 'edit') },
-    },
-    {
-      name: t('media.preview.open_without_import'),
-      type: 'item',
-      icon: 'play',
-      action: () => { void ensurePendingAction(entry.path, 'play') },
-    },
-    {type: 'divider' as const},
-    {
-      name: t('context_menu.copy_path'),
-      type: 'item',
-      icon: 'content-copy',
-      action: () => { void copyToClipboard(entry.path) },
-    },
-    {
-      name: t('folders_browser.copy_names'),
-      type: 'item',
-      icon: 'content-copy',
-      action: () => { void copyToClipboard(entry.name, {successText: t('folders_browser.copy_names_done', {count: 1})}) },
-    },
-    {
-      name: t('folders_browser.rename_entry'),
-      type: 'item',
-      icon: 'pencil-outline',
-      action: () => openRenameDialog({path: entry.path, name: entry.name}),
-    },
-    {type: 'divider' as const},
-    {
-      name: t('folders_browser.copy_selected'),
-      type: 'item',
-      icon: 'content-copy',
-      action: () => { void onCopySelectedTo() },
-    },
-    {
-      name: t('folders_browser.move_selected'),
-      type: 'item',
-      icon: 'file-move-outline',
-      action: () => { void onMoveSelectedTo() },
-    },
-    {type: 'divider' as const},
-    {
-      name: t('folders_browser.delete_selected'),
-      type: 'item',
-      icon: 'delete',
-      color: 'error',
-      action: () => { void onDeleteSelected() },
-    },
-  ]
-  contextMenuStore.showContextMenu({
-    content,
-    x: _event.clientX,
-    y: _event.clientY,
-  })
+  const content = buildFsFileContextMenu(t, {
+    path: entry.path,
+    name: entry.name,
+    selectionCount: fsSelection.selectedEntries.length,
+  }, {...folderMenuActions, toggleFolderSelect: () => {}})
+  contextMenuStore.showContextMenu({content, x: event.clientX, y: event.clientY})
 }
 
 function onFocusPendingFile(entry: FsBrowseEntry) {
@@ -2166,108 +1952,13 @@ function onAddPendingFile(entry: FsBrowseEntry) {
   void ensurePendingAction(entry.path, 'add')
 }
 
-function markIngesting(path: string, on: boolean) {
-  const next = new Set(ingestingPaths.value)
-  if (on) next.add(path)
-  else next.delete(path)
-  ingestingPaths.value = next
-}
-
-async function loadMediaItemById(id: number): Promise<MediaItem | null> {
-  try {
-    const basics = await typedApi.getMediaBasics({ids: [id]})
-    const item = (basics.data.items || [])[0] as MediaItem | undefined
-    return item || null
-  } catch {
-    return null
-  }
-}
-
-function adoptIndexedFile(filePath: string, item: MediaItem) {
-  pendingFiles.value = pendingFiles.value.filter((entry) => entry.path !== filePath)
-  if (presenceFilter.value === 'new') {
-    syncPlaylist(media.value)
-    return
-  }
-  if (!media.value.some((row) => Number(row.id) === Number(item.id))) {
-    media.value = [...media.value, item]
-  }
-  syncPlaylist(media.value)
-}
-
-async function parseTagsForSilentAdd(filePath: string, mediaId: number) {
-  if (!tasksStore.mediaAdding.is_parsing) return
-  try {
-    const parseResponse = await typedApi.parsePathTags({
-      paths: [{path: filePath, mediaId}],
-    })
-    const vals = parseResponse.data || []
-    if (vals.length) await typedApi.postTagsInMedia(vals)
-  } catch (error) {
-    console.error('Failed to parse tags for silent add', error)
-  }
-}
-
-async function ensureInLibrary(filePath: string): Promise<MediaItem | null> {
-  const existing = media.value.find((item) => canonicalizeFolderTagPath(item.path) === canonicalizeFolderTagPath(filePath))
-  if (existing) return existing
-
-  const pending = pendingFiles.value.find((entry) => entry.path === filePath)
-  if (pending?.mediaId) {
-    return loadMediaItemById(pending.mediaId)
-  }
-
-  const {useFreeLibraryGate} = await import('@/composable/useFreeLibraryGate')
-  if (!(await useFreeLibraryGate().ensureCanImportMedia())) return null
-
-  markIngesting(filePath, true)
-  try {
-    if (isRemoteMediaPath(filePath)) {
-      const imported = await importRemoteFile(filePath)
-      const item = await loadMediaItemById(imported.id)
-      if (item) adoptIndexedFile(filePath, item)
-      return item
-    }
-    const mediaType = inferMediaTypeFromPaths([filePath], appStore.mediaTypes)
-    const response = await typedApi.addMedia({
-      path: filePath,
-      type: mediaType || undefined,
-      is_check_duplicates: Boolean(tasksStore.mediaAdding.is_check_duplicates),
-    })
-    if (response.status === 202) {
-      const duplicateId = Number(response.data?.duplicate?.id)
-      const duplicatePath = String(response.data?.duplicate?.path || '')
-      setNotification({
-        type: 'info',
-        title: t('folders_browser.ensure_duplicate'),
-      })
-      const sameFile = Boolean(duplicatePath)
-        && folderBrowsePathKey(duplicatePath) === folderBrowsePathKey(filePath)
-      if (sameFile && Number.isFinite(duplicateId) && duplicateId > 0) {
-        const item = await loadMediaItemById(duplicateId)
-        if (item) adoptIndexedFile(filePath, item)
-        return item
-      }
-      return null
-    }
-    const createdId = Number(response.data?.id)
-    if (!Number.isFinite(createdId) || createdId <= 0) return null
-    await parseTagsForSilentAdd(filePath, createdId)
-    const item = await loadMediaItemById(createdId)
-    if (!item) return null
-    adoptIndexedFile(filePath, item)
-    return item
-  } catch (error) {
-    console.error('Failed to add file to library', error)
-    setNotification({
-      type: 'error',
-      title: t('folders_browser.ensure_failed'),
-    })
-    return null
-  } finally {
-    markIngesting(filePath, false)
-  }
-}
+const {ingestingPaths, ensureInLibrary} = usePendingFileIngest({
+  t,
+  media,
+  pendingFiles,
+  presenceFilter,
+  onMediaChanged: syncPlaylist,
+})
 
 async function ensurePendingAction(filePath: string, action: 'add' | 'edit' | 'play') {
   if (action === 'play') {
@@ -2712,60 +2403,33 @@ function focusedBrowserIndex(): number {
     f.kind === 'media' ? e.kind === 'media' && e.id === Number(f.id) : e.kind === f.kind && 'path' in f && e.path === f.path)
 }
 
-function consume(event: KeyboardEvent) {
-  event.preventDefault()
-  event.stopImmediatePropagation()
-}
-
 function onBrowserKeyDown(event: KeyboardEvent) {
   if (event.defaultPrevented || !appStore.localhost) return
   if (playerStore.active || contextMenuStore.show || isBlockingOverlayOpen() || isTypingTarget(event.target)) return
-  const mod = event.metaKey || event.ctrlKey
-
-  // Shortcuts that work on the folders page regardless of the focused card.
-  if (mod && event.shiftKey && !event.altKey && event.code === 'KeyN') {
-    if (!currentPath.value || isRemoteBrowse.value) return
-    consume(event)
-    openCreateFolderDialog()
-    return
-  }
-  if (mod && event.altKey && !event.shiftKey && event.code === 'KeyN') {
-    if (!currentPath.value || isRemoteBrowse.value) return
-    consume(event)
-    openCreateFileDialog()
-    return
-  }
-
-  if (itemsStore.isSelect || isRemoteBrowse.value) return
 
   const index = focusedBrowserIndex()
   const current = index >= 0 ? browserEntries.value[index] : null
+  const action = resolveFoldersPageKey({
+    code: event.code,
+    metaKey: event.metaKey,
+    ctrlKey: event.ctrlKey,
+    altKey: event.altKey,
+    shiftKey: event.shiftKey,
+    canCreate: Boolean(currentPath.value) && !isRemoteBrowse.value,
+    canEditEntries: !itemsStore.isSelect && !isRemoteBrowse.value,
+    focusedKind: current?.kind ?? null,
+    hasSelection: fsSelection.selectedEntries.length > 0,
+  })
+  if (!action) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
 
-  if (event.code === 'F2' && !mod && !event.altKey && current) {
-    consume(event)
-    openRenameDialog({path: current.path, name: current.name})
-    return
-  }
-
-  if (!event.altKey && !event.shiftKey && (event.code === 'Delete' || (mod && event.code === 'Backspace'))) {
-    const selected = fsSelection.selectedEntries
-    if (selected.length) {
-      consume(event)
-      void onDeleteSelected()
-      return
-    }
-    if (current?.kind === 'folder') {
-      consume(event)
-      void deleteFolderWithConfirm(current.path)
-      return
-    }
-    if (current?.kind === 'pending') {
-      consume(event)
-      void onDeleteSelected([{path: current.path, name: current.name}])
-    }
-    // Media keeps its existing delete flow (library delete dialog).
-    return
-  }
+  if (action === 'new-folder') openCreateFolderDialog()
+  else if (action === 'new-file') openCreateFileDialog()
+  else if (action === 'rename' && current) openRenameDialog({path: current.path, name: current.name})
+  else if (action === 'delete-selected') void onDeleteSelected()
+  else if (action === 'delete-folder' && current) void deleteFolderWithConfirm(current.path)
+  else if (action === 'delete-pending' && current) void onDeleteSelected([{path: current.path, name: current.name}])
 }
 
 onMounted(() => {

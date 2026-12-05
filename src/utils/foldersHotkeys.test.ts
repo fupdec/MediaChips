@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {resolveFoldersHotkey} from './foldersHotkeys'
+import {resolveFoldersHotkey, resolveFoldersPageKey} from './foldersHotkeys'
 
 describe('resolveFoldersHotkey', () => {
   it('uses Backspace to go up, not delete', () => {
@@ -39,5 +39,42 @@ describe('resolveFoldersHotkey', () => {
       altKey: true,
       focusedKind: null,
     })).toBe('go-up')
+  })
+})
+
+describe('resolveFoldersPageKey', () => {
+  const base = {canCreate: true, canEditEntries: true, focusedKind: null, hasSelection: false} as const
+
+  it('creates folders and files with Mod+Shift+N and Mod+Alt+N in a local folder', () => {
+    expect(resolveFoldersPageKey({...base, code: 'KeyN', metaKey: true, shiftKey: true})).toBe('new-folder')
+    expect(resolveFoldersPageKey({...base, code: 'KeyN', ctrlKey: true, altKey: true})).toBe('new-file')
+    expect(resolveFoldersPageKey({...base, code: 'KeyN', metaKey: true, shiftKey: true, altKey: true})).toBeNull()
+    expect(resolveFoldersPageKey({...base, code: 'KeyN', metaKey: true})).toBeNull()
+    expect(resolveFoldersPageKey({...base, canCreate: false, code: 'KeyN', metaKey: true, shiftKey: true})).toBeNull()
+  })
+
+  it('creates entries even in selection mode, but edits nothing there', () => {
+    const selecting = {...base, canEditEntries: false, focusedKind: 'folder' as const, hasSelection: true}
+    expect(resolveFoldersPageKey({...selecting, code: 'KeyN', metaKey: true, shiftKey: true})).toBe('new-folder')
+    expect(resolveFoldersPageKey({...selecting, code: 'F2'})).toBeNull()
+    expect(resolveFoldersPageKey({...selecting, code: 'Delete'})).toBeNull()
+  })
+
+  it('renames the focused entry with F2', () => {
+    expect(resolveFoldersPageKey({...base, code: 'F2', focusedKind: 'media'})).toBe('rename')
+    expect(resolveFoldersPageKey({...base, code: 'F2'})).toBeNull()
+    expect(resolveFoldersPageKey({...base, code: 'F2', focusedKind: 'folder', metaKey: true})).toBeNull()
+  })
+
+  it('deletes the selection first, then the focused folder or new file', () => {
+    expect(resolveFoldersPageKey({...base, code: 'Delete', focusedKind: 'folder', hasSelection: true})).toBe('delete-selected')
+    expect(resolveFoldersPageKey({...base, code: 'Delete', focusedKind: 'folder'})).toBe('delete-folder')
+    expect(resolveFoldersPageKey({...base, code: 'Backspace', metaKey: true, focusedKind: 'pending'})).toBe('delete-pending')
+    expect(resolveFoldersPageKey({...base, code: 'Backspace', focusedKind: 'folder'})).toBeNull()
+    expect(resolveFoldersPageKey({...base, code: 'Delete', shiftKey: true, focusedKind: 'folder'})).toBeNull()
+  })
+
+  it('leaves Delete on a media card to the library delete flow', () => {
+    expect(resolveFoldersPageKey({...base, code: 'Delete', focusedKind: 'media'})).toBeNull()
   })
 })
