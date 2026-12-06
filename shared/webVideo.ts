@@ -52,6 +52,14 @@ export const WebVideoImportSchema = z.object({
   url: z.string().refine((value) => normalizeWebVideoUrl(value) !== null, 'Invalid public HTTPS video page URL'),
 })
 
+/** Where a playable stream is actually read from: the chosen copy, or the offline cache of a location. */
+export const PlaybackSourceInfoSchema = z.object({
+  provider: z.enum(['local', 'nas', 'gdrive', 'onedrive', 'dropbox']),
+  name: z.string().nullable().default(null),
+  offline: z.boolean().default(false),
+})
+export type PlaybackSourceInfo = z.infer<typeof PlaybackSourceInfoSchema>
+
 export const WebVideoPlayableSchema = z.object({
   url: z.string(),
   kind: z.enum(['mp4', 'hls']),
@@ -59,6 +67,7 @@ export const WebVideoPlayableSchema = z.object({
   qualities: z.array(z.number().int().positive()).default([]),
   quality: z.number().int().positive().nullable().default(null),
   adaptive: z.boolean().default(false),
+  source: PlaybackSourceInfoSchema.optional(),
 })
 
 export const WebVideoPlaybackQuerySchema = z.object({

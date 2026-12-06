@@ -22,6 +22,7 @@ import {nasVersionMatches} from './locations'
 import type {SourceReadAdapter, SourceObject} from './adapter'
 import {offlinePlayback, getOfflineFile, sendOfflineFile} from './offline'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
+import {playbackSourceInfo} from './playbackSourceInfo'
 
 type VerifiedCopy = typeof verifiedMediaCopies.$inferSelect
 export type CopyCandidate = MediaCopy & {version: string; stored?: VerifiedCopy}
@@ -377,7 +378,7 @@ export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: Abo
       if (!current || current.path !== copy.path || current.version !== copy.version || current.stored?.sha256 !== copy.stored?.sha256 || current.stored?.oshash !== copy.stored?.oshash) throw sourceError('media_changed')
       observe(db, mediaId, copy, 'available')
       return {url: `/api/Media/${mediaId}/copies/stream?copyId=${encodeURIComponent(copy.id)}&version=${encodeURIComponent(file.version)}`,
-        kind: 'mp4' as const, title: '', qualities: [], quality: null, adaptive: false}
+        kind: 'mp4' as const, title: '', qualities: [], quality: null, adaptive: false, source: playbackSourceInfo(db, copy.path)}
     } catch {
       pinned.assertCurrent(); signal.throwIfAborted()
       observe(db, mediaId, copy, 'unavailable')

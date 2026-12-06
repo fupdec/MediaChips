@@ -12,6 +12,7 @@ import type {OfflineStatus} from '../../../shared/sourceCatalog'
 import {resolveMediaLocation, nasVersionMatches} from './locations'
 import type {SourceReadAdapter} from './adapter'
 import {sourceError} from './context'
+import {connectionDisplayName} from './playbackSourceInfo'
 
 export const DEFAULT_OFFLINE_LIMIT = 5 * 1024 ** 3
 export function offlineDirectory(db: ApiDb, base = path.join(process.env.MEDIA_CHIPS_DATA_DIR || process.app_folder || path.join(os.homedir(), '.mediachips'), 'offline-media')) {
@@ -53,7 +54,8 @@ export function offlinePlayback(db: ApiDb, mediaId: number) {
   const file = getOfflineFile(db, mediaId)
   if (!file.ready) return null
   return {url: `/api/source-catalog/media/${mediaId}/offline/stream`, kind: 'mp4' as const,
-    title: file.resolved.card.name || '', qualities: [], quality: null, adaptive: false}
+    title: file.resolved.card.name || '', qualities: [], quality: null, adaptive: false,
+    source: {provider: file.resolved.provider, name: connectionDisplayName(db, file.resolved.location.connectionId), offline: true}}
 }
 export function sendOfflineFile(db: ApiDb, mediaId: number, res: Response, directory = offlineDirectory(db)) {
   const file = getOfflineFile(db, mediaId, directory)

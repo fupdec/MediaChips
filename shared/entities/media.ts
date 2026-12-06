@@ -47,6 +47,8 @@ export interface MediaItem {
   hasCopies?: boolean | number
   sourceTokens?: string
   sourceNames?: string | null
+  /** Name of the connection the card's own path points to (one of `sourceNames`). */
+  pathSourceName?: string | null
   availability?: 'available' | 'unavailable' | 'unknown'
   basename?: string
   ext?: string

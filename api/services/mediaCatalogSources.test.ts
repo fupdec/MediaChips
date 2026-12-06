@@ -84,6 +84,21 @@ describe('remote metadata and catalog search', () => {
     expect((await items()).items).toHaveLength(3)
   })
 
+  it('names only the connection the card path points to when a card has locations on several sources', async () => {
+    const backup = '22222222-2222-4222-8222-222222222222'
+    fixture.sqlite.exec(`
+      INSERT INTO sourceConnections (id, provider, config, credentialRef, createdAt) VALUES
+        ('${backup}', 'nas', '{"name":"Backup NAS"}', 'backup-reference', '2026-01-01');
+      INSERT INTO mediaLocations (id, mediaId, connectionId, resourceKey, version, availability, lastVerifiedAt) VALUES
+        ('backup-location', 2, '${backup}', 'movie.mp4', 'v1', 'available', '2026-01-01');`)
+    invalidateMediaDerivedCaches()
+    const rows = new Map((await items()).items.map(row => [row.id, row]))
+    expect(String(rows.get(2)?.sourceNames).split(', ').sort()).toEqual(['Backup NAS', 'Studio NAS'])
+    expect(rows.get(2)?.pathSourceName).toBe('Studio NAS')
+    expect(rows.get(3)?.pathSourceName).toBe('Archive Drive')
+    expect(rows.get(1)?.pathSourceName ?? null).toBeNull()
+  })
+
   it('finds individually edited names, descriptions and assigned tags using the existing database search', async () => {
     markCatalogSourceDisconnected(db, nas)
     markCatalogSourceDisconnected(db, 'google-drive')

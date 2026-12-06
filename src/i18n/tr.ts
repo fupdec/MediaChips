@@ -3132,6 +3132,7 @@ const tr = {
     error_extension: 'Uzantı: .{ext}',
     error_codec: 'Codec: {codec}',
     error_source: 'Kaynak: {source}',
+    source_offline: '{source} (çevrimdışı kopya)',
     file_is_missing: 'eksik.',
     playback_speed: 'Oynatma hızı: {speed}',
     error_title: 'Oynatıcı hatası',

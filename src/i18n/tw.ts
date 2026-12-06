@@ -3132,6 +3132,7 @@ const tw = {
     error_extension: '副檔名：.{ext}',
     error_codec: '編解碼器：{codec}',
     error_source: '來源：{source}',
+    source_offline: '{source}（離線副本）',
     file_is_missing: '遺失。',
     playback_speed: '播放速度：{speed}',
     error_title: '播放器錯誤',

@@ -13,6 +13,7 @@ import type { PlayerRotation } from '@/utils/playerVideoGeometry'
 import { createDefaultPlayerFilters, type PlayerVideoFilters } from '@/utils/playerVideoFilters'
 import { createAbLoop, type AbLoop } from '@/utils/playerAbLoop'
 import type { SubtitleTrack } from '@shared/subtitles'
+import type { PlaybackSourceInfo } from '@shared/webVideo'
 
 type TimeoutHandle = ReturnType<typeof setTimeout>
 type IntervalHandle = ReturnType<typeof setInterval>
@@ -59,6 +60,8 @@ export const usePlayerStore = defineStore('player', {
     webVideoQualities: [] as number[],
     webVideoQuality: null as number | null,
     webVideoAdaptive: false,
+    /** Reported by the server once it picked the copy (or offline cache) it streams from. */
+    playbackSourceInfo: null as PlaybackSourceInfo | null,
     webVideoFrameReady: false,
 
     duration: 1,

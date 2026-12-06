@@ -2,6 +2,7 @@ import {callbackReachesApi, localCloudCallback} from '../services/cloudOAuthCall
 import {notifyCopySourceConnected} from '../services/mediaSources/copyDiscoveryTriggers'
 import {pinSourceDb} from '../services/mediaSources/context'
 import {offlinePlayback, sendOfflineFile} from '../services/mediaSources/offline'
+import {playbackSourceInfo} from '../services/mediaSources/playbackSourceInfo'
 import {createMediaRepository} from '../db/repositories/media'
 import {driveMediaPath} from '../../shared/cloudDrive'
 import type {Request, Response} from 'express'
@@ -143,7 +144,7 @@ function createCloudDriveController(db: ApiDb) {
         if (!getCloudDriveService().status().authenticated) return res.status(409).json({code: 'auth_required', message: 'Reconnect Google Drive in Settings → Sources.'})
         const session = await playback.prepare(row.id, () => createDriveSourceAdapter(getCloudDriveService().transport), AbortSignal.timeout(30_000))
         res.json({url: `/api/drive/files/${fileId}/stream?mediaId=${row.id}&session=${session}`, kind: 'mp4', title: row.name || row.basename,
-          qualities: [], quality: null, adaptive: false})
+          qualities: [], quality: null, adaptive: false, source: playbackSourceInfo(db, row.path)})
       } catch (err) { failure(res, err) }
     },
 

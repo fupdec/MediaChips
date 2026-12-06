@@ -4639,6 +4639,7 @@ const de = {
     error_extension: 'Erweiterung: .{ext}',
     error_codec: 'Codec: {codec}',
     error_source: 'Quelle: {source}',
+    source_offline: '{source} (Offline-Kopie)',
     file_is_missing: 'fehlt.',
     playback_speed: 'Wiedergabegeschwindigkeit: {speed}',
     error_title: 'Spielerfehler',

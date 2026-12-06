@@ -1,6 +1,7 @@
 import {bindSourceProfile, isSourceProfileRemoved, listSourceProfiles, removeSourceProfile} from '../sourceProfiles'
 import {requestAutomaticCopyDiscovery, notifyCopySourceConnected} from '../mediaSources/copyDiscoveryTriggers'
 import {offlinePlayback, sendOfflineFile} from '../mediaSources/offline'
+import {connectionDisplayName} from '../mediaSources/playbackSourceInfo'
 import {randomUUID, createHash} from 'crypto'
 import path from 'path'
 import {Readable} from 'stream'
@@ -67,7 +68,8 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
     sessions.set(id, {...session, library: libraryKey(db), expires: Date.now() + 6 * 60 * 60_000})
     const route = session.mediaId == null ? `/connections/${session.connectionId}` : `/media/${session.mediaId}`
     return {url: `/api/nas${route}/stream?session=${id}`, kind: 'mp4' as const,
-      title, qualities: [], quality: null, adaptive: false}
+      title, qualities: [], quality: null, adaptive: false,
+      source: {provider: 'nas' as const, name: connectionDisplayName(db, session.connectionId), offline: false}}
   }
   const connectionRow = (db: ApiDb, id: string) => {
     bindSourceProfile(db.sqlite, id, ['nas'])

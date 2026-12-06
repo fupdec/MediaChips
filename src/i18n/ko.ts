@@ -3132,6 +3132,7 @@ const ko = {
     error_extension: '확장자: .{ext}',
     error_codec: '코덱: {codec}',
     error_source: '소스: {source}',
+    source_offline: '{source} (오프라인 사본)',
     file_is_missing: '없습니다.',
     playback_speed: '재생 속도: {speed}',
     error_title: '플레이어 오류',

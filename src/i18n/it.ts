@@ -3132,6 +3132,7 @@ const it = {
     error_extension: 'Estensione: .{ext}',
     error_codec: 'Codec: {codec}',
     error_source: 'Origine: {source}',
+    source_offline: '{source} (copia offline)',
     file_is_missing: 'manca.',
     playback_speed: 'Velocità di riproduzione: {speed}',
     error_title: 'Errore del lettore',

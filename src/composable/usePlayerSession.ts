@@ -243,6 +243,7 @@ export function usePlayerSession() {
     playerStore.webVideoQualities = []
     playerStore.webVideoQuality = null
     playerStore.webVideoAdaptive = false
+    playerStore.playbackSourceInfo = null
     playerStore.webVideoFrameReady = false
     playerStore.clearBackgroundStatus()
     isReady.value = false

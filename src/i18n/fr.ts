@@ -4639,6 +4639,7 @@ const fr = {
     error_extension: 'Extension : .{ext}',
     error_codec: 'Codec : {codec}',
     error_source: 'Source : {source}',
+    source_offline: '{source} (copie hors ligne)',
     file_is_missing: 'manque.',
     playback_speed: 'Vitesse de lecture : {speed}',
     error_title: 'Erreur du joueur',

@@ -292,6 +292,7 @@ export function createPlayerLoadSrc({
       playerStore.webVideoQualities = []
       playerStore.webVideoQuality = null
       playerStore.webVideoAdaptive = false
+      playerStore.playbackSourceInfo = null
     }
     try {
       disposeWebVideo(playerStore.player)
@@ -403,6 +404,7 @@ export function createPlayerLoadSrc({
           playerStore.webVideoQualities = source.qualities
           playerStore.webVideoQuality = source.quality
           playerStore.webVideoAdaptive = source.adaptive
+          playerStore.playbackSourceInfo = source.source ?? null
           playerStore.usesLiveTranscode = false
           playerStore.liveStreamOffset = 0
           if (playerStore.nativeEngine) {

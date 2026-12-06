@@ -21,6 +21,7 @@ import {
 } from './mediaItemsPresentation'
 import {loadInheritedFolderTagsForMediaRows} from './mediaInheritedFolderTags'
 import {CATALOG_SOURCE_TOKENS_SQL, CATALOG_AVAILABILITY_SQL} from './mediaCatalogSources'
+import {DEFAULT_DRIVE_CONNECTION_ID} from '../../shared/mediaSources'
 
 export const GROUP_SLIM_SELECT = `SELECT
   media.id,
@@ -213,6 +214,10 @@ export const MEDIA_BASE_SELECT = `SELECT
   ${CATALOG_AVAILABILITY_SQL} AS availability,
   (SELECT group_concat(COALESCE(CASE WHEN json_valid(sc.config) THEN json_extract(sc.config, '$.name') END, sc.id), ', ')
     FROM mediaLocations ml JOIN sourceConnections sc ON sc.id = ml.connectionId WHERE ml.mediaId = media.id) AS sourceNames,
+  (SELECT CASE WHEN json_valid(sc.config) THEN json_extract(sc.config, '$.name') END
+    FROM mediaLocations ml JOIN sourceConnections sc ON sc.id = ml.connectionId
+    WHERE ml.mediaId = media.id AND (media.path LIKE sc.provider || '://' || sc.id || '/%' OR (sc.id = '${DEFAULT_DRIVE_CONNECTION_ID}' AND media.path LIKE 'gdrive://%'))
+    ORDER BY sc.id = '${DEFAULT_DRIVE_CONNECTION_ID}' LIMIT 1) AS pathSourceName,
   media.id,
   media.path,
   media.basename,

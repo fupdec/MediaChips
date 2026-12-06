@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
 
+### Fixed
+
+- The player names the exact source it streams from — the chosen copy or the offline copy — instead of listing every connection that holds the file.
+
 ## [3.3.0] - 2026-12-05
 
 ### Added

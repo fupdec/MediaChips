@@ -4639,6 +4639,7 @@ const pt = {
     error_extension: 'Extensão: .{ext}',
     error_codec: 'Codec: {codec}',
     error_source: 'Origem: {source}',
+    source_offline: '{source} (cópia offline)',
     file_is_missing: 'está faltando.',
     playback_speed: 'Velocidade de reprodução: {speed}',
     error_title: 'Erro do jogador',

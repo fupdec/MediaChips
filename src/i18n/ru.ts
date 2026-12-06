@@ -5292,6 +5292,7 @@ const ru = {
     error_extension: 'Расширение: .{ext}',
     error_codec: 'Кодек: {codec}',
     error_source: 'Источник: {source}',
+    source_offline: '{source} (офлайн-копия)',
     file_is_missing: 'отсутствует.',
     playback_speed: 'Скорость воспроизведения: {speed}',
     error_title: 'Ошибка плеера',

@@ -13,6 +13,7 @@ import {CloudAccountInputSchema, CloudProviderSchema, CloudKeySchema, isCloudMed
 import {resolveMediaLocation} from '../services/mediaSources/locations'
 import {pinSourceDb} from '../services/mediaSources/context'
 import {offlinePlayback} from '../services/mediaSources/offline'
+import {connectionDisplayName} from '../services/mediaSources/playbackSourceInfo'
 import {saveWebVideoFrame} from '../services/webVideo/frames'
 import {WebVideoFrameSchema} from '../../shared/webVideo'
 import {createCloudPlaybackSessions} from '../services/cloudPlayback'
@@ -171,7 +172,8 @@ export default function registerCloudAccounts(app: Express, db: ApiDb) {
     const resolved = resolve(req), offline = offlinePlayback(db, mediaId(req))
     if (offline) { res.json(offline); return }
     const session = await playback.prepare(mediaId(req), (pinned, connectionId) => accounts.adapter(pinned, connectionId), AbortSignal.timeout(30_000))
-    res.json({url: `/api/cloud-accounts/media/${mediaId(req)}/stream?session=${session}`, kind: 'mp4', title: resolved.card.name || '', qualities: [], quality: null, adaptive: false})
+    res.json({url: `/api/cloud-accounts/media/${mediaId(req)}/stream?session=${session}`, kind: 'mp4', title: resolved.card.name || '', qualities: [], quality: null, adaptive: false,
+      source: {provider: resolved.provider, name: connectionDisplayName(db, resolved.location.connectionId), offline: false}})
   }))
   router.get('/media/:mediaId/stream', route((req, res) => {
     return playback.stream(req, res, mediaId(req), z.string().uuid().parse(req.query.session))

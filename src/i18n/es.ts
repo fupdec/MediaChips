@@ -4639,6 +4639,7 @@ const es = {
     error_extension: 'Extensión: .{ext}',
     error_codec: 'Códec: {codec}',
     error_source: 'Origen: {source}',
+    source_offline: '{source} (copia sin conexión)',
     file_is_missing: 'falta.',
     playback_speed: 'Velocidad de reproducción: {speed}',
     error_title: 'Error del reproductor',

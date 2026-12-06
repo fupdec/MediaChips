@@ -133,7 +133,7 @@
               <div class="video-error__filename" :title="currentPlaying" v-text="t('player.file') + ' ' + currentPlaying"></div>
               <div v-if="currentSource" class="video-error__source">
                 <v-icon size="16" aria-hidden="true">{{ currentSource.icon }}</v-icon>
-                <span v-text="t('player.error_source', { source: currentSource.name || t(`sources.catalog.kinds.${currentSource.kind}`) })"></span>
+                <span v-text="t('player.error_source', { source: currentSourceLabel })"></span>
               </div>
               <div v-if="player.is_file_exists">
                 {{ formatErrorMessage }}
@@ -185,7 +185,7 @@
               <div>{{ remoteConnectionStatus }}</div>
               <div v-if="currentSource" class="transcode-spinner__source">
                 <v-icon size="18" aria-hidden="true">{{ currentSource.icon }}</v-icon>
-                <span>{{ currentSource.name || t(`sources.catalog.kinds.${currentSource.kind}`) }}</span>
+                <span>{{ currentSourceLabel }}</span>
               </div>
             </div>
           </div>
@@ -344,7 +344,13 @@ const nasDownloadUrl = computed(() => {
 })
 
 const driveViewUrl = computed(() => driveFileViewUrl(player.value.media?.path))
-const currentSource = computed(() => playbackSource(player.value.media))
+const currentSource = computed(() => playbackSource(player.value.media, player.value.playbackSourceInfo))
+const currentSourceLabel = computed(() => {
+  const source = currentSource.value
+  if (!source) return ''
+  const label = source.name || t(`sources.catalog.kinds.${source.kind}`)
+  return source.offline ? t('player.source_offline', {source: label}) : label
+})
 async function openDrivePlayer() {
   if (driveViewUrl.value) await openExternal(driveViewUrl.value)
 }

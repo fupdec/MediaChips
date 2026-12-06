@@ -5292,6 +5292,7 @@ const en = {
     error_extension: 'Extension: .{ext}',
     error_codec: 'Codec: {codec}',
     error_source: 'Source: {source}',
+    source_offline: '{source} (offline copy)',
     file_is_missing: 'is missing.',
     playback_speed: 'Playback speed: {speed}',
     error_title: 'Player Error',
