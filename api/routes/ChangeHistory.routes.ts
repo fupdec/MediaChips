@@ -3,6 +3,7 @@ import {z} from 'zod'
 import type {ApiDb} from '../types/db'
 import {validateBody, validateQuery} from '../middleware/validateBody'
 import {HistoryConflict, historyDetails, listHistory, restoreHistory} from '../services/changeHistory'
+import {clearChangeHistory, historyStorage} from '../db/changeHistoryRetention'
 import {invalidateMediaDerivedCaches} from '../services/mediaCacheInvalidation'
 import {deleteMarkGeneratedAsset} from '../services/localAssetCleanup'
 
@@ -17,6 +18,12 @@ export default function registerChangeHistory(app: Express, db: ApiDb) {
   router.get('/', validateQuery(query), (req, res) => {
     const q = query.parse(req.query)
     res.json(listHistory(db.sqlite, q.limit, q.offset, q.entityType && q.entityId ? {type: q.entityType, id: q.entityId} : undefined))
+  })
+  router.get('/storage', (_req, res) => {
+    res.json(historyStorage(db.sqlite))
+  })
+  router.post('/clear', async (_req, res) => {
+    res.json({removed: await clearChangeHistory(db.sqlite)})
   })
   router.get('/:operationId', validateQuery(page), (req, res) => {
     const q = page.parse(req.query)

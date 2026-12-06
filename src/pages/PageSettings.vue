@@ -187,6 +187,7 @@
                   <v-icon icon="mdi-shield-check-outline" size="16" aria-hidden="true"/>
                   <span>{{ t('change_history.protection_hint') }}</span>
                 </div>
+                <SettingsChangeHistoryStorage/>
               </SettingsSection>
             </SettingsList>
           </div>
@@ -238,6 +239,7 @@ import SettingsImageGrid from '@/components/settings/appearance/SettingsImageGri
 import {CORE_SETTINGS_TABS, resolveSettingsLocation, settingsPanelTab} from '@/utils/settingsNavigation'
 import type {SettingsSearchItem} from '@/utils/settingsNavigation'
 import DialogChangeHistory from '@/components/dialogs/DialogChangeHistory.vue'
+import SettingsChangeHistoryStorage from '@/components/settings/database/SettingsChangeHistoryStorage.vue'
 import {computed, ref, onMounted, onBeforeUnmount, watch, nextTick, defineAsyncComponent} from "vue"
 import {useRoute, useRouter} from "vue-router"
 import {useI18n} from "vue-i18n"

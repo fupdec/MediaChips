@@ -1,13 +1,58 @@
 import {AsyncLocalStorage} from 'node:async_hooks'
 import {randomUUID} from 'node:crypto'
 import type Database from 'better-sqlite3'
+import {pruneChangeHistory} from './changeHistoryRetention'
 
 type ChangeOperation = {id: string; source: string}
 const operations = new AsyncLocalStorage<ChangeOperation>()
 
 export function withChangeOperation<T>(source: string, action: () => T): T {
   if (operations.getStore()) return action()
-  return operations.run({id: randomUUID(), source}, action)
+  try {
+    return operations.run({id: randomUUID(), source}, action)
+  } finally {
+    scheduleHistoryPrune()
+  }
+}
+
+/** Writable connections with history triggers; the journal is trimmed on them in the background. */
+const journaledConnections = new Set<Database.Database>()
+const PRUNE_DELAY_MS = 30_000
+let pruneTimer: ReturnType<typeof setTimeout> | null = null
+let pruning = false
+
+async function pruneJournaledConnections() {
+  if (pruning) return
+  pruning = true
+  try {
+    for (const sqlite of [...journaledConnections]) {
+      if (!sqlite.open) {
+        journaledConnections.delete(sqlite)
+        continue
+      }
+      try {
+        const removed = await pruneChangeHistory(sqlite)
+        if (removed) console.log(`[history] Trimmed ${removed} old change history rows`)
+      } catch (error) {
+        console.warn('[history] Could not trim change history', error)
+      }
+    }
+  } finally {
+    pruning = false
+  }
+}
+
+/** Throttled, not debounced: a steady stream of requests must not postpone trimming forever. */
+export function scheduleHistoryPrune(delayMs = PRUNE_DELAY_MS) {
+  if (pruneTimer || !journaledConnections.size) return
+  // Outside the operation context: the timer must not inherit the request's operation id.
+  operations.exit(() => {
+    pruneTimer = setTimeout(() => {
+      pruneTimer = null
+      void pruneJournaledConnections()
+    }, delayMs)
+    pruneTimer.unref?.()
+  })
 }
 
 export const HISTORY_TABLE_SQL = `CREATE TABLE IF NOT EXISTS changeHistory (
@@ -36,6 +81,9 @@ export function installChangeHistory(sqlite: Database.Database) {
   sqlite.exec(HISTORY_TABLE_SQL)
   sqlite.exec(`CREATE INDEX IF NOT EXISTS change_history_operation_idx ON changeHistory(operationId, id);
     CREATE INDEX IF NOT EXISTS change_history_entity_idx ON changeHistory(entityType, entityId, id)`)
+  // Existing libraries may already hold a large journal: trim it shortly after opening.
+  journaledConnections.add(sqlite)
+  scheduleHistoryPrune()
   sqlite.function('mc_history_operation', () => operations.getStore()?.id ?? null)
   sqlite.function('mc_history_source', () => operations.getStore()?.source ?? 'system')
 

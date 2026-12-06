@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
 
+- Change history keeps about the last 500,000 recorded field changes (roughly 100 MB). Older operations are removed whole in the background, and the newest operation is always kept, so the latest bulk edit stays undoable even on very large libraries. Before, every bulk edit grew the journal without limit (replacing 3 tags on 200,000 images adds about 1.2 million entries). Settings → Change history shows how much the journal holds and can clear it.
+
 ### Added
 
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
