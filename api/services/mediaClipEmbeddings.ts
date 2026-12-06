@@ -197,14 +197,55 @@ function listPreviewCandidateIds(db: ApiDb): number[] {
   return rows.map((row) => Number(row.id)).filter((id) => onDisk.has(id))
 }
 
-async function getClipEmbeddingBackfillStatus(db: ApiDb) {
+async function readPreviewFilesAsync(dbPath: string, directory: string): Promise<string[]> {
+  try {
+    return await fs.promises.readdir(path.join(dbPath, directory))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return []
+    throw error
+  }
+}
+
+type ClipBackfillCounts = Awaited<ReturnType<typeof computeClipEmbeddingBackfillStatus>>
+/** Home health and Settings ask for the status on every visit; a full count reads every preview folder and media row. */
+const CLIP_STATUS_TTL_MS = 30_000
+const clipStatusCache = new WeakMap<object, {path: string; version: number; expiresAt: number; status: Promise<ClipBackfillCounts>}>()
+
+/** Counts are cached briefly per library (any embedding write makes the next call count again); the model state is always current. */
+async function getClipEmbeddingBackfillStatus(db: ApiDb, options: {fresh?: boolean} = {}) {
+  const counts = await getClipEmbeddingBackfillCounts(db, options)
+  const model = getClipEmbeddingStatus(db)
+  return {...counts, modelStatus: model.status, model: model.model}
+}
+
+function getClipEmbeddingBackfillCounts(db: ApiDb, options: {fresh?: boolean}): Promise<ClipBackfillCounts> {
+  const key = db.sqlite as object
+  const dbPath = String(db.path || '')
+  const cached = clipStatusCache.get(key)
+  if (!options.fresh && cached && cached.path === dbPath && cached.version === embeddingWriteVersion && cached.expiresAt > Date.now()) {
+    return cached.status
+  }
+  const entry = {path: dbPath, version: embeddingWriteVersion, expiresAt: Date.now() + CLIP_STATUS_TTL_MS,
+    status: computeClipEmbeddingBackfillStatus(db)}
+  clipStatusCache.set(key, entry)
+  entry.status.catch(() => { if (clipStatusCache.get(key) === entry) clipStatusCache.delete(key) })
+  return entry.status
+}
+
+async function computeClipEmbeddingBackfillStatus(db: ApiDb) {
   const dbPath = String(db.path || '')
   let total = 0
   let embedded = 0
   if (dbPath) {
-    const grids = new Set(readPreviewFiles(dbPath, 'media/videos/grids'))
-    const videoThumbs = new Set(readPreviewFiles(dbPath, 'media/videos/thumbs'))
-    const imageThumbs = new Set(readPreviewFiles(dbPath, 'media/images/thumbs'))
+    // Async listing: folders of 100k+ previews would otherwise stall every other request.
+    const [gridFiles, videoThumbFiles, imageThumbFiles] = await Promise.all([
+      readPreviewFilesAsync(dbPath, 'media/videos/grids'),
+      readPreviewFilesAsync(dbPath, 'media/videos/thumbs'),
+      readPreviewFilesAsync(dbPath, 'media/images/thumbs'),
+    ])
+    const grids = new Set(gridFiles)
+    const videoThumbs = new Set(videoThumbFiles)
+    const imageThumbs = new Set(imageThumbFiles)
     const candidates = new Set<number>()
     for (const files of [grids, videoThumbs, imageThumbs]) {
       for (const name of files) {
@@ -234,13 +275,10 @@ async function getClipEmbeddingBackfillStatus(db: ApiDb) {
       }
     }
   }
-  const model = getClipEmbeddingStatus(db)
   return {
     total,
     hashed: embedded,
     pending: Math.max(total - embedded, 0),
-    modelStatus: model.status,
-    model: model.model,
   }
 }
 
@@ -318,6 +356,7 @@ function persistEmbeddings(db: ApiDb, mediaId: number, embeddings: ClipEmbedding
   if (!embeddings.length) return
   const dims = embeddings[0].length
   const packed = packFloat32Embeddings(embeddings)
+  const existed = Boolean(queryGet(db, 'SELECT 1 AS ok FROM mediaClipEmbeddings WHERE mediaId = :mediaId', {mediaId}))
   const {text, params} = bindNamedParameters(`
     INSERT INTO mediaClipEmbeddings (mediaId, embedding, dims, model, updatedAt)
     VALUES (:mediaId, :embedding, :dims, :model, :updatedAt)
@@ -334,7 +373,7 @@ function persistEmbeddings(db: ApiDb, mediaId: number, embeddings: ClipEmbedding
     updatedAt: nowIso(),
   })
   db.sqlite.prepare(text).run(...params)
-  invalidateEmbeddingCaches()
+  updateEmbeddingCaches(db, mediaId, unpackFloat32Embeddings(packed, dims), existed)
 }
 
 async function embedPreviewPath(db: ApiDb, previewPath: string): Promise<ClipEmbeddingVector[]> {
@@ -419,7 +458,7 @@ async function* iterateClipEmbeddingBackfill(
         ? candidateIds.length
         : candidateIds.filter((id) => needsClipEmbeddingUpgrade(db, id)).length,
     }
-    : await getClipEmbeddingBackfillStatus(db)
+    : await getClipEmbeddingBackfillStatus(db, {fresh: true})
   const total = force ? status.total : status.pending
 
   let processed = 0
@@ -535,6 +574,34 @@ function invalidateEmbeddingCaches() {
   for (const key of [...embeddingCaches.keys()]) dropEmbeddingCache(key)
 }
 
+/**
+ * Background indexing and automatic tagging write one row at a time while searches keep running. Reloading
+ * every vector after each write is a synchronous read of hundreds of MB, so the cache of the written library
+ * takes the new row in place; caches held through other handles of the database are dropped as before.
+ */
+function updateEmbeddingCaches(db: ApiDb, mediaId: number, embeddings: ClipEmbeddingVector[], existed: boolean) {
+  const key = db.sqlite as object
+  const entry = embeddingCaches.get(key)
+  invalidateEmbeddingCaches()
+  if (!entry || entry.version !== embeddingWriteVersion - 1) return
+  const media = queryGet<{mediaTypeId: number | null}>(db, 'SELECT mediaTypeId FROM media WHERE id = :mediaId', {mediaId})
+  // Copy on write: a cooperative ranking may still be walking the previous array.
+  const rows = entry.rows.filter((row) => row.id !== mediaId)
+  if (media && embeddings.some((embedding) => embedding.length > 0)) {
+    rows.push({id: mediaId, mediaTypeId: media.mediaTypeId == null ? null : Number(media.mediaTypeId), embeddings})
+  }
+  const next = {...entry, rows, count: entry.count + (existed ? 0 : 1), version: embeddingWriteVersion}
+  embeddingCaches.set(key, next)
+  armEmbeddingCacheIdle(key, next)
+}
+
+/** Idle timer: every use pushes the release out; the timer never keeps the process alive. */
+function armEmbeddingCacheIdle(key: object, entry: StoredEmbeddingCacheEntry) {
+  clearTimeout(entry.timer)
+  entry.timer = setTimeout(() => dropEmbeddingCache(key), EMBEDDING_CACHE_IDLE_MS)
+  entry.timer.unref?.()
+}
+
 function loadStoredEmbeddings(
   db: ApiDb,
   mediaTypeId?: number | null,
@@ -561,10 +628,7 @@ function loadStoredEmbeddings(
     embeddingCaches.set(key, entry)
   }
 
-  // Idle timer: every use pushes the release out; the timer never keeps the process alive.
-  clearTimeout(entry.timer)
-  entry.timer = setTimeout(() => dropEmbeddingCache(key), EMBEDDING_CACHE_IDLE_MS)
-  entry.timer.unref?.()
+  armEmbeddingCacheIdle(key, entry)
 
   return typeFilter == null ? entry.rows : entry.rows.filter((row) => row.mediaTypeId === typeFilter)
 }

@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Library sizes in Settings → Databases are measured at most two at a time and reused for 30 seconds, so opening the page no longer runs a disk walk over every library's generated files at once. Deleting, compacting, merging and clearing generated data refresh them.
 
+- CLIP similarity keeps its in-memory index current when a single embedding is written instead of reloading every vector, so Home "Similar", visual search and automatic tagging no longer stall the server while CLIP indexing runs. The CLIP indexing status lists preview folders asynchronously and reuses its counts for 30 seconds until an embedding changes.
+
 ### Added
 
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
