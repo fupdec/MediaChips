@@ -2,21 +2,22 @@ import { useAppStore } from '@/stores/app'
 import { useDialogsStore } from '@/stores/dialogs'
 import { useOperationsStore } from '@/stores/operations'
 import {
-  getChangelogEntriesSince,
-  getChangelogEntry,
-  isVersionNewerThan,
-} from '@/services/changelog'
-import {
   getLastSeenVersion,
   persistLastSeenVersion,
 } from '@/services/updatePreferences'
-import { normalizeVersion } from '@/utils/changelogParser'
+import { compareSemver, normalizeVersion } from '@/utils/changelogParser'
 import { changelogNotesToHtml } from '@/utils/changelogMarkdown'
 import { pickWhatsNewHighlights } from '@/services/whatsNewHighlights'
 import { isSfwBuild } from '@shared/buildFlags'
 import { useRegistrationStore } from '@/stores/registration'
 import { readProAccessConfig } from '@/services/proAccessConfig'
 import { proTrialDaysLeft, trialClockNow } from '@/utils/proAccess'
+
+// The bundled changelog (raw CHANGELOG.md + legacy history, ~200 KB) is only
+// needed when a changelog dialog actually opens, so keep it out of startup.
+function loadChangelog() {
+  return import('@/services/changelog')
+}
 
 /** Days left of a running Pro trial; null for registered users and installs without a trial. */
 export function activeTrialDaysLeft(): number | null {
@@ -25,11 +26,12 @@ export function activeTrialDaysLeft(): number | null {
   return proTrialDaysLeft(config.proTrialStartedAt, trialClockNow(config.proTrialLastSeenAt))
 }
 
-export function openChangelogDialog(options: {
+export async function openChangelogDialog(options: {
   version: string
   markdown?: string
   title?: string
-}): void {
+}): Promise<void> {
+  const { getChangelogEntry } = await loadChangelog()
   const entry = getChangelogEntry(options.version)
   const dialogsStore = useDialogsStore()
 
@@ -100,10 +102,11 @@ export async function openWhatsNewIfNeeded(isPlayerWindow: boolean): Promise<voi
     return
   }
 
-  if (!isVersionNewerThan(currentVersion, lastSeenVersion)) {
+  if (compareSemver(currentVersion, lastSeenVersion) <= 0) {
     return
   }
 
+  const { getChangelogEntriesSince } = await loadChangelog()
   const entries = getChangelogEntriesSince(lastSeenVersion, currentVersion)
   if (entries.length === 0) {
     await persistLastSeenVersion(currentVersion)

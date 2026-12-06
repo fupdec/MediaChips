@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CLIP similarity keeps its in-memory index current when a single embedding is written instead of reloading every vector, so Home "Similar", visual search and automatic tagging no longer stall the server while CLIP indexing runs. The CLIP indexing status lists preview folders asynchronously and reuses its counts for 30 seconds until an embedding changes.
 
+- The app starts with less code: the bundled changelog and version history load only when a changelog or "What's new" dialog opens or an update is offered.
+
+- Libraries keep SQLite planner statistics up to date (a bounded `PRAGMA optimize` when a library opens and closes), so complex tag and metadata filters keep using the right indexes on large libraries. The desktop app also reads the library database through memory mapping; Docker/NAS servers keep plain reads.
+
 ### Added
 
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.

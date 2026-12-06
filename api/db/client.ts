@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import * as schema from './schema'
-import { applySqlitePragmas } from './pragmas'
+import { applySqliteMmap, applySqlitePragmas, optimizeSqliteOnClose, optimizeSqliteOnOpen } from './pragmas'
 import { registerMediaGroupByFunctions } from './mediaGroupByFunctions'
 import {registerTextFunctions} from './textFunctions'
 import { installChangeHistory } from './changeHistory'
@@ -34,10 +34,14 @@ export function createDrizzleClient(
   } else {
     applySqlitePragmas(sqlite)
   }
+  applySqliteMmap(sqlite)
 
   registerMediaGroupByFunctions(sqlite)
   registerTextFunctions(sqlite)
-  if (!options.readonly) installChangeHistory(sqlite)
+  if (!options.readonly) {
+    installChangeHistory(sqlite)
+    optimizeSqliteOnOpen(sqlite)
+  }
   const drizzleDb = drizzle(sqlite, {schema})
 
   return {
@@ -47,5 +51,6 @@ export function createDrizzleClient(
 }
 
 export function closeDrizzleClient(connection: Pick<DrizzleConnection, 'sqlite'>) {
+  optimizeSqliteOnClose(connection.sqlite)
   connection.sqlite.close()
 }

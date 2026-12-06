@@ -148,7 +148,7 @@ import {useAppStore} from '@/stores/app'
 import {useI18n} from 'vue-i18n'
 import {useAppUpdater} from '@/composable/useAppUpdater'
 import {openChangelogDialog} from '@/composable/useWhatsNew'
-import {getChangelogEntry} from '@/services/changelog'
+import type {VersionHistoryEntry} from '@/services/changelog'
 import {openExternal} from '@/services/shellService'
 import {changelogNotesToPlainPreview} from '@/utils/changelogMarkdown'
 
@@ -284,8 +284,27 @@ const showSkipVersion = computed(() => (
   && Boolean(status.value.nextVersion)
 ))
 
+const OFFERED_UPDATE_STATES = ['available', 'available-manual', 'downloaded', 'downloaded-manual']
+
+// The bundled changelog is a large chunk; load it only once an update is offered.
+const bundledNextEntry = ref<VersionHistoryEntry | null>(null)
+watch(
+  () => (OFFERED_UPDATE_STATES.includes(status.value.state) ? status.value.nextVersion : ''),
+  async (version) => {
+    if (!version) {
+      bundledNextEntry.value = null
+      return
+    }
+    const {getChangelogEntry} = await import('@/services/changelog')
+    if (version === status.value.nextVersion) {
+      bundledNextEntry.value = getChangelogEntry(version)
+    }
+  },
+  {immediate: true},
+)
+
 const showViewChangelog = computed(() => {
-  if (!['available', 'available-manual', 'downloaded', 'downloaded-manual'].includes(status.value.state)) {
+  if (!OFFERED_UPDATE_STATES.includes(status.value.state)) {
     return false
   }
 
@@ -294,7 +313,7 @@ const showViewChangelog = computed(() => {
     return false
   }
 
-  return Boolean(getChangelogEntry(version) || String(status.value.releaseNotes || '').trim())
+  return Boolean(bundledNextEntry.value || String(status.value.releaseNotes || '').trim())
 })
 
 const releaseNotesPreview = computed(() => {
@@ -303,7 +322,7 @@ const releaseNotesPreview = computed(() => {
     return ''
   }
 
-  const bundled = getChangelogEntry(version)
+  const bundled = bundledNextEntry.value
   if (bundled?.name) {
     return bundled.name
   }
@@ -370,7 +389,7 @@ function handleViewChangelog() {
     return
   }
 
-  openChangelogDialog({
+  void openChangelogDialog({
     version,
     markdown: status.value.releaseNotes,
     title: t('auto_update.changelog_for', { version: version.startsWith('v') ? version : `v${version}` }),
