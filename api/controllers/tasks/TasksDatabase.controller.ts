@@ -9,6 +9,7 @@ import { machineId } from 'node-machine-id'
 import { getAppConfigPath } from '../../utils/appConfigPath'
 import { loadConfigFile, createDefaultConfig } from '../../../app/server/configFile'
 import { getDirectorySize } from '../../services/directorySize'
+import { createDirectorySizeCache } from '../../services/directorySizeCache'
 import { copyDatabaseDirectory } from '../../services/duplicateDatabase'
 import { importLibraryIntoActive } from '../../services/libraryMerge'
 import { compactDatabaseInWorker, hasRoomToCompact, measureDatabase } from '../../services/libraryCompaction'
@@ -22,6 +23,8 @@ import {
 
 export default function createTasksDatabaseController(shared: TaskControllerShared) {
   const {db, resolveGeneratedFolderPath} = shared
+  // Shared by every request of this API process; operations that change library folders forget it.
+  const librarySizes = createDirectorySizeCache()
 
   const rmrf = (folder: string) => rimraf(folder)
 
@@ -54,6 +57,7 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
     }
     try {
       await rmrf(dbDir)
+      librarySizes.invalidate(dbDir)
       sendOk(res, 'successfully deleted')
     } catch (err) {
       sendAsClientError(res, err, 'Request failed')
@@ -134,7 +138,7 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
         const key = String(id)
         const dbDir = resolveDatabaseDir(key)
         // An id that is not a plain folder name never refers to a library: report it as empty.
-        sizes![key] = dbDir ? await getDirectorySize(dbDir) : 0
+        sizes![key] = dbDir ? await librarySizes.get(dbDir) : 0
         backupCounts[key] = dbDir ? countBackupArchives(dbDir) : 0
         reclaimable[key] = dbDir ? reclaimableBytes(path.join(dbDir, 'db.sqlite')) : 0
       }))
@@ -175,6 +179,7 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
       const result = isActive
         ? await withExclusiveLibraryOperation('compact', () => compactDatabaseInWorker(file))
         : await compactDatabaseInWorker(file)
+      librarySizes.invalidate(dbDir)
       const payload: CompactDatabaseResponse = {before: result.before.bytes, after: result.after.bytes}
       sendOk(res, payload)
     } catch (err) {
@@ -208,6 +213,7 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
       if (imageType === 'faces' && db.sqlite) {
         db.sqlite.prepare('DELETE FROM faces').run()
       }
+      librarySizes.invalidate()
       sendOk(res)
     } catch (err) {
       sendAsClientError(res, err, 'Request failed')
@@ -294,6 +300,7 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
         isAborted,
       )
 
+      librarySizes.invalidate()
       writeEvent({
         type: 'complete',
         ...result,

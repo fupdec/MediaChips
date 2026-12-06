@@ -381,6 +381,11 @@ describe('compactDatabase', () => {
     const body = res.body as {before: number; after: number}
     expect(body.after).toBeLessThan(body.before)
     expect(fs.statSync(file).size).toBe(body.after)
+    // The cached folder size is dropped by the compaction, not served stale for the next 30 s.
+    const sizedBefore = (sizes.body as {sizes: Record<string, number>}).sizes.other
+    const sizedAfter = createResponse()
+    await controller.getDatabaseSizes(request({ids: ['other']}), sizedAfter)
+    expect((sizedAfter.body as {sizes: Record<string, number>}).sizes.other).toBeLessThan(sizedBefore)
 
     for (const id of ['..', 'missing']) {
       const rejected = createResponse()

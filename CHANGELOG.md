@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Background processing of SFTP NAS files (metadata, posters, fingerprints, copy checks) reuses idle SSH connections shared with playback and browsing instead of opening a new one for every step and FFmpeg range read, cutting handshakes per file and leaving more of the NAS session limit to playback.
 
+- Library sizes in Settings → Databases are measured at most two at a time and reused for 30 seconds, so opening the page no longer runs a disk walk over every library's generated files at once. Deleting, compacting, merging and clearing generated data refresh them.
+
 ### Added
 
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
