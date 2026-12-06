@@ -132,11 +132,13 @@ watch(visible, (open, _, onCleanup) => {
 function relativeDate(text: string) { return dayjs(text).locale(dateLocale.value).from(now.value) }
 function exactDate(text: string) { return new Date(text).toLocaleString(dateLocale.value) }
 function sourceLabel(source: string) {
+  if (source === 'automatic:image-tags') return t('automatic_image_tags.title')
   if (source === 'history:restore') return t('change_history.restore_source')
   if (source.includes('bulk-meta') || source === 'bulk-edit') return t('change_history.bulk_source')
   return t(source === 'system' ? 'change_history.system_source' : 'change_history.edit_source')
 }
 function sourceIcon(source: string) {
+  if (source === 'automatic:image-tags') return 'mdi-tag-auto-outline'
   return source === 'history:restore' ? 'mdi-backup-restore' : source === 'system' ? 'mdi-cog-outline' : source.includes('bulk') ? 'mdi-layers-outline' : 'mdi-pencil-outline'
 }
 function fieldLabel(field: HistoryField) {

@@ -11,6 +11,7 @@ const {
   countWithTag,
   countWithTagByMediaType,
   findMediaTypeById,
+  listMediaDuplicateGroups,
   loadMediaItems,
   loadFilteredMediaIds,
   loadMediaBasicsByIds,
@@ -29,6 +30,7 @@ const {
   countWithTag: vi.fn(),
   countWithTagByMediaType: vi.fn(),
   findMediaTypeById: vi.fn(),
+  listMediaDuplicateGroups: vi.fn(),
   loadMediaItems: vi.fn(),
   loadFilteredMediaIds: vi.fn(),
   loadMediaBasicsByIds: vi.fn(),
@@ -59,6 +61,8 @@ vi.mock('../db/repositories/mediaTypes', () => ({
   }),
 }))
 
+vi.mock('../services/mediaDuplicateGroups', () => ({listMediaDuplicateGroups}))
+
 vi.mock('../services/mediaItemsLoader', () => ({
   loadMediaItems,
   loadFilteredMediaIds,
@@ -83,6 +87,7 @@ import createMediaController from './Media.controller'
 
 function createResponse() {
   const res = {
+    on: vi.fn(),
     statusCode: 200,
     body: undefined as unknown,
     status(code: number) {
@@ -99,7 +104,7 @@ function createResponse() {
     },
   }
 
-  return res as ApiResponse & {statusCode: number; body: unknown}
+  return res as unknown as ApiResponse & {statusCode: number; body: unknown}
 }
 
 describe('Media.controller', () => {
@@ -116,6 +121,7 @@ describe('Media.controller', () => {
     loadMediaItems.mockResolvedValue({items: [{id: 1}], total: 1})
 
     const req = {
+      on: vi.fn(),
       body: {
         mediaTypeId: 2,
         ids: [10, 11],
@@ -126,12 +132,13 @@ describe('Media.controller', () => {
         includeNavigation: true,
         skipTotals: true,
       },
-    } as ApiRequest
+    } as unknown as ApiRequest
     const res = createResponse()
 
     await controller.getAll(req, res)
 
     expect(loadMediaItems).toHaveBeenCalledWith(db, {
+      signal: expect.any(AbortSignal),
       mediaTypeId: 2,
       ids: [10, 11],
       filters: undefined,
@@ -153,17 +160,19 @@ describe('Media.controller', () => {
     loadFilteredMediaIds.mockResolvedValue({ids: [1, 2, 3]})
 
     const req = {
+      on: vi.fn(),
       body: {
         mediaTypeId: 4,
         find_duplicates: true,
         duplicates_by: 'path',
       },
-    } as ApiRequest
+    } as unknown as ApiRequest
     const res = createResponse()
 
     await controller.getFilteredIds(req, res)
 
     expect(loadFilteredMediaIds).toHaveBeenCalledWith(db, {
+      signal: expect.any(AbortSignal),
       mediaTypeId: 4,
       filters: undefined,
       filtersJoin: 'and',
@@ -178,10 +187,24 @@ describe('Media.controller', () => {
     expect(res.body).toEqual({ids: [1, 2, 3]})
   })
 
+  it.each([{mediaTypeId: 1}, {targetMediaId: 2}, {targetMediaIds: [1, 2]}])('awaits visual duplicate groups before responding: %j', async scope => {
+    let release!: (value: {groups: {key: string; itemIds: number[]}[]}) => void
+    listMediaDuplicateGroups.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+    const req = {on: vi.fn(), body: {duplicates_by: 'visual', ...scope}} as unknown as ApiRequest
+    const res = createResponse()
+    const pending = controller.duplicateGroups(req, res)
+    expect(res.body).toBeUndefined()
+    expect(listMediaDuplicateGroups).toHaveBeenCalledWith(db, expect.objectContaining({duplicatesBy: 'visual', signal: expect.any(AbortSignal)}))
+    const result = {groups: [{key: 'same', itemIds: [1, 2]}]}
+    release(result)
+    await pending
+    expect(res.body).toEqual(result)
+  })
+
   it('returns media stats from the repository', async () => {
     getStats.mockReturnValue({total: 10, size: 1024})
 
-    const req = {} as ApiRequest
+    const req = {} as unknown as ApiRequest
     const res = createResponse()
 
     await controller.getStats(req, res)
@@ -194,7 +217,7 @@ describe('Media.controller', () => {
   it('checks original identity before updating a path', async () => {
     findById.mockReturnValue({id: 9, path: '/old/clip.mp4'})
     applyMediaRelinks.mockResolvedValue({updated: 1})
-    const req = {body: {id: 9, path: '/media/movies/clip.mp4'}} as ApiRequest
+    const req = {body: {id: 9, path: '/media/movies/clip.mp4'}} as unknown as ApiRequest
     const res = createResponse()
     await controller.updatePath(req, res)
     expect(applyMediaRelinks).toHaveBeenCalledWith(db, [{
@@ -210,7 +233,7 @@ describe('Media.controller', () => {
     const {HttpError} = await import('../types/errors')
     applyMediaRelinks.mockRejectedValue(new HttpError(409, 'Different content'))
     const res = createResponse()
-    await controller.updatePath({body: {id: 9, path: '/new/clip.mp4'}} as ApiRequest, res)
+    await controller.updatePath({body: {id: 9, path: '/new/clip.mp4'}} as unknown as ApiRequest, res)
     expect(updateById).not.toHaveBeenCalled()
     expect(res.statusCode).toBe(409)
   })
@@ -218,7 +241,7 @@ describe('Media.controller', () => {
   it('returns 404 when deleting missing media', async () => {
     findById.mockReturnValue(null)
 
-    const req = {body: {id: 77}} as ApiRequest
+    const req = {body: {id: 77}} as unknown as ApiRequest
     const res = createResponse()
 
     await controller.deleteOne(req, res)
@@ -237,12 +260,13 @@ describe('Media.controller', () => {
     findMediaTypeById.mockReturnValue({type: 'videos'})
 
     const req = {
+      on: vi.fn(),
       body: {
         id: 5,
         with_file: true,
         permanent: true,
       },
-    } as ApiRequest
+    } as unknown as ApiRequest
     const res = createResponse()
 
     await controller.deleteOne(req, res)
@@ -273,11 +297,12 @@ describe('Media.controller', () => {
     ])
 
     const req = {
+      on: vi.fn(),
       body: {
         id: 5,
         delete_zip_gallery: true,
       },
-    } as ApiRequest
+    } as unknown as ApiRequest
     const res = createResponse()
 
     await controller.deleteOne(req, res)
@@ -302,12 +327,13 @@ describe('Media.controller', () => {
     ])
 
     const req = {
+      on: vi.fn(),
       body: {
         id: 5,
         delete_zip_gallery: true,
         delete_zip_file: true,
       },
-    } as ApiRequest
+    } as unknown as ApiRequest
     const res = createResponse()
 
     await controller.deleteOne(req, res)
@@ -367,7 +393,7 @@ describe('Media.controller deleteMany', () => {
     rows.set(2, {id: 2, path: '/m/b.jpg', basename: 'b.jpg', deletedAt: null})
     const res = createResponse()
 
-    await controller.deleteMany({body: {ids: [1, '2', 2, 404]}} as ApiRequest, res)
+    await controller.deleteMany({body: {ids: [1, '2', 2, 404]}} as unknown as ApiRequest, res)
 
     expect(res.statusCode).toBe(200)
     expect(res.body).toEqual({deletedIds: [1, 2], missingIds: [404], failedIds: [], softDeleted: true})
@@ -384,7 +410,7 @@ describe('Media.controller deleteMany', () => {
     })
     const res = createResponse()
 
-    await controller.deleteMany({body: {ids: [5, 6, 7, 404], permanent: true, with_file: true}} as ApiRequest, res)
+    await controller.deleteMany({body: {ids: [5, 6, 7, 404], permanent: true, with_file: true}} as unknown as ApiRequest, res)
 
     expect(res.body).toEqual({deletedIds: [5, 7], missingIds: [404], failedIds: [6], softDeleted: false})
     expect(unlinkResolvedPath).toHaveBeenCalledWith('/m/5.jpg')

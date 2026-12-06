@@ -1,3 +1,4 @@
+import {clearVisualDuplicateCache} from './visualDuplicateCache'
 import { clearDynamicPlaylistsSummaryCache } from './dynamicPlaylistsSummaryCache'
 import { clearInheritedFolderTagsCache } from './mediaInheritedFolderTags'
 import { clearMediaListGroupingCache } from './mediaListGroupingCache'
@@ -8,6 +9,7 @@ import { clearDbTtlCaches } from './dbTtlCache'
 import { terminateFilterItemsWorker } from './filterItemsWorkerRunner'
 
 export function invalidateMediaDerivedCaches(): void {
+  clearVisualDuplicateCache()
   clearMediaListTotalsCache()
   clearMediaListGroupingCache()
   clearDynamicPlaylistsSummaryCache()

@@ -1,4 +1,14 @@
 const fr = {
+  automatic_image_tags: {
+    title: "Étiquettes automatiques des images",
+    enable: "Ajouter les étiquettes automatiquement",
+    categories: "Catégories d’étiquettes",
+    categories_hint: "Choisissez uniquement des catégories de contenu visible. Les personnes sont reconnues séparément.",
+    hint: "Apprend localement à partir de vos images étiquetées. Au moins trois exemples distincts et très similaires doivent concorder. Les correspondances incertaines sont ignorées ; des erreurs restent possibles.",
+    model_hint: "Téléchargez une fois le modèle de recherche visuelle avec le bouton ci-dessous. Les aperçus existants seront ensuite indexés automatiquement.",
+    running: "Traite les images existantes et nouvelles en arrière-plan. Les étiquettes manuelles actualisent automatiquement les exemples. Les grandes bibliothèques demandent du temps.",
+    undo_hint: "Les changements peuvent être annulés dans l’historique. Les étiquettes automatiques retirées ne seront pas ajoutées à nouveau.",
+  },
   tag_suggestions: {
     title: "Suggestions de vidéos similaires",
     explanation: "Tags communs à plusieurs vidéos visuellement similaires. Cliquez sur un tag pour l’ajouter, puis enregistrez vos modifications comme d’habitude.",
@@ -4747,6 +4757,7 @@ const fr = {
     sourceCatalog: 'Mise à jour du catalogue de la source',
     offlineCopy: 'Enregistrement de la copie hors ligne',
     copyDiscovery: 'Recherche de copies de fichiers',
+    automaticImageTags: "Étiquettes automatiques des images",
     videoDimensions: 'Mise à jour des dimensions des vidéos',
     libraryBackup: 'Sauvegarde de la bibliothèque',
     subtitle_running: 'En cours…',

@@ -67,6 +67,7 @@ export type LoadedMediaItem = NavigationMediaItem & {
 }
 
 export interface MediaLoadOptions {
+  signal?: AbortSignal
   mediaTypeId?: number | string
   ids?: MediaId[]
   filters?: FilterLike[]

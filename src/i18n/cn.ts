@@ -1,4 +1,14 @@
 const cn = {
+  automatic_image_tags: {
+    title: "图片自动标签",
+    enable: "自动添加标签",
+    categories: "标签类别",
+    categories_hint: "仅选择描述可见内容的类别。人物识别使用单独的功能。",
+    hint: "根据已标注图片在本地学习。至少三个独立且非常相似的已标注示例一致时才添加标签。不确定的匹配会跳过，但仍可能出错。",
+    model_hint: "通过下方按钮下载一次视觉搜索模型。之后将自动索引现有预览。",
+    running: "在后台处理现有和新增图片。手动标签会自动更新示例。大型资料库需要时间。",
+    undo_hint: "可在更改历史中撤销。已移除的自动标签不会再次添加。",
+  },
   tag_suggestions: {
     title: "相似视频的标签建议",
     explanation: "多个视觉相似视频共有的标签。点击标签即可添加，然后照常保存更改。",
@@ -4747,6 +4757,7 @@ const cn = {
     sourceCatalog: '正在更新来源目录',
     offlineCopy: '正在保存离线副本',
     copyDiscovery: '正在搜索文件副本',
+    automaticImageTags: "图片自动标签",
     videoDimensions: '正在更新视频尺寸',
     libraryBackup: '正在备份媒体库',
     subtitle_running: '进行中…',

@@ -1,4 +1,14 @@
 const de = {
+  automatic_image_tags: {
+    title: "Automatische Bild-Tags",
+    enable: "Tags automatisch hinzufügen",
+    categories: "Tag-Kategorien",
+    categories_hint: "Nur Kategorien für sichtbare Inhalte wählen. Personen werden separat erkannt.",
+    hint: "Lernt lokal aus Ihren getaggten Bildern. Mindestens drei separate, sehr ähnliche beschriftete Beispiele müssen übereinstimmen. Unsichere Treffer werden übersprungen; Fehler bleiben möglich.",
+    model_hint: "Das Modell für die visuelle Suche einmal über die Schaltfläche unten herunterladen. Vorhandene Vorschaubilder werden danach automatisch indiziert.",
+    running: "Verarbeitet vorhandene und neue Bilder im Hintergrund. Manuelle Tags aktualisieren die Beispiele automatisch. Große Bibliotheken benötigen Zeit.",
+    undo_hint: "Änderungen können im Verlauf rückgängig gemacht werden. Entfernte automatische Tags werden nicht erneut hinzugefügt.",
+  },
   tag_suggestions: {
     title: "Vorschläge aus ähnlichen Videos",
     explanation: "Gemeinsame Tags mehrerer visuell ähnlicher Videos. Zum Hinzufügen auf einen Tag klicken und die Änderungen wie gewohnt speichern.",
@@ -4747,6 +4757,7 @@ const de = {
     sourceCatalog: 'Quellkatalog aktualisieren',
     offlineCopy: 'Offline-Kopie speichern',
     copyDiscovery: 'Nach Dateikopien suchen',
+    automaticImageTags: "Automatische Bild-Tags",
     videoDimensions: 'Videogrößen werden aktualisiert',
     libraryBackup: 'Bibliothek wird gesichert',
     subtitle_running: 'Läuft…',

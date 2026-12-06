@@ -1,4 +1,14 @@
 const tr = {
+  automatic_image_tags: {
+    title: "Otomatik resim etiketleri",
+    enable: "Etiketleri otomatik ekle",
+    categories: "Etiket kategorileri",
+    categories_hint: "Yalnızca görünür içeriği tanımlayan kategorileri seçin. Kişiler ayrı tanınır.",
+    hint: "Etiketli resimlerinizden yerel olarak öğrenir. En az üç ayrı, çok benzer etiketli örnek aynı fikirde olmalıdır. Belirsiz eşleşmeler atlanır; yine de hata olabilir.",
+    model_hint: "Aşağıdaki düğmeyle görsel arama modelini bir kez indirin. Mevcut önizlemeler daha sonra otomatik indekslenir.",
+    running: "Mevcut ve yeni resimleri arka planda işler. Elle eklenen etiketler örnekleri otomatik günceller. Büyük kitaplıklar zaman alır.",
+    undo_hint: "Değişiklikler geçmişten geri alınabilir. Kaldırılan otomatik etiketler yeniden eklenmez.",
+  },
   tag_suggestions: {
     title: "Benzer videolardan öneriler",
     explanation: "Görsel olarak benzer birkaç videonun ortak etiketleri. Eklemek için etikete tıklayın ve değişiklikleri her zamanki gibi kaydedin.",
@@ -5514,6 +5524,7 @@ const tr = {
     sourceCatalog: 'Kaynak kataloğu güncelleniyor',
     offlineCopy: 'Çevrimdışı kopya kaydediliyor',
     copyDiscovery: 'Dosya kopyaları aranıyor',
+    automaticImageTags: "Otomatik resim etiketleri",
     videoDimensions: 'Video boyutları güncelleniyor',
     libraryBackup: 'Kitaplık yedekleniyor',
     subtitle_running: 'Sürüyor…',

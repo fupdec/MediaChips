@@ -9,7 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
+
+- Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.
+
 - Background processing of SFTP NAS files (metadata, posters, fingerprints, copy checks) reuses idle SSH connections shared with playback and browsing instead of opening a new one for every step and FFmpeg range read, cutting handshakes per file and leaving more of the NAS session limit to playback.
+
+### Added
+
+- Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
 
 ## [3.3.0] - 2026-12-05
 

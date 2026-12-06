@@ -19,6 +19,9 @@ export function proFeatureForRequest(method: string, path: string, body: any, da
   if (route === '/api/media/suggesttagsfromsimilar' && body?.method === 'clip') return 'ai_search'
   if (/^\/api\/(jellyfin|plex|emby)\//.test(route)) return 'media_servers'
   if (method === 'POST' && route === '/api/update-config' && Array.isArray(body?.databases) && body.databases.length > 1 && body.databases.some((entry: {id?: string}) => !databaseIds.includes(entry?.id || ''))) return 'multi_library'
+  if (method === 'PUT' && route === '/api/setting/automaticimagetags') {
+    try { if (JSON.parse(String(body?.value))?.enabled === true) return 'ai_search' } catch { /* Invalid settings are disabled. */ }
+  }
   if (method === 'PUT' && route === '/api/setting/duplicatesimilaritypolicy' && parseDuplicatePolicy(body?.value).autoMerge) return 'duplicate_automerge'
   // Existing cards remain playable after trial; new connections, browsing and imports require Pro.
   if (/^\/api\/nas(?:\/|$)/.test(route) && !/\/media\//.test(route) && !route.endsWith('/image')) return 'nas_sources'

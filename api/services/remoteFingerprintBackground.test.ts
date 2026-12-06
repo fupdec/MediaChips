@@ -70,7 +70,7 @@ it.each(['nas', 'gdrive'])('groups a %s import with an older local card by finge
   const local = add(path)
   const remote = add(`${provider}://renamed`, {oshash: await computeOshashForPath(path)})
   await worker.tick()
-  const {groups} = listMediaDuplicateGroups(db, {duplicatesBy: 'oshash', mediaTypeId: 1})
+  const {groups} = (await listMediaDuplicateGroups(db, {duplicatesBy: 'oshash', mediaTypeId: 1}))
   expect(groups).toHaveLength(1)
   expect(groups[0].itemIds).toEqual(expect.arrayContaining([local.id, remote.id]))
 })

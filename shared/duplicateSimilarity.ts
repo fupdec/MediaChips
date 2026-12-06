@@ -141,20 +141,114 @@ function couldMatch(a: SimilarityItem, b: SimilarityItem, policy: DuplicatePolic
 }
 export type SimilarityGroupingProgress = {done: number; total: number}
 
+type CandidateBucket = {all: Set<number>; byType: Map<number | null, Set<number>>}
+const candidateBucket = (): CandidateBucket => ({all: new Set(), byType: new Map()})
+
+function addCandidate(bucket: CandidateBucket, item: SimilarityItem) {
+  bucket.all.add(item.id)
+  const type = item.mediaTypeId ?? null
+  let ids = bucket.byType.get(type)
+  if (!ids) { ids = new Set(); bucket.byType.set(type, ids) }
+  ids.add(item.id)
+}
+
+function removeCandidate(bucket: CandidateBucket | undefined, item: SimilarityItem) {
+  bucket?.all.delete(item.id)
+  bucket?.byType.get(item.mediaTypeId ?? null)?.delete(item.id)
+}
+
+function candidateSets(bucket: CandidateBucket | undefined, original: SimilarityItem): Set<number>[] {
+  if (!bucket) return []
+  // A missing type is a wildcard in compareSimilarity, not a separate incompatible type.
+  if (original.mediaTypeId == null) return [bucket.all]
+  return [bucket.byType.get(original.mediaTypeId), bucket.byType.get(null)]
+    .filter((ids): ids is Set<number> => ids != null && ids.size > 0)
+}
+
+/** Merge at most six ordered pools without sorting a dense visual pool for every original. */
+function* orderedCandidates(sets: Set<number>[], position: Map<number, number>): Generator<number> {
+  if (sets.length === 1) { yield* sets[0]; return }
+  const cursors = sets.map(ids => {
+    const iterator = ids.values()
+    return {iterator, next: iterator.next()}
+  })
+  let previous = -1
+  while (true) {
+    let best = -1
+    let first = Infinity
+    for (let index = 0; index < cursors.length; index++) {
+      const next = cursors[index].next
+      if (next.done) continue
+      const order = position.get(next.value)!
+      if (order < first) { best = index; first = order }
+    }
+    if (best < 0) return
+    const cursor = cursors[best]
+    const id = cursor.next.value as number
+    cursor.next = cursor.iterator.next()
+    if (first !== previous) { previous = first; yield id }
+  }
+}
+
+function createSimilarityCandidateIndex(pending: Map<number, SimilarityItem>, policy: DuplicatePolicy) {
+  const exact = new Map<SimilarityItem['filesize'], Map<string, CandidateBucket>>()
+  const grids = candidateBucket(), tiles = candidateBucket()
+  const position = new Map([...pending.keys()].map((id, index) => [id, index]))
+  const exactBucket = (item: SimilarityItem, create = false) => {
+    // couldMatch uses strict raw-size equality. NaN never matches, while null and undefined differ.
+    if (!item.oshash || Number.isNaN(item.filesize)) return undefined
+    let hashes = exact.get(item.filesize)
+    if (!hashes && create) { hashes = new Map(); exact.set(item.filesize, hashes) }
+    let bucket = hashes?.get(item.oshash)
+    if (!bucket && create) { bucket = candidateBucket(); hashes!.set(item.oshash, bucket) }
+    return bucket
+  }
+  for (const item of pending.values()) {
+    const bucket = exactBucket(item, true)
+    if (bucket) addCandidate(bucket, item)
+    if (policy.searchSimilarVideos && item.visualHash) addCandidate(grids, item)
+    if (policy.searchSimilarVideos && item.visualHashTiles) addCandidate(tiles, item)
+  }
+  return {
+    remove(item: SimilarityItem) {
+      removeCandidate(exactBucket(item), item)
+      if (policy.searchSimilarVideos && item.visualHash) removeCandidate(grids, item)
+      if (policy.searchSimilarVideos && item.visualHashTiles) removeCandidate(tiles, item)
+    },
+    *candidates(original: SimilarityItem) {
+      const pools = candidateSets(exactBucket(original), original)
+      if (policy.searchSimilarVideos && original.visualHash) pools.push(...candidateSets(grids, original))
+      if (policy.searchSimilarVideos && original.visualHashTiles) pools.push(...candidateSets(tiles, original))
+      for (const id of orderedCandidates(pools, position)) yield pending.get(id)!
+    },
+  }
+}
+
 /** One original per step; the step reports how many items were consumed (compared or grouped) so far. */
 type SimilarityGroup = {key: string; itemIds: number[]; originalId: number; similarity: SimilarityEvidence[]; similarityItems: SimilarityItem[]}
 function* similarityGrouping(items: SimilarityItem[], policy: DuplicatePolicy): Generator<SimilarityGroupingProgress, SimilarityGroup[], void> {
   const pending = new Map(items.map(item => [item.id, item]))
   const groups: SimilarityGroup[] = []
   const byId = new Map(pending)
+  const candidates = createSimilarityCandidateIndex(pending, policy)
   for (const original of [...items].sort((a, b) => compareOriginal(a, b, policy.priority))) {
     const id = original.id
     if (!pending.has(id)) continue
+    candidates.remove(pending.get(id)!)
     pending.delete(id)
-    const evidence = [...pending.values()].filter(item => couldMatch(original, item, policy)).map(item => compareSimilarity(original, item, policy)).filter(match => match.eligible)
+    const evidence: SimilarityEvidence[] = []
+    for (const item of candidates.candidates(original)) {
+      if (!couldMatch(original, item, policy)) continue
+      const match = compareSimilarity(original, item, policy)
+      if (match.eligible) evidence.push(match)
+    }
     if (evidence.length) {
       const itemIds = [id, ...evidence.map(match => match.ids[1])]
-      for (const memberId of itemIds) pending.delete(memberId)
+      for (const memberId of itemIds) {
+        const member = pending.get(memberId)
+        if (member) candidates.remove(member)
+        pending.delete(memberId)
+      }
       groups.push({key: `similarity-${id}`, originalId: id, itemIds, similarity: evidence, similarityItems: [original, ...evidence.map(match => byId.get(match.ids[1])!)]})
     }
     yield {done: items.length - pending.size, total: items.length}

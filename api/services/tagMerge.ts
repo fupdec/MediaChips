@@ -1,3 +1,4 @@
+import {copyAutomaticTagEvidence} from '../db/repositories/automaticTags'
 import {and, eq, inArray} from 'drizzle-orm'
 import type {ApiDb} from '../types/db'
 import {tags} from '../db/schema/tags'
@@ -191,6 +192,8 @@ export function mergeTagsInCategoryTx(
       .all()
       .map((row) => row.tagId),
   )
+
+  copyAutomaticTagEvidence(tx, 'tagId', sourceIds, survivorId)
 
   // tagsInMedia: move links to survivor, drop PK collisions
   const mediaLinks = tx.select()

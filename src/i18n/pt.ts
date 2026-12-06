@@ -1,4 +1,14 @@
 const pt = {
+  automatic_image_tags: {
+    title: "Tags automáticas de imagens",
+    enable: "Adicionar tags automaticamente",
+    categories: "Categorias de tags",
+    categories_hint: "Escolha apenas categorias de conteúdo visível. Pessoas são reconhecidas separadamente.",
+    hint: "Aprende localmente com suas imagens marcadas. Pelo menos três exemplos separados e muito semelhantes precisam concordar. Correspondências incertas são ignoradas; erros ainda são possíveis.",
+    model_hint: "Baixe uma vez o modelo de pesquisa visual pelo botão abaixo. As prévias existentes serão indexadas automaticamente.",
+    running: "Processa imagens existentes e novas em segundo plano. Tags manuais atualizam os exemplos automaticamente. Bibliotecas grandes levam tempo.",
+    undo_hint: "As alterações podem ser desfeitas no histórico. Tags automáticas removidas não serão adicionadas novamente.",
+  },
   tag_suggestions: {
     title: "Sugestões de vídeos semelhantes",
     explanation: "Tags comuns a vários vídeos visualmente semelhantes. Clique numa tag para a adicionar e guarde as alterações como habitualmente.",
@@ -4747,6 +4757,7 @@ const pt = {
     sourceCatalog: 'Atualizando o catálogo da fonte',
     offlineCopy: 'Salvando cópia offline',
     copyDiscovery: 'Buscando cópias de arquivos',
+    automaticImageTags: "Tags automáticas de imagens",
     videoDimensions: 'Atualizando tamanhos de vídeo',
     libraryBackup: 'A criar cópia de segurança da biblioteca',
     subtitle_running: 'Em curso…',

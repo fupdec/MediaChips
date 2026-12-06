@@ -129,6 +129,7 @@
 
           <div v-else-if="tab === 'processing'">
             <SettingsList>
+              <SettingsAutomaticImageTags/>
               <SettingsGenerateAutoChapters/>
               <SettingsLocalAi v-if="LOCAL_AI_UI_ENABLED"/>
               <SettingsSection id="settings-marker-moments">
@@ -313,6 +314,9 @@ const SettingsDatabases = defineAsyncComponent(() =>
 const SourcesPanel = defineAsyncComponent(() => import("@/components/dialogs/SourcesPanel.vue"))
 const SettingsGenerateAutoChapters = defineAsyncComponent(() =>
   import("@/components/settings/database/SettingsGenerateAutoChapters.vue")
+)
+const SettingsAutomaticImageTags = defineAsyncComponent(() =>
+  import('@/components/settings/general/SettingsAutomaticImageTags.vue')
 )
 const SettingsLocalAi = defineAsyncComponent(() =>
   import("@/components/settings/general/SettingsLocalAi.vue")

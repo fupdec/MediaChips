@@ -19,6 +19,7 @@ export type MediaDuplicateGroup = {
 }
 
 export type ListMediaDuplicateGroupsInput = {
+  signal?: AbortSignal
   duplicatesBy: string
   mediaTypeId?: number | null
   /** When set, only group within this candidate set (filtered grid / list scope). */
@@ -158,18 +159,20 @@ function listExactDuplicateGroups(
     .filter((group) => group.key && group.itemIds.length >= 2)
 }
 
-function listVisualDuplicateGroups(
+async function listVisualDuplicateGroups(
   db: ApiDb,
   mediaTypeId?: number | null,
   mediaIds?: number[] | null,
   targetMediaIds?: number[] | null,
-): MediaDuplicateGroup[] {
+  signal?: AbortSignal,
+): Promise<MediaDuplicateGroup[]> {
   const scopedIds = normalizeMediaIds(mediaIds)
   if (scopedIds != null && !scopedIds.length) return []
 
   const targets = targetMediaIds == null ? null : new Set(targetMediaIds)
-  const clusters = findVisualNearDuplicateClusters(db, mediaTypeId, {
+  const clusters = await findVisualNearDuplicateClusters(db, mediaTypeId, {
     candidateIds: scopedIds,
+    signal,
   })
   return clusters
     .filter((cluster) => targets == null || cluster.ids.some((id) => targets.has(id)))
@@ -265,12 +268,13 @@ export function buildTargetExactDuplicatesSql(duplicatesBy: string): string {
   `
 }
 
-function listDuplicateGroupsForTarget(
+async function listDuplicateGroupsForTarget(
   db: ApiDb,
   duplicatesBy: string,
   targetId: number,
   mediaTypeId?: number | null,
-): MediaDuplicateGroup[] {
+  signal?: AbortSignal,
+): Promise<MediaDuplicateGroup[]> {
   const target = queryAll<{mediaTypeId?: number | null}>(
     db,
     'SELECT media.mediaTypeId AS mediaTypeId FROM media WHERE media.id = :targetId',
@@ -291,7 +295,7 @@ function listDuplicateGroupsForTarget(
     return group ? [group] : []
   }
   if (isVisualDuplicatesMode(duplicatesBy)) {
-    return listVisualDuplicateGroups(db, resolvedTypeId, null, [targetId]).map(withTargetFirst)
+    return (await listVisualDuplicateGroups(db, resolvedTypeId, null, [targetId], signal)).map(withTargetFirst)
   }
   if (isSceneDuplicatesMode(duplicatesBy)) {
     return listSceneDuplicateGroups(db, resolvedTypeId, null, [targetId])
@@ -325,12 +329,13 @@ export function buildTargetsExactDuplicatesSql(duplicatesBy: string): string {
  * Groups for a selection of cards, each searched across the whole DB of its media type.
  * Groups never share a card: merging one group must not invalidate another one in the same list.
  */
-function listDuplicateGroupsForTargets(
+async function listDuplicateGroupsForTargets(
   db: ApiDb,
   duplicatesBy: string,
   targetIds: number[],
   mediaTypeId?: number | null,
-): MediaDuplicateGroup[] {
+  signal?: AbortSignal,
+): Promise<MediaDuplicateGroup[]> {
   const typeByTarget = new Map<number, number | null>()
   for (const chunk of chunkArray(targetIds)) {
     const rows = queryAll<{id?: number, mediaTypeId?: number | null}>(
@@ -346,7 +351,7 @@ function listDuplicateGroupsForTargets(
   const existingIds = targetIds.filter((id) => typeByTarget.has(id))
   if (!existingIds.length) return []
   if (existingIds.length === 1) {
-    return listDuplicateGroupsForTarget(db, duplicatesBy, existingIds[0], mediaTypeId)
+    return listDuplicateGroupsForTarget(db, duplicatesBy, existingIds[0], mediaTypeId, signal)
   }
 
   const groups: MediaDuplicateGroup[] = []
@@ -385,7 +390,7 @@ function listDuplicateGroupsForTargets(
     }
     for (const [typeId, ids] of idsByType) {
       const selected = new Set(ids)
-      for (const group of listVisualDuplicateGroups(db, typeId, null, ids)) {
+      for (const group of await listVisualDuplicateGroups(db, typeId, null, ids, signal)) {
         const lead = group.itemIds.find((id) => selected.has(id))
         accept(lead == null
           ? group
@@ -416,22 +421,23 @@ function listDuplicateGroupsForTargets(
   return groups.slice(0, MAX_GROUPS)
 }
 
-export function listMediaDuplicateGroups(
+export async function listMediaDuplicateGroups(
   db: ApiDb,
   input: ListMediaDuplicateGroupsInput,
-): {groups: MediaDuplicateGroup[]} {
+): Promise<{groups: MediaDuplicateGroup[]}> {
   const duplicatesBy = String(input.duplicatesBy || 'filesize')
   const targetMediaId = Number(input.targetMediaId)
   if (Number.isFinite(targetMediaId) && targetMediaId > 0) {
-    return {groups: listDuplicateGroupsForTarget(db, duplicatesBy, targetMediaId, input.mediaTypeId)}
+    return {groups: await listDuplicateGroupsForTarget(db, duplicatesBy, targetMediaId, input.mediaTypeId, input.signal)}
   }
   if (input.targetMediaIds != null) {
     return {
-      groups: listDuplicateGroupsForTargets(
+      groups: await listDuplicateGroupsForTargets(
         db,
         duplicatesBy,
         normalizeMediaIds(input.targetMediaIds) ?? [],
         input.mediaTypeId,
+        input.signal,
       ),
     }
   }
@@ -440,7 +446,7 @@ export function listMediaDuplicateGroups(
   const groups = isSceneDuplicatesMode(duplicatesBy)
     ? listSceneDuplicateGroups(db, input.mediaTypeId, mediaIds)
     : isVisualDuplicatesMode(duplicatesBy)
-      ? listVisualDuplicateGroups(db, input.mediaTypeId, mediaIds)
+      ? await listVisualDuplicateGroups(db, input.mediaTypeId, mediaIds, null, input.signal)
       : listExactDuplicateGroups(db, duplicatesBy, input.mediaTypeId, mediaIds)
 
   return {groups}

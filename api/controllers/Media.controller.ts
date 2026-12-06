@@ -124,6 +124,7 @@ export default function (db: ApiDb) {
       const page = Number(body.page) || 1
 
       const result = await loadMediaItems(db, {
+        signal: createRequestAbortSignal(req, res),
         mediaTypeId: body.mediaTypeId,
         ids,
         filters: body.filters as unknown as FilterLike[] | undefined,
@@ -162,6 +163,7 @@ export default function (db: ApiDb) {
     try {
       const body = getRequestBody<ItemsListRequest>(req)
       const result = await loadFilteredMediaIds(db, {
+        signal: createRequestAbortSignal(req, res),
         mediaTypeId: body.mediaTypeId,
         filters: body.filters as unknown as FilterLike[] | undefined,
         filtersJoin: body.filtersJoin === 'or' ? 'or' : 'and',
@@ -326,7 +328,8 @@ export default function (db: ApiDb) {
 
       const targetMediaId = Number(body.targetMediaId)
       if (Number.isFinite(targetMediaId) && targetMediaId > 0) {
-        sendOk(res, listMediaDuplicateGroups(db, {
+        sendOk(res, await listMediaDuplicateGroups(db, {
+          signal: createRequestAbortSignal(req, res),
           duplicatesBy: String(body.duplicates_by || 'filesize'),
           mediaTypeId: resolvedMediaTypeId,
           targetMediaId,
@@ -335,7 +338,8 @@ export default function (db: ApiDb) {
       }
 
       if (Array.isArray(body.targetMediaIds)) {
-        sendOk(res, listMediaDuplicateGroups(db, {
+        sendOk(res, await listMediaDuplicateGroups(db, {
+          signal: createRequestAbortSignal(req, res),
           duplicatesBy: String(body.duplicates_by || 'filesize'),
           mediaTypeId: resolvedMediaTypeId,
           targetMediaIds: body.targetMediaIds
@@ -352,6 +356,7 @@ export default function (db: ApiDb) {
           .filter((id) => Number.isFinite(id) && id > 0)
       } else if (Array.isArray(body.filters) && body.filters.length > 0) {
         const idsResult = await loadFilteredMediaIds(db, {
+          signal: createRequestAbortSignal(req, res),
           mediaTypeId: resolvedMediaTypeId,
           filters: body.filters as FilterLike[],
           filtersJoin: body.filtersJoin,
@@ -376,7 +381,8 @@ export default function (db: ApiDb) {
         return
       }
 
-      const result = listMediaDuplicateGroups(db, {
+      const result = await listMediaDuplicateGroups(db, {
+        signal: createRequestAbortSignal(req, res),
         duplicatesBy: String(body.duplicates_by || 'filesize'),
         mediaTypeId: resolvedMediaTypeId,
         mediaIds,
@@ -403,6 +409,7 @@ export default function (db: ApiDb) {
         // Resolve the filter scope on the server so the browser never holds every ID.
         const f = body.filter
         const result = await loadFilteredMediaIds(db, {
+          signal: createRequestAbortSignal(req, res),
           mediaTypeId: f.mediaTypeId,
           filters: f.filters as unknown as FilterLike[] | undefined,
           filtersJoin: f.filtersJoin === 'or' ? 'or' : 'and',

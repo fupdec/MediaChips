@@ -1,3 +1,4 @@
+import {copyAutomaticTagEvidence} from '../db/repositories/automaticTags'
 import {parseCloudMediaPath} from '../../shared/cloudAccounts'
 import {parseNasMediaPath} from '../../shared/remoteMedia'
 import {parseDriveMediaPath} from '../../shared/cloudDrive'
@@ -146,6 +147,8 @@ export function mergeMediaItemsTx(
     marks: 0,
     playlists: 0,
   }
+
+  copyAutomaticTagEvidence(tx, 'mediaId', sourceIds, survivorId)
 
   // tagsInMedia: union onto survivor
   const tagLinks = tx.select()

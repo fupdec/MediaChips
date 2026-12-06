@@ -1,0 +1,234 @@
+{
+  "node": "v22.22.0",
+  "baseline": "9378d2a5aadd371b7367785fda70b09c5b7d2762",
+  "runs": 5,
+  "seed": 123456789,
+  "policy": {
+    "searchSimilarVideos": true,
+    "visualStrictness": "balanced",
+    "priority": "quality",
+    "files": "keep",
+    "autoMerge": false,
+    "sizeCandidateMinBytes": 536870912
+  },
+  "method": "same TypeScript transpilation in ordinary Node, one untimed parity/warmup pass, alternating order, allocation of input items and assertions excluded from timings",
+  "parity": "complete group objects, original/member ordering and evidence matched; async result matched too",
+  "results": [
+    {
+      "name": "unique sizes and fingerprints",
+      "count": 1000,
+      "groups": 0,
+      "beforeMedianMs": 9.589,
+      "afterMedianMs": 1.213,
+      "speedup": 7.91,
+      "samples": {
+        "before": [
+          12.059,
+          9.537,
+          9.13,
+          9.618,
+          9.589
+        ],
+        "after": [
+          5,
+          1.685,
+          1.185,
+          1.066,
+          1.213
+        ]
+      }
+    },
+    {
+      "name": "unique sizes and fingerprints",
+      "count": 2500,
+      "groups": 0,
+      "beforeMedianMs": 42.623,
+      "afterMedianMs": 2.068,
+      "speedup": 20.61,
+      "samples": {
+        "before": [
+          42.878,
+          42.623,
+          41.282,
+          42.811,
+          41.953
+        ],
+        "after": [
+          2.03,
+          2.061,
+          2.068,
+          2.427,
+          2.241
+        ]
+      }
+    },
+    {
+      "name": "unique sizes and fingerprints",
+      "count": 5000,
+      "groups": 0,
+      "beforeMedianMs": 171.89,
+      "afterMedianMs": 5.374,
+      "speedup": 31.99,
+      "samples": {
+        "before": [
+          172.964,
+          187.684,
+          170.055,
+          171.89,
+          171.221
+        ],
+        "after": [
+          5.374,
+          11.232,
+          5.187,
+          6.654,
+          5.23
+        ]
+      }
+    },
+    {
+      "name": "same size, unique fingerprints",
+      "count": 5000,
+      "groups": 0,
+      "beforeMedianMs": 143.647,
+      "afterMedianMs": 6.515,
+      "speedup": 22.05,
+      "samples": {
+        "before": [
+          138.876,
+          144.763,
+          139.795,
+          153.26,
+          143.647
+        ],
+        "after": [
+          5.108,
+          6.93,
+          6.797,
+          6.352,
+          6.515
+        ]
+      }
+    },
+    {
+      "name": "exact copies in groups of five",
+      "count": 5000,
+      "groups": 1000,
+      "beforeMedianMs": 53.239,
+      "afterMedianMs": 10.258,
+      "speedup": 5.19,
+      "samples": {
+        "before": [
+          55.697,
+          54.119,
+          53.239,
+          40.859,
+          40.826
+        ],
+        "after": [
+          9.792,
+          10.258,
+          10.256,
+          11.122,
+          10.812
+        ]
+      }
+    },
+    {
+      "name": "missing fingerprints, same size",
+      "count": 5000,
+      "groups": 0,
+      "beforeMedianMs": 88.213,
+      "afterMedianMs": 2.919,
+      "speedup": 30.22,
+      "samples": {
+        "before": [
+          88.213,
+          92.183,
+          91.121,
+          85.322,
+          85.164
+        ],
+        "after": [
+          2.889,
+          3.369,
+          3.058,
+          2.919,
+          2.901
+        ]
+      }
+    },
+    {
+      "name": "sparse visual pool (1% of items)",
+      "count": 5000,
+      "groups": 0,
+      "beforeMedianMs": 212.812,
+      "afterMedianMs": 11.045,
+      "speedup": 19.27,
+      "samples": {
+        "before": [
+          216.149,
+          230.915,
+          212.812,
+          208.162,
+          209.982
+        ],
+        "after": [
+          11.174,
+          24.496,
+          9.196,
+          11.045,
+          8.083
+        ]
+      }
+    },
+    {
+      "name": "dense visual pool (all items)",
+      "count": 300,
+      "groups": 0,
+      "beforeMedianMs": 96.083,
+      "afterMedianMs": 101.43,
+      "speedup": 0.95,
+      "samples": {
+        "before": [
+          94.786,
+          96.083,
+          95.382,
+          97.689,
+          96.809
+        ],
+        "after": [
+          99.895,
+          99.192,
+          110.589,
+          125.23,
+          101.43
+        ]
+      }
+    },
+    {
+      "name": "one fingerprint across five known media types",
+      "count": 5000,
+      "groups": 5,
+      "beforeMedianMs": 17.117,
+      "afterMedianMs": 8.79,
+      "speedup": 1.95,
+      "samples": {
+        "before": [
+          17.423,
+          17.238,
+          16.413,
+          17.117,
+          16.551
+        ],
+        "after": [
+          8.79,
+          8.661,
+          8.684,
+          8.897,
+          8.856
+        ]
+      }
+    }
+  ]
+}

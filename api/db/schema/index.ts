@@ -41,3 +41,5 @@ export {sceneIdentifications} from './sceneIdentifications'
 export {copyDiscoveryJobs, copyDiscoveryItems, copyDiscoveryIgnored} from './copyDiscovery'
 
 export {copyDiscoveryAutoRoots, copyDiscoveryAutoRequests} from './copyDiscoveryAutomation'
+
+export {automaticTagAssignments, automaticTagScans} from './automaticTags'

@@ -193,6 +193,27 @@ describe('importLibraryIntoActive', () => {
     void sourceMedia
   })
 
+  it('remaps automatic tag evidence and removed predictions without relabeling target manual assignments', async () => {
+    const from = seedSharedMetaAndTag(source.conn, 'Forest')
+    const to = seedSharedMetaAndTag(target.conn, 'Forest')
+    const paths = ['/new.jpg', '/removed.jpg', '/manual.jpg']
+    const ids = paths.map(path => createMediaRepository(source.conn.drizzle).create({path, filesize: 1, mediaTypeId: from.videoTypeId}).id)
+    const manual = createMediaRepository(target.conn.drizzle).create({path: paths[2], filesize: 1, mediaTypeId: to.videoTypeId})
+    createTagsInMediaRepository(target.conn.drizzle).bulkCreate([{mediaId: manual.id, tagId: to.tag.id, metaId: to.meta.id}])
+    for (const id of [ids[0], ids[2]]) {
+      createTagsInMediaRepository(source.conn.drizzle).bulkCreate([{mediaId: id, tagId: from.tag.id, metaId: from.meta.id}])
+    }
+    for (const id of ids) {
+      source.conn.sqlite.prepare('INSERT INTO automaticTagAssignments VALUES(?,?,?,?,?)').run(id, from.tag.id, from.meta.id, JSON.stringify([ids[0]]), 'now')
+    }
+    await importLibraryIntoActive(targetDb, 'source')
+    const mapped = paths.map(path => (target.conn.sqlite.prepare('SELECT id FROM media WHERE path=?').get(path) as {id: number}).id)
+    const evidence = target.conn.sqlite.prepare('SELECT mediaId, tagId, metaId, neighborIds FROM automaticTagAssignments ORDER BY mediaId').all()
+    expect(evidence).toEqual([mapped[0], mapped[1]].sort((a, b) => a - b).map(mediaId => ({mediaId, tagId: to.tag.id, metaId: to.meta.id, neighborIds: JSON.stringify([mapped[0]])})))
+    expect(target.conn.sqlite.prepare('SELECT tagId FROM tagsInMedia WHERE mediaId=?').all(mapped[1])).toEqual([])
+    expect(target.conn.sqlite.prepare('SELECT tagId FROM tagsInMedia WHERE mediaId=?').all(manual.id)).toEqual([{tagId: to.tag.id}])
+  })
+
   it('does not duplicate tags with the same normalized name', async () => {
     seedSharedMetaAndTag(source.conn, 'Bob')
     seedSharedMetaAndTag(target.conn, 'Bob')

@@ -1,4 +1,14 @@
 const ko = {
+  automatic_image_tags: {
+    title: "이미지 자동 태그",
+    enable: "태그 자동 추가",
+    categories: "태그 카테고리",
+    categories_hint: "눈에 보이는 내용을 설명하는 카테고리만 선택하세요. 인물은 별도로 인식합니다.",
+    hint: "태그가 있는 이미지로 로컬에서 학습합니다. 서로 다른 매우 유사한 예시 세 개 이상이 일치할 때만 태그를 추가합니다. 불확실한 결과는 건너뛰지만 오류는 발생할 수 있습니다.",
+    model_hint: "아래 버튼에서 시각 검색 모델을 한 번 다운로드하세요. 이후 기존 미리보기가 자동으로 인덱싱됩니다.",
+    running: "기존 이미지와 새 이미지를 백그라운드에서 처리합니다. 수동 태그가 예시를 자동 갱신합니다. 큰 라이브러리는 시간이 걸립니다.",
+    undo_hint: "변경 내역에서 실행 취소할 수 있습니다. 삭제한 자동 태그는 다시 추가되지 않습니다.",
+  },
   tag_suggestions: {
     title: "유사한 동영상의 추천 태그",
     explanation: "시각적으로 유사한 여러 동영상에 공통으로 사용된 태그입니다. 태그를 눌러 추가하고 평소처럼 변경 사항을 저장하세요.",
@@ -5514,6 +5524,7 @@ const ko = {
     sourceCatalog: '소스 카탈로그 업데이트 중',
     offlineCopy: '오프라인 사본 저장 중',
     copyDiscovery: '파일 사본 검색 중',
+    automaticImageTags: "이미지 자동 태그",
     videoDimensions: '동영상 크기 업데이트 중',
     libraryBackup: '라이브러리 백업 중',
     subtitle_running: '진행 중…',

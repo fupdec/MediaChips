@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  */
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import type {ApiDb} from '../types/db'
 import {createTestDb as createSharedTestDb, closeTestDb} from '../db/testUtils/createTestDb'
 import {queryAll} from '../db/utils/rawQuery'
@@ -125,29 +125,38 @@ describe('scoped duplicate search', () => {
     expect(unscoped).toEqual([1, 2])
   })
 
-  it('clusters visual near-duplicates only within candidateIds', () => {
+  it('clusters visual near-duplicates only within candidateIds', async () => {
     db = createTestDb()
     insertMedia(db, {id: 1, path: '/a.mp4', visualHash: 'ffffffffffffffff'})
     insertMedia(db, {id: 2, path: '/b.mp4', visualHash: 'fffffffffffffffe'})
     insertMedia(db, {id: 3, path: '/c.mp4', visualHash: 'fffffffffffffffd'})
 
-    const all = findVisualNearDuplicateIds(db, 1, {
+    const all = (await findVisualNearDuplicateIds(db, 1, {
       maxGridDistance: 2,
-    })
+    }))
     expect(all.sort((a, b) => a - b)).toEqual([1, 2, 3])
 
-    const scoped = findVisualNearDuplicateIds(db, 1, {
+    const scoped = (await findVisualNearDuplicateIds(db, 1, {
       maxGridDistance: 2,
       candidateIds: [1, 3],
-    })
+    }))
     // 1 and 3 are still similar within distance 2, but without 2 bridging.
     // With hashes ffff…f, ffff…e, ffff…d: distance(1,3)=2 so still a cluster.
     expect(scoped.sort((a, b) => a - b)).toEqual([1, 3])
 
-    const noPair = findVisualNearDuplicateIds(db, 1, {
+    const noPair = (await findVisualNearDuplicateIds(db, 1, {
       maxGridDistance: 2,
       candidateIds: [1],
-    })
+    }))
     expect(noPair).toEqual([])
   })
+})
+
+// Pure service tests isolate worker transport; the runner suite uses real threads.
+vi.mock('./visualDuplicateWorkerRunner', async () => {
+  const {clusterVisualMatches} = await import('./visualHashSimilarity')
+  return {
+    runVisualDuplicateWorker: async (request: import('../types/visualDuplicateWorker').VisualDuplicateWorkerRequest) => clusterVisualMatches(request.rows, request.options),
+    terminateVisualDuplicateWorker: () => {},
+  }
 })

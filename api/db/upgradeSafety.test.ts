@@ -74,8 +74,10 @@ it('upgrades tagged 1.12.0 data and preserves identity and metadata across resta
       INSERT INTO galleryImages(galleryId,mediaId,sortOrder) VALUES(1,42,0);
       INSERT INTO tagsInGalleries(galleryId,tagId,metaId) VALUES(1,71,7);
       INSERT INTO sceneIdentifications(mediaId,provider,status,sceneId,method,confidence,checkedAt) VALUES(42,'tpdb','matched','scene-1','oshash',1,'now');
-      INSERT INTO copyDiscoveryJobs(id,state,method,roots,createdAt,updatedAt) VALUES('job','paused','sha256','[]','now','now');`)
-    const snapshotTables = [...tables, 'mediaLocations', 'sourceConnections', 'verifiedMediaCopies', 'mediaCopyPreferences', 'sceneIdentifications', 'tagPhotos', 'tagImageSlots', 'galleries', 'galleryImages', 'tagsInGalleries', 'changeHistory', 'copyDiscoveryJobs']
+      INSERT INTO copyDiscoveryJobs(id,state,method,roots,createdAt,updatedAt) VALUES('job','paused','sha256','[]','now','now');
+      INSERT INTO automaticTagAssignments(mediaId,tagId,metaId,neighborIds,createdAt) VALUES(42,71,7,'[43,44]','now');
+      INSERT INTO automaticTagScans(mediaId,signature,embeddingUpdatedAt) VALUES(42,'revision','now');`)
+    const snapshotTables = [...tables, 'mediaLocations', 'sourceConnections', 'verifiedMediaCopies', 'mediaCopyPreferences', 'sceneIdentifications', 'tagPhotos', 'tagImageSlots', 'galleries', 'galleryImages', 'tagsInGalleries', 'changeHistory', 'copyDiscoveryJobs', 'automaticTagAssignments', 'automaticTagScans']
     const snapshot = () => Object.fromEntries(snapshotTables.map(t => [t, db.prepare(`SELECT * FROM "${t}" ORDER BY rowid`).all()]))
     const upgraded = snapshot()
     const archive = path.join(root, 'upgrade.zip')

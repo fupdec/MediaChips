@@ -32,6 +32,11 @@ describe('Pro API enforcement', () => {
     expect(proFeatureForRequest('POST', '/api/Media/suggestTagsFromSimilar', {method: 'visual'})).toBeNull()
     expect(proFeatureForRequest('POST', '/api/Media/suggestTagsFromSimilar', {})).toBeNull()
   })
+  it('gates automatic tagging opt-in and always allows disabling', () => {
+    expect(proFeatureForRequest('PUT', '/api/Setting/automaticImageTags', {value: '{"enabled":true,"metaIds":[5]}'})).toBe('ai_search')
+    expect(proFeatureForRequest('PUT', '/api/Setting/automaticImageTags', {value: '{"enabled":false}'})).toBeNull()
+    expect(proFeatureForRequest('PUT', '/api/Setting/automaticImageTags', {value: 'invalid'})).toBeNull()
+  })
   it('checks multiple libraries and auto-merge payloads', () => {
     expect(proFeatureForRequest('POST', '/api/update-config', {databases: [{id: 'a'}]})).toBeNull()
     expect(proFeatureForRequest('POST', '/api/update-config', {databases: [{id: 'a'}, {id: 'b'}]}, ['a', 'b'])).toBeNull()

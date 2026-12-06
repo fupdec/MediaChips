@@ -668,6 +668,7 @@ async function importRows(
       }
     }
     let linkProcessed = 0
+    const importedAssignments = new Set<string>()
     const sourceTagsInMedia = source.select().from(schema.tagsInMedia).all()
     for (const row of sourceTagsInMedia) {
       const mediaId = mediaMap.get(row.mediaId)
@@ -675,11 +676,12 @@ async function importRows(
       const metaId = remapOrNull(metaMap, row.metaId)
       if (mediaId == null || tagId == null || metaId == null) continue
       try {
-        target.insert(schema.tagsInMedia).values({
+        const inserted = target.insert(schema.tagsInMedia).values({
           mediaId,
           tagId,
           metaId,
         }).onConflictDoNothing().run()
+        if (inserted.changes) importedAssignments.add(`${mediaId}:${tagId}:${metaId}`)
         counts.linksAdded += 1
       } catch {
         // ignore unique conflicts
@@ -688,6 +690,31 @@ async function importRows(
       if (linkProcessed % YIELD_EVERY === 0) {
         await report('links', linkProcessed, sourceTagsInMedia.length)
       }
+    }
+
+    const sourceAssignmentKeys = new Set(sourceTagsInMedia.map(link => `${link.mediaId}:${link.tagId}:${link.metaId}`))
+    // Preserve prediction provenance and removals across a library merge. Existing
+    // target assignments stay human examples unless they already have evidence.
+    const targetAssignment = targetDb.sqlite.prepare('SELECT 1 FROM tagsInMedia WHERE mediaId = ? AND tagId = ? AND metaId = ?')
+    for (const row of source.select().from(schema.automaticTagAssignments).all()) {
+      const mediaId = mediaMap.get(row.mediaId)
+      const tagId = tagMap.get(row.tagId)
+      const metaId = remapOrNull(metaMap, row.metaId)
+      if (mediaId == null || tagId == null || metaId == null) continue
+      const original = sourceAssignmentKeys.has(`${row.mediaId}:${row.tagId}:${row.metaId}`)
+      const key = `${mediaId}:${tagId}:${metaId}`
+      if (!importedAssignments.has(key) && (original || targetAssignment.get(mediaId, tagId, metaId))) continue
+      let neighborIds: number[] = []
+      try {
+        const ids: unknown = JSON.parse(row.neighborIds)
+        if (Array.isArray(ids)) neighborIds = ids.flatMap(id => {
+          const mapped = mediaMap.get(Number(id))
+          return mapped == null ? [] : [mapped]
+        })
+      } catch { /* Old evidence may be unavailable; keep the assignment excluded. */ }
+      target.insert(schema.automaticTagAssignments).values({
+        mediaId, tagId, metaId, neighborIds: JSON.stringify(neighborIds), createdAt: row.createdAt,
+      }).onConflictDoNothing().run()
     }
 
     for (const row of source.select().from(schema.valuesInMedia).all()) {

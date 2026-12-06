@@ -1,4 +1,14 @@
 const pl = {
+  automatic_image_tags: {
+    title: "Automatyczne tagi obrazów",
+    enable: "Dodawaj tagi automatycznie",
+    categories: "Kategorie tagów",
+    categories_hint: "Wybierz tylko kategorie widocznej zawartości. Osoby są rozpoznawane oddzielnie.",
+    hint: "Uczy się lokalnie z oznaczonych obrazów. Co najmniej trzy oddzielne, bardzo podobne oznaczone przykłady muszą być zgodne. Niepewne dopasowania są pomijane; błędy nadal są możliwe.",
+    model_hint: "Pobierz raz model wyszukiwania wizualnego przyciskiem poniżej. Istniejące podglądy będą indeksowane automatycznie.",
+    running: "Przetwarza istniejące i nowe obrazy w tle. Ręczne tagi automatycznie aktualizują przykłady. Duże biblioteki wymagają czasu.",
+    undo_hint: "Zmiany można cofnąć w historii. Usunięte automatyczne tagi nie zostaną dodane ponownie.",
+  },
   tag_suggestions: {
     title: "Podpowiedzi z podobnych filmów",
     explanation: "Tagi wspólne dla kilku podobnych wizualnie filmów. Kliknij tag, aby go dodać, i zapisz zmiany jak zwykle.",
@@ -5514,6 +5524,7 @@ const pl = {
     sourceCatalog: 'Aktualizowanie katalogu źródła',
     offlineCopy: 'Zapisywanie kopii offline',
     copyDiscovery: 'Wyszukiwanie kopii plików',
+    automaticImageTags: "Automatyczne tagi obrazów",
     videoDimensions: 'Aktualizowanie rozmiarów filmów',
     libraryBackup: 'Tworzenie kopii zapasowej biblioteki',
     subtitle_running: 'Trwa…',

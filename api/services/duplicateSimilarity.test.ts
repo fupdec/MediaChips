@@ -35,7 +35,7 @@ describe('similarity search and merging', () => {
   }
   it('uses saved rules and preserves all identical copies in one entry', async () => {
     const a = await card('a.mp4'), b = await card('b.mp4')
-    const result = listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', mediaTypeId: 1})
+    const result = (await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', mediaTypeId: 1}))
     expect(result.groups).toHaveLength(1)
     expect(result.groups[0]).toMatchObject({originalId: a.id, itemIds: [a.id, b.id], similarity: [{score: 100}]})
     await mergeMediaItems(db, {survivorId: a.id, sourceIds: [b.id], similarity: true})
@@ -105,8 +105,8 @@ describe('similarity search and merging', () => {
   })
   it('honours an empty selection and does not include trashed entries', async () => {
     await card('a.mp4'); const b = await card('b.mp4')
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', mediaIds: []}).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', mediaIds: []})).groups).toEqual([])
     fixture.sqlite.prepare("UPDATE media SET deletedAt = '2026' WHERE id = ?").run(b.id)
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'similarity'}).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity'})).groups).toEqual([])
   })
 })

@@ -113,7 +113,7 @@ async function resolveVisualNearDuplicateFilterQuery(
     candidateIds = rows.map((row: AnyRecord) => Number(row.id)).filter((id) => Number.isFinite(id))
   }
 
-  const nearIds = findVisualNearDuplicateIds(db, mediaTypeId, {candidateIds})
+  const nearIds = await findVisualNearDuplicateIds(db, mediaTypeId, {candidateIds, signal: options.signal})
   return buildVisualNearDuplicateFilterSuccess(mediaTypeId, nearIds, ids)
 }
 

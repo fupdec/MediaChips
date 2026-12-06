@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  */
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import type {ApiDb} from '../types/db'
 import {createTestDb as createSharedTestDb, closeTestDb} from '../db/testUtils/createTestDb'
 import {
@@ -61,7 +61,7 @@ describe('mediaDuplicateGroups', () => {
     expect(sql).not.toContain('mediaTypeId')
   })
 
-  it('scopes exact groups to mediaIds when provided', () => {
+  it('scopes exact groups to mediaIds when provided', async () => {
     db = createTestDb()
     const now = '2026-01-01'
     const insert = db.sqlite.prepare(`
@@ -73,22 +73,22 @@ describe('mediaDuplicateGroups', () => {
     insert.run(3, '/c.mp4', 100, 'hash-a', now, now)
     insert.run(4, '/d.mp4', 200, 'hash-b', now, now)
 
-    const scoped = listMediaDuplicateGroups(db, {
+    const scoped = (await listMediaDuplicateGroups(db, {
       duplicatesBy: 'fingerprint',
       mediaTypeId: 1,
       mediaIds: [1, 2],
-    })
+    }))
     expect(scoped.groups).toHaveLength(1)
     expect(scoped.groups[0].itemIds.sort((a, b) => a - b)).toEqual([1, 2])
 
-    const empty = listMediaDuplicateGroups(db, {
+    const empty = (await listMediaDuplicateGroups(db, {
       duplicatesBy: 'fingerprint',
       mediaTypeId: 1,
       mediaIds: [],
-    })
+    }))
     expect(empty.groups).toEqual([])
   })
-  it('returns only duplicates of the target item across the whole media type', () => {
+  it('returns only duplicates of the target item across the whole media type', async () => {
     db = createTestDb()
     const now = '2026-01-01'
     db.sqlite.exec(`INSERT INTO mediaTypes (id, type, createdAt, updatedAt) VALUES (2, 'image', '2026-01-01', '2026-01-01');`)
@@ -102,16 +102,16 @@ describe('mediaDuplicateGroups', () => {
     insert.run(4, '/d.mp4', 300, 'hash-c', 1, now, now)
     insert.run(5, '/e.jpg', 100, 'hash-a', 2, now, now)
 
-    const byHash = listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaId: 2})
+    const byHash = (await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaId: 2}))
     expect(byHash.groups).toEqual([{key: 'hash-a', itemIds: [2, 1]}])
 
-    const bySize = listMediaDuplicateGroups(db, {duplicatesBy: 'filesize', targetMediaId: 1, mediaTypeId: 1})
+    const bySize = (await listMediaDuplicateGroups(db, {duplicatesBy: 'filesize', targetMediaId: 1, mediaTypeId: 1}))
     expect(bySize.groups).toEqual([{key: '100', itemIds: [1, 2]}])
 
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'path', targetMediaId: 1}).groups).toEqual([])
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaId: 999}).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'path', targetMediaId: 1})).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaId: 999})).groups).toEqual([])
   })
-  it('finds copies of the target by the maintenance similarity policy', () => {
+  it('finds copies of the target by the maintenance similarity policy', async () => {
     db = createTestDb()
     const now = '2026-01-01'
     const insert = db.sqlite.prepare(`
@@ -122,12 +122,12 @@ describe('mediaDuplicateGroups', () => {
     insert.run(2, '/copy/a.mp4', 100, 'hash-a', now, now)
     insert.run(3, '/b.mp4', 100, 'hash-b', now, now)
 
-    const {groups} = listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaId: 2})
+    const {groups} = (await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaId: 2}))
     expect(groups).toHaveLength(1)
     expect([...groups[0].itemIds].sort()).toEqual([1, 2])
     expect(groups[0].originalId).toBe(groups[0].itemIds[0])
     expect(groups[0].similarity?.every((match) => match.eligible)).toBe(true)
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaId: 3}).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaId: 3})).groups).toEqual([])
   })
 
   describe('bulk check of several target items', () => {
@@ -148,18 +148,18 @@ describe('mediaDuplicateGroups', () => {
       insert.run(7, '/e.jpg', 100, 'hash-a', 2, now, now)
     }
 
-    it('returns one group per target with the first selected card of each group leading', () => {
+    it('returns one group per target with the first selected card of each group leading', async () => {
       seed()
-      const {groups} = listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [2, 3, 6]})
+      const {groups} = (await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [2, 3, 6]}))
       expect(groups).toEqual([
         {key: 'hash-a', itemIds: [2, 1]},
         {key: 'hash-c', itemIds: [3, 4, 5]},
       ])
     })
 
-    it('does not repeat a group when several selected cards belong to it', () => {
+    it('does not repeat a group when several selected cards belong to it', async () => {
       seed()
-      const {groups} = listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [4, 3, 5, 1]})
+      const {groups} = (await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [4, 3, 5, 1]}))
       expect(groups).toEqual([
         {key: 'hash-c', itemIds: [4, 3, 5]},
         {key: 'hash-a', itemIds: [1, 2]},
@@ -168,30 +168,30 @@ describe('mediaDuplicateGroups', () => {
       expect(new Set(all).size).toBe(all.length)
     })
 
-    it('keeps media types apart and ignores missing, duplicate and invalid ids', () => {
+    it('keeps media types apart and ignores missing, duplicate and invalid ids', async () => {
       seed()
-      const {groups} = listMediaDuplicateGroups(db, {duplicatesBy: 'filesize', targetMediaIds: [7, 1, 1, 999, -5, 0]})
+      const {groups} = (await listMediaDuplicateGroups(db, {duplicatesBy: 'filesize', targetMediaIds: [7, 1, 1, 999, -5, 0]}))
       // 7 is an image: its size 100 matches nothing in its own media type, so only the video group remains.
       expect(groups).toEqual([{key: '100', itemIds: [1, 2]}])
     })
 
-    it('returns nothing for an empty or fully unknown selection', () => {
+    it('returns nothing for an empty or fully unknown selection', async () => {
       seed()
-      expect(listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: []}).groups).toEqual([])
-      expect(listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [998, 999]}).groups).toEqual([])
-      expect(listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaIds: [998, 999]}).groups).toEqual([])
+      expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: []})).groups).toEqual([])
+      expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [998, 999]})).groups).toEqual([])
+      expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaIds: [998, 999]})).groups).toEqual([])
     })
 
-    it('a single selected card behaves like the single-target check', () => {
+    it('a single selected card behaves like the single-target check', async () => {
       seed()
-      const bulk = listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [2]})
-      const single = listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaId: 2})
+      const bulk = (await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaIds: [2]}))
+      const single = (await listMediaDuplicateGroups(db, {duplicatesBy: 'fingerprint', targetMediaId: 2}))
       expect(bulk).toEqual(single)
     })
 
-    it('finds copies of every selected card by the similarity policy, without shared cards between groups', () => {
+    it('finds copies of every selected card by the similarity policy, without shared cards between groups', async () => {
       seed()
-      const {groups} = listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaIds: [2, 4, 6, 3]})
+      const {groups} = (await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', targetMediaIds: [2, 4, 6, 3]}))
       const sorted = groups.map((group) => [...group.itemIds].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0])
       expect(sorted).toEqual([[1, 2], [3, 4, 5]])
       for (const group of groups) {
@@ -202,9 +202,9 @@ describe('mediaDuplicateGroups', () => {
       expect(new Set(all).size).toBe(all.length)
     })
 
-    it('runs the visual mode for a selection without errors when nothing is indexed', () => {
+    it('runs the visual mode for a selection without errors when nothing is indexed', async () => {
       seed()
-      expect(listMediaDuplicateGroups(db, {duplicatesBy: 'visualHash', targetMediaIds: [1, 3, 7]}).groups).toEqual([])
+      expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'visualHash', targetMediaIds: [1, 3, 7]})).groups).toEqual([])
     })
   })
 })
@@ -237,7 +237,7 @@ describe('scene duplicates', () => {
     expect(groupSceneRows(rows, {targets: [3]}).map((group) => group.itemIds)).toEqual([[3, 1, 2]])
   })
 
-  it('lists groups from recorded lookups of one media type', () => {
+  it('lists groups from recorded lookups of one media type', async () => {
     const db = createTestDb()
     db.sqlite.exec(`
       INSERT INTO media (id, path, mediaTypeId, createdAt, updatedAt) VALUES
@@ -252,11 +252,20 @@ describe('scene duplicates', () => {
         (5, 'tpdb', 'matched', 'scene-1', '2026');
     `)
 
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1}).groups).toEqual([
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1})).groups).toEqual([
       {key: 'scene-1', confidence: 'possible', itemIds: [1, 2]},
     ])
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1, targetMediaId: 2}).groups)
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1, targetMediaId: 2})).groups)
       .toEqual([{key: 'scene-1', confidence: 'possible', itemIds: [2, 1]}])
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1, targetMediaId: 4}).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'scene', mediaTypeId: 1, targetMediaId: 4})).groups).toEqual([])
   })
+})
+
+// Pure service tests isolate worker transport; the runner suite uses real threads.
+vi.mock('./visualDuplicateWorkerRunner', async () => {
+  const {clusterVisualMatches} = await import('./visualHashSimilarity')
+  return {
+    runVisualDuplicateWorker: async (request: import('../types/visualDuplicateWorker').VisualDuplicateWorkerRequest) => clusterVisualMatches(request.rows, request.options),
+    terminateVisualDuplicateWorker: () => {},
+  }
 })

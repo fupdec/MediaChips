@@ -1,4 +1,14 @@
 const tw = {
+  automatic_image_tags: {
+    title: "圖片自動標籤",
+    enable: "自動新增標籤",
+    categories: "標籤類別",
+    categories_hint: "僅選擇描述可見內容的類別。人物辨識使用獨立功能。",
+    hint: "根據已標註圖片在本機學習。至少三個獨立且非常相似的已標註範例一致時才新增標籤。不確定的配對會略過，但仍可能出錯。",
+    model_hint: "透過下方按鈕下載一次視覺搜尋模型。之後將自動索引現有預覽。",
+    running: "在背景處理現有與新增圖片。手動標籤會自動更新範例。大型資料庫需要時間。",
+    undo_hint: "可在變更歷史中復原。已移除的自動標籤不會再次新增。",
+  },
   tag_suggestions: {
     title: "相似影片的標籤建議",
     explanation: "多個視覺相似影片共有的標籤。點選標籤即可新增，然後照常儲存變更。",
@@ -5514,6 +5524,7 @@ const tw = {
     sourceCatalog: '正在更新來源目錄',
     offlineCopy: '正在儲存離線副本',
     copyDiscovery: '正在搜尋檔案副本',
+    automaticImageTags: "圖片自動標籤",
     videoDimensions: '正在更新影片尺寸',
     libraryBackup: '正在備份媒體庫',
     subtitle_running: '進行中…',

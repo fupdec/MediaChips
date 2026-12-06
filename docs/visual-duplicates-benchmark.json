@@ -1,0 +1,84 @@
+{
+  "node": "v22.22.0",
+  "count": 500,
+  "runs": 3,
+  "seed": 123456789,
+  "distribution": "random 64-bit fingerprints, 9 tiles + thumbnail, with strong and weak match fixtures",
+  "parity": "passed before/after and after invalidation",
+  "results": [
+    {
+      "name": "before: synchronous clustering",
+      "medianElapsedMs": 2345.16,
+      "samples": [
+        {
+          "elapsedMs": 2390.42,
+          "maxTimerLagMs": 2385.54,
+          "ticksDuringMeasurementAndDrain": 2
+        },
+        {
+          "elapsedMs": 2345.16,
+          "maxTimerLagMs": 2340.21,
+          "ticksDuringMeasurementAndDrain": 2
+        },
+        {
+          "elapsedMs": 2164.13,
+          "maxTimerLagMs": 2159.25,
+          "ticksDuringMeasurementAndDrain": 2
+        }
+      ]
+    },
+    {
+      "name": "after: cold cache and new worker",
+      "medianElapsedMs": 2260.48,
+      "samples": [
+        {
+          "elapsedMs": 2260.48,
+          "maxTimerLagMs": 1.23,
+          "ticksDuringMeasurementAndDrain": 403
+        },
+        {
+          "elapsedMs": 2237.76,
+          "maxTimerLagMs": 0.76,
+          "ticksDuringMeasurementAndDrain": 403
+        },
+        {
+          "elapsedMs": 2394.96,
+          "maxTimerLagMs": 27.3,
+          "ticksDuringMeasurementAndDrain": 419
+        }
+      ]
+    },
+    {
+      "name": "after: warm cache",
+      "medianElapsedMs": 0.21,
+      "samples": [
+        {
+          "elapsedMs": 0.27,
+          "maxTimerLagMs": 0.69,
+          "ticksDuringMeasurementAndDrain": 2
+        },
+        {
+          "elapsedMs": 0.21,
+          "maxTimerLagMs": 0.87,
+          "ticksDuringMeasurementAndDrain": 1
+        },
+        {
+          "elapsedMs": 0.19,
+          "maxTimerLagMs": 0.98,
+          "ticksDuringMeasurementAndDrain": 1
+        }
+      ]
+    },
+    {
+      "name": "after: changed fingerprint (first request misses)",
+      "medianElapsedMs": 2249.28,
+      "samples": [
+        {
+          "elapsedMs": 2249.28,
+          "maxTimerLagMs": 0.88,
+          "ticksDuringMeasurementAndDrain": 403
+        }
+      ]
+    }
+  ]
+}

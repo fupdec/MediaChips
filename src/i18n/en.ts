@@ -1,4 +1,14 @@
 const en = {
+  automatic_image_tags: {
+    title: "Automatic image tags",
+    enable: "Enable automatic tags",
+    categories: "Tag categories",
+    categories_hint: "Choose only categories describing visible content. People are recognized separately.",
+    hint: "Learns from your tagged images locally. Adds a tag only when at least three separate, very similar labeled examples agree. Uncertain matches are skipped; mistakes are still possible.",
+    model_hint: "Download the visual search model once using the button below. Existing previews will then be indexed automatically.",
+    running: "Processes existing and new images in the background. New manual tags update the examples automatically. Large libraries take time.",
+    undo_hint: "Changes can be undone in Change history. Removed automatic tags will not be added again.",
+  },
   tag_suggestions: {
     title: "Suggestions from similar videos",
     explanation: "Tags shared by several visually similar videos. Click a tag to add it; save your changes as usual.",
@@ -5393,6 +5403,7 @@ const en = {
     sourceCatalog: 'Updating source catalog',
     offlineCopy: 'Saving offline copy',
     copyDiscovery: 'Searching for file copies',
+    automaticImageTags: "Automatic image tags",
     videoDimensions: 'Updating video sizes',
     libraryBackup: 'Creating a library backup',
     subtitle_running: 'Running…',

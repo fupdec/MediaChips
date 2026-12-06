@@ -1,4 +1,14 @@
 const es = {
+  automatic_image_tags: {
+    title: "Etiquetas automáticas de imágenes",
+    enable: "Añadir etiquetas automáticamente",
+    categories: "Categorías de etiquetas",
+    categories_hint: "Elige solo categorías de contenido visible. Las personas se reconocen por separado.",
+    hint: "Aprende localmente de tus imágenes etiquetadas. Añade una etiqueta cuando coinciden al menos tres ejemplos separados y muy similares. Omite coincidencias dudosas; aún puede cometer errores.",
+    model_hint: "Descarga una vez el modelo de búsqueda visual con el botón inferior. Las vistas previas existentes se indexarán automáticamente.",
+    running: "Procesa imágenes existentes y nuevas en segundo plano. Las etiquetas manuales actualizan los ejemplos automáticamente. Las bibliotecas grandes necesitan tiempo.",
+    undo_hint: "Puedes deshacer los cambios en el historial. Las etiquetas automáticas eliminadas no se volverán a añadir.",
+  },
   tag_suggestions: {
     title: "Sugerencias de vídeos similares",
     explanation: "Etiquetas compartidas por varios vídeos visualmente similares. Pulsa una etiqueta para añadirla y guarda los cambios como siempre.",
@@ -4747,6 +4757,7 @@ const es = {
     sourceCatalog: 'Actualizando el catálogo de la fuente',
     offlineCopy: 'Guardando copia sin conexión',
     copyDiscovery: 'Buscando copias de archivos',
+    automaticImageTags: "Etiquetas automáticas de imágenes",
     videoDimensions: 'Actualizando tamaños de vídeo',
     libraryBackup: 'Creando copia de seguridad de la biblioteca',
     subtitle_running: 'En curso…',

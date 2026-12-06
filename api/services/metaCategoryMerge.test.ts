@@ -1,3 +1,4 @@
+import {projectPath} from '../../shared/projectRoot'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -22,6 +23,7 @@ import {mergeTagCategories, MetaCategoryMergeError} from './metaCategoryMerge'
 function createTestDb() {
   const sqlite = new Database(':memory:')
   applySqlitePragmas(sqlite)
+  sqlite.exec(fs.readFileSync(projectPath('api/db/migrations-drizzle/0054_automatic_image_tags.sql'), 'utf8'))
   sqlite.exec(`
     CREATE TABLE meta (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

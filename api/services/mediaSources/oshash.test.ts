@@ -184,7 +184,7 @@ describe('remote fingerprint backfill and duplicate search', () => {
     expect(createMediaRepository(db.drizzle).findById(first.id)?.oshash).toBe(value)
     expect(createMediaRepository(db.drizzle).findById(second.id)?.oshash).toBe(value)
     expect(await getFingerprintBackfillStatus(db)).toMatchObject({total: 3, pending: 0, hashed: 3})
-    const groups = listMediaDuplicateGroups(db, {duplicatesBy: 'oshash', mediaTypeId: 1})
+    const groups = (await listMediaDuplicateGroups(db, {duplicatesBy: 'oshash', mediaTypeId: 1}))
     expect(groups.groups).toEqual([{key: value, itemIds: expect.arrayContaining([first.id, second.id, local.id])}])
     expect(source.reads).toHaveBeenCalledTimes(4)
     expect(source.reads.mock.calls.every(call => call[0] === 'movie' && call[1]?.startsWith('bytes='))).toBe(true)

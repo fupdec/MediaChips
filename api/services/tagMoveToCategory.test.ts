@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs'
+import {projectPath} from '../../shared/projectRoot'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import Database from 'better-sqlite3'
 import {drizzle} from 'drizzle-orm/better-sqlite3'
@@ -23,6 +25,7 @@ import {
 function createTestDb() {
   const sqlite = new Database(':memory:')
   applySqlitePragmas(sqlite)
+  sqlite.exec(readFileSync(projectPath('api/db/migrations-drizzle/0054_automatic_image_tags.sql'), 'utf8'))
   sqlite.exec(`
     CREATE TABLE meta (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

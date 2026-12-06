@@ -85,3 +85,32 @@ search keys aligned with controls when adding preferences. Do not index runtime
 user values. The host relocates known plugin panels without changing the plugin
 contribution API. Update `shared/documentation/structure.ts`, translated articles
 and this guide when moving a section.
+
+## Automatic image tags
+
+Under **Media processing → Automatic image tags**, choose categories describing
+visible content and enable the switch. The opt-in applies to the active library;
+Pro/trial access is checked by the server, including on background passes.
+People categories are excluded (use face recognition instead).
+
+This first version is a local nearest-neighbor classifier using the existing CLIP
+index, not fine-tuning CLIP or the JoyTag experiment. It downloads nothing by itself.
+Install the visual search model once using the linked maintenance tool. The worker
+then indexes available image previews and processes existing and new indexed images
+in small batches. Missing previews need the existing image-thumbnail generation tool.
+Video markers, tag portraits and chip values are not training inputs in this version.
+
+A tag is added only when at least three distinct, very similar labeled image examples
+agree unanimously within that category (CLIP cosine >= 0.9; up to 12 voters among
+the 80 nearest matches). Filename series and identical visual hashes count once.
+Unlabeled examples do not vote against a tag. These are conservative heuristics,
+not a calibrated accuracy guarantee; results still need evaluation on real libraries.
+Only selected existing categories/tags are used; existing assignments are preserved.
+
+Automatic assignments retain their evidence separately from assignments. They never
+become training examples. Removing an automatic tag, including through **Change
+history**, permanently suppresses that prediction for that image. History shows the
+operation as Automatic image tags. Disabling the switch stops further tagging and
+keeps previous results; use history to undo them. Scans and evidence survive restarts
+and database backups. New manual labels and newly indexed examples invalidate old
+scans automatically. No original media files are modified.

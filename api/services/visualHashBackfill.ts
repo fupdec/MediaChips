@@ -1,11 +1,11 @@
 import type { ApiDb } from '../types/db'
+import {cachedVisualDuplicates} from './visualDuplicateCache'
 import fs from 'fs'
 import path from 'path'
 import { queryAll, queryGet } from '../db/utils/rawQuery'
 import { chunkArray } from '../db/utils/chunk'
 import { createMediaRepository } from '../db/repositories/media'
 import {
-  clusterVisualMatches,
   computeAHashHex,
   collectVisualNearNeighborIds,
   computeGridVisualFingerprint,
@@ -19,6 +19,7 @@ import {
 type VisualNearLookupOptions = VisualSimilarityOptions & {
   /** When set, only these media ids are considered (filter-scoped candidate set). */
   candidateIds?: number[] | null
+  signal?: AbortSignal
 }
 
 interface VisualHashMediaRow {
@@ -299,25 +300,24 @@ function loadVisualHashRows(
   `, replacements)
 }
 
-function findVisualNearDuplicateIds(
+async function findVisualNearDuplicateIds(
   db: ApiDb,
   mediaTypeId?: number | string | null,
   options: VisualNearLookupOptions = {},
-): number[] {
-  const {candidateIds, ...similarity} = options
-  const rows = loadVisualHashRows(db, mediaTypeId, candidateIds)
-  const clusters = clusterVisualMatches(rows, similarity)
-  return flattenVisualDuplicateIds(clusters)
+): Promise<number[]> {
+  return flattenVisualDuplicateIds(await findVisualNearDuplicateClusters(db, mediaTypeId, options))
 }
 
-function findVisualNearDuplicateClusters(
+async function findVisualNearDuplicateClusters(
   db: ApiDb,
   mediaTypeId?: number | string | null,
   options: VisualNearLookupOptions = {},
 ) {
-  const {candidateIds, ...similarity} = options
-  const rows = loadVisualHashRows(db, mediaTypeId, candidateIds)
-  return clusterVisualMatches(rows, similarity)
+  const {candidateIds, signal, ...similarity} = options
+  const ids = candidateIds == null ? null : [...new Set(candidateIds.map(Number).filter(id => Number.isFinite(id) && id > 0))].sort((a, b) => a - b)
+  const type = mediaTypeVisualHashClause(mediaTypeId)
+  const scope = JSON.stringify([type.hasTypeId ? type.typeId : 'video', ids])
+  return cachedVisualDuplicates(db, scope, similarity, () => loadVisualHashRows(db, mediaTypeId, ids), signal)
 }
 
 export interface VisualSimilarBySeedResult {

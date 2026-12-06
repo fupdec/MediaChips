@@ -1,5 +1,5 @@
 /** @vitest-environment node */
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -44,10 +44,10 @@ describe('thumbnail backfill and result metadata', () => {
     for await (const event of iterateVisualHashBackfill(db)) events.push(event)
     expect(events[events.length - 1]).toMatchObject({processed: 2, total: 2, hashed: 2, failed: 0})
     expect(await getVisualHashBackfillStatus(db)).toMatchObject({pending: 0, hashed: 2})
-    const groups = listMediaDuplicateGroups(db, {duplicatesBy: 'visual', mediaTypeId: 1}).groups
+    const groups = (await listMediaDuplicateGroups(db, {duplicatesBy: 'visual', mediaTypeId: 1})).groups
     expect(groups).toHaveLength(1)
     expect(groups[0]).toMatchObject({confidence: 'possible', matches: [{reason: 'thumbnails'}]})
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'visual', mediaIds: [1]}).groups).toEqual([])
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'visual', mediaIds: [1]})).groups).toEqual([])
   })
 
   it('fills missing thumbnails on videos already hashed by grid, without retrying complete grid-only videos', async () => {
@@ -63,6 +63,15 @@ describe('thumbnail backfill and result metadata', () => {
     for await (const event of iterateVisualHashBackfill(db)) events.push(event)
     expect(events[events.length - 1]).toMatchObject({processed: 1, total: 1, hashed: 1})
     expect(await getVisualHashBackfillStatus(db)).toMatchObject({pending: 0, hashed: 2})
-    expect(listMediaDuplicateGroups(db, {duplicatesBy: 'visual'}).groups[0]).toMatchObject({confidence: 'confident', matches: [{reason: 'grid'}]})
+    expect((await listMediaDuplicateGroups(db, {duplicatesBy: 'visual'})).groups[0]).toMatchObject({confidence: 'confident', matches: [{reason: 'grid'}]})
   })
+})
+
+// Pure service tests isolate worker transport; the runner suite uses real threads.
+vi.mock('./visualDuplicateWorkerRunner', async () => {
+  const {clusterVisualMatches} = await import('./visualHashSimilarity')
+  return {
+    runVisualDuplicateWorker: async (request: import('../types/visualDuplicateWorker').VisualDuplicateWorkerRequest) => clusterVisualMatches(request.rows, request.options),
+    terminateVisualDuplicateWorker: () => {},
+  }
 })

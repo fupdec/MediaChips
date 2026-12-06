@@ -822,6 +822,14 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ]
   },
   {
+    "key": "automatic_image_tags",
+    "icon": "mdi-tag-auto-outline",
+    "elementId": "settings-automatic-image-tags",
+    "tab": "processing",
+    "titleKey": "automatic_image_tags.title",
+    "searchKeys": ["automatic_image_tags.enable", "automatic_image_tags.hint", "automatic_image_tags.categories", "automatic_image_tags.categories_hint"]
+  },
+  {
     "key": "marker_moments",
     "icon": "mdi-image-search-outline",
     "elementId": "settings-marker-moments",
