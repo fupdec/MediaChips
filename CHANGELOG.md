@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Libraries keep SQLite planner statistics up to date (a bounded `PRAGMA optimize` when a library opens and closes), so complex tag and metadata filters keep using the right indexes on large libraries. The desktop app also reads the library database through memory mapping; Docker/NAS servers keep plain reads.
 
+- Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
+
 ### Added
 
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.

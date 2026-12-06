@@ -257,6 +257,26 @@ describe('schemaRepair', () => {
     expect(repairMissingIndexes(sqlite)).toEqual([])
   })
 
+  it('adds missing marks lookup indexes for legacy databases', () => {
+    sqlite.exec(`
+      CREATE TABLE marks (
+        id integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+        type text,
+        time integer,
+        tagId integer,
+        mediaId integer
+      );
+    `)
+
+    const repaired = repairMissingIndexes(sqlite)
+
+    expect(repaired).toContain('marks_media_id_time_idx')
+    expect(repaired).toContain('marks_tag_id_idx')
+    const again = repairMissingIndexes(sqlite)
+    expect(again).not.toContain('marks_media_id_time_idx')
+    expect(again).not.toContain('marks_tag_id_idx')
+  })
+
   it('adds missing faces_tag_id_idx for legacy databases', () => {
     sqlite.exec(`
       CREATE TABLE faces (

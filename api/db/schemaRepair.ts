@@ -765,6 +765,20 @@ export function repairMissingIndexes(sqlite: Database.Database): string[] {
     repaired.push('tags_in_media_media_id_idx')
   }
 
+  if (hasTable(sqlite, 'marks') && hasColumn(sqlite, 'marks', 'time') && !hasIndex(sqlite, 'marks_media_id_time_idx')) {
+    sqlite.exec(
+      'CREATE INDEX IF NOT EXISTS "marks_media_id_time_idx" ON "marks" ("mediaId", "time")',
+    )
+    repaired.push('marks_media_id_time_idx')
+  }
+
+  if (hasTable(sqlite, 'marks') && !hasIndex(sqlite, 'marks_tag_id_idx')) {
+    sqlite.exec(
+      'CREATE INDEX IF NOT EXISTS "marks_tag_id_idx" ON "marks" ("tagId")',
+    )
+    repaired.push('marks_tag_id_idx')
+  }
+
   if (hasTable(sqlite, 'tagsInTags') && !hasIndex(sqlite, 'tags_in_tags_tag_id_idx')) {
     sqlite.exec(
       'CREATE INDEX IF NOT EXISTS "tags_in_tags_tag_id_idx" ON "tagsInTags" ("tagId")',
