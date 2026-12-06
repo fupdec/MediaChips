@@ -1,5 +1,5 @@
 import path from 'path'
-import {Transform} from 'stream'
+import {Transform, type Readable} from 'stream'
 import {READ_SOURCE_CAPABILITIES} from '../../../shared/mediaSources'
 import {mediaFileContentType} from '../../../shared/mediaFormats'
 import {normalizeNasRelativePath, type NasTransport, type NasFile} from '../nas/transport'
@@ -67,4 +67,47 @@ export function createNasSourceAdapter(transport: NasTransport): SourceWriteAdap
     },
     close() { transport.close() },
   }
+}
+
+/**
+ * An adapter over a pooled connection. `close()` hands the connection back instead of closing it, unless an
+ * operation was cancelled (the transport got closed) or failed below the NAS error layer. Streams still open at
+ * that point are destroyed, as closing the connection would have done.
+ */
+export function createPooledNasSourceAdapter(transport: NasTransport, release: (transport: NasTransport, reusable: boolean) => void): SourceWriteAdapter {
+  let reusable = true, released = false
+  const streams = new Set<Readable>()
+  const guard = <T>(action: () => Promise<T>) => action().catch((err: unknown) => {
+    if (!(err instanceof NasError)) reusable = false
+    throw err
+  })
+  const optional = <K extends 'mkdir' | 'write' | 'resumeWrite' | 'move' | 'remove'>(name: K) => {
+    const method = transport[name] as ((...args: any[]) => Promise<void>) | undefined
+    return method ? ((...args: any[]) => guard(() => method.apply(transport, args))) as NasTransport[K] : undefined
+  }
+  const guarded: NasTransport = {
+    list: key => guard(() => transport.list(key)),
+    stat: key => guard(() => transport.stat(key)),
+    read: (key, start, end) => guard(async () => {
+      const stream = await transport.read(key, start, end)
+      streams.add(stream)
+      const forget = () => streams.delete(stream)
+      stream.once('close', forget)
+      stream.once('end', forget)
+      return stream
+    }),
+    mkdir: optional('mkdir'), write: optional('write'), resumeWrite: optional('resumeWrite'),
+    move: optional('move'), remove: optional('remove'),
+    close() { reusable = false; transport.close() },
+    isOpen: () => transport.isOpen?.() !== false,
+  }
+  const adapter = createNasSourceAdapter(guarded)
+  adapter.close = () => {
+    if (released) return
+    released = true
+    for (const stream of streams) stream.destroy()
+    streams.clear()
+    release(transport, reusable)
+  }
+  return adapter
 }

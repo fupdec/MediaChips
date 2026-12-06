@@ -153,6 +153,13 @@ describe('SFTP and FTP socket transports', () => {
       await expect(transport.resumeWrite!('escape', Readable.from(['x']), 1, 0)).rejects.toMatchObject({code: 'invalid_file'})
     } finally { transport.close() }
   })
+  it('reports an SFTP connection as closed once it is gone, so the pool does not reuse it', async () => {
+    const server = await sftpServer()
+    const transport = await connectNas(config(server.port, 'sftp'), {password: 'secret'})
+    expect(transport.isOpen?.()).toBe(true)
+    transport.close()
+    expect(transport.isOpen?.()).toBe(false)
+  })
   it.each(['sftp', 'ftp'] as const)('%s writes folders and staged files, refuses conflicts, then moves and removes files', async protocol => {
     const server = protocol === 'sftp' ? await sftpServer() : await ftpServer()
     const transport = await connectNas(config(server.port, protocol), {password: 'secret'})

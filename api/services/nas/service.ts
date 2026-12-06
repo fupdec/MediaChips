@@ -27,6 +27,7 @@ import {mediaFileKind, mediaFileContentType} from '../../../shared/mediaFormats'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {markCatalogSourceDisconnected} from '../mediaCatalogSources'
 import {beginNasForegroundWork} from './foregroundActivity'
+import {createNasConnectionPool, nasPoolFingerprint, sharedNasConnectionPool, type NasConnectionPool} from './connectionPool'
 
 type Connector = typeof connectNas
 type PlaybackSession = {library: string; mediaId: number | null; mediaPath: string | null; locationId: string | null; connectionId: string; path: string; size: number; version: string; expires: number}
@@ -34,7 +35,7 @@ export const parseNasRange = parseSourceRange
 const fileVersion = nasFileVersion
 
 /** One service per API process; every operation also checks the active library. */
-export function createNasService(options: {connect?: Connector; credentials?: NasCredentialStore} = {}) {
+export function createNasService(options: {connect?: Connector; credentials?: NasCredentialStore; pool?: NasConnectionPool} = {}) {
   const connect = options.connect || connectNas
   const secrets = options.credentials || createNasCredentialStore()
   const sessions = new Map<string, PlaybackSession>()
@@ -45,48 +46,16 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
     return () => { requests.delete(controller); if (!requests.size) activeRequests.delete(id) }
   }
   // An SFTP handshake costs seconds, and a player issues several Range requests per seek/open.
-  // Idle SFTP connections are kept briefly and reused by the next stream request of the same NAS.
-  const idleStreams = new Map<string, Array<{transport: NasTransport; timer: ReturnType<typeof setTimeout>}>>()
-  const transportLife = new WeakMap<NasTransport, AbortController>()
-  // `requestSignal` cancels a handshake that is still pending; once opened, the connection outlives the request.
-  const openPooled = async (config: NasConnectionInput, credentialRef: string, requestSignal?: AbortSignal) => {
-    const life = new AbortController()
-    const cancel = () => life.abort(requestSignal?.reason)
-    requestSignal?.addEventListener('abort', cancel, {once: true})
-    if (requestSignal?.aborted) cancel()
-    try {
-      const opened = await connect(config, secrets.get(credentialRef), life.signal)
-      transportLife.set(opened, life)
-      return opened
-    } finally { requestSignal?.removeEventListener('abort', cancel) }
-  }
-  const closePooled = (transport: NasTransport) => { transportLife.get(transport)?.abort(); transport.close() }
-  const takeIdle = (id: string) => {
-    const entry = idleStreams.get(id)?.pop()
-    if (!entry) return undefined
-    clearTimeout(entry.timer)
-    if (!idleStreams.get(id)?.length) idleStreams.delete(id)
-    return entry.transport
-  }
-  const putIdle = (id: string, transport: NasTransport) => {
-    const list = idleStreams.get(id) || []
-    if (list.length >= 4) { closePooled(transport); return }
-    const timer = setTimeout(() => {
-      const current = idleStreams.get(id)
-      const index = current?.findIndex(entry => entry.transport === transport) ?? -1
-      if (current && index >= 0) { current.splice(index, 1); if (!current.length) idleStreams.delete(id) }
-      closePooled(transport)
-    }, 60_000)
-    timer.unref?.()
-    list.push({transport, timer})
-    idleStreams.set(id, list)
-  }
-  const closeIdle = (id: string) => {
-    for (const entry of idleStreams.get(id) || []) { clearTimeout(entry.timer); closePooled(entry.transport) }
-    idleStreams.delete(id)
-  }
+  // Idle SFTP connections are kept briefly and reused by the next request of the same NAS; the pool is shared
+  // with background processing (`openSource`) unless a test injects its own connector.
+  const pool = options.pool || (options.connect ? createNasConnectionPool() : sharedNasConnectionPool)
+  const poolKey = (row: typeof sourceConnections.$inferSelect) => nasPoolFingerprint(row.config, row.credentialRef)
+  const openPooled = (row: typeof sourceConnections.$inferSelect, config: NasConnectionInput, requestSignal?: AbortSignal) =>
+    pool.open(row.id, poolKey(row), life => connect(config, secrets.get(row.credentialRef), life), requestSignal)
+  const closePooled = (transport: NasTransport) => pool.close(transport)
+  const takeIdle = (row: typeof sourceConnections.$inferSelect) => pool.take(row.id, poolKey(row))
   const invalidateConnection = (id: string) => {
-    closeIdle(id)
+    pool.invalidate(id)
     for (const [key, session] of sessions) if (session.connectionId === id) sessions.delete(key)
     for (const controller of activeRequests.get(id) || []) controller.abort()
   }
@@ -137,8 +106,8 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       const config = NasConnectionSchema.parse(JSON.parse(row.config))
       // Playback preparation hands its SFTP connection to the stream requests that follow at once.
       const pooled = Boolean(options.pool) && config.protocol === 'sftp'
-      let reused = pooled ? takeIdle(id) : undefined
-      transport = reused ?? (pooled ? await openPooled(config, row.credentialRef, controller.signal) : await connect(config, secrets.get(row.credentialRef), controller.signal))
+      let reused = pooled ? takeIdle(row) : undefined
+      transport = reused ?? (pooled ? await openPooled(row, config, controller.signal) : await connect(config, secrets.get(row.credentialRef), controller.signal))
       assertCurrent()
       let result: T
       try { result = await action(createNasSourceAdapter(transport), assertCurrent, controller.signal) }
@@ -146,7 +115,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
         // An idle connection may have been dropped by the NAS: retry once on a fresh one.
         if (!reused || controller.signal.aborted) throw err
         closePooled(transport); reused = undefined
-        transport = await openPooled(config, row.credentialRef, controller.signal)
+        transport = await openPooled(row, config, controller.signal)
         assertCurrent()
         result = await action(createNasSourceAdapter(transport), assertCurrent, controller.signal)
       }
@@ -155,7 +124,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       return result
     } finally {
       clearTimeout(timer); signal?.removeEventListener('abort', abort); untrack()
-      if (transport) { if (transportLife.has(transport)) { if (done) putIdle(id, transport); else closePooled(transport) } else transport.close() }
+      if (transport) { if (pool.owns(transport)) pool.release(transport, done); else transport.close() }
     }
   }
 
@@ -412,8 +381,8 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       try {
         const config = NasConnectionSchema.parse(JSON.parse(row.config))
         const pooled = config.protocol === 'sftp'
-        const open = () => pooled ? openPooled(config, row.credentialRef, controller.signal) : connect(config, secrets.get(row.credentialRef), controller.signal)
-        let reused = pooled ? takeIdle(session.connectionId) : undefined
+        const open = () => pooled ? openPooled(row, config, controller.signal) : connect(config, secrets.get(row.credentialRef), controller.signal)
+        let reused = pooled ? takeIdle(row) : undefined
         transport = reused ?? await open()
         let file
         try { file = await createNasSourceAdapter(transport).stat(session.path, controller.signal) }
@@ -463,9 +432,9 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
           + ` size=${session.size} sent=${trace.sent} stat=${trace.statAt ?? '-'}ms firstByte=${trace.firstByteAt ?? '-'}ms`
           + ` total=${Date.now() - startedAt}ms clientClosed=${clientClosed} stalled=${stalled}${trace.error ? ` error="${trace.error}"` : ''}`)
         // A seek makes the player drop the previous response mid-body; that is not a connection fault.
-        const reusable = Boolean(transport && transportLife.has(transport) && (!failed || (clientClosed && !stalled)))
+        const reusable = Boolean(transport && pool.owns(transport) && (!failed || (clientClosed && !stalled)))
         clearTimeout(timer); untrack(); endForeground(); res.removeListener('close', onClose); controller.abort(); body?.destroy()
-        if (transport) { if (reusable) putIdle(session.connectionId, transport); else if (transportLife.has(transport)) closePooled(transport); else transport.close() }
+        if (transport) { if (pool.owns(transport)) pool.release(transport, reusable); else transport.close() }
       }
     },
   }

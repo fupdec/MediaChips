@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Background processing of SFTP NAS files (metadata, posters, fingerprints, copy checks) reuses idle SSH connections shared with playback and browsing instead of opening a new one for every step and FFmpeg range read, cutting handshakes per file and leaving more of the NAS session limit to playback.
+
 ## [3.3.0] - 2026-12-05
 
 ### Added

@@ -21,6 +21,8 @@ export type NasTransport = {
   move?(from: string, to: string): Promise<void>
   remove?(relativePath: string): Promise<void>
   close(): void
+  /** False once the underlying connection is gone; pooled connections are checked before reuse. */
+  isOpen?(): boolean
 }
 
 export function normalizeNasRelativePath(value: string): string {
@@ -49,9 +51,11 @@ async function connectSftp(config: NasConnectionInput, credentials: NasCredentia
   let sftp: SFTPWrapper
   let root: string
   let hostError: NasError | undefined
-  const close = () => client.destroy()
+  let open = true
+  const close = () => { open = false; client.destroy() }
   signal?.addEventListener('abort', close, {once: true})
-  client.on('close', () => signal?.removeEventListener('abort', close))
+  client.on('end', () => { open = false })
+  client.on('close', () => { open = false; signal?.removeEventListener('abort', close) })
   // Keep an error listener after login too: socket failures must not crash the API.
   client.on('error', () => {})
   try {
@@ -76,6 +80,7 @@ async function connectSftp(config: NasConnectionInput, credentials: NasCredentia
     })
     sftp = await new Promise<SFTPWrapper>((resolve, reject) => client.sftp((err, channel) => err ? reject(err) : resolve(channel)))
     sftp.on('error', () => {})
+    sftp.on('close', () => { open = false })
     root = await new Promise<string>((resolve, reject) => sftp.realpath(config.root, (err, result) => err ? reject(err) : resolve(result)))
     root = path.posix.normalize(root)
     const realPath = async (relative: string) => {
@@ -172,6 +177,7 @@ async function connectSftp(config: NasConnectionInput, credentials: NasCredentia
         await new Promise<void>((resolve, reject) => sftp.unlink(remote, err => err ? reject(err) : resolve()))
       },
       close,
+      isOpen: () => open,
     }
   } catch (err) { close(); throw hostError || err }
 }

@@ -8,7 +8,8 @@ import {NasConnectionSchema} from '../../../shared/nas'
 import {getCloudDriveService} from '../cloudDrive'
 import {createNasCredentialStore} from '../nas/credentials'
 import {connectNas} from '../nas/transport'
-import {createNasSourceAdapter} from './nasAdapter'
+import {nasPoolFingerprint, sharedNasConnectionPool} from '../nas/connectionPool'
+import {createNasSourceAdapter, createPooledNasSourceAdapter} from './nasAdapter'
 import {createDriveSourceAdapter} from './driveAdapter'
 import type {SourceWriteAdapter} from './adapter'
 
@@ -37,5 +38,11 @@ export async function openSource(db: ApiDb, connectionId: string, signal: AbortS
     return createDriveSourceAdapter(service.transport, service.status().capabilities.move)
   }
   const credentials = createNasCredentialStore().get(row.credentialRef)
-  return createNasSourceAdapter(await connectNas(NasConnectionSchema.parse(JSON.parse(row.config)), credentials, signal))
+  const config = NasConnectionSchema.parse(JSON.parse(row.config))
+  if (config.protocol !== 'sftp') return createNasSourceAdapter(await connectNas(config, credentials, signal))
+  // Background work (probe, posters, hashes, copy checks) opens the source for every step and every FFmpeg
+  // Range request; reuse idle SSH sessions shared with playback instead of a handshake each time.
+  const pool = sharedNasConnectionPool, fingerprint = nasPoolFingerprint(row.config, row.credentialRef)
+  const transport = pool.take(row.id, fingerprint) ?? await pool.open(row.id, fingerprint, life => connectNas(config, credentials, life), signal)
+  return createPooledNasSourceAdapter(transport, pool.release)
 }
