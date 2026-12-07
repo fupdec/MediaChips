@@ -87,6 +87,11 @@ jobs:
       - name: Verify release workflow
         run: node --test scripts/release.test.mjs
 
+      - name: Rust API route inventory
+        run: |
+          node --test scripts/rust-api-parity.test.mjs
+          node scripts/rust-api-parity.mjs
+
       - name: Lint
         run: npx eslint .
 

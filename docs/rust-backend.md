@@ -52,6 +52,7 @@ next to `release/mac-arm64/MediaChips.app`.
 | `scripts/tauri-dev.mjs` | `beforeDevCommand`: build backend + Vite |
 | `scripts/tauri-bundle-prep.mjs` | Stage sidecar + resources for `tauri build` |
 | `scripts/tauri-build.mjs` | `npm run tauri:build`: package + copy into `release/` |
+| `scripts/rust-api-parity.mjs` | Inventory: Node `api/routes` paths vs Axum `/api` routes (`npm run rust:api-parity`) |
 | `Cargo.toml` | Workspace: `src-tauri` + `crates/*` |
 
 Frontend bridges (`src/services/tauriShell.ts`, `tauriFileDrop.ts`, and small
@@ -65,6 +66,73 @@ default.
    (copy or cherry-pick — avoid merging the whole fork tree).
 3. Every Node change under `api/` that Tauri must honour is **ported by hand**
    into `crates/mc-backend` (same process as the fork's `PENDIENTES-ENDPOINTS`).
+4. Update the **Feature parity matrix** below when a surface lands, regresses, or
+   is consciously deferred; Node `api/` + `electron/` stay the source of truth.
+
+## Feature parity matrix
+
+Living tracker for **daily desktop use** (library, copies, NAS/cloud, search, meta,
+background work, tray/chrome) — not only performance. Perf-specific follow-ups stay
+in [Post-3.3.0 Node opts](#post-330-node-opts-originmastermaster) and
+[Perf parity work](#perf-parity-work-nas-pool-first).
+
+Status: **Done** · **Partial** · **Missing** · **Deferred** · **SPA** (UI already on
+this branch; no Rust port) · **N/A** (Electron-only by design until that phase).
+
+Phases (desktop daily-use track):
+
+| Phase | Scope |
+|-------|--------|
+| 0 | This matrix + route inventory vs Node (`npm run rust:api-parity`) |
+| 1 | Daily-use API blockers (esp. MediaCopies, playable→Range session) |
+| 2 | Post-3.3.0 backend perf ports |
+| 3 | Deferred behaviour waves (trash FS, zip, importers, AI quality, edge) |
+| 4 | Tauri shell parity (menu, updater, navigation guard, openPath/first-run) |
+| 5 | Native mpv (optional for daily; required for full desktop parity) |
+| 6 | Sync process / DoD (every Node `api/` change → matrix row) |
+
+| Area | Node surface | Rust status | Blocker | Phase |
+|------|--------------|-------------|---------|-------|
+| Core HTTP / health | `/api/ping`, `/api/health`, config, machine-id, db bootstrap | **Done** | — | 1 |
+| Media list / filters / thumbs | `api/routes/Media.routes.ts`, filter SQL, thumbs | **Partial** | Catch up filter/search SQL + preview-health from post-3.3.0 table | 2 |
+| Media copies (per-item) | `MediaCopies.routes.ts` → `/api/Media/:id/copies*` (list, preferred, local, detach, playable, stream) | **Missing** | Only bulk detach exists (`/api/Media/copies-bulk/...`); SPA typedApi needs per-id routes for copies + HTTP playback | 1 |
+| Media copies (bulk) | `/api/Media/copies-bulk/detach/*` | **Done** | — | 1 |
+| Tags / meta / marks / playlists | Tag, Meta, Mark, Playlist, SavedFilter routers | **Partial** | Tag media-counts / sidebar-order endpoints; trash purge FS side-effects incomplete | 2 / 3A |
+| Home / stats | `Home.routes.ts` | **Partial** | Faster preview-health / count-by-ids SQL still pending | 2 |
+| Watched folders / import | `WatchedFolder.routes.ts`, watcher WS | **Partial** | Folder-size cache; darwin `diskutil` risk probe not ported | 2 / 3E |
+| NAS / WebDAV / SFTP | `Nas.routes.ts`, remote browse/playable/stream | **Partial** | Pool + cool-down done; playable→Range same-session handoff polish (docs 1.4) | 1 |
+| Cloud / Drive | `CloudAccounts` / `CloudDrive` / OAuth | **Partial** | Drive destinations in original-ops deferred; OAuth/stream mostly present | 3E |
+| Source catalog / copy discovery / originals | `SourceCatalog`, `CopyDiscovery`, `OriginalOperations` | **Partial** | Tied to copies/stream; Drive destination gaps | 1 / 3E |
+| Metadata transfer | `MetadataTransfer.routes.ts` | **Done** | — | 1 |
+| Background tasks / bulk meta | `BackgroundTasks`, `BulkMeta`, duplicates-on-add | **Partial** | Behavioural edge cases; scale measurements for bulk meta | 2 / 3 |
+| Change history | `ChangeHistory.routes.ts` | **Partial** | Journal cap (`fc0871c9`) not ported | 2 |
+| Gallery / zip get-file | Gallery + `get-file` zip entries | **Partial** | Per-entry zip readers deferred | 3B |
+| Scrapers / TMDB / adult plugin APIs | Scraper, TMDB, plugin routes | **Partial** | Network ports best-effort; SFW build flags must stay aligned | 3 |
+| Jellyfin / Plex / Emby / Stash import | Matching route modules + import pipelines | **Partial** | DB-mutating import pipelines deferred vs Node | 3C |
+| AI / CLIP / faces / visual dup | Task AI, semantic search, face detect, visual hash | **Partial** | Resident CLIP index, Hamming-band candidates, suggest float scores, backfill status readers | 2 / 3D |
+| Library reset / backup / compact | LibraryReset, Task backups, compaction | **Partial** | Asset purge on reset; legacy LowDB backup migrate; `compactOnOpen` | 3A / 3E |
+| WebSockets | `/watcher`, `/moving` | **Done** | — | 1 |
+| File server / thumbs | `get_file`, JPEG short-circuit, resize cache | **Done** | — | 2 |
+| Vue SPA (grids, chrome spacing, etc.) | `src/` | **SPA** | Same build in Tauri; Electron-only IPC stays no-op | — |
+| Tauri shell chrome | Tray, notifications, progress/badge, drag, mac traffic lights / vibrancy | **Partial** | App menu delivery, real updater (tray `checkUpdates` is SPA action only), navigation guard, openPath/reveal parity | 4 |
+| Native player | `electron/mpvNative.ts` + addon | **N/A** / interim HTML5 | No mpv in Tauri tree; HTTP `/copies/stream` + NAS playable until phase 5 | 5 |
+
+**Daily-ready bar:** phase 1 closed, no **Missing** rows for Media/Tag/NAS/Cloud/Home/Search, and phase 4 menu/updater/openPath not blocking. **Full desktop parity:** + phases 2–3 (waves A–D) + phase 5.
+
+### Route inventory
+
+```bash
+npm run rust:api-parity          # print missing / extra path templates
+npm run rust:api-parity -- --json
+npm run rust:api-parity -- --fail-on-missing   # exit 1 if Node has unmatched /api paths
+```
+
+Compares normalized path templates from `api/routes/**/*.routes.ts` (including nested
+mounts like `MediaCopies` under `/api/Media/:id/copies`) to `.route("/api/...")` in
+`crates/mc-backend/src/main.rs`. Param names need not match (`:id` vs `{mediaId}` →
+`{}`). Catch-all Rust stubs (`{*rest}`) are ignored. **Extra** often includes builtins
+registered outside `api/routes` (ping, db bootstrap, get-file, …). Phase 0 goal: empty
+missing list, or every missing path consciously listed in the matrix above.
 
 ## Post-3.3.0 Node opts (`origin/master..master`)
 

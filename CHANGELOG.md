@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Experimental Rust backend: `npm run rust:api-parity` inventories Node `api/routes` path templates against Axum `/api` routes in `mc-backend` (prints missing/extra; catches holes such as MediaCopies).
+
 ### Fixed
 
 - macOS Tauri: follow system light/dark appearance live and release the native theme override when system theme synchronization is enabled.

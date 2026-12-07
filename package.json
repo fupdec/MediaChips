@@ -33,6 +33,7 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "node scripts/tauri-build.mjs",
     "tauri:prep": "node scripts/tauri-bundle-prep.mjs",
+    "rust:api-parity": "node scripts/rust-api-parity.mjs",
     "dist": "node scripts/dist.mjs",
     "dist:msstore": "MEDIA_CHIPS_SFW=1 MEDIA_CHIPS_MSSTORE=1 node scripts/dist.mjs --msstore",
     "dist:sfw": "MEDIA_CHIPS_SFW=1 node scripts/dist.mjs",
