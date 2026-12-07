@@ -95,6 +95,13 @@ describe('settings search', () => {
     expect(searchSettings(items(en),'CLIP').map(item=>item.section)).toContain('clip_embedding_backfill')
     expect(searchSettings(items(ru),'слайд').map(item=>item.section)).toContain('appearance_image_viewer')
   })
+  it('does not expose virtualization controls in settings search and redirects old links', () => {
+    expect(SETTINGS_SECTIONS.some(section => section.key === 'image_grid')).toBe(false)
+    expect(searchSettings(items(en), 'virtual scroll')).toEqual([])
+    for (const section of ['image_grid', 'settings-image-grid']) {
+      expect(resolveSettingsLocation('appearance', section)).toEqual({tab: 'appearance', elementId: 'settings-appearance-cards'})
+    }
+  })
   it('handles empty and multiword queries, case, accents and ё', () => {
     const sample=[{section:'test',tab:'test',title:'Ёж Café',category:'General',terms:['Password lock']}]
     expect(searchSettings(sample,'')).toEqual([])

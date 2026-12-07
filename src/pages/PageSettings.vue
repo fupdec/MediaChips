@@ -59,7 +59,6 @@
               <SettingsSection id="settings-appearance-page" padded>
                 <SettingsAppearancePage/>
               </SettingsSection>
-              <SettingsSection id="settings-image-grid"><SettingsImageGrid/></SettingsSection>
             </SettingsList>
           </div>
 
@@ -235,7 +234,6 @@ import SettingsPluginPanels from '@/components/settings/SettingsPluginPanels.vue
 import SettingsNetwork from '@/components/settings/general/SettingsNetwork.vue'
 import SettingsAppearanceNavigation from '@/components/settings/appearance/SettingsAppearanceNavigation.vue'
 import SettingsFilterBehavior from '@/components/settings/appearance/SettingsFilterBehavior.vue'
-import SettingsImageGrid from '@/components/settings/appearance/SettingsImageGrid.vue'
 import {CORE_SETTINGS_TABS, resolveSettingsLocation, settingsPanelTab} from '@/utils/settingsNavigation'
 import type {SettingsSearchItem} from '@/utils/settingsNavigation'
 import DialogChangeHistory from '@/components/dialogs/DialogChangeHistory.vue'

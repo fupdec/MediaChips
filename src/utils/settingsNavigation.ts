@@ -340,16 +340,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ]
   },
   {
-    "key": "image_grid",
-    "elementId": "settings-image-grid",
-    "tab": "appearance",
-    "titleKey": "settings_labels.appearance.virtual_image_grid",
-    "searchKeys": [
-      "settings_labels.appearance.virtual_image_grid",
-      "settings_labels.appearance.virtual_image_grid_hint"
-    ]
-  },
-  {
     "key": "appearance_sfw",
     "icon": "mdi-eye-off",
     "elementId": "settings-appearance-sfw",
@@ -1433,7 +1423,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   }
 ]
 
-const SECTION_ALIASES: Record<string, string> = {oshash_backfill: 'fingerprint_backfill', content_hash_backfill: 'fingerprint_backfill'}
+const SECTION_ALIASES: Record<string, string> = {image_grid: 'appearance_cards', 'settings-image-grid': 'appearance_cards', oshash_backfill: 'fingerprint_backfill', content_hash_backfill: 'fingerprint_backfill'}
 const TAB_ALIASES: Record<string, string> = {
   tools: 'general', meta: 'library', media: 'library', assignment: 'library',
   video: 'viewing', files: 'connections', data_scraper: 'plugins', adult: 'plugins',

@@ -20,13 +20,14 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
-function setup(length = 8) {
+function setup(length = 8, initial = 3) {
   const source = ref(Array.from({length}, (_, id) => ({id})))
   const key = ref(0)
+  const firstScreen = ref(initial)
   const scope = effectScope()
   scopes.push(scope)
-  const state = scope.run(() => useProgressiveItems(source, key))!
-  return {source, key, scope, ...state}
+  const state = scope.run(() => useProgressiveItems(source, key, ref(true), 3, firstScreen))!
+  return {source, key, scope, firstScreen, ...state}
 }
 async function paintBatch() {
   const [id, callback] = [...frames][0]
@@ -46,6 +47,22 @@ describe('progressive card rendering', () => {
     expect(state.isRendering.value).toBe(false)
     expect(frames.size).toBe(0)
   })
+  it('fills the viewport budget first, then mounts offscreen cards in small batches', async () => {
+    const state = setup(40, 16)
+    expect(state.renderedItems.value).toHaveLength(16)
+    await paintBatch()
+    expect(state.renderedItems.value).toHaveLength(19)
+    state.firstScreen.value = 24
+    await nextTick()
+    expect(state.renderedItems.value).toHaveLength(24)
+    state.firstScreen.value = 12
+    await nextTick()
+    expect(state.renderedItems.value).toHaveLength(24)
+    state.source.value = Array.from({length: 30}, (_, i) => ({id: 100 + i}))
+    await nextTick()
+    expect(state.renderedItems.value).toHaveLength(12)
+  })
+
   it('retains rendered cards on append and handles an in-place append', async () => {
     const state = setup(3)
     const first = state.renderedItems.value[0]

@@ -177,11 +177,14 @@ export const VIRTUAL_GRID_THRESHOLD = 48
 /** Cards in the result set from which "auto" virtual scroll switches on. */
 export const VIRTUAL_GRID_AUTO_MIN_ITEMS = 1000
 
-/**
- * `virtualImageGrid` setting: '0' off, '1' always on, '2' (default) auto —
- * virtual scroll only once the result set is large enough to need it.
- */
-export function isVirtualGridWanted(mode: unknown, totalItems: number): boolean {
+/** Only these views constrain every row to a predictable height. */
+export function hasFixedGridRows(options: Pick<GridLayoutOptions, 'imageOnly' | 'chipsGrid'> = {}): boolean {
+  return Boolean(options.imageOnly || options.chipsGrid)
+}
+
+/** Height-aware legacy mode gate; the card layout selects automatic mode internally. */
+export function isVirtualGridWanted(mode: unknown, totalItems: number, {fixedRowHeight = false}: {fixedRowHeight?: boolean} = {}): boolean {
+  if (!fixedRowHeight) return false
   const value = Number(mode)
   if (value === 1) return true
   if (value === 2) return totalItems >= VIRTUAL_GRID_AUTO_MIN_ITEMS
@@ -664,13 +667,23 @@ export function estimateRowHeight(options: GridLayoutOptions = {}): number {
   return cardWidth / aspect + description + progress + gap.y
 }
 
+/** Fill the first viewport before spending mount time on the rest of a loaded page. */
+export function getInitialGridRenderCount(width: number, viewportHeight: number, options: GridLayoutOptions = {}): number {
+  if (!(width > 0) || !(viewportHeight > 0)) return 3
+  const resolved = {...options, containerWidth: width}
+  const columns = getLayoutMetrics(width, resolved).columnCount
+  const stride = Math.max(1, estimateRowHeight({...resolved, columnCount: columns}))
+  // One extra row tolerates shorter natural cards; cap the initial synchronous mount on huge screens.
+  return Math.min(48, Math.max(columns, columns * (Math.ceil(viewportHeight / stride) + 1)))
+}
+
 export function shouldUseVirtualGrid(
   itemCount: number,
   isInfiniteScroll: boolean,
   itemsType: 'media' | 'tag' = 'media',
-  {enabled = true}: {enabled?: boolean} = {},
+  {enabled = true, fixedRowHeight = false}: {enabled?: boolean; fixedRowHeight?: boolean} = {},
 ): boolean {
-  if (!enabled) return false
+  if (!enabled || !fixedRowHeight) return false
   // Tags/chips and small pages stay fully rendered (content-visibility is enough).
   if (itemsType !== 'media') return false
   // Infinite scroll: virtualize from the first page (no plain→virtual remount mid-scroll).

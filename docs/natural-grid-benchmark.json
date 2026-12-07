@@ -1,0 +1,210 @@
+{
+  "baseline": "fc0871c92aafb0a65bf28f2c5dddab1619e68b1f",
+  "browser": "149.0.7827.55",
+  "fixture": "1100px wide, 720px viewport, 96 synthetic variable-height cards, 24-card append, local SVG posters; real Vue grid/progressive composables",
+  "runs": 5,
+  "warmup": 1,
+  "results": [
+    {
+      "mode": "virtual-before",
+      "medianFirstCardMs": 21,
+      "medianViewportFilledMs": 21.199999809265137,
+      "samples": [
+        {
+          "firstCardMs": 21,
+          "viewportFilledMs": 21.199999809265137,
+          "mountedAtFill": 32,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 225,
+          "scrollTop": 450,
+          "mountedAfterAppend": 32
+        },
+        {
+          "firstCardMs": 20.600000143051147,
+          "viewportFilledMs": 20.700000047683716,
+          "mountedAtFill": 32,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 225,
+          "scrollTop": 450,
+          "mountedAfterAppend": 32
+        },
+        {
+          "firstCardMs": 21.399999856948853,
+          "viewportFilledMs": 21.399999856948853,
+          "mountedAtFill": 32,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 225,
+          "scrollTop": 450,
+          "mountedAfterAppend": 32
+        },
+        {
+          "firstCardMs": 20.90000009536743,
+          "viewportFilledMs": 21,
+          "mountedAtFill": 32,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 225,
+          "scrollTop": 450,
+          "mountedAfterAppend": 32
+        },
+        {
+          "firstCardMs": 21.09999990463257,
+          "viewportFilledMs": 21.200000047683716,
+          "mountedAtFill": 32,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 225,
+          "scrollTop": 450,
+          "mountedAfterAppend": 32
+        }
+      ]
+    },
+    {
+      "mode": "regular-three",
+      "medianFirstCardMs": 15.299999952316284,
+      "medianViewportFilledMs": 32.09999990463257,
+      "samples": [
+        {
+          "firstCardMs": 21.399999856948853,
+          "viewportFilledMs": 34.09999990463257,
+          "mountedAtFill": 12,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 19.700000047683716,
+          "viewportFilledMs": 34.799999952316284,
+          "mountedAtFill": 12,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 14.799999952316284,
+          "viewportFilledMs": 27.90000009536743,
+          "mountedAtFill": 12,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 15,
+          "viewportFilledMs": 32.09999990463257,
+          "mountedAtFill": 12,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 15.299999952316284,
+          "viewportFilledMs": 31.199999809265137,
+          "mountedAtFill": 12,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        }
+      ]
+    },
+    {
+      "mode": "after",
+      "medianFirstCardMs": 17.799999952316284,
+      "medianViewportFilledMs": 17.90000009536743,
+      "samples": [
+        {
+          "firstCardMs": 17.799999952316284,
+          "viewportFilledMs": 17.90000009536743,
+          "mountedAtFill": 19,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 17.700000047683716,
+          "viewportFilledMs": 17.90000009536743,
+          "mountedAtFill": 19,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 17.800000190734863,
+          "viewportFilledMs": 17.800000190734863,
+          "mountedAtFill": 19,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 18,
+          "viewportFilledMs": 18,
+          "mountedAtFill": 19,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        },
+        {
+          "firstCardMs": 17.600000143051147,
+          "viewportFilledMs": 17.700000047683716,
+          "mountedAtFill": 19,
+          "visibleAtFill": 12,
+          "columns": 4,
+          "resizeObserverWarnings": 0,
+          "retainedOnAppend": true,
+          "anchorDriftPx": 0,
+          "scrollTop": 675,
+          "mountedAfterAppend": 120
+        }
+      ]
+    }
+  ]
+}

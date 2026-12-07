@@ -1,14 +1,14 @@
 # Settings navigation
 
-Settings are organized by task. All previous setting values, actions and section
-links remain available; this change does not migrate or reset stored preferences.
+Settings are organized by task. Existing section links remain supported. Rendering mode is automatic; the old
+virtualization preference is no longer shown or used by the card grid.
 
 ## Sections
 
 - **General**: language, application behavior, LAN/browser access, password,
   password hint, idle auto-lock and SFW mode.
 - **Appearance**: theme, colors, zoom, navigation, cards, filter matching and display, editor display,
-  spacing, pagination and virtual image grid. The change-history button in the
+  spacing and pagination. The change-history button in the
   top bar is optional and hidden by default; enable it under Navigation. Under Interface,
   disable the context-menu card preview to open a plain menu at the cursor without
   enlarging the card or blurring the background. The preview is enabled by default.
@@ -114,3 +114,19 @@ operation as Automatic image tags. Disabling the switch stops further tagging an
 keeps previous results; use history to undo them. Scans and evidence survive restarts
 and database backups. New manual labels and newly indexed examples invalidate old
 scans automatically. No original media files are modified.
+
+## Virtual scrolling and natural card heights
+
+Virtual scrolling is chosen automatically only for fixed-height minimal cards and
+chip views from 1,000 filtered items. It has no Appearance control; legacy stored
+`virtualImageGrid` values are retained for compatibility but do not control rendering. Cards with
+metadata, lists and timelines always use the regular grid, as do masonry, squares
+and grouped sections. Folder virtualization retains its existing fixed-height layout.
+
+Regular media grids mount a bounded first-viewport batch (based on ResizeObserver
+width and estimated card stride), then mount the remaining loaded cards three at a
+time between paints. Thumbnail visibility/loading and existing page fetching remain
+in place. Infinite scrolling fetches pages incrementally and retains appended
+cards, including tags, so scrolling back does not lose real-height rows; this change does not introduce hidden range spacers or pretend that its DOM
+stays bounded over an arbitrarily long scroll. Distant scrollbar jumps are only
+available in the fixed-height virtual modes.

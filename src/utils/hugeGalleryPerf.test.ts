@@ -24,11 +24,11 @@ describe('huge gallery performance gates', () => {
     expect(trimmed.trimmedFromTop).toBe(50)
   })
 
-  it('virtualizes infinite card grids from the first item', () => {
-    expect(shouldUseVirtualGrid(1, true, 'media')).toBe(true)
-    expect(shouldUseVirtualGrid(5_000, true, 'media')).toBe(true)
-    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD - 1, false, 'media')).toBe(false)
-    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD, false, 'media')).toBe(true)
+  it('virtualizes fixed-height infinite grids from the first item', () => {
+    expect(shouldUseVirtualGrid(1, true, 'media', {fixedRowHeight: true})).toBe(true)
+    expect(shouldUseVirtualGrid(5_000, true, 'media', {fixedRowHeight: true})).toBe(true)
+    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD - 1, false, 'media', {fixedRowHeight: true})).toBe(false)
+    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD, false, 'media', {fixedRowHeight: true})).toBe(true)
     expect(shouldUseVirtualGrid(5_000, true, 'media', {enabled: false})).toBe(false)
   })
 

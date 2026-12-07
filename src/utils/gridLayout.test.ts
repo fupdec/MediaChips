@@ -27,25 +27,27 @@ import {
   VIRTUAL_GRID_THRESHOLD,
   VIRTUAL_GRID_AUTO_MIN_ITEMS,
   isVirtualGridWanted,
+  hasFixedGridRows,
+  getInitialGridRenderCount,
 } from '@/utils/gridLayout'
 
 describe('shouldUseVirtualGrid', () => {
   it('stays off for empty lists, tags, and small paginated pages', () => {
-    expect(shouldUseVirtualGrid(0, true, 'media')).toBe(false)
-    expect(shouldUseVirtualGrid(0, false, 'media')).toBe(false)
-    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD - 1, false, 'media')).toBe(false)
+    expect(shouldUseVirtualGrid(0, true, 'media', {fixedRowHeight: true})).toBe(false)
+    expect(shouldUseVirtualGrid(0, false, 'media', {fixedRowHeight: true})).toBe(false)
+    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD - 1, false, 'media', {fixedRowHeight: true})).toBe(false)
     expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD, false, 'tag')).toBe(false)
     expect(shouldUseVirtualGrid(100, false, 'tag')).toBe(false)
   })
 
   it('turns on for infinite media from the first loaded item', () => {
-    expect(shouldUseVirtualGrid(1, true, 'media')).toBe(true)
-    expect(shouldUseVirtualGrid(100, true, 'media')).toBe(true)
+    expect(shouldUseVirtualGrid(1, true, 'media', {fixedRowHeight: true})).toBe(true)
+    expect(shouldUseVirtualGrid(100, true, 'media', {fixedRowHeight: true})).toBe(true)
   })
 
   it('turns on for paginated media lists at the threshold', () => {
-    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD, false, 'media')).toBe(true)
-    expect(shouldUseVirtualGrid(100, false, 'media')).toBe(true)
+    expect(shouldUseVirtualGrid(VIRTUAL_GRID_THRESHOLD, false, 'media', {fixedRowHeight: true})).toBe(true)
+    expect(shouldUseVirtualGrid(100, false, 'media', {fixedRowHeight: true})).toBe(true)
   })
 
   it('respects the feature flag', () => {
@@ -539,17 +541,40 @@ describe('card contents follow actual width', () => {
 
 describe('isVirtualGridWanted', () => {
   it('respects the explicit off and on modes regardless of size', () => {
-    expect(isVirtualGridWanted('0', 100_000)).toBe(false)
-    expect(isVirtualGridWanted('1', 1)).toBe(true)
+    expect(isVirtualGridWanted('0', 100_000, {fixedRowHeight: true})).toBe(false)
+    expect(isVirtualGridWanted('1', 1, {fixedRowHeight: true})).toBe(true)
   })
 
   it('auto switches on only for large result sets', () => {
-    expect(isVirtualGridWanted('2', VIRTUAL_GRID_AUTO_MIN_ITEMS - 1)).toBe(false)
-    expect(isVirtualGridWanted('2', VIRTUAL_GRID_AUTO_MIN_ITEMS)).toBe(true)
+    expect(isVirtualGridWanted('2', VIRTUAL_GRID_AUTO_MIN_ITEMS - 1, {fixedRowHeight: true})).toBe(false)
+    expect(isVirtualGridWanted('2', VIRTUAL_GRID_AUTO_MIN_ITEMS, {fixedRowHeight: true})).toBe(true)
   })
 
   it('treats unknown values as off', () => {
-    expect(isVirtualGridWanted(undefined, 5000)).toBe(false)
-    expect(isVirtualGridWanted('', 5000)).toBe(false)
+    expect(isVirtualGridWanted(undefined, 5000, {fixedRowHeight: true})).toBe(false)
+    expect(isVirtualGridWanted('', 5000, {fixedRowHeight: true})).toBe(false)
+  })
+})
+
+
+describe('fixed-height virtual eligibility and viewport-first mounting', () => {
+  it('never virtualizes natural-height cards, including forced-on and auto modes', () => {
+    for (const mode of ['0', '1', '2']) {
+      expect(isVirtualGridWanted(mode, 100_000)).toBe(false)
+      expect(isVirtualGridWanted(mode, 100_000, {fixedRowHeight: hasFixedGridRows({})})).toBe(false)
+      expect(isVirtualGridWanted(mode, 100_000, {fixedRowHeight: hasFixedGridRows({imageOnly: false, chipsGrid: false})})).toBe(false)
+    }
+    expect(hasFixedGridRows({imageOnly: true})).toBe(true)
+    expect(hasFixedGridRows({chipsGrid: true})).toBe(true)
+    expect(isVirtualGridWanted('1', 24, {fixedRowHeight: true})).toBe(true)
+  })
+
+  it('sizes the initial mount to the viewport, not the total library, with a bounded fallback', () => {
+    expect(getInitialGridRenderCount(0, 800)).toBe(3)
+    const small = getInitialGridRenderCount(800, 500, {size: 3})
+    const large = getInitialGridRenderCount(1600, 1000, {size: 3})
+    expect(small).toBeGreaterThan(3)
+    expect(large).toBeGreaterThan(small)
+    expect(getInitialGridRenderCount(10000, 10000, {size: 1})).toBe(48)
   })
 })

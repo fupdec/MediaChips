@@ -6,6 +6,7 @@ export function useProgressiveItems<T extends {id: number | string}>(
   resetKey: Readonly<Ref<unknown>>,
   enabled: Readonly<Ref<boolean>> = ref(true),
   batchSize = 3,
+  initialCount: Readonly<Ref<number>> = ref(batchSize),
 ) {
   const count = ref(0)
   const batch = Math.max(1, Math.floor(batchSize))
@@ -34,13 +35,14 @@ export function useProgressiveItems<T extends {id: number | string}>(
     })
   }
 
-  watch([source, () => source.value.length, resetKey, enabled], ([items, _length, key, active]) => {
+  watch([source, () => source.value.length, resetKey, enabled, initialCount], ([items, _length, key, active]) => {
     cancel()
     const samePrefix = key === previousKey
       && previousIds.length <= items.length
       && previousIds.every((id, index) => id === items[index].id)
+    const firstScreen = Math.max(batch, Math.floor(Number(initialCount.value) || batch))
     count.value = !active ? items.length
-      : Math.min(items.length, samePrefix ? Math.max(count.value, batch) : batch)
+      : Math.min(items.length, samePrefix ? Math.max(count.value, firstScreen) : firstScreen)
     previousIds = items.map(item => item.id)
     previousKey = key
     schedule()

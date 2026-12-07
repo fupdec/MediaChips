@@ -540,7 +540,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, watch, onBeforeUnmount} from 'vue'
+import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
+import {getMainScrollEl} from '@/utils/mainScroll'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
@@ -561,7 +562,7 @@ import Item from '@/components/items/Item.vue'
 import ItemsBrowseSkeleton from '@/components/items/ItemsBrowseSkeleton.vue'
 import ItemsMasonryGrid from '@/components/items/ItemsMasonryGrid.vue'
 import ItemsVirtualGrid from '@/components/items/ItemsVirtualGrid.vue'
-import {isVirtualGridWanted} from '@/utils/gridLayout'
+import {hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import Filters from '@/components/app/Filters.vue'
 import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
@@ -705,7 +706,8 @@ const {
   mediaType,
   container,
   updatePageSetting,
-  keepFullInfiniteWindow: () => useVirtualGrid.value,
+  // Natural rows must remain in the document for stable upward scrolling; no estimated head spacer.
+  keepFullInfiniteWindow: () => true,
 })
 
 const showInfiniteLoader = computed(() => isLoadingMore.value || infiniteLoadPending.value)
@@ -726,11 +728,16 @@ const infiniteScrollReachedEnd = computed(() => (
 ))
 
 /**
- * Virtual scroll (Settings → Appearance). Card grids only: masonry/squares have
+ * Automatic virtual scroll is restricted to fixed-height rows. Masonry/squares have
  * their own path and grouped sections stay fully rendered.
  */
 const useVirtualGrid = computed(() => (
-  isVirtualGridWanted(settingsStore.virtualImageGrid, Number(itemsStore.totalFiltered) || 0)
+  isVirtualGridWanted('2', Number(itemsStore.totalFiltered) || 0, {
+    fixedRowHeight: hasFixedGridRows({
+      imageOnly: isImageOnlyItemsView(itemsStore.view),
+      chipsGrid: props.items_type === 'tag' && Number(itemsStore.view) === 2,
+    }),
+  })
   && pageInitialized.value
   && itemsStore.itemsOnPage.length > 0
   && !isMasonryGrid.value
@@ -854,10 +861,25 @@ const listItemType = computed((): ItemsPageType =>
   props.items_type === 'tag' ? 'tag' : 'media',
 )
 
+const itemsGridLayoutOptions = computed(() => ({
+  size: ITEMS.value.size,
+  gapSize: 'auto',
+  imageGrid: isImageGrid.value || isMasonryGrid.value || isSquaresGrid.value,
+  wideImage: isWideImage.value,
+  lineGrid: isLineGrid.value,
+  listGrid: isListGrid.value,
+  chipsGrid: isChipsGrid.value,
+  imageOnly: isImageOnlyItemsView(ITEMS.value.view),
+  imageAspectRatio: virtualCardAspectRatio.value,
+}))
+// A viewport-sized fallback avoids growing the first batch inside the initial ResizeObserver delivery.
+const initialCardCount = ref(getInitialGridRenderCount(window.innerWidth, window.innerHeight, itemsGridLayoutOptions.value))
 const {renderedItems, isRendering: isRenderingCards} = useProgressiveItems(
   computed(() => pageInitialized.value ? ITEMS.value.itemsOnPage : []),
   itemsRenderKey,
   computed(() => props.items_type === 'media'),
+  3,
+  initialCardCount,
 )
 
 const progressiveInfiniteIntersectOptions = computed(() => ({
@@ -1040,21 +1062,23 @@ const itemsGridClasses = computed(() => [
   {'masonry-grid': isMasonryGrid.value},
   {'list-grid': isListGrid.value},
 ])
-const itemsGridLayoutOptions = computed(() => ({
-  size: ITEMS.value.size,
-  gapSize: 'auto',
-  imageGrid: isImageGrid.value || isMasonryGrid.value || isSquaresGrid.value,
-  wideImage: isWideImage.value,
-  lineGrid: isLineGrid.value,
-  listGrid: isListGrid.value,
-  chipsGrid: isChipsGrid.value,
-  imageOnly: isImageOnlyItemsView(ITEMS.value.view),
-  imageAspectRatio: virtualCardAspectRatio.value,
-}))
-const { gridStyle: itemsGridStyle } = useResponsiveGridLayout(
+const { gridStyle: itemsGridStyle, containerWidth: regularGridWidth } = useResponsiveGridLayout(
   itemsGridRef,
   itemsGridLayoutOptions,
 )
+// ResizeObserver supplies width; read the viewport only on resize, never on scroll frames.
+const renderViewportHeight = ref(window.innerHeight)
+const updateRenderViewport = () => {
+  renderViewportHeight.value = (getMainScrollEl() as HTMLElement | null)?.clientHeight || window.innerHeight
+}
+onMounted(() => {
+  updateRenderViewport()
+  window.addEventListener('resize', updateRenderViewport, {passive: true})
+})
+onBeforeUnmount(() => window.removeEventListener('resize', updateRenderViewport))
+watch([regularGridWidth, renderViewportHeight, itemsGridLayoutOptions], () => {
+  if (regularGridWidth.value > 0) initialCardCount.value = getInitialGridRenderCount(regularGridWidth.value, renderViewportHeight.value, itemsGridLayoutOptions.value)
+}, {immediate: true, flush: 'sync'})
 
 const reg = computed(() => registrationStore.reg)
 

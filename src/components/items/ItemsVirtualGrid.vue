@@ -76,7 +76,7 @@ import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
 import {useVirtualGridWindow} from '@/composable/useVirtualGridWindow'
 import {useSettingsStore} from '@/stores/settings'
 import {setVisibleItemIds, clearVisibleItemIds} from '@/utils/visibleItemsWindow'
-import {getLayoutGap, type GridLayoutOptions} from '@/utils/gridLayout'
+import {hasFixedGridRows, getLayoutGap, type GridLayoutOptions} from '@/utils/gridLayout'
 import type {MediaType} from '@/types/media'
 import type {MediaItem, Meta} from '@/types/stores'
 
@@ -148,9 +148,7 @@ const resolvedLayoutOptions = computed<GridLayoutOptions>(() => ({
 const { gridStyle, containerWidth } = useResponsiveGridLayout(layoutRef, resolvedLayoutOptions)
 
 // Card metadata wraps and expands, so use the same measured rows as the list and timeline.
-const lockRowHeight = computed(() => Boolean(
-  resolvedLayoutOptions.value.imageOnly || resolvedLayoutOptions.value.chipsGrid,
-))
+const lockRowHeight = computed(() => hasFixedGridRows(resolvedLayoutOptions.value))
 
 const layoutOptions = computed(() => ({
   size: Number(props.size),
