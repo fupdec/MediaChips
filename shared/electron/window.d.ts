@@ -42,12 +42,13 @@ export interface MediaDragAPI {
 /** Native mpv playback bridge (macOS, opt-in). See electron/mpvNative.ts. */
 export interface MpvBridgeAPI {
   availability(): Promise<{available: boolean; supported?: boolean; reason?: string; playerWindowOnly?: boolean}>
-  init(options?: {above?: boolean}): Promise<{ok: boolean; error?: string}>
+  init(options?: {above?: boolean}): Promise<{ok: boolean; error?: string; blurSupported?: boolean}>
   destroy(): Promise<void>
   tracks(): Promise<Array<{id: number; type: 'video' | 'audio' | 'sub'; lang: string; title: string; codec: string; selected: boolean; default: boolean; forced: boolean; external: boolean}>>
   screenshot(): Promise<string | null>
   command(command: string[]): Promise<number>
   setProperty(name: string, value: string | number | boolean): Promise<number>
+  setBlurRegions?(regions: Array<{x: number; y: number; w: number; h: number; r: number}>): void
   setRect(rect: Record<string, number>): void
   onEvent(callback: (event: Record<string, unknown>) => void): () => void
 }

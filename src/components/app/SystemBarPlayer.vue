@@ -2,7 +2,7 @@
   <v-system-bar
     :class="{ maximized: maximized }"
     class="system-bar-player"
-    color="rgb(29 29 29 / 80%)"
+    color="rgb(29 29 29 / 38%)"
     theme="dark"
     window
   >
@@ -108,6 +108,7 @@ onUnmounted(() => {
   left: 0 !important;
   border-radius: 0 !important;
   overflow: hidden;
+  backdrop-filter: blur(18px) saturate(1.35);
   -webkit-app-region: drag;
   width: 100% !important;
   position: relative;

@@ -18,6 +18,7 @@ import {getPlayerFrame} from './playerFrame'
 
 type MpvViewInstance = {
   setRect: (x: number, y: number, w: number, h: number, cx: number, cy: number, cw: number, ch: number, radius?: number, fitWidth?: boolean, fitHeight?: boolean) => void
+  setBlurRegions?: (regions: Array<{x: number; y: number; w: number; h: number; r: number}>) => void
   command: (args: string[]) => number
   setProperty: (name: string, value: string) => number
   observe: (name: string, kind: 'double' | 'flag' | 'string') => void
@@ -116,7 +117,7 @@ export function createEventThrottle(
   }
 }
 
-export type MpvInitResult = {ok: true} | {ok: false; error: string}
+export type MpvInitResult = {ok: true; blurSupported?: boolean} | {ok: false; error: string}
 
 const OBSERVED_PROPERTIES: Array<[string, 'double' | 'flag' | 'string']> = [
   ['pause', 'flag'],
@@ -308,7 +309,7 @@ export function createMpvNativeController(deps: {
       else trackWindow(win, contentsId)
       win.once('close', () => destroyView(contentsId))
       win.once('closed', () => destroyView(contentsId))
-      return {ok: true}
+      return {ok: true, blurSupported: typeof views.get(event.sender.id)?.setBlurRegions === 'function'}
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       console.warn(`[mpv] view creation failed: ${message}`)
@@ -373,6 +374,16 @@ export function createMpvNativeController(deps: {
       const rc = view?.setProperty(name, String(value)) ?? -1
       if (name === 'pause' || rc < 0) console.log(`[mpv] set ${name}=${String(value)} rc=${rc}${view ? '' : ' (no view for this window)'}`)
       return rc
+    })
+    ipcMain.on('mpv:blur-regions', (event: IpcMainEvent, input: unknown) => {
+      const view = views.get(event.sender.id)
+      if (!view?.setBlurRegions || !Array.isArray(input) || input.length > 256) return
+      const zoom = event.sender.getZoomFactor()
+      const regions = input.filter((r): r is {x: number; y: number; w: number; h: number; r: number} =>
+        r && ['x', 'y', 'w', 'h', 'r'].every(key => typeof r[key] === 'number' && Number.isFinite(r[key]))
+        && r.w > 0 && r.h > 0 && r.r >= 0)
+        .map(r => ({x: r.x * zoom, y: r.y * zoom, w: r.w * zoom, h: r.h * zoom, r: r.r * zoom}))
+      view.setBlurRegions(regions)
     })
     ipcMain.on('mpv:rect', (event: IpcMainEvent, rect: unknown) => {
       const r = rect as Record<string, number> | null

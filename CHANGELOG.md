@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Player loading and buffering share one status notification with a compact spinner, connection speed and source details.
+
 - Tag categories sort custom field values through a unique-keyed LEFT JOIN instead of a scalar lookup per tag, reducing sorting overhead while retaining missing-value defaults and stable ordering.
 
 - Date filters on custom media/tag fields evaluate calendar-day comparisons inside a single metadata lookup, avoiding a second fetch while preserving local-day and missing-value semantics.
@@ -104,6 +106,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
 
 ### Fixed
+
+- Keep the floating quick-action menu anchored to the window corner when macOS scroll containment is enabled.
+
+- macOS native mpv playback blurs the actual video frame on the GPU beneath frosted controls, panels, the window title bar and status messages, preserving sharp HTML content and rounded corners without sending video frames through IPC.
+
+- Player controls stay visible while paused, hovered or editing even if a fullscreen hide timer was already pending. The central connection status uses a frosted surface below controls and menus, and native mpv controls have a denser tint for readability over the separate video surface.
 
 - Media cards on the grid show a centered “Now playing” plaque on the poster of the video open in the player, including playback in a separate player window.
 

@@ -13,6 +13,7 @@
 #include <dlfcn.h>
 #include <atomic>
 #include <cstring>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -62,6 +63,16 @@ static void* GLProcAddress(void*, const char* name) {
 @interface MPVGLView : NSOpenGLView
 @property(nonatomic, assign) mpv_render_context* render;
 @property(nonatomic, assign) MpvApi* api;
+@property(nonatomic, copy) NSArray<NSValue*>* blurRects;
+@property(nonatomic, copy) NSArray<NSNumber*>* blurRadii;
+@property(nonatomic, assign) GLuint blurProgram;
+@property(nonatomic, assign) GLuint blurVao;
+@property(nonatomic, assign) GLuint sourceTexture;
+@property(nonatomic, assign) GLuint blurTexture;
+@property(nonatomic, assign) GLuint blurFramebuffer;
+@property(nonatomic, assign) NSSize textureSize;
+- (void)drawBlur;
+- (void)releaseBlur;
 - (void)drawVideo;
 @end
 
@@ -105,8 +116,130 @@ static void* GLProcAddress(void*, const char* name) {
       {MPV_RENDER_PARAM_INVALID, nullptr}};
     self.api->mpv_render_context_render(self.render, params);
   }
+  [self drawBlur];
   [self.openGLContext flushBuffer];
 }
+
+// Blur the mpv framebuffer on the GPU before Chromium composites its sharp UI above it.
+// A single source copy serves every region, so overlapping surfaces never blur twice.
+- (void)drawBlur {
+  if (self.blurRects.count == 0) return;
+  NSSize size = [self convertSizeToBacking:self.bounds.size];
+  if (size.width < 1 || size.height < 1) return;
+  if (!self.blurProgram) {
+    const char* vertex = R"GLSL(#version 150
+      out vec2 uv;
+      void main() {
+        vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+        uv = p;
+        gl_Position = vec4(p * 2.0 - 1.0, 0, 1);
+      })GLSL";
+    const char* fragment = R"GLSL(#version 150
+      uniform sampler2D image;
+      uniform vec2 stepSize;
+      uniform vec4 region;
+      uniform float radius;
+      in vec2 uv;
+      out vec4 color;
+      void main() {
+        if (region.z > 0.0) {
+          vec2 q = abs(gl_FragCoord.xy - region.xy - region.zw * 0.5)
+            - region.zw * 0.5 + radius;
+          float d = length(max(q, vec2(0))) + min(max(q.x, q.y), 0.0) - radius;
+          if (d > 0.0) discard;
+        }
+        vec3 c = texture(image, uv).rgb * 0.227027;
+        c += (texture(image, uv + stepSize * 1.384615).rgb
+          + texture(image, uv - stepSize * 1.384615).rgb) * 0.316216;
+        c += (texture(image, uv + stepSize * 3.230769).rgb
+          + texture(image, uv - stepSize * 3.230769).rgb) * 0.070270;
+        color = vec4(c, 1);
+      })GLSL";
+    GLuint vs = glCreateShader(GL_VERTEX_SHADER), fs = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(vs, 1, &vertex, nullptr); glCompileShader(vs);
+    glShaderSource(fs, 1, &fragment, nullptr); glCompileShader(fs);
+    self.blurProgram = glCreateProgram();
+    glAttachShader(self.blurProgram, vs); glAttachShader(self.blurProgram, fs);
+    glLinkProgram(self.blurProgram);
+    glDeleteShader(vs); glDeleteShader(fs);
+    GLint linked = 0; glGetProgramiv(self.blurProgram, GL_LINK_STATUS, &linked);
+    if (!linked) { [self releaseBlur]; return; }
+    GLuint vao, textures[2], framebuffer;
+    glGenVertexArrays(1, &vao); self.blurVao = vao;
+    glGenTextures(2, textures);
+    self.sourceTexture = textures[0]; self.blurTexture = textures[1];
+    glGenFramebuffers(1, &framebuffer); self.blurFramebuffer = framebuffer;
+    self.textureSize = NSZeroSize;
+  }
+  glActiveTexture(GL_TEXTURE0);
+  const GLuint textures[] = {self.sourceTexture, self.blurTexture};
+  GLsizei w = (GLsizei)size.width, h = (GLsizei)size.height;
+  CGFloat scale = size.width / self.bounds.size.width;
+  // Four CSS pixels per texel keeps the blur radius stable on Retina displays.
+  GLsizei bw = MAX(1, (GLsizei)(w / (4 * scale))), bh = MAX(1, (GLsizei)(h / (4 * scale)));
+  if (!NSEqualSizes(size, self.textureSize)) {
+    for (int i = 0; i < 2; i++) {
+      glBindTexture(GL_TEXTURE_2D, textures[i]);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, i ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, i ? bw : w, i ? bh : h,
+        0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    }
+    self.textureSize = size;
+  }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glReadBuffer(GL_BACK);
+  glBindTexture(GL_TEXTURE_2D, self.sourceTexture);
+  glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+  // Prefilter before downsampling; sparse taps directly on the full-resolution image band edges.
+  glGenerateMipmap(GL_TEXTURE_2D);
+  glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST);
+  glUseProgram(self.blurProgram); glBindVertexArray(self.blurVao);
+  glUniform1i(glGetUniformLocation(self.blurProgram, "image"), 0);
+  GLint step = glGetUniformLocation(self.blurProgram, "stepSize");
+  GLint region = glGetUniformLocation(self.blurProgram, "region");
+  GLint radius = glGetUniformLocation(self.blurProgram, "radius");
+  glBindFramebuffer(GL_FRAMEBUFFER, self.blurFramebuffer);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, self.blurTexture, 0);
+  if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); glUseProgram(0); glBindVertexArray(0); return;
+  }
+  glViewport(0, 0, bw, bh);
+  glUniform2f(step, 1.0 / bw, 0);
+  glUniform4f(region, 0, 0, 0, 0);
+  glDrawArrays(GL_TRIANGLES, 0, 3);
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glViewport(0, 0, w, h);
+  glBindTexture(GL_TEXTURE_2D, self.blurTexture);
+  glUniform2f(step, 0, 1.0 / bh);
+  glEnable(GL_SCISSOR_TEST);
+  for (NSUInteger i = 0; i < self.blurRects.count; i++) {
+    NSRect r = self.blurRects[i].rectValue;
+    r = NSMakeRect(r.origin.x * scale, r.origin.y * scale, r.size.width * scale, r.size.height * scale);
+    NSRect clip = NSIntersectionRect(r, NSMakeRect(0, 0, w, h));
+    if (NSIsEmptyRect(clip)) continue;
+    glScissor((GLint)floor(clip.origin.x), (GLint)floor(clip.origin.y),
+      (GLsizei)ceil(clip.size.width), (GLsizei)ceil(clip.size.height));
+    glUniform4f(region, r.origin.x, r.origin.y, r.size.width, r.size.height);
+    glUniform1f(radius, self.blurRadii[i].doubleValue * scale);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+  }
+  glDisable(GL_SCISSOR_TEST); glBindTexture(GL_TEXTURE_2D, 0);
+  glBindVertexArray(0); glUseProgram(0);
+}
+
+- (void)releaseBlur {
+  [self.openGLContext makeCurrentContext];
+  GLuint textures[] = {self.sourceTexture, self.blurTexture};
+  glDeleteTextures(2, textures);
+  GLuint framebuffer = self.blurFramebuffer, vao = self.blurVao;
+  glDeleteFramebuffers(1, &framebuffer); glDeleteVertexArrays(1, &vao);
+  if (self.blurProgram) glDeleteProgram(self.blurProgram);
+  self.blurProgram = self.sourceTexture = self.blurTexture = self.blurFramebuffer = self.blurVao = 0;
+}
+
 @end
 
 @interface MPVClipView : NSView
@@ -121,6 +254,7 @@ class MpvView : public Napi::ObjectWrap<MpvView> {
   static Napi::Object Init(Napi::Env env, Napi::Object exports) {
     Napi::Function ctor = DefineClass(env, "MpvView", {
       InstanceMethod("setRect", &MpvView::SetRect),
+      InstanceMethod("setBlurRegions", &MpvView::SetBlurRegions),
       InstanceMethod("command", &MpvView::Command),
       InstanceMethod("setProperty", &MpvView::SetProperty),
       InstanceMethod("observe", &MpvView::Observe),
@@ -240,6 +374,34 @@ class MpvView : public Napi::ObjectWrap<MpvView> {
     return info.Env().Undefined();
   }
 
+  // Regions are in CSS window coordinates, already scaled by Electron's page zoom.
+  Napi::Value SetBlurRegions(const Napi::CallbackInfo& info) {
+    if (!glView_ || info.Length() < 1 || !info[0].IsArray()) return info.Env().Undefined();
+    Napi::Array regions = info[0].As<Napi::Array>();
+    NSMutableArray<NSValue*>* rects = [NSMutableArray array];
+    NSMutableArray<NSNumber*>* radii = [NSMutableArray array];
+    for (uint32_t i = 0; i < regions.Length() && i < 256; i++) {
+      if (!regions.Get(i).IsObject()) continue;
+      Napi::Object r = regions.Get(i).As<Napi::Object>();
+      double v[5]; const char* keys[] = {"x", "y", "w", "h", "r"};
+      bool valid = true;
+      for (int j = 0; j < 5; j++) {
+        if (!r.Get(keys[j]).IsNumber()) { valid = false; break; }
+        v[j] = r.Get(keys[j]).ToNumber().DoubleValue();
+        if (!std::isfinite(v[j])) valid = false;
+      }
+      if (!valid || v[2] <= 0 || v[3] <= 0) continue;
+      NSRect windowRect = NSMakeRect(v[0], host_.bounds.size.height - v[1] - v[3], v[2], v[3]);
+      NSRect local = [glView_ convertRect:windowRect fromView:host_];
+      [rects addObject:[NSValue valueWithRect:local]];
+      [radii addObject:@(MAX(0, MIN(v[4], MIN(v[2], v[3]) / 2)))];
+    }
+    glView_.blurRects = rects; glView_.blurRadii = radii;
+    // Paused videos need a fresh unblurred mpv frame as well: never blur the previous blur.
+    [glView_ setNeedsDisplay:YES];
+    return info.Env().Undefined();
+  }
+
   // command(["loadfile", path]) — array of strings.
   Napi::Value Command(const Napi::CallbackInfo& info) {
     if (!handle_ || info.Length() < 1 || !info[0].IsArray()) return info.Env().Undefined();
@@ -343,6 +505,7 @@ class MpvView : public Napi::ObjectWrap<MpvView> {
     if (render_) {
       api_.mpv_render_context_set_update_callback(render_, nullptr, nullptr);
       [glView_.openGLContext makeCurrentContext];
+      [glView_ releaseBlur];
       glView_.render = nullptr;
       api_.mpv_render_context_free(render_);
       render_ = nullptr;

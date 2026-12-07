@@ -3,6 +3,15 @@
 libmpv renders into an `NSView` placed inside an Electron window, below Chromium's web view.
 The page stays transparent over the video, so HTML controls draw on top of it.
 
+On macOS the addon also blurs the current video frame on the GPU underneath frosted HTML
+surfaces. `useNativeVideoRect` sends visible surface rectangles (including rounded corners)
+through `mpv:blur-regions`; no video frames cross IPC. The native view copies its framebuffer,
+prefilters it with mipmaps and applies a separable Gaussian blur at reduced resolution before
+compositing only those regions back onto the video. Overlaps use the same source frame and
+never compound the blur. Hiding controls clears their regions; paused playback redraws when
+regions change. HTML text, icons, menus and dialogs are composited above the result as usual.
+Older addons and the Windows `wid` renderer retain the tinted fallback.
+
 ```bash
 brew install mpv                 # provides libmpv.2.dylib for development
 npm run spike:mpv-native:build   # builds build/Release/mpvview.node

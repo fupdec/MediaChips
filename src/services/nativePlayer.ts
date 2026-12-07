@@ -40,6 +40,7 @@ export function acquireNativeElement(): Promise<HTMLVideoElement | null> {
   initializing ??= (async () => {
     const result = await api.init().catch(() => ({ok: false}))
     if (!result.ok) return null
+    document.documentElement.classList.toggle('mpv-native-blur', 'blurSupported' in result && Boolean(result.blurSupported))
     const bridge: MpvBridge = {
       command: command => api.command(command),
       screenshot: () => api.screenshot(),
@@ -53,6 +54,7 @@ export function acquireNativeElement(): Promise<HTMLVideoElement | null> {
 }
 
 export function releaseNativeElement(): void {
+  document.documentElement.classList.remove('mpv-native-blur')
   if (isMpvMediaElement(element)) element.dispose()
   element = null
   void window.mpvAPI?.destroy()

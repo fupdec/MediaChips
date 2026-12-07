@@ -16,7 +16,7 @@ export interface TranscodePlayerStatus {
 
 type TranslateFn = (key: string) => string
 
-/** Preparing or buffering live transcode — show a centered spinner. */
+/** Preparing or buffering live transcode — show the loading indicator in the player status notification. */
 export function isTranscodeBusy(state: TranscodePlayerState | null | undefined): boolean {
   if (!state?.active || state.playbackError || !state.usesLiveTranscode) return false
   if (state.transcodeStatus === 'error') return false

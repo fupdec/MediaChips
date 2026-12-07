@@ -1,4 +1,6 @@
 <template>
+  <!-- Keep viewport positioning outside the scroll container's CSS containment. -->
+  <Teleport to="body">
   <div class="speed-dial-container">
     <v-speed-dial
       v-model="fab"
@@ -130,6 +132,7 @@
       </v-tooltip>
     </v-speed-dial>
   </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">

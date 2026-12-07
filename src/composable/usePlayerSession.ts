@@ -48,6 +48,7 @@ import type { MediaItem } from '@/types/stores'
 import type { PlayVideoSwitch, PlayerControlsRef, PlayerMark, PlayerMarksComponentRef } from '@/types/player'
 import {getSegmentStart, isClipPlaylistItem} from '@/utils/mediaItem'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import {canAutoHidePlayerControls} from '@/utils/playerControlsVisibility'
 
 export function usePlayerSession() {
   const appStore = useAppStore()
@@ -311,6 +312,20 @@ export function usePlayerSession() {
     clearTimeout(timeoutControls.value)
   }
 
+  const canHideControls = () => canAutoHidePlayerControls({
+    active: playerStore.active,
+    fullscreen: playerStore.fullscreen,
+    paused: playerStore.paused,
+    mouseOverControls: playerStore.mouseOverControls,
+    trimMode: playerStore.trimMode,
+    studioMode: playerStore.studioMode,
+    markAdding: dialogsStore.markAdding.show,
+  })
+
+  watch(canHideControls, (canHide) => {
+    if (!canHide) showControls()
+  })
+
   const toggleFullscreen = async () => {
     showControls()
     controls.value?.resize?.()
@@ -446,10 +461,11 @@ export function usePlayerSession() {
     if (!playerStore.active) return
     if (!e.movementX && !e.movementY) return
     showControls()
-    if (!playerStore.fullscreen || playerStore.mouseOverControls) return
-    if (playerStore.paused || playerStore.trimMode) return
+    if (!canHideControls()) return
 
     timeoutControls.value = window.setTimeout(() => {
+      // Hover, pause or editing can start after this timer was scheduled.
+      if (!canHideControls()) return
       const hasNext = !isPlaylistNavDisabled({
         playlistMode: playerStore.playlistMode,
         playlistShuffle: playerStore.playlistShuffle,

@@ -1,6 +1,6 @@
 <template>
   <v-card
-    @mouseenter="player.mouseOverControls = true"
+    @mouseenter="player.mouseOverControls = true; emit('showControls')"
     @mouseleave="player.mouseOverControls = false"
     :class="{hidden: !player.isControlsVisible}"
     class="controls"

@@ -174,55 +174,53 @@
             </div>
           </div>
 
-          <div v-if="showTranscodeSpinner" class="transcode-spinner" role="status" aria-live="polite">
-            <v-progress-circular
-              indeterminate
-              size="56"
-              width="3"
-              color="white"
-            />
-            <div v-if="remoteConnectionStatus" class="transcode-spinner__status">
-              <div>{{ remoteConnectionStatus }}</div>
-              <div v-if="currentSource" class="transcode-spinner__source">
-                <v-icon size="18" aria-hidden="true">{{ currentSource.icon }}</v-icon>
-                <span>{{ currentSourceLabel }}</span>
-              </div>
-            </div>
-          </div>
-
           <div
-            v-show="player.displayStatusText"
+            v-show="showTranscodeSpinner || player.displayStatusText"
+            role="status"
+            aria-live="polite"
             class="status-text"
             :class="{
-              'status-text--timed': player.statusProgress != null,
-              'status-text--title': player.statusLarge,
-              'status-text--detailed': !!player.statusDetails,
-              'status-text--captioned': !!player.statusSubtitleKey && player.statusProgress == null,
+              'status-text--timed': !showTranscodeSpinner && player.statusProgress != null,
+              'status-text--title': !showTranscodeSpinner && player.statusLarge,
+              'status-text--detailed': showTranscodeSpinner ? !!currentSource : !!player.statusDetails,
+              'status-text--captioned': !showTranscodeSpinner && !!player.statusSubtitleKey && player.statusProgress == null,
             }"
           >
             <div class="status-text__content">
+              <v-progress-circular
+                v-if="showTranscodeSpinner"
+                class="status-text__spinner"
+                indeterminate
+                size="20"
+                width="2"
+                color="white"
+              />
               <v-icon
-                v-if="player.displayStatusIcon && player.statusProgress == null"
+                v-else-if="player.displayStatusIcon && player.statusProgress == null"
                 dark
                 start
                 :style="player.statusColor ? {color: player.statusColor} : undefined"
               >
                 mdi-{{ player.displayStatusIcon }}
               </v-icon>
-              <span class="status-text__label" :title="player.displayStatusText">
-                {{ player.displayStatusText }}
+              <span class="status-text__label" :title="playbackStatusText">
+                {{ playbackStatusText }}
               </span>
             </div>
-            <div v-if="player.statusProgress != null" class="status-text__progress">
+            <div v-if="!showTranscodeSpinner && player.statusProgress != null" class="status-text__progress">
               <div
                 class="status-text__progress-fill"
                 :style="{width: `${player.statusProgress}%`}"
               />
             </div>
-            <div v-if="player.statusDetails" class="status-text__details">
+            <div v-if="showTranscodeSpinner && currentSource" class="status-text__source">
+              <v-icon size="16" aria-hidden="true">{{ currentSource.icon }}</v-icon>
+              <span>{{ currentSourceLabel }}</span>
+            </div>
+            <div v-else-if="!showTranscodeSpinner && player.statusDetails" class="status-text__details">
               {{ player.statusDetails }}
             </div>
-            <div v-if="player.statusSubtitleKey" class="status-text__subtitle">
+            <div v-if="!showTranscodeSpinner && player.statusSubtitleKey" class="status-text__subtitle">
               {{ t(player.statusSubtitleKey) }}
             </div>
           </div>
@@ -276,7 +274,7 @@ import {usePlayerEqualizer} from '@/composable/usePlayerEqualizer'
 import PlayerSubtitles from '@/components/app/player/PlayerSubtitles.vue'
 import PlayerAreaSelect from '@/components/app/player/PlayerAreaSelect.vue'
 import {PLAYER_GAMMA_FILTER_ID, PLAYER_SHARPEN_FILTER_ID} from '@/utils/playerVideoFilters'
-import {isTranscodeBusy} from '@/utils/playerTranscodeStatus'
+import {getTranscodePlayerStatus, isTranscodeBusy} from '@/utils/playerTranscodeStatus'
 import {playbackSource} from '@/utils/playbackSource'
 import {isPlaylistNavDisabled} from '@/composable/usePlayerTransportPlayback'
 
@@ -379,6 +377,10 @@ const remoteConnectionStatus = computed(() => {
   }
   return ''
 })
+
+const playbackStatusText = computed(() => showTranscodeSpinner.value
+  ? remoteConnectionStatus.value || getTranscodePlayerStatus(player.value, t)?.text || t('player.transcode_preparing')
+  : player.value.displayStatusText)
 
 const {
   setSurfaceEl,

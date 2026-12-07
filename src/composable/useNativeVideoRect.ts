@@ -1,5 +1,6 @@
 import {onBeforeUnmount, watch, type Ref} from 'vue'
 import {setNativeVideoRect} from '@/services/nativePlayer'
+import {collectNativeBlurRegions} from '@/utils/nativeVideoBlur'
 import {nativeVideoHolePath} from '@/utils/nativeVideoHole'
 
 const HIDDEN = {x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0, cw: 0, ch: 0}
@@ -39,6 +40,8 @@ export function useNativeVideoRect(
 
   let frame = 0
   let last = ''
+  let lastBlur = ''
+  let nextBlur = 0
 
   const tick = () => {
     const el = hostEl.value
@@ -54,6 +57,26 @@ export function useNativeVideoRect(
         last = key
         setNativeVideoRect({x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left, cy: r.top, cw: r.width, ch: r.height, r: radius, fitWidth, fitHeight})
         setHole({x: r.left, y: r.top, w: r.width, h: r.height, r: radius})
+        lastBlur = ''
+        nextBlur = 0
+      }
+      // Layout is measured at 10 Hz; video blur itself runs on every mpv frame on the GPU.
+      if (document.documentElement.classList.contains('mpv-native-blur') && performance.now() >= nextBlur) {
+        nextBlur = performance.now() + 100
+        const root = el.closest<HTMLElement>('.player') ?? el
+        const regions = collectNativeBlurRegions(root)
+        // Vuetify can teleport menus outside #player; they still need the video as a backdrop.
+        for (const overlay of document.querySelectorAll<HTMLElement>('.v-overlay--active')) {
+          if (!root.contains(overlay) && !overlay.contains(root)) {
+            regions.push(...collectNativeBlurRegions(overlay))
+          }
+        }
+        regions.splice(256)
+        const key = JSON.stringify(regions)
+        if (key !== lastBlur) {
+          lastBlur = key
+          window.mpvAPI?.setBlurRegions?.(regions)
+        }
       }
     }
     frame = requestAnimationFrame(tick)
@@ -63,6 +86,9 @@ export function useNativeVideoRect(
     cancelAnimationFrame(frame)
     frame = 0
     last = ''
+    lastBlur = ''
+    nextBlur = 0
+    window.mpvAPI?.setBlurRegions?.([])
     setHole(null)
   }
 

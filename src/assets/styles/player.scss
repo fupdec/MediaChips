@@ -2422,6 +2422,21 @@ $player-track-inactive-thickness: 4px;
     }
   }
 
+  &__spinner {
+    flex: 0 0 auto;
+    margin-right: 8px;
+  }
+
+  &__source {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    opacity: 0.8;
+    overflow-wrap: anywhere;
+  }
+
   &__label {
     flex: 1 1 auto;
     min-width: 0;
@@ -2499,41 +2514,6 @@ $player-track-inactive-thickness: 4px;
     border-radius: 2px;
     background-color: #fff;
     transition: width 0.1s ease-out;
-  }
-}
-
-.transcode-spinner {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  color: #fff;
-
-  &__status {
-    max-width: calc(100% - 32px);
-    padding: 8px 16px;
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.7);
-    font-size: 14px;
-    text-align: center;
-  }
-
-  &__source {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 6px;
-
-    span {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
   }
 }
 
@@ -3073,6 +3053,16 @@ $player-track-inactive-thickness: 4px;
 
 // Native mpv video sits below the web layer, so everything above it must be see-through there.
 html.mpv-native-active {
+  // CSS backdrop filters cannot sample the separate native video surface.
+  // Keep a readable glass tint even when there are no web pixels to blur.
+  &:not(.mpv-native-blur) {
+    .player .v-btn-group,
+    .player .v-btn:not(.v-btn-group > .v-btn),
+    .player .status-text {
+      background-color: rgba(22, 24, 28, 0.78);
+    }
+  }
+
   // Chromium's fullscreen backdrop sits above the native video surface.
   .player:fullscreen::backdrop {
     background: transparent;

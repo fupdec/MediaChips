@@ -480,6 +480,7 @@ contextBridge.exposeInMainWorld('mpvAPI', {
   command: (command: string[]) => ipcRenderer.invoke('mpv:command', command),
   setProperty: (name: string, value: string | number | boolean) =>
     ipcRenderer.invoke('mpv:set-property', name, value),
+  setBlurRegions: (regions: Array<{x: number; y: number; w: number; h: number; r: number}>) => ipcRenderer.send('mpv:blur-regions', regions),
   setRect: (rect: Record<string, number>) => ipcRenderer.send('mpv:rect', rect),
   onEvent: (callback: (event: Record<string, unknown>) => void) => {
     const listener = (_event: unknown, json: string) => {
