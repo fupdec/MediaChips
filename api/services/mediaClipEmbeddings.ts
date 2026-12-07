@@ -1,4 +1,9 @@
 import type {ApiDb} from '../types/db'
+import {getActiveConnection, getSqliteProxy} from '../db/connectionHolder'
+import {searchClipIndex} from './clipSearchWorkerRunner'
+import {createClipBackfillCounter} from './clipBackfillCounts'
+import {onLibraryRestoreStart, runLibraryOperation} from './libraryMaintenance'
+import {HttpError} from '../types/errors'
 import fs from 'fs'
 import {notInTrashSql} from '../../shared/entityTrash'
 import path from 'path'
@@ -8,8 +13,6 @@ import {
   bestPairwiseCosineSimilarity,
   packFloat32Embeddings,
   unpackFloat32Embeddings,
-  rankByMaxCosineSimilarityHits,
-  rankByMaxPairwiseCosineSimilarityHitsCooperative,
   type ClipEmbeddingVector,
 } from './clipEmbeddingMath'
 import {
@@ -81,11 +84,12 @@ function loadVideoDurations(db: ApiDb, mediaIds: number[]): Map<number, number> 
 
 function buildSemanticHits(
   ranked: Array<{id: number; tileIndex: number}>,
-  candidatesById: Map<number, {embeddings: ClipEmbeddingVector[]}>,
+  candidatesById: Map<number, {embeddings?: ClipEmbeddingVector[]; tileCount?: number}>,
   durations: Map<number, number>,
 ): SemanticSearchHit[] {
   return ranked.map((hit) => {
-    const embeddingsCount = candidatesById.get(hit.id)?.embeddings.length || 0
+    const candidate = candidatesById.get(hit.id)
+    const embeddingsCount = candidate?.tileCount ?? candidate?.embeddings?.length ?? 0
     if (embeddingsCount !== VIDEO_GRID_TILE_COUNT) {
       return {id: hit.id, tileIndex: null, time: null}
     }
@@ -197,89 +201,18 @@ function listPreviewCandidateIds(db: ApiDb): number[] {
   return rows.map((row) => Number(row.id)).filter((id) => onDisk.has(id))
 }
 
-async function readPreviewFilesAsync(dbPath: string, directory: string): Promise<string[]> {
-  try {
-    return await fs.promises.readdir(path.join(dbPath, directory))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return []
-    throw error
-  }
-}
+const clipBackfillCounter = createClipBackfillCounter()
+onLibraryRestoreStart(() => clipBackfillCounter.clear())
 
-type ClipBackfillCounts = Awaited<ReturnType<typeof computeClipEmbeddingBackfillStatus>>
-/** Home health and Settings ask for the status on every visit; a full count reads every preview folder and media row. */
-const CLIP_STATUS_TTL_MS = 30_000
-const clipStatusCache = new WeakMap<object, {path: string; version: number; expiresAt: number; status: Promise<ClipBackfillCounts>}>()
-
-/** Counts are cached briefly per library (any embedding write makes the next call count again); the model state is always current. */
-async function getClipEmbeddingBackfillStatus(db: ApiDb, options: {fresh?: boolean} = {}) {
-  const counts = await getClipEmbeddingBackfillCounts(db, options)
-  const model = getClipEmbeddingStatus(db)
-  return {...counts, modelStatus: model.status, model: model.model}
-}
-
-function getClipEmbeddingBackfillCounts(db: ApiDb, options: {fresh?: boolean}): Promise<ClipBackfillCounts> {
-  const key = db.sqlite as object
-  const dbPath = String(db.path || '')
-  const cached = clipStatusCache.get(key)
-  if (!options.fresh && cached && cached.path === dbPath && cached.version === embeddingWriteVersion && cached.expiresAt > Date.now()) {
-    return cached.status
-  }
-  const entry = {path: dbPath, version: embeddingWriteVersion, expiresAt: Date.now() + CLIP_STATUS_TTL_MS,
-    status: computeClipEmbeddingBackfillStatus(db)}
-  clipStatusCache.set(key, entry)
-  entry.status.catch(() => { if (clipStatusCache.get(key) === entry) clipStatusCache.delete(key) })
-  return entry.status
-}
-
-async function computeClipEmbeddingBackfillStatus(db: ApiDb) {
-  const dbPath = String(db.path || '')
-  let total = 0
-  let embedded = 0
-  if (dbPath) {
-    // Async listing: folders of 100k+ previews would otherwise stall every other request.
-    const [gridFiles, videoThumbFiles, imageThumbFiles] = await Promise.all([
-      readPreviewFilesAsync(dbPath, 'media/videos/grids'),
-      readPreviewFilesAsync(dbPath, 'media/videos/thumbs'),
-      readPreviewFilesAsync(dbPath, 'media/images/thumbs'),
-    ])
-    const grids = new Set(gridFiles)
-    const videoThumbs = new Set(videoThumbFiles)
-    const imageThumbs = new Set(imageThumbFiles)
-    const candidates = new Set<number>()
-    for (const files of [grids, videoThumbs, imageThumbs]) {
-      for (const name of files) {
-        const match = /^(\d+)\.jpg$/i.exec(name)
-        if (match) candidates.add(Number(match[1]))
-      }
-    }
-
-    if (candidates.size) {
-      const rows = queryAll<{id: number; type: string; bytes: number | null; dims: number | null}>(db, `
-        SELECT m.id, mt.type, length(e.embedding) AS bytes, e.dims
-        FROM media m
-        INNER JOIN mediaTypes mt ON m.mediaTypeId = mt.id
-        LEFT JOIN mediaClipEmbeddings e ON e.mediaId = m.id AND e.model = :model
-        WHERE mt.type IN ('video', 'image')
-      `, {model: CLIP_EMBEDDING_INDEX_KEY})
-      for (const row of rows) {
-        if (!candidates.has(row.id)) continue
-        total += 1
-        const filename = `${row.id}.jpg`
-        const expected = row.type === 'image'
-          ? Number(imageThumbs.has(filename))
-          : grids.has(filename) ? VIDEO_GRID_TILE_COUNT : Number(videoThumbs.has(filename))
-        if (packedClipTileCountFromBytes(row.bytes ?? 0, Number(row.dims)) >= expected) {
-          embedded += 1
-        }
-      }
-    }
-  }
-  return {
-    total,
-    hashed: embedded,
-    pending: Math.max(total - embedded, 0),
-  }
+/** Counters follow row/preview changes; model readiness is read on every request. */
+async function getClipEmbeddingBackfillStatus(source: ApiDb, options: {fresh?: boolean} = {}) {
+  return runLibraryOperation(async () => {
+    const library = pinClipLibrary(source)
+    const counts = await clipBackfillCounter.get(library.db, CLIP_EMBEDDING_INDEX_KEY, options)
+    library.assertCurrent()
+    const model = getClipEmbeddingStatus(library.db)
+    return {...counts, modelStatus: model.status, model: model.model}
+  })
 }
 
 function packedClipTileCount(embedding: Buffer | Uint8Array | null | undefined, dims: number): number {
@@ -356,7 +289,6 @@ function persistEmbeddings(db: ApiDb, mediaId: number, embeddings: ClipEmbedding
   if (!embeddings.length) return
   const dims = embeddings[0].length
   const packed = packFloat32Embeddings(embeddings)
-  const existed = Boolean(queryGet(db, 'SELECT 1 AS ok FROM mediaClipEmbeddings WHERE mediaId = :mediaId', {mediaId}))
   const {text, params} = bindNamedParameters(`
     INSERT INTO mediaClipEmbeddings (mediaId, embedding, dims, model, updatedAt)
     VALUES (:mediaId, :embedding, :dims, :model, :updatedAt)
@@ -373,7 +305,6 @@ function persistEmbeddings(db: ApiDb, mediaId: number, embeddings: ClipEmbedding
     updatedAt: nowIso(),
   })
   db.sqlite.prepare(text).run(...params)
-  updateEmbeddingCaches(db, mediaId, unpackFloat32Embeddings(packed, dims), existed)
 }
 
 async function embedPreviewPath(db: ApiDb, previewPath: string): Promise<ClipEmbeddingVector[]> {
@@ -548,90 +479,19 @@ async function* iterateClipEmbeddingBackfill(
   }
 }
 
+function pinClipLibrary(source: ApiDb) {
+  const active = source.sqlite === getSqliteProxy() ? getActiveConnection() : null
+  const db = active ? {...source, ...active} : {...source}
+  const libraryPath = source.path
+  return {db, assertCurrent() {
+    const current = source.sqlite === getSqliteProxy() ? getActiveConnection()?.sqlite : source.sqlite
+    if (current !== db.sqlite || source.path !== libraryPath) {
+      throw new HttpError(409, 'The library changed during CLIP search. Retry the search.', {code: 'library_changed'})
+    }
+  }}
+}
+
 type StoredEmbeddingCandidate = {id: number; embeddings: ClipEmbeddingVector[]}
-type StoredEmbeddingCacheEntry = {
-  rows: Array<StoredEmbeddingCandidate & {mediaTypeId: number | null}>
-  count: number
-  version: number
-  timer: ReturnType<typeof setTimeout>
-}
-
-/** Unpacked embeddings (hundreds of MB on big libraries) are kept only while CLIP search is in use. */
-const EMBEDDING_CACHE_IDLE_MS = Number(process.env.MEDIA_CHIPS_CLIP_CACHE_IDLE_MS) || 5 * 60 * 1000
-/** Strong map is fine: every entry frees itself after the idle timeout. */
-const embeddingCaches = new Map<object, StoredEmbeddingCacheEntry>()
-let embeddingWriteVersion = 0
-
-function dropEmbeddingCache(key: object) {
-  const entry = embeddingCaches.get(key)
-  if (!entry) return
-  clearTimeout(entry.timer)
-  embeddingCaches.delete(key)
-}
-
-function invalidateEmbeddingCaches() {
-  embeddingWriteVersion += 1
-  for (const key of [...embeddingCaches.keys()]) dropEmbeddingCache(key)
-}
-
-/**
- * Background indexing and automatic tagging write one row at a time while searches keep running. Reloading
- * every vector after each write is a synchronous read of hundreds of MB, so the cache of the written library
- * takes the new row in place; caches held through other handles of the database are dropped as before.
- */
-function updateEmbeddingCaches(db: ApiDb, mediaId: number, embeddings: ClipEmbeddingVector[], existed: boolean) {
-  const key = db.sqlite as object
-  const entry = embeddingCaches.get(key)
-  invalidateEmbeddingCaches()
-  if (!entry || entry.version !== embeddingWriteVersion - 1) return
-  const media = queryGet<{mediaTypeId: number | null}>(db, 'SELECT mediaTypeId FROM media WHERE id = :mediaId', {mediaId})
-  // Copy on write: a cooperative ranking may still be walking the previous array.
-  const rows = entry.rows.filter((row) => row.id !== mediaId)
-  if (media && embeddings.some((embedding) => embedding.length > 0)) {
-    rows.push({id: mediaId, mediaTypeId: media.mediaTypeId == null ? null : Number(media.mediaTypeId), embeddings})
-  }
-  const next = {...entry, rows, count: entry.count + (existed ? 0 : 1), version: embeddingWriteVersion}
-  embeddingCaches.set(key, next)
-  armEmbeddingCacheIdle(key, next)
-}
-
-/** Idle timer: every use pushes the release out; the timer never keeps the process alive. */
-function armEmbeddingCacheIdle(key: object, entry: StoredEmbeddingCacheEntry) {
-  clearTimeout(entry.timer)
-  entry.timer = setTimeout(() => dropEmbeddingCache(key), EMBEDDING_CACHE_IDLE_MS)
-  entry.timer.unref?.()
-}
-
-function loadStoredEmbeddings(
-  db: ApiDb,
-  mediaTypeId?: number | null,
-  activeVideosOnly = false,
-): StoredEmbeddingCandidate[] {
-  const typeFilter = mediaTypeId != null && Number.isFinite(Number(mediaTypeId)) && Number(mediaTypeId) > 0
-    ? Number(mediaTypeId)
-    : null
-
-  if (activeVideosOnly) return queryStoredEmbeddings(db, typeFilter, true)
-
-  const key = db.sqlite as object
-  const countRow = queryGet<{count: number}>(db, 'SELECT COUNT(*) AS count FROM mediaClipEmbeddings')
-  const count = Number(countRow?.count || 0)
-  let entry = embeddingCaches.get(key)
-  if (entry && (entry.version !== embeddingWriteVersion || entry.count !== count)) {
-    dropEmbeddingCache(key)
-    entry = undefined
-  }
-  if (!entry) {
-    const rows = queryStoredEmbeddings(db, null, false) as StoredEmbeddingCacheEntry['rows']
-    entry = {rows, count, version: embeddingWriteVersion, timer: setTimeout(() => {}, 0)}
-    clearTimeout(entry.timer)
-    embeddingCaches.set(key, entry)
-  }
-
-  armEmbeddingCacheIdle(key, entry)
-
-  return typeFilter == null ? entry.rows : entry.rows.filter((row) => row.mediaTypeId === typeFilter)
-}
 
 function queryStoredEmbeddings(
   db: ApiDb,
@@ -698,23 +558,28 @@ async function semanticSearchMedia(
     mediaTypeId = null,
     limit = DEFAULT_LIMIT,
     locale = null,
+    signal,
   }: {
+    signal?: AbortSignal
     query: string
     mediaTypeId?: number | null
     limit?: number
     locale?: string | null
   },
 ) {
+  const pinned = pinClipLibrary(db)
+  db = pinned.db
   const text = String(query || '').trim()
   const modelStatus = getClipEmbeddingStatus(db).status
 
   let missingEmbeddingsCount = 0
   let previewCandidatesCount = 0
-  let candidates: Array<{id: number; embeddings: ClipEmbeddingVector[]}> = []
+  let indexedCount = 0
   try {
     missingEmbeddingsCount = countMissingEmbeddings(db, mediaTypeId)
     previewCandidatesCount = listPreviewCandidateIds(db).length
-    candidates = loadStoredEmbeddings(db, mediaTypeId)
+    indexedCount = (await searchClipIndex(db, CLIP_EMBEDDING_INDEX_KEY, {kind: 'stats', mediaTypeId}, signal)).indexedCount
+    pinned.assertCurrent()
   } catch (error: unknown) {
     return {
       ids: [] as number[],
@@ -732,7 +597,6 @@ async function semanticSearchMedia(
     }
   }
 
-  const indexedCount = candidates.length
   const emptyMeta = {
     originalQuery: text,
     searchQuery: text,
@@ -788,15 +652,15 @@ async function semanticSearchMedia(
       }
     }
 
-    const ranked = rankByMaxCosineSimilarityHits(
-      queryEmbedding,
-      candidates,
-      clampLimit(limit),
-    )
-    const ids = ranked.map((row) => row.id)
-    const candidatesById = new Map(
-      candidates.map((candidate) => [candidate.id, candidate] as const),
-    )
+    pinned.assertCurrent()
+    const result = await searchClipIndex(db, CLIP_EMBEDDING_INDEX_KEY, {
+      kind: 'text', query: queryEmbedding, mediaTypeId, limit: clampLimit(limit),
+    }, signal)
+    pinned.assertCurrent()
+    const ranked = result.hits
+    indexedCount = result.indexedCount
+    const ids = ranked.map(row => row.id)
+    const candidatesById = new Map(ranked.map(hit => [hit.id, {tileCount: hit.tileCount}]))
     const durations = loadVideoDurations(db, ids)
     const hits = buildSemanticHits(ranked, candidatesById, durations)
 
@@ -827,8 +691,10 @@ async function semanticSearchMedia(
 async function findSimilarByClip(
   db: ApiDb,
   seedId: number,
-  options: {limit?: number; encodeSeedIfMissing?: boolean} = {},
+  options: {limit?: number; encodeSeedIfMissing?: boolean; signal?: AbortSignal} = {},
 ) {
+  const pinned = pinClipLibrary(db)
+  db = pinned.db
   const id = Number(seedId)
   if (!Number.isFinite(id) || id <= 0) {
     return {
@@ -885,14 +751,13 @@ async function findSimilarByClip(
   }
 
   const media = loadMediaPreviewRow(db, id)
-  const candidates = loadStoredEmbeddings(db, media?.mediaTypeId ?? null)
-    .filter((row) => row.id !== id)
-
-  const neighborHits = await rankByMaxPairwiseCosineSimilarityHitsCooperative(
-    seedEmbeddings,
-    candidates,
-    Math.max(clampLimit(options.limit) - 1, 0),
-  )
+  pinned.assertCurrent()
+  const result = await searchClipIndex(db, CLIP_EMBEDDING_INDEX_KEY, {
+    kind: 'pairwise', seed: seedEmbeddings, mediaTypeId: media?.mediaTypeId ?? null, excludeId: id,
+    limit: Math.max(clampLimit(options.limit) - 1, 0),
+  }, options.signal)
+  pinned.assertCurrent()
+  const neighborHits = result.hits
   const neighborIds = neighborHits.map((hit) => hit.id)
 
   return {
@@ -924,7 +789,7 @@ export async function findSimilarMarkerMoments(
   `, {tagId})
 
   const modelStatus = getClipEmbeddingStatus(db).status
-  const candidates = loadStoredEmbeddings(db, null, true)
+  const candidates = queryStoredEmbeddings(db, null, true)
     .filter(({embeddings}) => embeddings.length === VIDEO_GRID_TILE_COUNT)
   const durations = loadVideoDurations(db, candidates.map(({id}) => id))
   const candidatesById = new Map(candidates.map((candidate) => [candidate.id, candidate.embeddings]))

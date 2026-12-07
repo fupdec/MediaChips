@@ -1,0 +1,367 @@
+{
+  "node": "v22.22.0",
+  "baseline": "bee4261d407a1dda098c844f4e4d896deb8a4de6",
+  "runs": 3,
+  "seed": 123456789,
+  "parity": "exact IDs, scores, winning tiles/counts; cold/warm/delta matched full-sort baseline",
+  "method": "synthetic file-backed libraries; model inference excluded; 5ms timer heartbeat; input allocation excluded; worker startup/DB load/IPC included in cold phase",
+  "cases": [
+    {
+      "count": 50000,
+      "tiles": 1,
+      "kind": "text",
+      "dims": 512,
+      "limit": 100,
+      "phases": [
+        {
+          "name": "before: warm main-thread full sort",
+          "medianMs": 32.73,
+          "samples": [
+            {
+              "elapsedMs": 33.24,
+              "maxTimerLagMs": 28.38
+            },
+            {
+              "elapsedMs": 32.63,
+              "maxTimerLagMs": 27.68
+            },
+            {
+              "elapsedMs": 32.73,
+              "maxTimerLagMs": 27.85
+            }
+          ]
+        },
+        {
+          "name": "after: main-thread top-K only",
+          "medianMs": 20.58,
+          "samples": [
+            {
+              "elapsedMs": 20.9,
+              "maxTimerLagMs": 15.94
+            },
+            {
+              "elapsedMs": 20.58,
+              "maxTimerLagMs": 15.65
+            },
+            {
+              "elapsedMs": 19.74,
+              "maxTimerLagMs": 14.77
+            }
+          ]
+        },
+        {
+          "name": "before: cold main-thread load/unpack/full sort",
+          "medianMs": 204.89,
+          "samples": [
+            {
+              "elapsedMs": 204.89,
+              "maxTimerLagMs": 199.92
+            },
+            {
+              "elapsedMs": 205.65,
+              "maxTimerLagMs": 200.69
+            },
+            {
+              "elapsedMs": 204.01,
+              "maxTimerLagMs": 199.05
+            }
+          ]
+        },
+        {
+          "name": "after: cold worker load/unpack/top-K",
+          "medianMs": 230.47,
+          "samples": [
+            {
+              "elapsedMs": 231.51,
+              "maxTimerLagMs": 0.74
+            },
+            {
+              "elapsedMs": 230.47,
+              "maxTimerLagMs": 0.72
+            },
+            {
+              "elapsedMs": 225.72,
+              "maxTimerLagMs": 0.96
+            }
+          ]
+        },
+        {
+          "name": "after: warm resident worker top-K",
+          "medianMs": 22.77,
+          "samples": [
+            {
+              "elapsedMs": 22.77,
+              "maxTimerLagMs": 0.84
+            },
+            {
+              "elapsedMs": 23.07,
+              "maxTimerLagMs": 0.87
+            },
+            {
+              "elapsedMs": 21.03,
+              "maxTimerLagMs": 0.76
+            }
+          ]
+        },
+        {
+          "name": "after: one-row delta plus ranking",
+          "medianMs": 22.06,
+          "samples": [
+            {
+              "elapsedMs": 22.06,
+              "maxTimerLagMs": 0.91
+            }
+          ]
+        }
+      ],
+      "warmDiagnostics": {
+        "fullLoads": 1,
+        "deltaLoads": 0,
+        "rowsRead": 50000
+      },
+      "deltaDiagnostics": {
+        "fullLoads": 1,
+        "deltaLoads": 1,
+        "rowsRead": 50001
+      }
+    },
+    {
+      "count": 10000,
+      "tiles": 9,
+      "kind": "text",
+      "dims": 512,
+      "limit": 100,
+      "phases": [
+        {
+          "name": "before: warm main-thread full sort",
+          "medianMs": 34.25,
+          "samples": [
+            {
+              "elapsedMs": 34.25,
+              "maxTimerLagMs": 29.3
+            },
+            {
+              "elapsedMs": 48.22,
+              "maxTimerLagMs": 43.27
+            },
+            {
+              "elapsedMs": 34.22,
+              "maxTimerLagMs": 29.25
+            }
+          ]
+        },
+        {
+          "name": "after: main-thread top-K only",
+          "medianMs": 34.57,
+          "samples": [
+            {
+              "elapsedMs": 34.3,
+              "maxTimerLagMs": 29.34
+            },
+            {
+              "elapsedMs": 35.62,
+              "maxTimerLagMs": 30.66
+            },
+            {
+              "elapsedMs": 34.57,
+              "maxTimerLagMs": 29.62
+            }
+          ]
+        },
+        {
+          "name": "before: cold main-thread load/unpack/full sort",
+          "medianMs": 192.95,
+          "samples": [
+            {
+              "elapsedMs": 202.48,
+              "maxTimerLagMs": 197.52
+            },
+            {
+              "elapsedMs": 192.95,
+              "maxTimerLagMs": 187.99
+            },
+            {
+              "elapsedMs": 187.61,
+              "maxTimerLagMs": 182.64
+            }
+          ]
+        },
+        {
+          "name": "after: cold worker load/unpack/top-K",
+          "medianMs": 199.31,
+          "samples": [
+            {
+              "elapsedMs": 212.99,
+              "maxTimerLagMs": 1.09
+            },
+            {
+              "elapsedMs": 199.31,
+              "maxTimerLagMs": 0.73
+            },
+            {
+              "elapsedMs": 197.57,
+              "maxTimerLagMs": 0.89
+            }
+          ]
+        },
+        {
+          "name": "after: warm resident worker top-K",
+          "medianMs": 34.26,
+          "samples": [
+            {
+              "elapsedMs": 34.2,
+              "maxTimerLagMs": 0.7
+            },
+            {
+              "elapsedMs": 34.26,
+              "maxTimerLagMs": 1
+            },
+            {
+              "elapsedMs": 34.6,
+              "maxTimerLagMs": 0.72
+            }
+          ]
+        },
+        {
+          "name": "after: one-row delta plus ranking",
+          "medianMs": 34.79,
+          "samples": [
+            {
+              "elapsedMs": 34.79,
+              "maxTimerLagMs": 0.69
+            }
+          ]
+        }
+      ],
+      "warmDiagnostics": {
+        "fullLoads": 1,
+        "deltaLoads": 0,
+        "rowsRead": 10000
+      },
+      "deltaDiagnostics": {
+        "fullLoads": 1,
+        "deltaLoads": 1,
+        "rowsRead": 10001
+      }
+    },
+    {
+      "count": 2000,
+      "tiles": 9,
+      "kind": "pairwise",
+      "dims": 512,
+      "limit": 100,
+      "phases": [
+        {
+          "name": "before: warm main-thread full sort",
+          "medianMs": 55.65,
+          "samples": [
+            {
+              "elapsedMs": 55.32,
+              "maxTimerLagMs": 50.36
+            },
+            {
+              "elapsedMs": 56.34,
+              "maxTimerLagMs": 51.37
+            },
+            {
+              "elapsedMs": 55.65,
+              "maxTimerLagMs": 50.67
+            }
+          ]
+        },
+        {
+          "name": "after: main-thread top-K only",
+          "medianMs": 55.23,
+          "samples": [
+            {
+              "elapsedMs": 55.26,
+              "maxTimerLagMs": 50.3
+            },
+            {
+              "elapsedMs": 55.23,
+              "maxTimerLagMs": 50.25
+            },
+            {
+              "elapsedMs": 55.12,
+              "maxTimerLagMs": 50.15
+            }
+          ]
+        },
+        {
+          "name": "before: cold main-thread load/unpack/full sort",
+          "medianMs": 82.86,
+          "samples": [
+            {
+              "elapsedMs": 82.1,
+              "maxTimerLagMs": 77.13
+            },
+            {
+              "elapsedMs": 82.86,
+              "maxTimerLagMs": 77.9
+            },
+            {
+              "elapsedMs": 84.76,
+              "maxTimerLagMs": 79.79
+            }
+          ]
+        },
+        {
+          "name": "after: cold worker load/unpack/top-K",
+          "medianMs": 106.36,
+          "samples": [
+            {
+              "elapsedMs": 105.08,
+              "maxTimerLagMs": 0.89
+            },
+            {
+              "elapsedMs": 106.36,
+              "maxTimerLagMs": 0.97
+            },
+            {
+              "elapsedMs": 106.75,
+              "maxTimerLagMs": 0.73
+            }
+          ]
+        },
+        {
+          "name": "after: warm resident worker top-K",
+          "medianMs": 56.03,
+          "samples": [
+            {
+              "elapsedMs": 56.59,
+              "maxTimerLagMs": 0.7
+            },
+            {
+              "elapsedMs": 55.59,
+              "maxTimerLagMs": 0.73
+            },
+            {
+              "elapsedMs": 56.03,
+              "maxTimerLagMs": 0.73
+            }
+          ]
+        },
+        {
+          "name": "after: one-row delta plus ranking",
+          "medianMs": 58.55,
+          "samples": [
+            {
+              "elapsedMs": 58.55,
+              "maxTimerLagMs": 0.73
+            }
+          ]
+        }
+      ],
+      "warmDiagnostics": {
+        "fullLoads": 1,
+        "deltaLoads": 0,
+        "rowsRead": 2000
+      },
+      "deltaDiagnostics": {
+        "fullLoads": 1,
+        "deltaLoads": 1,
+        "rowsRead": 2001
+      }
+    }
+  ]
+}

@@ -1,8 +1,15 @@
 /**
  * @vitest-environment node
  */
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {beforeEach, afterEach, describe, expect, it, vi} from 'vitest'
 import type {ApiDb} from '../types/db'
+import {createClipWorkerFixture} from '../db/testUtils/clipWorkerFixture'
+import {createClipSearchWorker} from './clipSearchWorkerRunner'
+const clip = vi.hoisted(() => ({worker: undefined as ReturnType<typeof import('./clipSearchWorkerRunner').createClipSearchWorker> | undefined}))
+vi.mock('./clipSearchWorkerRunner', async importOriginal => ({
+  ...await importOriginal<typeof import('./clipSearchWorkerRunner')>(),
+  searchClipIndex: (...args: Parameters<typeof import('./clipSearchWorkerRunner').searchClipIndex>) => clip.worker!.run(...args),
+}))
 import {createTestDb as createSharedTestDb, closeTestDb} from '../db/testUtils/createTestDb'
 import {clearHomeSimilarCache, getHomeSimilar, orderHomeSimilarSeeds} from './homeSimilar'
 import {parseHomeSimilarResponse} from '@shared/schemas'
@@ -95,8 +102,15 @@ describe('orderHomeSimilarSeeds', () => {
 
 describe('getHomeSimilar', () => {
   let db: ApiDb
+  let workerFixture: ReturnType<typeof createClipWorkerFixture>
+  beforeEach(() => {
+    workerFixture = createClipWorkerFixture()
+    clip.worker = createClipSearchWorker({scriptPath: workerFixture.scriptPath})
+  })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await clip.worker?.terminate()
+    workerFixture.dispose()
     if (db?.sqlite && lastDbPath) closeTestDb({sqlite: db.sqlite, dbPath: lastDbPath})
     vi.restoreAllMocks()
   })

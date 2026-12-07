@@ -1,0 +1,69 @@
+import fs from 'fs'
+import path from 'path'
+import type {ApiDb} from '../types/db'
+import {queryAll} from '../db/utils/rawQuery'
+const VIDEO_GRID_TILE_COUNT = 9
+async function readPreviewFilesAsync(dbPath: string, directory: string): Promise<string[]> {
+  try {
+    return await fs.promises.readdir(path.join(dbPath, directory))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return []
+    throw error
+  }
+}
+
+export async function computeClipEmbeddingBackfillStatus(db: ApiDb, CLIP_EMBEDDING_INDEX_KEY: string) {
+  const dbPath = String(db.path || '')
+  let total = 0
+  let embedded = 0
+  if (dbPath) {
+    // Async listing: folders of 100k+ previews would otherwise stall every other request.
+    const [gridFiles, videoThumbFiles, imageThumbFiles] = await Promise.all([
+      readPreviewFilesAsync(dbPath, 'media/videos/grids'),
+      readPreviewFilesAsync(dbPath, 'media/videos/thumbs'),
+      readPreviewFilesAsync(dbPath, 'media/images/thumbs'),
+    ])
+    const grids = new Set(gridFiles)
+    const videoThumbs = new Set(videoThumbFiles)
+    const imageThumbs = new Set(imageThumbFiles)
+    const candidates = new Set<number>()
+    for (const files of [grids, videoThumbs, imageThumbs]) {
+      for (const name of files) {
+        const match = /^(\d+)\.jpg$/i.exec(name)
+        if (match) candidates.add(Number(match[1]))
+      }
+    }
+
+    if (candidates.size) {
+      const rows = queryAll<{id: number; type: string; bytes: number | null; dims: number | null}>(db, `
+        SELECT m.id, mt.type, length(e.embedding) AS bytes, e.dims
+        FROM media m
+        INNER JOIN mediaTypes mt ON m.mediaTypeId = mt.id
+        LEFT JOIN mediaClipEmbeddings e ON e.mediaId = m.id AND e.model = :model
+        WHERE mt.type IN ('video', 'image')
+      `, {model: CLIP_EMBEDDING_INDEX_KEY})
+      for (const row of rows) {
+        if (!candidates.has(row.id)) continue
+        total += 1
+        const filename = `${row.id}.jpg`
+        const expected = row.type === 'image'
+          ? Number(imageThumbs.has(filename))
+          : grids.has(filename) ? VIDEO_GRID_TILE_COUNT : Number(videoThumbs.has(filename))
+        if (packedClipTileCountFromBytes(row.bytes ?? 0, Number(row.dims)) >= expected) {
+          embedded += 1
+        }
+      }
+    }
+  }
+  return {
+    total,
+    hashed: embedded,
+    pending: Math.max(total - embedded, 0),
+  }
+}
+
+function packedClipTileCountFromBytes(bytes: number, dims: number): number {
+  const perVector = Math.floor(Number(dims)) * 4
+  if (!bytes || !Number.isFinite(perVector) || perVector <= 0) return 0
+  return Math.floor(bytes / perVector)
+}

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import {afterEach, beforeEach, expect, it} from 'vitest'
+import {afterEach, beforeEach, expect, it, vi} from 'vitest'
 import {createTestDb, closeTestDb, type TestDb} from '../db/testUtils/createTestDb'
 import {installChangeHistory} from '../db/changeHistory'
 import {createSettingsRepository} from '../db/repositories/settings'
@@ -8,9 +8,20 @@ import {CLIP_EMBEDDING_INDEX_KEY} from './clipEmbeddingModel'
 import {createAutomaticImageTagsBackground} from './automaticImageTagsBackground'
 import {configureProAccess} from './proAccess'
 import type {ApiDb} from '../types/db'
+import {createClipWorkerFixture} from '../db/testUtils/clipWorkerFixture'
+import {createClipSearchWorker} from './clipSearchWorkerRunner'
+
+const clip = vi.hoisted(() => ({worker: undefined as ReturnType<typeof import('./clipSearchWorkerRunner').createClipSearchWorker> | undefined}))
+vi.mock('./clipSearchWorkerRunner', async importOriginal => ({
+  ...await importOriginal<typeof import('./clipSearchWorkerRunner')>(),
+  searchClipIndex: (...args: Parameters<typeof import('./clipSearchWorkerRunner').searchClipIndex>) => clip.worker!.run(...args),
+}))
+let workerFixture: ReturnType<typeof createClipWorkerFixture>
 
 let fixture: TestDb, db: ApiDb
 beforeEach(() => {
+  workerFixture = createClipWorkerFixture()
+  clip.worker = createClipSearchWorker({scriptPath: workerFixture.scriptPath})
   fixture = createTestDb('automatic-tags-integration')
   db = {...fixture, path: fixture.dbPath}
   installChangeHistory(db.sqlite)
@@ -27,7 +38,12 @@ beforeEach(() => {
   }
   db.sqlite.exec('INSERT INTO tagsInMedia VALUES(2,10,5),(3,10,5),(4,10,5)')
 })
-afterEach(() => { closeTestDb(fixture); configureProAccess(() => ({registered: false, settled: false, grandfathered: false})) })
+afterEach(async () => {
+  await clip.worker?.terminate()
+  workerFixture.dispose()
+  closeTestDb(fixture)
+  configureProAccess(() => ({registered: false, settled: false, grandfathered: false}))
+})
 
 it('runs the real vector search in the background, applies the agreed tag and leaves unrelated images alone', async () => {
   const worker = createAutomaticImageTagsBackground(db)

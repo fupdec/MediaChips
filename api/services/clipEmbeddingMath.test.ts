@@ -196,3 +196,59 @@ describe('clipEmbeddingMath', () => {
     expect(boxes[8]).toEqual([200, 100, 299, 149])
   })
 })
+
+describe('exact CLIP top-K parity', () => {
+  const query = [1, 0, 0]
+  const candidates = [
+    {id: 4, embeddings: [[1, 0, 0], [1, 0, 0]]},
+    {id: 2, embeddings: [[1, 0, 0]]},
+    {id: 2, embeddings: [[0, 1, 0], [1, 0, 0]]},
+    {id: 1, embeddings: [[-1, 0, 0]]},
+    {id: 8, embeddings: []},
+    {id: 9, embeddings: [[NaN, 0, 0]]},
+    {id: 7, embeddings: [[Infinity, 0, 0]]},
+  ]
+  const fullText = (rows: typeof candidates, limit: number) => rows.map(row => {
+    let score = -Infinity, tileIndex = 0
+    row.embeddings.forEach((embedding, index) => {
+      const value = cosineSimilarity(query, embedding)
+      if (value > score) { score = value; tileIndex = index }
+    })
+    return {id: row.id, score: Number.isFinite(score) ? score : 0, tileIndex}
+  }).filter(row => Number.isFinite(row.score)).sort((a, b) => b.score - a.score || a.id - b.id).slice(0, limit)
+
+  it('preserves stable score/id ties, tile ties, negative scores and slice limits', () => {
+    for (const limit of [0, 0.5, 1, 2, 2.9, 4, 20, Infinity, NaN]) {
+      expect(rankByMaxCosineSimilarityHits(query, candidates, limit)).toEqual(fullText(candidates, limit))
+    }
+  })
+
+  it('matches full sorting for seeded text and pairwise rankings, including cooperative mode', async () => {
+    let state = 123456789
+    const next = () => { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; return ((state >>> 0) % 17 - 8) / 8 }
+    const rows = Array.from({length: 300}, (_, index) => ({id: index % 30,
+      embeddings: Array.from({length: index % 4 + 1}, () => Array.from({length: 8}, next))}))
+    const seed = [Array.from({length: 8}, next), Array.from({length: 8}, next)]
+    for (const limit of [1, 7, 50, 500]) {
+      const text = rows.map(row => {
+        let score = -Infinity, tileIndex = 0
+        row.embeddings.forEach((embedding, index) => {
+          const value = cosineSimilarity(seed[0], embedding)
+          if (value > score) { score = value; tileIndex = index }
+        })
+        return {id: row.id, score, tileIndex}
+      }).sort((a, b) => b.score - a.score || a.id - b.id).slice(0, limit)
+      expect(rankByMaxCosineSimilarityHits(seed[0], rows, limit)).toEqual(text)
+      const pairwise = rows.map(row => {
+        let score = -Infinity, tileIndex = 0
+        for (const vector of seed) row.embeddings.forEach((embedding, index) => {
+          const value = cosineSimilarity(vector, embedding)
+          if (value > score) { score = value; tileIndex = index }
+        })
+        return {id: row.id, score, tileIndex, tileCount: row.embeddings.length}
+      }).sort((a, b) => b.score - a.score || a.id - b.id).slice(0, limit)
+      expect(rankByMaxPairwiseCosineSimilarityHits(seed, rows, limit)).toEqual(pairwise)
+      expect(await rankByMaxPairwiseCosineSimilarityHitsCooperative(seed, rows, limit, {sliceMs: 0})).toEqual(pairwise)
+    }
+  })
+})

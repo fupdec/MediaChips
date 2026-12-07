@@ -254,6 +254,7 @@ export default function (db: ApiDb) {
       const parsedLimit = body.limit == null ? NaN : Number(body.limit)
       const locale = body.locale == null ? null : String(body.locale)
       const result = await semanticSearchMedia(db, {
+        signal: createRequestAbortSignal(req, res),
         query: String(body.query || ''),
         mediaTypeId: Number.isFinite(mediaTypeId as number) ? mediaTypeId : null,
         ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? {limit: parsedLimit} : {}),
@@ -275,6 +276,7 @@ export default function (db: ApiDb) {
       const seedId = Number(body.seedId)
       const parsedLimit = body.limit == null ? NaN : Number(body.limit)
       const result = await findSimilarByClip(db, seedId, {
+        signal: createRequestAbortSignal(req, res),
         ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? {limit: parsedLimit} : {}),
       })
       sendOk(res, result)
@@ -486,9 +488,21 @@ export default function (db: ApiDb) {
 
   const numberOfMediaWithTag = function (req: ApiRequest, res: ApiResponse) {
     try {
-      const count = mediaRepo.countWithTag(req.query.tagId)
-      const byMediaType = mediaRepo.countWithTagByMediaType(req.query.tagId)
-      sendOk(res, {count, byMediaType})
+      sendOk(res, mediaRepo.countsWithTag(req.query.tagId))
+    } catch (err) {
+      sendControllerError(res, err, "Some error occurred while performing query.")
+    }
+  };
+
+  /** Tag grid cards ask in one batch instead of one request per card. */
+  const numberOfMediaWithTags = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const {tagIds} = getRequestBody<{tagIds: number[]}>(req)
+      const counts: Record<number, {count: number; byMediaType: Record<number, number>}> = {}
+      for (const tagId of new Set(tagIds)) {
+        counts[tagId] = mediaRepo.countsWithTag(tagId)
+      }
+      sendOk(res, {counts})
     } catch (err) {
       sendControllerError(res, err, "Some error occurred while performing query.")
     }
@@ -728,6 +742,7 @@ export default function (db: ApiDb) {
 
   return {
     numberOfMediaWithTag,
+    numberOfMediaWithTags,
     updatePath,
     update,
     deleteOne,

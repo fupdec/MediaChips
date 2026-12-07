@@ -190,12 +190,14 @@ function loadRandomSeedCandidates(
 }
 
 function libraryHasSimilarSignals(db: ApiDb): boolean {
-  const indexed = queryGet<{count?: number}>(db, `
-    SELECT COUNT(*) AS count
+  // One row is enough: counting walks every stored vector row (about 0.1 s for 20k CLIP previews).
+  const indexed = queryGet<{ok?: number}>(db, `
+    SELECT 1 AS ok
     FROM mediaClipEmbeddings
     WHERE model = :model
+    LIMIT 1
   `, {model: CLIP_EMBEDDING_INDEX_KEY})
-  if (Number(indexed?.count) > 0) return true
+  if (Number(indexed?.ok) === 1) return true
 
   const tagged = queryGet<{ok?: number}>(db, `
     SELECT 1 AS ok

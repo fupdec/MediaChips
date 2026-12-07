@@ -53,6 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The sidebar tag tree loads the saved tag order of all expanded categories with one request at startup instead of two requests per category.
 
+- AI-index status updates counts from changed media/embedding rows instead of rescanning every preview folder and media row after each embedding write. Preview inventories refresh only when their directories change, with explicit and periodic full reconciliation; transaction rollbacks, library restoration and external database writes remain safe.
+
+- CLIP text and similar-media searches use exact top-K selection in a persistent worker-owned vector index. Warm queries send only query vectors; embedding and media-type changes update individual index entries, with reloads after external writes or library changes.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.
@@ -61,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Library sizes in Settings → Databases are measured at most two at a time and reused for 30 seconds, so opening the page no longer runs a disk walk over every library's generated files at once. Deleting, compacting, merging and clearing generated data refresh them.
 
-- CLIP similarity keeps its in-memory index current when a single embedding is written instead of reloading every vector, so Home "Similar", visual search and automatic tagging no longer stall the server while CLIP indexing runs. The CLIP indexing status lists preview folders asynchronously and reuses its counts for 30 seconds until an embedding changes.
+- CLIP similarity keeps its in-memory index current when a single embedding is written instead of reloading every vector, so Home "Similar", visual search and automatic tagging no longer stall the server while CLIP indexing runs. The CLIP indexing status now tracks row changes incrementally and reuses unchanged preview inventories.
 
 - The app starts with less code: the bundled changelog and version history load only when a changelog or "What's new" dialog opens or an update is offered.
 
@@ -70,6 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Change history keeps about the last 500,000 recorded field changes (roughly 100 MB). Older operations are removed whole in the background, and the newest operation is always kept, so the latest bulk edit stays undoable even on very large libraries. Before, every bulk edit grew the journal without limit (replacing 3 tags on 200,000 images adds about 1.2 million entries). Settings → Change history shows how much the journal holds and can clear it.
 
 - Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
+
+- Home "Similar" checks whether the library has CLIP vectors by looking for one instead of counting them all (about 95 ms → under 1 ms on a library with 20,000 indexed previews).
 
 ### Added
 

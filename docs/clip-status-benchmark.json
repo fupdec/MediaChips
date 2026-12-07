@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-07T06:35:35.993Z",
+  "node": "v22.22.0",
+  "runs": 5,
+  "warmupPairs": 1,
+  "baselineSHA256": "bd7ae74414fe246c66a3671c073901c5b56cff90958c8565b1d9534794f5911a",
+  "method": "Synthetic empty JPG previews and separate in-memory SQLite connections per variant; no inference/media. Alternating order, full counter parity, excluded setup/transpilation and one paired warm-up. Embedding scenarios include writes; preview mutation precedes both timings. Cold means an empty counter, with OS/SQLite caches and TEMP tracking warm. Before executes the frozen full scanner used on embedding-cache invalidation. I/O counters measured separately.",
+  "results": [
+    {
+      "count": 10000,
+      "scenario": "cold",
+      "beforeMedianMs": 28.73008300000015,
+      "afterMedianMs": 32.08833400000003,
+      "samples": {
+        "before": [
+          28.73008300000015,
+          25.200625000000173,
+          28.012917000000016,
+          32.79995799999983,
+          33.30441700000006
+        ],
+        "after": [
+          32.08833400000003,
+          29.70337500000005,
+          26.201166000000057,
+          40.26345800000013,
+          37.10270799999989
+        ]
+      }
+    },
+    {
+      "count": 10000,
+      "scenario": "one-embedding",
+      "beforeMedianMs": 21.45129199999974,
+      "afterMedianMs": 0.6370420000002923,
+      "samples": {
+        "before": [
+          17.39883400000008,
+          15.840249999999742,
+          42.2682920000002,
+          21.45129199999974,
+          39.67683299999999
+        ],
+        "after": [
+          0.6370420000002923,
+          0.8261250000000473,
+          0.5213330000001406,
+          1.0629579999999805,
+          0.3946659999996882
+        ]
+      }
+    },
+    {
+      "count": 10000,
+      "scenario": "100-embeddings",
+      "beforeMedianMs": 24.15166599999975,
+      "afterMedianMs": 4.648415999999997,
+      "samples": {
+        "before": [
+          29.223457999999937,
+          22.17925000000014,
+          31.70279100000016,
+          18.972167000000354,
+          24.15166599999975
+        ],
+        "after": [
+          4.801416999999674,
+          3.466707999999926,
+          3.74612500000012,
+          4.648415999999997,
+          5.0976660000001175
+        ]
+      }
+    },
+    {
+      "count": 10000,
+      "scenario": "preview-grid",
+      "beforeMedianMs": 20.43337500000007,
+      "afterMedianMs": 4.79424999999992,
+      "samples": {
+        "before": [
+          16.68229199999996,
+          20.43337500000007,
+          19.55166599999984,
+          21.063124999999673,
+          23.145125000000007
+        ],
+        "after": [
+          4.79424999999992,
+          4.63695800000005,
+          5.497292000000016,
+          5.434540999999626,
+          4.444707999999991
+        ]
+      }
+    },
+    {
+      "count": 10000,
+      "scenario": "one-embedding-io",
+      "io": {
+        "before": {
+          "directoryListings": 3,
+          "mediaRowsRead": 10000
+        },
+        "after": {
+          "directoryListings": 0,
+          "mediaRowsRead": 1
+        }
+      }
+    },
+    {
+      "count": 50000,
+      "scenario": "cold",
+      "beforeMedianMs": 88.61454200000117,
+      "afterMedianMs": 96.93862500000068,
+      "samples": {
+        "before": [
+          92.73279100000036,
+          87.01358299999993,
+          87.34229199999936,
+          94.32804100000067,
+          88.61454200000117
+        ],
+        "after": [
+          100.60408400000051,
+          96.72520799999984,
+          99.51249999999891,
+          96.93862500000068,
+          96.48175000000083
+        ]
+      }
+    },
+    {
+      "count": 50000,
+      "scenario": "one-embedding",
+      "beforeMedianMs": 88.35675000000083,
+      "afterMedianMs": 0.2640419999988808,
+      "samples": {
+        "before": [
+          92.24979100000019,
+          92.51050000000032,
+          88.35675000000083,
+          88.15929200000028,
+          88.05812499999956
+        ],
+        "after": [
+          0.2640419999988808,
+          0.5682500000002619,
+          0.26291700000001583,
+          0.502582999999504,
+          0.23429100000066683
+        ]
+      }
+    },
+    {
+      "count": 50000,
+      "scenario": "100-embeddings",
+      "beforeMedianMs": 95.67220799999996,
+      "afterMedianMs": 2.98491599999943,
+      "samples": {
+        "before": [
+          91.78887500000019,
+          95.67220799999996,
+          100.58379199999945,
+          108.26987499999996,
+          91.69187500000044
+        ],
+        "after": [
+          2.7662920000002487,
+          3.692333000000872,
+          3.0926669999989826,
+          2.98491599999943,
+          2.693457999999737
+        ]
+      }
+    },
+    {
+      "count": 50000,
+      "scenario": "preview-grid",
+      "beforeMedianMs": 97.8422499999997,
+      "afterMedianMs": 12.755542000000787,
+      "samples": {
+        "before": [
+          111.30249999999978,
+          98.2781670000004,
+          97.8422499999997,
+          96.23212500000045,
+          90.67733399999997
+        ],
+        "after": [
+          12.755542000000787,
+          13.969833000001017,
+          12.483833000000232,
+          13.775207999999111,
+          12.449209000000337
+        ]
+      }
+    },
+    {
+      "count": 50000,
+      "scenario": "one-embedding-io",
+      "io": {
+        "before": {
+          "directoryListings": 3,
+          "mediaRowsRead": 50000
+        },
+        "after": {
+          "directoryListings": 0,
+          "mediaRowsRead": 1
+        }
+      }
+    }
+  ]
+}

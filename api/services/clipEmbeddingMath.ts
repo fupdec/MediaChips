@@ -176,6 +176,53 @@ export type ClipSimilarityHit = {
   tileIndex: number
 }
 
+/** Exact bounded selection; stable score/id ties retain their original input order. */
+function createClipTopK<T extends {id: number; score: number}>(capacity: number) {
+  type Entry = {hit: T; order: number}
+  const heap: Entry[] = []
+  let order = 0
+  const compare = (a: Entry, b: Entry) => b.hit.score - a.hit.score || a.hit.id - b.hit.id || a.order - b.order
+  return {
+    add(hit: T) {
+      const sequence = order++
+      if (!capacity || !Number.isFinite(hit.score)) return
+      if (heap.length === capacity && (hit.score < heap[0].hit.score
+        || (hit.score === heap[0].hit.score && hit.id >= heap[0].hit.id))) return
+      const entry = {hit, order: sequence}
+      if (heap.length < capacity) {
+        heap.push(entry)
+        let index = heap.length - 1
+        while (index > 0) {
+          const parent = (index - 1) >> 1
+          if (compare(heap[index], heap[parent]) <= 0) break
+          const previous = heap[parent]
+          heap[parent] = heap[index]
+          heap[index] = previous
+          index = parent
+        }
+      } else {
+        heap[0] = entry
+        let index = 0
+        while (true) {
+          const left = index * 2 + 1, right = left + 1
+          if (left >= heap.length) break
+          const worst = right < heap.length && compare(heap[right], heap[left]) > 0 ? right : left
+          if (compare(heap[worst], heap[index]) <= 0) break
+          const previous = heap[worst]
+          heap[worst] = heap[index]
+          heap[index] = previous
+          index = worst
+        }
+      }
+    },
+    sorted: () => heap.sort(compare).map(entry => entry.hit),
+  }
+}
+
+function clipTopKCapacity(count: number, limit: number): number {
+  return Math.max(0, Math.min(count, Math.trunc(limit) || 0))
+}
+
 /** Rank media by the best matching tile, preserving tile index. */
 export function rankByMaxCosineSimilarityHits(
   query: ClipEmbeddingVector,
@@ -183,19 +230,12 @@ export function rankByMaxCosineSimilarityHits(
   limit: number,
 ): ClipSimilarityHit[] {
   if (!query.length || limit <= 0) return []
-  const scored = candidates
-    .map((candidate) => {
-      const best = bestTileCosineSimilarity(query, candidate.embeddings)
-      return {
-        id: candidate.id,
-        score: best.score,
-        tileIndex: best.tileIndex,
-      }
-    })
-    .filter((row) => Number.isFinite(row.score))
-    .sort((a, b) => b.score - a.score || a.id - b.id)
-
-  return scored.slice(0, limit)
+  const best = createClipTopK<ClipSimilarityHit>(clipTopKCapacity(candidates.length, limit))
+  for (const candidate of candidates) {
+    const match = bestTileCosineSimilarity(query, candidate.embeddings)
+    best.add({id: candidate.id, score: match.score, tileIndex: match.tileIndex})
+  }
+  return best.sorted()
 }
 
 /** Rank media by the best matching tile (max-pooled CLIP score). */
@@ -220,19 +260,12 @@ export function rankByMaxPairwiseCosineSimilarityHits(
   limit: number,
 ): ClipPairwiseSimilarityHit[] {
   if (!seed.length || limit <= 0) return []
-  return candidates
-    .map((candidate) => {
-      const best = bestPairwiseCosineSimilarity(seed, candidate.embeddings)
-      return {
-        id: candidate.id,
-        score: best.score,
-        tileIndex: best.tileIndex,
-        tileCount: candidate.embeddings.length,
-      }
-    })
-    .filter((row) => Number.isFinite(row.score))
-    .sort((a, b) => b.score - a.score || a.id - b.id)
-    .slice(0, limit)
+  const best = createClipTopK<ClipPairwiseSimilarityHit>(clipTopKCapacity(candidates.length, limit))
+  for (const candidate of candidates) {
+    const match = bestPairwiseCosineSimilarity(seed, candidate.embeddings)
+    best.add({id: candidate.id, score: match.score, tileIndex: match.tileIndex, tileCount: candidate.embeddings.length})
+  }
+  return best.sorted()
 }
 
 const defaultYield = () => new Promise<void>((resolve) => { setImmediate(resolve) })
@@ -252,12 +285,12 @@ export async function rankByMaxPairwiseCosineSimilarityHitsCooperative(
   const yieldFn = options.yieldFn ?? defaultYield
   const now = options.now ?? (() => performance.now())
 
-  const rows: ClipPairwiseSimilarityHit[] = []
+  const rows = createClipTopK<ClipPairwiseSimilarityHit>(clipTopKCapacity(candidates.length, limit))
   let sliceStart = now()
   for (const candidate of candidates) {
     const best = bestPairwiseCosineSimilarity(seed, candidate.embeddings)
     if (Number.isFinite(best.score)) {
-      rows.push({
+      rows.add({
         id: candidate.id,
         score: best.score,
         tileIndex: best.tileIndex,
@@ -269,7 +302,7 @@ export async function rankByMaxPairwiseCosineSimilarityHitsCooperative(
       sliceStart = now()
     }
   }
-  return rows.sort((a, b) => b.score - a.score || a.id - b.id).slice(0, limit)
+  return rows.sorted()
 }
 
 export function rankByMaxPairwiseCosineSimilarity(
