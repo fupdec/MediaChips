@@ -1,10 +1,11 @@
-import {app, ipcMain, shell, type BrowserWindow} from 'electron'
+import {app, autoUpdater as nativeAutoUpdater, ipcMain, shell, type BrowserWindow} from 'electron'
 import {execSync} from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import {autoUpdater, type UpdateInfo, type ProgressInfo} from 'electron-updater'
 
 import { apiErrorMessage } from '../api/types/errors'
+import {createUpdateQuitWatchdog} from './updateQuitWatchdog'
 export const RELEASES_URL = 'https://github.com/fupdec/MediaChips/releases/latest'
 const RELEASES_BASE = 'https://github.com/fupdec/MediaChips/releases/download'
 
@@ -26,6 +27,8 @@ type UpdaterState = {
 type GetWindowFn = () => BrowserWindow | null
 
 let getMainWindow: GetWindowFn = () => null
+let setInstallingUpdate: (value: boolean) => void = () => {}
+let installRequested = false
 let currentState: UpdaterState = {state: 'idle'}
 
 function isPortableBuild(): boolean {
@@ -124,8 +127,13 @@ function sendDownloadedStatus(info: UpdateInfo): void {
   })
 }
 
-export function initAppUpdater({getWindow}: { getWindow: GetWindowFn }): void {
+export function initAppUpdater({getWindow, setInstallingUpdate: setInstalling}: {
+  getWindow: GetWindowFn
+  /** Marks the app as quitting so window close handlers (hide-to-tray) let quitAndInstall close them. */
+  setInstallingUpdate?: (value: boolean) => void
+}): void {
   getMainWindow = getWindow
+  if (setInstalling) setInstallingUpdate = setInstalling
 
   const disabledReason = getDisabledReason()
   if (disabledReason) {
@@ -187,8 +195,31 @@ export function initAppUpdater({getWindow}: { getWindow: GetWindowFn }): void {
       sendDownloadedStatus(info)
     })
 
+    if (process.platform === 'darwin') {
+      const quitWatchdog = createUpdateQuitWatchdog({
+        quit: () => app.quit(),
+        log: (message) => console.warn(message),
+        setTimer: (callback, ms) => {
+          const timer = setTimeout(callback, ms)
+          timer.unref?.()
+          return timer
+        },
+        clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+      })
+      nativeAutoUpdater.on('before-quit-for-update', () => {
+        console.log('[updater] before-quit-for-update: closing windows to install the update')
+        quitWatchdog.arm()
+      })
+      app.on('will-quit', () => quitWatchdog.markExiting())
+    }
+
     autoUpdater.on('error', (error: Error) => {
       const message = error?.message || String(error)
+      if (installRequested) {
+        // Install failed: the app stays open, so closing the window must hide to tray again.
+        installRequested = false
+        setInstallingUpdate(false)
+      }
       if (isSignatureValidationError(message) && requiresManualInstall()) {
         const nextVersion = currentState.nextVersion || app.getVersion()
         sendStatus({
@@ -251,6 +282,9 @@ export function initAppUpdater({getWindow}: { getWindow: GetWindowFn }): void {
       return {...currentState}
     }
 
+    console.log(`[updater] install requested (state=${currentState.state}, next=${currentState.nextVersion || '?'})`)
+    installRequested = true
+    setInstallingUpdate(true)
     autoUpdater.quitAndInstall(false, true)
     return {...currentState}
   })

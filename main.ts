@@ -44,6 +44,11 @@ import {
   resolveElectronDataDir,
 } from './electron/serverProcess'
 import {
+  STARTUP_T0_ENV,
+  logStartupMark,
+  resolveStartupT0,
+} from './shared/startupTimeline'
+import {
   createDefaultConfig,
   loadConfigFile,
   saveConfigFile,
@@ -61,6 +66,11 @@ type ServerWindowConfig = {
 type ShellConfig = ConfigFileRecord & ServerWindowConfig
 
 process.electron_app = app
+
+// One clock for Electron, API child and renderer cold-start marks (as early as practical).
+const startupT0 = resolveStartupT0(process.env)
+process.env[STARTUP_T0_ENV] = String(startupT0)
+logStartupMark('electron process start', startupT0)
 
 // Mirrors console output into <data dir>/logs/main.log (shown next to server.log in Settings → About).
 initAppLog('main', app.getVersion())
@@ -183,17 +193,16 @@ function getShellConfigForRenderer(): Record<string, unknown> {
   return shellConfig as unknown as Record<string, unknown>
 }
 
-const startupStartedAt = Date.now()
-
 const apiSupervisor = createServerProcessSupervisor({
   appRoot,
   dataDir,
   resourcesPath: process.resourcesPath,
+  startupT0,
 })
 
 try {
   apiSupervisor.start()
-  console.log(`[startup] API process spawned (+${Date.now() - startupStartedAt}ms)`)
+  logStartupMark('API process spawned', startupT0)
 } catch (error) {
   console.error('Failed to start MediaChips API server process:', error)
   app.quit()
@@ -207,7 +216,9 @@ const waitForBackendInner = createWaitForBackend({
 const waitForBackend = async (port: number, timeoutMs?: number) => {
   const pingStartedAt = Date.now()
   await waitForBackendInner(port, timeoutMs)
-  console.log(`[startup] /api/ping ok (+${Date.now() - startupStartedAt}ms, wait ${Date.now() - pingStartedAt}ms)`)
+  console.log(
+    `[startup] /api/ping ok (+${Date.now() - startupT0}ms, wait ${Date.now() - pingStartedAt}ms)`,
+  )
   await refreshApiConfigCache()
 }
 
@@ -295,7 +306,10 @@ const loadingWindow = createLoadingWindowController({
   getMainWindow: () => mainWindow.getWindow(),
   getLoadingPageUrl,
   getAppRoot: () => appRoot,
-  onReadyLog: () => { devLog('App ready') },
+  onReadyLog: () => {
+    logStartupMark('main window revealed', startupT0)
+    devLog('App ready')
+  },
 })
 
 const {
@@ -402,12 +416,17 @@ const appLifecycle = createAppLifecycleController({
   schedulePlayerWarmup: () => playerWindow.schedulePlayerWarmup(),
   revealMainWindow,
   closeServerListener: () => { apiSupervisor.stop() },
-  initAppUpdater: () => initAppUpdater({getWindow: () => mainWindow.getWindow()}),
+  initAppUpdater: () => initAppUpdater({
+    getWindow: () => mainWindow.getWindow(),
+    // Clicking Install must close every window (no hide-to-tray) without waiting for Squirrel's event.
+    setInstallingUpdate: (value) => { appLifecycle.setIsQuitting(value) },
+  }),
   getMinimizeToTray: () => appTray.getMinimizeToTray(),
   flushPendingMenuAction: () => menuActionDelivery.flush(),
   handleJumpListAction: (action) => appTray.handleJumpListAction(action),
   clearStaleServiceWorkers: () => clearStaleServiceWorkers(session.defaultSession),
   logStartup: (message) => { console.log(message) },
+  startupT0,
 })
 
 registerWindowChromeIpc({

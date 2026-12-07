@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - macOS tray menus use native status-item menu tracking so they can open while another application occupies a fullscreen Space.
 
+- macOS: Install update closes all windows and quits the app on its own even with minimize-to-tray on; if a window still refuses to close, the app quits after a few seconds so the update installs. Install requests are logged in `main.log`.
 - The player names the exact source it streams from — the chosen copy or the offline copy — instead of listing every connection that holds the file.
 
 ## [3.3.0] - 2026-12-05
