@@ -206,6 +206,8 @@ export async function connectWebDav(config: NasConnectionInput, credentials: Nas
         const response = await request(urlFor(key), 'DELETE', {...(etag ? {'If-Match': etag} : {})})
         response.resume()
       }, close,
+      // HTTP has no session to lose: a transport stays usable until it is closed, so the pool can hand it out again.
+      isOpen: () => !closed,
     }
   } catch (err) { close(); throw err }
 }

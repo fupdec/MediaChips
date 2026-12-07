@@ -28,7 +28,8 @@ import {mediaFileKind, mediaFileContentType} from '../../../shared/mediaFormats'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {markCatalogSourceDisconnected} from '../mediaCatalogSources'
 import {beginNasForegroundWork} from './foregroundActivity'
-import {createNasConnectionPool, nasPoolFingerprint, sharedNasConnectionPool, type NasConnectionPool} from './connectionPool'
+import {sharedUnreachableConnections} from './unreachableConnections'
+import {createNasConnectionPool, isPooledNasProtocol, nasPoolFingerprint, sharedNasConnectionPool, type NasConnectionPool} from './connectionPool'
 
 type Connector = typeof connectNas
 type PlaybackSession = {library: string; mediaId: number | null; mediaPath: string | null; locationId: string | null; connectionId: string; path: string; size: number; version: string; expires: number}
@@ -57,6 +58,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
   const takeIdle = (row: typeof sourceConnections.$inferSelect) => pool.take(row.id, poolKey(row))
   const invalidateConnection = (id: string) => {
     pool.invalidate(id)
+    sharedUnreachableConnections.forget(id)
     for (const [key, session] of sessions) if (session.connectionId === id) sessions.delete(key)
     for (const controller of activeRequests.get(id) || []) controller.abort()
   }
@@ -107,7 +109,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
     try {
       const config = NasConnectionSchema.parse(JSON.parse(row.config))
       // Playback preparation hands its SFTP connection to the stream requests that follow at once.
-      const pooled = Boolean(options.pool) && config.protocol === 'sftp'
+      const pooled = Boolean(options.pool) && isPooledNasProtocol(config.protocol)
       let reused = pooled ? takeIdle(row) : undefined
       transport = reused ?? (pooled ? await openPooled(row, config, controller.signal) : await connect(config, secrets.get(row.credentialRef), controller.signal))
       assertCurrent()
@@ -382,7 +384,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       }
       try {
         const config = NasConnectionSchema.parse(JSON.parse(row.config))
-        const pooled = config.protocol === 'sftp'
+        const pooled = isPooledNasProtocol(config.protocol)
         const open = () => pooled ? openPooled(row, config, controller.signal) : connect(config, secrets.get(row.credentialRef), controller.signal)
         let reused = pooled ? takeIdle(row) : undefined
         transport = reused ?? await open()

@@ -8,7 +8,8 @@ import {NasConnectionSchema} from '../../../shared/nas'
 import {getCloudDriveService} from '../cloudDrive'
 import {createNasCredentialStore} from '../nas/credentials'
 import {connectNas} from '../nas/transport'
-import {nasPoolFingerprint, sharedNasConnectionPool} from '../nas/connectionPool'
+import {isPooledNasProtocol, nasPoolFingerprint, sharedNasConnectionPool} from '../nas/connectionPool'
+import {sharedUnreachableConnections} from '../nas/unreachableConnections'
 import {createNasSourceAdapter, createPooledNasSourceAdapter} from './nasAdapter'
 import {createDriveSourceAdapter} from './driveAdapter'
 import type {SourceWriteAdapter} from './adapter'
@@ -39,10 +40,28 @@ export async function openSource(db: ApiDb, connectionId: string, signal: AbortS
   }
   const credentials = createNasCredentialStore().get(row.credentialRef)
   const config = NasConnectionSchema.parse(JSON.parse(row.config))
-  if (config.protocol !== 'sftp') return createNasSourceAdapter(await connectNas(config, credentials, signal))
-  // Background work (probe, posters, hashes, copy checks) opens the source for every step and every FFmpeg
-  // Range request; reuse idle SSH sessions shared with playback instead of a handshake each time.
   const pool = sharedNasConnectionPool, fingerprint = nasPoolFingerprint(row.config, row.credentialRef)
-  const transport = pool.take(row.id, fingerprint) ?? await pool.open(row.id, fingerprint, life => connectNas(config, credentials, life), signal)
-  return createPooledNasSourceAdapter(transport, pool.release)
+  // Background work (probe, posters, hashes, copy checks) and copy playback open the source for every step and every
+  // Range request; reuse idle SSH sessions and WebDAV clients shared with playback instead of a handshake each time.
+  const pooled = isPooledNasProtocol(config.protocol)
+  const idle = pooled ? pool.take(row.id, fingerprint) : undefined
+  if (idle) return createPooledNasSourceAdapter(idle, pool.release)
+  const transport = await connectRemembered(row.id, fingerprint, signal, () => pooled
+    ? pool.open(row.id, fingerprint, life => connectNas(config, credentials, life), signal)
+    : connectNas(config, credentials, signal))
+  return pooled ? createPooledNasSourceAdapter(transport, pool.release) : createNasSourceAdapter(transport)
+}
+
+/** An offline NAS answers every connect only after a network timeout; fail at once while it is known to be down. */
+async function connectRemembered<T>(id: string, fingerprint: string, signal: AbortSignal, connect: () => Promise<T>): Promise<T> {
+  const unreachable = sharedUnreachableConnections
+  unreachable.assertReachable(id, fingerprint)
+  try {
+    const transport = await connect()
+    unreachable.noteSuccess(id)
+    return transport
+  } catch (err) {
+    unreachable.noteFailure(id, fingerprint, err, signal)
+    throw err
+  }
 }

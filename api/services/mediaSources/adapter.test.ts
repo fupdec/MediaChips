@@ -118,3 +118,23 @@ it.each(['nas', 'gdrive'] as const)('cancels a pending %s stat without waiting f
   finish()
   adapter.close()
 })
+
+it('reads a NAS file right after its stat without asking the server again, but stats again afterwards', async () => {
+  const transport = nasTransport()
+  const adapter = createNasSourceAdapter(transport)
+  await adapter.stat('sample.mp4')
+  const result = await adapter.read('sample.mp4', 'bytes=0-9')
+  expect(result.status).toBe(206)
+  expect(transport.stat).toHaveBeenCalledTimes(1)
+  // The stat after reading (callers compare versions) and a second read both go to the server.
+  await adapter.stat('sample.mp4')
+  expect(transport.stat).toHaveBeenCalledTimes(2)
+  await adapter.read('sample.mp4', 'bytes=0-9')
+  await adapter.read('sample.mp4', 'bytes=0-9')
+  expect(transport.stat).toHaveBeenCalledTimes(3)
+  // A different file is never served from the remembered stat.
+  await adapter.stat('sample.mp4')
+  await adapter.read('other.mp4', 'bytes=0-9')
+  expect(transport.stat).toHaveBeenLastCalledWith('other.mp4')
+  adapter.close()
+})

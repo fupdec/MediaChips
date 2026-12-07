@@ -13,6 +13,14 @@ const object = (resourceKey: string, file: NasFile): SourceObject => ({
   contentType: mediaFileContentType(resourceKey) || 'application/octet-stream',
 })
 
+/**
+ * The last `stat` per transport. Callers stat a file and read it at once (a playback Range request, a fingerprint
+ * sample); over WebDAV each stat is a PROPFIND round trip of a few hundred ms. `read` reuses a stat of the same file
+ * taken just before, once, so a later `stat` (callers compare the version after reading) still asks the server.
+ */
+const recentStats = new WeakMap<NasTransport, {key: string; file: SourceObject; at: number}>()
+const RECENT_STAT_MS = 2_000
+
 /** Owns one NAS session. Only reads already implemented by the transport are advertised. */
 export function createNasSourceAdapter(transport: NasTransport): SourceWriteAdapter {
   const run = <T>(action: () => Promise<T>, signal?: AbortSignal) => sourceOperation(action, signal, () => transport.close())
@@ -50,11 +58,16 @@ export function createNasSourceAdapter(transport: NasTransport): SourceWriteAdap
     },
     async stat(key, signal) {
       key = normalizeNasRelativePath(key)
-      return object(key, await run(() => transport.stat(key), signal))
+      const file = object(key, await run(() => transport.stat(key), signal))
+      recentStats.set(transport, {key, file, at: Date.now()})
+      return file
     },
     async read(key, rangeHeader, signal) {
       key = normalizeNasRelativePath(key)
-      const file = await this.stat(key, signal)
+      const recent = recentStats.get(transport)
+      recentStats.delete(transport)
+      const file = recent && recent.key === key && Date.now() - recent.at < RECENT_STAT_MS ? recent.file : await this.stat(key, signal)
+      recentStats.delete(transport)
       if (file.isDirectory) throw new NasError('invalid_file', 'Select a file.', 400)
       const range = parseSourceRange(rangeHeader, file.size)
       if (!range) throw new NasError('invalid_range', 'Invalid byte range.', 416)

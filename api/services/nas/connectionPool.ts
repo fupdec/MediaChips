@@ -4,8 +4,9 @@ type IdleEntry = {transport: NasTransport; fingerprint: string; timer: ReturnTyp
 type Owned = {life: AbortController; id: string; fingerprint: string; generation: number}
 
 /**
- * Keeps idle SFTP connections per NAS connection id. An SSH handshake costs 0.25 s to seconds and NAS
- * boxes cap concurrent SSH sessions, so playback, browsing and background processing share one pool.
+ * Keeps idle SFTP and WebDAV connections per NAS connection id. An SSH handshake costs 0.25 s to seconds and NAS
+ * boxes cap concurrent SSH sessions; a WebDAV connect checks the root folder with a request of its own (a few
+ * hundred ms over the internet). Playback, browsing and background processing share one pool.
  * `fingerprint` (config + credential ref) keeps a connection from being reused after the settings changed;
  * `invalidate` drops idle connections and refuses the ones still in use when they come back.
  */
@@ -83,5 +84,11 @@ export type NasConnectionPool = ReturnType<typeof createNasConnectionPool>
 
 /** One pool per API process. */
 export const sharedNasConnectionPool = createNasConnectionPool()
+
+/**
+ * Protocols whose connections are pooled. FTP is not: its control connection allows one transfer at a time and
+ * servers drop idle sessions quickly.
+ */
+export const isPooledNasProtocol = (protocol: string) => protocol === 'sftp' || protocol === 'webdav'
 
 export const nasPoolFingerprint = (config: string, credentialRef: string) => `${credentialRef}\u0000${config}`

@@ -188,10 +188,13 @@ describe('WebDAV HTTPS transport', () => {
     mode = ''
     const readingController = new AbortController()
     const transport = await connectNas(config, {password: 'secret'}, readingController.signal)
+    // The pool may hand an open client out again; cancelling its connect signal closes it.
+    expect(transport.isOpen?.()).toBe(true)
     mode = 'slow-read'
     const reading = collect(await transport.read(name, 0, 9))
     setTimeout(() => readingController.abort(), 30)
     await expect(reading).rejects.toMatchObject({code: 'stream_failed'})
+    expect(transport.isOpen?.()).toBe(false)
     transport.close()
   })
   it('validates WebDAV inputs and refuses traversal before requests', async () => {
