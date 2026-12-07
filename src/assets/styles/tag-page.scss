@@ -136,6 +136,10 @@
         rgb(var(--v-theme-background)) 100%
       );
     }
+
+    &:has(> .bg-header)::after {
+      content: none;
+    }
   }
   .bg-image {
     // A soft colour wash rather than a recognisable blurry picture.
@@ -998,10 +1002,6 @@
     inset: auto;
     height: clamp(200px, 28vw, 360px);
     background: rgb(var(--v-theme-surface));
-
-    &::after {
-      background: linear-gradient(to bottom, transparent 85%, rgba(var(--v-theme-surface), 0.6));
-    }
 
     // A real banner sets its own height from its aspect ratio: full width, nothing cropped.
     &:has(> .bg-header) {

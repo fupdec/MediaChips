@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - String filters on custom media/tag fields avoid repeated metadata lookups for empty checks, inequality and substring matching while preserving Unicode, literal wildcards and missing-value semantics.
 
+- Tag pages with a banner use a clean edge into the page content without a gradient overlay.
+
 - Numeric and rating filters on custom media/tag fields read each metadata value once instead of repeating its scalar SQL lookup for empty-value checks and comparison.
 
 - Tag list totals skip assignment-count aggregation joins used only for sorting, avoiding a second scan of media/tag links when opening categories sorted by media, video, image or tag counts.
