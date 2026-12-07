@@ -27,6 +27,9 @@ if (prepareOnly) {
 }
 
 const env = {...process.env}
+// Same default as the Electron-spawned server (electron/serverProcess.ts): more libuv
+// threads so slow file-existence checks cannot stall thumbnail reads.
+if (!env.UV_THREADPOOL_SIZE) env.UV_THREADPOOL_SIZE = '16'
 if (args.has('--lan')) {
   env.MEDIA_CHIPS_ALLOW_LAN = '1'
 }

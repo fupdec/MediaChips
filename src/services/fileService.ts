@@ -9,10 +9,14 @@ import { queueFileExistenceCheck } from '@/utils/fileExistenceBatcher'
 import { isViteDevProxyMode } from '@/utils/apiBaseUrl'
 import {parseDriveMediaPath} from '@shared/cloudDrive'
 import {isNasMediaPath, isRemoteMediaPath} from '@shared/remoteMedia'
+import {getVolumeRoot} from '@shared/volumeRoot'
 
 const NEGATIVE_CACHE_TTL_MS = 60_000
 const POSITIVE_CACHE_TTL_MS = 5 * 60_000
-const FILE_EXISTS_CACHE_MAX = 2_000
+// Large mosaics scroll through tens of thousands of cards; a small cache re-checked
+// every file when scrolling back.
+const FILE_EXISTS_CACHE_MAX = 20_000
+const VOLUME_ROOT_CACHE_TTL_MS = 10_000
 
 const negativeCache = new Map<string, number>()
 const positiveCache = new Map<string, number>()
@@ -25,14 +29,30 @@ function trimCache(map: Map<string, number>, max = FILE_EXISTS_CACHE_MAX) {
   }
 }
 
-function getUnavailableVolumeRoot(filePath: string) {
-  if (!isElectron()) return null
+const volumeRootCache = new Map<string, {available: boolean; expiresAt: number}>()
+const volumeRootInFlight = new Map<string, Promise<boolean | null>>()
 
-  const normalized = filePath.replace(/\\/g, '/')
-  const volumesMatch = normalized.match(/^\/Volumes\/([^/]+)(?:\/|$)/i)
-  if (!volumesMatch) return null
+/**
+ * Electron: one IPC probe per drive / share (cached briefly) instead of one per card.
+ * null = could not tell (no bridge); callers then check the file itself.
+ */
+async function isVolumeRootAvailable(root: string): Promise<boolean | null> {
+  const cached = volumeRootCache.get(root)
+  if (cached && cached.expiresAt > Date.now()) return cached.available
 
-  return `/Volumes/${volumesMatch[1]}`
+  const pending = volumeRootInFlight.get(root)
+  if (pending) return pending
+
+  const probe = checkFileExistsElectron(root).then((available) => {
+    if (available !== null) {
+      volumeRootCache.set(root, {available, expiresAt: Date.now() + VOLUME_ROOT_CACHE_TTL_MS})
+    }
+    return available
+  }).finally(() => {
+    volumeRootInFlight.delete(root)
+  })
+  volumeRootInFlight.set(root, probe)
+  return probe
 }
 
 function getCachedNegativeResult(filePath: string) {
@@ -78,6 +98,7 @@ export function invalidateFileExistsCache(filePath?: string) {
 
   negativeCache.clear()
   positiveCache.clear()
+  volumeRootCache.clear()
 }
 
 function canCheckFileViaApi() {
@@ -122,11 +143,11 @@ export async function checkFileExists(filePath: string) {
   const cachedPositive = getCachedPositiveResult(filePath)
   if (cachedPositive === true) return true
 
-  // Cheap volume-root probe only: avoids per-card IPC storms while scrolling.
-  const volumeRoot = getUnavailableVolumeRoot(filePath)
+  // Drive / share gone: every file on it is missing, no per-file request needed.
+  // The server's batch check does the same for browser and NAS clients.
+  const volumeRoot = isElectron() ? getVolumeRoot(filePath) : null
   if (volumeRoot && volumeRoot !== filePath) {
-    const volumeExists = await checkFileExistsElectron(volumeRoot)
-    if (volumeExists === false) {
+    if (await isVolumeRootAvailable(volumeRoot) === false) {
       rememberNegativeResult(filePath)
       return false
     }

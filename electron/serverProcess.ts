@@ -1,6 +1,7 @@
 import {spawn, type ChildProcess} from 'child_process'
 import fs from 'fs'
 import path from 'path'
+import {STARTUP_T0_ENV} from '../shared/startupTimeline'
 
 export type ServerProcessHandles = {
   child: ChildProcess | null
@@ -37,19 +38,34 @@ export function resolveServerProcessCwd(appRoot: string): string {
   return normalized
 }
 
+/**
+ * libuv's default pool has 4 threads, shared by thumbnail reads, sharp resizes and
+ * file-existence checks. A slow volume could occupy all of them and stall the grid.
+ * Keep in sync with the Dockerfile ENV and scripts/run-server.mjs.
+ */
+export const SERVER_UV_THREADPOOL_SIZE = '16'
+
 export function buildServerProcessEnv(options: {
   dataDir: string
   resourcesPath?: string
   baseEnv?: NodeJS.ProcessEnv
+  startupT0?: number
 }): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...(options.baseEnv || process.env),
     ELECTRON_RUN_AS_NODE: '1',
     MEDIA_CHIPS_DATA_DIR: options.dataDir,
   }
+  if (!env.UV_THREADPOOL_SIZE) {
+    env.UV_THREADPOOL_SIZE = SERVER_UV_THREADPOOL_SIZE
+  }
   const resourcesPath = options.resourcesPath?.trim()
   if (resourcesPath) {
     env.MEDIA_CHIPS_RESOURCES_PATH = resourcesPath
+  }
+  const startupT0 = options.startupT0
+  if (startupT0 != null && Number.isFinite(startupT0) && startupT0 > 0) {
+    env[STARTUP_T0_ENV] = String(Math.floor(startupT0))
   }
   return env
 }
@@ -82,6 +98,7 @@ export function startServerProcess(options: {
   dataDir: string
   resourcesPath?: string
   execPath?: string
+  startupT0?: number
   spawnImpl?: typeof spawn
   handles?: ServerProcessHandles
   onExit?: (code: number | null, signal: NodeJS.Signals | null) => void
@@ -92,6 +109,7 @@ export function startServerProcess(options: {
   const env = buildServerProcessEnv({
     dataDir: options.dataDir,
     resourcesPath: options.resourcesPath,
+    startupT0: options.startupT0,
   })
 
   const child = spawnImpl(execPath, [scriptPath], {
@@ -190,6 +208,7 @@ export function createServerProcessSupervisor(options: {
   dataDir: string
   resourcesPath?: string
   execPath?: string
+  startupT0?: number
   spawnImpl?: typeof spawn
   stopPlatform?: NodeJS.Platform
   handles?: ServerProcessHandles
@@ -256,6 +275,7 @@ export function createServerProcessSupervisor(options: {
       dataDir: options.dataDir,
       resourcesPath: options.resourcesPath,
       execPath: options.execPath,
+      startupT0: options.startupT0,
       spawnImpl: options.spawnImpl,
       handles,
       onExit: (code, signal) => {

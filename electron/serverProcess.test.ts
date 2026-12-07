@@ -7,6 +7,7 @@ import path from 'path'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {
   buildServerProcessEnv,
+  SERVER_UV_THREADPOOL_SIZE,
   createServerProcessSupervisor,
   nextRespawnBackoffMs,
   resolveElectronDataDir,
@@ -94,11 +95,19 @@ describe('serverProcess helpers', () => {
       dataDir: '/data/dir',
       resourcesPath: '/resources',
       baseEnv: {PATH: '/bin', KEEP: '1'},
+      startupT0: 1_700_000_000_000,
     })
     expect(env.ELECTRON_RUN_AS_NODE).toBe('1')
     expect(env.MEDIA_CHIPS_DATA_DIR).toBe('/data/dir')
     expect(env.MEDIA_CHIPS_RESOURCES_PATH).toBe('/resources')
+    expect(env.MEDIA_CHIPS_STARTUP_T0).toBe('1700000000000')
     expect(env.KEEP).toBe('1')
+    expect(env.UV_THREADPOOL_SIZE).toBe(SERVER_UV_THREADPOOL_SIZE)
+  })
+
+  it('keeps a user-provided UV_THREADPOOL_SIZE', () => {
+    const env = buildServerProcessEnv({dataDir: '/d', baseEnv: {UV_THREADPOOL_SIZE: '32'}})
+    expect(env.UV_THREADPOOL_SIZE).toBe('32')
   })
 
   it('prefers portable dir for Electron data dir', () => {
