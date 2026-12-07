@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cards, folders, playlists and markers share a cached selection lookup instead of scanning every selected ID for each rendered item, reducing work when many files are selected.
 
+- Home opens faster on big libraries: the year recap and created-at calendar reuse their results for a minute (cleared when media change), and library health counts generated previews with one indexed query instead of hundreds of chunked ones.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.
