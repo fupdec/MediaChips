@@ -35,6 +35,35 @@ describe('filterItems', () => {
     expect(parsed[0].values).toEqual([{value: 'hello', metaId: 3}])
   })
 
+  it('merges non-adjacent rows without changing first-seen order or values', () => {
+    const parsed = parseItemsFromDb([
+      {id: 2, name: 'First', tag_tags: '10^2', tag_values: 'original^3'},
+      {id: 1, name: 'Second'},
+      {id: 2, name: 'Ignored', tag_tags: '10^2,11^2', tag_values: 'replacement^3,new^4'},
+      {id: '2', name: 'String ID'},
+    ])
+
+    expect(parsed.map(({id, name}) => ({id, name}))).toEqual([
+      {id: 2, name: 'First'},
+      {id: 1, name: 'Second'},
+      {id: '2', name: 'String ID'},
+    ])
+    expect(parsed[0].tags).toEqual([{tagId: 10, metaId: 2}, {tagId: 11, metaId: 2}])
+    expect(parsed[0].values).toEqual([{value: 'original', metaId: 3}, {value: 'new', metaId: 4}])
+    expect(parsed[0]).not.toHaveProperty('tag_tags')
+    expect(parsed[0]).not.toHaveProperty('tag_values')
+  })
+
+  it('parses a large tag list and merges duplicates at its end', () => {
+    const rows = Array.from({length: 20_000}, (_, id) => ({id, tag_tags: '10^2'}))
+    const parsed = parseItemsFromDb([...rows, {id: 0, tag_tags: '11^2'}])
+
+    expect(parsed).toHaveLength(rows.length)
+    expect(parsed.map(row => row.id)).toEqual(rows.map(row => row.id))
+    expect(parsed[0].tags).toEqual([{tagId: 10, metaId: 2}, {tagId: 11, metaId: 2}])
+    expect(parsed[parsed.length - 1].tags).toEqual([{tagId: 10, metaId: 2}])
+  })
+
   it('filters by rating and sorts ascending', () => {
     const items = [
       item({id: 1, rating: 2}),
@@ -89,6 +118,56 @@ describe('filterItems', () => {
       'or',
     )
     expect(filtered.map((row) => row.id)).toEqual([1, 3])
+  })
+
+  it.each([
+    {join: 'and' as const, rating: 1, reads: 0, ids: []},
+    {join: 'or' as const, rating: 5, reads: 0, ids: [1]},
+    {join: 'and' as const, rating: 5, reads: 1, ids: [1]},
+    {join: 'or' as const, rating: 1, reads: 1, ids: [1]},
+  ])('short-circuits $join filters only when rating $rating decides the result', ({join, rating, reads, ids}) => {
+    let nameReads = 0
+    const row = item({id: 1, rating})
+    Object.defineProperty(row, 'name', {get: () => {
+      nameReads += 1
+      return 'Match'
+    }})
+
+    const result = filterItems([
+      {param: 'rating', type: 'rating', cond: '>=', val: 4, active: true},
+      {param: 'name', type: 'string', cond: 'like', val: 'match', active: true},
+    ], 'media', [row], 'id', 'asc', false, 'filesize', null, join)
+
+    expect(result.map(entry => entry.id)).toEqual(ids)
+    expect(nameReads).toBe(reads)
+  })
+
+  it.each(['and', 'or'] as const)('keeps every item without active conditions in %s mode', (join) => {
+    const rows = [item({id: 1}), item({id: 2})]
+    const result = filterItems([
+      {param: 'rating', type: 'rating', cond: '>', val: 100, active: false},
+      {param: 'name', type: 'string', val: 'missing', active: true},
+    ], 'media', rows, 'id', 'asc', false, 'filesize', null, join)
+
+    expect(result).toEqual(rows)
+  })
+
+  it('normalizes reusable conditions without mutating the caller filters', () => {
+    const filters = [
+      Object.freeze({param: 'name', type: 'string', cond: 'like', val: '  MATCH  ', active: true}),
+      Object.freeze({param: 'ext', type: 'select', cond: 'in', val: ' MP4, .MKV ', active: true}),
+      Object.freeze({param: ' 3 ', type: 'string', cond: 'like', val: ' VALUE ', active: true}),
+    ]
+    const rows = [
+      item({id: 1, name: 'Match one', ext: 'MP4', values: [{metaId: 3, value: 'Value'}]}),
+      item({id: 2, name: 'Match two', ext: '.mkv', values: [{metaId: 3, value: 'Value'}]}),
+      item({id: 3, name: 'Match three', ext: '.avi', values: [{metaId: 3, value: 'Value'}]}),
+    ]
+
+    for (let run = 0; run < 2; run++) {
+      expect(filterItems(filters, 'media', rows, 'id', 'asc', false).map(row => row.id)).toEqual([1, 2])
+    }
+    expect(filters.map(filter => filter.val)).toEqual(['  MATCH  ', ' MP4, .MKV ', ' VALUE '])
   })
 })
 

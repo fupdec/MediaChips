@@ -1,4 +1,3 @@
-import findIndex from 'lodash/findIndex'
 import uniqBy from 'lodash/uniqBy'
 import isEmpty from 'lodash/isEmpty'
 import groupBy from 'lodash/groupBy'
@@ -47,6 +46,7 @@ export function parseItemsFromDb(items: DbItemRow[]) {
   }
 
   const parsed: ParsedItem[] = []
+  const indexById = new Map<DbItemRow['id'], number>()
   for (const item of items) {
     const parsedData = parseTagsAndValues(item);
 
@@ -56,17 +56,18 @@ export function parseItemsFromDb(items: DbItemRow[]) {
     delete item.tag_tags;
     delete item.tag_values;
 
-    const index = findIndex(parsed, {id: item.id});
-    if (index > -1) {
+    const index = indexById.get(item.id)
+    if (index !== undefined) {
       const existing = parsed[index]
       let tags = [...existing.tags, ...parsedData.tags]
       let values = [...existing.values, ...parsedData.values]
       tags = uniqBy(tags, 'tagId')
       values = uniqBy(values, 'metaId')
       const replaced: ParsedItem = {...existing, tags, values}
-      parsed.splice(index, 1, replaced);
+      parsed[index] = replaced
     } else {
       const merged: ParsedItem = {...item, ...parsedData};
+      indexById.set(item.id, parsed.length)
       parsed.push(merged);
     }
   }
@@ -99,6 +100,13 @@ export function filterItems(
   const filters = filters_all.filter((i: FilterLike) => {
     const isActive = i.active === true || i.active === 1 || i.active === '1'
     return isActive && i.cond
+  }).map((filter) => {
+    let val = filter.val
+    if (filter.type === 'string' && typeof val === 'string') val = val.toLowerCase().trim()
+    if ((filter.type === 'array' || filter.type === 'select') && filter.param === 'ext') {
+      val = parseExtList(val as string | string[] | null | undefined)
+    }
+    return {...filter, val, metaId: resolveMetaId(filter.param)}
   })
   const joinMode = normalizeFiltersJoinMode(filtersJoin)
 
@@ -117,15 +125,13 @@ export function filterItems(
       return false
     }
 
-    const filters_matches = [];
-
     for (const filter of filters) {
       const by = filter.param
       const cond = filter.cond
-      let val = filter.val
+      const val = filter.val
       const type = filter.type
       let is_match = false;
-      const metaId = resolveMetaId(by)
+      const metaId = filter.metaId
       let item_val
 
       if (metaId !== null) {
@@ -135,7 +141,6 @@ export function filterItems(
         item_val = item[by as keyof ParsedItem]
       }
 
-      if (type == 'string' && typeof val === 'string') val = val.toLowerCase().trim()
       if (type === 'boolean') {
         is_match = isTruthyValue(item_val)
         if (cond === '!=') {
@@ -199,7 +204,6 @@ export function filterItems(
         } else if (by === 'ext') {
           const normalizedExt = normalizeExt(item_val as string | null | undefined)
           if (normalizedExt) tags = [normalizedExt]
-          val = parseExtList(val as string | string[] | null | undefined)
         } else if (by === 'source') {
           const tokens = typeof item.sourceTokens === 'string' ? JSON.parse(item.sourceTokens) : item.sourceTokens
           tags = Array.isArray(tokens) ? tokens : []
@@ -242,12 +246,10 @@ export function filterItems(
           }
         }
       }
-      filters_matches.push(is_match);
+      if (joinMode === 'or' && is_match) return true
+      if (joinMode === 'and' && !is_match) return false
     }
-    if (!filters_matches.length) return true
-    return joinMode === 'or'
-      ? filters_matches.some(Boolean)
-      : filters_matches.every(Boolean)
+    return !filters.length || joinMode === 'and'
   }
 
   let result: ParsedItem[] = items

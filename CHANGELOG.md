@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Media country filters evaluate country lists once per tag and reuse the matching tag set while checking media links, reducing repeated country parsing in list counts and exact-country filters.
 
+- Fallback filtering prepares text, extension and metadata-ID conditions once per request and stops checking an item as soon as an AND/OR result is decided.
+
+- Tag lists and fallback filtering prepare database rows using an ID index instead of repeatedly scanning the growing list, reducing overhead for large tag catalogs.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.
