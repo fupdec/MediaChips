@@ -61,6 +61,7 @@ import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {useIdleAutoLock} from '@/composable/useIdleAutoLock'
 import {formatStartupMark, resolveStartupT0} from '@shared/startupTimeline'
 import {runBootstrapContentReady} from '@/composable/bootstrapReadyBarrier'
+import {installNowPlayingMediaListener} from '@/utils/nowPlayingMedia'
 
 const MARK_IMAGE_BROADCAST_CHANNEL = 'mediachips-mark-image-update'
 
@@ -497,6 +498,19 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     await waitForPaintFrame()
   }
 
+  let unbindNowPlayingMedia: (() => void) | null = null
+
+  // Separate-player playback lives in another window's Pinia store; mirror its media id for grid cards.
+  function bindNowPlayingMediaRelay(): void {
+    if (isPlayerWindow.value || unbindNowPlayingMedia) return
+    unbindNowPlayingMedia = installNowPlayingMediaListener()
+  }
+
+  function unbindNowPlayingMediaRelay(): void {
+    unbindNowPlayingMedia?.()
+    unbindNowPlayingMedia = null
+  }
+
   // Marker pictures saved in the standalone player must refresh the marker cards in the main window:
   // the event bus is per window, so the player forwards `updateMarkImage` over a BroadcastChannel.
   function bindMarkImageRelay(): void {
@@ -765,6 +779,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
 
       bindMainAppEventBus()
       bindMarkImageRelay()
+      bindNowPlayingMediaRelay()
 
       if (typeof BroadcastChannel !== 'undefined') {
         thumbBroadcastChannel = new BroadcastChannel(THUMB_BROADCAST_CHANNEL)
@@ -803,6 +818,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     stopSystemColorSchemeWatch()
     unbindMainAppEventBus()
     unbindMarkImageChannel()
+    unbindNowPlayingMediaRelay()
     thumbBroadcastChannel?.removeEventListener('message', handleThumbBroadcast)
     thumbBroadcastChannel?.close()
     thumbBroadcastChannel = null

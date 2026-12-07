@@ -68,6 +68,15 @@
           :preview-active="showPreview"
         />
 
+        <div
+          v-if="isNowPlaying"
+          class="item-playing-badge"
+          role="status"
+          :aria-label="t('player.controls.now_playing')"
+        >
+          <v-icon size="18" icon="mdi-equalizer"/>
+          <span>{{ t('player.controls.now_playing') }}</span>
+        </div>
         <!-- Compact "★ 4" when rated; full stars appear on hover (item.scss). -->
         <div
           v-if="showPreviewRatingBadge"
@@ -361,6 +370,7 @@ import {toChipVariant} from '@/utils/chipVariant'
 import {getCardChipLimit} from '@/utils/gridLayout'
 import {resolveTagChipColor} from '@shared/tagChipColor'
 import {useAppStore} from '@/stores/app'
+import {useNowPlayingMediaId} from '@/utils/nowPlayingMedia'
 import path from 'path-browserify'
 import type {MediaType} from '@/types/media'
 import type {ContextMenuEntry, MediaItem, Meta, Tag} from '@/types/stores'
@@ -959,6 +969,13 @@ const isKeyboardCursor = computed(() =>
   && itemsStore.isSelect
   && itemsStore.selected_last != null
   && Number(itemsStore.selected_last) === Number(props.item.id),
+)
+
+const nowPlayingMediaId = useNowPlayingMediaId()
+const isNowPlaying = computed(() =>
+  props.type === 'media'
+  && nowPlayingMediaId.value != null
+  && Number(props.item.id) === nowPlayingMediaId.value,
 )
 
 const is_context_target = computed(() => {

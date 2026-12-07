@@ -13,6 +13,7 @@ import {VDialog} from 'vuetify/components/VDialog'
 import PlayerSurface from '@/components/app/player/PlayerSurface.vue'
 import {PLAYER_SESSION_KEY, usePlayerSession} from '@/composable/usePlayerSession'
 import {isPlayerUiActive} from '@/utils/playerShellState'
+import {setNowPlayingMediaId} from '@/utils/nowPlayingMedia'
 
 const session = usePlayerSession()
 provide(PLAYER_SESSION_KEY, session)
@@ -26,7 +27,21 @@ const stopPlayerUiSync = watch(
   },
   {immediate: true},
 )
-onBeforeUnmount(() => stopPlayerUiSync())
+
+// Grid cards in the main window highlight the media open here (including the separate player).
+const stopNowPlayingSync = watch(
+  () => (playerStore.active ? playerStore.media?.id ?? null : null),
+  (mediaId) => {
+    setNowPlayingMediaId(mediaId)
+  },
+  {immediate: true},
+)
+
+onBeforeUnmount(() => {
+  stopPlayerUiSync()
+  stopNowPlayingSync()
+  setNowPlayingMediaId(null)
+})
 </script>
 
 <style lang="scss">
