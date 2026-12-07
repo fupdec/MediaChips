@@ -103,7 +103,7 @@ Classification of the 37 local commits on official `master` relative to
 | 2 | `495093ad` | Rank global search before loading extra fields | Pending |
 | 2 | `0652dec2` | Index markers by video and tag | Pending (schema migration already in drizzle; wire Rust loaders) |
 | 3 | `34c0529f` `b04c8a17` | File-exist checks vs thumbnail I/O; skip dead drives on backfill | Pending |
-| 3 | `00f6a11d` `df7b0ce9` | WebDAV reuse + NAS failure cool-down; SFTP pool for background | Pending |
+| 3 | `00f6a11d` `df7b0ce9` | WebDAV reuse + NAS failure cool-down; SFTP pool for background | **Ported** (`nas_pool`, `nas_unreachable`; browse/playable/stream + `remote_source` wired). Range handoff on same session further polishable (1.4). |
 | 3 | `e34c5d6b` | Cache library folder sizes / limit concurrent walks | Pending |
 | 4 | `2ad86128` `08d5b124` `e986a7fe` | CLIP resident index, in-place vector cache, auto image tagging | Pending |
 | 4 | `7d8b9182` | Hamming-band visual-duplicate candidate index | Pending |
@@ -115,9 +115,26 @@ Classification of the 37 local commits on official `master` relative to
 
 Mixed UI+API commits appear in both tables as needed.
 
+## Perf parity work (NAS pool first)
+
+After each backend port, re-run the same isolated harness (clean DB under `/tmp` +
+WebDAV connect/browse/import/reimport/playable/range + RSS). Do not use the Girls
+library for write benches.
+
+| Item | Topic | Status |
+|------|-------|--------|
+| 1.1 | Shared SFTP/WebDAV connection pool (idle ~60s, maxIdle 4) | **Done** — `services/nas_pool.rs`, wired in `controllers/nas.rs` |
+| 1.2 | Unreachable cool-down (2 fail → 30s fail-fast) | **Done** — `services/nas_unreachable.rs`, used by pooled `openSource` (`remote_source`) and cleared on invalidate |
+| 1.3 | Browse/list/stat through pool | **Done** — `pooled_list` / `pooled_stat` |
+| 1.4 | Playable → Range/stream on the same session | Partial — stream takes/releases pool; full handoff polish next |
+| 1.5 | SFTP/WebDAV pool for background probe/thumbs/hash | **Done** — `remote_source` uses `remember: true` |
+
+Unit tests: `cargo test -p mc-backend nas_pool` / `nas_unreachable`.
+
 ## Compare Node vs Rust fairly
 
 - Same library copy (or same file count), not two different profiles.
 - Measure **release** `mc-backend`, not `target/debug`.
 - Backend-only: RSS of the server process + `/api/ping` and list latency.
 - Full app: private working set of the shell + backend + UI process tree.
+- NAS/WebDAV: clean `/tmp` profile + the same WebDAV fixture for Node and Rust.

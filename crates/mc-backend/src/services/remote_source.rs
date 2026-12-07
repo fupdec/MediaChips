@@ -168,8 +168,8 @@ impl Source {
                 Source::Cloud(a) => file_of(&a.stat(key).await?),
                 Source::Drive(c) => file_of(&drive_transport::stat(c, key).await?),
                 Source::Nas(ctx) => {
-                    let mut t = crate::controllers::nas::open(ctx).await?;
-                    nas_file(&nt::adapter_stat(&mut t, key).await?)
+                    // Background probe/hash/thumbs: pool + unreachable cool-down (`openSource`).
+                    nas_file(&crate::controllers::nas::pooled_stat(ctx, true, key).await?)
                 }
             })
         })
@@ -191,8 +191,7 @@ impl Source {
                     (files.iter().map(file_of).collect(), next)
                 }
                 Source::Nas(ctx) => {
-                    let mut t = crate::controllers::nas::open(ctx).await?;
-                    let (files, next) = nt::adapter_list(&mut t, key, token).await?;
+                    let (files, next) = crate::controllers::nas::pooled_list(ctx, true, key, token).await?;
                     (files.iter().map(nas_file).collect(), next)
                 }
             })
@@ -248,12 +247,8 @@ impl Source {
                 }
             },
             Source::Nas(ctx) => {
-                use futures_util::StreamExt;
-                let t = crate::controllers::nas::open(ctx).await?;
-                let mut body = t.read(key, start, end).await?;
-                while let Some(chunk) = body.next().await {
-                    push(&chunk?)?;
-                }
+                let bytes = crate::controllers::nas::pooled_read_bytes(ctx, true, key, start, end).await?;
+                push(&bytes)?;
             }
         }
         if out.len() as u64 != length {
@@ -291,13 +286,9 @@ impl Source {
                 }
             },
             Source::Nas(ctx) => {
-                use futures_util::StreamExt;
-                let t = crate::controllers::nas::open(ctx).await?;
                 if size > 0 {
-                    let mut body = t.read(key, 0, size - 1).await?;
-                    while let Some(chunk) = body.next().await {
-                        on_chunk(&chunk?)?;
-                    }
+                    let bytes = crate::controllers::nas::pooled_read_bytes(ctx, true, key, 0, size - 1).await?;
+                    on_chunk(&bytes)?;
                 }
             }
         }

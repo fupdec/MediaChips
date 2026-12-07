@@ -2,6 +2,7 @@
  * Capture the pre-edit transformed LayoutItems.vue using --snapshot first.
  * node scripts/bench-long-scroll.mjs --snapshot
  * node scripts/bench-long-scroll.mjs --runs 3 --count 1200
+ * node scripts/bench-long-scroll.mjs --view 2 --runs 1 --count 1200 --sort-id
  */
 import {chromium} from '@playwright/test'
 import {createHash} from 'node:crypto'
@@ -32,8 +33,14 @@ const settingResponse = await fetch(backend + '/api/PageSetting/find', {
 const setting = await settingResponse.json()
 if (!settingResponse.ok || !setting?.filterId) throw new Error('An existing saved page/filter context is required')
 assert.equal(Number(setting.limit), 101, 'This benchmark requires existing infinite-scroll settings')
-assert.equal(Number(setting.view), 1, 'This benchmark requires the regular card view')
-const browserSetting = args.includes('--sort-id') ? {...setting, sortBy: 'id', sortDir: 'asc'} : setting
+const view = Number(opt('view', '1'))
+assert.ok([1, 2, 5].includes(view), 'Supported views: 1 (cards), 2 (timeline), 5 (list)')
+const browserSetting = {
+  ...setting,
+  view,
+  ...(args.includes('--sort-id') ? {sortBy: 'id', sortDir: 'asc'} : {}),
+}
+assert.equal(Number(browserSetting.view), view, 'Browser page setting must use the requested view')
 assert.notEqual(browserSetting.sortBy, 'shuffle', 'Pass --sort-id for stable browser-only sorting')
 const filterResponse = await fetch(backend + `/api/SavedFilter/${setting.filterId}`)
 const filter = await filterResponse.json()
@@ -190,6 +197,6 @@ try {
     }
   }
 } finally { await browser.close() }
-writeFileSync(join(out, 'results.json'), JSON.stringify({date: new Date().toISOString(), runs, target,
+writeFileSync(join(out, 'results.json'), JSON.stringify({date: new Date().toISOString(), runs, target, view,
   sort: {by: browserSetting.sortBy, direction: browserSetting.sortDir, browserOnlyOverride: args.includes('--sort-id')},
   method: 'Real Item.vue and real library, incremental infinite scroll, fresh Chromium contexts, routed read-only API, forced GC before samples; JS heap excludes image/GPU/native memory', results}, null, 2))

@@ -1,6 +1,18 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createApp, defineComponent, h, nextTick, onUnmounted, ref, type App} from 'vue'
 import RetainedItem from '@/components/items/RetainedItem.vue'
+import {shouldRetainDistantCards} from '@/composable/useRetainedCard'
+
+describe('shouldRetainDistantCards', () => {
+  it('enables media shells for standard, timeline and list on the regular path', () => {
+    // View is not part of the gate; timeline (2) and list (5) still go through RetainedItem.
+    expect(shouldRetainDistantCards('media')).toBe(true)
+  })
+
+  it('keeps tag grids disabled', () => {
+    expect(shouldRetainDistantCards('tag')).toBe(false)
+  })
+})
 
 let app: App | undefined
 let host: HTMLElement

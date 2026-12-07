@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Experimental Rust backend: SFTP/WebDAV connections share an idle pool (about 60 s, up to 4) for browse, playable prepare and range streams, and background probe/hash work; after two network connect failures in a row an unreachable NAS fails fast for 30 s (same cool-down as Node). Editing or disconnecting clears the pool and the cool-down.
+
 - Tag categories sort custom field values through a unique-keyed LEFT JOIN instead of a scalar lookup per tag, reducing sorting overhead while retaining missing-value defaults and stable ordering.
 
 - Date filters on custom media/tag fields evaluate calendar-day comparisons inside a single metadata lookup, avoiding a second fetch while preserving local-day and missing-value semantics.
@@ -27,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - FTS name search ranks and limits matching media IDs before loading image/video dimensions, avoiding metadata lookups for hits outside the result limit.
 
-- Standard media grids release distant card components while retaining measured layout shells, reducing DOM and memory growth during long scrolling. Cards restore before entering the viewport; focused controls, expanded metadata and active context-menu targets stay mounted.
+- Media grids on the regular path (standard cards, timeline, list, and lean below the virtual threshold) release distant card components while retaining measured layout shells, reducing DOM and memory growth during long scrolling. Cards restore before entering the viewport; focused controls, expanded metadata and active context-menu targets stay mounted.
 
 - Search counts for pinned-tag filters run as SQL aggregates instead of transferring every matching media name to JavaScript.
 

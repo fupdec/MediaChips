@@ -602,6 +602,7 @@ import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useProgressiveItems} from '@/composable/useProgressiveItems'
 import RetainedItem from '@/components/items/RetainedItem.vue'
+import {shouldRetainDistantCards} from '@/composable/useRetainedCard'
 import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
 import {remountPageTagLayoutItems} from '@/composable/pageTagLayoutRemount'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
@@ -886,7 +887,7 @@ const itemsGridLayoutOptions = computed(() => ({
   imageAspectRatio: virtualCardAspectRatio.value,
 }))
 // A viewport-sized fallback avoids growing the first batch inside the initial ResizeObserver delivery.
-const retainDistantCards = computed(() => props.items_type === 'media' && Number(ITEMS.value.view) === 1)
+const retainDistantCards = computed(() => shouldRetainDistantCards(props.items_type))
 const initialCardCount = ref(getInitialGridRenderCount(window.innerWidth, window.innerHeight, itemsGridLayoutOptions.value))
 const {renderedItems, isRendering: isRenderingCards} = useProgressiveItems(
   computed(() => pageInitialized.value ? ITEMS.value.itemsOnPage : []),

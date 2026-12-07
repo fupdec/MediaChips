@@ -10,6 +10,8 @@ pub mod cloud_adapter;
 pub mod drive_transport;
 pub mod editor_tag_suggestions;
 pub mod nas_transport;
+pub mod nas_pool;
+pub mod nas_unreachable;
 pub mod library_compaction;
 pub mod pro_access;
 pub mod library_compat;

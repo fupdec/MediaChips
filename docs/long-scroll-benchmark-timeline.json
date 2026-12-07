@@ -1,0 +1,1366 @@
+{
+  "date": "2026-12-07T10:46:53.325Z",
+  "runs": 1,
+  "target": 1200,
+  "view": 2,
+  "sort": {
+    "by": "id",
+    "direction": "asc",
+    "browserOnlyOverride": true
+  },
+  "method": "Real Item.vue and real library, incremental infinite scroll, fresh Chromium contexts, routed read-only API, forced GC before samples; JS heap excludes image/GPU/native memory",
+  "results": [
+    {
+      "run": 1,
+      "variant": "before",
+      "loaded": 1200,
+      "total": 19060,
+      "loadedHash": "60712a31c409b4e063e4a780435cf2e06b5c29c92f6307cb7235aa5b4ef13f6c",
+      "checkpoints": [
+        {
+          "label": "initial",
+          "loaded": 24,
+          "total": 19060,
+          "heapBytes": 88106528,
+          "domNodes": 37672,
+          "listeners": 16648,
+          "elements": 11480,
+          "liveCards": 24,
+          "shells": 0,
+          "scrollTop": 0,
+          "scrollHeight": 6301,
+          "geometry": [
+            {
+              "x": 276,
+              "y": 155,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 383.75,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 612.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": 811.625,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": 1070,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 1298.75,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 1527.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": 1785.875,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-312",
+          "loaded": 312,
+          "total": 19060,
+          "heapBytes": 227855764,
+          "domNodes": 101602,
+          "listeners": 49654,
+          "elements": 37360,
+          "liveCards": 312,
+          "shells": 0,
+          "scrollTop": 69436,
+          "scrollHeight": 75441,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -69281,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -69052.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -68823.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": -68624.375,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -68366,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -68137.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -67908.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -67650.125,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-600",
+          "loaded": 600,
+          "total": 19060,
+          "heapBytes": 352194824,
+          "domNodes": 159439,
+          "listeners": 75100,
+          "elements": 60530,
+          "liveCards": 600,
+          "shells": 0,
+          "scrollTop": 133242,
+          "scrollHeight": 140373,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -133087,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -132858.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -132629.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": -132430.375,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -132172,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -131943.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -131714.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -131456.125,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-912",
+          "loaded": 912,
+          "total": 19060,
+          "heapBytes": 512906768,
+          "domNodes": 230200,
+          "listeners": 110857,
+          "elements": 89148,
+          "liveCards": 912,
+          "shells": 0,
+          "scrollTop": 212979,
+          "scrollHeight": 219783,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -212824,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -212595.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -212366.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": -212167.375,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -211909,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -211680.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -211451.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -211193.125,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-1200",
+          "loaded": 1200,
+          "total": 19060,
+          "heapBytes": 680701208,
+          "domNodes": 303377,
+          "listeners": 156068,
+          "elements": 118829,
+          "liveCards": 1200,
+          "shells": 0,
+          "scrollTop": 286210,
+          "scrollHeight": 293631,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -286055,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -285826.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -285597.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": -285398.375,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -285140,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -284911.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -284682.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -284424.125,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        },
+        {
+          "label": "bottom",
+          "loaded": 1200,
+          "total": 19060,
+          "heapBytes": 680644672,
+          "domNodes": 303333,
+          "listeners": 156016,
+          "elements": 118829,
+          "liveCards": 1200,
+          "shells": 0,
+          "scrollTop": 286210,
+          "scrollHeight": 293631,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -286055,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -285826.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -285597.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": -285398.375,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -285140,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -284911.25,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": -284682.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": -284424.125,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        },
+        {
+          "label": "returned",
+          "loaded": 1200,
+          "total": 19060,
+          "heapBytes": 680706808,
+          "domNodes": 303333,
+          "listeners": 156021,
+          "elements": 118802,
+          "liveCards": 1200,
+          "shells": 0,
+          "scrollTop": 0,
+          "scrollHeight": 293631,
+          "geometry": [
+            {
+              "x": 276,
+              "y": 155,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 383.75,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 612.5,
+              "w": 788,
+              "h": 184.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 41.125
+            },
+            {
+              "x": 276,
+              "y": 811.625,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": 1070,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 1298.75,
+              "w": 788,
+              "h": 213.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 70.75
+            },
+            {
+              "x": 276,
+              "y": 1527.5,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            },
+            {
+              "x": 276,
+              "y": 1785.875,
+              "w": 788,
+              "h": 243.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 100.375
+            }
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "fraction": 0.5,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0.1,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0.8,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        }
+      ],
+      "interactions": {
+        "heightAfterResize": 293631,
+        "beforeResizeHeight": 293631,
+        "expandedPreserved": true
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams",
+        "POST /api/task/creategrid"
+      ]
+    },
+    {
+      "run": 1,
+      "variant": "after",
+      "loaded": 1200,
+      "total": 19060,
+      "loadedHash": "60712a31c409b4e063e4a780435cf2e06b5c29c92f6307cb7235aa5b4ef13f6c",
+      "checkpoints": [
+        {
+          "label": "initial",
+          "loaded": 24,
+          "total": 19060,
+          "heapBytes": 86074176,
+          "domNodes": 37434,
+          "listeners": 16012,
+          "elements": 10219,
+          "liveCards": 10,
+          "shells": 24,
+          "scrollTop": 0,
+          "scrollHeight": 6301,
+          "geometry": [
+            {
+              "x": 276,
+              "y": 155,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 383.75,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 612.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 184.125
+            },
+            {
+              "x": 276,
+              "y": 811.625,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 243.375
+            },
+            {
+              "x": 276,
+              "y": 1070,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 1298.75,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 1527.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 243.375
+            },
+            {
+              "x": 276,
+              "y": 1785.875,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 243.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-312",
+          "loaded": 312,
+          "total": 19060,
+          "heapBytes": 100675660,
+          "domNodes": 43446,
+          "listeners": 20154,
+          "elements": 12395,
+          "liveCards": 36,
+          "shells": 312,
+          "scrollTop": 69436,
+          "scrollHeight": 75441,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -69281,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -69052.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -68823.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 199.125
+            },
+            {
+              "x": 276,
+              "y": -68624.375,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -68366,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -68137.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -67908.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -67650.125,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-600",
+          "loaded": 600,
+          "total": 19060,
+          "heapBytes": 109454900,
+          "domNodes": 45182,
+          "listeners": 23465,
+          "elements": 13029,
+          "liveCards": 34,
+          "shells": 600,
+          "scrollTop": 133242,
+          "scrollHeight": 140373,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -133087,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -132858.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -132629.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 199.125
+            },
+            {
+              "x": 276,
+              "y": -132430.375,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -132172,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -131943.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -131714.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -131456.125,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-912",
+          "loaded": 912,
+          "total": 19060,
+          "heapBytes": 115127016,
+          "domNodes": 46258,
+          "listeners": 24650,
+          "elements": 13349,
+          "liveCards": 34,
+          "shells": 912,
+          "scrollTop": 212979,
+          "scrollHeight": 219783,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -212824,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -212595.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -212366.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 199.125
+            },
+            {
+              "x": 276,
+              "y": -212167.375,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -211909,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -211680.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -211451.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -211193.125,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            }
+          ]
+        },
+        {
+          "label": "scroll-1200",
+          "loaded": 1200,
+          "total": 19060,
+          "heapBytes": 124561520,
+          "domNodes": 48631,
+          "listeners": 29406,
+          "elements": 14168,
+          "liveCards": 34,
+          "shells": 1200,
+          "scrollTop": 286210,
+          "scrollHeight": 293631,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -286055,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -285826.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -285597.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 199.125
+            },
+            {
+              "x": 276,
+              "y": -285398.375,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -285140,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -284911.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -284682.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -284424.125,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            }
+          ]
+        },
+        {
+          "label": "bottom",
+          "loaded": 1200,
+          "total": 19060,
+          "heapBytes": 103661868,
+          "domNodes": 39437,
+          "listeners": 20725,
+          "elements": 12421,
+          "liveCards": 17,
+          "shells": 1200,
+          "scrollTop": 286210,
+          "scrollHeight": 293631,
+          "geometry": [
+            {
+              "x": 276,
+              "y": -286055,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -285826.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -285597.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 199.125
+            },
+            {
+              "x": 276,
+              "y": -285398.375,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -285140,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -284911.25,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 228.75
+            },
+            {
+              "x": 276,
+              "y": -284682.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            },
+            {
+              "x": 276,
+              "y": -284424.125,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 258.375
+            }
+          ]
+        },
+        {
+          "label": "returned",
+          "loaded": 1200,
+          "total": 19060,
+          "heapBytes": 97112828,
+          "domNodes": 36978,
+          "listeners": 18792,
+          "elements": 11395,
+          "liveCards": 10,
+          "shells": 1200,
+          "scrollTop": 0,
+          "scrollHeight": 293631,
+          "geometry": [
+            {
+              "x": 276,
+              "y": 155,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 383.75,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 612.5,
+              "w": 788,
+              "h": 199.125,
+              "itemWidth": 788,
+              "itemHeight": 184.125,
+              "previewHeight": 140,
+              "descriptionHeight": 184.125
+            },
+            {
+              "x": 276,
+              "y": 811.625,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 243.375
+            },
+            {
+              "x": 276,
+              "y": 1070,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 1298.75,
+              "w": 788,
+              "h": 228.75,
+              "itemWidth": 788,
+              "itemHeight": 213.75,
+              "previewHeight": 140,
+              "descriptionHeight": 213.75
+            },
+            {
+              "x": 276,
+              "y": 1527.5,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 243.375
+            },
+            {
+              "x": 276,
+              "y": 1785.875,
+              "w": 788,
+              "h": 258.375,
+              "itemWidth": 788,
+              "itemHeight": 243.375,
+              "previewHeight": 140,
+              "descriptionHeight": 243.375
+            }
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "fraction": 0.5,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0.1,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0.8,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        },
+        {
+          "fraction": 0,
+          "drift": 0,
+          "heightDrift": 0,
+          "restored": true
+        }
+      ],
+      "interactions": {
+        "heightAfterResize": 293631,
+        "beforeResizeHeight": 293631,
+        "expandedPreserved": true
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams",
+        "POST /api/task/creategrid"
+      ]
+    }
+  ]
+}

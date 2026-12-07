@@ -26,6 +26,11 @@ function getObserver(root: Element | null): CardObserver {
   return pool
 }
 
+/** Media on the regular RetainedItem path (standard / timeline / list / lean below virtual). Tags stay off. */
+export function shouldRetainDistantCards(itemsType: string): boolean {
+  return itemsType === 'media'
+}
+
 /** Keep real layout boxes, but release distant card components and their effects. */
 export function useRetainedCard(
   element: Ref<HTMLElement | null>,

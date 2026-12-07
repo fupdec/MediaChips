@@ -10,7 +10,8 @@
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::pin::Pin;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -314,6 +315,9 @@ pub(crate) enum Transport {
     WebDav(WebDav),
     Ftp(Box<Ftp>),
     Sftp(Sftp),
+    /// Unit-test stand-in for the connection pool (no network).
+    #[cfg(test)]
+    Fake { open: Arc<AtomicBool>, closes: Arc<AtomicUsize> },
 }
 
 /// `connectNas(config, credentials)`.
@@ -327,11 +331,46 @@ pub(crate) async fn connect(config: &NasConfig, secret: &NasSecret) -> Result<Tr
 }
 
 impl Transport {
+    /// `isOpen?.() !== false` for the connection pool.
+    pub(crate) fn is_open(&self) -> bool {
+        match self {
+            Transport::WebDav(w) => !w.closed.load(Ordering::SeqCst),
+            Transport::Ftp(_) => true,
+            Transport::Sftp(s) => !s.inner._ssh.is_closed(),
+            #[cfg(test)]
+            Transport::Fake { open, .. } => open.load(Ordering::SeqCst),
+        }
+    }
+
+    /// `transport.close()` — marks WebDAV closed and drops the session.
+    pub(crate) fn close(self) {
+        match self {
+            Transport::WebDav(w) => {
+                w.closed.store(true, Ordering::SeqCst);
+            }
+            Transport::Ftp(_) | Transport::Sftp(_) => {}
+            #[cfg(test)]
+            Transport::Fake { open, closes } => {
+                open.store(false, Ordering::SeqCst);
+                closes.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn fake() -> (Self, Arc<AtomicBool>, Arc<AtomicUsize>) {
+        let open = Arc::new(AtomicBool::new(true));
+        let closes = Arc::new(AtomicUsize::new(0));
+        (Self::Fake { open: open.clone(), closes: closes.clone() }, open, closes)
+    }
+
     pub(crate) async fn list(&mut self, key: &str) -> Result<Vec<NasFile>, NasError> {
         match self {
             Transport::WebDav(w) => w.list(key).await,
             Transport::Ftp(f) => f.list(key).await,
             Transport::Sftp(s) => s.list(key).await,
+            #[cfg(test)]
+            Transport::Fake { .. } => Ok(vec![]),
         }
     }
     pub(crate) async fn stat(&mut self, key: &str) -> Result<NasFile, NasError> {
@@ -339,6 +378,8 @@ impl Transport {
             Transport::WebDav(w) => w.stat(key).await,
             Transport::Ftp(f) => f.stat(key).await,
             Transport::Sftp(s) => s.stat(key).await,
+            #[cfg(test)]
+            Transport::Fake { .. } => Ok(NasFile { name: key.into(), path: key.into(), size: 10, ..Default::default() }),
         }
     }
     /// A bounded read; FTP ends its session at the end of it.
@@ -347,6 +388,18 @@ impl Transport {
             Transport::WebDav(w) => w.read(key, start, end).await,
             Transport::Ftp(f) => f.read(key, start, end).await,
             Transport::Sftp(s) => s.read(key, start, end).await,
+            #[cfg(test)]
+            Transport::Fake { .. } => Err(NasError::connection_failed()),
+        }
+    }
+    /// WebDAV/SFTP read that keeps the session for the pool to reclaim afterwards.
+    pub(crate) async fn read_kept(&self, key: &str, start: u64, end: u64) -> Result<ByteStream, NasError> {
+        match self {
+            Transport::WebDav(w) => w.read(key, start, end).await,
+            Transport::Sftp(s) => s.read(key, start, end).await,
+            Transport::Ftp(_) => Err(NasError::new("unsupported_protocol", "FTP reads consume the session.", 422)),
+            #[cfg(test)]
+            Transport::Fake { .. } => Err(NasError::connection_failed()),
         }
     }
     /// `transport.mkdir(key)`: create a folder that must not exist yet.
@@ -356,6 +409,8 @@ impl Transport {
             Transport::WebDav(w) => w.mkdir(&key).await,
             Transport::Ftp(f) => f.mkdir(&key).await,
             Transport::Sftp(s) => s.mkdir(&key).await,
+            #[cfg(test)]
+            Transport::Fake { .. } => Ok(()),
         }
     }
     /// `adapter.write(key, input, size, progress)`: a new file of exactly `size` bytes;
@@ -386,6 +441,8 @@ impl Transport {
             Transport::Sftp(s) => s.write(&key, &mut input).await?,
             Transport::WebDav(w) => w.write(&key, &mut input, size).await?,
             Transport::Ftp(f) => f.write(&key, &mut input).await?,
+            #[cfg(test)]
+            Transport::Fake { .. } => return Err(NasError::connection_failed()),
         }
         input.complete()
     }
@@ -396,6 +453,8 @@ impl Transport {
             Transport::WebDav(w) => w.move_to(&from, &to).await,
             Transport::Ftp(f) => f.move_to(&from, &to).await,
             Transport::Sftp(s) => s.move_to(&from, &to).await,
+            #[cfg(test)]
+            Transport::Fake { .. } => Ok(()),
         }
     }
     /// `transport.remove(key)`: delete one file.
@@ -405,6 +464,8 @@ impl Transport {
             Transport::WebDav(w) => w.remove(&key).await,
             Transport::Ftp(f) => f.remove(&key).await,
             Transport::Sftp(s) => s.remove(&key).await,
+            #[cfg(test)]
+            Transport::Fake { .. } => Ok(()),
         }
     }
     /// `!!transport.resumeWrite`.
@@ -417,6 +478,8 @@ impl Transport {
             Transport::WebDav(w) => Some(Transport::WebDav(w.clone())),
             Transport::Ftp(_) => None,
             Transport::Sftp(s) => Some(Transport::Sftp(s.clone())),
+            #[cfg(test)]
+            Transport::Fake { open, closes } => Some(Transport::Fake { open: open.clone(), closes: closes.clone() }),
         }
     }
 }
@@ -829,6 +892,8 @@ pub(crate) struct WebDav {
     root_path: String,
     auth: String,
     validators: HashMap<String, String>,
+    /// `isOpen`: HTTP has no session to lose; the pool uses this after `close()`.
+    closed: Arc<AtomicBool>,
 }
 
 impl WebDav {
@@ -846,7 +911,14 @@ impl WebDav {
             .map_err(|_| NasError::connection_failed())?;
         let credentials = format!("{}:{}", config.username, secret.password.clone().unwrap_or_default());
         let auth = format!("Basic {}", crate::services::secret_vault::base64_encode(credentials.as_bytes()));
-        let mut dav = Self { client, origin, root_path, auth, validators: HashMap::new() };
+        let mut dav = Self {
+            client,
+            origin,
+            root_path,
+            auth,
+            validators: HashMap::new(),
+            closed: Arc::new(AtomicBool::new(false)),
+        };
         if !dav.stat("").await?.is_directory {
             return Err(NasError::new("not_directory", "The selected WebDAV root is not a folder.", 422));
         }
@@ -1069,7 +1141,7 @@ impl WebDav {
         Ok(entries.into_iter().filter(|e| e.path != key).collect())
     }
 
-    async fn read(self, key: &str, start: u64, end: u64) -> Result<ByteStream, NasError> {
+    async fn read(&self, key: &str, start: u64, end: u64) -> Result<ByteStream, NasError> {
         let key = normalize_rel(key)?;
         if end < start {
             return Err(NasError::new("invalid_range", "Invalid WebDAV byte range.", 416));
@@ -1948,7 +2020,7 @@ impl Sftp {
     }
 
     /// Pipelined reads of `start..=end`; a short file ends the stream early, like `createParallelSftpReadStream`.
-    async fn read(self, relative: &str, start: u64, end: u64) -> Result<ByteStream, NasError> {
+    async fn read(&self, relative: &str, start: u64, end: u64) -> Result<ByteStream, NasError> {
         use tokio::io::AsyncSeekExt;
         let remote = self.real_path(relative).await?;
         let mut file = self.inner.sftp.open(remote).await.map_err(sftp_error)?;
@@ -1956,7 +2028,10 @@ impl Sftp {
             file.seek(std::io::SeekFrom::Start(start)).await.map_err(|e| io_failure(&e))?;
         }
         let remaining = end.saturating_sub(start) + 1;
-        Ok(Box::pin(futures_util::stream::unfold(Some((file, self, remaining)), move |state| async move {
+        // Keep an Arc clone so the SSH session outlives this stream while the
+        // pooled handle can still be released separately.
+        let session = self.clone();
+        Ok(Box::pin(futures_util::stream::unfold(Some((file, session, remaining)), move |state| async move {
             let (mut file, session, remaining) = state?;
             if remaining == 0 {
                 return None;

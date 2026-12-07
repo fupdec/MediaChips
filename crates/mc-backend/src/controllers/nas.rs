@@ -21,6 +21,7 @@ use serde_json::{json, Map, Value};
 use crate::controllers::cloud_accounts::now_ms;
 use crate::controllers::media_copies_bulk::js_len;
 use crate::controllers::media_relink::parse_nas_media_path;
+use crate::services::nas_pool::{self, PooledTransport};
 use crate::services::nas_transport::{self as nt, NasConfig, NasError, NasSecret, Transport};
 use crate::services::secret_vault::{self, Vault};
 use crate::services::source_profiles;
@@ -522,6 +523,8 @@ pub(crate) struct Ctx {
     db: String,
     connection_id: String,
     config: NasConfig,
+    /// Raw `sourceConnections.config` JSON for the pool fingerprint.
+    config_json: String,
     credential_ref: String,
 }
 
@@ -529,7 +532,13 @@ pub(crate) fn context(connection_id: &str) -> Result<Ctx, NasError> {
     let (db, conn) = nas_db()?;
     let row = connection_row(&conn, connection_id)?;
     let input = stored_config(&row.config)?;
-    Ok(Ctx { db, connection_id: connection_id.to_string(), config: input.config, credential_ref: row.credential_ref })
+    Ok(Ctx {
+        db,
+        connection_id: connection_id.to_string(),
+        config: input.config,
+        config_json: row.config,
+        credential_ref: row.credential_ref,
+    })
 }
 
 /// `context` for a given library (the original-operations worker may outlive a switch).
@@ -537,12 +546,150 @@ pub(crate) fn context_for(db: &str, connection_id: &str) -> Result<Ctx, NasError
     let conn = source_profiles::open_library(db).map_err(db_fail)?;
     let row = connection_row(&conn, connection_id)?;
     let input = stored_config(&row.config)?;
-    Ok(Ctx { db: db.to_string(), connection_id: connection_id.to_string(), config: input.config, credential_ref: row.credential_ref })
+    Ok(Ctx {
+        db: db.to_string(),
+        connection_id: connection_id.to_string(),
+        config: input.config,
+        config_json: row.config,
+        credential_ref: row.credential_ref,
+    })
 }
 
+fn pool_fingerprint(ctx: &Ctx) -> String {
+    nas_pool::nas_pool_fingerprint(&ctx.config_json, &ctx.credential_ref)
+}
+
+/// Fresh connect (no pool). Used for save/test and as the pool's connect callback.
 pub(crate) async fn open(ctx: &Ctx) -> Result<Transport, NasError> {
     let secret = NasSecret::from_json(&vault().get(&ctx.credential_ref).map_err(vault_fail)?);
     nt::connect(&ctx.config, &secret).await
+}
+
+/// A NAS transport that may be returned to the idle pool (`withTransport` / `openSource`).
+pub(crate) enum NasSession {
+    Pooled(PooledTransport),
+    Direct(Transport),
+}
+
+impl NasSession {
+    pub(crate) fn get_mut(&mut self) -> &mut Transport {
+        match self {
+            NasSession::Pooled(p) => p.get_mut(),
+            NasSession::Direct(t) => t,
+        }
+    }
+
+    pub(crate) fn get(&self) -> &Transport {
+        match self {
+            NasSession::Pooled(p) => p.get(),
+            NasSession::Direct(t) => t,
+        }
+    }
+
+    pub(crate) fn release(self, reusable: bool) {
+        match self {
+            NasSession::Pooled(p) => p.release(reusable),
+            NasSession::Direct(t) => t.close(),
+        }
+    }
+}
+
+/// Open a session: SFTP/WebDAV go through the shared pool; FTP is always fresh.
+/// `remember` enables unreachable cool-down (Node's `openSource` / `connectRemembered`).
+pub(crate) async fn begin_session(ctx: &Ctx, remember: bool) -> Result<(NasSession, bool), NasError> {
+    if nas_pool::is_pooled_nas_protocol(&ctx.config.protocol) {
+        let (pooled, reused) =
+            nas_pool::open_pooled(&ctx.connection_id, &pool_fingerprint(ctx), remember, open(ctx)).await?;
+        Ok((NasSession::Pooled(pooled), reused))
+    } else {
+        Ok((NasSession::Direct(open(ctx).await?), false))
+    }
+}
+
+/// Take or open a pooled SFTP/WebDAV session the caller releases itself (stream).
+pub(crate) async fn take_pooled(ctx: &Ctx, remember: bool) -> Result<(PooledTransport, bool), NasError> {
+    nas_pool::open_pooled(&ctx.connection_id, &pool_fingerprint(ctx), remember, open(ctx)).await
+}
+
+/// `adapter.stat` through the pool (retry once when an idle session is stale).
+pub(crate) async fn pooled_stat(ctx: &Ctx, remember: bool, key: &str) -> Result<nt::NasFile, NasError> {
+    let (mut session, reused) = begin_session(ctx, remember).await?;
+    match nt::adapter_stat(session.get_mut(), key).await {
+        Ok(file) => {
+            session.release(true);
+            Ok(file)
+        }
+        Err(_err) if reused => {
+            session.release(false);
+            let (mut fresh, _) = begin_session(ctx, remember).await?;
+            let result = nt::adapter_stat(fresh.get_mut(), key).await;
+            fresh.release(result.is_ok());
+            result
+        }
+        Err(err) => {
+            session.release(false);
+            Err(err)
+        }
+    }
+}
+
+/// `adapter.list` through the pool (retry once when an idle session is stale).
+pub(crate) async fn pooled_list(
+    ctx: &Ctx,
+    remember: bool,
+    key: &str,
+    page: Option<&str>,
+) -> Result<(Vec<nt::NasFile>, Option<String>), NasError> {
+    let (mut session, reused) = begin_session(ctx, remember).await?;
+    match nt::adapter_list(session.get_mut(), key, page).await {
+        Ok(page) => {
+            session.release(true);
+            Ok(page)
+        }
+        Err(_err) if reused => {
+            session.release(false);
+            let (mut fresh, _) = begin_session(ctx, remember).await?;
+            let result = nt::adapter_list(fresh.get_mut(), key, page).await;
+            fresh.release(result.is_ok());
+            result
+        }
+        Err(err) => {
+            session.release(false);
+            Err(err)
+        }
+    }
+}
+
+async fn drain_kept(t: &Transport, key: &str, start: u64, end: u64) -> Result<Vec<u8>, NasError> {
+    use futures_util::StreamExt;
+    let mut body = t.read_kept(key, start, end).await?;
+    let mut out = Vec::new();
+    while let Some(chunk) = body.next().await {
+        out.extend_from_slice(&chunk?);
+    }
+    Ok(out)
+}
+
+/// Bounded range read through the pool; keeps the session for reclaim after the body.
+pub(crate) async fn pooled_read_bytes(ctx: &Ctx, remember: bool, key: &str, start: u64, end: u64) -> Result<Vec<u8>, NasError> {
+    let (session, reused) = begin_session(ctx, remember).await?;
+    match drain_kept(session.get(), key, start, end).await {
+        Ok(bytes) => {
+            session.release(true);
+            Ok(bytes)
+        }
+        Err(_err) if reused => {
+            session.release(false);
+            let (fresh, _) = begin_session(ctx, remember).await?;
+            let result = drain_kept(fresh.get(), key, start, end).await;
+            fresh.release(result.is_ok());
+            result
+        }
+        Err(err) => {
+            session.release(false);
+            Err(err)
+        }
+    }
 }
 
 // ---------------------------------------------------------------- playback sessions
@@ -566,6 +713,7 @@ fn sessions() -> &'static Mutex<Vec<(String, Session)>> {
 }
 
 fn invalidate_connection(id: &str) {
+    nas_pool::invalidate_connection(id);
     if let Ok(mut list) = sessions().lock() {
         list.retain(|(_, s)| s.connection_id != id);
     }
@@ -973,9 +1121,10 @@ async fn list_files(id: &str, relative: &str, page: Option<&str>) -> Result<Valu
     let normalized = nt::normalize_rel(relative)?;
     let ctx = context(id)?;
     let (entries, next) = timed(async {
-        let mut t = open(&ctx).await?;
+        // Browsing opens many folders in a row; reuse the idle pool like Node `{ pool: true }`.
+        let page = pooled_list(&ctx, false, &normalized, page).await?;
         assert_library(&ctx.db)?;
-        nt::adapter_list(&mut t, &normalized, page).await
+        Ok(page)
     })
     .await?;
     assert_library(&ctx.db)?;
@@ -1082,9 +1231,9 @@ async fn prepare_preview(id: &str, input: &str) -> Result<Value, NasError> {
     let (key, _, _) = import_path(input)?;
     let ctx = context(id)?;
     let file = timed(async {
-        let mut t = open(&ctx).await?;
+        let file = pooled_stat(&ctx, false, &key).await?;
         assert_library(&ctx.db)?;
-        nt::adapter_stat(&mut t, &key).await
+        Ok(file)
     })
     .await?;
     assert_library(&ctx.db)?;
@@ -1181,9 +1330,9 @@ async fn prepare(media_id: i64) -> Result<Value, NasError> {
     drop(conn);
     let ctx = context(&location.connection_id)?;
     let file = timed(async {
-        let mut t = open(&ctx).await?;
+        let file = pooled_stat(&ctx, false, &location.resource_key).await?;
         assert_library(&ctx.db)?;
-        nt::adapter_stat(&mut t, &location.resource_key).await
+        Ok(file)
     })
     .await?;
     assert_library(&ctx.db)?;
@@ -1293,6 +1442,33 @@ async fn stream(
     result
 }
 
+/// Open + stat for a stream request, with one retry when an idle pooled session is stale.
+async fn stream_open_stat(
+    ctx: &Ctx,
+    path: &str,
+) -> Result<(Option<PooledTransport>, Option<Transport>, nt::NasFile), NasError> {
+    if nas_pool::is_pooled_nas_protocol(&ctx.config.protocol) {
+        let (mut pooled, reused) = take_pooled(ctx, false).await?;
+        match nt::adapter_stat(pooled.get_mut(), path).await {
+            Ok(file) => Ok((Some(pooled), None, file)),
+            Err(_err) if reused => {
+                pooled.release(false);
+                let (mut fresh, _) = take_pooled(ctx, false).await?;
+                let file = nt::adapter_stat(fresh.get_mut(), path).await?;
+                Ok((Some(fresh), None, file))
+            }
+            Err(err) => {
+                pooled.release(false);
+                Err(err)
+            }
+        }
+    } else {
+        let mut direct = open(ctx).await?;
+        let file = nt::adapter_stat(&mut direct, path).await?;
+        Ok((None, Some(direct), file))
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn stream_body(
     db: String,
@@ -1310,35 +1486,44 @@ async fn stream_body(
         db: db.clone(),
         connection_id: session.connection_id.clone(),
         config: stored_config(&row.config)?.config,
+        config_json: row.config.clone(),
         credential_ref: row.credential_ref,
     };
     let deadline = tokio::time::Instant::now() + FIRST_BYTE_TIMEOUT;
     let stalled = || NasError::new("cancelled", "Playback request cancelled.", 499);
-    let (transport, file) = tokio::time::timeout_at(deadline, async {
-        let mut t = open(&ctx).await?;
-        let file = nt::adapter_stat(&mut t, &session.path).await?;
-        Ok::<_, NasError>((t, file))
-    })
-    .await
-    .unwrap_or_else(|_| {
-        trace.update(|d| d.stalled = true);
-        Err(stalled())
-    })?;
+    let (pooled, direct, file) = tokio::time::timeout_at(deadline, stream_open_stat(&ctx, &session.path))
+        .await
+        .unwrap_or_else(|_| {
+            trace.update(|d| d.stalled = true);
+            Err(stalled())
+        })?;
     trace.update(|d| d.stat_at = Some(trace.elapsed()));
     if trace.aborted() {
+        if let Some(p) = pooled {
+            p.release(false);
+        }
         return Err(cancelled());
     }
     if file.version() != session.version {
+        if let Some(p) = pooled {
+            p.release(true);
+        }
         return Err(NasError::new("file_changed", "The NAS file changed. Open the new version.", 409));
     }
     let still_open = sessions().lock().ok().is_some_and(|list| list.iter().any(|(k, _)| k == session_id));
     if crate::runtime::active_db().as_deref() != Some(session.library.as_str()) || !still_open {
+        if let Some(p) = pooled {
+            p.release(true);
+        }
         return Err(NasError::new("expired_session", "Playback session expired.", 410));
     }
     if let Some(m) = media_id {
         let (_, conn) = nas_db()?;
         let active = crate::repositories::media::find_by_id(&conn, m).map_err(db_fail)?;
         if media_alive(&active).is_none_or(|card| Some(media_path_of(card)) != session.media_path.as_deref()) {
+            if let Some(p) = pooled {
+                p.release(true);
+            }
             return Err(NasError::new("not_found", "NAS file was removed or changed.", 404));
         }
     }
@@ -1361,34 +1546,54 @@ async fn stream_body(
     let failed = || NasError::connection_failed();
     trace.update(|d| d.status = if partial { 206 } else { 200 });
     if head {
+        if let Some(p) = pooled {
+            p.release(true);
+        }
         return builder.body(axum::body::Body::empty()).map_err(|_| failed());
     }
     let path = session.path.clone();
-    let body = tokio::time::timeout_at(deadline, transport.read(&path, start, end))
-        .await
-        .unwrap_or_else(|_| {
-            trace.update(|d| d.stalled = true);
-            Err(stalled())
-        })?;
+    let body = tokio::time::timeout_at(deadline, async {
+        if let Some(ref pooled) = pooled {
+            pooled.get().read_kept(&path, start, end).await
+        } else if let Some(direct) = direct {
+            direct.read(&path, start, end).await
+        } else {
+            Err(NasError::connection_failed())
+        }
+    })
+    .await
+    .unwrap_or_else(|_| {
+        trace.update(|d| d.stalled = true);
+        Err(stalled())
+    })?;
     if trace.aborted() {
+        if let Some(p) = pooled {
+            p.release(false);
+        }
         return Err(cancelled());
     }
     trace.update(|d| d.body_started = true);
     let library = session.library.clone();
-    let chunks = futures_util::stream::unfold(Some((body, trace)), move |state| {
+    // Release the pooled session when the response body ends (or the client aborts).
+    // A seek makes the player drop the previous response mid-body; that is not a connection fault.
+    let chunks = futures_util::stream::unfold(Some((body, trace, pooled)), move |state| {
         let library = library.clone();
         async move {
             use futures_util::StreamExt;
-            let (mut body, trace) = state?;
-            let fail = |trace: &StreamTrace, message: String, stalled: bool| {
+            let (mut body, trace, pooled) = state?;
+            let fail = |trace: &StreamTrace, pooled: Option<PooledTransport>, message: String, stalled: bool, reusable: bool| {
                 trace.update(|d| {
                     d.error = Some(message.clone());
                     d.stalled |= stalled;
                 });
+                if let Some(p) = pooled {
+                    p.release(reusable);
+                }
                 Some((Err(std::io::Error::other(message)), None))
             };
             if crate::runtime::active_db().as_deref() != Some(library.as_str()) || trace.aborted() {
-                return fail(&trace, "cancelled Playback request cancelled.".into(), false);
+                // Client closed / library switched mid-body: hand the connection back when possible.
+                return fail(&trace, pooled, "cancelled Playback request cancelled.".into(), false, true);
             }
             match tokio::time::timeout(OPERATION_TIMEOUT, body.next()).await {
                 Ok(Some(Ok(chunk))) => {
@@ -1396,14 +1601,17 @@ async fn stream_body(
                         d.first_byte_at.get_or_insert(trace.elapsed());
                         d.sent += chunk.len() as u64;
                     });
-                    Some((Ok::<_, std::io::Error>(chunk), Some((body, trace))))
+                    Some((Ok::<_, std::io::Error>(chunk), Some((body, trace, pooled))))
                 }
-                Ok(Some(Err(e))) => fail(&trace, format!("{} {}", e.code, e.message).trim().to_string(), false),
+                Ok(Some(Err(e))) => fail(&trace, pooled, format!("{} {}", e.code, e.message).trim().to_string(), false, false),
                 Ok(None) => {
                     trace.update(|d| d.done = true);
+                    if let Some(p) = pooled {
+                        p.release(true);
+                    }
                     None
                 }
-                Err(_) => fail(&trace, "cancelled Playback request cancelled.".into(), true),
+                Err(_) => fail(&trace, pooled, "cancelled Playback request cancelled.".into(), true, false),
             }
         }
     });

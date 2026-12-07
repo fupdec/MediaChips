@@ -4,7 +4,7 @@
     v-else
     ref="root"
     class="retained-item"
-    :class="{ 'item item-media retained-item--suspended': !mounted }"
+    :class="{ 'item retained-item--suspended': !mounted }"
     :data-item-id="mounted ? undefined : itemId"
     :style="placeholderStyle"
     :aria-hidden="mounted ? undefined : true"
@@ -22,6 +22,8 @@ import {useRetainedCard} from '@/composable/useRetainedCard'
 
 const props = defineProps<{itemId: number | string; enabled: boolean; layoutKey?: unknown}>()
 const root = ref<HTMLElement | null>(null)
+// Suspended shells keep `.item` for keyboard/nav selectors, but omit `item-media`:
+// line-grid margins would stack outside the already-measured min-height.
 const {mounted, placeholderStyle, onFocusout, onDragstart, onDragend} = useRetainedCard(
   root,
   computed(() => props.enabled),
