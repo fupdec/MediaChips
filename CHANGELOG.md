@@ -105,6 +105,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Media cards on the grid show a centered “Now playing” plaque on the poster of the video open in the player, including playback in a separate player window.
+
+- macOS Electron sidebar chrome shows the clear system sidebar material instead of a tinted overlay.
+
 - Global search opens tag pages without depending on the dialog's closing animation completing.
 
 - macOS tray menus use native status-item menu tracking so they can open while another application occupies a fullscreen Space.

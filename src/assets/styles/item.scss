@@ -34,6 +34,43 @@
     z-index: 1;
   }
 
+  // Open in the player: a centered plaque on the poster (not a selection ring).
+  .item-playing-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    padding: 7px 12px;
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.72);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+
+    .v-icon {
+      flex: 0 0 auto;
+    }
+
+    span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   /* A tag is being dragged: every card that can take it shows a quiet drop zone. */
   &--tag-drop-ready {
     outline: 1px dashed rgba(var(--v-theme-primary), 0.55);
