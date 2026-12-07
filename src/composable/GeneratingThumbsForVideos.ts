@@ -65,7 +65,12 @@ export default function useVideoImageGenerator() {
     try {
       const response = await typedApi.checkFilesExist(paths)
       const results = response.data?.results || {}
-      return videos.filter((video, index) => results[paths[index]] !== true)
+      return videos.filter((video, index) => {
+        if (results[paths[index]] !== true) return true
+        // A known existing grid is as complete as one generated in this window.
+        processedGridVideoIds.value.add(Number(video.id))
+        return false
+      })
     } catch {
       // If the existence check fails, fall back to createGrid (server skips existing).
       return videos

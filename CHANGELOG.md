@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Tag lists and fallback filtering prepare database rows using an ID index instead of repeatedly scanning the growing list, reducing overhead for large tag catalogs.
 
+- Automatic video storyboard generation remembers grids already found on disk within the current card window, avoiding repeated file-existence requests when revisiting visible cards.
+
 - Viewport tracking materializes visible card IDs only when needed instead of copying the full list for every visibility notification, and skips unchanged windows to avoid redundant thumbnail prefetch work.
 
 - Removed the virtual-scrolling Appearance setting and its search entry. Variable-height cards, lists and timelines use regular progressive rendering. The initial card batch fills the current viewport before mounting the rest of the loaded page; fixed-height minimal cards and chips automatically use virtual scrolling for large lists.
