@@ -42,6 +42,8 @@ import {
   TagNameInTrashError,
 } from '../services/tagNameUniqueness'
 import { loadTagItems, loadTagSortedIds } from '../services/tagItemsLoader'
+import { loadTagCategoryOrders, toCategorySort } from '../services/tagCategoryOrders'
+import { createPageSettingsRepository } from '../db/repositories/pageSettings'
 import { findCooccurringTags } from '../services/tagCooccurrence'
 import {
   assertMetaCanHoldTags,
@@ -59,6 +61,7 @@ import path from 'path'
 
 export default function (db: ApiDb) {
   const tagsRepo = createTagsRepository(db.drizzle, db.sqlite)
+  const pageSettingsRepo = createPageSettingsRepository(db.drizzle)
   const marksRepo = createMarksRepository(db.drizzle)
   const getDbPath = () => db.path!
 
@@ -97,6 +100,20 @@ export default function (db: ApiDb) {
         direction: body.direction === 'desc' ? 'desc' : 'asc',
       })
       sendOk(res, {ids})
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while sorting tags.')
+    }
+  };
+
+  const getCategoryOrders = async function (req: ApiRequest, res: ApiResponse) {
+    const body = getRequestBody<{metaIds: number[]}>(req)
+    try {
+      const orders = await loadTagCategoryOrders(body.metaIds, {
+        // Lookup only: never create default page settings rows.
+        findSort: (metaId) => toCategorySort(pageSettingsRepo.findOne({metaId, tagId: null, mediaTypeId: null, tabId: null})),
+        sortedIds: (metaId, sort) => loadTagSortedIds(db, {metaId, sortBy: sort.sortBy, direction: sort.sortDir}),
+      })
+      sendOk(res, {orders})
     } catch (err) {
       sendControllerError(res, err, 'Some error occurred while sorting tags.')
     }
@@ -615,6 +632,7 @@ export default function (db: ApiDb) {
     getCount,
     getAllForItems,
     getSortedIds,
+    getCategoryOrders,
     getThumbs,
     getAll,
     findOne,

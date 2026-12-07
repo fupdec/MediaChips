@@ -732,6 +732,10 @@ export const MediaTagCountQuerySchema = z.object({
   tagId: z.coerce.number(),
 })
 
+export const MediaTagsCountPayloadSchema = z.object({
+  tagIds: z.array(z.number().int().positive()).min(1).max(100),
+})
+
 export const PlaylistWriteRequestSchema = z.object({
   name: z.string().nullable().optional(),
   favorite: z.boolean().optional(),
@@ -1090,6 +1094,11 @@ export const TagItemsRequestSchema = ItemsListRequestSchema.extend({
   namePrefix: z.string().optional(),
   colorFilter: z.string().optional(),
   find_duplicates: optionalCoercedBoolean,
+})
+
+/** Saved-sort tag order for several categories at once (sidebar tree). */
+export const TagCategoryOrdersRequestSchema = z.object({
+  metaIds: z.array(z.number().int().positive()).min(1).max(200),
 })
 
 export const TagSortedIdsRequestSchema = z.object({

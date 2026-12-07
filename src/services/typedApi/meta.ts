@@ -317,6 +317,22 @@ export const metaApi = {
     }))
   },
 
+  /** Saved-sort tag order for several categories; `null` = no usable saved sort. */
+  postTagCategoryOrders(metaIds: number[]) {
+    return apiClient.post<{orders?: unknown}>(API_ROUTES.tagCategoryOrders, {metaIds}).then((res) => {
+      const raw = res.data?.orders && typeof res.data.orders === 'object' ? res.data.orders as Record<string, unknown> : {}
+      const orders: Record<number, number[] | null> = {}
+      for (const [key, value] of Object.entries(raw)) {
+        const metaId = Number(key)
+        if (!Number.isFinite(metaId)) continue
+        orders[metaId] = Array.isArray(value)
+          ? value.map((id) => Number(id)).filter((id) => Number.isFinite(id))
+          : null
+      }
+      return {...res, data: {orders}}
+    })
+  },
+
   postTagItems(body: PostTagItemsPayload) {
     return apiClient.post(`${API_ROUTES.tag}/items`, body).then((res) => ({
       ...res,

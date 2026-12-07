@@ -520,33 +520,50 @@ const categoryOrderRequest: Record<number, number> = {}
 
 type CategorySort = {sortBy: string; sortDir: 'asc' | 'desc'}
 
-async function fetchCategorySort(metaId: number): Promise<CategorySort | null> {
+/** Max metaIds per categoryOrders request (server schema limit). */
+const CATEGORY_ORDERS_CHUNK = 200
+// Categories asked for in the same tick share one request instead of two per category.
+let pendingOrderIds = new Set<number>()
+let pendingOrderFlush = false
+
+function queueCategoryOrders(metaIds: number[], force = false): void {
+  for (const metaId of metaIds) {
+    if (!force && (metaId in categoryOrder || pendingOrderIds.has(metaId))) continue
+    categoryOrderRequest[metaId] = (categoryOrderRequest[metaId] || 0) + 1
+    pendingOrderIds.add(metaId)
+  }
+  if (pendingOrderFlush || !pendingOrderIds.size) return
+  pendingOrderFlush = true
+  queueMicrotask(() => {
+    pendingOrderFlush = false
+    const ids = [...pendingOrderIds]
+    pendingOrderIds = new Set()
+    for (let index = 0; index < ids.length; index += CATEGORY_ORDERS_CHUNK) {
+      void fetchCategoryOrders(ids.slice(index, index + CATEGORY_ORDERS_CHUNK))
+    }
+  })
+}
+
+async function fetchCategoryOrders(metaIds: number[]): Promise<void> {
+  const tokens = new Map(metaIds.map((metaId) => [metaId, categoryOrderRequest[metaId]]))
+  let orders: Record<number, number[] | null> = {}
   try {
-    // Lookup only — never create default page settings rows.
-    const res = await typedApi.findPageSettings({
-      metaId,
-      tagId: null,
-      mediaTypeId: null,
-      tabId: null,
-    })
-    const sortBy = String(res.data?.sortBy || '')
-    if (!sortBy) return null
-    return {sortBy, sortDir: res.data?.sortDir === 'desc' ? 'desc' : 'asc'}
+    orders = (await typedApi.postTagCategoryOrders(metaIds)).data.orders
   } catch {
-    return null
+    orders = {}
+  }
+  for (const metaId of metaIds) {
+    // A newer request (e.g. a sort change on the page) owns this category now.
+    if (categoryOrderRequest[metaId] !== tokens.get(metaId)) continue
+    categoryOrder[metaId] = orders[metaId] ?? null
   }
 }
 
-async function loadCategoryOrder(
-  metaId: number,
-  options: {force?: boolean; sort?: CategorySort | null} = {},
-): Promise<void> {
-  if (!options.force && metaId in categoryOrder) return
+/** A sort just picked on the category page: applied directly, without the saved-sort lookup. */
+async function applyCategorySort(metaId: number, sort: CategorySort | null): Promise<void> {
   const token = (categoryOrderRequest[metaId] || 0) + 1
   categoryOrderRequest[metaId] = token
-
-  const sort = options.sort !== undefined ? options.sort : await fetchCategorySort(metaId)
-  if (categoryOrderRequest[metaId] !== token) return
+  pendingOrderIds.delete(metaId)
 
   // Shuffle on the page is random per load — keep the tree stable instead.
   if (!sort || sort.sortBy === 'shuffle') {
@@ -832,7 +849,7 @@ watch(
 watch(
   () => categoryRows.value.filter((category) => isExpanded(category.id)).map((category) => category.id),
   (ids) => {
-    for (const id of ids) void loadCategoryOrder(id)
+    queueCategoryOrders(ids)
   },
   {immediate: true},
 )
@@ -848,10 +865,7 @@ watch(
     const [metaId, sortBy, sortDir] = next
     if (!metaId || metaId !== prev[0]) return
     if (sortBy === prev[1] && sortDir === prev[2]) return
-    void loadCategoryOrder(metaId, {
-      force: true,
-      sort: sortBy ? {sortBy, sortDir: sortDir === 'desc' ? 'desc' : 'asc'} : null,
-    })
+    void applyCategorySort(metaId, sortBy ? {sortBy, sortDir: sortDir === 'desc' ? 'desc' : 'asc'} : null)
   },
 )
 
@@ -863,12 +877,10 @@ watch(
     if (catalogRefreshTimer != null) clearTimeout(catalogRefreshTimer)
     catalogRefreshTimer = setTimeout(() => {
       catalogRefreshTimer = null
-      for (const key of Object.keys(categoryOrder)) {
-        const metaId = Number(key)
-        if (categoryOrder[metaId] && isExpanded(metaId)) {
-          void loadCategoryOrder(metaId, {force: true})
-        }
-      }
+      const stale = Object.keys(categoryOrder)
+        .map(Number)
+        .filter((metaId) => categoryOrder[metaId] && isExpanded(metaId))
+      queueCategoryOrders(stale, true)
     }, 800)
   },
 )

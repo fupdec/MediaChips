@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Home opens faster on big libraries: the year recap and created-at calendar reuse their results for a minute (cleared when media change), and library health counts generated previews with one indexed query instead of hundreds of chunked ones.
 
+- The sidebar tag tree loads the saved tag order of all expanded categories with one request at startup instead of two requests per category.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.
