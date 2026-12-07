@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3'
 import {describe, expect, it} from 'vitest'
+import {registerTextFunctions} from '../db/textFunctions'
 import {
   buildDateComparison,
   buildStringComparison,
@@ -52,6 +53,38 @@ describe('filterSqlCompare', () => {
       "(media.name != '' AND mc_lower(media.name) LIKE :p2 ESCAPE '\\')",
     )
     expect(params).toEqual(['Hi', '%clip%'])
+  })
+
+  it('preserves string predicate truth values when scalar lookups are read once', () => {
+    const db = new Database(':memory:')
+    try {
+      registerTextFunctions(db)
+      const values = [null, '', ' ', 'Clip', 'Отпуск', 'clip_50%\\end', 'before\0after']
+      const queries = ['', '  ', 'clip', 'CLIP', 'ОТП', '_', '%', '\\', 'missing', '\0', 'clip\0']
+      const conditions = ['is null', 'not null', '=', 'equal', '!==', 'not equal',
+        'like', 'includes', 'not like', 'excludes', 'starts with']
+      for (const cond of conditions) {
+        for (const query of queries) {
+          const params: Record<string, unknown> = {}
+          const binder = (value: unknown) => {
+            const key = `p${Object.keys(params).length}`
+            params[key] = value
+            return `:${key}`
+          }
+          const reference = buildStringComparison(':value', cond, query, binder)
+          const optimized = buildStringComparison(':value', cond, query, binder, {singleRead: true})
+          const statement = db.prepare(`SELECT ${reference} AS reference, ${optimized} AS optimized`)
+          for (const value of values) {
+            // Bind only parameters present in the SQL (empty conditions use none).
+            const bindings = Object.fromEntries(Object.entries({...params, value}).filter(([key]) => statement.source.includes(`:${key}`)))
+            const row = statement.get(bindings) as {reference: number | null; optimized: number | null}
+            expect(row.optimized).toBe(row.reference)
+          }
+        }
+      }
+    } finally {
+      db.close()
+    }
   })
 })
 

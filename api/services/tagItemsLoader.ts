@@ -293,6 +293,7 @@ async function loadTagItemsSql(db: ApiDb, options: TagLoadOptions) {
   const {
     whereClause,
     fromClause,
+    fromForCount,
     idSelect,
     sortDir,
   } = resolveTagListSqlParts({
@@ -376,7 +377,7 @@ async function loadTagItemsSql(db: ApiDb, options: TagLoadOptions) {
   // Same as media: id-scoped refreshes must not report list totals.
   if (shouldComputeListTotals({skipTotals, ids})) {
     const [totalsRows, unfilteredRows] = await Promise.all([
-      queryAllAsync<{totalFiltered: number}>(db, buildFilteredCountSql(fromClause, whereClause, needsDistinct, 'tags.id'), replacements),
+      queryAllAsync<{totalFiltered: number}>(db, buildFilteredCountSql(fromForCount, whereClause, needsDistinct, 'tags.id'), replacements),
       queryAllAsync<{totalUnfiltered: number}>(db, `SELECT COUNT(*) AS totalUnfiltered
          FROM tags
          WHERE tags.metaId = :metaId`, {metaId}),

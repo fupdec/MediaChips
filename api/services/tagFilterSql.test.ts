@@ -209,6 +209,14 @@ describe('getTagSortPlan', () => {
     expect(plan.expression).toContain('tags.name')
     expect(plan.joinSql).toBe('')
   })
+
+  it('sorts custom field values with a unique-keyed left join', () => {
+    const plan = getTagSortPlan('7', 'number')
+    expect(plan.expression).toBe("CAST(COALESCE(tag_sort_meta.value, '0') AS REAL)")
+    expect(plan.joinSql).toContain('LEFT JOIN valuesInTags tag_sort_meta')
+    expect(plan.joinSql).toContain('tag_sort_meta.tagId = tags.id AND tag_sort_meta.metaId = 7')
+    expect(getTagSortExpression('7', 'number')).toContain('SELECT vit.value')
+  })
 })
 
 describe('getTagSortExpression', () => {

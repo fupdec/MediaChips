@@ -49,22 +49,21 @@ export function buildTypedMetaValueClause(
     if (val === null || val === undefined || val === '') return '0 = 1'
     const valueKey = nextParam(val)
     const clause = compareNumberSql(
-      `CAST(${valueColumn} AS REAL)`,
+      `NULLIF(${valueColumn}, '')`,
       cond,
       valueKey,
     )
-    return clause
-      ? `(${valueColumn} IS NOT NULL AND ${valueColumn} != '' AND ${clause})`
-      : null
+    // Read scalar meta subqueries once; missing/empty values must remain false.
+    return clause ? `COALESCE((${clause}), 0)` : null
   }
 
   if (type === 'string') {
-    const clause = buildStringComparison(valueColumn, cond, val, nextParam)
+    const clause = buildStringComparison(valueColumn, cond, val, nextParam, {singleRead: true})
     return clause ? `(${clause})` : null
   }
 
   // Unknown / legacy meta types (text, url, …): treat as string so saved filters stay on SQL.
-  const clause = buildStringComparison(valueColumn, cond, val, nextParam)
+  const clause = buildStringComparison(valueColumn, cond, val, nextParam, {singleRead: true})
   return clause ? `(${clause})` : null
 }
 

@@ -29,6 +29,18 @@ function normalizeCountryValues(val: unknown): unknown[] {
     : []
 }
 
+/** Evaluate country predicates once per tag while preserving per-media early exit. */
+function buildMediaCountryExistsSql(tagPredicate: string): string {
+  // DISTINCT prevents flattening; CROSS JOIN keeps each media's short link list first.
+  return `EXISTS (
+    SELECT 1 FROM tagsInMedia tim
+    CROSS JOIN (
+      SELECT DISTINCT t.id FROM tags t WHERE ${tagPredicate}
+    ) countryTags
+    WHERE tim.mediaId = media.id AND countryTags.id = tim.tagId
+  )`
+}
+
 /** Country array filter against tags linked to media via tagsInMedia. */
 export function buildMediaCountryArrayClause(
   filter: FilterLike,
@@ -66,19 +78,9 @@ export function buildMediaCountryArrayClause(
     return buildTagCountryMatchSql('t', countryKey)
   })
 
-  const countryMatchAnySql = `EXISTS (
-    SELECT 1 FROM tagsInMedia tim
-    INNER JOIN tags t ON t.id = tim.tagId
-    WHERE tim.mediaId = media.id
-      AND (${countryMatchClauses.join(' OR ')})
-  )`
+  const countryMatchAnySql = buildMediaCountryExistsSql(`(${countryMatchClauses.join(' OR ')})`)
 
-  const countryMatchAllSql = countryMatchClauses.map((clause) => `EXISTS (
-    SELECT 1 FROM tagsInMedia tim
-    INNER JOIN tags t ON t.id = tim.tagId
-    WHERE tim.mediaId = media.id
-      AND (${clause})
-  )`).join(' AND ')
+  const countryMatchAllSql = countryMatchClauses.map(buildMediaCountryExistsSql).join(' AND ')
 
   if (cond === 'in') {
     return countryMatchAnySql
@@ -101,14 +103,8 @@ export function buildMediaCountryArrayClause(
     // carries a country token outside the selection.
     const matchCountSql = buildCountryMatchCountSql(countryMatchClauses)
     const tokenCountSql = buildCountryTokenCountSql('t.country')
-    const noExtraCountriesSql = `NOT EXISTS (
-      SELECT 1 FROM tagsInMedia tim
-      INNER JOIN tags t ON t.id = tim.tagId
-      WHERE tim.mediaId = media.id
-        AND t.country IS NOT NULL
-        AND t.country != ''
-        AND (${matchCountSql}) < (${tokenCountSql})
-    )`
+    const noExtraCountriesSql = `NOT ${buildMediaCountryExistsSql(`t.country IS NOT NULL
+        AND t.country != '' AND (${matchCountSql}) < (${tokenCountSql})`)}`
     return `(${countryMatchAllSql}) AND (${noExtraCountriesSql})`
   }
 

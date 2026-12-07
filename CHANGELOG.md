@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Tag categories sort custom field values through a unique-keyed LEFT JOIN instead of a scalar lookup per tag, reducing sorting overhead while retaining missing-value defaults and stable ordering.
+
+- Date filters on custom media/tag fields evaluate calendar-day comparisons inside a single metadata lookup, avoiding a second fetch while preserving local-day and missing-value semantics.
+
+- String filters on custom media/tag fields avoid repeated metadata lookups for empty checks, inequality and substring matching while preserving Unicode, literal wildcards and missing-value semantics.
+
+- Numeric and rating filters on custom media/tag fields read each metadata value once instead of repeating its scalar SQL lookup for empty-value checks and comparison.
+
+- Tag list totals skip assignment-count aggregation joins used only for sorting, avoiding a second scan of media/tag links when opening categories sorted by media, video, image or tag counts.
+
+- Media country filters evaluate country lists once per tag and reuse the matching tag set while checking media links, reducing repeated country parsing in list counts and exact-country filters.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.
@@ -23,9 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Libraries keep SQLite planner statistics up to date (a bounded `PRAGMA optimize` when a library opens and closes), so complex tag and metadata filters keep using the right indexes on large libraries. The desktop app also reads the library database through memory mapping; Docker/NAS servers keep plain reads.
 
-- Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
-
 - Change history keeps about the last 500,000 recorded field changes (roughly 100 MB). Older operations are removed whole in the background, and the newest operation is always kept, so the latest bulk edit stays undoable even on very large libraries. Before, every bulk edit grew the journal without limit (replacing 3 tags on 200,000 images adds about 1.2 million entries). Settings → Change history shows how much the journal holds and can clear it.
+
+- Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
 
 ### Added
 

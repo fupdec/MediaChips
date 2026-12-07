@@ -10,7 +10,7 @@ import {
   TAG_RELATION_LINK,
 } from './tagArrayFilterSql'
 import { resolveMetaId } from '../utils/metaId'
-import { buildTagMetaSortExpression } from '../utils/metaValueSort'
+import { buildMetaValueSortSql, buildTagMetaSortExpression } from '../utils/metaValueSort'
 import {normalizeActiveFilters} from './mediaFilterSql'
 import {buildTagCountryArrayClause} from './countryFilterSql'
 import {
@@ -77,7 +77,12 @@ function buildTagRelationArrayClause(metaId: number | string, filter: FilterLike
 
 function buildMetaValueClause(metaId: number | string, filter: FilterLike, nextParam: SqlParamBinder) {
   const metaKey = nextParam(metaId)
-  const valueColumn = `(SELECT vit.value FROM valuesInTags vit WHERE vit.tagId = tags.id AND vit.metaId = ${metaKey} LIMIT 1)`
+  const from = `FROM valuesInTags vit WHERE vit.tagId = tags.id AND vit.metaId = ${metaKey} LIMIT 1`
+  if (filter.type === 'date') {
+    const clause = buildTypedMetaValueClause('vit.value', filter, nextParam)
+    return clause ? `(SELECT ${clause} ${from})` : null
+  }
+  const valueColumn = `(SELECT vit.value ${from})`
   return buildTypedMetaValueClause(valueColumn, filter, nextParam)
 }
 
@@ -222,7 +227,7 @@ function getTagFromClause(joinSql: string = '') {
 
 export type TagSortPlan = {
   expression: string
-  /** 1:1 aggregate joins — safe with DISTINCT filter joins. Uses :metaId. */
+  /** 1:1 sort joins — safe with DISTINCT filter joins. Uses :metaId. */
   joinSql: string
 }
 
@@ -291,13 +296,23 @@ LEFT JOIN (
 
   const metaId = resolveMetaId(sortBy)
   if (metaId !== null && sortMetaType) {
-    return {expression: buildTagMetaSortExpression(metaId, sortMetaType), joinSql: ''}
+    // (tagId, metaId) is unique, so the join preserves missing values and row counts.
+    return {
+      expression: buildMetaValueSortSql('tag_sort_meta.value', sortMetaType),
+      joinSql: `LEFT JOIN valuesInTags tag_sort_meta
+  ON tag_sort_meta.tagId = tags.id AND tag_sort_meta.metaId = ${metaId}`,
+    }
   }
 
   return {expression: SORT_COLUMNS[sortBy] || SORT_COLUMNS.id, joinSql: ''}
 }
 
 function getTagSortExpression(sortBy: string, sortMetaType?: string | null) {
+  // Preserve the scalar form for callers that request an expression without joins.
+  const metaId = resolveMetaId(sortBy)
+  if (metaId !== null && sortMetaType) {
+    return buildTagMetaSortExpression(metaId, sortMetaType)
+  }
   return getTagSortPlan(sortBy, sortMetaType).expression
 }
 

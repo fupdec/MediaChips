@@ -78,16 +78,21 @@ export function stringFilterValue(val: unknown): string {
   return String(val ?? '')
 }
 
+/** singleRead is for scalar metadata lookups; entity-column predicates keep index-friendly shapes. */
 export function buildStringComparison(
   columnExpr: string,
   cond: FilterCondition,
   val: unknown,
   nextParam: SqlParamBinder,
+  options: {singleRead?: boolean} = {},
 ): string | null {
+  const singleRead = options.singleRead === true
   if (cond === 'is null') {
+    if (singleRead) return `COALESCE(${columnExpr}, '') = ''`
     return `(${columnExpr} IS NULL OR ${columnExpr} = '')`
   }
   if (cond === 'not null') {
+    if (singleRead) return `COALESCE(${columnExpr}, '') != ''`
     return `(${columnExpr} IS NOT NULL AND ${columnExpr} != '')`
   }
   if (cond === 'regex') {
@@ -101,6 +106,7 @@ export function buildStringComparison(
   }
   if (cond === 'not equal' || cond === '!==') {
     const valueKey = nextParam(stringFilterValue(val))
+    if (singleRead) return `COALESCE(mc_lower(${columnExpr}) != mc_lower(${valueKey}), 1)`
     return `(${columnExpr} IS NULL OR mc_lower(${columnExpr}) != mc_lower(${valueKey}))`
   }
 
@@ -121,12 +127,24 @@ export function buildStringComparison(
   const normalized = stringFilterValue(val).toLowerCase().trim()
   // mc_lower: SQLite LOWER/LIKE fold only ASCII; escape so "50%" or "a_b" match literally.
   const patternKey = nextParam(`%${escapeLikePattern(normalized)}%`)
+  // LIKE stops at NUL, so such patterns still need the explicit emptiness guards.
+  const singleReadLike = singleRead && !normalized.includes('\0')
 
   // An empty value contains nothing (same as the "empty" condition), even for an empty search text.
   if (cond === 'includes' || cond === 'like') {
+    if (singleReadLike) {
+      return normalized
+        ? `mc_lower(${columnExpr}) LIKE ${patternKey} ESCAPE '\\'`
+        : `${columnExpr} != ''`
+    }
     return `(${columnExpr} != '' AND mc_lower(${columnExpr}) LIKE ${patternKey} ESCAPE '\\')`
   }
   if (cond === 'excludes' || cond === 'not like') {
+    if (singleReadLike) {
+      return normalized
+        ? `COALESCE(mc_lower(${columnExpr}) NOT LIKE ${patternKey} ESCAPE '\\', 1)`
+        : `COALESCE(${columnExpr}, '') = ''`
+    }
     return `(${columnExpr} IS NULL OR ${columnExpr} = '' OR mc_lower(${columnExpr}) NOT LIKE ${patternKey} ESCAPE '\\')`
   }
 

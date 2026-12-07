@@ -4,7 +4,7 @@ import { buildTagIdSelect, getTagFromClause } from './tagFilterSql'
 export type TagListSqlPartsInput = {
   whereSql: string
   joinSql?: string
-  /** Extra 1:1 joins for aggregate sort keys (mediaCount, videoCount, …). */
+  /** Extra 1:1 joins for aggregate sort keys and custom field values. */
   sortJoinSql?: string
   needsDistinct?: boolean
   direction?: string
@@ -13,6 +13,7 @@ export type TagListSqlPartsInput = {
 export type TagListSqlParts = {
   whereClause: string
   fromClause: string
+  fromForCount: string
   idSelect: string
   sortDir: 'ASC' | 'DESC'
 }
@@ -32,6 +33,7 @@ export function resolveTagListSqlParts(input: TagListSqlPartsInput): TagListSqlP
   return {
     whereClause: `WHERE ${whereSql}`,
     fromClause: getTagFromClause(combinedJoin),
+    fromForCount: getTagFromClause(joinSql),
     idSelect: buildTagIdSelect(needsDistinct),
     sortDir: direction === 'asc' ? 'ASC' : 'DESC',
   }

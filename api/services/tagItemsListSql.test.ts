@@ -13,6 +13,7 @@ describe('resolveTagListSqlParts', () => {
     })
     expect(parts.whereClause).toBe('WHERE tags.metaId = :metaId')
     expect(parts.fromClause).toContain('FROM tags')
+    expect(parts.fromForCount).toBe(parts.fromClause)
     expect(parts.idSelect).toBe('SELECT tags.id')
     expect(parts.sortDir).toBe('ASC')
   })
@@ -36,6 +37,8 @@ describe('resolveTagListSqlParts', () => {
     })
     expect(parts.fromClause).toContain('INNER JOIN tagsInTags')
     expect(parts.fromClause).toContain('tag_sort_type_count')
+    expect(parts.fromForCount).toContain('INNER JOIN tagsInTags')
+    expect(parts.fromForCount).not.toContain('tag_sort_type_count')
   })
 })
 

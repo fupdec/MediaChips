@@ -131,7 +131,13 @@ function sqlColumn(param: string | number) {
 
 function buildMetaValueClause(metaId: number | string, filter: FilterLike, nextParam: SqlParamBinder) {
   const metaKey = nextParam(metaId)
-  const valueColumn = `(SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = ${metaKey} LIMIT 1)`
+  const from = `FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = ${metaKey} LIMIT 1`
+  if (filter.type === 'date') {
+    // Day comparisons read the date and its length; fetch the metadata row once.
+    const clause = buildTypedMetaValueClause('vim.value', filter, nextParam)
+    return clause ? `(SELECT ${clause} ${from})` : null
+  }
+  const valueColumn = `(SELECT vim.value ${from})`
   return buildTypedMetaValueClause(valueColumn, filter, nextParam)
 }
 
