@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Media cards start loading sooner: page settings, filters and pinned fields load in parallel, the existing media-type catalog is reused, and closed login, keyboard-shortcut and import dialogs load when opened. Startup catalog loading also overlaps machine identification.
 
+- Bulk card refreshes and metadata edits reuse ID indexes for loaded lists and server responses instead of repeatedly scanning every card.
+
 - Removed the virtual-scrolling Appearance setting and its search entry. Variable-height cards, lists and timelines use regular progressive rendering. The initial card batch fills the current viewport before mounting the rest of the loaded page; fixed-height minimal cards and chips automatically use virtual scrolling for large lists.
 
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.

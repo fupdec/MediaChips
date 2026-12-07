@@ -1,3 +1,4 @@
+import {indexItemsById} from '@/utils/indexItemsById'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 import {toRaw} from 'vue'
 import {defineStore} from 'pinia'
@@ -122,6 +123,11 @@ export const useItemsStore = defineStore('items', {
 
   // Геттеры (Getters) - опциональные, но полезные
   getters: {
+    // Field edits keep these indexes valid; array membership and ID changes invalidate them.
+    pageItemsById: (state) => indexItemsById(state.itemsOnPage),
+    entityItemsById: (state) => indexItemsById(state.entities),
+    navigationItemsById: (state) => indexItemsById(state.navigationItems),
+
     // Получить количество элементов на странице
     itemsOnPageCount: (state) => state.itemsOnPage.length,
 
@@ -134,12 +140,13 @@ export const useItemsStore = defineStore('items', {
     // Получить количество выбранных элементов
     selectionCount: (state) => state.selection.length,
 
+    // Build once per selection change, shared by every rendered card.
+    selectedIds: (state): ReadonlySet<number> => new Set(state.selection),
+
     // Проверить, выбраны ли все элементы на странице
-    isAllSelectedOnPage: (state) => {
-      if (state.itemsOnPage.length === 0) return false
-      return state.itemsOnPage.every(item =>
-        state.selection.includes(item.id)
-      )
+    isAllSelectedOnPage(): boolean {
+      if (this.itemsOnPage.length === 0) return false
+      return this.itemsOnPage.every(item => this.selectedIds.has(item.id))
     },
 
     // Проверить, выбраны ли все отфильтрованные элементы
@@ -663,9 +670,9 @@ export const useItemsStore = defineStore('items', {
         }
       }
 
-      mergeInto(this.itemsOnPage.find(i => sameItemId(i.id, id)))
-      mergeInto(this.entities.find(i => sameItemId(i.id, id)))
-      mergeInto(this.navigationItems.find(i => sameItemId(i.id, id)))
+      mergeInto(this.pageItemsById.get(Number(id)))
+      mergeInto(this.entityItemsById.get(Number(id)))
+      mergeInto(this.navigationItemsById.get(Number(id)))
     },
 
     // Обновить поле элемента (альтернативный метод)
@@ -674,9 +681,9 @@ export const useItemsStore = defineStore('items', {
         if (target) (target as Record<string, unknown>)[field] = value
       }
 
-      applyField(this.itemsOnPage.find(i => sameItemId(i.id, id)))
-      applyField(this.entities.find(i => sameItemId(i.id, id)))
-      applyField(this.navigationItems.find(i => sameItemId(i.id, id)))
+      applyField(this.pageItemsById.get(Number(id)))
+      applyField(this.entityItemsById.get(Number(id)))
+      applyField(this.navigationItemsById.get(Number(id)))
     },
 
     removeTagFromItem({itemId, tagId}: { itemId: number; tagId: number }) {
@@ -687,9 +694,9 @@ export const useItemsStore = defineStore('items', {
         }
       }
 
-      applyTags(this.itemsOnPage.find(i => sameItemId(i.id, itemId)))
-      applyTags(this.entities.find(i => sameItemId(i.id, itemId)))
-      applyTags(this.navigationItems.find(i => sameItemId(i.id, itemId)))
+      applyTags(this.pageItemsById.get(Number(itemId)))
+      applyTags(this.entityItemsById.get(Number(itemId)))
+      applyTags(this.navigationItemsById.get(Number(itemId)))
     },
 
     // Установить поле сортировки

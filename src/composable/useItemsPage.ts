@@ -1,3 +1,4 @@
+import {indexItemsById} from '@/utils/indexItemsById'
 import {resolveRequestFilters} from '@/utils/quickFilters'
 import {useVisibleImportRefresh} from './useVisibleImportRefresh'
 import {useAppStore} from '@/stores/app'
@@ -59,6 +60,33 @@ export const INFINITE_JUMP_WINDOW_ITEMS = INFINITE_PAGE_SIZE * 8
 export const INFINITE_SEEK_LOCK_MS = 1100
 
 /** Next infinite-scroll page from the current page index (not DOM window size). */
+/**
+ * Query for refreshing specific cards after an edit. List filters are dropped on purpose:
+ * the edit itself can take a card out of the current filter (a tag dropped onto a card in a
+ * "without this tag" list), and a filtered refresh would then return nothing and leave the
+ * card showing its old tags.
+ */
+export function buildCardRefreshQuery(query: ItemsPageListQuery, ids: number[]): ItemsPageListQuery {
+  const {
+    filters: _filters,
+    filtersJoin: _filtersJoin,
+    find_duplicates: _findDuplicates,
+    groupBy: _groupBy,
+    namePrefix: _namePrefix,
+    colorFilter: _colorFilter,
+    ...rest
+  } = query
+  return {
+    ...rest,
+    filters: [],
+    filtersJoin: 'and',
+    find_duplicates: false,
+    page: 1,
+    ids: [...ids],
+    skipTotals: true,
+  }
+}
+
 export function getNextInfiniteMediaPage(currentPage: number): number {
   return Math.max(1, Number(currentPage) || 1) + 1
 }
@@ -627,12 +655,12 @@ export function useItemsPage({
 
     if (explicitIds) {
       // Refresh card payloads only — never recompute/cache library totals.
-      query.skipTotals = true
       try {
-        const res = await typedApi.postItemsList(url, query)
+        const res = await typedApi.postItemsList(url, buildCardRefreshQuery(query, explicitIds))
 
+        const refreshedById = indexItemsById(res.data.items || [])
         for (const id of explicitIds) {
-          const item = res.data.items?.find((entry) => Number(entry.id) === Number(id))
+          const item = refreshedById.get(Number(id))
           if (item) {
             itemsStore.updateItem({id, item})
           }
