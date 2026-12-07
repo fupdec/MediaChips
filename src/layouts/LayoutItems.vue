@@ -346,10 +346,36 @@
           </div>
           <!-- v-memo sits on the same element as its own v-for, which Vue supports; the rule only sees the outer section loop. -->
           <!-- eslint-disable vue/valid-v-memo -->
-          <Item
+          <RetainedItem
             v-for="(i, x) in section.items"
-            v-memo="[i.id, i.name, i.bookmark, i.time, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id]]"
+            v-memo="[i.id, i.name, i.bookmark, i.time, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
             :key="String(i.id)"
+            :item-id="i.id"
+            :enabled="retainDistantCards"
+            :layout-key="regularGridWidth"
+          >
+            <Item
+              :type="listItemType"
+              :item="i"
+              :meta="meta"
+              :media-type="mediaType"
+              :reg="reg"
+              :x="x"
+            />
+          </RetainedItem>
+          <!-- eslint-enable vue/valid-v-memo -->
+        </template>
+      </template>
+      <template v-else>
+        <RetainedItem
+          v-for="(i, x) in renderedItems"
+          v-memo="[i.id, i.name, i.bookmark, i.time, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
+          :key="String(i.id)"
+          :item-id="i.id"
+          :enabled="retainDistantCards"
+          :layout-key="regularGridWidth"
+        >
+          <Item
             :type="listItemType"
             :item="i"
             :meta="meta"
@@ -357,21 +383,7 @@
             :reg="reg"
             :x="x"
           />
-          <!-- eslint-enable vue/valid-v-memo -->
-        </template>
-      </template>
-      <template v-else>
-        <Item
-          v-for="(i, x) in renderedItems"
-          v-memo="[i.id, i.name, i.bookmark, i.time, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id]]"
-          :key="String(i.id)"
-          :type="listItemType"
-          :item="i"
-          :meta="meta"
-          :media-type="mediaType"
-          :reg="reg"
-          :x="x"
-        />
+        </RetainedItem>
       </template>
     </div>
 
@@ -589,6 +601,7 @@ import {useItemsFiltersController} from '@/composable/itemsFiltersController'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useProgressiveItems} from '@/composable/useProgressiveItems'
+import RetainedItem from '@/components/items/RetainedItem.vue'
 import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
 import {remountPageTagLayoutItems} from '@/composable/pageTagLayoutRemount'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
@@ -873,6 +886,7 @@ const itemsGridLayoutOptions = computed(() => ({
   imageAspectRatio: virtualCardAspectRatio.value,
 }))
 // A viewport-sized fallback avoids growing the first batch inside the initial ResizeObserver delivery.
+const retainDistantCards = computed(() => props.items_type === 'media' && Number(ITEMS.value.view) === 1)
 const initialCardCount = ref(getInitialGridRenderCount(window.innerWidth, window.innerHeight, itemsGridLayoutOptions.value))
 const {renderedItems, isRendering: isRenderingCards} = useProgressiveItems(
   computed(() => pageInitialized.value ? ITEMS.value.itemsOnPage : []),

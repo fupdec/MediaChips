@@ -1977,10 +1977,28 @@ body > .video-preview-container.video-preview-container--expanded {
   background-color: #7878782b;
   cursor: zoom-in;
 
+  // No black backdrop while a thumb loads: the neutral tile above shows instead of a
+  // black rectangle when a scrolled-in card is still fetching / decoding its image.
   .thumb {
     width: 100%;
     height: 100%;
-    background-color: #000;
+  }
+
+  .thumb-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    object-fit: contain;
+    user-select: none;
+
+    &--cover {
+      object-fit: cover;
+    }
+
+    // 16:9 card view letterboxes portrait / ultrawide images on black once painted.
+    &--contain.thumb-img--loaded {
+      background-color: #000;
+    }
   }
 }
 
@@ -2884,7 +2902,8 @@ body > .video-preview-container.video-preview-container--expanded {
   justify-content: flex-start;
   gap: var(--grid-gap-y, 15px) var(--grid-gap-x, 10px);
 
-  > .item {
+  > .item,
+  > .retained-item {
     flex: 0 0 var(--card-width, 250px);
     width: var(--card-width, 250px);
     min-width: 0;

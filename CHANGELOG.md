@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - FTS name search ranks and limits matching media IDs before loading image/video dimensions, avoiding metadata lookups for hits outside the result limit.
 
+- Standard media grids release distant card components while retaining measured layout shells, reducing DOM and memory growth during long scrolling. Cards restore before entering the viewport; focused controls, expanded metadata and active context-menu targets stay mounted.
+
 - Search counts for pinned-tag filters run as SQL aggregates instead of transferring every matching media name to JavaScript.
 
 - Global text search prepares each query once per result list and skips word/CamelCase tokenization when substring matching already succeeds, preserving Unicode matching.
