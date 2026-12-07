@@ -12,8 +12,8 @@ let scriptPath: string
 const runners: ReturnType<typeof createVisualDuplicateWorker>[] = []
 beforeAll(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-visual-worker-'))
-  // A clean checkout has no emitted JS. Compile just these two dependency-free modules into a temp tree.
-  for (const file of ['workers/visualDuplicatesWorker', 'services/visualHashSimilarity']) {
+  // A clean checkout has no emitted JS. Compile the worker and its pure helpers into a temp tree.
+  for (const file of ['workers/visualDuplicatesWorker', 'services/visualHashSimilarity', 'services/visualHammingIndex']) {
     const output = path.join(root, `${file}.js`)
     fs.mkdirSync(path.dirname(output), {recursive: true})
     fs.writeFileSync(output, transpileModule(fs.readFileSync(path.join(process.cwd(), 'api', `${file}.ts`), 'utf8'), {

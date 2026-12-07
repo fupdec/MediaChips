@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-07T06:13:00.388Z",
+  "node": "v22.22.0",
+  "seed": 123456789,
+  "runs": 3,
+  "warmupPairs": 1,
+  "baselineSHA256": "20c48678a5a8746bdfbbd8a1f4ab4697603e2826a0da6939ef16b64ca4e3ed1d",
+  "method": "Identical seeded rows, full ordered result equality, alternating order; uninstrumented timings; counters in separate instrumented runs. Cold workers use the production worker source with either kernel and include startup, serialization and termination. Excludes SQLite, HTTP, media I/O and cache hits.",
+  "results": [
+    {
+      "label": "random-500",
+      "count": 500,
+      "mode": "pure",
+      "groups": 4,
+      "counters": {
+        "before": {
+          "hashDistanceChecks": 2867690,
+          "fullFingerprintComparisons": 124745
+        },
+        "after": {
+          "hashDistanceChecks": 268068,
+          "fullFingerprintComparisons": 5
+        }
+      },
+      "beforeMedianMs": 2100.7511669999985,
+      "afterMedianMs": 56.93041699999958,
+      "samples": {
+        "before": [
+          2096.710332999999,
+          2100.7511669999985,
+          2117.753541
+        ],
+        "after": [
+          56.81533399999989,
+          57.29754099999991,
+          56.93041699999958
+        ]
+      }
+    },
+    {
+      "label": "random-500",
+      "count": 500,
+      "mode": "cold-worker",
+      "groups": 4,
+      "counters": {
+        "before": {
+          "hashDistanceChecks": 2867690,
+          "fullFingerprintComparisons": 124745
+        },
+        "after": {
+          "hashDistanceChecks": 268068,
+          "fullFingerprintComparisons": 5
+        }
+      },
+      "beforeMedianMs": 2107.0756669999973,
+      "afterMedianMs": 92.01645800000188,
+      "samples": {
+        "before": [
+          2158.682999999999,
+          2084.3385000000017,
+          2107.0756669999973
+        ],
+        "after": [
+          101.01895800000057,
+          90.7912920000017,
+          92.01645800000188
+        ]
+      }
+    },
+    {
+      "label": "random-1000",
+      "count": 1000,
+      "mode": "pure",
+      "groups": 5,
+      "counters": {
+        "before": {
+          "hashDistanceChecks": 11251472,
+          "fullFingerprintComparisons": 499453
+        },
+        "after": {
+          "hashDistanceChecks": 1036907,
+          "fullFingerprintComparisons": 6
+        }
+      },
+      "beforeMedianMs": 8664.566999999995,
+      "afterMedianMs": 150.89591700000165,
+      "samples": {
+        "before": [
+          8704.539125000003,
+          8473.866042000001,
+          8664.566999999995
+        ],
+        "after": [
+          169.97550000000047,
+          150.4989579999965,
+          150.89591700000165
+        ]
+      }
+    },
+    {
+      "label": "random-1000",
+      "count": 1000,
+      "mode": "cold-worker",
+      "groups": 5,
+      "counters": {
+        "before": {
+          "hashDistanceChecks": 11251472,
+          "fullFingerprintComparisons": 499453
+        },
+        "after": {
+          "hashDistanceChecks": 1036907,
+          "fullFingerprintComparisons": 6
+        }
+      },
+      "beforeMedianMs": 8740.553833000013,
+      "afterMedianMs": 195.00954100000672,
+      "samples": {
+        "before": [
+          8573.181582999998,
+          8740.553833000013,
+          8817.306083999996
+        ],
+        "after": [
+          195.00954100000672,
+          194.98729099999764,
+          262.19499999999243
+        ]
+      }
+    },
+    {
+      "label": "dense-150",
+      "count": 150,
+      "mode": "pure",
+      "groups": 10515,
+      "counters": {
+        "before": {
+          "hashDistanceChecks": 233808,
+          "fullFingerprintComparisons": 23025
+        },
+        "after": {
+          "hashDistanceChecks": 133384,
+          "fullFingerprintComparisons": 11850
+        }
+      },
+      "beforeMedianMs": 209.1946670000034,
+      "afterMedianMs": 114.1550830000051,
+      "samples": {
+        "before": [
+          207.53183300000092,
+          209.1946670000034,
+          209.51808400001028
+        ],
+        "after": [
+          114.92366700001003,
+          112.78991700000188,
+          114.1550830000051
+        ]
+      }
+    },
+    {
+      "label": "dense-150",
+      "count": 150,
+      "mode": "cold-worker",
+      "groups": 10515,
+      "counters": {
+        "before": {
+          "hashDistanceChecks": 233808,
+          "fullFingerprintComparisons": 23025
+        },
+        "after": {
+          "hashDistanceChecks": 133384,
+          "fullFingerprintComparisons": 11850
+        }
+      },
+      "beforeMedianMs": 262.1382500000036,
+      "afterMedianMs": 168.16029200000048,
+      "samples": {
+        "before": [
+          257.5630000000092,
+          262.1382500000036,
+          272.19637499999953
+        ],
+        "after": [
+          168.16029200000048,
+          166.16425000000163,
+          171.16754100000253
+        ]
+      }
+    }
+  ]
+}

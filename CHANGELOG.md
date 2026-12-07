@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Numeric and rating filters on custom media/tag fields read each metadata value once instead of repeating its scalar SQL lookup for empty-value checks and comparison.
 
+- Cold visual duplicate searches use exact Hamming-band candidate indexes and cached 32-bit hash words to avoid unrelated grid, frame and thumbnail comparisons, preserving groups, evidence and weak-match ordering. Historical thresholds and malformed fingerprints retain the existing fallback behaviour.
+
 - Tag list totals skip assignment-count aggregation joins used only for sorting, avoiding a second scan of media/tag links when opening categories sorted by media, video, image or tag counts.
 
 - Media country filters evaluate country lists once per tag and reuse the matching tag set while checking media links, reducing repeated country parsing in list counts and exact-country filters.

@@ -1,4 +1,5 @@
 /** Pure visual-hash encode/compare/cluster helpers (no Jimp). */
+import {hammingDistanceWords, VisualHammingIndex, type HashWords} from './visualHammingIndex'
 
 export type VisualHashHex = string
 
@@ -212,6 +213,12 @@ export function clusterVisualMatches(
   let thumbnailRoot: BKNode | null = null
   const fingerprints = rows.map(fingerprintFromRow)
   const radius = {...DEFAULT_VISUAL_SIMILARITY, ...options}.maxTileDistance
+  const indexedRadius = typeof radius === 'number' && Number.isFinite(radius) && radius >= 0 && radius < 16
+    ? Math.floor(radius) : null
+  const allBands = indexedRadius == null ? null : new VisualHammingIndex(indexedRadius)
+  const thumbnailBands = indexedRadius == null ? null : new VisualHammingIndex(indexedRadius)
+  const allPaths = new Map<number, number[]>()
+  const thumbnailPaths = new Map<number, number[]>()
   const valid = (hash: string | null | undefined): hash is string =>
     typeof hash === 'string' && /^[0-9a-f]{16}$/i.test(hash)
   for (let i = 0; i < rows.length; i++) {
@@ -225,11 +232,14 @@ export function clusterVisualMatches(
       let index = sampleIndex.get(hash)
       if (index == null) {
         index = samples.length
-        samples.push({id: index, fp: {hash, tiles: []}, hashInt: hexToHashBigInt(hash)})
+        samples.push(createClusterItem(index, {hash, tiles: []}))
         sampleIndex.set(hash, index)
       }
-      const hits: number[] = []
-      bkQuery(thumbnail ? allRoot : thumbnailRoot, index, radius, samples, hits)
+      const bands = thumbnail ? allBands : thumbnailBands
+      const paths = thumbnail ? allPaths : thumbnailPaths
+      const hits: number[] = bands ? bands.search(samples[index].words!) : []
+      if (bands) hits.sort((a, b) => compareTreePaths(paths.get(a)!, paths.get(b)!))
+      else bkQuery(thumbnail ? allRoot : thumbnailRoot, index, radius, samples, hits)
       const owners = thumbnail ? allOwners : thumbnailOwners
       for (const hit of hits) for (const owner of owners.get(hit) ?? []) candidates.add(owner)
       pending.push({index, thumbnail})
@@ -249,13 +259,15 @@ export function clusterVisualMatches(
     }
     for (const entry of pending) {
       if (!allOwners.has(entry.index)) {
-        allRoot = bkInsert(allRoot, entry.index, samples)
+        allRoot = bkInsert(allRoot, entry.index, samples, allBands ? allPaths : undefined)
+        allBands?.add(entry.index, samples[entry.index].words!)
         allOwners.set(entry.index, new Set())
       }
       allOwners.get(entry.index)!.add(i)
       if (entry.thumbnail) {
         if (!thumbnailOwners.has(entry.index)) {
-          thumbnailRoot = bkInsert(thumbnailRoot, entry.index, samples)
+          thumbnailRoot = bkInsert(thumbnailRoot, entry.index, samples, thumbnailBands ? thumbnailPaths : undefined)
+          thumbnailBands?.add(entry.index, samples[entry.index].words!)
           thumbnailOwners.set(entry.index, new Set())
         }
         thumbnailOwners.get(entry.index)!.add(i)
@@ -273,6 +285,36 @@ export function clusterVisualMatches(
     }
   }
   return [...strong, ...possible]
+}
+
+
+/** Lexicographic insertion paths reproduce BK query DFS order without walking unrelated nodes. */
+function compareTreePaths(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] !== b[i]) return a[i] - b[i]
+  }
+  return a.length - b.length
+}
+
+function createStrongCandidateIndex(items: ClusterItem[], opts: Required<VisualSimilarityOptions>) {
+  const grids = new VisualHammingIndex(Math.floor(opts.maxGridDistance))
+  const tiles: VisualHammingIndex[] = []
+  const tileWords = items.map(item => item.fp.tiles.map(tile => createClusterItem(0, {hash: tile, tiles: []}).words!))
+  return (i: number): Set<number> => {
+    const candidates = new Set(grids.search(items[i].words!))
+    const matchingTiles = new Map<number, number>()
+    for (let position = 0; position < tileWords[i].length; position++) {
+      const index = tiles[position] ??= new VisualHammingIndex(Math.floor(opts.maxTileDistance))
+      for (const j of index.search(tileWords[i][position])) {
+        const count = (matchingTiles.get(j) ?? 0) + 1
+        matchingTiles.set(j, count)
+        if (count >= opts.minTileMatches) candidates.add(j)
+      }
+      index.add(i, tileWords[i][position])
+    }
+    grids.add(i, items[i].words!)
+    return candidates
+  }
 }
 
 function fingerprintFromRow(row: VisualHashRow): VisualFingerprint {
@@ -345,7 +387,7 @@ export function collectVisualNearNeighborIds(
   const pushItem = (id: number, hash: string) => {
     const fp = {hash, tiles: [] as VisualHashHex[]}
     const index = items.length
-    items.push({id, fp, hashInt: hexToHashBigInt(hash)})
+    items.push(createClusterItem(id, fp))
     if (id === seedId) seedIndex = index
   }
 
@@ -376,6 +418,12 @@ type ClusterItem = {
   id: number
   fp: VisualFingerprint
   hashInt: bigint | null
+  words: HashWords | null
+}
+
+function createClusterItem(id: number, fp: VisualFingerprint): ClusterItem {
+  const hashInt = hexToHashBigInt(fp.hash)
+  return {id, fp, hashInt, words: hashInt == null ? null : [Number(hashInt & 0xffffffffn), Number(hashInt >> 32n)]}
 }
 
 type BKNode = {
@@ -389,20 +437,25 @@ function gridDistance(items: ClusterItem[], i: number, j: number): number {
   if (a == null || b == null) {
     return hammingDistanceHex(items[i].fp.hash, items[j].fp.hash)
   }
-  return popcountBigInt(a ^ b)
+  return hammingDistanceWords(items[i].words!, items[j].words!)
 }
 
 function bkInsert(
   root: BKNode | null,
   index: number,
   items: ClusterItem[],
+  paths?: Map<number, number[]>,
 ): BKNode {
-  if (!root) return {index, children: new Map()}
+  if (!root) {
+    paths?.set(index, [])
+    return {index, children: new Map()}
+  }
   let node = root
   while (true) {
     const distance = gridDistance(items, node.index, index)
     const child = node.children.get(distance)
     if (!child) {
+      if (paths) paths.set(index, [...paths.get(node.index)!, node.children.size])
       node.children.set(distance, {index, children: new Map()})
       return root
     }
@@ -480,7 +533,8 @@ function indexTileBands(items: ClusterItem[]): Map<string, number[]> {
 
 /**
  * Union-find clustering of media rows that look similar by grid aHash / tiles.
- * Uses a BK-tree on grid hashes (plus tile-band candidates) instead of O(n²) pairs.
+ * Uses exact band indexes for normal hashes, with the historical BK/nibble path
+ * retained for irregular data and wider thresholds.
  * Returns only clusters with 2+ members.
  */
 export function clusterVisualNearDuplicates(
@@ -491,13 +545,21 @@ export function clusterVisualNearDuplicates(
   const items: ClusterItem[] = rows
     .map((row) => {
       const fp = fingerprintFromRow(row)
-      return {
-        id: Number(row.id),
-        fp,
-        hashInt: hexToHashBigInt(fp.hash),
-      }
+      return createClusterItem(Number(row.id), fp)
     })
     .filter((row) => Boolean(row.fp.hash) && row.id > 0)
+
+  // Below 16 changed bits, a matching tile necessarily shared a nibble in the old
+  // candidate path too. Keep that path for unusual thresholds or malformed data
+  // rather than changing its historical results while accelerating normal hashes.
+  const canIndex = [opts.maxGridDistance, opts.maxTileDistance, opts.minTileMatches]
+    .every(value => typeof value === 'number' && Number.isFinite(value))
+    && opts.maxGridDistance >= 0 && opts.maxGridDistance < 16
+    && opts.maxTileDistance >= 0 && opts.maxTileDistance < 16 && opts.minTileMatches > 0
+    && new Set(items.map(item => item.id)).size === items.length
+    && items.every(item => Number.isFinite(item.id) && /^[0-9a-f]{16}$/.test(item.fp.hash)
+      && item.fp.tiles.every(tile => /^[0-9a-f]{16}$/.test(tile)))
+  const indexedCandidates = canIndex ? createStrongCandidateIndex(items, opts) : null
 
   const parent = new Map<number, number>()
   const find = (id: number): number => {
@@ -525,23 +587,22 @@ export function clusterVisualNearDuplicates(
   // candidates for the tile-overlap path inside areVisuallySimilar.
   const bkRadius = Math.max(opts.maxGridDistance, Math.min(20, opts.maxGridDistance + 8))
   let bkRoot: BKNode | null = null
-  const tileBuckets = indexTileBands(items)
+  const tileBuckets = indexedCandidates ? null : indexTileBands(items)
 
   for (let i = 0; i < items.length; i++) {
-    const candidates = new Set<number>()
-    const bkHits: number[] = []
-    bkQuery(bkRoot, i, bkRadius, items, bkHits)
-    for (const j of bkHits) candidates.add(j)
-    for (const j of collectTileBandCandidates(items, i, tileBuckets)) {
-      candidates.add(j)
-    }
-
-    for (const j of candidates) {
-      if (areVisuallySimilar(items[i].fp, items[j].fp, opts)) {
-        union(items[i].id, items[j].id)
+    if (indexedCandidates) {
+      for (const j of indexedCandidates(i)) union(items[i].id, items[j].id)
+    } else {
+      const candidates = new Set<number>()
+      const bkHits: number[] = []
+      bkQuery(bkRoot, i, bkRadius, items, bkHits)
+      for (const j of bkHits) candidates.add(j)
+      for (const j of collectTileBandCandidates(items, i, tileBuckets!)) candidates.add(j)
+      for (const j of candidates) {
+        if (areVisuallySimilar(items[i].fp, items[j].fp, opts)) union(items[i].id, items[j].id)
       }
+      bkRoot = bkInsert(bkRoot, i, items)
     }
-    bkRoot = bkInsert(bkRoot, i, items)
   }
 
   const groups = new Map<number, number[]>()

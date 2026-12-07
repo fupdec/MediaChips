@@ -1,6 +1,6 @@
 # Visual duplicate cache and worker
 
-Visual duplicate clustering runs in one persistent worker thread. The clustering algorithm and its strong/possible evidence rules are unchanged. This applies to the visual duplicate filter, the duplicate-groups endpoint, single-card lookups and selected-card lookups. Exact and scene duplicate behaviour is unchanged; the group service now returns a promise.
+Visual duplicate clustering runs in one persistent worker thread. The strong/possible evidence rules are unchanged. Cold candidate selection was subsequently accelerated with exact Hamming-band indexes; see `visual-candidates-performance.md` for the algorithm, parity checks and before/after measurements. This applies to the visual duplicate filter, the duplicate-groups endpoint, single-card lookups and selected-card lookups. Exact and scene duplicate behaviour is unchanged; the group service returns a promise.
 
 ## Cache and invalidation
 
