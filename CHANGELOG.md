@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
 
+- The tag page opens its media grid sooner: the tag and its category load together, the checks for the tag's header, avatar and main photo go out as one request instead of four in a row, and the completeness lookups run side by side.
+
 - Merging copies no longer waits for an offline NAS over and over: after two failed connects in a row the connection is skipped for 30 seconds, so the next merges, copy checks and preview jobs keep its files as unavailable copies at once instead of each waiting for the network timeout (in one library, about 1,500 merges took 5–10 s each, almost all of it waiting for an unreachable WebDAV server). Editing or reconnecting the NAS clears this at once.
 
 - WebDAV copies start playing and seek faster. WebDAV connections are reused like SFTP ones instead of checking the root folder before every request, and a read right after its stat no longer asks for the file's details a second time: each Range request of a WebDAV file makes two fewer round trips to the server (2–3 instead of 4–5; logs showed about 0.95 s to the first byte on average, mostly spent on these round trips), and remote fingerprints need about half the requests.

@@ -726,8 +726,7 @@ const init = async () => {
   loadError.value = null
 
   try {
-    await getMeta()
-    await getTag()
+    await Promise.all([getMeta(), getTag()])
     await Promise.all([
       getImages(),
       getPinnedMedia(),
@@ -842,7 +841,8 @@ const getTag = async () => {
   }
 
   const query = {
-    metaId: meta.value.id,
+    // From the route, not meta.value: lets init load the tag and its category side by side.
+    metaId: Number(ENV.value.meta_id),
     filters: [],
     sortBy: 'name',
     sortDir: 'asc',
@@ -880,14 +880,21 @@ const getImages = async ({cacheBust = false}: {cacheBust?: boolean | number} = {
   const metaDir = path.join(appStore.dbPath, 'meta', String(meta.value.id))
   const tagId = tag.value.id
 
-  headerFileExists.value = await checkFileExists(path.join(metaDir, `${tagId}_header.jpg`))
-  avatarFileExists.value = await checkFileExists(path.join(metaDir, `${tagId}_avatar.jpg`))
-  mainFileExists.value = await checkFileExists(path.join(metaDir, `${tagId}_main.jpg`))
-
-  for (const type of TAG_GALLERY_IMAGE_TYPES) {
-    galleryFileExists.value[type] = await checkFileExists(path.join(metaDir, `${tagId}_${type}.jpg`))
-  }
-  await loadMainImagePhotoId()
+  // One batched existence request and the slot lookup side by side. Awaited one by one they
+  // cost a batch window plus a round trip each, and the page (its media grid included)
+  // mounts only after this.
+  const exists = (type: string) => checkFileExists(path.join(metaDir, `${tagId}_${type}.jpg`))
+  const [header, avatar, main, gallery] = await Promise.all([
+    exists('header'),
+    exists('avatar'),
+    exists('main'),
+    Promise.all(TAG_GALLERY_IMAGE_TYPES.map(async (type) => [type, await exists(type)] as const)),
+    loadMainImagePhotoId(),
+  ])
+  headerFileExists.value = header
+  avatarFileExists.value = avatar
+  mainFileExists.value = main
+  for (const [type, found] of gallery) galleryFileExists.value[type] = found
 
   upd.value = Date.now()
 }
@@ -990,27 +997,15 @@ const getCompletionStatus = async () => {
   let values: ValueInTagEntry[] = []
   let pinned: AssignedMeta[] = []
 
-  try {
-    const tagsRes = await typedApi.getTagsInTag(tag.value.id)
-    tags = tagsRes.data || []
-  } catch (error) {
-    notifyLoadError(error)
-  }
-
-  try {
-    const valuesRes = await typedApi.getValuesInTag(tag.value.id)
-    values = valuesRes.data || []
-  } catch (error) {
-    notifyLoadError(error)
-  }
-
-  try {
-    const pinnedRes = await typedApi.getPinnedChildMeta(meta.value.id)
-    pinned = pinnedRes.data || []
-    pinnedMeta.value = pinned
-  } catch (error) {
-    notifyLoadError(error)
-  }
+  // Independent lookups: side by side, each failing on its own.
+  await Promise.all([
+    typedApi.getTagsInTag(tag.value.id).then((res) => { tags = res.data || [] }, notifyLoadError),
+    typedApi.getValuesInTag(tag.value.id).then((res) => { values = res.data || [] }, notifyLoadError),
+    typedApi.getPinnedChildMeta(meta.value.id).then((res) => {
+      pinned = res.data || []
+      pinnedMeta.value = pinned
+    }, notifyLoadError),
+  ])
 
   const vals: Record<string | number, unknown> = {}
   const setValByKey = (val: unknown, key: string | number) => {
