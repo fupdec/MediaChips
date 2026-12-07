@@ -29,8 +29,8 @@ const QUIET_BACKFILL_MAX = 32
 const PREFETCH_FALLBACK_LIMIT = 80
 const PREFETCH_AHEAD_LIMIT = 64
 const PREFETCH_BEHIND_LIMIT = 16
-/** HTTP-warm only the nearest cards so decode work stays bounded. */
-const WARM_AHEAD_LIMIT = 24
+/** HTTP-warm only the nearest cards so decode work stays bounded (visible first, then ahead). */
+const WARM_AHEAD_LIMIT = 32
 const WARM_CONCURRENCY = 8
 
 interface UseItemsThumbPrefetchOptions {
@@ -69,6 +69,41 @@ function resolvePrefetchItems<T extends { id: number | string }>(items: T[]): T[
   // After scrollbar jumps, IO visibility can lag — warm the loaded window head.
   if (items.length <= PREFETCH_FALLBACK_LIMIT) return items
   return items.slice(0, PREFETCH_FALLBACK_LIMIT)
+}
+
+export type WarmTarget<T> = {id: T; priority: 'auto' | 'low'}
+
+/**
+ * Cards to decode-warm, in order. Visible cards come first at normal priority: video cards
+ * use VImg, which starts its request only after its own visibility check, so the warm-up is
+ * what gets their thumbs going early and decoded by the time VImg paints. Cards ahead of the
+ * viewport follow at low priority, then the nearest ones behind it. Before the first
+ * visibility report the head of the window is warmed: those are the cards being mounted.
+ */
+export function pickWarmTargets<T extends number | string>(
+  ids: T[],
+  visibleIds: Array<number | string>,
+  limit: number,
+): Array<WarmTarget<T>> {
+  if (limit <= 0) return []
+  const visible = new Set(visibleIds.map(Number))
+  let firstVisible = -1
+  let lastVisible = -1
+  ids.forEach((id, index) => {
+    if (!visible.has(Number(id))) return
+    if (firstVisible < 0) firstVisible = index
+    lastVisible = index
+  })
+  if (firstVisible < 0) {
+    return ids.slice(0, limit).map((id) => ({id, priority: 'auto' as const}))
+  }
+  const onScreen = ids.slice(firstVisible, lastVisible + 1).filter((id) => visible.has(Number(id)))
+  const ahead = ids.slice(lastVisible + 1)
+  const behind = ids.slice(0, firstVisible).reverse()
+  return [
+    ...onScreen.map((id) => ({id, priority: 'auto' as const})),
+    ...[...ahead, ...behind].map((id) => ({id, priority: 'low' as const})),
+  ].slice(0, limit)
 }
 
 function isCardThumbCached(
@@ -163,20 +198,19 @@ export function useItemsThumbPrefetch({
       if (warmTimer) clearTimeout(warmTimer)
       warmAbort = new AbortController()
       const signal = warmAbort.signal
-      const warmIds = list.slice(0, WARM_AHEAD_LIMIT).map((item) => item.id)
-      const warmUrls = warmIds
-        .map((id) => {
+      const warmTargets = pickWarmTargets(list.map((item) => item.id), visibleItemIds.value, WARM_AHEAD_LIMIT)
+        .map(({id, priority}) => {
           const key = folder === 'videos'
             ? mediaThumbKey(folder, id, subfolder)
             : mediaThumbKey(folder, id)
-          return getCachedThumb(key) || thumbs[id]
+          return {url: getCachedThumb(key) || thumbs[id], priority}
         })
-        .filter((url): url is string => Boolean(url))
+        .filter((target): target is {url: string; priority: 'auto' | 'low'} => Boolean(target.url))
 
       const runWarm = () => {
         warmTimer = null
-        void mapWithConcurrency(warmUrls, WARM_CONCURRENCY, async (url) => {
-          if (!signal.aborted) await warmDisplayImageUrl(url, signal)
+        void mapWithConcurrency(warmTargets, WARM_CONCURRENCY, async ({url, priority}) => {
+          if (!signal.aborted) await warmDisplayImageUrl(url, signal, {priority})
         })
       }
       if (jumpedWindow) warmTimer = setTimeout(runWarm, 350)

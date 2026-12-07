@@ -3,6 +3,8 @@ import {
   clearThumbDisplayCache,
   getCachedThumb,
   invalidateCachedThumb,
+  isThumbKnownMissing,
+  markThumbMissing,
   mediaThumbKey,
   setCachedTagThumbs,
   setCachedThumb,
@@ -92,5 +94,23 @@ describe('thumbDisplayCache', () => {
     expect(getCachedThumb(tagThumbKey(9, 100, 'avatar'))).toBe(
       '/api/get-file?url=100_avatar.jpg&_t=123',
     )
+  })
+
+  it('remembers a missing thumb until it expires or is invalidated', () => {
+    clearThumbDisplayCache()
+    const key = tagThumbKey(1, 2, 'main')
+    setCachedThumb(key, '/api/get-file?url=x')
+    markThumbMissing(key, 1_000)
+    expect(getCachedThumb(key)).toBeUndefined()
+    expect(isThumbKnownMissing(key, 1_000)).toBe(true)
+    expect(isThumbKnownMissing(key, 61_000)).toBe(false)
+
+    markThumbMissing(key)
+    invalidateCachedThumb(key)
+    expect(isThumbKnownMissing(key)).toBe(false)
+
+    markThumbMissing(key)
+    clearThumbDisplayCache()
+    expect(isThumbKnownMissing(key)).toBe(false)
   })
 })

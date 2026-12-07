@@ -220,3 +220,26 @@ it('starts a fresh load after cancellation even before the old promise settles',
   expect(api.thumb.value).toBeTruthy()
   expect(api.thumbLoadStarted.value).toBe(true)
 })
+
+it('does not probe or generate on a plain first load; an error retry does', async () => {
+  settings.videoPreviewStatic = 'thumb'
+  vi.mocked(probeDisplayImageUrl).mockReset().mockResolvedValue(false)
+  vi.mocked(typedApi.taskCreateThumbForVideo).mockReset().mockResolvedValue(undefined as never)
+  const api = useVideoPreviewThumb({
+    media: {id: 991, path: '/plain.mp4'} as never,
+    previewActive: true, isFileExists: true, thumbUrl: undefined,
+    isViewCard: true, isEmbeddedHost: false, isMounted: true, mediaPath: '/media',
+  })
+  await api.getImg()
+  expect(api.thumb.value).toBeTruthy()
+  expect(probeDisplayImageUrl).not.toHaveBeenCalled()
+
+  // First error retries the load only (a scraped poster must not be overwritten on a blip).
+  api.onThumbError()
+  await vi.waitFor(() => expect(api.thumbFallbackStage.value).toBe(1))
+  expect(typedApi.taskCreateThumbForVideo).not.toHaveBeenCalled()
+
+  // Second error probes and creates the missing poster.
+  api.onThumbError()
+  await vi.waitFor(() => expect(typedApi.taskCreateThumbForVideo).toHaveBeenCalledTimes(1))
+})

@@ -10,6 +10,7 @@ import {
   isPersistentThumbUrl,
   setCachedThumb,
 } from '@/utils/thumbDisplayCache'
+import {CARD_THUMB_MAX_EDGE} from '@/utils/thumbSource'
 
 export const IMAGE_UNAVAILABLE_URL = '/images/unavailable.png'
 
@@ -25,7 +26,9 @@ export async function loadImageDisplayUrl(
   { preferFull = false, cacheBust = false } = {},
 ): Promise<string> {
   if (!media?.id) return IMAGE_UNAVAILABLE_URL
-  if (isNasMediaPath(media.path) && !preferFull) return buildLocalFileUrl(path.join(mediaPath, 'images/thumbs', `${media.id}.jpg`), false, cacheBust)
+  // Card thumbs carry the same maxEdge as the grid prefetch (useItemsThumbPrefetch), so a card
+  // and the prefetch warm one URL instead of downloading and decoding the thumb twice.
+  if (isNasMediaPath(media.path) && !preferFull) return buildLocalFileUrl(path.join(mediaPath, 'images/thumbs', `${media.id}.jpg`), false, cacheBust, {maxEdge: CARD_THUMB_MAX_EDGE})
   if (media.hasCopies) return mediaCopyStreamUrl(media.id)
   if (isCloudMediaPath(media.path) || isDriveMediaPath(media.path) || isNasMediaPath(media.path)) return buildLocalFileUrl(media.path!, true)
 
@@ -40,7 +43,7 @@ export async function loadImageDisplayUrl(
   }
 
   const thumbPath = path.join(mediaPath, 'images/thumbs', `${media.id}.jpg`)
-  return buildLocalFileUrl(thumbPath, false, cacheBust)
+  return buildLocalFileUrl(thumbPath, false, cacheBust, {maxEdge: CARD_THUMB_MAX_EDGE})
 }
 
 export async function loadThumbDisplayUrl(

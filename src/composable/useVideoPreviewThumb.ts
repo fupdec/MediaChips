@@ -261,7 +261,10 @@ export function useVideoPreviewThumb(options: VideoPreviewThumbOptions) {
       loadThumb('thumbs', {bust})
     }
 
-    if (allowCreate) {
+    // A first, plain load does not probe: that sent a HEAD next to every card's GET on a cold
+    // grid. A missing poster fails in VImg instead, and onThumbError's retries (bust) probe
+    // and create it. Refreshes after edits pass their own bust token and still probe.
+    if (allowCreate && bust !== false) {
       await maybeCreateMissingThumb()
     }
   }

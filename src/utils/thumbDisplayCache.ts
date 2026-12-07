@@ -4,6 +4,13 @@ import { getAuthToken } from '@/services/authSession'
 const DEFAULT_MAX_ENTRIES = 400
 
 const cache = new Map<string, string>()
+/**
+ * Keys whose image answered 404 — remounted cards show the placeholder without a new request.
+ * Expires like the file-existence negative cache, so photos added by background work show up.
+ */
+const knownMissing = new Map<string, number>()
+const MAX_KNOWN_MISSING = 5_000
+const KNOWN_MISSING_TTL_MS = 60_000
 const tagThumbVersions = new Map<string, number>()
 const maxEntries = DEFAULT_MAX_ENTRIES
 
@@ -74,6 +81,21 @@ export function setCachedThumb(key: string, url: string | null | undefined): voi
 
 export function invalidateCachedThumb(key: string): void {
   cache.delete(key)
+  knownMissing.delete(key)
+}
+
+export function markThumbMissing(key: string, now = Date.now()): void {
+  cache.delete(key)
+  if (knownMissing.size >= MAX_KNOWN_MISSING) knownMissing.clear()
+  knownMissing.set(key, now + KNOWN_MISSING_TTL_MS)
+}
+
+export function isThumbKnownMissing(key: string, now = Date.now()): boolean {
+  const expiresAt = knownMissing.get(key)
+  if (expiresAt == null) return false
+  if (now < expiresAt) return true
+  knownMissing.delete(key)
+  return false
 }
 
 export function invalidateVideoThumbCaches(id: number | string): void {
@@ -159,6 +181,7 @@ export function setCachedTagThumbs(
 
 export function clearThumbDisplayCache(): void {
   cache.clear()
+  knownMissing.clear()
   tagThumbVersions.clear()
 }
 

@@ -2,7 +2,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed, createApp, nextTick, reactive, ref} from 'vue'
 import type {MediaType} from '@/types/media'
 import type {MediaItem, Tag} from '@/types/stores'
-import {useItemsThumbPrefetch} from './useItemsThumbPrefetch'
+import {pickWarmTargets, useItemsThumbPrefetch} from './useItemsThumbPrefetch'
+import {setVisibleItemIds, clearVisibleItemIds} from '@/utils/visibleItemsWindow'
 import {loadMediaThumbUrls} from '@/utils/mediaThumbLoader'
 import {loadTagThumbUrls} from '@/utils/tagThumbLoader'
 import {setCachedMediaThumbs, setCachedTagThumbs} from '@/utils/thumbDisplayCache'
@@ -27,7 +28,6 @@ vi.mock('@/utils/thumbDisplayCache', () => ({
   setCachedMediaThumbs: vi.fn(), setCachedTagThumbs: vi.fn(),
 }))
 vi.mock('@/utils/thumbSource', () => ({CARD_THUMB_MAX_EDGE: 480}))
-vi.mock('@/utils/visibleItemsWindow', async () => ({visibleItemIds: (await import('vue')).ref([])}))
 vi.mock('@/utils/quietMediaBackfill', () => ({needsQuietMetaBackfill: () => false, enqueueQuietMetaBackfillMany: vi.fn()}))
 vi.mock('@/utils/probeImageUrl', () => ({warmDisplayImageUrl: vi.fn()}))
 
@@ -39,8 +39,10 @@ beforeEach(() => {
   vi.mocked(loadMediaThumbUrls).mockImplementation(async (_path, _folder, ids) =>
     Object.fromEntries(ids.map(id => [id, `/thumb/${id}`])))
   vi.mocked(warmDisplayImageUrl).mockResolvedValue()
+  // Visibility reported, but for cards outside these lists (window head is warmed).
+  setVisibleItemIds([999])
 })
-afterEach(() => { cleanups.splice(0).forEach(fn => fn()); vi.useRealTimers() })
+afterEach(() => { cleanups.splice(0).forEach(fn => fn()); clearVisibleItemIds(); vi.useRealTimers() })
 
 function setup(kind: 'media' | 'tag' = 'media', count = 1) {
   const list = ref<Array<MediaItem | Tag>>(Array.from({length: count}, (_, i) => ({id: i + 1})))
@@ -129,4 +131,33 @@ describe('thumbnail prefetch lifecycle', () => {
     await flush()
     expect(setCachedMediaThumbs).toHaveBeenCalledTimes(1)
   })
+})
+
+describe('pickWarmTargets', () => {
+  const ids = (targets: Array<{id: number; priority: string}>) => targets.map((t) => `${t.id}:${t.priority}`)
+
+  it('warms the window head at normal priority before the first visibility report', () => {
+    expect(ids(pickWarmTargets([1, 2, 3], [], 2))).toEqual(['1:auto', '2:auto'])
+  })
+
+  it('warms visible cards first, then ahead and nearest behind at low priority', () => {
+    expect(ids(pickWarmTargets([1, 2, 3, 4, 5, 6, 7], [3, 4], 10)))
+      .toEqual(['3:auto', '4:auto', '5:low', '6:low', '7:low', '2:low', '1:low'])
+    expect(ids(pickWarmTargets([1, 2, 3, 4, 5, 6, 7], [3, 4], 3))).toEqual(['3:auto', '4:auto', '5:low'])
+  })
+
+  it('warms the window head when the visible cards are not in it (scroll jump)', () => {
+    expect(ids(pickWarmTargets([10, 11, 12], [1], 2))).toEqual(['10:auto', '11:auto'])
+  })
+})
+
+it('warms visible cards at normal priority and the rest at low priority', async () => {
+  setVisibleItemIds([1, 2])
+  setup('media', 4)
+  await flush()
+  expect(vi.mocked(warmDisplayImageUrl).mock.calls.map(([url, , options]) => [url, options]))
+    .toEqual([
+      ['/thumb/1', {priority: 'auto'}], ['/thumb/2', {priority: 'auto'}],
+      ['/thumb/3', {priority: 'low'}], ['/thumb/4', {priority: 'low'}],
+    ])
 })

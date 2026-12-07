@@ -127,6 +127,8 @@ import {useI18n} from 'vue-i18n'
 import {
   getCachedThumb,
   invalidateTagThumbCaches,
+  isThumbKnownMissing,
+  markThumbMissing,
   setCachedThumb,
   tagThumbKey,
 } from '@/utils/thumbDisplayCache'
@@ -223,6 +225,10 @@ const resolveTagThumbFilePath = (type: TagImageType) =>
 
 const applyCachedImages = () => {
   for (const type of getImageTypes()) {
+    if (isThumbKnownMissing(tagThumbKey(props.meta.id, props.tag.id, type))) {
+      images[type] = IMAGE_UNAVAILABLE_URL
+      continue
+    }
     const cached = getCachedThumb(tagThumbKey(props.meta.id, props.tag.id, type))
     if (cached) {
       images[type] = isThumbUnavailable(cached) ? IMAGE_UNAVAILABLE_URL : cached
@@ -236,6 +242,11 @@ const getImages = async ({cacheBust = false} = {}) => {
 
     const cacheKey = tagThumbKey(props.meta.id, props.tag.id, type)
 
+    if (!cacheBust && isThumbKnownMissing(cacheKey)) {
+      images[type] = IMAGE_UNAVAILABLE_URL
+      continue
+    }
+
     if (!cacheBust) {
       const cached = getCachedThumb(cacheKey)
       if (cached) {
@@ -246,9 +257,12 @@ const getImages = async ({cacheBust = false} = {}) => {
 
     if (!cacheBust && images[type] && images[type] !== IMAGE_UNAVAILABLE_URL) continue
 
-    if (!await checkFileExists(resolveTagThumbFilePath(type))) {
+    // The main photo is requested at once: waiting for the batched existence check first
+    // delayed every tag card by a round trip. A missing one answers 404 -> onImageError.
+    // Avatars are optional and usually absent, so they are still checked to avoid 404 noise.
+    if (type !== 'main' && !await checkFileExists(resolveTagThumbFilePath(type))) {
       images[type] = IMAGE_UNAVAILABLE_URL
-      setCachedThumb(cacheKey, IMAGE_UNAVAILABLE_URL)
+      markThumbMissing(cacheKey)
       continue
     }
 
@@ -267,7 +281,7 @@ const getImages = async ({cacheBust = false} = {}) => {
 
 const onImageError = (type: TagImageType) => {
   images[type] = IMAGE_UNAVAILABLE_URL
-  setCachedThumb(tagThumbKey(props.meta.id, props.tag.id, type), IMAGE_UNAVAILABLE_URL)
+  markThumbMissing(tagThumbKey(props.meta.id, props.tag.id, type))
 }
 
 const onChipImageError = () => {
@@ -278,7 +292,7 @@ const onChipImageError = () => {
   }
 
   images.main = IMAGE_UNAVAILABLE_URL
-  setCachedThumb(tagThumbKey(props.meta.id, props.tag.id, 'main'), IMAGE_UNAVAILABLE_URL)
+  markThumbMissing(tagThumbKey(props.meta.id, props.tag.id, 'main'))
 }
 
 const openTagPage = () => {

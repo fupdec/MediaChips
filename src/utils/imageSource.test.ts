@@ -21,6 +21,7 @@ import {
   FILMSTRIP_THUMB_MAX_EDGE,
   loadFilmstripThumbDisplayUrl,
 } from './imageSource'
+import {CARD_THUMB_MAX_EDGE} from './thumbSource'
 import {
   getCachedThumb,
   mediaThumbKey,
@@ -64,4 +65,22 @@ it.each([loadImageDisplayUrl, loadThumbDisplayUrl, loadFilmstripThumbDisplayUrl]
   await load({id: 9, path}, '/db/media')
   expect(buildLocalFileUrl.mock.calls[0][0]).toBe('/db/media/images/thumbs/9.jpg')
   expect(buildLocalFileUrl.mock.calls[0][1]).not.toBe(true)
+})
+
+describe('loadImageDisplayUrl', () => {
+  beforeEach(() => {
+    buildLocalFileUrl.mockClear()
+    invalidateCachedThumb(mediaThumbKey('images', 5))
+  })
+
+  it('requests the card thumb with the same maxEdge as the grid prefetch', async () => {
+    const url = await loadImageDisplayUrl({id: 5, path: '/lib/a.jpg'}, '/db/media')
+    expect(url).toContain(`maxEdge=${CARD_THUMB_MAX_EDGE}`)
+    expect(url).toContain(encodeURIComponent('images/thumbs/5.jpg'))
+  })
+
+  it('serves the full original without maxEdge when preferFull is set', async () => {
+    const url = await loadImageDisplayUrl({id: 5, path: '/lib/a.jpg'}, '/db/media', {preferFull: true})
+    expect(url).not.toContain('maxEdge=')
+  })
 })

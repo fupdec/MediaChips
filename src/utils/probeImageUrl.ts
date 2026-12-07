@@ -62,6 +62,7 @@ export async function probeDisplayImageUrl(
 export function warmDisplayImageUrl(
   url: string,
   signal?: AbortSignal,
+  {priority = 'auto'}: {priority?: 'high' | 'low' | 'auto'} = {},
 ): Promise<void> {
   return new Promise((resolve) => {
     if (!url || isThumbUnavailable(url) || signal?.aborted) {
@@ -71,6 +72,7 @@ export function warmDisplayImageUrl(
 
     const image = new Image()
     image.decoding = 'async'
+    image.fetchPriority = priority
 
     const cleanup = () => {
       signal?.removeEventListener('abort', onAbort)

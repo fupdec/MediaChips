@@ -10,17 +10,25 @@
       class="image-preview-container"
       @click.stop="openViewer"
     >
-      <v-img
-        :transition="IMG_NO_TRANSITION"
+      <!--
+        Plain <img>, not VImg: VImg waits for its own IntersectionObserver and the load
+        event before showing even a memory-cached image, so every card the virtual mosaic
+        remounted while scrolling flashed its black backdrop for a few frames.
+      -->
+      <img
         v-if="previewActive && thumb && !isThumbMissing"
-        :src="thumb || undefined"
-        :aspect-ratio="previewAspectRatio"
-        class="thumb"
-        :cover="isViewMasonry || isViewSquares || isListView"
-        :contain="!isViewMasonry && !isViewSquares && !isListView"
+        :src="thumb"
+        alt=""
+        decoding="async"
+        draggable="false"
+        class="thumb thumb-img"
+        :class="[
+          isCoverFit ? 'thumb-img--cover' : 'thumb-img--contain',
+          { 'thumb-img--loaded': thumbLoaded },
+        ]"
         @load="onThumbLoad"
         @error="onThumbError"
-      />
+      >
       <MediaThumbPlaceholder
         v-else-if="previewActive && isThumbMissing"
         type="image"
@@ -45,7 +53,6 @@
 </template>
 
 <script setup lang="ts">
-import {IMG_NO_TRANSITION} from '@/utils/imgTransition'
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
@@ -60,7 +67,6 @@ import {
   setCachedThumb,
 } from '@/utils/thumbDisplayCache'
 import {enqueueImageThumbAndMeta, isEmptyMediaSource} from '@/utils/quietMediaBackfill'
-import {probeDisplayImageUrl} from '@/utils/probeImageUrl'
 import {galleryPerfCounters} from '@/utils/galleryPerfCounters'
 import type {MediaItem} from '@/types/stores'
 import MediaThumbPlaceholder from '@/components/items/MediaThumbPlaceholder.vue'
@@ -112,6 +118,15 @@ const isListView = computed(() =>
   Number(ITEMS.value.view) === 5
 )
 
+/** Masonry, squares and list crop to fill; the 16:9 card view letterboxes. */
+const isCoverFit = computed(() => isViewMasonry.value || isViewSquares.value || isListView.value)
+
+/** Letterbox black only behind a painted thumb; while loading the neutral tile shows. */
+const thumbLoaded = ref(false)
+watch(thumb, () => {
+  thumbLoaded.value = false
+})
+
 const showsPreview = computed(() =>
   isViewCard.value || isViewTimeline.value || isViewMasonry.value || isViewSquares.value
 )
@@ -144,6 +159,7 @@ const showResolution = computed(() =>
 )
 
 const onThumbLoad = () => {
+  thumbLoaded.value = true
   thumbFallbackStage = 0
   thumbPainted = true
   if (thumb.value && isPersistentThumbUrl(thumb.value) && props.media?.id) {
@@ -170,28 +186,6 @@ const reloadThumbAfterRegen = async (generation: number) => {
   thumbLoadStarted = false
   thumbFallbackStage = 0
   await loadThumb({cacheBust: true})
-}
-
-/**
- * Lite-imported images have DB rows but no thumb file yet. Mirror videos:
- * probe the constructed URL and create the thumb, then bust-reload so the card paints.
- */
-const maybeCreateMissingThumb = async (src: string, generation: number) => {
-  if (!props.isFileExists || !props.previewActive || thumbRegenAttempted) return
-  if (isEmptyMediaSource(props.media)) return
-  if (!src || src.includes('unavailable.png')) return
-
-  const exists = await probeDisplayImageUrl(src)
-  if (!isMounted.value || generation !== loadGeneration || !props.previewActive) return
-  if (exists) return
-
-  thumbRegenAttempted = true
-  try {
-    await regenerateThumb()
-    await reloadThumbAfterRegen(generation)
-  } catch (error) {
-    console.error('Image thumbnail regeneration failed:', error)
-  }
 }
 
 const onThumbError = () => {
@@ -243,6 +237,8 @@ const applyCachedThumb = (): boolean => {
   if (!isPersistentThumbUrl(cached)) return false
 
   thumbObjectUrl = null
+  // New src: a 404 from it must reach handleThumbError, not be taken for a superseded src.
+  thumbPainted = false
   thumb.value = cached!
   return true
 }
@@ -288,10 +284,9 @@ const loadThumb = async ({cacheBust = false, preferFull = false} = {}) => {
       return
     }
 
-    if (applyLoadedSrc(src, generation)) {
-      void maybeCreateMissingThumb(src, generation)
-      return
-    }
+    // A missing thumb (lite import) surfaces as VImg @error -> handleThumbError regenerates it.
+    // No HEAD probe here: it doubled the requests of every image card on a cold grid.
+    if (applyLoadedSrc(src, generation)) return
 
     // Generated thumbs live under mediaPath even when the source file is missing.
     // Skip regen when the card left the viewport (generation bump / preview off).
@@ -324,11 +319,8 @@ const requestThumb = () => {
   if (!props.previewActive) return
   // Keep warm HTTP thumbs across scroll; only (re)load when empty or blob-cleared.
   if (thumb.value && !thumb.value.includes('unavailable.png') && !thumbObjectUrl) return
-  if (applyCachedThumb()) {
-    // Cached URL may be stale after lite import — verify and regen if needed.
-    void maybeCreateMissingThumb(thumb.value!, loadGeneration)
-    return
-  }
+  // A stale cached URL fails in VImg and goes through handleThumbError like a fresh one.
+  if (applyCachedThumb()) return
   thumbLoadStarted = false
   thumbFallbackStage = 0
   void loadThumb()
