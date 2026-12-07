@@ -257,6 +257,18 @@ impl Source {
         Ok(out)
     }
 
+    /// Check read permission without downloading the original; bound both metadata and first-byte I/O.
+    pub(crate) async fn probe(&self, key: &str) -> Result<RemoteFile, RemoteErr> {
+        bounded(async {
+            let file = self.stat(key).await?;
+            if file.is_dir || file.size < 0 || file.version.is_empty() {
+                return Err(code("invalid_file"));
+            }
+            if file.size > 0 { self.read_sample(key, 0, 1, file.size as u64).await?; }
+            Ok(file)
+        }).await
+    }
+
     /// `adapter.read(key)` streamed to `on_chunk`; anything but a 200 is `copy_read_failed`.
     pub(crate) async fn read_all(&self, key: &str, size: u64, on_chunk: &mut dyn FnMut(&[u8]) -> Result<(), RemoteErr>) -> Result<(), RemoteErr> {
         match self {

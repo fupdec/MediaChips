@@ -87,6 +87,7 @@ pub fn with_change_operation<T>(source: &str, action: impl FnOnce() -> T) -> T {
     impl Drop for Reset {
         fn drop(&mut self) {
             OPERATION.with(|o| *o.borrow_mut() = None);
+            crate::services::change_history_retention::schedule_history_prune();
         }
     }
     OPERATION.with(|o| *o.borrow_mut() = Some((random_uuid(), source.to_string())));
@@ -118,7 +119,15 @@ fn insert_sql(entity: &str, id: &str, field: &str, before: &str, after: &str) ->
 
 /// `installChangeHistory(sqlite)`: TEMP triggers belong to this connection only, so
 /// other tools can still open the file; audit rows commit/roll back with the write.
+///
+/// `db_path` is the library sqlite path used to schedule background journal pruning.
+#[allow(dead_code)] // used by unit tests without a filesystem path
 pub fn install_change_history(conn: &Connection) -> rusqlite::Result<()> {
+    install_change_history_at(conn, None)
+}
+
+/// Like [`install_change_history`], also registering `db_path` for retention.
+pub fn install_change_history_at(conn: &Connection, db_path: Option<&str>) -> rusqlite::Result<()> {
     if !table_exists(conn, "media") {
         return Ok(());
     }
@@ -127,6 +136,9 @@ pub fn install_change_history(conn: &Connection) -> rusqlite::Result<()> {
         "CREATE INDEX IF NOT EXISTS change_history_operation_idx ON changeHistory(operationId, id);
     CREATE INDEX IF NOT EXISTS change_history_entity_idx ON changeHistory(entityType, entityId, id)",
     )?;
+    if let Some(path) = db_path {
+        crate::services::change_history_retention::register_journaled_path(path);
+    }
     conn.create_scalar_function("mc_history_operation", 0, FunctionFlags::SQLITE_UTF8, |_| {
         Ok(OPERATION.with(|o| o.borrow().as_ref().map(|(id, _)| id.clone())))
     })?;

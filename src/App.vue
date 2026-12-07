@@ -42,7 +42,7 @@ import ConnectionStatusBanner from "@/components/app/ConnectionStatusBanner.vue"
 import path from "path-browserify"
 import {useAppStore} from "@/stores/app"
 import AutoConnect from "@/AutoConnect.vue"
-import {getLocalBackendUrl, resolveDirectBackendUrl} from "@/utils/apiBaseUrl"
+import {getLocalBackendUrl, isViteDevProxyMode, resolveDirectBackendUrl} from "@/utils/apiBaseUrl"
 import type {AppConfig, ServerConfigPayload, ServerInfo} from "@/types/common"
 import {useStartupHealthNotifications} from "@/composable/useStartupHealthNotifications"
 import {typedApi} from "@/services/typedApi"
@@ -181,7 +181,11 @@ function normalizeServerInfo(server: ServerInfo): ServerInfo {
 }
 
 function tryConnectToDevBackend() {
-  const server = getLocalServerInfo()
+  // Tauri dev loads the UI from Vite (:3000) while mc-backend listens on another port;
+  // reach the API through Vite's proxy instead of pinging :12321 directly.
+  const server: ServerInfo = isViteDevProxyMode() && typeof window !== 'undefined'
+    ? {url: window.location.origin, ip: window.location.hostname || '127.0.0.1'}
+    : getLocalServerInfo()
 
   checkServerAvailability(server).then((available) => {
     if (available) {

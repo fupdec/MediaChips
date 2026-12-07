@@ -239,13 +239,13 @@ export default function useVideoImageGenerator() {
     Number(itemsStore.view) === 2
   )
 
-  const generateImages = (videos: MediaItem[]): void => {
-    if (!Array.isArray(videos)) return
+  const prepareGenerationWindow = (videos: MediaItem[]): boolean => {
+    if (!Array.isArray(videos)) return false
 
     if (videos.length === 0) {
       resetProcessedVideos()
       lastItemsCount.value = 0
-      return
+      return false
     }
 
     if (videos.length < lastItemsCount.value) {
@@ -253,31 +253,51 @@ export default function useVideoImageGenerator() {
     }
     lastItemsCount.value = videos.length
     pruneProcessedToWindow(videos)
+    return true
+  }
 
+  const cancelScheduledGeneration = () => {
     if (timeout.value) {
       clearTimeout(timeout.value)
       timeout.value = null
     }
+  }
+
+  const generateImages = (videos: MediaItem[]): void => {
+    cancelScheduledGeneration()
+    if (!prepareGenerationWindow(videos)) return
 
     timeout.value = setTimeout(() => {
+      timeout.value = null
       if (!shouldGenerateGrid()) return
       void enqueueVideos(videos)
     }, 3000)
   }
 
   const scheduleGenerationForCurrentPage = () => {
-    if (itemsStore.type === 'media') {
-      generateImages(resolveVideosForGeneration(itemsStore.itemsOnPage))
+    cancelScheduledGeneration()
+    if (itemsStore.type !== 'media') return
+    if (!itemsStore.itemsOnPage.length) {
+      resetProcessedVideos()
+      lastItemsCount.value = 0
+      return
     }
+    if (!shouldGenerateGrid()) return
+
+    // Visibility changes on every scroll batch. Filtering the reactive page and
+    // rebuilding processed/pending sets belongs after the idle delay, not in IO's
+    // microtask flush while the newly visible cards are mounting.
+    timeout.value = setTimeout(() => {
+      timeout.value = null
+      if (itemsStore.type !== 'media' || !shouldGenerateGrid()) return
+      const videos = resolveVideosForGeneration(itemsStore.itemsOnPage)
+      if (prepareGenerationWindow(videos)) void enqueueVideos(videos)
+    }, 3000)
   }
 
   watch(
     [() => itemsStore.itemsOnPage, visibleItemIds],
-    ([videos]) => {
-      if (itemsStore.type === 'media') {
-        generateImages(resolveVideosForGeneration(videos as MediaItem[]))
-      }
-    },
+    scheduleGenerationForCurrentPage,
   )
 
   watch(() => Number(itemsStore.view), () => {
@@ -292,7 +312,7 @@ export default function useVideoImageGenerator() {
   )
 
   const cleanup = (): void => {
-    if (timeout.value) clearTimeout(timeout.value)
+    cancelScheduledGeneration()
     grid.value.stopped = true
     pendingById.value = new Map()
   }

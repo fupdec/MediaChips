@@ -148,6 +148,14 @@ const MISSING_TABLE_DDL: &[(&str, &str)] = &[
         "relatedTags",
         "CREATE TABLE \"relatedTags\" (\n\"tagIdA\" integer NOT NULL,\n\"tagIdB\" integer NOT NULL,\n\"createdAt\" text NOT NULL,\nPRIMARY KEY(\"tagIdA\", \"tagIdB\")\n)",
     ),
+    (
+        "automaticTagAssignments",
+        "CREATE TABLE \"automaticTagAssignments\" (\n\"mediaId\" integer NOT NULL,\n\"tagId\" integer NOT NULL,\n\"metaId\" integer NOT NULL,\n\"neighborIds\" text NOT NULL,\n\"createdAt\" text NOT NULL,\nPRIMARY KEY(\"mediaId\", \"tagId\", \"metaId\")\n)",
+    ),
+    (
+        "automaticTagScans",
+        "CREATE TABLE \"automaticTagScans\" (\n\"mediaId\" integer PRIMARY KEY NOT NULL,\n\"signature\" text NOT NULL,\n\"embeddingUpdatedAt\" text NOT NULL,\n\"retryAfter\" integer DEFAULT 0 NOT NULL\n)",
+    ),
 ];
 
 /// (index-name, table, columns) for the join tables deduped + uniquely indexed.
@@ -320,6 +328,25 @@ pub fn repair_missing_indexes(conn: &Connection) -> Vec<String> {
         "CREATE INDEX IF NOT EXISTS \"related_media_media_id_b_idx\" ON \"relatedMedia\" (\"mediaIdB\")", &mut repaired);
     ensure_index(conn, "relatedTags", "related_tags_tag_id_b_idx",
         "CREATE INDEX IF NOT EXISTS \"related_tags_tag_id_b_idx\" ON \"relatedTags\" (\"tagIdB\")", &mut repaired);
+    // Marks of one video in time order (player, chapters, media delete/merge).
+    if has_table(conn, "marks") && has_column(conn, "marks", "time") && !has_index(conn, "marks_media_id_time_idx") {
+        if conn
+            .execute_batch(
+                "CREATE INDEX IF NOT EXISTS \"marks_media_id_time_idx\" ON \"marks\" (\"mediaId\", \"time\")",
+            )
+            .is_ok()
+        {
+            repaired.push("marks_media_id_time_idx".to_string());
+        }
+    }
+    if has_table(conn, "marks") && !has_index(conn, "marks_tag_id_idx") {
+        if conn
+            .execute_batch("CREATE INDEX IF NOT EXISTS \"marks_tag_id_idx\" ON \"marks\" (\"tagId\")")
+            .is_ok()
+        {
+            repaired.push("marks_tag_id_idx".to_string());
+        }
+    }
 
     if has_table(conn, "tags") && has_column(conn, "tags", "parentTagId") && !has_index(conn, "tags_parent_tag_id_idx") {
         if conn.execute_batch("CREATE INDEX IF NOT EXISTS \"tags_parent_tag_id_idx\" ON \"tags\" (\"parentTagId\")").is_ok() {
@@ -408,3 +435,29 @@ pub fn repair_all(conn: &Connection) -> RepairReport {
 }
 
 use rusqlite::OptionalExtension;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repair_missing_indexes_adds_marks_lookup_indexes() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE marks (
+                id INTEGER PRIMARY KEY,
+                mediaId INTEGER,
+                tagId INTEGER,
+                time REAL
+             );",
+        )
+        .unwrap();
+        let repaired = repair_missing_indexes(&conn);
+        assert!(repaired.iter().any(|n| n == "marks_media_id_time_idx"));
+        assert!(repaired.iter().any(|n| n == "marks_tag_id_idx"));
+        assert!(has_index(&conn, "marks_media_id_time_idx"));
+        assert!(has_index(&conn, "marks_tag_id_idx"));
+        // Idempotent.
+        assert!(repair_missing_indexes(&conn).is_empty());
+    }
+}

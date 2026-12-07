@@ -79,7 +79,12 @@ pub fn suggest_editor_tags_from_similar(conn: &Connection, seed_id: i64) -> rusq
         .optional()?;
     let Some(seed) = seed else { return Ok(empty()) };
     // `encodeSeedIfMissing: false`: a seed without a stored embedding has no hits.
-    let similar = find_similar_by_clip(conn, seed_id, Some(49), &|_, _| {})?;
+    let sqlite_path = conn
+        .path()
+        .map(|p| p.to_string())
+        .unwrap_or_default();
+    let db_path = crate::services::clip_search_index::library_folder_from_sqlite(&sqlite_path);
+    let similar = find_similar_by_clip(conn, &sqlite_path, &db_path, seed_id, Some(49), &|_, _| {})?;
     let hits: Vec<i64> = similar.hits.iter().filter(|h| h.score >= MIN_SIMILARITY).map(|h| h.id).collect();
     if hits.is_empty() {
         return Ok(empty());

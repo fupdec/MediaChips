@@ -62,6 +62,7 @@ const GLOBAL_APP_CONFIG_KEYS: &[&str] = &[
     "transcodeUnsupportedFormats",
     "transcodeMaxHeight",
     "transcodeCacheMaxGb",
+    "nativePlayer",
     "conversionCodec",
     "conversionResolution",
     "conversionQuality",

@@ -89,6 +89,7 @@ import readable from '@/plugins/readable'
 // ============ WEBSITE DEMO ============
 import {startDemoMode} from '@/demo/startDemoMode'
 import {installTauriWindowDrag} from '@/services/tauriShell'
+import {installTauriMpvApi} from '@/services/tauriMpv'
 
 // MEDIA_CHIPS_DEMO=1 builds answer the API from recorded data, so nothing may call it before this runs.
 const demoReady = import.meta.env.MEDIA_CHIPS_DEMO ? startDemoMode() : null
@@ -135,6 +136,8 @@ router.isReady().then(async () => {
   app.mount('#app')
   // Frameless Windows Tauri window: drag regions move it (no-op elsewhere).
   installTauriWindowDrag()
+  // Native mpv bridge for Tauri (no-op outside the shell); then detect playerWindowOnly.
+  installTauriMpvApi()
   void import('@/services/nativePlayer').then(({detectNativePlayerMode}) => detectNativePlayerMode())
 
   // Console helper (all builds): window.__openOnboarding() reopens the welcome dialog.

@@ -234,10 +234,15 @@ fn build_tag_relation_array_clause(meta_id: f64, filter: &Value, pg: &mut mfs::P
 /// `buildMetaValueClause(metaId, filter, nextParam)`.
 fn build_meta_value_clause(meta_id: f64, filter: &Value, pg: &mut mfs::ParamGen) -> Option<String> {
     let meta_key = pg.next(mil::js_number_from_f64(meta_id));
-    let value_column = format!(
-        "(SELECT vit.value FROM valuesInTags vit WHERE vit.tagId = tags.id AND vit.metaId = {} LIMIT 1)",
+    let from = format!(
+        "FROM valuesInTags vit WHERE vit.tagId = tags.id AND vit.metaId = {} LIMIT 1",
         meta_key
     );
+    if filter.get("type").and_then(|v| v.as_str()) == Some("date") {
+        let clause = mfs::build_typed_meta_value_clause("vit.value", filter, pg)?;
+        return Some(format!("(SELECT {} {})", clause, from));
+    }
+    let value_column = format!("(SELECT vit.value {})", from);
     mfs::build_typed_meta_value_clause(&value_column, filter, pg)
 }
 
@@ -564,14 +569,13 @@ pub fn get_tag_sort_plan(sort_by: &str, sort_meta_type: Option<&str>) -> TagSort
     }
     let meta_id = mfs::resolve_meta_id_param(&Value::String(sort_by.to_string()));
     if let (Some(m), Some(meta_type)) = (meta_id, sort_meta_type) {
-        // buildTagMetaSortExpression(metaId, metaType)
-        let value_column = format!(
-            "(SELECT vit.value FROM valuesInTags vit WHERE vit.tagId = tags.id AND vit.metaId = {} LIMIT 1)",
-            mfs::js_num_to_string(m)
-        );
+        // (tagId, metaId) is unique, so the join preserves missing values and row counts.
         return TagSortPlan {
-            expression: mfs::build_meta_value_sort_sql(&value_column, meta_type),
-            join_sql: String::new(),
+            expression: mfs::build_meta_value_sort_sql("tag_sort_meta.value", meta_type),
+            join_sql: format!(
+                "LEFT JOIN valuesInTags tag_sort_meta\n  ON tag_sort_meta.tagId = tags.id AND tag_sort_meta.metaId = {}",
+                mfs::js_num_to_string(m)
+            ),
         };
     }
     TagSortPlan {

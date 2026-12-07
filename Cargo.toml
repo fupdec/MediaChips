@@ -6,6 +6,7 @@
 #                        Node/Express backend under api/ (Parts 2–8). Until the
 #                        final cutover it runs ALONGSIDE the Node backend, never
 #                        overwriting it.
+#   - crates/mc-mpv    : libmpv host (phase 5); src-tauri depends on macOS/Windows.
 #
 # The existing Node app (api/, app/, electron/) and the Vue frontend (src/) are
 # untouched by anything in this workspace.

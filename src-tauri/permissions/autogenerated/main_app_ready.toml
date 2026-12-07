@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-main-app-ready"
+description = "Enables the main_app_ready command without any pre-configured scope."
+commands.allow = ["main_app_ready"]
+
+[[permission]]
+identifier = "deny-main-app-ready"
+description = "Denies the main_app_ready command without any pre-configured scope."
+commands.deny = ["main_app_ready"]

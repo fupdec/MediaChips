@@ -2,10 +2,13 @@
 /**
  * Bundles libmpv and everything it links against so the macOS app needs no Homebrew.
  *
- *   node scripts/bundle-libmpv.mjs [--arch arm64|x64] [--lib /path/to/libmpv.2.dylib] [--optional]
+ *   node scripts/bundle-libmpv.mjs [--arch arm64|x64] [--lib /path/to/libmpv.2.dylib]
+ *     [--optional] [--no-addon]
  *
- * Output: .mpv-build/<arch>/  (libmpv.2.dylib, its dependencies, mpvview.node)
+ * Output: .mpv-build/<arch>/  (libmpv.2.dylib, its dependencies, and mpvview.node unless --no-addon)
  * electron-builder copies that folder to Resources/mpv (see build.mac.extraResources).
+ * Tauri prep (`scripts/tauri-bundle-prep.mjs`) stages the same tree into <resources>/mpv
+ * with `--no-addon` (Rust host does not need the Electron N-API binary).
  *
  * Every library is copied, its install names are rewritten to @loader_path, and it is re-signed
  * ad-hoc: changing install names invalidates the signature, and arm64 refuses to load (SIGKILL)
@@ -24,6 +27,7 @@ const option = (name, fallback) => {
   return index === -1 ? fallback : (args[index + 1] ?? fallback)
 }
 const optional = args.includes('--optional')
+const noAddon = args.includes('--no-addon')
 const arch = option('--arch', hostArch() === 'arm64' ? 'arm64' : 'x64')
 const outDir = join(root, '.mpv-build', arch)
 const addonPath = join(root, 'native', 'mpv-view', 'build', 'Release', 'mpvview.node')
@@ -46,9 +50,11 @@ function skip(message) {
 if (process.platform !== 'darwin') skip('macOS only')
 const libmpv = libCandidates.find(candidate => existsSync(candidate))
 if (!libmpv) skip(`libmpv for ${arch} not found (tried ${libCandidates.join(', ')}); install it with Homebrew`)
-if (!existsSync(addonPath)) skip('mpvview.node is not built (npm run spike:mpv-native:build)')
-if (!execFileSync('lipo', ['-archs', addonPath], {encoding: 'utf8'}).split(/\s+/).includes(arch === 'arm64' ? 'arm64' : 'x86_64')) {
-  skip(`mpvview.node has no ${arch} slice (it was built on another architecture)`)
+if (!noAddon) {
+  if (!existsSync(addonPath)) skip('mpvview.node is not built (npm run spike:mpv-native:build)')
+  if (!execFileSync('lipo', ['-archs', addonPath], {encoding: 'utf8'}).split(/\s+/).includes(arch === 'arm64' ? 'arm64' : 'x86_64')) {
+    skip(`mpvview.node has no ${arch} slice (it was built on another architecture)`)
+  }
 }
 
 const otool = (file) => execFileSync('otool', ['-L', file], {encoding: 'utf8'})
@@ -126,8 +132,11 @@ for (const copy of copies) {
   execFileSync('install_name_tool', ['-id', `@loader_path/${copy.name}`, ...changes, copy.target], {stdio: 'pipe'})
 }
 
-// 3. The addon only talks to libmpv through dlopen, so it needs no relinking.
-copyFileSync(addonPath, join(outDir, 'mpvview.node'))
+// 3. The Electron addon only talks to libmpv through dlopen, so it needs no relinking.
+//    Tauri uses crates/mc-mpv instead — skip with --no-addon.
+if (!noAddon) {
+  copyFileSync(addonPath, join(outDir, 'mpvview.node'))
+}
 
 // 4. Ad-hoc sign everything (install_name_tool invalidated the original signatures).
 const files = readdirSync(outDir).filter(name => name.endsWith('.dylib') || name.endsWith('.node'))

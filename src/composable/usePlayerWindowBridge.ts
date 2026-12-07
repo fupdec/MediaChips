@@ -75,23 +75,22 @@ export function usePlayerWindowBridge({
   const attach = ({ onPlayVideo, onStopPlaying }: PlayerWindowBridgeAttachOptions) => {
     detach()
 
-    if (window.electronAPI?.on) {
-      const handlePlayVideo = (...args: unknown[]) => {
-        const data = args[1] as PlayVideoPayload | undefined
-        if (data?.video) {
-          onPlayVideo(data.video as MediaItem, (data.videos ?? []) as MediaItem[], data.time)
-          return
-        }
-        onInvalidPlayData?.()
+    const handlePlayVideo = (...args: unknown[]) => {
+      // Electron play-video: (event, data). Tauri shell-ipc: (data).
+      const data = (args.length >= 2 ? args[1] : args[0]) as PlayVideoPayload | undefined
+      if (data?.video) {
+        onPlayVideo(data.video as MediaItem, (data.videos ?? []) as MediaItem[], data.time)
+        return
       }
-
-      const handleStopPlaying = () => {
-        onStopPlaying()
-      }
-
-      cleanups.push(subscribeElectronIpc('play-video', handlePlayVideo))
-      cleanups.push(subscribeElectronIpc('stop-playing-video', handleStopPlaying))
+      onInvalidPlayData?.()
     }
+
+    const handleStopPlaying = () => {
+      onStopPlaying()
+    }
+
+    cleanups.push(subscribeElectronIpc('play-video', handlePlayVideo))
+    cleanups.push(subscribeElectronIpc('stop-playing-video', handleStopPlaying))
   }
 
   return {

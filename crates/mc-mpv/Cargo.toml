@@ -1,0 +1,53 @@
+[package]
+name = "mc-mpv"
+version = "0.1.0"
+edition = "2021"
+description = "MediaChips libmpv host — dynamic load; OpenGL render API on macOS, wid on Windows"
+license = "GPL-3.0"
+publish = false
+
+[lib]
+name = "mc_mpv"
+path = "src/lib.rs"
+
+[[example]]
+name = "host_play"
+path = "examples/host_play.rs"
+required-features = ["host-play"]
+
+[features]
+default = []
+# Pulls winit for the DoD demo window. Not needed by consumers of the library.
+host-play = ["dep:winit"]
+
+[dependencies]
+libloading = "0.7.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+raw-window-handle = "0.6"
+# Optional: only for examples/host_play.
+winit = { version = "0.30", optional = true, default-features = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = "0.3"
+objc2 = "0.6.3"
+objc2-app-kit = { version = "0.3.2", features = [
+  "NSView",
+  "NSWindow",
+  "NSColor",
+  "NSOpenGL",
+  "NSOpenGLView",
+] }
+objc2-foundation = { version = "0.3.2", features = ["NSGeometry", "NSThread"] }
+objc2-core-foundation = { version = "0.3.2", features = ["CFBundle", "CFString"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_LibraryLoader",
+] }
+
+[dev-dependencies]
+winit = { version = "0.30", default-features = true }

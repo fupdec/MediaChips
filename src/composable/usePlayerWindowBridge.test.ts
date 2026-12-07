@@ -170,6 +170,39 @@ describe('usePlayerWindowBridge', () => {
     })
   })
 
+  it('accepts Tauri shell-ipc play payload without an event arg', () => {
+    const shellListeners: Array<(event: Event) => void> = []
+    ;(window as unknown as {__TAURI_INTERNALS__?: {invoke: () => Promise<unknown>}}).__TAURI_INTERNALS__ = {
+      invoke: vi.fn(),
+    }
+    const onSpy = vi.spyOn(window, 'addEventListener').mockImplementation((type, handler) => {
+      if (type === 'mediachips:shell-ipc' && typeof handler === 'function') {
+        shellListeners.push(handler as (event: Event) => void)
+      }
+    })
+
+    const onPlayVideo = vi.fn()
+    const onStopPlaying = vi.fn()
+    const {attach, detach} = usePlayerWindowBridge()
+    attach({onPlayVideo, onStopPlaying})
+    expect(shellListeners).toHaveLength(2)
+
+    const dispatch = (channel: string, args: unknown[]) => {
+      const event = new CustomEvent('mediachips:shell-ipc', {detail: {channel, args}})
+      for (const listener of shellListeners) listener(event)
+    }
+
+    dispatch('play-video', [{video: {id: 9}, videos: [], time: 3}])
+    expect(onPlayVideo).toHaveBeenCalledWith({id: 9}, [], 3)
+
+    dispatch('stop-playing-video', [])
+    expect(onStopPlaying).toHaveBeenCalled()
+
+    detach()
+    onSpy.mockRestore()
+    delete (window as unknown as {__TAURI_INTERNALS__?: unknown}).__TAURI_INTERNALS__
+  })
+
   it('exits electron fullscreen on macOS when needed', () => {
     window.os = 'darwin'
     window.electronAPI = mockElectronApi({send: vi.fn()})

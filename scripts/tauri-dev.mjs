@@ -6,11 +6,49 @@
 // this script only builds that executable and starts the Vite dev server
 // (port 3000). Tauri runs this as its `beforeDevCommand`, polls the dev URL
 // (http://localhost:3000) and opens the window; the window navigates to Vite once
-// the backend answers /api/ping. Vite proxies /api -> http://localhost:12321.
+// the backend answers /api/ping. Vite proxies /api -> the Rust profile port
+// (~/Library/Application Support/MediaChipsRust/config.json on macOS).
 import {spawn} from 'child_process'
+import {readFileSync} from 'fs'
+import {homedir} from 'os'
 import {createConnection} from 'net'
 import {dirname, join} from 'path'
 import {fileURLToPath} from 'url'
+
+const DEFAULT_API_PORT = 12321
+const RUST_DATA_DIR_NAME = 'MediaChipsRust'
+
+/** Same layout as `backend::resolve_data_dir` — read the port mc-backend will use. */
+function rustProfileDir() {
+  const fromEnv = process.env.MEDIA_CHIPS_DATA_DIR?.trim()
+  if (fromEnv) return fromEnv
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming')
+    return join(appData, RUST_DATA_DIR_NAME)
+  }
+  if (process.platform === 'darwin') {
+    return join(homedir(), 'Library', 'Application Support', RUST_DATA_DIR_NAME)
+  }
+  const xdg = process.env.XDG_CONFIG_HOME || join(homedir(), '.config')
+  return join(xdg, RUST_DATA_DIR_NAME)
+}
+
+function readRustListenPort() {
+  try {
+    const raw = readFileSync(join(rustProfileDir(), 'config.json'), 'utf8')
+    const port = Number(JSON.parse(raw)?.port)
+    if (Number.isInteger(port) && port >= 1 && port <= 65535) return port
+  } catch {
+    // no profile yet — backend falls back to the fixed port
+  }
+  return DEFAULT_API_PORT
+}
+
+function resolveMcApiTarget() {
+  if (process.env.MC_API_TARGET?.trim()) return process.env.MC_API_TARGET.trim()
+  const port = readRustListenPort()
+  return `http://localhost:${port}`
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const vitePort = Number(process.env.VITE_DEV_SERVER_PORT || 3000)
@@ -78,8 +116,12 @@ async function main() {
     return
   }
 
-  console.log(`[tauri-dev] starting Vite dev server (port ${vitePort})...`)
-  viteProc = spawnProc('npm', ['run', 'dev'], {VITE_DEV_SERVER_PORT: String(vitePort)})
+  const mcApiTarget = resolveMcApiTarget()
+  console.log(`[tauri-dev] starting Vite dev server (port ${vitePort}, API -> ${mcApiTarget})...`)
+  viteProc = spawnProc('npm', ['run', 'dev'], {
+    VITE_DEV_SERVER_PORT: String(vitePort),
+    MC_API_TARGET: mcApiTarget,
+  })
   viteProc.on('exit', (code) => {
     viteProc = null
     if (!shuttingDown) {

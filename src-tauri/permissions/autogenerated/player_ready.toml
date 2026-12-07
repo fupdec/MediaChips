@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-player-ready"
+description = "Enables the player_ready command without any pre-configured scope."
+commands.allow = ["player_ready"]
+
+[[permission]]
+identifier = "deny-player-ready"
+description = "Denies the player_ready command without any pre-configured scope."
+commands.deny = ["player_ready"]

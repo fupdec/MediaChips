@@ -44,6 +44,7 @@ const GLOBAL_APP_CONFIG_DEFAULTS: &[(&str, &str)] = &[
     ("transcodeUnsupportedFormats", "1"),
     ("transcodeMaxHeight", "1080"),
     ("transcodeCacheMaxGb", "5"),
+    ("nativePlayer", "0"),
     ("conversionCodec", "auto"),
     ("conversionResolution", "1080"),
     ("conversionQuality", "balanced"),

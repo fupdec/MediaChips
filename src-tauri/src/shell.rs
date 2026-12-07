@@ -95,15 +95,21 @@ fn hide_main_window<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-/// `webContents.send(channel, ...args)` to the main window's SPA.
-pub fn send_to_renderer<R: Runtime>(app: &AppHandle<R>, channel: &str, args: Vec<Value>) {
-    let Some(w) = main_window(app) else { return };
+/// `webContents.send(channel, ...args)` as a `mediachips:shell-ipc` DOM event.
+pub fn send_to_window<R: Runtime>(window: &WebviewWindow<R>, channel: &str, args: Vec<Value>) {
     let detail = serde_json::json!({ "channel": channel, "args": args });
     let script = format!(
         "window.dispatchEvent(new CustomEvent('mediachips:shell-ipc', {{ detail: {detail} }}))"
     );
-    if let Err(e) = w.eval(&script) {
-        log::warn!("[shell] could not send {channel} to renderer: {e}");
+    if let Err(e) = window.eval(&script) {
+        log::warn!("[shell] could not send {channel} to {}: {e}", window.label());
+    }
+}
+
+/// `webContents.send(channel, ...args)` to the main window's SPA.
+pub fn send_to_renderer<R: Runtime>(app: &AppHandle<R>, channel: &str, args: Vec<Value>) {
+    if let Some(w) = main_window(app) {
+        send_to_window(&w, channel, args);
     }
 }
 
@@ -377,6 +383,8 @@ pub fn set_shell_locale(app: AppHandle, payload: Option<Value>) -> String {
 /// Last maximized / fullscreen state sent to the SPA (0 unknown, 1 off, 2 on).
 static LAST_MAXIMIZED: AtomicU8 = AtomicU8::new(0);
 static LAST_FULLSCREEN: AtomicU8 = AtomicU8::new(0);
+static LAST_PLAYER_MAXIMIZED: AtomicU8 = AtomicU8::new(0);
+static LAST_PLAYER_FULLSCREEN: AtomicU8 = AtomicU8::new(0);
 
 fn state_changed(last: &AtomicU8, on: bool) -> bool {
     let next = if on { 2 } else { 1 };
@@ -387,20 +395,50 @@ fn state_changed(last: &AtomicU8, on: bool) -> bool {
 /// `leave-full-screen` events, which the caption buttons and menu listen to.
 pub fn sync_window_state<R: Runtime>(window: &tauri::Window<R>) {
     let app = window.app_handle();
+    let label = window.label();
+    let is_main = label == MAIN;
+    let is_player_chrome = label == crate::player_window::FRAME_LABEL
+        || label == crate::player_window::PLAYER_LABEL;
+
     let maximized = window.is_maximized().unwrap_or(false);
-    let max_changed = state_changed(&LAST_MAXIMIZED, maximized);
-    if max_changed {
-        send_to_renderer(app, if maximized { "maximize" } else { "unmaximize" }, vec![]);
-    }
     let fullscreen = window.is_fullscreen().unwrap_or(false);
-    let fs_changed = state_changed(&LAST_FULLSCREEN, fullscreen);
-    if fs_changed {
-        send_to_renderer(app, if fullscreen { "enter-full-screen" } else { "leave-full-screen" }, vec![]);
+
+    if is_main {
+        let max_changed = state_changed(&LAST_MAXIMIZED, maximized);
+        if max_changed {
+            send_to_renderer(app, if maximized { "maximize" } else { "unmaximize" }, vec![]);
+        }
+        let fs_changed = state_changed(&LAST_FULLSCREEN, fullscreen);
+        if fs_changed {
+            send_to_renderer(app, if fullscreen { "enter-full-screen" } else { "leave-full-screen" }, vec![]);
+        }
+        #[cfg(target_os = "macos")]
+        if max_changed || fs_changed {
+            if let Some(w) = app.get_webview_window(MAIN) {
+                sync_mac_traffic_lights(&w);
+            }
+        }
+        return;
     }
-    #[cfg(target_os = "macos")]
-    if (max_changed || fs_changed) && window.label() == MAIN {
-        if let Some(w) = app.get_webview_window(MAIN) {
-            sync_mac_traffic_lights(&w);
+
+    if is_player_chrome {
+        // Player overlay listens for caption / fullscreen IPC (SystemBarPlayer, WindowControls).
+        let Some(overlay) = app.get_webview_window(crate::player_window::PLAYER_LABEL) else {
+            return;
+        };
+        if state_changed(&LAST_PLAYER_MAXIMIZED, maximized) {
+            send_to_window(
+                &overlay,
+                if maximized { "maximize" } else { "unmaximize" },
+                vec![],
+            );
+        }
+        if state_changed(&LAST_PLAYER_FULLSCREEN, fullscreen) {
+            send_to_window(
+                &overlay,
+                if fullscreen { "enter-full-screen" } else { "leave-full-screen" },
+                vec![],
+            );
         }
     }
 }
@@ -421,20 +459,20 @@ fn wants_force(payload: &Option<Value>) -> bool {
         .unwrap_or(false)
 }
 
-/// `ipcMain.handle('minimize')`.
+/// `ipcMain.handle('minimize')` — `payload === 'player'` (or invoke from the
+/// player overlay) acts on the player frame.
 #[tauri::command]
-pub fn window_minimize(app: AppHandle, payload: Option<Value>) {
-    let _ = payload;
-    if let Some(w) = main_window(&app) {
+pub fn window_minimize(app: AppHandle, window: WebviewWindow, payload: Option<Value>) {
+    if let Some(w) = crate::player_window::resolve_chrome_window(&app, window.label(), &payload) {
         let _ = w.minimize();
     }
 }
 
 /// `ipcMain.handle('maximize')`; `{toggle: true}` (caption double-click) restores
-/// an already maximized window.
+/// an already maximized window. `payload === 'player'` acts on the player frame.
 #[tauri::command]
-pub fn window_maximize(app: AppHandle, payload: Option<Value>) {
-    if let Some(w) = main_window(&app) {
+pub fn window_maximize(app: AppHandle, window: WebviewWindow, payload: Option<Value>) {
+    if let Some(w) = crate::player_window::resolve_chrome_window(&app, window.label(), &payload) {
         if wants_toggle(&payload) && w.is_maximized().unwrap_or(false) {
             let _ = w.unmaximize();
         } else {
@@ -445,9 +483,8 @@ pub fn window_maximize(app: AppHandle, payload: Option<Value>) {
 
 /// `ipcMain.handle('unmaximize')`.
 #[tauri::command]
-pub fn window_unmaximize(app: AppHandle, payload: Option<Value>) {
-    let _ = payload;
-    if let Some(w) = main_window(&app) {
+pub fn window_unmaximize(app: AppHandle, window: WebviewWindow, payload: Option<Value>) {
+    if let Some(w) = crate::player_window::resolve_chrome_window(&app, window.label(), &payload) {
         let _ = w.unmaximize();
     }
 }
@@ -468,6 +505,14 @@ pub fn window_close(app: AppHandle, payload: Option<Value>) {
     }
 }
 
+/// `ipcMain.handle('relaunch')` — restart the shell so opt-in flags (e.g. nativePlayer) apply.
+#[tauri::command]
+pub fn relaunch(app: AppHandle) {
+    crate::player_window::prepare_quit(&app);
+    crate::mpv::destroy_all(&app);
+    app.restart();
+}
+
 /// `ipcMain.handle('isMainFullscreen')`.
 #[tauri::command]
 pub fn window_is_fullscreen(app: AppHandle) -> bool {
@@ -486,11 +531,12 @@ pub fn window_toggle_fullscreen(app: AppHandle) -> bool {
 }
 
 /// Moves the frameless window from a `-webkit-app-region: drag` area.
+/// The player overlay drags its native frame (Electron `resolveChromeWindow`).
 #[tauri::command]
-pub fn window_start_dragging(app: AppHandle) {
-    if let Some(w) = main_window(&app) {
-        let _ = w.start_dragging();
-    }
+pub fn window_start_dragging(app: AppHandle, window: WebviewWindow) {
+    let target = crate::player_window::resolve_chrome_window(&app, window.label(), &None)
+        .unwrap_or(window);
+    let _ = target.start_dragging();
 }
 
 /// Windows uses the SPA's own caption, like Electron's `frame: false`.

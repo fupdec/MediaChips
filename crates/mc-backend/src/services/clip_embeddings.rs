@@ -16,6 +16,7 @@ use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
 
 use crate::paths::win32_join;
+use crate::services::clip_backfill_counts::{get_backfill_counts, ClipBackfillError};
 use crate::services::clip_runtime::{self, CLIP_EMBEDDING_INDEX_KEY};
 
 /// `VIDEO_GRID_SPRITE` (3 × 3) / `VIDEO_GRID_TILE_COUNT`.
@@ -182,19 +183,27 @@ pub fn needs_clip_embedding_upgrade(conn: &Connection, db_path: &str, media_id: 
 
 /// `getClipEmbeddingBackfillStatus(db)` → `{ total, hashed, pending, modelStatus, model }`.
 pub fn get_backfill_status(conn: &Connection, db_path: &str, databases_root: &Path) -> rusqlite::Result<Value> {
-    let candidates = list_preview_candidate_ids(conn, db_path)?;
-    let total = candidates.len() as i64;
-    let mut embedded = 0i64;
-    for id in &candidates {
-        if !needs_clip_embedding_upgrade(conn, db_path, *id)? {
-            embedded += 1;
-        }
-    }
+    get_backfill_status_fresh(conn, db_path, databases_root, false)
+}
+
+pub fn get_backfill_status_fresh(
+    conn: &Connection,
+    db_path: &str,
+    databases_root: &Path,
+    fresh: bool,
+) -> rusqlite::Result<Value> {
     let model = clip_runtime::get_status(databases_root);
+    let counts = match get_backfill_counts(conn, db_path, CLIP_EMBEDDING_INDEX_KEY, fresh) {
+        Ok(c) => c,
+        Err(ClipBackfillError::LibraryChanged) => {
+            return Err(rusqlite::Error::InvalidQuery);
+        }
+        Err(ClipBackfillError::Database) => return Err(rusqlite::Error::InvalidQuery),
+    };
     Ok(json!({
-        "total": total,
-        "hashed": embedded,
-        "pending": (total - embedded).max(0),
+        "total": counts.total,
+        "hashed": counts.hashed,
+        "pending": counts.pending,
         "modelStatus": model["status"],
         "model": model["model"],
     }))
@@ -336,7 +345,7 @@ pub fn run_backfill(
             n
         }
     } else {
-        match get_backfill_status(conn, db_path, databases_root) {
+        match get_backfill_status_fresh(conn, db_path, databases_root, true) {
             Ok(s) => s[if force { "total" } else { "pending" }].as_i64().unwrap_or(0),
             Err(e) => return err(e),
         }

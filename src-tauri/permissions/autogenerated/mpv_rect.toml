@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mpv-rect"
+description = "Enables the mpv_rect command without any pre-configured scope."
+commands.allow = ["mpv_rect"]
+
+[[permission]]
+identifier = "deny-mpv-rect"
+description = "Denies the mpv_rect command without any pre-configured scope."
+commands.deny = ["mpv_rect"]

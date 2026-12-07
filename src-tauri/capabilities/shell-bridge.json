@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "shell-bridge",
-  "description": "Desktop-chrome commands for the SPA loaded from the backend (or the Vite dev server) on loopback",
-  "windows": ["main"],
+  "description": "Desktop-chrome commands for the SPA loaded from the backend (or the Vite dev server) on loopback — main library window and separate player overlay",
+  "windows": ["main", "player"],
   "remote": {
     "urls": ["http://localhost:*", "http://localhost:*/*", "http://127.0.0.1:*", "http://127.0.0.1:*/*"]
   },
@@ -21,6 +21,21 @@
     "allow-window-toggle-fullscreen",
     "allow-window-start-dragging",
     "allow-set-main-window-vibrancy",
-    "allow-sync-mac-traffic-lights-cmd"
+    "allow-sync-mac-traffic-lights-cmd",
+    "allow-open-player",
+    "allow-close-player",
+    "allow-destroy-player",
+    "allow-player-ready",
+    "allow-stop-playing-video",
+    "allow-mpv-availability",
+    "allow-mpv-init",
+    "allow-mpv-destroy",
+    "allow-mpv-tracks",
+    "allow-mpv-screenshot",
+    "allow-mpv-command",
+    "allow-mpv-set-property",
+    "allow-mpv-rect",
+    "allow-relaunch",
+    "allow-main-app-ready"
   ]
 }

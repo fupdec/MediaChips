@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mpv-availability"
+description = "Enables the mpv_availability command without any pre-configured scope."
+commands.allow = ["mpv_availability"]
+
+[[permission]]
+identifier = "deny-mpv-availability"
+description = "Denies the mpv_availability command without any pre-configured scope."
+commands.deny = ["mpv_availability"]

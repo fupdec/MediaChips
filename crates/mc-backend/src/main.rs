@@ -629,6 +629,12 @@ async fn main() {
         )
         .route("/api/Media/merge", post(controllers::media::merge))
         .route("/api/Media/similarMarkerMoments", post(controllers::media_marker_moments::similar_marker_moments))
+        .route("/api/Media/{id}/copies", get(controllers::copy_discovery::media_copies::list))
+        .route("/api/Media/{id}/copies/preferred", put(controllers::copy_discovery::media_copies::prefer))
+        .route("/api/Media/{id}/copies/local", post(controllers::copy_discovery::media_copies::attach_local))
+        .route("/api/Media/{id}/copies/playable", get(controllers::copy_discovery::media_copies::playable))
+        .route("/api/Media/{id}/copies/stream", get(controllers::copy_discovery::media_copies::stream))
+        .route("/api/Media/{id}/copies/{copyId}", delete(controllers::copy_discovery::media_copies::detach_copy))
         .route("/api/Media/copies-bulk/detach/preview", post(controllers::media_copies_bulk::preview))
         .route("/api/Media/copies-bulk/detach/apply", post(controllers::media_copies_bulk::apply))
         .route("/api/source-catalog/roots", get(controllers::source_catalog::roots).post(controllers::source_catalog::save_root_handler).fallback(controllers::source_catalog::not_found))
@@ -782,6 +788,8 @@ async fn main() {
         .route("/api/home/rediscover", get(controllers::home::rediscover))
         .route("/api/home/nav-counts", get(controllers::home::nav_counts))
         .route("/api/change-history", get(controllers::change_history::list))
+        .route("/api/change-history/storage", get(controllers::change_history::storage))
+        .route("/api/change-history/clear", post(controllers::change_history::clear))
         .route("/api/change-history/{operation_id}", get(controllers::change_history::details))
         .route("/api/change-history/{operation_id}/restore", post(controllers::change_history::restore))
         .route("/api/Gallery", get(controllers::gallery::list).post(controllers::gallery::create))
@@ -1524,6 +1532,7 @@ async fn main() {
     services::cloud_metadata_backfill::spawn_worker();
     services::nas_media_assets::spawn_worker();
     services::video_dimensions_reprobe::spawn_worker();
+    services::automatic_image_tags_background::spawn_worker();
     controllers::source_catalog::spawn_worker();
     serve_with_rebind(app, port).await;
 }
@@ -1555,9 +1564,16 @@ async fn serve_with_rebind(app: Router, initial_port: u16) {
     let bind_host = || if host_mode { services::lan_access::bind_host() } else { IpAddr::V4(Ipv4Addr::LOCALHOST) };
 
     let addr = SocketAddr::new(bind_host(), initial_port);
-    let mut listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .unwrap_or_else(|e| panic!("mc-backend could not bind {addr}: {e}"));
+    let mut listener = match tokio::net::TcpListener::bind(addr).await {
+        Ok(l) => l,
+        Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
+            // Desktop shell detects the early exit + still-busy port and re-opens
+            // the alternate-port prompt (Electron askForAlternatePort after EADDRINUSE).
+            tracing::error!("mc-backend could not bind {addr}: address already in use");
+            std::process::exit(98);
+        }
+        Err(e) => panic!("mc-backend could not bind {addr}: {e}"),
+    };
     let mut current = addr;
     let shutdown = tokio_util::sync::CancellationToken::new();
 

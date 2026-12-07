@@ -317,7 +317,7 @@ pub(crate) enum Transport {
     Sftp(Sftp),
     /// Unit-test stand-in for the connection pool (no network).
     #[cfg(test)]
-    Fake { open: Arc<AtomicBool>, closes: Arc<AtomicUsize> },
+    Fake { open: Arc<AtomicBool>, closes: Arc<AtomicUsize>, bytes: Arc<Vec<u8>> },
 }
 
 /// `connectNas(config, credentials)`.
@@ -350,7 +350,7 @@ impl Transport {
             }
             Transport::Ftp(_) | Transport::Sftp(_) => {}
             #[cfg(test)]
-            Transport::Fake { open, closes } => {
+            Transport::Fake { open, closes, .. } => {
                 open.store(false, Ordering::SeqCst);
                 closes.fetch_add(1, Ordering::SeqCst);
             }
@@ -359,9 +359,18 @@ impl Transport {
 
     #[cfg(test)]
     pub(crate) fn fake() -> (Self, Arc<AtomicBool>, Arc<AtomicUsize>) {
+        Self::fake_bytes(&vec![0u8; 10])
+    }
+
+    #[cfg(test)]
+    pub(crate) fn fake_bytes(data: &[u8]) -> (Self, Arc<AtomicBool>, Arc<AtomicUsize>) {
         let open = Arc::new(AtomicBool::new(true));
         let closes = Arc::new(AtomicUsize::new(0));
-        (Self::Fake { open: open.clone(), closes: closes.clone() }, open, closes)
+        (
+            Self::Fake { open: open.clone(), closes: closes.clone(), bytes: Arc::new(data.to_vec()) },
+            open,
+            closes,
+        )
     }
 
     pub(crate) async fn list(&mut self, key: &str) -> Result<Vec<NasFile>, NasError> {
@@ -379,7 +388,12 @@ impl Transport {
             Transport::Ftp(f) => f.stat(key).await,
             Transport::Sftp(s) => s.stat(key).await,
             #[cfg(test)]
-            Transport::Fake { .. } => Ok(NasFile { name: key.into(), path: key.into(), size: 10, ..Default::default() }),
+            Transport::Fake { bytes, .. } => Ok(NasFile {
+                name: key.into(),
+                path: key.into(),
+                size: bytes.len() as u64,
+                ..Default::default()
+            }),
         }
     }
     /// A bounded read; FTP ends its session at the end of it.
@@ -389,7 +403,7 @@ impl Transport {
             Transport::Ftp(f) => f.read(key, start, end).await,
             Transport::Sftp(s) => s.read(key, start, end).await,
             #[cfg(test)]
-            Transport::Fake { .. } => Err(NasError::connection_failed()),
+            Transport::Fake { bytes, .. } => fake_range_stream(&bytes, start, end),
         }
     }
     /// WebDAV/SFTP read that keeps the session for the pool to reclaim afterwards.
@@ -399,7 +413,7 @@ impl Transport {
             Transport::Sftp(s) => s.read(key, start, end).await,
             Transport::Ftp(_) => Err(NasError::new("unsupported_protocol", "FTP reads consume the session.", 422)),
             #[cfg(test)]
-            Transport::Fake { .. } => Err(NasError::connection_failed()),
+            Transport::Fake { bytes, .. } => fake_range_stream(bytes, start, end),
         }
     }
     /// `transport.mkdir(key)`: create a folder that must not exist yet.
@@ -479,9 +493,22 @@ impl Transport {
             Transport::Ftp(_) => None,
             Transport::Sftp(s) => Some(Transport::Sftp(s.clone())),
             #[cfg(test)]
-            Transport::Fake { open, closes } => Some(Transport::Fake { open: open.clone(), closes: closes.clone() }),
+            Transport::Fake { open, closes, bytes } => Some(Transport::Fake {
+                open: open.clone(),
+                closes: closes.clone(),
+                bytes: bytes.clone(),
+            }),
         }
     }
+}
+
+#[cfg(test)]
+fn fake_range_stream(bytes: &[u8], start: u64, end: u64) -> Result<ByteStream, NasError> {
+    if end < start || end as usize >= bytes.len() {
+        return Err(NasError::new("invalid_range", "Invalid byte range.", 416));
+    }
+    let slice = Bytes::copy_from_slice(&bytes[start as usize..=end as usize]);
+    Ok(Box::pin(futures_util::stream::once(async move { Ok(slice) })))
 }
 
 // ---------------------------------------------------------------- adapter

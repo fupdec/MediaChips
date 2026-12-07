@@ -5,10 +5,18 @@ import {
   openSeparatePlayer,
   canOpenSeparatePlayer,
   destroySeparatePlayerWindow,
+  closeSeparatePlayerWindow,
 } from '@/utils/playerWindow'
 
 function mockElectronApi(partial: Partial<ElectronBridgeAPI>): ElectronBridgeAPI {
   return partial as ElectronBridgeAPI
+}
+
+function mockTauri(invoke = vi.fn().mockResolvedValue(undefined)) {
+  ;(window as unknown as {__TAURI_INTERNALS__?: {invoke: typeof invoke}}).__TAURI_INTERNALS__ = {
+    invoke,
+  }
+  return invoke
 }
 
 describe('playerWindow', () => {
@@ -16,6 +24,7 @@ describe('playerWindow', () => {
 
   beforeEach(() => {
     delete window.electronAPI
+    delete (window as unknown as {__TAURI_INTERNALS__?: unknown}).__TAURI_INTERNALS__
   })
 
   afterEach(() => {
@@ -24,6 +33,7 @@ describe('playerWindow', () => {
     } else {
       window.electronAPI = originalElectronApi
     }
+    delete (window as unknown as {__TAURI_INTERNALS__?: unknown}).__TAURI_INTERNALS__
   })
 
   describe('isStandalonePlayerRoute', () => {
@@ -33,6 +43,11 @@ describe('playerWindow', () => {
 
     it('returns true in electron when player query is set', () => {
       window.electronAPI = mockElectronApi({ send: vi.fn() })
+      expect(isStandalonePlayerRoute({ query: { player: 'true' } })).toBe(true)
+    })
+
+    it('returns true in Tauri when player query is set', () => {
+      mockTauri()
       expect(isStandalonePlayerRoute({ query: { player: 'true' } })).toBe(true)
     })
 
@@ -53,6 +68,14 @@ describe('playerWindow', () => {
       expect(openSeparatePlayer(payload)).toBe(true)
       expect(window.electronAPI!.send).toHaveBeenCalledWith('open-player', payload)
     })
+
+    it('invokes open-player through Tauri', () => {
+      const invoke = mockTauri()
+      const payload = { video: { id: 2 }, videos: [], time: 1 }
+
+      expect(openSeparatePlayer(payload)).toBe(true)
+      expect(invoke).toHaveBeenCalledWith('open_player', { payload })
+    })
   })
 
   describe('canOpenSeparatePlayer', () => {
@@ -62,6 +85,11 @@ describe('playerWindow', () => {
 
     it('is true in electron', () => {
       window.electronAPI = mockElectronApi({ send: vi.fn() })
+      expect(canOpenSeparatePlayer()).toBe(true)
+    })
+
+    it('is true in Tauri', () => {
+      mockTauri()
       expect(canOpenSeparatePlayer()).toBe(true)
     })
   })
@@ -78,6 +106,20 @@ describe('playerWindow', () => {
       await destroySeparatePlayerWindow()
 
       expect(invoke).toHaveBeenCalledWith('destroyPlayer')
+    })
+
+    it('invokes destroy_player in Tauri', async () => {
+      const invoke = mockTauri()
+      await destroySeparatePlayerWindow()
+      expect(invoke).toHaveBeenCalledWith('destroy_player', { payload: null })
+    })
+  })
+
+  describe('closeSeparatePlayerWindow', () => {
+    it('invokes close_player in Tauri', async () => {
+      const invoke = mockTauri()
+      await closeSeparatePlayerWindow()
+      expect(invoke).toHaveBeenCalledWith('close_player', { payload: null })
     })
   })
 })

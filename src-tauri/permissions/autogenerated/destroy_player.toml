@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-destroy-player"
+description = "Enables the destroy_player command without any pre-configured scope."
+commands.allow = ["destroy_player"]
+
+[[permission]]
+identifier = "deny-destroy-player"
+description = "Denies the destroy_player command without any pre-configured scope."
+commands.deny = ["destroy_player"]

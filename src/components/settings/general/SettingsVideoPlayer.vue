@@ -3,7 +3,6 @@ import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import {useSettingsStore} from '@/stores/settings'
-import {useAppStore} from '@/stores/app'
 import {useI18n} from 'vue-i18n'
 import {fetchTranscodeCacheStats} from '@/services/transcodeService'
 import {typedApi} from '@/services/typedApi'
@@ -11,10 +10,12 @@ import {getReadableFileSize} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import {computed, onMounted, ref} from 'vue'
 import {setOption} from '@/services/settingsService'
+import {canOpenSeparatePlayer} from '@/utils/playerWindow'
+import {invokeDesktopShell, isTauriShell} from '@/services/tauriShell'
 
 const SETTINGS = useSettingsStore()
-const appStore = useAppStore()
 const {t} = useI18n()
+const showSeparatePlayerSetting = computed(() => canOpenSeparatePlayer())
 // Offer the setting whenever the native backend reports libmpv support.
 const nativePlayerSupported = ref(false)
 // Whether this session actually runs mpv: the main process reads the setting only at startup.
@@ -24,10 +25,15 @@ const nativePlayerNeedsRestart = computed(() =>
   nativePlayerSupported.value && (SETTINGS.nativePlayer === '1') !== nativePlayerRunning.value,
 )
 const relaunchApp = async () => {
-  if (relaunching.value || !window.electronAPI?.invoke) return
+  if (relaunching.value) return
+  if (!window.electronAPI?.invoke && !isTauriShell()) return
   relaunching.value = true
   try {
-    await window.electronAPI.invoke('relaunch')
+    if (window.electronAPI?.invoke) {
+      await window.electronAPI.invoke('relaunch')
+    } else {
+      await invokeDesktopShell('relaunch')
+    }
   } catch {
     relaunching.value = false
   }
@@ -100,7 +106,7 @@ onMounted(async () => {
     />
 
     <settings-switch
-      v-if="appStore.isElectron"
+      v-if="showSeparatePlayerSetting"
       option="open_player_in_separate_window"
       :title="$t('settings_labels.video_player.open_separate_window')"
       :hint="$t('settings_labels.video_player.open_separate_window_hint')"

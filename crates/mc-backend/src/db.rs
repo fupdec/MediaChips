@@ -144,7 +144,7 @@ pub fn open_rw<P: AsRef<Path>>(path: P) -> rusqlite::Result<DbConn> {
     optimize_on_open(&conn);
     // installChangeHistory: per-connection TEMP audit triggers (no-op before the
     // library schema exists).
-    crate::services::change_history::install_change_history(&conn)?;
+    crate::services::change_history::install_change_history_at(&conn, Some(&key))?;
     // registerTextFunctions: mc_lower / regexp / mc_country_* used by filters.
     crate::services::text_functions::register_text_functions(&conn)?;
     let schema_version = schema_version(&conn)?;
@@ -214,6 +214,8 @@ fn schema_version(conn: &Connection) -> rusqlite::Result<i64> {
 /// or switched away from (restore, merge, compaction, reset), so no stale
 /// handle keeps the old file open or points at a deleted one.
 pub fn close_idle_connections() {
+    crate::services::clip_search_runner::terminate_clip_search_runner();
+    crate::services::clip_backfill_counts::clear_clip_backfill_counts();
     let idle = {
         let mut p = pool();
         p.generation += 1;

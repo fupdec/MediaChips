@@ -213,6 +213,45 @@ fn catalog_source_only_match(tokens: &[Value], values: &[Value]) -> bool {
     })
 }
 
+/// Prepare active filters once: lower/trim string vals, parse ext lists, resolve metaId.
+fn prepare_filters(filters_all: &[Value]) -> Vec<Value> {
+    filters_all
+        .iter()
+        .filter(|f| is_active(f))
+        .map(|filter| {
+            let typ = filter.get("type").and_then(Value::as_str).unwrap_or("").to_string();
+            let param = filter.get("param").and_then(Value::as_str).map(str::to_string);
+            let meta_id = filter.get("param").and_then(mfs::resolve_meta_id_param);
+            let mut prepared = filter.clone();
+            if let Some(obj) = prepared.as_object_mut() {
+                if typ == "string" {
+                    if let Some(Value::String(s)) = obj.get("val") {
+                        let normalized = s.to_lowercase().trim().to_string();
+                        obj.insert("val".into(), Value::String(normalized));
+                    }
+                }
+                if (typ == "array" || typ == "select") && param.as_deref() == Some("ext") {
+                    let val = obj.get("val").cloned().unwrap_or(Value::Null);
+                    let parsed = mfs::parse_ext_list(&val)
+                        .into_iter()
+                        .map(Value::String)
+                        .collect::<Vec<_>>();
+                    obj.insert("val".into(), Value::Array(parsed));
+                }
+                match meta_id {
+                    Some(mid) => {
+                        obj.insert("metaId".into(), mil::js_number_from_f64(mid));
+                    }
+                    None => {
+                        obj.insert("metaId".into(), Value::Null);
+                    }
+                }
+            }
+            prepared
+        })
+        .collect()
+}
+
 /// One filter against one item (the body of the `for (const filter of filters)` loop).
 fn filter_matches(filter: &Value, item: &Value) -> Result<bool, String> {
     let by = filter.get("param");
@@ -220,7 +259,17 @@ fn filter_matches(filter: &Value, item: &Value) -> Result<bool, String> {
     let typ = filter.get("type").and_then(Value::as_str).unwrap_or("");
     let mut val: Value = filter.get("val").cloned().unwrap_or(Value::Null);
     let val_defined = filter.get("val").is_some();
-    let meta_id = by.and_then(mfs::resolve_meta_id_param);
+    let meta_id = match filter.get("metaId") {
+        Some(Value::Null) | None => by.and_then(mfs::resolve_meta_id_param),
+        Some(v) => {
+            let n = js_to_number(Some(v));
+            if n.is_finite() {
+                Some(n)
+            } else {
+                None
+            }
+        }
+    };
 
     let item_val: Option<Value> = if let Some(mid) = meta_id {
         item.get("values")
@@ -235,12 +284,6 @@ fn filter_matches(filter: &Value, item: &Value) -> Result<bool, String> {
         }
     };
     let item_val = item_val.as_ref();
-
-    if typ == "string" {
-        if let Value::String(s) = &val {
-            val = Value::String(s.to_lowercase().trim().to_string());
-        }
-    }
 
     let is_match = match typ {
         "boolean" => {
@@ -312,7 +355,11 @@ fn filter_matches(filter: &Value, item: &Value) -> Result<bool, String> {
                 if let Some(ext) = mfs::normalize_ext(item_val.unwrap_or(&Value::Null)) {
                     tags = vec![Value::String(ext)];
                 }
-                val = Value::Array(mfs::parse_ext_list(&val).into_iter().map(Value::String).collect());
+                // Ext lists are normalized in `prepare_filters`; keep a defensive parse for
+                // callers that invoke `filter_matches` directly.
+                if !matches!(val, Value::Array(_)) {
+                    val = Value::Array(mfs::parse_ext_list(&val).into_iter().map(Value::String).collect());
+                }
             } else if param == Some("source") {
                 let tokens = match item.get("sourceTokens") {
                     Some(Value::String(s)) => {
@@ -517,21 +564,27 @@ pub(crate) fn filter_items(
     sort_meta_type: Option<&str>,
     filters_join: Option<&str>,
 ) -> Result<Vec<Value>, String> {
-    let filters: Vec<&Value> = filters_all.iter().filter(|f| is_active(f)).collect();
+    let filters = prepare_filters(filters_all);
     let join_or = mfs::normalize_filters_join_mode(filters_join) == "or";
 
     let mut result: Vec<Value> = if find_duplicates {
         duplicate_items(items, duplicates_by)
     } else {
         let mut kept = Vec::with_capacity(items.len());
-        for item in items {
-            let mut matches = Vec::with_capacity(filters.len());
+        'items: for item in items {
             for f in &filters {
-                matches.push(filter_matches(f, &item)?);
+                let is_match = filter_matches(f, &item)?;
+                if join_or && is_match {
+                    kept.push(item);
+                    continue 'items;
+                }
+                if !join_or && !is_match {
+                    continue 'items;
+                }
             }
-            let keep = matches.is_empty()
-                || if join_or { matches.iter().any(|m| *m) } else { matches.iter().all(|m| *m) };
-            if keep {
+            // Empty filters keep everything; AND that never failed keeps the row;
+            // OR that never matched drops it.
+            if filters.is_empty() || !join_or {
                 kept.push(item);
             }
         }

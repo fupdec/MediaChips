@@ -81,3 +81,4 @@ output/Trace-*.json.gz
 /target/
 /src-tauri/binaries/
 /src-tauri/bundle-resources/
+/src-tauri/bundle-mpv/

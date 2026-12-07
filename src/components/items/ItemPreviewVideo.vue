@@ -7,8 +7,7 @@
       class="video-preview-host__anchor"
       aria-hidden="true"
     >
-      <v-img
-        :transition="IMG_NO_TRANSITION"
+      <CardPoster
         v-if="showThumbImage"
         :key="thumbDisplayKey"
         :src="thumb || undefined"
@@ -52,15 +51,13 @@
           />
         </div>
       </div>
-      <v-img
-        :transition="IMG_NO_TRANSITION"
+      <CardPoster
         v-else-if="showThumbImage"
         :key="thumbDisplayKey"
         :aspect-ratio="gridBigPreview.isVisual.value ? undefined : 16 / 9"
         :src="thumb || undefined"
         class="thumb"
         :class="{'thumb--cover': useCoverThumb}"
-        :contain="!useCoverThumb"
         :cover="useCoverThumb"
         @click.stop="handleMediaClick"
         @dblclick.stop="handlePreviewDblClick"
@@ -335,7 +332,7 @@
 </template>
 
 <script setup lang="ts">
-import {IMG_NO_TRANSITION} from '@/utils/imgTransition'
+import CardPoster from '@/components/items/CardPoster.vue'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 import {resolveGridSpriteDisplayUrl} from '@/utils/thumbSource'
 import {ref, computed, watch, onBeforeUnmount} from 'vue'

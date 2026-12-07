@@ -488,6 +488,8 @@ pub fn merge_core(
     let mut m_filter_rows: usize = 0;
     let mut m_values: usize = 0;
 
+    let _ = crate::repositories::automatic_tags::copy_automatic_tag_evidence(tx, "tagId", &source_ids, survivor_id);
+
     // preferredNestedChildIds: children already under the survivor pre-merge.
     let preferred_child_ids: HashSet<i64> = {
         let mut stmt = tx.prepare("SELECT tagId FROM tagsInTags WHERE parentTagId = ?1")?;

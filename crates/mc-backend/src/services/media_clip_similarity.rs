@@ -18,6 +18,9 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::value::RawValue;
 
+use crate::services::clip_search_index::{grid_match_tile_index, ClipSearchOperation};
+use crate::services::clip_search_runner::search_clip_index;
+
 /// DB index key — must match `clipEmbeddingModel.ts`
 /// (`CLIP_EMBEDDING_MODEL` + `#tiles-v1`). Rows written by any other model key
 /// are ignored, exactly like the Node queries (`WHERE model = :model`).
@@ -42,6 +45,7 @@ pub struct ClipHit {
 }
 
 /// `findSimilarByClip` result (key order matches the Node object literal).
+#[derive(Clone)]
 pub struct SimilarByClipResult {
     pub seed_id: i64,
     pub has_embedding: bool,
@@ -122,6 +126,7 @@ pub(crate) fn cosine(a: &[f64], b: &[f64]) -> f64 {
 /// best cosine across any seed tile x any candidate tile, keeping the candidate
 /// tile index `j` of the winner. Ties keep the first (lowest seed `i`, then
 /// lowest `j`) via the strict `>` update, exactly as Node does.
+#[allow(dead_code)]
 fn best_pairwise(seed: &[Vec<f64>], candidate: &[Vec<f64>]) -> (f64, usize) {
     if seed.is_empty() || candidate.is_empty() {
         return (0.0, 0);
@@ -162,6 +167,7 @@ fn clamp_limit(limit: Option<i64>) -> i64 {
 /// `rankByMaxPairwiseCosineSimilarityHits(seed, candidates, limit)`: score every
 /// candidate by its best pairwise tile match, drop non-finite scores, sort by
 /// `score` DESC then `id` ASC (`b.score - a.score || a.id - b.id`), take `limit`.
+#[allow(dead_code)]
 fn rank(
     seed: &[Vec<f64>],
     candidates: &[(i64, Vec<Vec<f64>>)],
@@ -217,6 +223,7 @@ fn rank(
 /// finite positive id), unpacked, dropping rows with no usable tile and the seed
 /// itself. Candidate order is irrelevant — `rank` imposes a total (score, id)
 /// order — so the query carries no `ORDER BY`, like Node's `queryAll`.
+#[allow(dead_code)]
 pub(crate) fn load_stored_embeddings(
     conn: &Connection,
     media_type_id: Option<f64>,
@@ -265,6 +272,8 @@ pub(crate) fn load_stored_embeddings(
 /// validated positive; `limit` is the validated optional neighbor cap.
 pub fn find_similar_by_clip(
     conn: &Connection,
+    sqlite_path: &str,
+    db_path: &str,
     seed_id: i64,
     limit: Option<i64>,
     encode_on_miss: &dyn Fn(&Connection, i64),
@@ -311,9 +320,32 @@ pub fn find_similar_by_clip(
         )
         .optional()?
         .flatten();
-    let candidates = load_stored_embeddings(conn, media_type_id.map(|n| n as f64), seed_id)?;
     let cap = (clamp_limit(limit) - 1).max(0) as usize;
-    let hits = rank(&seed_embeddings, &candidates, cap);
+    let result = search_clip_index(
+        conn,
+        sqlite_path,
+        db_path,
+        CLIP_EMBEDDING_INDEX_KEY,
+        ClipSearchOperation::Pairwise {
+            seed: seed_embeddings.clone(),
+            limit: cap,
+            exclude_id: Some(seed_id),
+            media_type_id,
+        },
+    )
+    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(std::io::Error::new(
+        std::io::ErrorKind::Other,
+        e.to_string(),
+    ))))?;
+    let hits: Vec<ClipHit> = result
+        .hits
+        .into_iter()
+        .map(|h| ClipHit {
+            id: h.id,
+            score: h.score,
+            tile_index: grid_match_tile_index(h.tile_count, h.tile_index),
+        })
+        .collect();
     let mut ids = Vec::with_capacity(hits.len() + 1);
     ids.push(seed_id);
     ids.extend(hits.iter().map(|h| h.id));

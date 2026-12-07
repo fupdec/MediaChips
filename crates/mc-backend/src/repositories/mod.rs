@@ -22,6 +22,7 @@ pub mod tags;
 pub(crate) mod sqlval;
 pub mod tags_in_tags;
 pub mod tags_in_media;
+pub mod automatic_tags;
 pub mod tags_in_filter_rows;
 pub mod filter_rows;
 pub mod filter_rows_in_saved_filters;

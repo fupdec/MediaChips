@@ -27,6 +27,7 @@ use crate::paths::{normalize_media_path, win32_dirname, win32_join, win32_normal
 use crate::services::check_files_exist::is_virtual_zip_path_raw;
 use crate::services::config_file;
 use crate::services::directory_size::get_directory_size;
+use crate::services::directory_size_cache;
 use crate::services::library_compaction;
 use crate::services::library_merge::{self, MergeParams};
 use crate::services::open_path::open_path_in_file_manager;
@@ -190,6 +191,9 @@ fn resolve_database_dir(databases_root: &str, key: &str) -> Option<String> {
 /// is `<databases root>/<String(id)>`; `sizes[key]` is its recursive byte size and
 /// `backupCounts[key]` its `.zip` backup count. Both objects are emitted in JS
 /// object key order (numeric-string keys ascending, then the rest as inserted).
+///
+/// Folder walks go through the process-wide size cache (TTL + concurrency 2) so the
+/// settings page can ask for every library at once without flooding the disk.
 pub async fn get_database_sizes(Query(q): Query<PathQuery>, body: Bytes) -> Response {
     let ids = match validate_database_sizes(parse_body(&body)) {
         Ok(v) => v,
@@ -201,25 +205,46 @@ pub async fn get_database_sizes(Query(q): Query<PathQuery>, body: Bytes) -> Resp
         .parent()
         .and_then(|p| p.parent())
         .and_then(|p| p.to_str())
-        .unwrap_or("");
+        .unwrap_or("")
+        .to_string();
+
+    // Measure libraries in parallel; the cache caps concurrent walks at 2.
+    // Preserve request id order when building the response maps (Promise.all order).
+    let mut handles = Vec::with_capacity(ids.len());
+    for (index, id) in ids.iter().enumerate() {
+        let key = js_id_string(id);
+        let databases_root = databases_root.clone();
+        handles.push(std::thread::spawn(move || {
+            let Some(db_dir) = resolve_database_dir(&databases_root, &key) else {
+                return (index, key, 0u64, 0u64, 0u64);
+            };
+            let file = win32_join(&[db_dir.as_str(), "db.sqlite"]);
+            let size = directory_size_cache::library_sizes()
+                .get(Path::new(&db_dir))
+                .unwrap_or(0);
+            let backups = count_backup_archives(Path::new(&db_dir));
+            let reclaimable = library_compaction::reclaimable_bytes(Path::new(&file));
+            (index, key, size, backups, reclaimable)
+        }));
+    }
+
+    let mut ordered: Vec<Option<(String, u64, u64, u64)>> = vec![None; ids.len()];
+    for handle in handles {
+        if let Ok((index, key, size, backups, reclaim)) = handle.join() {
+            if let Some(slot) = ordered.get_mut(index) {
+                *slot = Some((key, size, backups, reclaim));
+            }
+        }
+    }
 
     let mut sizes = Map::new();
     let mut backup_counts = Map::new();
     let mut reclaimable = Map::new();
-    for id in &ids {
-        let key = js_id_string(id);
-        // An id that is not a plain folder name never refers to a library: report it as empty.
-        let Some(db_dir) = resolve_database_dir(databases_root, &key) else {
-            sizes.insert(key.clone(), json!(0));
-            backup_counts.insert(key.clone(), json!(0));
-            reclaimable.insert(key, json!(0));
-            continue;
-        };
-        let file = win32_join(&[db_dir.as_str(), "db.sqlite"]);
-        let db_dir = Path::new(&db_dir);
-        sizes.insert(key.clone(), json!(get_directory_size(db_dir)));
-        backup_counts.insert(key.clone(), json!(count_backup_archives(db_dir)));
-        reclaimable.insert(key, json!(library_compaction::reclaimable_bytes(Path::new(&file))));
+    for entry in ordered.into_iter().flatten() {
+        let (key, size, backups, reclaim) = entry;
+        sizes.insert(key.clone(), json!(size));
+        backup_counts.insert(key.clone(), json!(backups));
+        reclaimable.insert(key, json!(reclaim));
     }
     http::send_ok(&json!({
         "sizes": Value::Object(order_like_js_object(sizes)),
@@ -277,7 +302,10 @@ pub async fn compact_database(Query(q): Query<PathQuery>, body: Bytes) -> Respon
         run()
     };
     match result {
-        Ok(r) => http::send_ok(&r.to_json()),
+        Ok(r) => {
+            directory_size_cache::library_sizes().invalidate(Some(Path::new(&db_dir)));
+            http::send_ok(&r.to_json())
+        }
         Err(e) => http::send_bad_request(client_error(e, "Failed to compact the library")),
     }
 }
@@ -680,7 +708,10 @@ pub async fn delete_db(Query(q): Query<WriteQuery>, body: Bytes) -> Response {
     // `dbDir = path.join(db.path_databases, String(req.body.id))`.
     let db_dir = win32_join(&[databases_root_of(&q.path).as_str(), id.as_str()]);
     match rimraf(Path::new(&db_dir)) {
-        Ok(()) => http::send_text_html("successfully deleted"),
+        Ok(()) => {
+            directory_size_cache::library_sizes().invalidate(Some(Path::new(&db_dir)));
+            http::send_text_html("successfully deleted")
+        }
         Err(e) => http::send_bad_request(client_error(e.to_string(), "Request failed")),
     }
 }
@@ -747,6 +778,7 @@ pub async fn clear_data(Query(q): Query<WriteQuery>, body: Bytes) -> Response {
         }
     }
 
+    directory_size_cache::library_sizes().invalidate(None);
     http::send_status_ok()
 }
 
@@ -1111,6 +1143,7 @@ pub async fn stream_merge_library(Query(q): Query<WriteQuery>, body: Bytes) -> R
 
     match merged {
         Ok(result) => {
+            directory_size_cache::library_sizes().invalidate(None);
             let mut complete = Map::new();
             complete.insert("type".into(), Value::String("complete".into()));
             if let Value::Object(counts) = result {

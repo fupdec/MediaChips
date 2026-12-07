@@ -135,8 +135,8 @@ pub async fn number_of_media_with_tag(Query(q): Query<TagCountQuery>) -> Respons
         }
     };
     match db::open_rw(&q.path) {
-        Ok(conn) => match repo::count_with_tag(&conn, tag) {
-            Ok(count) => http::send_ok(&json!({ "count": count })),
+        Ok(conn) => match repo::counts_with_tag(&conn, tag) {
+            Ok(counts) => http::send_ok(&counts.to_json()),
             Err(e) => http::send_server_error(e.to_string()),
         },
         Err(e) => http::send_server_error(e.to_string()),
@@ -352,7 +352,7 @@ pub async fn similar_by_clip(Query(q): Query<PathQuery>, body: Bytes) -> Respons
         let encode = |c: &rusqlite::Connection, id: i64| {
             let _ = clip_embeddings::upsert_clip_embedding_for_media(c, &db_path, &root, id);
         };
-        media_clip_similarity::find_similar_by_clip(&conn, seed_id, limit, &encode)
+        media_clip_similarity::find_similar_by_clip(&conn, &path, &db_path, seed_id, limit, &encode)
             .map(|r| media_clip_similarity::response_json(&r))
             .map_err(|e| e.to_string())
     })
@@ -540,7 +540,7 @@ pub async fn semantic_search(Query(q): Query<PathQuery>, body: Bytes) -> Respons
             limit: parsed.limit,
             locale: parsed.locale.as_deref(),
         };
-        let mut result = semantic_search::semantic_search_media(&conn, &db_path, &root, &input);
+        let mut result = semantic_search::semantic_search_media(&conn, &path, &db_path, &root, &input);
         // `modelStatus: result.modelStatus || model.status`.
         let truthy = match result.get("modelStatus") {
             Some(Value::String(s)) => !s.is_empty(),

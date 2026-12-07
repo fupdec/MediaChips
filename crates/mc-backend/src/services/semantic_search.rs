@@ -19,7 +19,9 @@ use serde_json::{json, Map, Value};
 
 use crate::services::clip_embeddings::{list_preview_candidate_ids, needs_clip_embedding_upgrade, video_grid_path};
 use crate::services::clip_runtime::{embed_clip_text, get_status, js_trim, CLIP_EMBEDDING_INDEX_KEY};
-use crate::services::media_clip_similarity::{clamp_limit_f64, cosine, load_stored_embeddings};
+use crate::services::clip_search_index::{grid_match_tile_index, ClipSearchOperation};
+use crate::services::clip_search_runner::{search_clip_index, ClipSearchError};
+use crate::services::media_clip_similarity::clamp_limit_f64;
 
 const VIDEO_GRID_TILE_COUNT: usize = 9;
 
@@ -353,29 +355,36 @@ fn status_of(databases_root: &Path) -> Value {
 /// `serde_json`'s `preserve_order` (key order is part of the response).
 pub fn semantic_search_media(
     conn: &Connection,
+    sqlite_path: &str,
     db_path: &str,
     databases_root: &Path,
     input: &SemanticSearchInput<'_>,
 ) -> Value {
     let text = js_trim(input.query).to_string();
     let model_status = status_of(databases_root);
-    let loaded = (|| -> rusqlite::Result<_> {
-        let missing = count_missing_embeddings(conn, input.media_type_id)?;
-        let preview = list_preview_candidate_ids(conn, db_path)?.len();
-        let tf = type_filter(input.media_type_id);
-        let candidates = load_stored_embeddings(conn, tf, 0)?;
-        Ok((missing, preview, candidates))
+    let media_type_id = type_filter(input.media_type_id).map(|n| n as i64);
+    let loaded = (|| -> Result<(i64, usize, usize), String> {
+        let missing = count_missing_embeddings(conn, input.media_type_id).map_err(|e| e.to_string())?;
+        let preview = list_preview_candidate_ids(conn, db_path).map_err(|e| e.to_string())?.len();
+        let stats = search_clip_index(
+            conn,
+            sqlite_path,
+            db_path,
+            CLIP_EMBEDDING_INDEX_KEY,
+            ClipSearchOperation::Stats { media_type_id },
+        )
+        .map_err(|e| e.to_string())?;
+        Ok((missing, preview, stats.indexed_count))
     })();
-    let (missing, preview, candidates) = match loaded {
+    let (missing, preview, indexed) = match loaded {
         Ok(v) => v,
         Err(e) => {
             let mut m = base_result(Vec::new(), Vec::new(), 0, 0, 0, 0);
             put_meta(&mut m, &text, &text, false, None, model_status);
-            m.insert("error".into(), json!(e.to_string()));
+            m.insert("error".into(), json!(e));
             return Value::Object(m);
         }
     };
-    let indexed = candidates.len();
     if text.is_empty() {
         let mut m = base_result(Vec::new(), Vec::new(), 0, missing, indexed, preview);
         put_meta(&mut m, &text, &text, false, None, model_status);
@@ -400,43 +409,35 @@ pub fn semantic_search_media(
             return Ok(None);
         }
         let limit = clamp_limit_f64(input.limit);
-        // rankByMaxCosineSimilarityHits
-        let mut scored: Vec<(i64, f64, usize, usize)> = candidates
-            .iter()
-            .map(|(id, emb)| {
-                let (score, tile) = if emb.is_empty() {
-                    (0.0, 0)
-                } else {
-                    let mut best = f64::NEG_INFINITY;
-                    let mut tile = 0usize;
-                    for (i, e) in emb.iter().enumerate() {
-                        let s = cosine(&q, e);
-                        if s > best {
-                            best = s;
-                            tile = i;
-                        }
-                    }
-                    (if best.is_finite() { best } else { 0.0 }, tile)
-                };
-                (*id, score, tile, emb.len())
-            })
-            .filter(|s| s.1.is_finite())
-            .collect();
-        scored.sort_by(|a, b| {
-            b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0))
-        });
-        scored.truncate(limit);
-        let ids: Vec<i64> = scored.iter().map(|s| s.0).collect();
+        let result = search_clip_index(
+            conn,
+            sqlite_path,
+            db_path,
+            CLIP_EMBEDDING_INDEX_KEY,
+            ClipSearchOperation::Text {
+                query: q,
+                limit,
+                media_type_id,
+            },
+        )
+        .map_err(|e| match e {
+            ClipSearchError::Failed(m) => m,
+            other => other.to_string(),
+        })?;
+        let ranked = result.hits;
+        let indexed = result.indexed_count;
+        let ids: Vec<i64> = ranked.iter().map(|h| h.id).collect();
         let durations = load_video_durations(conn, &ids).map_err(|e| e.to_string())?;
-        let hits: Vec<Value> = scored
+        let hits: Vec<Value> = ranked
             .iter()
-            .map(|&(id, _, tile, count)| {
-                if count != VIDEO_GRID_TILE_COUNT {
-                    return json!({ "id": id, "tileIndex": null, "time": null });
+            .map(|hit| {
+                if hit.tile_count != VIDEO_GRID_TILE_COUNT {
+                    return json!({ "id": hit.id, "tileIndex": null, "time": null });
                 }
-                let dur = durations.get(&id).copied().unwrap_or(0.0);
-                let time = grid_tile_seek_seconds(dur, tile as i64, VIDEO_GRID_TILE_COUNT as i64);
-                json!({ "id": id, "tileIndex": tile, "time": time })
+                let dur = durations.get(&hit.id).copied().unwrap_or(0.0);
+                let tile = grid_match_tile_index(hit.tile_count, hit.tile_index).unwrap_or(0);
+                let time = grid_tile_seek_seconds(dur, tile, VIDEO_GRID_TILE_COUNT as i64);
+                json!({ "id": hit.id, "tileIndex": tile, "time": time })
             })
             .collect();
         let seekable = hits

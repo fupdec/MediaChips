@@ -685,13 +685,12 @@ onBeforeUnmount(() => {
 /* The stage casts its shadow from its own layer (below), not from the card. */
 .context-menu-stage-card > .item .item_wrapper {
   box-shadow: none;
-  transition: box-shadow 0.28s ease;
 }
 
 /*
  * One shadow for the lifted card and the details under it. It lives in the card's scaled space, so
- * the bottom corners are divided by the scale to match the details' real 17px. It grows with the
- * details' unfold (same delay and curve) and shrinks back on the way home.
+ * the bottom corners are divided by the scale to match the details' real 17px. Height updates
+ * apply immediately so resizing the shadow does not repaint every animation frame.
  */
 .context-menu-stage-shadow {
   position: absolute;
@@ -701,12 +700,11 @@ onBeforeUnmount(() => {
   border-radius: 17px 17px calc(17px / var(--stage-scale, 1)) calc(17px / var(--stage-scale, 1));
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
   pointer-events: none;
-  transition: height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s, opacity 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 
 .context-menu-stage-card.is-closing > .context-menu-stage-shadow {
   opacity: 0;
-  transition: height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
 }
 
 .context-menu-detail {
@@ -727,15 +725,10 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-/* Card details unfold downward from the preview once the card has landed. */
-.context-menu-detail--card:not(.context-menu-detail--measuring) {
-  animation: ctx-detail-unfold 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
-}
-
-/* A chip's tag card grows out of the chip (and glides up if its content arrives late). */
+/* Fade details without animating their geometry or clipping. */
+.context-menu-detail--card:not(.context-menu-detail--measuring),
 .context-menu-detail--chip:not(.context-menu-detail--measuring) {
-  transform-origin: var(--ctx-detail-origin, 50% 50%);
-  animation: ctx-detail-grow 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: ctx-detail-fade-in 0.2s ease both;
 }
 
 /* Not on the base rule: the card would slide in from the top-left measuring spot. */
@@ -751,20 +744,9 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-@keyframes ctx-detail-unfold {
-  /* Sides and bottom reach past the box so the shadow is not cut; the top edge meets the preview. */
-  from {
-    clip-path: inset(0 -60px 100% -60px);
-  }
-  to {
-    clip-path: inset(0 -60px -60px -60px);
-  }
-}
-
-@keyframes ctx-detail-grow {
+@keyframes ctx-detail-fade-in {
   from {
     opacity: 0;
-    transform: scale(0.35);
   }
 }
 
@@ -795,11 +777,10 @@ onBeforeUnmount(() => {
 }
 
 /*
- * The details unfold right under the preview, so its bottom corners stay square on stage. Where the
+ * The details appear right under the preview, so its bottom corners stay square on stage. Where the
  * preview fills the whole card (image cards, the image-only view) the card itself rounds and clips
  * them in the grid, so it is squared too; they come back on the way home. A card with a body under
- * the preview keeps its own rounded corners: the body shows until the details have unfolded, and
- * square corners there peeked out past the rounded detail card at the end of the animation.
+ * the preview keeps its own rounded corners so the return to the grid matches the original card.
  */
 .context-menu-stage-card:not(.is-closing) > .context-menu-stage-top:not(.context-menu-stage-top--body),
 .context-menu-stage-card:not(.is-closing) > .context-menu-stage-top:not(.context-menu-stage-top--body) .item_wrapper,
@@ -822,12 +803,11 @@ onBeforeUnmount(() => {
 
 /*
  * The part of the copy under the preview has square bottom corners and ends where the rounded detail
- * card ends, so its corners showed past the rounded ones. Cut it off once the details have unfolded
- * (their 0.2s delay + 0.34s unfold); on the way home the whole card is back at once.
+ * card ends, so its corners showed past the rounded ones. Keep a static crop while open;
+ * on the way home the whole card is back at once.
  */
 .context-menu-stage-card.is-open:not(.is-closing) > .context-menu-stage-top {
   clip-path: inset(-200px -200px var(--stage-body-cut, 0px) -200px);
-  transition: clip-path 0s linear 0.54s;
 }
 
 /* The Windows title bar stays above the dimmed page, so its window buttons can be seen and used. */

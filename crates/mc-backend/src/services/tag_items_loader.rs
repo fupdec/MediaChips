@@ -241,6 +241,7 @@ fn pick_concat<'a>(row: &'a Value, media_key: &str, tag_key: &str) -> Option<&'a
 fn parse_items_from_db(rows: &[Value]) -> Vec<Value> {
     const SKIP_KEYS: [&str; 4] = ["media_tags", "media_values", "tag_tags", "tag_values"];
     let mut parsed: Vec<Value> = Vec::new();
+    let mut index_by_id: HashMap<i64, usize> = HashMap::new();
     for item in rows {
         // parseTagsAndValues
         let mut tags: Vec<Value> = Vec::new();
@@ -272,10 +273,8 @@ fn parse_items_from_db(rows: &[Value]) -> Vec<Value> {
         let id_value = item.get("id").cloned().unwrap_or(Value::Null);
         let item_id = item.get("id").and_then(mil::number_finite_i64);
 
-        // Dead-in-this-path dedup by id (kept for fidelity).
-        let existing_index = parsed.iter().position(|p| {
-            p.get("id").and_then(mil::number_finite_i64) == item_id && item_id.is_some()
-        });
+        // Index by id instead of scanning `parsed` on every row (Node `indexById`).
+        let existing_index = item_id.and_then(|id| index_by_id.get(&id).copied());
 
         let mut merged = Map::new();
         if let Some(obj) = item.as_object() {
@@ -312,6 +311,9 @@ fn parse_items_from_db(rows: &[Value]) -> Vec<Value> {
                 "key".to_string(),
                 Value::String(format!("{}_0", mil::js_value_to_string(&id_value))),
             );
+            if let Some(id) = item_id {
+                index_by_id.insert(id, parsed.len());
+            }
             parsed.push(Value::Object(merged));
         }
     }

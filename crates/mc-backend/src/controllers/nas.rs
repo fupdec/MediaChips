@@ -692,6 +692,69 @@ pub(crate) async fn pooled_read_bytes(ctx: &Ctx, remember: bool, key: &str, star
     }
 }
 
+/// Re-stat + kept range on one session (playable→Range handoff). On failure the
+/// session is released; on success the caller releases after the response body ends.
+pub(crate) async fn verified_kept_range(
+    mut session: NasSession,
+    key: &str,
+    start: u64,
+    end: u64,
+    expected_version: &str,
+    expected_size: i64,
+) -> Result<(nt::ByteStream, NasSession), NasError> {
+    let after = match nt::adapter_stat(session.get_mut(), key).await {
+        Ok(file) => file,
+        Err(err) => {
+            session.release(false);
+            return Err(err);
+        }
+    };
+    if after.version() != expected_version || after.size as i64 != expected_size {
+        session.release(true);
+        return Err(NasError::new(
+            "source_version_changed",
+            "The NAS file changed. Open the new version.",
+            412,
+        ));
+    }
+    match session.get().read_kept(key, start, end).await {
+        Ok(stream) => Ok((stream, session)),
+        Err(err) => {
+            session.release(false);
+            Err(err)
+        }
+    }
+}
+
+/// MediaCopies / playable→Range handoff: take the idle pooled session (or open one),
+/// re-stat on it, then read while the caller holds the session until the response body
+/// ends. FTP is unpooled — consuming read, no session to release.
+pub(crate) async fn copies_stream_session(
+    ctx: &Ctx,
+    key: &str,
+    start: u64,
+    end: u64,
+    expected_version: &str,
+    expected_size: i64,
+) -> Result<(nt::ByteStream, Option<NasSession>), NasError> {
+    if !nas_pool::is_pooled_nas_protocol(&ctx.config.protocol) {
+        let transport = open(ctx).await?;
+        let stream = transport.read(key, start, end).await?;
+        return Ok((stream, None));
+    }
+
+    let (session, reused) = begin_session(ctx, true).await?;
+    match verified_kept_range(session, key, start, end, expected_version, expected_size).await {
+        Ok((stream, session)) => Ok((stream, Some(session))),
+        Err(err) if reused && err.code != "source_version_changed" => {
+            let (fresh, _) = begin_session(ctx, true).await?;
+            let (stream, session) = verified_kept_range(fresh, key, start, end, expected_version, expected_size).await?;
+            Ok((stream, Some(session)))
+        }
+        Err(err) => Err(err),
+    }
+}
+
 // ---------------------------------------------------------------- playback sessions
 
 #[derive(Clone)]
@@ -1886,6 +1949,60 @@ mod tests {
         assert_eq!(import_path("a//b/Clip.MP4").unwrap(), ("a/b/Clip.MP4".to_string(), "mp4".to_string(), "video"));
         assert_eq!(import_path("notes.txt").unwrap_err().status, 415);
         assert_eq!(import_path("../x.mp4").unwrap_err().code, "invalid_path");
+    }
+}
+
+#[cfg(test)]
+mod playable_range_handoff_tests {
+    use super::*;
+    use futures_util::StreamExt;
+
+    #[tokio::test]
+    async fn playable_stat_leaves_idle_session_for_range_on_same_pool_entry() {
+        let pool = nas_pool::NasConnectionPool::new(60_000, 4);
+        let data = b"0123456789abcdefgh";
+        let (transport, _, closes) = Transport::fake_bytes(data);
+        // playable prepare: stat then release to idle (pooled_stat).
+        let mut warmed = NasSession::Pooled(pool.adopt("nas-copy", "fp", transport));
+        let file = nt::adapter_stat(warmed.get_mut(), "clip.mp4").await.unwrap();
+        assert_eq!(file.size, data.len() as u64);
+        warmed.release(true);
+        assert_eq!(pool.idle_count("nas-copy"), 1);
+        assert_eq!(closes.load(Ordering::SeqCst), 0);
+
+        // Range: take the same idle session, re-stat + read_kept, release after body.
+        let taken = pool.take("nas-copy", "fp").expect("idle after playable");
+        let version = file.version();
+        let (mut stream, held) = verified_kept_range(
+            NasSession::Pooled(taken),
+            "clip.mp4",
+            2,
+            5,
+            &version,
+            data.len() as i64,
+        )
+        .await
+        .unwrap();
+        let chunk = stream.next().await.unwrap().unwrap();
+        assert_eq!(chunk.as_ref(), b"2345");
+        held.release(true);
+        assert_eq!(pool.idle_count("nas-copy"), 1);
+        assert_eq!(closes.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn verified_kept_range_rejects_a_changed_version_and_returns_the_session() {
+        let pool = nas_pool::NasConnectionPool::new(60_000, 4);
+        let (transport, _, closes) = Transport::fake_bytes(b"0123456789");
+        let session = NasSession::Pooled(pool.adopt("nas-copy", "fp", transport));
+        let err = match verified_kept_range(session, "clip.mp4", 0, 3, "stale-version", 10).await {
+            Err(e) => e,
+            Ok(_) => panic!("expected source_version_changed"),
+        };
+        assert_eq!(err.code, "source_version_changed");
+        // Version mismatch still reclaims the connection for the next request.
+        assert_eq!(pool.idle_count("nas-copy"), 1);
+        assert_eq!(closes.load(Ordering::SeqCst), 0);
     }
 }
 

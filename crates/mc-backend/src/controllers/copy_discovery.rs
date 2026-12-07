@@ -34,6 +34,10 @@
 //! Local file versions are `0:0:size:mtimeNs:ctimeNs`, not Node's
 //! `dev:ino:size:mtimeMs:ctimeMs`, so a copy verified by Node is re-read once.
 
+// Copy playback shares the source snapshot and bounded fingerprint implementation.
+#[path = "media_copies.rs"]
+pub mod media_copies;
+
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::PathBuf;

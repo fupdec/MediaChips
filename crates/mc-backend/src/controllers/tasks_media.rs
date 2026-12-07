@@ -35,6 +35,7 @@ use crate::repositories::media_types as media_types_repo;
 use crate::repositories::tags_in_media;
 use crate::repositories::video_metadata;
 use crate::services::add_media_dedup;
+use crate::services::check_files_exist;
 use crate::services::cloud_metadata_backfill;
 use crate::services::ffmpeg;
 use crate::services::ffprobe;
@@ -606,6 +607,7 @@ fn ensure_media_metadata_bulk_inner(
     int_ids: &[i64],
     db_file: &str,
 ) -> Result<Vec<Value>, String> {
+    let started_at = std::time::Instant::now();
     let rows = media_repo::find_by_ids(conn, int_ids).map_err(|e| e.to_string())?;
     let mut media_by_id: HashMap<i64, Value> = HashMap::new();
     for row in rows {
@@ -617,6 +619,26 @@ fn ensure_media_metadata_bulk_inner(
 
     let mut type_cache: HashMap<i64, Value> = HashMap::new();
     let mut items: Vec<Value> = Vec::new();
+    // Quiet backfill for cards on screen: a hung or unplugged network share would hold
+    // every file check, stat and probe of it for minutes. Ask each drive once and skip
+    // the files of one that does not answer.
+    let mut drives: HashMap<String, bool> = HashMap::new();
+    let mut skipped_offline = 0u64;
+    let drive_responsive = |media_path: &str, drives: &mut HashMap<String, bool>| -> bool {
+        let normalized = normalize_media_path(media_path);
+        let Some(root) = crate::services::volume_root::get_volume_root(&normalized) else {
+            return true;
+        };
+        if let Some(cached) = drives.get(&root) {
+            return *cached;
+        }
+        let ok = check_files_exist::is_media_volume_responsive(
+            media_path,
+            std::time::Duration::from_millis(2_000),
+        );
+        drives.insert(root, ok);
+        ok
+    };
 
     for &id in int_ids {
         let media = match media_by_id.get(&id) {
@@ -639,7 +661,14 @@ fn ensure_media_metadata_bulk_inner(
             }
             continue;
         }
-        if media_path.is_empty() || !file_exists(&media_path) {
+        if media_path.is_empty() {
+            continue;
+        }
+        if !drive_responsive(&media_path, &mut drives) {
+            skipped_offline += 1;
+            continue;
+        }
+        if !file_exists(&media_path) {
             continue;
         }
 
@@ -667,6 +696,14 @@ fn ensure_media_metadata_bulk_inner(
         if let Ok(Some(v)) = process_bulk_item(conn, media, &media_path, &media_type) {
             items.push(v);
         }
+    }
+
+    let elapsed_ms = started_at.elapsed().as_millis();
+    if skipped_offline > 0 || elapsed_ms >= 5_000 {
+        eprintln!(
+            "[ensureMediaMetadataBulk] {elapsed_ms}ms ids={} skippedOfflineDrive={skipped_offline}",
+            int_ids.len()
+        );
     }
 
     Ok(items)

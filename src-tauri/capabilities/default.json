@@ -3,7 +3,9 @@
   "identifier": "default",
   "description": "enables the default permissions",
   "windows": [
-    "main"
+    "main",
+    "player",
+    "port-prompt"
   ],
   "permissions": [
     "core:default"

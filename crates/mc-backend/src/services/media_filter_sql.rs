@@ -509,6 +509,14 @@ pub(crate) fn build_country_token_count_sql(country_column: &str) -> String {
     format!("mc_country_count({})", country_column)
 }
 
+/// Evaluate country predicates once per tag while preserving per-media early exit.
+fn build_media_country_exists_sql(tag_predicate: &str) -> String {
+    // DISTINCT prevents flattening; CROSS JOIN keeps each media's short link list first.
+    format!(
+        "EXISTS (\n    SELECT 1 FROM tagsInMedia tim\n    CROSS JOIN (\n      SELECT DISTINCT t.id FROM tags t WHERE {tag_predicate}\n    ) countryTags\n    WHERE tim.mediaId = media.id AND countryTags.id = tim.tagId\n  )"
+    )
+}
+
 fn build_media_country_array_clause(filter: &Value, pg: &mut ParamGen) -> Option<String> {
     let null = Value::Null;
     let cond = filter.get("cond").and_then(|v| v.as_str()).unwrap_or("");
@@ -539,18 +547,11 @@ fn build_media_country_array_clause(filter: &Value, pg: &mut ParamGen) -> Option
             build_tag_country_match_sql("t", &country_key)
         })
         .collect();
-    let country_match_any_sql = format!(
-        "EXISTS (\n    SELECT 1 FROM tagsInMedia tim\n    INNER JOIN tags t ON t.id = tim.tagId\n    WHERE tim.mediaId = media.id\n      AND ({})\n  )",
-        country_match_clauses.join(" OR ")
-    );
+    let country_match_any_sql =
+        build_media_country_exists_sql(&format!("({})", country_match_clauses.join(" OR ")));
     let country_match_all_sql = country_match_clauses
         .iter()
-        .map(|clause| {
-            format!(
-                "EXISTS (\n    SELECT 1 FROM tagsInMedia tim\n    INNER JOIN tags t ON t.id = tim.tagId\n    WHERE tim.mediaId = media.id\n      AND ({})\n  )",
-                clause
-            )
-        })
+        .map(|clause| build_media_country_exists_sql(clause))
         .collect::<Vec<_>>()
         .join(" AND ");
 
@@ -574,8 +575,10 @@ fn build_media_country_array_clause(filter: &Value, pg: &mut ParamGen) -> Option
             .join(" + ");
         let token_count_sql = build_country_token_count_sql("t.country");
         let no_extra_countries_sql = format!(
-            "NOT EXISTS (\n      SELECT 1 FROM tagsInMedia tim\n      INNER JOIN tags t ON t.id = tim.tagId\n      WHERE tim.mediaId = media.id\n        AND t.country IS NOT NULL\n        AND t.country != ''\n        AND ({}) < ({})\n    )",
-            match_count_sql, token_count_sql
+            "NOT {}",
+            build_media_country_exists_sql(&format!(
+                "t.country IS NOT NULL\n        AND t.country != '' AND ({match_count_sql}) < ({token_count_sql})"
+            ))
         );
         return Some(format!(
             "({}) AND ({})",
@@ -896,16 +899,25 @@ fn string_filter_value(val: &Value) -> String {
     }
 }
 
+/// `single_read` is for scalar metadata lookups; entity-column predicates keep
+/// index-friendly shapes.
 fn build_string_comparison(
     column_expr: &str,
     cond: &str,
     val: &Value,
     pg: &mut ParamGen,
+    single_read: bool,
 ) -> Option<String> {
     if cond == "is null" {
+        if single_read {
+            return Some(format!("COALESCE({c}, '') = ''", c = column_expr));
+        }
         return Some(format!("({c} IS NULL OR {c} = '')", c = column_expr));
     }
     if cond == "not null" {
+        if single_read {
+            return Some(format!("COALESCE({c}, '') != ''", c = column_expr));
+        }
         return Some(format!("({c} IS NOT NULL AND {c} != '')", c = column_expr));
     }
     if cond == "regex" {
@@ -918,6 +930,13 @@ fn build_string_comparison(
     }
     if cond == "not equal" || cond == "!==" {
         let value_key = pg.next(Value::String(string_filter_value(val)));
+        if single_read {
+            return Some(format!(
+                "COALESCE(mc_lower({c}) != mc_lower({k}), 1)",
+                c = column_expr,
+                k = value_key
+            ));
+        }
         return Some(format!(
             "({c} IS NULL OR mc_lower({c}) != mc_lower({k}))",
             c = column_expr,
@@ -948,11 +967,31 @@ fn build_string_comparison(
     let normalized = normalized.trim();
     // mc_lower: SQLite LOWER/LIKE fold only ASCII; escape so "50%" or "a_b" match literally.
     let pattern_key = pg.next(Value::String(format!("%{}%", escape_like_pattern(normalized))));
+    // LIKE stops at NUL, so such patterns still need the explicit emptiness guards.
+    let single_read_like = single_read && !normalized.contains('\0');
     // An empty value contains nothing (same as the "empty" condition), even for an empty search text.
     if cond == "includes" || cond == "like" {
+        if single_read_like {
+            return Some(if normalized.is_empty() {
+                format!("{c} != ''", c = column_expr)
+            } else {
+                format!("mc_lower({c}) LIKE {k} ESCAPE '\\'", c = column_expr, k = pattern_key)
+            });
+        }
         return Some(format!("({c} != '' AND mc_lower({c}) LIKE {k} ESCAPE '\\')", c = column_expr, k = pattern_key));
     }
     if cond == "excludes" || cond == "not like" {
+        if single_read_like {
+            return Some(if normalized.is_empty() {
+                format!("COALESCE({c}, '') = ''", c = column_expr)
+            } else {
+                format!(
+                    "COALESCE(mc_lower({c}) NOT LIKE {k} ESCAPE '\\', 1)",
+                    c = column_expr,
+                    k = pattern_key
+                )
+            });
+        }
         return Some(format!(
             "({c} IS NULL OR {c} = '' OR mc_lower({c}) NOT LIKE {k} ESCAPE '\\')",
             c = column_expr,
@@ -1014,17 +1053,12 @@ pub(crate) fn build_typed_meta_value_clause(
             return Some("0 = 1".to_string());
         }
         let value_key = pg.next(val.clone());
-        let clause = compare_number_sql(&format!("CAST({} AS REAL)", value_column), cond, &value_key);
-        return clause.map(|c| {
-            format!(
-                "({vc} IS NOT NULL AND {vc} != '' AND {clause})",
-                vc = value_column,
-                clause = c
-            )
-        });
+        let clause = compare_number_sql(&format!("NULLIF({}, '')", value_column), cond, &value_key);
+        // Read scalar meta subqueries once; missing/empty values must remain false.
+        return clause.map(|c| format!("COALESCE(({}), 0)", c));
     }
-    // string + unknown/legacy types: string semantics
-    let clause = build_string_comparison(value_column, cond, val, pg);
+    // string + unknown/legacy types: string semantics (single-read for scalar meta)
+    let clause = build_string_comparison(value_column, cond, val, pg, true);
     clause.map(|c| format!("({})", c))
 }
 
@@ -1058,8 +1092,8 @@ pub(crate) fn build_typed_entity_column_clause(
             )
         });
     }
-    // string + unknown column types: string semantics (unwrapped)
-    build_string_comparison(column_expr, cond, val, pg)
+    // string + unknown column types: string semantics (unwrapped; entity columns)
+    build_string_comparison(column_expr, cond, val, pg, false)
 }
 
 // ---------------------------------------------------------------------------
@@ -1089,10 +1123,16 @@ fn sql_column(param: &Value) -> Option<String> {
 
 fn build_meta_value_clause(meta_id: f64, filter: &Value, pg: &mut ParamGen) -> Option<String> {
     let meta_key = pg.next(js_num_to_value(meta_id));
-    let value_column = format!(
-        "(SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = {} LIMIT 1)",
+    let from = format!(
+        "FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = {} LIMIT 1",
         meta_key
     );
+    if filter.get("type").and_then(|v| v.as_str()) == Some("date") {
+        // Day comparisons read the date and its length; fetch the metadata row once.
+        let clause = build_typed_meta_value_clause("vim.value", filter, pg)?;
+        return Some(format!("(SELECT {} {})", clause, from));
+    }
+    let value_column = format!("(SELECT vim.value {})", from);
     build_typed_meta_value_clause(&value_column, filter, pg)
 }
 

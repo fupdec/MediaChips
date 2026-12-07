@@ -1,9 +1,13 @@
 mod backend;
+mod loading_window;
 #[cfg(target_os = "macos")]
 mod mac_traffic_lights;
+mod mpv;
+mod player_window;
 mod port_prompt;
 mod shell;
 
+use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -42,7 +46,7 @@ fn is_loopback_page(url: &Url) -> bool {
 /// `tauri dev` (it proxies `/api` to the backend), else the SPA served by the
 /// backend itself (`buildRendererUrl`: `http://localhost:<port>/`), so the page
 /// origin is the loopback one the backend's origin gate allows.
-fn renderer_url(app: &AppHandle, port: u16) -> Url {
+pub(crate) fn renderer_url(app: &AppHandle, port: u16) -> Url {
     if tauri::is_dev() {
         if let Some(dev) = app.config().build.dev_url.clone() {
             return dev;
@@ -51,15 +55,46 @@ fn renderer_url(app: &AppHandle, port: u16) -> Url {
     Url::parse(&format!("http://localhost:{port}/")).expect("valid renderer url")
 }
 
-/// Spawn the supervised backend and load the SPA once it is ready.
+/// Start the backend supervisor, wait for `/api/ping`, then navigate the main
+/// window (already visible with `loading.html`) to the SPA.
+/// Re-opens the alternate-port prompt when the child dies on a still-busy port
+/// (Electron `askForAlternatePort` after `EADDRINUSE` on listen).
 fn start_backend(handle: AppHandle, backend: Arc<backend::Backend>) {
     backend.start();
     std::thread::spawn(move || {
-        let port = match backend.wait_ready(Duration::from_secs(600)) {
-            Ok(p) => p,
-            Err(p) => {
-                log::warn!("Backend not ready on port {p} after 600000ms; loading renderer anyway");
-                p
+        let port = loop {
+            match backend.wait_ready(Duration::from_secs(600)) {
+                backend::WaitOutcome::Ready(p) => break p,
+                backend::WaitOutcome::Timeout(p) => {
+                    log::warn!(
+                        "Backend not ready on port {p} after 600000ms; loading renderer anyway"
+                    );
+                    break p;
+                }
+                backend::WaitOutcome::PortBusy(busy) => {
+                    log::warn!(
+                        "[port] backend exited while port {busy} is still in use; asking again"
+                    );
+                    backend.set_hold_respawn(true);
+                    backend.kill_child_for_respawn();
+                    let (tx, rx) = mpsc::sync_channel::<()>(1);
+                    let prompt_handle = handle.clone();
+                    let chosen = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+                    let chosen_flag = chosen.clone();
+                    let open_result = port_prompt::open(&prompt_handle, busy, move |_| {
+                        chosen_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+                        let _ = tx.send(());
+                    });
+                    if let Err(e) = open_result {
+                        log::error!("[port] could not re-open port prompt: {e}");
+                        backend.set_hold_respawn(false);
+                        break busy;
+                    }
+                    if rx.recv().is_err() || !chosen.load(std::sync::atomic::Ordering::SeqCst) {
+                        return;
+                    }
+                    backend.set_hold_respawn(false);
+                }
             }
         };
         let url = renderer_url(&handle, port);
@@ -92,6 +127,21 @@ pub fn run() {
       shell::window_start_dragging,
       shell::set_main_window_vibrancy,
       shell::sync_mac_traffic_lights_cmd,
+      player_window::open_player,
+      player_window::close_player,
+      player_window::destroy_player,
+      player_window::player_ready,
+      player_window::stop_playing_video,
+      mpv::mpv_availability,
+      mpv::mpv_init,
+      mpv::mpv_destroy,
+      mpv::mpv_tracks,
+      mpv::mpv_screenshot,
+      mpv::mpv_command,
+      mpv::mpv_set_property,
+      mpv::mpv_rect,
+      shell::relaunch,
+      loading_window::main_app_ready,
     ])
     .on_page_load(|webview, payload| {
       if payload.event() != PageLoadEvent::Finished || !is_loopback_page(payload.url()) {
@@ -106,7 +156,14 @@ pub fn run() {
       }
     })
     .on_window_event(|window, event| {
-      if window.label() != "main" {
+      let label = window.label();
+      if label == player_window::FRAME_LABEL || label == player_window::PLAYER_LABEL {
+        if let WindowEvent::Resized(_) = event {
+          shell::sync_window_state(window);
+        }
+        return;
+      }
+      if label != "main" {
         return;
       }
       if let WindowEvent::DragDrop(drag) = event {
@@ -162,20 +219,34 @@ pub fn run() {
       log::info!("[backend] data dir {}", backend.data_dir().display());
       app.manage(backend.clone());
 
+      // Native mpv: same opt-in as Electron (`nativePlayer` / MC_NATIVE_PLAYER=1).
+      // Bundled libmpv lives next to other resources under `<resources>/mpv` when staged.
+      let mpv_resources = if tauri::is_dev() {
+        None
+      } else {
+        app.path().resource_dir().ok()
+      };
+      let native_player = mpv::is_native_player_enabled(backend.data_dir());
+      log::info!("[mpv] native player enabled={native_player}");
+      app.manage(mpv::MpvState::new(native_player, mpv_resources));
+
       // Tray only while minimize-to-tray is on (`ensureTray`).
       let minimize = shell::read_minimize_to_tray(backend.data_dir());
       app.manage(shell::ShellState::new(minimize));
+      app.manage(player_window::PlayerState::default());
       if minimize {
         shell::create_tray(app.handle());
       }
 
-      // Busy port before the first spawn → ask for another (`askForAlternatePort`).
+      // Busy port before spawn → ask for another (`askForAlternatePort`).
       let port = backend.port();
       if backend::is_port_in_use(port) {
         log::warn!("[port] port {port} is already in use");
         let handle = app.handle().clone();
         let be = backend.clone();
-        port_prompt::open(app.handle(), port, move |_| start_backend(handle.clone(), be.clone()))?;
+        port_prompt::open(app.handle(), port, move |_| {
+          start_backend(handle.clone(), be.clone());
+        })?;
       } else {
         start_backend(app.handle().clone(), backend);
       }
@@ -185,6 +256,13 @@ pub fn run() {
     .expect("error while building tauri application");
 
   app.run(|handle, event| {
+    match event {
+      RunEvent::ExitRequested { .. } | RunEvent::Exit => {
+        player_window::prepare_quit(handle);
+        mpv::destroy_all(handle);
+      }
+      _ => {}
+    }
     if let RunEvent::Exit = event {
       if let Some(backend) = handle.try_state::<Arc<backend::Backend>>() {
         backend.stop();

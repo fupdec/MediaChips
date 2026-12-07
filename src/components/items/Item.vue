@@ -373,8 +373,9 @@ const props = withDefaults(defineProps<{
   meta?: Meta | null
   mediaType?: MediaType | null
   /**
-   * Virtual grid already windows mounted cards — load thumbs immediately instead of
-   * waiting on IntersectionObserver (avoids blank posters after scrollbar seeks).
+   * Outer window already decided the card is nearby (virtual grid / RetainedItem) —
+   * load thumbs immediately instead of waiting on a second IntersectionObserver
+   * (avoids blank posters after scrollbar seeks / remounts).
    */
   eagerPreview?: boolean
   /** Prefer filesystem basename over library title (folder browse). */

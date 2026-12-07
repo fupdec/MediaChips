@@ -424,8 +424,20 @@ pub fn find_similar_hybrid(
         .flatten()
         .is_some();
 
+    let sqlite_path = conn
+        .path()
+        .map(|p| p.to_string())
+        .unwrap_or_default();
+    let db_path = crate::services::clip_search_index::library_folder_from_sqlite(&sqlite_path);
     let (clip_has_embedding, clip_hits) = if encode_seed_if_missing || has_clip_row {
-        let r = media_clip_similarity::find_similar_by_clip(conn, id, Some(fetch_limit), encode)?;
+        let r = media_clip_similarity::find_similar_by_clip(
+            conn,
+            &sqlite_path,
+            &db_path,
+            id,
+            Some(fetch_limit),
+            encode,
+        )?;
         (r.has_embedding, r.hits)
     } else {
         (false, Vec::new())

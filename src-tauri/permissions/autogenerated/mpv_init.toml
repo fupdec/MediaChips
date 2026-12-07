@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mpv-init"
+description = "Enables the mpv_init command without any pre-configured scope."
+commands.allow = ["mpv_init"]
+
+[[permission]]
+identifier = "deny-mpv-init"
+description = "Denies the mpv_init command without any pre-configured scope."
+commands.deny = ["mpv_init"]

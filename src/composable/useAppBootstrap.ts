@@ -41,7 +41,8 @@ import {
 } from '@/services/globalAppConfig'
 import {syncMinimizeToTray, syncShellLocale, syncAppMenuState, getElectronAPI} from '@/services/electronBridge'
 import {isDesktopElectronUi} from '@/utils/electronUi'
-import {isTauriShell} from '@/services/tauriShell'
+import {invokeDesktopShell, isTauriShell} from '@/services/tauriShell'
+import {isStandalonePlayerRoute} from '@/utils/playerWindow'
 import {openLowDbMigrationIfNeeded} from '@/composable/useLowDbMigration'
 import {invalidateHomeMediaCache} from '@/composable/useHomeMedia'
 import {useOperationsStore} from '@/stores/operations'
@@ -155,7 +156,8 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let shellRevealSent = false
 
   function cleanupStalePlayerRoute(): void {
-    if (route.query.player && !store.isElectron) {
+    // Keep `?player` only in a real desktop shell (Electron or Tauri); strip leftovers in the browser.
+    if (route.query.player && !isStandalonePlayerRoute(route)) {
       const query = {...route.query}
       delete query.player
       void router.replace({query})
@@ -470,9 +472,14 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   function notifyMainWindowReady(): void {
-    if (!window.electronAPI?.send || shellRevealSent || isPlayerWindow.value) return
+    if (shellRevealSent || isPlayerWindow.value) return
     shellRevealSent = true
-    window.electronAPI.send('main-app-ready')
+    if (window.electronAPI?.send) {
+      window.electronAPI.send('main-app-ready')
+      return
+    }
+    // Tauri: main is already visible; command is a no-op for Electron parity.
+    void invokeDesktopShell('main-app-ready')
   }
 
   function waitForPaintFrame(timeoutMs = 250): Promise<void> {
@@ -532,7 +539,9 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   function notifyPlayerReady(): void {
     if (store.isElectron && window.electronAPI?.send) {
       window.electronAPI.send('player-ready')
+      return
     }
+    void invokeDesktopShell('player-ready')
   }
 
   function loadPlayerBackgroundData(): void {

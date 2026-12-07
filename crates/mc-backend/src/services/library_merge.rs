@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rusqlite::types::Value as RVal;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
 
 use crate::db;
@@ -817,11 +817,20 @@ pub fn run_merge(
 
     // tagsInMedia.
     let src_tim = read_table(&source, "tagsInMedia")?;
+    let mut imported_assignments: HashSet<String> = HashSet::new();
+    let mut source_assignment_keys: HashSet<String> = HashSet::new();
     for row in &src_tim.rows {
+        let src_media = rval_i64(src_tim.get(row, "mediaId")).unwrap_or(-1);
+        let src_tag = rval_i64(src_tim.get(row, "tagId")).unwrap_or(-1);
+        let src_meta = src_tim.get(row, "metaId");
+        source_assignment_keys.insert(format!(
+            "{src_media}:{src_tag}:{}",
+            rval_i64(src_meta).unwrap_or(0)
+        ));
         let (Some(&media_id), Some(&tag_id), Some(meta)) = (
-            media_map.get(&rval_i64(src_tim.get(row, "mediaId")).unwrap_or(-1)),
-            tag_map.get(&rval_i64(src_tim.get(row, "tagId")).unwrap_or(-1)),
-            Some(remap_or_null(&meta_map, src_tim.get(row, "metaId"))),
+            media_map.get(&src_media),
+            tag_map.get(&src_tag),
+            Some(remap_or_null(&meta_map, src_meta)),
         ) else {
             continue;
         };
@@ -836,8 +845,73 @@ pub fn run_merge(
             ],
             true,
         ) {
-            Ok(_) => links_added += 1,
+            Ok(_) => {
+                links_added += 1;
+                imported_assignments.insert(format!("{media_id}:{tag_id}:{meta}"));
+            }
             Err(_) => {}
+        }
+    }
+
+    // Preserve automatic-tag prediction provenance across a library merge.
+    let has_ata = |conn: &Connection| {
+        conn.query_row(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='automaticTagAssignments'",
+            [],
+            |_| Ok(()),
+        )
+        .optional()
+        .ok()
+        .flatten()
+        .is_some()
+    };
+    if has_ata(&source) && has_ata(target) {
+        let src_ata = read_table(&source, "automaticTagAssignments")?;
+        for row in &src_ata.rows {
+            let src_media = rval_i64(src_ata.get(row, "mediaId")).unwrap_or(-1);
+            let src_tag = rval_i64(src_ata.get(row, "tagId")).unwrap_or(-1);
+            let src_meta_val = src_ata.get(row, "metaId");
+            let Some(&media_id) = media_map.get(&src_media) else { continue };
+            let Some(&tag_id) = tag_map.get(&src_tag) else { continue };
+            let Some(meta_id) = remap_or_null(&meta_map, src_meta_val) else { continue };
+            let original = source_assignment_keys.contains(&format!(
+                "{src_media}:{src_tag}:{}",
+                rval_i64(src_meta_val).unwrap_or(0)
+            ));
+            let key = format!("{media_id}:{tag_id}:{meta_id}");
+            let target_has = target
+                .query_row(
+                    "SELECT 1 FROM tagsInMedia WHERE mediaId = ?1 AND tagId = ?2 AND metaId = ?3",
+                    rusqlite::params![media_id, tag_id, meta_id],
+                    |_| Ok(()),
+                )
+                .optional()
+                .map_err(|e| e.to_string())?
+                .is_some();
+            if !imported_assignments.contains(&key) && (original || target_has) {
+                continue;
+            }
+            let neighbor_ids = match src_ata.get(row, "neighborIds") {
+                RVal::Text(s) => serde_json::from_str::<Vec<Value>>(s)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter_map(|v| v.as_i64().and_then(|id| media_map.get(&id).copied()))
+                    .collect::<Vec<_>>(),
+                _ => Vec::new(),
+            };
+            let created_at = src_ata.get(row, "createdAt").clone();
+            let _ = insert_explicit(
+                target,
+                "automaticTagAssignments",
+                vec![
+                    ("mediaId", RVal::Integer(media_id)),
+                    ("tagId", RVal::Integer(tag_id)),
+                    ("metaId", RVal::Integer(meta_id)),
+                    ("neighborIds", RVal::Text(serde_json::to_string(&neighbor_ids).unwrap_or_else(|_| "[]".into()))),
+                    ("createdAt", created_at),
+                ],
+                true,
+            );
         }
     }
 

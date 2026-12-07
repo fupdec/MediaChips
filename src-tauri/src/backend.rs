@@ -82,6 +82,8 @@ pub struct Backend {
     resources_dir: Option<PathBuf>,
     child: Mutex<Option<Child>>,
     stopping: AtomicBool,
+    /// While true the supervisor waits instead of respawning (alternate-port UI).
+    hold_respawn: AtomicBool,
     /// Port chosen in the alternate-port prompt. A fresh `config.json` holding
     /// only `port` fails `normalizeServerConfig` (no databases) and would be
     /// replaced by the default config, so the choice also rides on the env.
@@ -96,6 +98,7 @@ impl Backend {
             resources_dir,
             child: Mutex::new(None),
             stopping: AtomicBool::new(false),
+            hold_respawn: AtomicBool::new(false),
             port_override: Mutex::new(None),
         })
     }
@@ -192,6 +195,16 @@ impl Backend {
             if self.stopping.load(Ordering::SeqCst) {
                 break;
             }
+            // Alternate-port prompt: wait here so we do not crash-loop on the
+            // still-busy port while the user picks another one.
+            while self.hold_respawn.load(Ordering::SeqCst)
+                && !self.stopping.load(Ordering::SeqCst)
+            {
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            if self.stopping.load(Ordering::SeqCst) {
+                break;
+            }
             if started.elapsed() >= Duration::from_millis(RESPAWN_STABLE_MS) {
                 consecutive = 0;
                 backoff = 0;
@@ -216,21 +229,72 @@ impl Backend {
         }
     }
 
-    /// `waitForBackend(port, timeoutMs)`: ready once `/api/ping` answers 200 on
-    /// the port currently published in `config.json`. Returns the port.
-    pub fn wait_ready(&self, timeout: Duration) -> Result<u16, u16> {
+    /// True while the supervised child process is still running.
+    pub fn child_alive(&self) -> bool {
+        let mut guard = self.child.lock().unwrap();
+        let Some(child) = guard.as_mut() else {
+            return false;
+        };
+        match child.try_wait() {
+            Ok(None) => true,
+            Ok(Some(_)) => {
+                *guard = None;
+                false
+            }
+            Err(_) => {
+                *guard = None;
+                false
+            }
+        }
+    }
+
+    /// Pause supervisor respawns while the alternate-port UI is open.
+    pub fn set_hold_respawn(&self, hold: bool) {
+        self.hold_respawn.store(hold, Ordering::SeqCst);
+    }
+
+    /// Kill the current child so the supervisor respawns it (e.g. after an
+    /// alternate-port choice mid-start). Does not stop the supervisor.
+    pub fn kill_child_for_respawn(&self) {
+        if let Some(mut child) = self.child.lock().unwrap().take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+
+    /// `waitForBackend(port, timeoutMs)` plus the Electron listen-race case:
+    /// when the child dies while the configured port is still busy, return
+    /// `PortBusy` so the shell can re-open the alternate-port prompt.
+    pub fn wait_ready(&self, timeout: Duration) -> WaitOutcome {
         let deadline = Instant::now() + timeout;
+        let started = Instant::now();
+        let mut saw_alive = false;
+        // Instant AddrInUse exits can finish before the first alive sample.
+        const PORT_BUSY_GRACE: Duration = Duration::from_secs(2);
         loop {
             let port = self.port();
             if ping(port) {
-                return Ok(port);
+                return WaitOutcome::Ready(port);
+            }
+            if self.child_alive() {
+                saw_alive = true;
+            } else if is_port_in_use(port) && (saw_alive || started.elapsed() >= PORT_BUSY_GRACE) {
+                return WaitOutcome::PortBusy(port);
             }
             if Instant::now() >= deadline || self.stopping.load(Ordering::SeqCst) {
-                return Err(port);
+                return WaitOutcome::Timeout(port);
             }
             std::thread::sleep(Duration::from_millis(200));
         }
     }
+}
+
+/// Result of waiting for `/api/ping` (or an early port-busy crash).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WaitOutcome {
+    Ready(u16),
+    PortBusy(u16),
+    Timeout(u16),
 }
 
 /// A Windows Job object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: the shell
@@ -352,5 +416,11 @@ mod data_dir_tests {
         }
         let dir = resolve_data_dir(Some(PathBuf::from("C:/AppData/Roaming")));
         assert_eq!(dir, PathBuf::from("C:/AppData/Roaming").join("MediaChipsRust"));
+    }
+
+    #[test]
+    fn wait_outcome_ports() {
+        assert_eq!(WaitOutcome::Ready(12321), WaitOutcome::Ready(FIXED_PORT));
+        assert_ne!(WaitOutcome::PortBusy(12321), WaitOutcome::Timeout(12321));
     }
 }

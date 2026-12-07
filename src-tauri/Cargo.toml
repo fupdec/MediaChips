@@ -25,6 +25,9 @@ tauri = { version = "2.13.0", features = ["tray-icon", "webview-data-url"] }
 tauri-plugin-log = "2"
 tauri-plugin-notification = "2"
 
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+mc-mpv = { path = "../crates/mc-mpv" }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.3"
 objc2-app-kit = { version = "0.3.2", features = ["NSView", "NSWindow"] }

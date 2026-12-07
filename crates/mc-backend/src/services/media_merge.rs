@@ -237,6 +237,8 @@ fn merge_core(
 
     let src_in = in_clause(source_ids.len());
 
+    let _ = crate::repositories::automatic_tags::copy_automatic_tag_evidence(tx, "mediaId", source_ids, survivor_id);
+
     // --- tagsInMedia: union onto survivor ------------------------------------
     // tagLinks = SELECT (tagId, metaId) WHERE mediaId IN sources.
     let tag_links: Vec<(i64, i64)> = {

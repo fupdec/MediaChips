@@ -89,6 +89,34 @@ pub async fn details(Path(operation_id): Path<String>, Query(p): Query<Params>) 
     }
 }
 
+/// `GET /api/change-history/storage` → `{ rows, bytes, maxRows }`.
+pub async fn storage(Query(p): Query<Params>) -> Response {
+    let conn = match db::open_rw(db_path(&p)) {
+        Ok(c) => c,
+        Err(e) => return server_error(e),
+    };
+    match crate::services::change_history_retention::history_storage(&conn) {
+        Ok(v) => http::send_json(StatusCode::OK, &v),
+        Err(e) => server_error(e),
+    }
+}
+
+/// `POST /api/change-history/clear` → `{ removed }`.
+pub async fn clear(Query(p): Query<Params>) -> Response {
+    let path = db_path(&p).to_string();
+    let removed = match tokio::task::spawn_blocking(move || {
+        let conn = db::open_rw(&path)?;
+        crate::services::change_history_retention::clear_change_history(&conn, 20_000)
+    })
+    .await
+    {
+        Ok(Ok(n)) => n,
+        Ok(Err(e)) => return server_error(e),
+        Err(e) => return server_error(e),
+    };
+    http::send_json(StatusCode::OK, &json!({ "removed": removed }))
+}
+
 pub async fn restore(Path(operation_id): Path<String>, Query(p): Query<Params>, body: Bytes) -> Response {
     // `z.object({fieldId: z.number().int().positive().optional()})`
     let b = parse_body(&body);

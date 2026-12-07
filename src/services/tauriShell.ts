@@ -32,6 +32,13 @@ const COMMANDS: Record<string, string> = {
   startDragging: 'window_start_dragging',
   setMainWindowVibrancy: 'set_main_window_vibrancy',
   syncMacTrafficLights: 'sync_mac_traffic_lights_cmd',
+  'open-player': 'open_player',
+  closePlayer: 'close_player',
+  destroyPlayer: 'destroy_player',
+  'player-ready': 'player_ready',
+  'stop-playing-video': 'stop_playing_video',
+  relaunch: 'relaunch',
+  'main-app-ready': 'main_app_ready',
 }
 
 export const TAURI_SHELL_EVENT = 'mediachips:shell-ipc'

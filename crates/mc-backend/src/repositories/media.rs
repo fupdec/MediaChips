@@ -3,7 +3,9 @@
 //!
 //!   findById(id)   -> the full media row (every column, schema order) or null
 //!   getStats(db)   -> `{ total, filesize }` over the non-deleted library
-//!   countWithTag(tagId) -> distinct media count for a tag (direct + folder-inherited)
+//!   countWithTag / countsWithTag(tagId) -> distinct media counts for a tag
+//!     (direct + folder-inherited; SQL fast path when there are no folder links)
+//!   countByIdsAndMediaType -> Set-scan of type ids (preview-health)
 //!
 //! The projection consts below give an embed the exact drizzle projection order
 //! and JSON types; `FULL_COLUMNS` drives the full `db.select().from(media)`
@@ -324,16 +326,17 @@ pub fn count_by_media_type(conn: &Connection, media_type_id: i64) -> rusqlite::R
 }
 
 /// `countByIdsAndMediaType(mediaTypeId, ids)` — how many of `ids` exist for this
-/// media type. Node dedups + keeps only finite ids > 0, then sums `count(*)` over
-/// chunked `IN` queries; the per-chunk sum equals a single query's count. An empty
-/// id set returns 0 without touching the DB.
+/// media type. Callers pass every generated thumb id (100k+ on big libraries): one
+/// indexed id scan plus a Set lookup is ~4× faster than hundreds of chunked
+/// `IN (...)` queries and blocks the server less. An empty id set returns 0
+/// without touching the DB.
 pub fn count_by_ids_and_media_type(
     conn: &Connection,
     media_type_id: i64,
     ids: &[i64],
 ) -> rusqlite::Result<i64> {
     let mut unique: Vec<i64> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     for &id in ids {
         if id > 0 && seen.insert(id) {
             unique.push(id);
@@ -342,20 +345,19 @@ pub fn count_by_ids_and_media_type(
     if unique.is_empty() {
         return Ok(0);
     }
-    let mut total: i64 = 0;
-    for chunk in unique.chunks(900) {
-        let ph = vec!["?"; chunk.len()].join(", ");
-        let sql = format!(
-            "SELECT count(*) FROM \"media\" WHERE \"mediaTypeId\" = ?1 AND \"id\" IN ({ph})"
-        );
-        let mut stmt = conn.prepare(&sql)?;
-        let mut params: Vec<&dyn rusqlite::ToSql> = Vec::with_capacity(chunk.len() + 1);
-        params.push(&media_type_id as &dyn rusqlite::ToSql);
-        for id in chunk {
-            params.push(id as &dyn rusqlite::ToSql);
+    let mut type_ids: HashSet<i64> = HashSet::new();
+    {
+        let mut stmt = conn.prepare("SELECT \"id\" FROM \"media\" WHERE \"mediaTypeId\" = ?1")?;
+        let rows = stmt.query_map([media_type_id], |r| r.get::<_, i64>(0))?;
+        for r in rows {
+            type_ids.insert(r?);
         }
-        let c: i64 = stmt.query_row(params.as_slice(), |r| r.get(0))?;
-        total += c;
+    }
+    let mut total: i64 = 0;
+    for id in unique {
+        if type_ids.contains(&id) {
+            total += 1;
+        }
     }
     Ok(total)
 }
@@ -662,28 +664,55 @@ pub fn get_stats(conn: &Connection) -> rusqlite::Result<Value> {
     Ok(json!({ "total": total, "filesize": filesize_val }))
 }
 
-/// `countWithTag(tagId)`: the number of distinct media that carry the tag,
-/// counting both direct links (`tagsInMedia`) and rows inherited from a folder
-/// the tag is attached to (`tagsInFolders` → matching `media.path` by LIKE
-/// prefix). Neither query filters soft-deleted rows, so trashed media are
-/// counted, exactly as Node does.
-///
-/// `tagId` is bound as the coerced number it already is in the controller. The
-/// tag-id columns have integer affinity, so an integral `f64` (`5.0`) binds as
-/// REAL and still matches the stored INTEGER `5` by SQLite numeric comparison —
-/// the match set, and therefore the count, is identical to Node binding `5`.
-pub fn count_with_tag(conn: &Connection, tag: f64) -> rusqlite::Result<usize> {
-    let mut ids: HashSet<i64> = HashSet::new();
+/// One row of `listWithTag` / the folder-inherited half of `countsWithTag`.
+#[derive(Debug, Clone, Copy)]
+pub struct MediaTagCountRow {
+    #[allow(dead_code)] // exposed for Node parity / future callers
+    pub id: i64,
+    pub media_type_id: Option<i64>,
+}
+
+/// Result of `countsWithTag(tagId)` — total distinct media plus per-type split
+/// (rows without a media type are counted in `count` but omitted from
+/// `by_media_type`).
+#[derive(Debug, Clone)]
+pub struct CountsWithTag {
+    pub count: usize,
+    pub by_media_type: HashMap<i64, usize>,
+}
+
+impl CountsWithTag {
+    pub fn to_json(&self) -> Value {
+        let mut by = Map::new();
+        let mut keys: Vec<i64> = self.by_media_type.keys().copied().collect();
+        keys.sort_unstable();
+        for id in keys {
+            by.insert(id.to_string(), Value::from(self.by_media_type[&id] as u64));
+        }
+        json!({
+            "count": self.count,
+            "byMediaType": by,
+        })
+    }
+}
+
+/// `listWithTag(tagId)`: media with the tag directly or through a tagged folder,
+/// with their media type. Soft-deleted rows are included (same as Node).
+pub fn list_with_tag(conn: &Connection, tag: f64) -> rusqlite::Result<Vec<MediaTagCountRow>> {
+    let mut found: HashMap<i64, Option<i64>> = HashMap::new();
 
     {
         let mut stmt = conn.prepare(
-            "SELECT media.id FROM media \
+            "SELECT media.id, media.mediaTypeId FROM media \
              INNER JOIN tagsInMedia ON tagsInMedia.mediaId = media.id \
              WHERE tagsInMedia.tagId = ?1",
         )?;
-        let rows = stmt.query_map([tag], |row| row.get::<_, i64>(0))?;
+        let rows = stmt.query_map([tag], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?))
+        })?;
         for r in rows {
-            ids.insert(r?);
+            let (id, media_type_id) = r?;
+            found.insert(id, media_type_id);
         }
     }
 
@@ -696,8 +725,6 @@ pub fn count_with_tag(conn: &Connection, tag: f64) -> rusqlite::Result<usize> {
         let rows = stmt.query_map([tag], |row| super::sqlval::opt_string(row, 0))?;
         let mut out = Vec::new();
         for r in rows {
-            // `folder.path || ''` — path is NOT NULL in the schema, but mirror
-            // the JS fallback for a defensive null.
             out.push(r?.unwrap_or_default());
         }
         out
@@ -713,17 +740,82 @@ pub fn count_with_tag(conn: &Connection, tag: f64) -> rusqlite::Result<usize> {
             .map(|_| "media.path LIKE ? ESCAPE '\\'")
             .collect::<Vec<_>>()
             .join(" OR ");
-        let sql = format!("SELECT media.id FROM media WHERE {where_clause}");
+        let sql = format!("SELECT media.id, media.mediaTypeId FROM media WHERE {where_clause}");
         let mut stmt = conn.prepare(&sql)?;
         let rows = stmt.query_map(rusqlite::params_from_iter(patterns.iter()), |row| {
-            row.get::<_, i64>(0)
+            Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?))
         })?;
         for r in rows {
-            ids.insert(r?);
+            let (id, media_type_id) = r?;
+            found.insert(id, media_type_id);
         }
     }
 
-    Ok(ids.len())
+    Ok(found
+        .into_iter()
+        .map(|(id, media_type_id)| MediaTagCountRow { id, media_type_id })
+        .collect())
+}
+
+/// `countsWithTag(tagId)`: total and per-media-type counts from one pass.
+/// Common case (no folder links) counts in SQL instead of materializing rows.
+pub fn counts_with_tag(conn: &Connection, tag: f64) -> rusqlite::Result<CountsWithTag> {
+    let has_folder_links: bool = conn.query_row(
+        "SELECT EXISTS (\
+             SELECT 1 FROM tagsInFolders WHERE tagId = ?1 LIMIT 1\
+         )",
+        [tag],
+        |r| r.get::<_, i64>(0).map(|v| v != 0),
+    )?;
+
+    if !has_folder_links {
+        let mut stmt = conn.prepare(
+            "SELECT media.mediaTypeId, COUNT(DISTINCT media.id) \
+             FROM media \
+             INNER JOIN tagsInMedia ON tagsInMedia.mediaId = media.id \
+             WHERE tagsInMedia.tagId = ?1 \
+             GROUP BY media.mediaTypeId",
+        )?;
+        let rows = stmt.query_map([tag], |row| {
+            Ok((row.get::<_, Option<i64>>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        let mut by_media_type: HashMap<i64, usize> = HashMap::new();
+        let mut total: usize = 0;
+        for r in rows {
+            let (media_type_id, n) = r?;
+            let n = n.max(0) as usize;
+            total += n;
+            if let Some(tid) = media_type_id {
+                by_media_type.insert(tid, n);
+            }
+        }
+        return Ok(CountsWithTag {
+            count: total,
+            by_media_type,
+        });
+    }
+
+    let rows = list_with_tag(conn, tag)?;
+    let mut by_media_type: HashMap<i64, usize> = HashMap::new();
+    for row in &rows {
+        if let Some(tid) = row.media_type_id {
+            *by_media_type.entry(tid).or_insert(0) += 1;
+        }
+    }
+    Ok(CountsWithTag {
+        count: rows.len(),
+        by_media_type,
+    })
+}
+
+/// `countWithTag(tagId)`: distinct media that carry the tag (direct + folder).
+/// Delegates to `countsWithTag` so the common (no-folder) path stays in SQL.
+///
+/// `tagId` is bound as the coerced number it already is in the controller. The
+/// tag-id columns have integer affinity, so an integral `f64` (`5.0`) binds as
+/// REAL and still matches the stored INTEGER `5` by SQLite numeric comparison.
+pub fn count_with_tag(conn: &Connection, tag: f64) -> rusqlite::Result<usize> {
+    Ok(counts_with_tag(conn, tag)?.count)
 }
 
 // ---- updateById (PUT /api/Media/:id, POST /api/Media/updatePath) -------------
@@ -1659,4 +1751,78 @@ pub fn find_id_path_by_media_type(conn: &Connection, media_type_id: i64) -> rusq
     let mut stmt = conn.prepare("SELECT id, path FROM media WHERE mediaTypeId = ?1")?;
     let rows = stmt.query_map([media_type_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?)))?;
     rows.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rusqlite::Connection;
+
+    fn seed_tag_counts() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE media (id INTEGER PRIMARY KEY, path TEXT, mediaTypeId INTEGER);
+             CREATE TABLE tagsInMedia (mediaId INTEGER, tagId INTEGER, metaId INTEGER);
+             CREATE TABLE folderPaths (id INTEGER PRIMARY KEY, path TEXT);
+             CREATE TABLE tagsInFolders (folderId INTEGER, tagId INTEGER, metaId INTEGER);
+             INSERT INTO media (id, path, mediaTypeId) VALUES
+               (1, '/lib/a.mp4', 10),
+               (2, '/lib/b.mp4', 10),
+               (3, '/lib/c.jpg', 11),
+               (4, '/tagged/d.jpg', 11),
+               (5, '/tagged/sub/e.mp4', NULL);
+             INSERT INTO tagsInMedia (mediaId, tagId, metaId) VALUES
+               (1, 7, 1), (2, 7, 1), (3, 7, 1),
+               (3, 7, 2),
+               (1, 8, 1);
+             INSERT INTO folderPaths (id, path) VALUES (1, '/tagged');
+             INSERT INTO tagsInFolders (folderId, tagId, metaId) VALUES (1, 8, 1);",
+        )
+        .unwrap();
+        conn
+    }
+
+    #[test]
+    fn counts_with_tag_uses_direct_links_once_per_media() {
+        let conn = seed_tag_counts();
+        let counts = counts_with_tag(&conn, 7.0).unwrap();
+        assert_eq!(counts.count, 3);
+        assert_eq!(counts.by_media_type.get(&10), Some(&2));
+        assert_eq!(counts.by_media_type.get(&11), Some(&1));
+        assert_eq!(count_with_tag(&conn, 7.0).unwrap(), 3);
+    }
+
+    #[test]
+    fn counts_with_tag_includes_folder_inheritance_without_double_count() {
+        let conn = seed_tag_counts();
+        let counts = counts_with_tag(&conn, 8.0).unwrap();
+        assert_eq!(counts.count, 3);
+        assert_eq!(counts.by_media_type.get(&10), Some(&1));
+        assert_eq!(counts.by_media_type.get(&11), Some(&1));
+        assert_eq!(count_with_tag(&conn, 8.0).unwrap(), 3);
+    }
+
+    #[test]
+    fn counts_with_tag_empty_for_unknown_tag() {
+        let conn = seed_tag_counts();
+        let counts = counts_with_tag(&conn, 99.0).unwrap();
+        assert_eq!(counts.count, 0);
+        assert!(counts.by_media_type.is_empty());
+    }
+
+    #[test]
+    fn count_by_ids_and_media_type_uses_set_scan() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE media (id INTEGER PRIMARY KEY, mediaTypeId INTEGER);
+             INSERT INTO media (id, mediaTypeId) VALUES (1, 10), (2, 10), (3, 11);",
+        )
+        .unwrap();
+        assert_eq!(
+            count_by_ids_and_media_type(&conn, 10, &[1, 1, 2, 3, 99, 0, -5]).unwrap(),
+            2
+        );
+        assert_eq!(count_by_ids_and_media_type(&conn, 11, &[1, 3]).unwrap(), 1);
+        assert_eq!(count_by_ids_and_media_type(&conn, 10, &[]).unwrap(), 0);
+    }
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stop-playing-video"
+description = "Enables the stop_playing_video command without any pre-configured scope."
+commands.allow = ["stop_playing_video"]
+
+[[permission]]
+identifier = "deny-stop-playing-video"
+description = "Denies the stop_playing_video command without any pre-configured scope."
+commands.deny = ["stop_playing_video"]

@@ -123,22 +123,39 @@ fn split_global_search_tokens(text: &str) -> Vec<String> {
     tokens.into_iter().filter(|t| seen.insert(t.clone())).collect()
 }
 
+/// `createGlobalSearchMatcher` — compile query parts once; every whitespace-
+/// separated part must appear as a substring (CamelCase tokens as fallback).
+fn create_global_search_matcher(raw_query: &str) -> impl Fn(&str) -> bool {
+    let query = raw_query.trim().to_lowercase();
+    let parts: Vec<String> = if query.is_empty() {
+        Vec::new()
+    } else {
+        query.split_whitespace().map(str::to_string).collect()
+    };
+    move |name: &str| {
+        if parts.is_empty() {
+            return false;
+        }
+        let haystack = name.to_lowercase();
+        if haystack.is_empty() {
+            return false;
+        }
+        if parts.iter().all(|part| haystack.contains(part)) {
+            return true;
+        }
+        // Case folding at CamelCase boundaries can differ from the full name
+        // (for example Greek final sigma), so retain token matching as a fallback.
+        let tokens = split_global_search_tokens(name);
+        parts.iter().all(|part| {
+            haystack.contains(part.as_str()) || tokens.iter().any(|t| t.contains(part.as_str()))
+        })
+    }
+}
+
 /// `matchesGlobalSearchName` — every query part either a substring of the
 /// lowercased name, or a substring of some split token.
 fn matches_global_search_name(name: &str, raw_query: &str) -> bool {
-    let query = raw_query.trim().to_lowercase();
-    if query.is_empty() {
-        return false;
-    }
-    let haystack = name.to_lowercase();
-    if haystack.is_empty() {
-        return false;
-    }
-    let tokens = split_global_search_tokens(name);
-    let parts: Vec<&str> = query.split_whitespace().collect();
-    parts
-        .iter()
-        .all(|part| haystack.contains(part) || tokens.iter().any(|t| t.contains(part)))
+    create_global_search_matcher(raw_query)(name)
 }
 
 /// `parseSynonymList` — comma split, trim, drop empties.
@@ -579,8 +596,9 @@ pub fn search_media_by_name(
     let mut rows: Vec<Map<String, Value>> = Vec::new();
     if let Some(mq) = &match_query {
         if is_fts_search_available(conn) {
+            // Rank and limit IDs before fetching metadata for potentially thousands of hits.
             let sql = format!(
-                "{MEDIA_SEARCH_SELECT}\n     FROM media_fts\n              INNER JOIN media ON media.id = media_fts.rowid\n              {join}\n              LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId\n              LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId\n     WHERE media_fts MATCH :match\n       AND {MEDIA_NOT_IN_TRASH_SQL}\n     ORDER BY bm25(media_fts)\n     LIMIT :limit"
+                "WITH matches AS MATERIALIZED (\n       SELECT media.id, bm25(media_fts) AS score\n       FROM media_fts\n                INNER JOIN media ON media.id = media_fts.rowid\n                {join}\n       WHERE media_fts MATCH :match\n         AND {MEDIA_NOT_IN_TRASH_SQL}\n       ORDER BY bm25(media_fts), media.id\n       LIMIT :limit\n     )\n     {MEDIA_SEARCH_SELECT}\n     FROM matches\n              INNER JOIN media ON media.id = matches.id\n              LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId\n              LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId\n     ORDER BY matches.score, matches.id"
             );
             let mut repl = Map::new();
             repl.insert("match".to_string(), Value::String(mq.clone()));
@@ -609,11 +627,12 @@ pub fn search_media_by_name(
         }
         rows = into_maps(query_all(conn, &sql, &repl)?);
     }
+    let matches_name = create_global_search_matcher(trimmed);
     Ok(rows
         .into_iter()
         .filter(|m| {
             let name_str = js_string_or_empty(m.get("name").unwrap_or(&Value::Null));
-            matches_global_search_name(&name_str, trimmed)
+            matches_name(&name_str)
         })
         .collect())
 }
@@ -645,13 +664,14 @@ fn search_media_by_bookmark(
         pinned_replacements(&mut repl, pinned);
     }
     let rows = into_maps(query_all(conn, &sql, &repl)?);
+    let matches_bookmark = create_global_search_matcher(trimmed);
     let mut out = Vec::new();
     for mut m in rows {
         let bookmark = match m.get("bookmark") {
             None | Some(Value::Null) => String::new(),
             Some(v) => js_value_to_string(v),
         };
-        if !matches_global_search_name(&bookmark, trimmed) {
+        if !matches_bookmark(&bookmark) {
             continue;
         }
         m.remove("bookmark");
@@ -689,13 +709,14 @@ fn search_media_by_content(
         pinned_replacements(&mut repl, pinned);
     }
     let rows = into_maps(query_all(conn, &sql, &repl)?);
+    let matches_content = create_global_search_matcher(trimmed);
     let mut out = Vec::new();
     for mut m in rows {
         let body = match m.get("textContentBody") {
             None | Some(Value::Null) => String::new(),
             Some(v) => js_value_to_string(v),
         };
-        if !matches_global_search_name(&body, trimmed) {
+        if !matches_content(&body) {
             continue;
         }
         m.remove("textContentBody");

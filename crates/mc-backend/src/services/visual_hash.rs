@@ -7,9 +7,11 @@
 //! the `visualHash` / `visualHashTiles` strings already stored in the `media`
 //! table. `similarByVisual` therefore ports as pure DB + arithmetic.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{json, Value};
+
+use crate::services::visual_hamming_index::{hash_words_from_u64, HashWords, VisualHammingIndex};
 
 const HASH_BITS: u32 = 64;
 const HEX_LEN: usize = (HASH_BITS / 4) as usize; // 16
@@ -325,6 +327,71 @@ fn uf_find(parent: &mut [usize], mut x: usize) -> usize {
     x
 }
 
+/// Exact band indexes for normal 16-char hex hashes (Node `createStrongCandidateIndex`).
+struct StrongCandidateIndex {
+    grids: VisualHammingIndex,
+    tiles: Vec<Option<VisualHammingIndex>>,
+    tile_words: Vec<Vec<HashWords>>,
+    max_tile_distance: u32,
+    min_tile_matches: usize,
+}
+
+impl StrongCandidateIndex {
+    fn new(items: &[ClItem], max_grid: u32, max_tile: u32, min_tile: usize) -> Self {
+        let tile_words = items
+            .iter()
+            .map(|item| {
+                item.tiles
+                    .iter()
+                    .map(|tile| hash_words_from_u64(hex_to_hash_u64(tile).unwrap_or(0)))
+                    .collect()
+            })
+            .collect();
+        Self {
+            grids: VisualHammingIndex::new(max_grid),
+            tiles: Vec::new(),
+            tile_words,
+            max_tile_distance: max_tile,
+            min_tile_matches: min_tile,
+        }
+    }
+
+    /// Candidates among earlier items; then records `i` into the indexes.
+    fn take(&mut self, i: usize, items: &[ClItem]) -> HashSet<usize> {
+        let words = hash_words_from_u64(items[i].hash_int.unwrap_or(0));
+        let mut candidates: HashSet<usize> = self.grids.search(words).into_iter().collect();
+        let mut matching_tiles: HashMap<usize, usize> = HashMap::new();
+        for (position, tw) in self.tile_words[i].iter().enumerate() {
+            while self.tiles.len() <= position {
+                self.tiles.push(None);
+            }
+            let index = self.tiles[position]
+                .get_or_insert_with(|| VisualHammingIndex::new(self.max_tile_distance));
+            for j in index.search(*tw) {
+                let count = matching_tiles.entry(j).or_insert(0);
+                *count += 1;
+                if *count >= self.min_tile_matches {
+                    candidates.insert(j);
+                }
+            }
+            index.add(i, *tw);
+        }
+        self.grids.add(i, words);
+        candidates
+    }
+}
+
+fn can_use_hamming_index(items: &[ClItem]) -> bool {
+    let ids: HashSet<i64> = items.iter().map(|i| i.id).collect();
+    ids.len() == items.len()
+        && items.iter().all(|item| {
+            item.id > 0
+                && valid_hash16(Some(&item.hash))
+                && item.tiles.iter().all(|tile| valid_hash16(Some(tile)))
+                && item.hash_int.is_some()
+        })
+}
+
 /// `clusterVisualNearDuplicates(rows)` with default thresholds. `rows` are
 /// `(id, visualHash, visualHashTiles)` straight from the `media` query.
 pub fn cluster_visual_near_duplicates(rows: &[(i64, String, String)]) -> Vec<VisualCluster> {
@@ -346,12 +413,37 @@ pub fn cluster_visual_near_duplicates(rows: &[(i64, String, String)]) -> Vec<Vis
     let n = items.len();
 
     let mut parent: Vec<usize> = (0..n).collect();
-    let tile_buckets = index_tile_bands(&items);
+    let mut indexed = if can_use_hamming_index(&items) {
+        Some(StrongCandidateIndex::new(
+            &items,
+            MAX_GRID_DISTANCE,
+            MAX_TILE_DISTANCE,
+            MIN_TILE_MATCHES,
+        ))
+    } else {
+        None
+    };
+    let tile_buckets = if indexed.is_none() {
+        Some(index_tile_bands(&items))
+    } else {
+        None
+    };
     let mut arena: Vec<BkNode> = Vec::new();
     let mut bk_root: Option<usize> = None;
     let radius = bk_radius();
 
     for i in 0..n {
+        if let Some(index) = indexed.as_mut() {
+            // Indexed path: Hamming bands already encode areVisuallySimilar.
+            for j in index.take(i, &items) {
+                let ra = uf_find(&mut parent, i);
+                let rb = uf_find(&mut parent, j);
+                if ra != rb {
+                    parent[ra] = rb;
+                }
+            }
+            continue;
+        }
         let mut candidates: Vec<usize> = Vec::new();
         let mut seen = vec![false; n];
         let mut bk_hits: Vec<usize> = Vec::new();
@@ -362,7 +454,7 @@ pub fn cluster_visual_near_duplicates(rows: &[(i64, String, String)]) -> Vec<Vis
                 candidates.push(j);
             }
         }
-        collect_tile_band_candidates(&items, i, &tile_buckets, &mut seen, &mut candidates);
+        collect_tile_band_candidates(&items, i, tile_buckets.as_ref().unwrap(), &mut seen, &mut candidates);
         for &j in &candidates {
             if are_visually_similar(
                 &items[i].hash,
@@ -484,19 +576,30 @@ fn compare_visual_fingerprints(a: &VisualFp, b: &VisualFp) -> Option<FpMatch> {
 
 /// BK tree over sample hashes; children keep insertion order and the query is
 /// a recursive pre-order walk, so hits come back in Node's order.
+/// Optional insertion paths reproduce that DFS order when querying via Hamming bands.
 struct SampleBk {
     nodes: Vec<(usize, Vec<(u32, usize)>)>,
     root: Option<usize>,
+    paths: HashMap<usize, Vec<usize>>,
+    track_paths: bool,
 }
 
 impl SampleBk {
-    fn new() -> Self {
-        SampleBk { nodes: Vec::new(), root: None }
+    fn new(track_paths: bool) -> Self {
+        SampleBk {
+            nodes: Vec::new(),
+            root: None,
+            paths: HashMap::new(),
+            track_paths,
+        }
     }
     fn insert(&mut self, index: usize, samples: &[u64]) {
         let Some(mut node) = self.root else {
             self.nodes.push((index, Vec::new()));
             self.root = Some(self.nodes.len() - 1);
+            if self.track_paths {
+                self.paths.insert(index, Vec::new());
+            }
             return;
         };
         loop {
@@ -504,6 +607,11 @@ impl SampleBk {
             match self.nodes[node].1.iter().find(|(e, _)| *e == distance) {
                 Some(&(_, child)) => node = child,
                 None => {
+                    if self.track_paths {
+                        let mut path = self.paths.get(&self.nodes[node].0).cloned().unwrap_or_default();
+                        path.push(self.nodes[node].1.len());
+                        self.paths.insert(index, path);
+                    }
                     self.nodes.push((index, Vec::new()));
                     let child = self.nodes.len() - 1;
                     self.nodes[node].1.push((distance, child));
@@ -528,6 +636,13 @@ impl SampleBk {
                 self.walk(child, target, max, samples, out);
             }
         }
+    }
+    fn sort_by_paths(&self, hits: &mut [usize]) {
+        hits.sort_by(|&a, &b| {
+            let pa = self.paths.get(&a).map(Vec::as_slice).unwrap_or(&[]);
+            let pb = self.paths.get(&b).map(Vec::as_slice).unwrap_or(&[]);
+            pa.cmp(pb)
+        });
     }
 }
 
@@ -563,11 +678,15 @@ pub fn cluster_visual_matches(rows: &[VisualRow]) -> Vec<VisualMatchCluster> {
     let fingerprints: Vec<VisualFp> = rows.iter().map(fp_from_row).collect();
     let mut possible: Vec<VisualMatchCluster> = Vec::new();
     let mut samples: Vec<u64> = Vec::new();
+    let mut sample_words: Vec<HashWords> = Vec::new();
     let mut sample_index: HashMap<String, usize> = HashMap::new();
     let mut all_owners: HashMap<usize, OrderedSet> = HashMap::new();
     let mut thumbnail_owners: HashMap<usize, OrderedSet> = HashMap::new();
-    let mut all_tree = SampleBk::new();
-    let mut thumbnail_tree = SampleBk::new();
+    let use_bands = MAX_TILE_DISTANCE < 16;
+    let mut all_tree = SampleBk::new(use_bands);
+    let mut thumbnail_tree = SampleBk::new(use_bands);
+    let mut all_bands = use_bands.then(|| VisualHammingIndex::new(MAX_TILE_DISTANCE));
+    let mut thumbnail_bands = use_bands.then(|| VisualHammingIndex::new(MAX_TILE_DISTANCE));
     for (i, fp) in fingerprints.iter().enumerate() {
         let mut candidates = OrderedSet::default();
         let mut pending: Vec<(usize, bool)> = Vec::new();
@@ -589,18 +708,45 @@ pub fn cluster_visual_matches(rows: &[VisualRow]) -> Vec<VisualMatchCluster> {
             let index = match sample_index.get(&hash) {
                 Some(&index) => index,
                 None => {
-                    samples.push(u64::from_str_radix(&hash, 16).unwrap_or(0));
+                    let value = u64::from_str_radix(&hash, 16).unwrap_or(0);
+                    samples.push(value);
+                    sample_words.push(hash_words_from_u64(value));
                     sample_index.insert(hash, samples.len() - 1);
                     samples.len() - 1
                 }
             };
             let mut hits = Vec::new();
-            let (tree, owners) = if thumbnail { (&all_tree, &all_owners) } else { (&thumbnail_tree, &thumbnail_owners) };
-            tree.query(index, MAX_TILE_DISTANCE, &samples, &mut hits);
-            for hit in hits {
-                if let Some(set) = owners.get(&hit) {
-                    for &owner in &set.order {
-                        candidates.insert(owner);
+            if thumbnail {
+                if let Some(bands) = all_bands.as_ref() {
+                    hits = bands.search(sample_words[index]);
+                    all_tree.sort_by_paths(&mut hits);
+                } else {
+                    all_tree.query(index, MAX_TILE_DISTANCE, &samples, &mut hits);
+                }
+                for hit in hits {
+                    if let Some(set) = all_owners.get(&hit) {
+                        for &owner in &set.order {
+                            candidates.insert(owner);
+                        }
+                    }
+                }
+            } else if let Some(bands) = thumbnail_bands.as_ref() {
+                hits = bands.search(sample_words[index]);
+                thumbnail_tree.sort_by_paths(&mut hits);
+                for hit in hits {
+                    if let Some(set) = thumbnail_owners.get(&hit) {
+                        for &owner in &set.order {
+                            candidates.insert(owner);
+                        }
+                    }
+                }
+            } else {
+                thumbnail_tree.query(index, MAX_TILE_DISTANCE, &samples, &mut hits);
+                for hit in hits {
+                    if let Some(set) = thumbnail_owners.get(&hit) {
+                        for &owner in &set.order {
+                            candidates.insert(owner);
+                        }
                     }
                 }
             }
@@ -635,12 +781,18 @@ pub fn cluster_visual_matches(rows: &[VisualRow]) -> Vec<VisualMatchCluster> {
         for (index, thumbnail) in pending {
             all_owners.entry(index).or_insert_with(|| {
                 all_tree.insert(index, &samples);
+                if let Some(bands) = all_bands.as_mut() {
+                    bands.add(index, sample_words[index]);
+                }
                 OrderedSet::default()
             });
             all_owners.get_mut(&index).map(|s| s.insert(i));
             if thumbnail {
                 thumbnail_owners.entry(index).or_insert_with(|| {
                     thumbnail_tree.insert(index, &samples);
+                    if let Some(bands) = thumbnail_bands.as_mut() {
+                        bands.add(index, sample_words[index]);
+                    }
                     OrderedSet::default()
                 });
                 thumbnail_owners.get_mut(&index).map(|s| s.insert(i));
