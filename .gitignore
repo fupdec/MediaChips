@@ -76,3 +76,10 @@ pnpm-debug.log*
 # Perf benchmark output and raw Chrome traces
 output/perf/
 output/Trace-*.json.gz
+
+# Rust / Tauri build artifacts (not the src-tauri sources)
+/target/
+/src-tauri/binaries/
+/src-tauri/bundle-resources/
+/src-tauri/bundle-mpv/
+/src-tauri/gen/
