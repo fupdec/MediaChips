@@ -566,7 +566,7 @@ function tagsFor(folderPath: string) {
 }
 
 function isSelected(item: MediaItem) {
-  return itemsStore.selection.includes(item.id)
+  return itemsStore.selectedIds.has(item.id)
 }
 
 function isInspectorFocused(item: MediaItem) {

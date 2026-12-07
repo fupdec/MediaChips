@@ -340,7 +340,7 @@ function deleteMark() {
 function showContextMenu(event: MouseEvent) {
   event.preventDefault()
   const id = markId.value
-  const isSelected = props.selected || itemsStore.selection.includes(id)
+  const isSelected = props.selected || itemsStore.selectedIds.has(id)
   const content: ContextMenuEntry[] = [
     {
       name: t('documentation.open'),

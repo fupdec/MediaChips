@@ -580,7 +580,7 @@ const tagChipClass = computed(() => {
 })
 
 const is_selected = computed(() => {
-  return itemsStore.selection.includes(props.item.id)
+  return itemsStore.selectedIds.has(props.item.id)
 })
 
 const isMediaDragEnabled = computed(() => (

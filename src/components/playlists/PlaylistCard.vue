@@ -203,7 +203,7 @@ function showContextMenu(event: MouseEvent) {
   event.preventDefault()
   const id = Number(props.selectId)
   const isSelected = props.selected
-    || (Number.isFinite(id) && id !== 0 && itemsStore.selection.includes(id))
+    || (Number.isFinite(id) && id !== 0 && itemsStore.selectedIds.has(id))
   const content: ContextMenuEntry[] = [
     {
       name: t('documentation.open'),

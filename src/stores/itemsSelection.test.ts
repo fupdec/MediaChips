@@ -9,6 +9,39 @@ vi.mock('@/stores/app', () => ({useAppStore: () => ({mediaTypes: []})}))
 beforeEach(() => {setActivePinia(createPinia()); vi.clearAllMocks()})
 
 describe('shared selection actions', () => {
+  it('shares a cached lookup and refreshes it after replacement and in-place edits', () => {
+    const store = useItemsStore()
+    store.selection = [9, 3]
+    const ids = store.selectedIds
+    expect([...ids]).toEqual([9, 3])
+    expect(store.selectedIds).toBe(ids)
+    store.selected_last = 9
+    expect(store.selectedIds).toBe(ids)
+
+    store.selection.push(1)
+    expect(store.selectedIds.has(1)).toBe(true)
+    expect(store.selectedIds).not.toBe(ids)
+    store.selection.splice(0, 1)
+    expect(store.selectedIds.has(9)).toBe(false)
+    store.selection = [2]
+    expect([...store.selectedIds]).toEqual([2])
+    store.clearSelection()
+    expect(store.selectedIds.size).toBe(0)
+  })
+
+  it('checks page selection through the shared lookup without scanning the selection per item', () => {
+    const store = useItemsStore()
+    store.selection = Array.from({length: 100_000}, (_, index) => index + 1)
+    store.itemsOnPage = [{id: 100_000}, {id: 50_000}]
+    const scan = vi.spyOn(store.selection, 'includes')
+    expect(store.isAllSelectedOnPage).toBe(true)
+    store.itemsOnPage.push({id: 100_001})
+    expect(store.isAllSelectedOnPage).toBe(false)
+    expect(scan).not.toHaveBeenCalled()
+    store.itemsOnPage = []
+    expect(store.isAllSelectedOnPage).toBe(false)
+  })
+
   it('adds a page idempotently and preserves selected files from other pages', () => {
     const store = useItemsStore()
     store.itemsOnPage = [{id: 3}, {id: 1}]

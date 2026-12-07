@@ -365,7 +365,7 @@ function syncPlaylistsItemsStore() {
 }
 
 function isPlaylistSelected(id: number) {
-  return itemsStore.isSelect && itemsStore.selection.includes(id)
+  return itemsStore.isSelect && itemsStore.selectedIds.has(id)
 }
 
 function onPlaylistCardSelect(id: number, meta?: {shiftKey?: boolean}) {

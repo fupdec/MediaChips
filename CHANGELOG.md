@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed the virtual-scrolling Appearance setting and its search entry. Variable-height cards, lists and timelines use regular progressive rendering. The initial card batch fills the current viewport before mounting the rest of the loaded page; fixed-height minimal cards and chips automatically use virtual scrolling for large lists.
 
+- Cards, folders, playlists and markers share a cached selection lookup instead of scanning every selected ID for each rendered item, reducing work when many files are selected.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.

@@ -702,7 +702,7 @@ function toggleSelected(
 }
 
 function isMarkSelected(id: number) {
-  if (itemsStore.isSelect) return itemsStore.selection.includes(id)
+  if (itemsStore.isSelect) return itemsStore.selectedIds.has(id)
   return clipStudioMode.value && selectedIdSet.value.has(id)
 }
 
