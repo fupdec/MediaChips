@@ -1,39 +1,35 @@
-import { ref } from 'vue'
+import { computed, shallowReactive } from 'vue'
 
-/** IDs of items currently in or near the viewport. */
-export const visibleItemIds = ref<number[]>([])
+const visibleSet = shallowReactive(new Set<number>())
 
-const visibleSet = new Set<number>()
-
-function syncVisibleIds(): void {
-  visibleItemIds.value = [...visibleSet]
-}
+/** IDs in or near the viewport. Materialize once when consumers read a visibility batch. */
+export const visibleItemIds = computed<number[]>(() => [...visibleSet])
 
 export function markItemVisible(id: number | string): void {
   const normalized = Number(id)
   if (!Number.isFinite(normalized)) return
-  if (visibleSet.has(normalized)) return
   visibleSet.add(normalized)
-  syncVisibleIds()
 }
 
 export function markItemHidden(id: number | string): void {
-  const normalized = Number(id)
-  if (!visibleSet.has(normalized)) return
-  visibleSet.delete(normalized)
-  syncVisibleIds()
+  visibleSet.delete(Number(id))
 }
 
 export function setVisibleItemIds(ids: Array<number | string>): void {
-  visibleSet.clear()
+  const next = new Set<number>()
   for (const id of ids) {
     const normalized = Number(id)
-    if (Number.isFinite(normalized)) visibleSet.add(normalized)
+    if (Number.isFinite(normalized)) next.add(normalized)
   }
-  syncVisibleIds()
+  // Preserve order (prefetch priority) but skip notifications for the same window.
+  if (next.size === visibleSet.size) {
+    const previous = visibleSet.values()
+    if ([...next].every(id => id === previous.next().value)) return
+  }
+  visibleSet.clear()
+  for (const id of next) visibleSet.add(id)
 }
 
 export function clearVisibleItemIds(): void {
   visibleSet.clear()
-  syncVisibleIds()
 }
