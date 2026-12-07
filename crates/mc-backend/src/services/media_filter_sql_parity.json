@@ -1,0 +1,1684 @@
+{
+  "filterQuery": [
+    {
+      "name": "missing-mediatype",
+      "input": {
+        "filters": []
+      },
+      "expected": "{\"ok\":false,\"reason\":\"Missing mediaTypeId\"}"
+    },
+    {
+      "name": "empty-mediatype",
+      "input": {
+        "mediaTypeId": "",
+        "filters": []
+      },
+      "expected": "{\"ok\":false,\"reason\":\"Missing mediaTypeId\"}"
+    },
+    {
+      "name": "mediatype-zero-valid",
+      "input": {
+        "mediaTypeId": 0,
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":0}}"
+    },
+    {
+      "name": "no-filters",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "with-ids",
+      "input": {
+        "mediaTypeId": 1,
+        "ids": [
+          5,
+          6,
+          7
+        ],
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.id IN (:ids)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"ids\":[5,6,7]}}"
+    },
+    {
+      "name": "inactive-filter-skipped",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": false,
+            "param": "rating",
+            "type": "number",
+            "cond": "=",
+            "val": 5
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "active-1-string",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": 1,
+            "param": "name",
+            "type": "string",
+            "cond": "includes",
+            "val": "abc"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name != '' AND mc_lower(media.name) LIKE :f0 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"%abc%\"}}"
+    },
+    {
+      "name": "active-str1-string",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": "1",
+            "param": "name",
+            "type": "string",
+            "cond": "includes",
+            "val": "abc"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name != '' AND mc_lower(media.name) LIKE :f0 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"%abc%\"}}"
+    },
+    {
+      "name": "str-equal",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "=",
+            "val": "Hello"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (mc_lower(media.name) = mc_lower(:f0))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"Hello\"}}"
+    },
+    {
+      "name": "str-not-equal",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "!==",
+            "val": "x"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name IS NULL OR mc_lower(media.name) != mc_lower(:f0)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"x\"}}"
+    },
+    {
+      "name": "str-includes",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "includes",
+            "val": "ABC"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name != '' AND mc_lower(media.name) LIKE :f0 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"%abc%\"}}"
+    },
+    {
+      "name": "str-excludes",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "excludes",
+            "val": "bad"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name IS NULL OR media.name = '' OR mc_lower(media.name) NOT LIKE :f0 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"%bad%\"}}"
+    },
+    {
+      "name": "str-starts-with",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "starts with",
+            "val": "Pre"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (mc_lower(media.name) LIKE :f0 ESCAPE '\\\\')\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"pre%\"}}"
+    },
+    {
+      "name": "str-starts-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "starts with",
+            "val": "  "
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "str-regex",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "regex",
+            "val": ".*foo"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (regexp(:f0, media.name))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".*foo\"}}"
+    },
+    {
+      "name": "str-is-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "is null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name IS NULL OR media.name = ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "str-not-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "not null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name IS NOT NULL AND media.name != ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "str-array-value",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "=",
+            "val": [
+              "First",
+              "Second"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (mc_lower(media.name) = mc_lower(:f0))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"First\"}}"
+    },
+    {
+      "name": "under-folder-backslash",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "path",
+            "type": "string",
+            "cond": "under folder",
+            "val": "C:\\Media\\Movies"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.path LIKE :f0 ESCAPE '\\\\' OR media.path LIKE :f1 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"C:\\\\\\\\Media\\\\\\\\Movies/%\",\"f1\":\"C:\\\\\\\\Media\\\\\\\\Movies\\\\\\\\%\"}}"
+    },
+    {
+      "name": "under-folder-forward",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "path",
+            "type": "string",
+            "cond": "under folder",
+            "val": "C:/Media/Movies"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.path LIKE :f0 ESCAPE '\\\\' OR media.path LIKE :f1 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"C:\\\\\\\\Media\\\\\\\\Movies/%\",\"f1\":\"C:\\\\\\\\Media\\\\\\\\Movies\\\\\\\\%\"}}"
+    },
+    {
+      "name": "under-folder-trailing",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "path",
+            "type": "string",
+            "cond": "under folder",
+            "val": "C:\\Media\\Movies\\"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.path LIKE :f0 ESCAPE '\\\\' OR media.path LIKE :f1 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"C:\\\\\\\\Media\\\\\\\\Movies/%\",\"f1\":\"C:\\\\\\\\Media\\\\\\\\Movies\\\\\\\\%\"}}"
+    },
+    {
+      "name": "under-folder-quoted",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "path",
+            "type": "string",
+            "cond": "under folder",
+            "val": "\"C:\\Media\\Movies\""
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.path LIKE :f0 ESCAPE '\\\\' OR media.path LIKE :f1 ESCAPE '\\\\'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"C:\\\\\\\\Media\\\\\\\\Movies/%\",\"f1\":\"C:\\\\\\\\Media\\\\\\\\Movies\\\\\\\\%\"}}"
+    },
+    {
+      "name": "num-equal",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": "=",
+            "val": 5
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) = CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":5}}"
+    },
+    {
+      "name": "num-greater",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": ">",
+            "val": 3
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) > CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":3}}"
+    },
+    {
+      "name": "num-gte",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "views",
+            "type": "number",
+            "cond": ">=",
+            "val": 10
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.views IS NOT NULL AND media.views != '' AND CAST(media.views AS REAL) >= CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":10}}"
+    },
+    {
+      "name": "num-empty-val",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": "=",
+            "val": ""
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "rating-type",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "rating",
+            "cond": ">=",
+            "val": 4
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) >= CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":4}}"
+    },
+    {
+      "name": "dim-width",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "width",
+            "type": "number",
+            "cond": ">",
+            "val": 1920
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((COALESCE(videoMetadata.width, imageMetadata.width) IS NOT NULL AND COALESCE(videoMetadata.width, imageMetadata.width) != '' AND CAST(COALESCE(videoMetadata.width, imageMetadata.width) AS REAL) > CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":1920}}"
+    },
+    {
+      "name": "video-duration",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "duration",
+            "type": "number",
+            "cond": "<",
+            "val": 60
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((videoMetadata.duration IS NOT NULL AND videoMetadata.duration != '' AND CAST(videoMetadata.duration AS REAL) < CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":60}}"
+    },
+    {
+      "name": "image-orientation",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "orientation",
+            "type": "string",
+            "cond": "=",
+            "val": "landscape"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (mc_lower(imageMetadata.orientation) = mc_lower(:f0))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"landscape\"}}"
+    },
+    {
+      "name": "date-equal",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "createdAt",
+            "type": "date",
+            "cond": "=",
+            "val": "2020-01-01"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (date(media.createdAt, CASE WHEN length(media.createdAt) > 10 THEN 'localtime' ELSE '+0 days' END) = date(:f0))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"2020-01-01\"}}"
+    },
+    {
+      "name": "date-greater",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "createdAt",
+            "type": "date",
+            "cond": ">",
+            "val": "2020-01-01"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (date(media.createdAt, CASE WHEN length(media.createdAt) > 10 THEN 'localtime' ELSE '+0 days' END) > date(:f0))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"2020-01-01\"}}"
+    },
+    {
+      "name": "bool-favorite",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "favorite",
+            "type": "boolean",
+            "cond": "="
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (COALESCE(media.favorite, 0) IN (1, '1', 'true', 'TRUE'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "bool-favorite-not",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "favorite",
+            "type": "boolean",
+            "cond": "!="
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (NOT (COALESCE(media.favorite, 0) IN (1, '1', 'true', 'TRUE')))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "meta-string",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "30",
+            "type": "string",
+            "cond": "includes",
+            "val": "foo"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) != '' AND mc_lower((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1)) LIKE :f1 ESCAPE '\\\\')))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":30,\"f1\":\"%foo%\"}}"
+    },
+    {
+      "name": "meta-number",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "40",
+            "type": "number",
+            "cond": ">",
+            "val": 2000
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) IS NOT NULL AND (SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) != '' AND CAST(CAST((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) AS REAL) AS REAL) > CAST(:f1 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":40,\"f1\":2000}}"
+    },
+    {
+      "name": "meta-number-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "40",
+            "type": "number",
+            "cond": ">",
+            "val": ""
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":40}}"
+    },
+    {
+      "name": "meta-boolean",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "60",
+            "type": "boolean",
+            "cond": "="
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1), '') IN ('1', 1, 'true', 'TRUE'))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":60}}"
+    },
+    {
+      "name": "meta-boolean-not",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "60",
+            "type": "boolean",
+            "cond": "!="
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (NOT (COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1), '') IN ('1', 1, 'true', 'TRUE')))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":60}}"
+    },
+    {
+      "name": "meta-date",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "70",
+            "type": "date",
+            "cond": ">",
+            "val": "2020-01-01"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((date((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1), CASE WHEN length((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1)) > 10 THEN 'localtime' ELSE '+0 days' END) > date(:f1)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":70,\"f1\":\"2020-01-01\"}}"
+    },
+    {
+      "name": "meta-numeric-param",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": 40,
+            "type": "number",
+            "cond": "=",
+            "val": 2000
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) IS NOT NULL AND (SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) != '' AND CAST(CAST((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = :f0 LIMIT 1) AS REAL) AS REAL) = CAST(:f1 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":40,\"f1\":2000}}"
+    },
+    {
+      "name": "tag-in-single",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":202}}"
+    },
+    {
+      "name": "tag-in-multi",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202]}}"
+    },
+    {
+      "name": "tag-in-all-single",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              201
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":201}}"
+    },
+    {
+      "name": "tag-in-all-multi",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n      SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) pairs\\n      GROUP BY mediaId\\n      HAVING COUNT(DISTINCT tagId) = :f2\\n    ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202],\"f2\":2}}"
+    },
+    {
+      "name": "tag-in-only",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in only",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n      SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f0\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0\\n  ) pairs\\n      GROUP BY mediaId\\n      HAVING COUNT(DISTINCT tagId) = :f2\\n        AND COUNT(DISTINCT CASE WHEN tagId IN (:f1) THEN tagId END) = :f2\\n    ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202],\"f2\":2}}"
+    },
+    {
+      "name": "tag-not-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not in",
+            "val": [
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (tf0.mediaId IS NULL)\",\"joinSql\":\"LEFT JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[202]}}"
+    },
+    {
+      "name": "tag-not-in-all",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not in all",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (tf0.mediaId IS NULL)\",\"joinSql\":\"LEFT JOIN (\\n        SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) pairs\\n        GROUP BY mediaId\\n        HAVING COUNT(DISTINCT tagId) = :f2\\n      ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202],\"f2\":2}}"
+    },
+    {
+      "name": "tag-is-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "is null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (tf0.mediaId IS NULL)\",\"joinSql\":\"LEFT JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia WHERE metaId = :f0\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20}}"
+    },
+    {
+      "name": "tag-not-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia WHERE metaId = :f0\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20}}"
+    },
+    {
+      "name": "tag-select-type",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "50",
+            "type": "select",
+            "cond": "in",
+            "val": [
+              501
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":50,\"f1\":501}}"
+    },
+    {
+      "name": "tag-in-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20}}"
+    },
+    {
+      "name": "tag-not-in-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not in",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (1 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20}}"
+    },
+    {
+      "name": "tag-or-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id IN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202]}}"
+    },
+    {
+      "name": "tag-or-in-all",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id IN (\\n      SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) pairs\\n      GROUP BY mediaId\\n      HAVING COUNT(DISTINCT tagId) = :f2\\n    ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202],\"f2\":2}}"
+    },
+    {
+      "name": "tag-or-in-only",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in only",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id IN (\\n      SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f0\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0\\n  ) pairs\\n      GROUP BY mediaId\\n      HAVING COUNT(DISTINCT tagId) = :f2\\n        AND COUNT(DISTINCT CASE WHEN tagId IN (:f1) THEN tagId END) = :f2\\n    ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202],\"f2\":2}}"
+    },
+    {
+      "name": "tag-or-not-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not in",
+            "val": [
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id NOT IN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[202]}}"
+    },
+    {
+      "name": "tag-or-not-in-all",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not in all",
+            "val": [
+              201,
+              202
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id NOT IN (\\n      SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) pairs\\n      GROUP BY mediaId\\n      HAVING COUNT(DISTINCT tagId) = :f2\\n    ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":[201,202],\"f2\":2}}"
+    },
+    {
+      "name": "tag-or-is-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "is null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id NOT IN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia WHERE metaId = :f0\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20}}"
+    },
+    {
+      "name": "tag-or-not-in-all-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "not in all",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (media.id IN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia WHERE metaId = :f0\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20}}"
+    },
+    {
+      "name": "country-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              "USA",
+              "France"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f0) > 0 AND mc_country_has(t.country, :f0) = 1) OR (instr(t.country, :f1) > 0 AND mc_country_has(t.country, :f1) = 1))\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"USA\",\"f1\":\"France\"}}"
+    },
+    {
+      "name": "country-in-all",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              "USA",
+              "France"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f0) > 0 AND mc_country_has(t.country, :f0) = 1))\\n  ) AND EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f1) > 0 AND mc_country_has(t.country, :f1) = 1))\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"USA\",\"f1\":\"France\"}}"
+    },
+    {
+      "name": "country-in-only",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "in only",
+            "val": [
+              "USA",
+              "France"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f0) > 0 AND mc_country_has(t.country, :f0) = 1))\\n  ) AND EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f1) > 0 AND mc_country_has(t.country, :f1) = 1))\\n  )) AND (NOT EXISTS (\\n      SELECT 1 FROM tagsInMedia tim\\n      INNER JOIN tags t ON t.id = tim.tagId\\n      WHERE tim.mediaId = media.id\\n        AND t.country IS NOT NULL\\n        AND t.country != ''\\n        AND (CASE WHEN ((instr(t.country, :f0) > 0 AND mc_country_has(t.country, :f0) = 1)) THEN 1 ELSE 0 END + CASE WHEN ((instr(t.country, :f1) > 0 AND mc_country_has(t.country, :f1) = 1)) THEN 1 ELSE 0 END) < (mc_country_count(t.country))\\n    )))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"USA\",\"f1\":\"France\"}}"
+    },
+    {
+      "name": "country-not-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "not in",
+            "val": [
+              "USA"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (NOT EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f0) > 0 AND mc_country_has(t.country, :f0) = 1))\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"USA\"}}"
+    },
+    {
+      "name": "country-not-in-all",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "not in all",
+            "val": [
+              "USA",
+              "France"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (NOT (EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f0) > 0 AND mc_country_has(t.country, :f0) = 1))\\n  ) AND EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND ((instr(t.country, :f1) > 0 AND mc_country_has(t.country, :f1) = 1))\\n  )))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"USA\",\"f1\":\"France\"}}"
+    },
+    {
+      "name": "country-is-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "is null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (NOT EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND t.country IS NOT NULL\\n      AND t.country != ''\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "country-not-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "not null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (EXISTS (\\n    SELECT 1 FROM tagsInMedia tim\\n    INNER JOIN tags t ON t.id = tim.tagId\\n    WHERE tim.mediaId = media.id\\n      AND t.country IS NOT NULL\\n      AND t.country != ''\\n  ))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "country-in-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "in",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "country-not-in-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "country",
+            "type": "array",
+            "cond": "not in",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (1 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "ext-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              "mp4",
+              "mkv"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (LOWER(media.ext) IN (:f0, :f1))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\",\"f1\":\".mkv\"}}"
+    },
+    {
+      "name": "ext-in-dotted",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              ".MP4",
+              "MKV"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (LOWER(media.ext) IN (:f0, :f1))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\",\"f1\":\".mkv\"}}"
+    },
+    {
+      "name": "ext-not-in",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "not in",
+            "val": [
+              "mp4"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((LOWER(media.ext) NOT IN (:f0) OR media.ext IS NULL OR media.ext = ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\"}}"
+    },
+    {
+      "name": "ext-in-all-single",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              "mp4"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (LOWER(media.ext) IN (:f0))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\"}}"
+    },
+    {
+      "name": "ext-in-all-multi",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              "mp4",
+              "mkv"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\",\"f1\":\".mkv\"}}"
+    },
+    {
+      "name": "ext-not-in-all-single",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "not in all",
+            "val": [
+              "mp4"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((LOWER(media.ext) != :f0 OR media.ext IS NULL OR media.ext = ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\"}}"
+    },
+    {
+      "name": "ext-not-in-all-multi",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "not in all",
+            "val": [
+              "mp4",
+              "mkv"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((LOWER(media.ext) NOT IN (:f0, :f1) OR media.ext IS NULL OR media.ext = ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\".mp4\",\"f1\":\".mkv\"}}"
+    },
+    {
+      "name": "ext-is-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "is null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.ext IS NULL OR media.ext = ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "ext-not-null",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "not null"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.ext IS NOT NULL AND media.ext != ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "ext-in-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "in",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (0 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "ext-not-in-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "not in",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (1 = 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "ext-not-in-all-empty",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "ext",
+            "type": "array",
+            "cond": "not in all",
+            "val": []
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.ext IS NOT NULL AND media.ext != ''))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "combo-and",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "includes",
+            "val": "x"
+          },
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": ">",
+            "val": 3
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (((media.name != '' AND mc_lower(media.name) LIKE :f0 ESCAPE '\\\\')) AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) > CAST(:f1 AS REAL))))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"%x%\",\"f1\":3}}"
+    },
+    {
+      "name": "combo-or",
+      "input": {
+        "mediaTypeId": 1,
+        "filtersJoin": "or",
+        "filters": [
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "includes",
+            "val": "x"
+          },
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": ">",
+            "val": 3
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND (((media.name != '' AND mc_lower(media.name) LIKE :f0 ESCAPE '\\\\')) OR ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) > CAST(:f1 AS REAL))))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":\"%x%\",\"f1\":3}}"
+    },
+    {
+      "name": "combo-join-plus-clause",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              201
+            ]
+          },
+          {
+            "active": true,
+            "param": "name",
+            "type": "string",
+            "cond": "includes",
+            "val": "y"
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.name != '' AND mc_lower(media.name) LIKE :f2 ESCAPE '\\\\'))\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":201,\"f2\":\"%y%\"}}"
+    },
+    {
+      "name": "combo-two-joins",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              201
+            ]
+          },
+          {
+            "active": true,
+            "param": "50",
+            "type": "array",
+            "cond": "in all",
+            "val": [
+              501,
+              502
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\\nINNER JOIN (\\n      SELECT mediaId FROM (\\n    SELECT mediaId, tagId FROM tagsInMedia\\n    WHERE metaId = :f2 AND tagId IN (:f3)\\n    UNION\\n    \\n    SELECT media.id AS mediaId, tif.tagId AS tagId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f2 AND tif.tagId IN (:f3)\\n  ) pairs\\n      GROUP BY mediaId\\n      HAVING COUNT(DISTINCT tagId) = :f4\\n    ) tf1 ON tf1.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":201,\"f2\":50,\"f3\":[501,502],\"f4\":2}}"
+    },
+    {
+      "name": "combo-ids-and-filter",
+      "input": {
+        "mediaTypeId": 1,
+        "ids": [
+          9,
+          10
+        ],
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": ">",
+            "val": 2
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.id IN (:ids) AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) > CAST(:f0 AS REAL)))\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"ids\":[9,10],\"f0\":2}}"
+    },
+    {
+      "name": "unsupported-number-cond",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": "bogus",
+            "val": 5
+          }
+        ]
+      },
+      "expected": "{\"ok\":false,\"reason\":\"Unsupported SQL filter for param=rating type=number cond=bogus\",\"filter\":{\"index\":0,\"param\":\"rating\",\"type\":\"number\",\"cond\":\"bogus\"}}"
+    },
+    {
+      "name": "unsupported-unknown-column",
+      "input": {
+        "mediaTypeId": 1,
+        "filters": [
+          {
+            "active": true,
+            "param": "nope",
+            "type": "string",
+            "cond": "weird",
+            "val": "z"
+          }
+        ]
+      },
+      "expected": "{\"ok\":false,\"reason\":\"Unsupported SQL filter for param=nope type=string cond=weird\",\"filter\":{\"index\":0,\"param\":\"nope\",\"type\":\"string\",\"cond\":\"weird\"}}"
+    },
+    {
+      "name": "dup-filesize",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "filters": [
+          {
+            "active": true,
+            "param": "rating",
+            "type": "number",
+            "cond": ">",
+            "val": 1
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) > CAST(:f0 AS REAL))) AND media.filesize > 0 AND media.filesize IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.filesize AS dupVal\\n      FROM media\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND ((media.rating IS NOT NULL AND media.rating != '' AND CAST(media.rating AS REAL) > CAST(:f0 AS REAL)))\\n        AND media.filesize > 0\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":1}}"
+    },
+    {
+      "name": "dup-path",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "duplicates_by": "path",
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.path IS NOT NULL AND media.path != '' AND media.path IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.path AS dupVal\\n      FROM media\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\\n        AND media.path IS NOT NULL AND media.path != ''\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "dup-visual",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "duplicates_by": "visual",
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.visualHash IS NOT NULL AND media.visualHash != '' AND media.visualHash IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.visualHash AS dupVal\\n      FROM media\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\\n        AND media.visualHash IS NOT NULL AND media.visualHash != ''\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "dup-oshash",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "duplicates_by": "fingerprint",
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.oshash IS NOT NULL AND media.oshash != '' AND media.oshash IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.oshash AS dupVal\\n      FROM media\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\\n        AND media.oshash IS NOT NULL AND media.oshash != ''\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "dup-contenthash",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "duplicates_by": "contentHash",
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.contentHash IS NOT NULL AND media.contentHash != '' AND media.contentHash IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.contentHash AS dupVal\\n      FROM media\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\\n        AND media.contentHash IS NOT NULL AND media.contentHash != ''\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1}}"
+    },
+    {
+      "name": "dup-with-ids",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "ids": [
+          1,
+          2
+        ],
+        "filters": []
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.filesize > 0 AND media.filesize IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.filesize AS dupVal\\n      FROM media\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\\n        AND media.filesize > 0\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1) AND media.id IN (:ids)\",\"joinSql\":\"\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"ids\":[1,2]}}"
+    },
+    {
+      "name": "dup-with-join",
+      "input": {
+        "mediaTypeId": 1,
+        "find_duplicates": true,
+        "duplicates_by": "path",
+        "filters": [
+          {
+            "active": true,
+            "param": "20",
+            "type": "array",
+            "cond": "in",
+            "val": [
+              201
+            ]
+          }
+        ]
+      },
+      "expected": "{\"ok\":true,\"whereSql\":\"media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '') AND media.path IS NOT NULL AND media.path != '' AND media.path IN (SELECT dupVal\\n    FROM (\\n      SELECT DISTINCT media.id AS id, media.path AS dupVal\\n      FROM media\\nINNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\\n      WHERE media.mediaTypeId = :mediaTypeId AND (media.deletedAt IS NULL OR media.deletedAt = '')\\n        AND media.path IS NOT NULL AND media.path != ''\\n    ) AS scoped_candidates\\n    GROUP BY dupVal\\n    HAVING COUNT(*) > 1)\",\"joinSql\":\"INNER JOIN (\\n    SELECT DISTINCT mediaId FROM tagsInMedia\\n    WHERE metaId = :f0 AND tagId IN (:f1)\\n    UNION\\n    \\n    SELECT DISTINCT media.id AS mediaId\\n    FROM tagsInFolders tif\\n    INNER JOIN folderPaths fp ON fp.id = tif.folderId\\n    INNER JOIN media\\n      ON media.mediaTypeId = :mediaTypeId\\n      AND (length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) > 0 AND substr(LOWER(REPLACE(media.path, '\\\\', '/')), 1, length(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) + 1) = LOWER(RTRIM(REPLACE(fp.path, '\\\\', '/'), '/')) || '/')\\n    WHERE tif.metaId = :f0 AND tif.tagId IN (:f1)\\n  ) tf0 ON tf0.mediaId = media.id\",\"needsDistinct\":false,\"replacements\":{\"mediaTypeId\":1,\"f0\":20,\"f1\":201}}"
+    },
+    {
+      "name": "dup-missing-mediatype",
+      "input": {
+        "find_duplicates": true,
+        "filters": []
+      },
+      "expected": "{\"ok\":false,\"reason\":\"Missing mediaTypeId\"}"
+    }
+  ],
+  "sort": [
+    {
+      "sortBy": "shuffle",
+      "sortMetaType": null,
+      "expected": "RANDOM()"
+    },
+    {
+      "sortBy": "tagCount",
+      "sortMetaType": null,
+      "expected": "(SELECT COUNT(*) FROM tagsInMedia WHERE tagsInMedia.mediaId = media.id)"
+    },
+    {
+      "sortBy": "numberOfTags",
+      "sortMetaType": null,
+      "expected": "(SELECT COUNT(*) FROM tagsInMedia WHERE tagsInMedia.mediaId = media.id)"
+    },
+    {
+      "sortBy": "assignedTagCount",
+      "sortMetaType": null,
+      "expected": "(SELECT COUNT(*) FROM tagsInMedia WHERE tagsInMedia.mediaId = media.id)"
+    },
+    {
+      "sortBy": "id",
+      "sortMetaType": null,
+      "expected": "media.id"
+    },
+    {
+      "sortBy": "name",
+      "sortMetaType": null,
+      "expected": "media.name"
+    },
+    {
+      "sortBy": "rating",
+      "sortMetaType": null,
+      "expected": "media.rating"
+    },
+    {
+      "sortBy": "createdAt",
+      "sortMetaType": null,
+      "expected": "media.createdAt"
+    },
+    {
+      "sortBy": "filesize",
+      "sortMetaType": null,
+      "expected": "media.filesize"
+    },
+    {
+      "sortBy": "duration",
+      "sortMetaType": null,
+      "expected": "videoMetadata.duration"
+    },
+    {
+      "sortBy": "width",
+      "sortMetaType": null,
+      "expected": "COALESCE(videoMetadata.width, imageMetadata.width)"
+    },
+    {
+      "sortBy": "height",
+      "sortMetaType": null,
+      "expected": "COALESCE(videoMetadata.height, imageMetadata.height)"
+    },
+    {
+      "sortBy": "orientation",
+      "sortMetaType": null,
+      "expected": "imageMetadata.orientation"
+    },
+    {
+      "sortBy": "zzz-unknown",
+      "sortMetaType": null,
+      "expected": "media.id"
+    },
+    {
+      "sortBy": "40",
+      "sortMetaType": "number",
+      "expected": "CAST(COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = 40 LIMIT 1), '0') AS REAL)"
+    },
+    {
+      "sortBy": "40",
+      "sortMetaType": "rating",
+      "expected": "CAST(COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = 40 LIMIT 1), '0') AS REAL)"
+    },
+    {
+      "sortBy": "60",
+      "sortMetaType": "boolean",
+      "expected": "CASE WHEN COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = 60 LIMIT 1), '') IN ('1', 1, 'true', 'TRUE') THEN 1 ELSE 0 END"
+    },
+    {
+      "sortBy": "30",
+      "sortMetaType": "string",
+      "expected": "COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = 30 LIMIT 1), '')"
+    },
+    {
+      "sortBy": "70",
+      "sortMetaType": "date",
+      "expected": "COALESCE((SELECT vim.value FROM valuesInMedia vim WHERE vim.mediaId = media.id AND vim.metaId = 70 LIMIT 1), '')"
+    },
+    {
+      "sortBy": "40",
+      "sortMetaType": null,
+      "expected": "media.id"
+    },
+    {
+      "sortBy": "40",
+      "sortMetaType": "",
+      "expected": "media.id"
+    }
+  ]
+}

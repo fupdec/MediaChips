@@ -101,6 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Experimental Rust backend / Tauri shell on branch `experimental/rust-backend` (`crates/mc-backend`, `src-tauri`, `npm run tauri:dev`). Electron and the Node server stay the default; see `docs/rust-backend.md`. Grid thumbnails reuse JPEG header short-circuits and an in-memory resize cache in the Rust file server; desktop host mode enables SQLite mmap and `PRAGMA optimize` like Node.
+
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
 
 ### Fixed

@@ -3,6 +3,8 @@ import type { EventBusEvent, EventBusMap } from '@shared/events/map'
 import type { MediaType } from '@/types/media'
 import { inferMediaTypeFromPaths, parseMediaTypeExtensions } from '@/utils/mediaType'
 import { isLikelyExternalFileDrag } from '@shared/mediaFileDrag'
+import { isTauriShell } from '@/services/tauriShell'
+import { takeTauriDroppedPaths } from '@/services/tauriFileDrop'
 
 interface EventBusLike {
   emit: <K extends EventBusEvent>(event: K, payload?: EventBusMap[K]) => void
@@ -58,6 +60,11 @@ function collapseNestedDroppedPaths(paths: string[]): string[] {
   return roots.length ? roots : normalized
 }
 
+/** Drops carry real filesystem paths only in the desktop shells (Electron, Tauri). */
+export function canDropLocalFiles(isElectron: boolean | null | undefined): boolean {
+  return Boolean(isElectron) || isTauriShell()
+}
+
 export function containsDroppedFiles(event: DragEvent | null | undefined): boolean {
   return isLikelyExternalFileDrag(event)
 }
@@ -65,7 +72,7 @@ export function containsDroppedFiles(event: DragEvent | null | undefined): boole
 export function collectDroppedPaths(event: DragEvent | null | undefined): string[] {
   // Prefer paths captured in preload during the drop event — File objects lose
   // their filesystem path when passed across contextBridge in newer Electron.
-  const fromPreload = window.electronAPI?.takeDroppedFilePaths?.() || []
+  const fromPreload = window.electronAPI?.takeDroppedFilePaths?.() || takeTauriDroppedPaths()
   if (fromPreload.length) {
     return collapseNestedDroppedPaths(
       fromPreload.map((entry) => String(normalizePastedFilePath(entry) || '')).filter(Boolean),

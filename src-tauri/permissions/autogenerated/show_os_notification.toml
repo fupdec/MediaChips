@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-show-os-notification"
+description = "Enables the show_os_notification command without any pre-configured scope."
+commands.allow = ["show_os_notification"]
+
+[[permission]]
+identifier = "deny-show-os-notification"
+description = "Denies the show_os_notification command without any pre-configured scope."
+commands.deny = ["show_os_notification"]

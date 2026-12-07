@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "shell-bridge",
+  "description": "Desktop-chrome commands for the SPA loaded from the backend (or the Vite dev server) on loopback",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://localhost:*", "http://localhost:*/*", "http://127.0.0.1:*", "http://127.0.0.1:*/*"]
+  },
+  "permissions": [
+    "allow-show-os-notification",
+    "allow-is-main-window-focused",
+    "allow-set-progress-bar",
+    "allow-set-dock-badge",
+    "allow-set-minimize-to-tray-cmd",
+    "allow-set-shell-locale",
+    "allow-window-minimize",
+    "allow-window-maximize",
+    "allow-window-unmaximize",
+    "allow-window-close",
+    "allow-window-is-fullscreen",
+    "allow-window-toggle-fullscreen",
+    "allow-window-start-dragging"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "build": {
+    "beforeBuildCommand": "npm run build && node scripts/tauri-bundle-prep.mjs"
+  },
+  "bundle": {
+    "targets": ["nsis"],
+    "externalBin": ["binaries/mc-backend"],
+    "resources": {
+      "bundle-resources/": "backend/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

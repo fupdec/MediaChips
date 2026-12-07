@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-shell-locale"
+description = "Enables the set_shell_locale command without any pre-configured scope."
+commands.allow = ["set_shell_locale"]
+
+[[permission]]
+identifier = "deny-set-shell-locale"
+description = "Denies the set_shell_locale command without any pre-configured scope."
+commands.deny = ["set_shell_locale"]

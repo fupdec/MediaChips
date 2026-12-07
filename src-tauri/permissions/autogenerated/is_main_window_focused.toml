@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-is-main-window-focused"
+description = "Enables the is_main_window_focused command without any pre-configured scope."
+commands.allow = ["is_main_window_focused"]
+
+[[permission]]
+identifier = "deny-is-main-window-focused"
+description = "Denies the is_main_window_focused command without any pre-configured scope."
+commands.deny = ["is_main_window_focused"]

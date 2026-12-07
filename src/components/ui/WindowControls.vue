@@ -62,6 +62,7 @@ import {ref, onMounted, onUnmounted, computed} from 'vue'
 import {useRoute} from "vue-router";
 import {subscribeElectronIpc} from '@/utils/electronIpc'
 import {currentWindowsCaptionStyle} from '@/utils/electronUi'
+import {invokeDesktopShell, sendDesktopShell} from '@/services/tauriShell'
 
 const props = defineProps({
   windowType: {
@@ -88,29 +89,29 @@ const maximized = ref(false)
 
 const minimize = () => {
   emit('minimize')
-  window.electronAPI?.invoke?.("minimize", resolvedWindowType.value)
+  void invokeDesktopShell('minimize', resolvedWindowType.value)
 }
 
 const maximize = () => {
   maximized.value = true
   emit('maximize')
-  window.electronAPI?.invoke?.("maximize", resolvedWindowType.value)
+  void invokeDesktopShell('maximize', resolvedWindowType.value)
 }
 
 const unmaximize = () => {
   maximized.value = false
   emit('unmaximize')
-  window.electronAPI?.invoke?.("unmaximize", resolvedWindowType.value)
+  void invokeDesktopShell('unmaximize', resolvedWindowType.value)
 }
 
 const close = () => {
   emit('close')
   if (resolvedWindowType.value === 'player') {
-    window.electronAPI?.invoke?.('closePlayer')
+    void invokeDesktopShell('closePlayer')
   } else {
     // Soft close: main process hides only when minimize-to-tray is on AND a
     // tray icon exists; otherwise it force-quits (fixes Windows X black-hole).
-    window.electronAPI?.send?.('closeApp')
+    sendDesktopShell('closeApp')
   }
 }
 

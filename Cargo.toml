@@ -1,0 +1,14 @@
+# Rust workspace for the MediaChips migration (Parts 1–8).
+#
+# Members:
+#   - src-tauri        : the Tauri desktop shell (Part 1, already working).
+#   - crates/mc-backend: the Rust backend that will progressively replace the
+#                        Node/Express backend under api/ (Parts 2–8). Until the
+#                        final cutover it runs ALONGSIDE the Node backend, never
+#                        overwriting it.
+#
+# The existing Node app (api/, app/, electron/) and the Vue frontend (src/) are
+# untouched by anything in this workspace.
+[workspace]
+resolver = "2"
+members = ["src-tauri", "crates/*"]

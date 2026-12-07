@@ -4,6 +4,7 @@ import type {
   OpenDialogResult,
 } from '@shared/electron/ipc'
 import type {AppMenuCheckedState} from '@shared/electron/appMenuState'
+import {getTauriShellAPI, type TauriShellAPI} from '@/services/tauriShell'
 
 export function isElectron(): boolean {
   return typeof window !== 'undefined' && Boolean(window.electronAPI)
@@ -12,6 +13,11 @@ export function isElectron(): boolean {
 export function getElectronAPI(): ElectronBridgeAPI | undefined {
   if (typeof window === 'undefined') return undefined
   return window.electronAPI
+}
+
+/** Electron IPC or the minimal Tauri shell bridge — both expose `invoke`. */
+function getDesktopShellAPI(): ElectronBridgeAPI | TauriShellAPI | undefined {
+  return getElectronAPI() ?? getTauriShellAPI()
 }
 
 export function getElectronOperable(): ElectronOperableAPI | undefined {
@@ -28,7 +34,7 @@ export async function checkFileExistsElectron(filePath: string): Promise<boolean
 }
 
 export async function syncMinimizeToTray(enabled: boolean): Promise<void> {
-  const api = getElectronAPI()
+  const api = getDesktopShellAPI()
   if (!api?.invoke) return
 
   try {
@@ -39,7 +45,7 @@ export async function syncMinimizeToTray(enabled: boolean): Promise<void> {
 }
 
 export async function syncAppMenuState(state: AppMenuCheckedState): Promise<void> {
-  const api = getElectronAPI()
+  const api = getDesktopShellAPI()
   if (!api?.invoke) return
 
   try {
@@ -50,7 +56,7 @@ export async function syncAppMenuState(state: AppMenuCheckedState): Promise<void
 }
 
 export async function syncShellLocale(locale: string): Promise<void> {
-  const api = getElectronAPI()
+  const api = getDesktopShellAPI()
   if (!api?.invoke) return
 
   try {
@@ -68,11 +74,11 @@ export type OpenDialogOptions = {
 export async function showElectronOpenDialog(
   properties: string[] | string | Record<string, boolean> | OpenDialogOptions | null,
 ): Promise<OpenDialogResult | null> {
-  const api = getElectronAPI()
+  const api = getDesktopShellAPI()
   if (!api?.invoke) return null
 
   if (properties && typeof properties === 'object' && !Array.isArray(properties) && 'properties' in properties) {
-    return api.invoke('showOpenDialog', properties)
+    return api.invoke('showOpenDialog', properties) as Promise<OpenDialogResult | null>
   }
 
   let dialogProperties: string[] = []
@@ -84,7 +90,7 @@ export async function showElectronOpenDialog(
     dialogProperties = Object.keys(properties).filter((key) => (properties as Record<string, boolean>)[key] === true)
   }
 
-  return api.invoke('showOpenDialog', dialogProperties)
+  return api.invoke('showOpenDialog', dialogProperties) as Promise<OpenDialogResult | null>
 }
 
 export type {

@@ -1,4 +1,5 @@
 import { getElectronAPI } from '@/services/electronBridge'
+import { getTauriShellAPI } from '@/services/tauriShell'
 import { isAppWindowFocused } from '@/utils/windowFocus'
 import type { NotificationInput } from '@/services/notificationService'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -9,7 +10,7 @@ let lastProgress: number | null | undefined = undefined
 let syncTimer: ReturnType<typeof setTimeout> | null = null
 
 function getApi() {
-  return getElectronAPI()
+  return getElectronAPI() ?? getTauriShellAPI()
 }
 
 export async function showOsNotification(payload: {

@@ -1,3 +1,5 @@
+import {isWinTauriShell} from '@/services/tauriShell'
+
 function isElectronRenderer(): boolean {
   return navigator.userAgent.toLowerCase().includes(' electron/')
 }
@@ -10,6 +12,8 @@ export function isRealWinElectron(): boolean {
 /** True when the app should render Windows custom chrome (SystemBar + window buttons). */
 export function isWinElectronUi(): boolean {
   if (isRealWinElectron()) return true
+  // The Windows Tauri shell is frameless too and uses the same caption.
+  if (isWinTauriShell()) return true
   if (!isElectronRenderer()) return false
   return window.appInfo?.forceWinUi === true
 }

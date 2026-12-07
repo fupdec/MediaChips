@@ -7,6 +7,7 @@ import {useItemsStore} from '@/stores/items'
 import {useTasksStore} from '@/stores/tasks'
 import {useEventBus} from '@/utils/eventBus'
 import {
+  canDropLocalFiles,
   collectDroppedPaths,
   containsDroppedFiles,
   startDroppedMediaAdding,
@@ -18,6 +19,7 @@ import {
 import {getDefaultMediaTypeId, inferMediaTypeFromPaths} from '@/utils/mediaType'
 import {isStandalonePlayerRoute} from '@/utils/playerWindow'
 import {setNotification} from '@/services/notificationService'
+import {installTauriFileDrop} from '@/services/tauriFileDrop'
 
 const EXCLUDED_DROP_SELECTORS = [
   'input',
@@ -54,11 +56,12 @@ export function useGlobalMediaDrop() {
   const itemsStore = useItemsStore()
   const tasksStore = useTasksStore()
   const eventBus = useEventBus()
-  const isElectronApp = detectAppPlatform().isElectron
+  const isElectronApp = canDropLocalFiles(detectAppPlatform().isElectron)
 
   const dropzoneActive = ref(false)
   let unsubscribeHover: (() => void) | undefined
   let unsubscribeOutbound: (() => void) | undefined
+  let unsubscribeTauriDrop: (() => void) | undefined
   let usedFallbackListeners = false
   /** dragover stops when the cursor leaves the window; clear stuck overlay. */
   let hideIfStaleTimer: ReturnType<typeof setTimeout> | null = null
@@ -214,6 +217,7 @@ export function useGlobalMediaDrop() {
     unsubscribeOutbound = onOutboundMediaDragChange((active) => {
       if (active) resetDropzone()
     })
+    unsubscribeTauriDrop = installTauriFileDrop()
 
     if (window.mediaDragAPI?.onHoverChange) {
       unsubscribeHover = window.mediaDragAPI.onHoverChange((active) => {
@@ -238,6 +242,7 @@ export function useGlobalMediaDrop() {
   onBeforeUnmount(() => {
     unsubscribeHover?.()
     unsubscribeOutbound?.()
+    unsubscribeTauriDrop?.()
     clearHideIfStaleTimer()
 
     if (usedFallbackListeners) {

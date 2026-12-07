@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-window-unmaximize"
+description = "Enables the window_unmaximize command without any pre-configured scope."
+commands.allow = ["window_unmaximize"]
+
+[[permission]]
+identifier = "deny-window-unmaximize"
+description = "Denies the window_unmaximize command without any pre-configured scope."
+commands.deny = ["window_unmaximize"]

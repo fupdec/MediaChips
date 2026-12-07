@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-minimize-to-tray-cmd"
+description = "Enables the set_minimize_to_tray_cmd command without any pre-configured scope."
+commands.allow = ["set_minimize_to_tray_cmd"]
+
+[[permission]]
+identifier = "deny-set-minimize-to-tray-cmd"
+description = "Denies the set_minimize_to_tray_cmd command without any pre-configured scope."
+commands.deny = ["set_minimize_to_tray_cmd"]

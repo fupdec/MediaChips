@@ -41,6 +41,7 @@ import {
 } from '@/services/globalAppConfig'
 import {syncMinimizeToTray, syncShellLocale, syncAppMenuState, getElectronAPI} from '@/services/electronBridge'
 import {isDesktopElectronUi} from '@/utils/electronUi'
+import {isTauriShell} from '@/services/tauriShell'
 import {openLowDbMigrationIfNeeded} from '@/composable/useLowDbMigration'
 import {invalidateHomeMediaCache} from '@/composable/useHomeMedia'
 import {useOperationsStore} from '@/stores/operations'
@@ -109,8 +110,12 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   const nativeMenuState = useAppMenuCheckedState()
   let stopNativeMenuStateSync: (() => void) | undefined
 
+  function isDesktopShellUi(): boolean {
+    return isDesktopElectronUi() || isTauriShell()
+  }
+
   function bindNativeAppMenuState(): void {
-    if (isPlayerWindow.value || !isDesktopElectronUi()) return
+    if (isPlayerWindow.value || !isDesktopShellUi()) return
     stopNativeMenuStateSync?.()
     stopNativeMenuStateSync = watch(
       nativeMenuState,
@@ -197,7 +202,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
         } catch (error) {
           console.warn('Failed to migrate global app settings:', error)
         }
-        if (!isPlayerWindow.value && isDesktopElectronUi()) {
+        if (!isPlayerWindow.value && isDesktopShellUi()) {
           void syncMinimizeToTray(readMinimizeToTrayFromStore())
         }
         cleanupStalePlayerRoute()
@@ -269,7 +274,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     await loadLocale(settingsStore.locale)
     locale.value = settingsStore.locale
     document.documentElement.lang = settingsStore.locale
-    if (!isPlayerWindow.value && isDesktopElectronUi()) {
+    if (!isPlayerWindow.value && isDesktopShellUi()) {
       void syncShellLocale(settingsStore.locale)
     }
   }

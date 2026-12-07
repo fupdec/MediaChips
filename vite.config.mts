@@ -220,9 +220,16 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   server: {
     port: Number(process.env.VITE_DEV_SERVER_PORT || 3000),
     host: true,
+    // Ignore Cargo/Tauri build trees so Vite does not reload while rustc runs.
+    watch: {
+      ignored: ['**/target/**', '**/src-tauri/target/**', '**/.backend-build/**'],
+    },
     proxy: {
       '/api': {
-        target: 'http://localhost:12321',
+        // Default: Node backend (12321). Set MC_API_TARGET to point the SPA at
+        // the Rust backend during experimental/rust-backend work
+        // (e.g. http://localhost:12323).
+        target: process.env.MC_API_TARGET || 'http://localhost:12321',
         changeOrigin: true,
       },
     },
