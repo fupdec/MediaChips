@@ -38,7 +38,10 @@ curl -s http://127.0.0.1:12323/api/ping
 ```
 
 Packaged app: `npm run build && npm run tauri:prep && npm run tauri:build`
-(requires release `mc-backend` sidecar + staged resources).
+(requires release `mc-backend` sidecar + staged resources). Artifacts land in
+the same `release/` folder as Electron, under Rust-specific names so the two
+do not overwrite each other — e.g. `release/mac-arm64-rust/MediaChips Rust.app`
+next to `release/mac-arm64/MediaChips.app`.
 
 ## Layout
 
@@ -48,6 +51,7 @@ Packaged app: `npm run build && npm run tauri:prep && npm run tauri:build`
 | `src-tauri/` | Tauri 2 shell; spawns `mc-backend` |
 | `scripts/tauri-dev.mjs` | `beforeDevCommand`: build backend + Vite |
 | `scripts/tauri-bundle-prep.mjs` | Stage sidecar + resources for `tauri build` |
+| `scripts/tauri-build.mjs` | `npm run tauri:build`: package + copy into `release/` |
 | `Cargo.toml` | Workspace: `src-tauri` + `crates/*` |
 
 Frontend bridges (`src/services/tauriShell.ts`, `tauriFileDrop.ts`, and small

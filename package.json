@@ -31,7 +31,7 @@
     "dev": "vite",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build --config src-tauri/tauri.bundle.conf.json",
+    "tauri:build": "node scripts/tauri-build.mjs",
     "tauri:prep": "node scripts/tauri-bundle-prep.mjs",
     "dist": "node scripts/dist.mjs",
     "dist:msstore": "MEDIA_CHIPS_SFW=1 MEDIA_CHIPS_MSSTORE=1 node scripts/dist.mjs --msstore",
