@@ -5,6 +5,7 @@
         v-if="show"
         class="connection-lost-banner"
         :class="chrome !== 'none' && `connection-lost-banner--${chrome}`"
+        v-bind="tauriDragAttrs"
         role="alert"
         aria-live="assertive"
       >
@@ -53,6 +54,7 @@ import {useMacTrafficLights} from '@/composable/useMacTrafficLights'
 import {useMainWindowFullscreen} from '@/composable/useMainWindowFullscreen'
 import {isWinElectronUi} from '@/utils/electronUi'
 import {resolveConnectionBannerChrome} from '@/components/app/connectionBannerChrome'
+import {tauriShellDragRegion} from '@/services/tauriShell'
 
 defineProps<{
   show: boolean
@@ -79,6 +81,9 @@ const chrome = computed(() => resolveConnectionBannerChrome({
   winElectronUi,
   fullscreen: isFullscreen.value,
 }))
+const tauriDragAttrs = computed(() => (
+  chrome.value !== 'none' ? (tauriShellDragRegion(true) ?? {}) : {}
+))
 </script>
 
 <style scoped>

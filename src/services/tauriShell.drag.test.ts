@@ -30,9 +30,31 @@ describe('resolveDragRegion', () => {
     }
   })
 
+  it('keeps controls and explicit exclusions clickable inside a deep caption', () => {
+    const root = build(`<header data-tauri-drag-region="deep">
+      <button><i id="button-icon"></i></button>
+      <div data-region="no-drag"><span id="excluded"></span></div>
+      <input id="search">
+    </header>`)
+    for (const id of ['button-icon', 'excluded', 'search']) {
+      expect(resolveDragRegion(root.querySelector(`#${id}`), readRegion)).toBe(false)
+    }
+  })
+
   it('ignores content outside any drag region', () => {
     const root = build('<main><p id="p">x</p></main>')
     expect(resolveDragRegion(root.querySelector('#p'), readRegion)).toBe(false)
     expect(resolveDragRegion(null, readRegion)).toBe(false)
+  })
+
+  it('drags from descendants of a deep Tauri caption region', () => {
+    const root = build('')
+    const header = document.createElement('header')
+    header.setAttribute('data-tauri-drag-region', 'deep')
+    const span = document.createElement('span')
+    span.textContent = 'gap'
+    header.appendChild(span)
+    root.appendChild(header)
+    expect(resolveDragRegion(span, readRegion)).toBe(true)
   })
 })

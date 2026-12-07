@@ -13,7 +13,7 @@
     }"
   >
     <div class="inspector-panel__inner">
-      <div class="inspector-panel__header">
+      <div class="inspector-panel__header" v-bind="tauriDragAttrs">
         <span class="inspector-panel__title">{{ t('browser_layout.inspector') }}</span>
 
         <div class="inspector-panel__header-actions">
@@ -567,6 +567,8 @@ import {
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {setNotification} from '@/services/notificationService'
+import {tauriShellDragRegion} from '@/services/tauriShell'
+import {isPlayerUiActive} from '@/utils/playerShellState'
 import type {MediaItem, Tag} from '@/types/stores'
 import {buildMediaFacts, buildTagAssignmentFacts, type ItemFact} from '@/utils/itemFacts'
 
@@ -587,6 +589,7 @@ type EditComponentInstance = {
 }
 
 const {t} = useI18n()
+const tauriDragAttrs = computed(() => tauriShellDragRegion(!isPlayerUiActive.value) ?? {})
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const itemsStore = useItemsStore()

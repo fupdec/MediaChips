@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- macOS Tauri: follow system light/dark appearance live and release the native theme override when system theme synchronization is enabled.
+
+- Rust macOS sidebar material follows the app’s light/dark theme even when it differs from the system appearance; double-clicking the top chrome toggles window maximization.
+
+- Rust macOS chrome: transparent sticky tag headers, reliable traffic-light resync after native window changes, and dragging from the top window edge and toolbar gaps.
+
+- Rust app on macOS: reveal the native translucent sidebar material beneath the main layout and keep traffic lights centred with the sidebar toggle after resizing.
+
+- Tauri shell on macOS: overlay title bar with hidden in-window title, traffic lights re-inset after load/vibrancy (`sync_mac_traffic_lights`, same x/y as Electron), draggable top chrome via `data-tauri-drag-region`, sidebar vibrancy, and SPA spacing aligned with the Electron main window.
+
 ### Changed
+
+- macOS sidebar chrome: the drawer stays fully transparent so the system sidebar material shows through (not a tinted overlay), the scroll column is isolated for smoother grid scrolling, and Tauri coalesces traffic-light sync after vibrancy.
 
 - Experimental Rust backend: SFTP/WebDAV connections share an idle pool (about 60 s, up to 4) for browse, playable prepare and range streams, and background probe/hash work; after two network connect failures in a row an unreachable NAS fails fast for 30 s (same cool-down as Node). Editing or disconnecting clears the pool and the cool-down.
 

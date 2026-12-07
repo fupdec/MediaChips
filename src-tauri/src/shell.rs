@@ -388,12 +388,20 @@ fn state_changed(last: &AtomicU8, on: bool) -> bool {
 pub fn sync_window_state<R: Runtime>(window: &tauri::Window<R>) {
     let app = window.app_handle();
     let maximized = window.is_maximized().unwrap_or(false);
-    if state_changed(&LAST_MAXIMIZED, maximized) {
+    let max_changed = state_changed(&LAST_MAXIMIZED, maximized);
+    if max_changed {
         send_to_renderer(app, if maximized { "maximize" } else { "unmaximize" }, vec![]);
     }
     let fullscreen = window.is_fullscreen().unwrap_or(false);
-    if state_changed(&LAST_FULLSCREEN, fullscreen) {
+    let fs_changed = state_changed(&LAST_FULLSCREEN, fullscreen);
+    if fs_changed {
         send_to_renderer(app, if fullscreen { "enter-full-screen" } else { "leave-full-screen" }, vec![]);
+    }
+    #[cfg(target_os = "macos")]
+    if (max_changed || fs_changed) && window.label() == MAIN {
+        if let Some(w) = app.get_webview_window(MAIN) {
+            sync_mac_traffic_lights(&w);
+        }
     }
 }
 
@@ -486,6 +494,7 @@ pub fn window_start_dragging(app: AppHandle) {
 }
 
 /// Windows uses the SPA's own caption, like Electron's `frame: false`.
+/// macOS uses an overlay title bar with traffic lights over the page (Electron `titleBarStyle: hidden`).
 pub fn use_custom_caption<R: Runtime>(app: &AppHandle<R>) {
     if cfg!(windows) {
         if let Some(w) = main_window(app) {
@@ -493,7 +502,100 @@ pub fn use_custom_caption<R: Runtime>(app: &AppHandle<R>) {
                 log::warn!("[shell] could not hide the native title bar: {e}");
             }
         }
+        return;
     }
+    #[cfg(target_os = "macos")]
+    if let Some(w) = main_window(app) {
+        // Overlay title bar comes from `titleBarStyle` in tauri.conf.json — do not call
+        // `set_title_bar_style` here: it resets `trafficLightPosition` to the system default.
+        if let Err(e) = w.set_title("MediaChips") {
+            log::warn!("[shell] could not set the window title: {e}");
+        }
+        sync_mac_traffic_lights(&w);
+    }
+}
+
+/// Re-applies `trafficLightPosition` (lost when the native title bar is reconfigured).
+#[cfg(target_os = "macos")]
+pub fn sync_mac_traffic_lights<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    use crate::mac_traffic_lights::{self, INSET_X};
+    if let Err(e) = window.with_webview(|webview| unsafe {
+        let ptr = webview.ns_window();
+        if ptr.is_null() {
+            log::warn!("[shell] traffic lights: NSWindow not ready yet");
+            return;
+        }
+        let ns_window = &*ptr.cast::<objc2_app_kit::NSWindow>();
+        mac_traffic_lights::inset(ns_window, INSET_X);
+        log::debug!("[shell] synced macOS traffic lights");
+    }) {
+        log::warn!("[shell] could not sync traffic lights: {e}");
+    }
+}
+
+/// SPA hook: run after the webview is up (setup-time sync often races the NSWindow).
+#[tauri::command]
+pub fn sync_mac_traffic_lights_cmd(app: AppHandle) {
+    if let Some(w) = main_window(&app) {
+        sync_mac_traffic_lights(&w);
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn sync_mac_traffic_lights<R: tauri::Runtime>(_window: &tauri::WebviewWindow<R>) {}
+
+fn vibrancy_payload_enabled(payload: &Option<Value>) -> bool {
+    match payload {
+        Some(Value::Bool(b)) => *b,
+        Some(v) => v
+            .get("payload")
+            .and_then(Value::as_bool)
+            .or_else(|| v.get("enabled").and_then(Value::as_bool))
+            .unwrap_or(false),
+        None => false,
+    }
+}
+
+// The app theme can differ from the macOS appearance; native materials must match the UI.
+fn vibrancy_payload_theme(payload: &Option<Value>) -> Option<tauri::Theme> {
+    payload.as_ref()?.get("dark")?.as_bool().map(|dark| {
+        if dark { tauri::Theme::Dark } else { tauri::Theme::Light }
+    })
+}
+
+/// `ipcMain.handle('setMainWindowVibrancy')` — sidebar material behind the page on macOS.
+#[tauri::command]
+pub fn set_main_window_vibrancy(app: AppHandle, payload: Option<Value>) {
+    let Some(w) = main_window(&app) else { return };
+    let enabled = vibrancy_payload_enabled(&payload);
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::window::{Color, Effect, EffectState, EffectsBuilder};
+        if let Err(e) = w.set_theme(vibrancy_payload_theme(&payload)) {
+            log::warn!("[shell] could not sync window appearance: {e}");
+        }
+        let effects = if enabled {
+            Some(
+                EffectsBuilder::new()
+                    .effect(Effect::Sidebar)
+                    .state(EffectState::Active)
+                    .build(),
+            )
+        } else {
+            None
+        };
+        if let Err(e) = w.set_effects(effects) {
+            log::warn!("[shell] could not set window vibrancy: {e}");
+            return;
+        }
+        sync_mac_traffic_lights(&w);
+        let bg = if enabled { Some(Color(0, 0, 0, 0)) } else { Some(Color(51, 51, 51, 255)) };
+        if let Err(e) = w.set_background_color(bg) {
+            log::warn!("[shell] could not set window background: {e}");
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = enabled;
 }
 
 #[cfg(test)]
@@ -518,6 +620,15 @@ mod tests {
         assert!(wants_force(&Some(serde_json::json!({"force": true}))));
         assert!(!wants_force(&Some(serde_json::json!({"force": false}))));
         assert!(!wants_force(&None));
+    }
+
+    #[test]
+    fn vibrancy_follows_explicit_app_theme() {
+        assert_eq!(vibrancy_payload_theme(&Some(serde_json::json!({"enabled": true, "dark": true}))), Some(tauri::Theme::Dark));
+        assert_eq!(vibrancy_payload_theme(&Some(serde_json::json!({"enabled": true, "dark": false}))), Some(tauri::Theme::Light));
+        assert_eq!(vibrancy_payload_theme(&Some(Value::Bool(true))), None);
+        assert_eq!(vibrancy_payload_theme(&None), None);
+        assert!(vibrancy_payload_enabled(&Some(serde_json::json!({"enabled": true, "dark": true}))));
     }
 
     #[test]

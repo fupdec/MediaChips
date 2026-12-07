@@ -1,4 +1,6 @@
 mod backend;
+#[cfg(target_os = "macos")]
+mod mac_traffic_lights;
 mod port_prompt;
 mod shell;
 
@@ -88,10 +90,19 @@ pub fn run() {
       shell::window_is_fullscreen,
       shell::window_toggle_fullscreen,
       shell::window_start_dragging,
+      shell::set_main_window_vibrancy,
+      shell::sync_mac_traffic_lights_cmd,
     ])
     .on_page_load(|webview, payload| {
-      if payload.event() == PageLoadEvent::Finished && is_loopback_page(payload.url()) {
-        let _ = webview.eval(DROP_STALE_SERVICE_WORKER);
+      if payload.event() != PageLoadEvent::Finished || !is_loopback_page(payload.url()) {
+        return;
+      }
+      let _ = webview.eval(DROP_STALE_SERVICE_WORKER);
+      // Title-bar setup and vibrancy can reset traffic-light placement on macOS.
+      if webview.label() == "main" {
+        if let Some(win) = webview.app_handle().get_webview_window("main") {
+          shell::sync_mac_traffic_lights(&win);
+        }
       }
     })
     .on_window_event(|window, event| {
@@ -107,7 +118,15 @@ pub fn run() {
       if let WindowEvent::Resized(_) = event {
         // Maximize/restore/fullscreen all resize the window: tell the caption.
         shell::sync_window_state(window);
+        if let Some(win) = window.app_handle().get_webview_window("main") {
+          shell::sync_mac_traffic_lights(&win);
+        }
         return;
+      }
+      if let WindowEvent::Focused(true) = event {
+        if let Some(win) = window.app_handle().get_webview_window("main") {
+          shell::sync_mac_traffic_lights(&win);
+        }
       }
       if let WindowEvent::CloseRequested { api, .. } = event {
         // Minimize-to-tray: closing the window hides it while the tray lives.

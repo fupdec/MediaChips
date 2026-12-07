@@ -19,6 +19,8 @@
     "allow-window-close",
     "allow-window-is-fullscreen",
     "allow-window-toggle-fullscreen",
-    "allow-window-start-dragging"
+    "allow-window-start-dragging",
+    "allow-set-main-window-vibrancy",
+    "allow-sync-mac-traffic-lights-cmd"
   ]
 }

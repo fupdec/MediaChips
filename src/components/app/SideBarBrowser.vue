@@ -22,6 +22,7 @@
       v-if="chromePreview"
       class="sidebar-chrome-preview"
       :class="{'sidebar-chrome-preview--titlebar': trafficLightsVisible}"
+      v-bind="tauriDragAttrs"
     >
       <!-- macOS: title bar row shared with the traffic lights; empty space drags the window. -->
       <div v-if="trafficLightsVisible" class="sidebar-chrome-titlebar">
@@ -831,6 +832,8 @@ import {useEventBus} from '@/utils/eventBus'
 import SidebarTagsBrowser from '@/components/app/SidebarTagsBrowser.vue'
 import {useAppStore} from '@/stores/app'
 import {useNavigationLayout} from '@/composable/useNavigationLayout'
+import {tauriShellDragRegion} from '@/services/tauriShell'
+import {isPlayerUiActive} from '@/utils/playerShellState'
 
 const SidebarTabs = defineAsyncComponent(() => import('@/components/app/SidebarTabs.vue'))
 
@@ -866,6 +869,9 @@ const emit = defineEmits<{
   'chrome-actions-host-ready': [element: HTMLElement | null]
 }>()
 const {trafficLightsVisible} = useMacTrafficLights()
+const tauriDragAttrs = computed(() => (
+  tauriShellDragRegion(chromePreview && !isPlayerUiActive.value) ?? {}
+))
 const dialogsStore = useDialogsStore()
 const moreMenuOpen = ref(false)
 const changeHistoryOpen = ref(false)
@@ -1357,7 +1363,7 @@ watch(
   }
 }
 
-/* Same height as the content header and the traffic lights row (trafficLightPosition y=17). */
+/* Same 48px row as the content header; native traffic lights are centred at y=24. */
 .sidebar-chrome-titlebar {
   display: flex;
   align-items: center;

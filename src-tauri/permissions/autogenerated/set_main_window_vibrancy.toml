@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-main-window-vibrancy"
+description = "Enables the set_main_window_vibrancy command without any pre-configured scope."
+commands.allow = ["set_main_window_vibrancy"]
+
+[[permission]]
+identifier = "deny-set-main-window-vibrancy"
+description = "Denies the set_main_window_vibrancy command without any pre-configured scope."
+commands.deny = ["set_main_window_vibrancy"]

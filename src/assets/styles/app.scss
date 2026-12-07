@@ -49,6 +49,7 @@ header {
   and the inspector header. Controls inside stay clickable; tabs keep their own drag-to-reorder.
 */
 .os-mac.env-electron.sidebar-chrome:not(.player-active),
+.os-mac.shell-tauri.sidebar-chrome:not(.player-active),
 .electron-win.sidebar-chrome:not(.player-active) {
   .content-actions-preview,
   .sidebar-chrome-preview,

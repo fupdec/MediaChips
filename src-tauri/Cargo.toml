@@ -25,6 +25,11 @@ tauri = { version = "2.13.0", features = ["tray-icon", "webview-data-url"] }
 tauri-plugin-log = "2"
 tauri-plugin-notification = "2"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.3"
+objc2-app-kit = { version = "0.3.2", features = ["NSView", "NSWindow"] }
+objc2-foundation = "0.3.2"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
 

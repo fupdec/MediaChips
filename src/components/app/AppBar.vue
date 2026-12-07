@@ -5,6 +5,7 @@
   <component
     :is="inline ? 'section' : VAppBar"
     ref="headerRef"
+    v-bind="tauriDragAttrs"
     :color="colorRGBA"
     class="app-header"
     :class="{
@@ -300,6 +301,9 @@ import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useReviewModeLauncher} from '@/composable/useReviewModeLauncher'
 import {useHeaderBarStyle} from '@/composable/useHeaderBarStyle'
 import {useAppPlatform} from '@/composable/useAppPlatform'
+import {isMacDesktopShell} from '@/utils/electronUi'
+import {tauriShellDragRegion} from '@/services/tauriShell'
+import {isPlayerUiActive} from '@/utils/playerShellState'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
 import {typedApi} from '@/services/typedApi'
 import {getDuplicatesGroupKey} from '@/utils/mediaSortFilter'
@@ -424,8 +428,10 @@ const lockTooltip = computed(() => {
 })
 
 const showDarwinTrafficLightSpacer = computed(() => (
-  isMac && isElectron && !isWinElectron && !fullscreen.value
+  isMacDesktopShell() && !isWinElectron && !fullscreen.value
 ))
+
+const tauriDragAttrs = computed(() => tauriShellDragRegion(!isPlayerUiActive.value) ?? {})
 
 /** A collapsed sidebar is hidden completely: the header holds the button that brings it back. */
 const sidebarHidden = computed(() => !noSidebar && settingsStore.sidebarCollapsed === '1')

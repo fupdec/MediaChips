@@ -2,6 +2,21 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MediaChips Rust",
   "identifier": "com.mediachips.rust",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "MediaChips",
+        "hiddenTitle": true,
+        "titleBarStyle": "Overlay",
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
+        "backgroundColor": "#333333"
+      }
+    ]
+  },
   "bundle": {
     "targets": ["app"]
   }

@@ -1,4 +1,5 @@
-import {isWinTauriShell} from '@/services/tauriShell'
+import {detectAppPlatform} from '@/composable/useAppPlatform'
+import {isTauriShell, isWinTauriShell} from '@/services/tauriShell'
 
 function isElectronRenderer(): boolean {
   return navigator.userAgent.toLowerCase().includes(' electron/')
@@ -21,6 +22,12 @@ export function isWinElectronUi(): boolean {
 /** Desktop Electron shell (Windows / macOS / Linux) — tray settings apply here. */
 export function isDesktopElectronUi(): boolean {
   return isElectronRenderer()
+}
+
+/** macOS Electron or Tauri main window — traffic lights draw over the page (`mainWindow.ts`). */
+export function isMacDesktopShell(): boolean {
+  const {isMac, isElectron} = detectAppPlatform()
+  return isMac && (isElectron || isTauriShell())
 }
 
 export type WindowsCaptionStyle = 'win10' | 'win11'

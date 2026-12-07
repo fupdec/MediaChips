@@ -9,7 +9,8 @@
  * On Windows the shell window has no native frame, like the Electron one: the
  * SPA draws its own caption buttons and menu (`isWinElectronUi`), routes their
  * channels here, and `installTauriWindowDrag` turns `-webkit-app-region: drag`
- * areas into window drags.
+ * areas into window drags. On macOS the overlay title bar needs the same hook:
+ * `-webkit-app-region: drag` alone does not move the Tauri window.
  */
 type TauriInternals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>
@@ -29,6 +30,8 @@ const COMMANDS: Record<string, string> = {
   isMainFullscreen: 'window_is_fullscreen',
   toggleMainFullscreen: 'window_toggle_fullscreen',
   startDragging: 'window_start_dragging',
+  setMainWindowVibrancy: 'set_main_window_vibrancy',
+  syncMacTrafficLights: 'sync_mac_traffic_lights_cmd',
 }
 
 export const TAURI_SHELL_EVENT = 'mediachips:shell-ipc'
@@ -74,6 +77,21 @@ export function getTauriShellAPI(): TauriShellAPI | undefined {
 /** Tauri shell on Windows: frameless window with the SPA's own caption. */
 export function isWinTauriShell(): boolean {
   return isTauriShell() && navigator.userAgent.toLowerCase().includes('windows')
+}
+
+/** Tauri main window on macOS (overlay title bar + traffic lights over the page). */
+export function isMacTauriShell(): boolean {
+  if (!isTauriShell()) return false
+  const ua = navigator.userAgent.toLowerCase()
+  return ua.includes('macintosh') || ua.includes('mac os x')
+}
+
+/** Tauri wires drags through `data-tauri-drag-region` (injected drag.js), not `-webkit-app-region`. */
+export function tauriShellDragRegion(
+  enabled = true,
+): {'data-tauri-drag-region': 'deep'} | undefined {
+  if (!enabled || !isTauriShell()) return undefined
+  return {'data-tauri-drag-region': 'deep'}
 }
 
 type DesktopBridge = {
@@ -124,34 +142,48 @@ export function resolveDragRegion(
   readRegion: (el: Element) => string,
 ): boolean {
   for (let el = target; el; el = el.parentElement) {
-    if (el.matches(INTERACTIVE_SELECTOR)) return false
+    const tauriAttr = el instanceof HTMLElement ? el.getAttribute('data-tauri-drag-region') : null
+    if (el.matches(INTERACTIVE_SELECTOR) && tauriAttr === null) return false
     const region = readRegion(el).trim()
     if (region === 'no-drag') return false
-    if (region === 'drag') return true
+    if (region === 'drag' || tauriAttr === 'deep') return true
   }
   return false
 }
 
+function tauriDragRegionOnElement(el: Element): string | null {
+  if (!(el instanceof HTMLElement)) return null
+  const attr = el.getAttribute('data-tauri-drag-region')
+  if (attr === null) return null
+  if (attr === 'false') return 'no-drag'
+  return 'drag'
+}
+
 function computedAppRegion(el: Element): string {
+  const tauriRegion = tauriDragRegionOnElement(el)
+  if (tauriRegion) return tauriRegion
   const style = getComputedStyle(el)
   return style.getPropertyValue('-webkit-app-region') || style.getPropertyValue('app-region')
 }
 
 let dragInstalled = false
 
-/** Make `-webkit-app-region: drag` areas move the frameless Tauri window (Windows). */
+/** Make `-webkit-app-region: drag` areas move the Tauri window (Windows frameless, macOS overlay). */
 export function installTauriWindowDrag(): void {
-  if (dragInstalled || !isWinTauriShell()) return
+  if (dragInstalled || (!isWinTauriShell() && !isMacTauriShell())) return
   dragInstalled = true
   document.addEventListener('mousedown', (event) => {
     if (event.button !== 0) return
     if (!resolveDragRegion(event.target as Element | null, computedAppRegion)) return
     event.preventDefault()
+    // Own the drag before Tauri's injected handler or a child stops propagation.
+    // Its native drag-region path uses core permissions rather than our shell command.
+    event.stopImmediatePropagation()
     if (event.detail === 2) {
       // Double-click on a caption toggles maximize, like a native title bar.
       void getTauriShellAPI()?.invoke('maximize', {toggle: true})
       return
     }
     void invokeDesktopShell('startDragging')
-  })
+  }, {capture: true})
 }

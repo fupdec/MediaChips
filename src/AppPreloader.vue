@@ -5,10 +5,17 @@
       'player-active': isPlayerUiActive,
       'player-window-app': isPlayerWindow,
       'electron-win': winElectronUi,
+      'shell-tauri': isTauriShell(),
       'sfw-mode': settingsStore.sfwMode === '1',
       'sidebar-chrome': useSidebarChrome,
     }]"
   >
+    <div
+      v-if="isMacTauriShell() && !isPlayerWindow && !isPlayerUiActive"
+      class="tauri-window-top-drag"
+      data-tauri-drag-region="deep"
+      aria-hidden="true"
+    />
     <template v-if="isShellReady && !isPlayerWindow">
       <component :is="AppBar" v-if="!useSidebarChrome" :no-sidebar="useBottomBar"/>
 
@@ -149,6 +156,7 @@ import {useThemeColorMeta} from '@/composable/useThemeColorMeta'
 import {isStandalonePlayerRoute} from '@/utils/playerWindow'
 import {isPlayerUiActive} from '@/utils/playerShellState'
 import {isWinElectronUi} from '@/utils/electronUi'
+import {isMacTauriShell, isTauriShell} from '@/services/tauriShell'
 
 import FloatingBottomDock from '@/components/app/FloatingBottomDock.vue'
 import {useGlobalMediaDrop} from '@/composable/useGlobalMediaDrop'

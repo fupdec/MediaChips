@@ -368,7 +368,7 @@ import {useStaticGridPoster} from '@/composable/useStaticGridPoster'
 import {useVideoBigPreview} from '@/composable/useVideoBigPreview'
 import {useVideoPreviewThumb} from '@/composable/useVideoPreviewThumb'
 import {useMainWindowFullscreen} from '@/composable/useMainWindowFullscreen'
-import {detectAppPlatform} from '@/composable/useAppPlatform'
+import {isMacDesktopShell} from '@/utils/electronUi'
 import type {MediaItem} from '@/types/stores'
 import MediaThumbPlaceholder from '@/components/items/MediaThumbPlaceholder.vue'
 import type {HoverSessionTimeoutMap} from '@/composable/useItemPreviewHoverSession'
@@ -406,9 +406,8 @@ const listSync = useItemsListSync()
 const {t} = useI18n()
 const gridBigPreview = useVideoBigPreview()
 
-/* macOS — avoid overlapping traffic-light window controls in Electron */
-const platform = detectAppPlatform()
-const isDarwinElectron = computed(() => platform.isMac && platform.isElectron)
+/* macOS — avoid overlapping traffic-light window controls in the desktop shell */
+const isDarwinElectron = computed(() => isMacDesktopShell())
 const {isFullscreen: isDarwinFullscreen} = useMainWindowFullscreen()
 
 const isRemoteVideo = computed(() => isRemoteMediaPath(props.media.path))

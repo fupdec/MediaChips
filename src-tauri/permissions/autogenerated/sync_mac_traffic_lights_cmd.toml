@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sync-mac-traffic-lights-cmd"
+description = "Enables the sync_mac_traffic_lights_cmd command without any pre-configured scope."
+commands.allow = ["sync_mac_traffic_lights_cmd"]
+
+[[permission]]
+identifier = "deny-sync-mac-traffic-lights-cmd"
+description = "Denies the sync_mac_traffic_lights_cmd command without any pre-configured scope."
+commands.deny = ["sync_mac_traffic_lights_cmd"]

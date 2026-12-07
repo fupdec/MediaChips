@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest'
 import {macTrafficLightsVisible} from '@/composable/useMacTrafficLights'
 
-const macElectron = {isMac: true, isElectron: true, winElectronUi: false, fullscreen: false}
+const macElectron = {isMac: true, macDesktopShell: true, winElectronUi: false, fullscreen: false}
 
 describe('macTrafficLightsVisible', () => {
   it('reserves room for the traffic lights in the macOS app window', () => {
@@ -17,7 +17,7 @@ describe('macTrafficLightsVisible', () => {
   })
 
   it('never applies in a browser or on other systems', () => {
-    expect(macTrafficLightsVisible({...macElectron, isElectron: false})).toBe(false)
+    expect(macTrafficLightsVisible({...macElectron, macDesktopShell: false})).toBe(false)
     expect(macTrafficLightsVisible({...macElectron, isMac: false})).toBe(false)
   })
 })

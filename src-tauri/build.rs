@@ -17,6 +17,8 @@ fn main() {
       "window_is_fullscreen",
       "window_toggle_fullscreen",
       "window_start_dragging",
+      "set_main_window_vibrancy",
+      "sync_mac_traffic_lights_cmd",
     ]),
   ))
   .expect("failed to run tauri-build");
