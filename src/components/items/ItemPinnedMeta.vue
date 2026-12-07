@@ -204,6 +204,7 @@
       >
         <v-chip
           class="nested-tags__toggle"
+          :aria-expanded="chipsExpanded"
           variant="tonal"
           color="primary"
           :prepend-icon="chipsExpanded ? 'mdi-chevron-up' : 'mdi-dots-horizontal'"
@@ -264,6 +265,7 @@
       <v-chip
         v-if="needsCollapse"
         class="nested-tags__toggle"
+        :aria-expanded="chipsExpanded"
         variant="tonal"
         color="primary"
         :prepend-icon="chipsExpanded ? 'mdi-chevron-up' : 'mdi-dots-horizontal'"
@@ -494,6 +496,10 @@ const onTagDragEnd = (): void => {
   clearMediaTagDrag()
 }
 
+// Translated once per card, not once per chip per render.
+const tagFromFolderTitle = computed(() => translate('items.tag_from_folder', {}, toLocale(settingsStore.locale)))
+const tagDragHintTitle = computed(() => translate('items.drag_tag_hint', {}, toLocale(settingsStore.locale)))
+
 const getTagChipBind = (tag: TagWithMeta) => {
   const muted = props.mutedTags && settingsStore.mute_card_tag_colors !== '0'
   const variant: ChipVariant = tag.fromFolder
@@ -503,13 +509,8 @@ const getTagChipBind = (tag: TagWithMeta) => {
   const colored = Boolean(color)
   const light = colored && isNearWhiteColor(color)
   const textColor = colored ? getTagChipTextColor(color, variant) : undefined
-  const locale = toLocale(settingsStore.locale)
-  const fromFolderTitle = tag.fromFolder
-    ? translate('items.tag_from_folder', {}, locale)
-    : undefined
-  const dragTitle = canDragTag(tag)
-    ? translate('items.drag_tag_hint', {}, locale)
-    : undefined
+  const fromFolderTitle = tag.fromFolder ? tagFromFolderTitle.value : undefined
+  const dragTitle = canDragTag(tag) ? tagDragHintTitle.value : undefined
 
   return {
     variant: muted ? 'flat' : variant,
