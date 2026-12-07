@@ -119,6 +119,8 @@ export function createAppLifecycleController(deps: {
   /** Optional: drop a service worker left in the desktop profile before the main window loads. */
   clearStaleServiceWorkers?: () => Promise<void>
   logStartup?: (message: string) => void
+  /** Shared cold-start epoch (ms). When set, splash/backend/window marks use this clock. */
+  startupT0?: number
 }): AppLifecycleController {
   let quitting = false
   let hardExitTimer: ReturnType<typeof setTimeout> | null = null
@@ -232,23 +234,28 @@ export function createAppLifecycleController(deps: {
     })
 
     app.on('ready', async () => {
-      const readyStartedAt = Date.now()
+      const phaseT0 = deps.startupT0 ?? Date.now()
       const log = deps.logStartup || ((message: string) => console.log(message))
+      const mark = (phase: string) => {
+        log(`[startup] ${phase} (+${Date.now() - phaseT0}ms)`)
+      }
+
+      mark('app.ready')
 
       // Show splash immediately so portable cold starts are not a blank desktop.
       // Port-in-use prompts still run in the API child; hide splash if startup fails.
       deps.createLoadingWindow()
-      log(`[startup] splash shown (+${Date.now() - readyStartedAt}ms)`)
+      mark('splash shown')
 
       // Runs while the backend starts; it must finish before the main window loads the renderer.
       const serviceWorkerCleanup = deps.clearStaleServiceWorkers?.()
 
       try {
         await deps.waitForBackend(deps.getPort(), 600000)
-        log(`[startup] backend ready (+${Date.now() - readyStartedAt}ms)`)
+        mark('backend ready')
         await serviceWorkerCleanup
         deps.createWindow()
-        log(`[startup] main window created (+${Date.now() - readyStartedAt}ms)`)
+        mark('main window created')
       } catch (error) {
         console.error('Startup failed while waiting for backend:', error)
         deps.hideLoadingWindow()

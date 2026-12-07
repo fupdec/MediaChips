@@ -5,6 +5,7 @@ import type { TranscodeManager } from './types/builtinRoutes'
 import dotenv from 'dotenv'
 import {initializeProAccess} from './server/proAccess'
 import {createProFeatureMiddleware} from './server/proFeatureMiddleware'
+import {logStartupMark, resolveStartupT0} from '../shared/startupTimeline'
 import path from 'path'
 import { apiErrorMessage } from '../api/types/errors'
 import { getBestLocalIp, getAllIps } from './server/network'
@@ -43,9 +44,9 @@ initAppLog('server', packageJson.version)
 const earlyDataDir = process.env.MEDIA_CHIPS_DATA_DIR?.trim()
 if (earlyDataDir) attachLogDir(path.join(path.resolve(earlyDataDir), 'logs'))
 
-const startupStartedAt = Date.now()
+const startupT0 = resolveStartupT0(process.env)
 const logStartup = (message: string) => {
-  console.log(`[startup] ${message} (+${Date.now() - startupStartedAt}ms)`)
+  logStartupMark(message, startupT0)
 }
 
 const networkHelpers = {
@@ -77,11 +78,9 @@ startEventLoopLagMonitor({
 const authService = initAuthService(db, {dataDir: path.dirname(databasesPath)})
 authService.applyPendingPasswordReset(true)
 app.use(createAuthMiddleware(authService))
-initializeProAccess(config, configPath, (db.sqlite.prepare('SELECT COUNT(*) AS total FROM media').get() as {total: number}).total)
-app.use(createProFeatureMiddleware(undefined, () => config.databases.map(entry => entry.id)))
 registerAuthRoutes(app, authService)
 
-// Answer Electron waitForBackend / SPA boot before loading Task/face/transcode graphs.
+// Answer Electron waitForBackend / SPA boot before Pro COUNT / machine-id and heavy graphs.
 registerPingRoute(app, config)
 registerConfigRoute(app, config, databasesPath, undefined, proEntitlementPath(configPath))
 registerLogRoutes(app)
@@ -217,6 +216,14 @@ async function bootstrapServer() {
   await startServer()
   logStartup('listening (ping available)')
   void warnIfLanWithoutPassword()
+
+  // Pro settle (media COUNT when unsettled) and machine-id stay off the ping path.
+  // Middleware must still run before heavy/Pro-gated routes below.
+  initializeProAccess(config, configPath, () => (
+    (db.sqlite.prepare('SELECT COUNT(*) AS total FROM media').get() as {total: number}).total
+  ))
+  app.use(createProFeatureMiddleware(undefined, () => config.databases.map(entry => entry.id)))
+  logStartup('pro access ready')
 
   // Let Electron's /api/ping poll complete before blocking on heavy requires.
   await yieldEventLoop()

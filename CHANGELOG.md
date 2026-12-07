@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CLIP text and similar-media searches use exact top-K selection in a persistent worker-owned vector index. Warm queries send only query vectors; embedding and media-type changes update individual index entries, with reloads after external writes or library changes.
 
+- Cold start reaches first content sooner: the API answers `/api/ping` before Pro media counting and machine-id work, plugin bootstrap and machine identification no longer block the content-ready barrier, and dialogs plus inspector/review chrome mount with (or after) first content instead of with the empty shell. Shared `[startup]` phase marks and `scripts/bench-cold-start.mjs` record Electron → API → UI timings on one clock.
+
 - Similarity grouping indexes exact-copy candidates by fingerprint, size and compatible media type instead of scanning every remaining card, preserving original selection, member order and match evidence.
 
 - Visual duplicate searches reuse bounded per-library results and run clustering in a worker, keeping the server responsive. Cached results are invalidated after database changes, library restoration and library switches.

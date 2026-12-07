@@ -1,0 +1,661 @@
+{
+  "measuredAt": "2026-12-07T07:14:29.057Z",
+  "readyPhase": "isAppReady",
+  "useVite": true,
+  "vitePort": 3000,
+  "runs": 2,
+  "phases": [
+    {
+      "phase": "electron process start",
+      "samplesMs": [
+        0,
+        0
+      ],
+      "medianMs": 0,
+      "minMs": 0,
+      "maxMs": 0
+    },
+    {
+      "phase": "API process spawned",
+      "samplesMs": [
+        5,
+        5
+      ],
+      "medianMs": 5,
+      "minMs": 5,
+      "maxMs": 5
+    },
+    {
+      "phase": "app.ready",
+      "samplesMs": [
+        58,
+        65
+      ],
+      "medianMs": 61.5,
+      "minMs": 58,
+      "maxMs": 65
+    },
+    {
+      "phase": "splash shown",
+      "samplesMs": [
+        169,
+        160
+      ],
+      "medianMs": 164.5,
+      "minMs": 160,
+      "maxMs": 169
+    },
+    {
+      "phase": "config init",
+      "samplesMs": [
+        410,
+        394
+      ],
+      "medianMs": 402,
+      "minMs": 394,
+      "maxMs": 410
+    },
+    {
+      "phase": "database open",
+      "samplesMs": [
+        434,
+        417
+      ],
+      "medianMs": 425.5,
+      "minMs": 417,
+      "maxMs": 434
+    },
+    {
+      "phase": "ping+config ready",
+      "samplesMs": [
+        735,
+        579
+      ],
+      "medianMs": 657,
+      "minMs": 579,
+      "maxMs": 735
+    },
+    {
+      "phase": "listening (ping available)",
+      "samplesMs": [
+        767,
+        611
+      ],
+      "medianMs": 689,
+      "minMs": 611,
+      "maxMs": 767
+    },
+    {
+      "phase": "pro access ready",
+      "samplesMs": [
+        768,
+        612
+      ],
+      "medianMs": 690,
+      "minMs": 612,
+      "maxMs": 768
+    },
+    {
+      "phase": "get-file+static ready (5ms)",
+      "samplesMs": [
+        773
+      ],
+      "medianMs": 773,
+      "minMs": 773,
+      "maxMs": 773
+    },
+    {
+      "phase": "settings routes ready",
+      "samplesMs": [
+        1137,
+        733
+      ],
+      "medianMs": 935,
+      "minMs": 733,
+      "maxMs": 1137
+    },
+    {
+      "phase": "api routes registered (376ms)",
+      "samplesMs": [
+        1144
+      ],
+      "medianMs": 1144,
+      "minMs": 1144,
+      "maxMs": 1144
+    },
+    {
+      "phase": "full api ready (509ms heavy phase)",
+      "samplesMs": [
+        1277
+      ],
+      "medianMs": 1277,
+      "minMs": 1277,
+      "maxMs": 1277
+    },
+    {
+      "phase": "/api/ping ok",
+      "samplesMs": [
+        1291,
+        765
+      ],
+      "medianMs": 1028,
+      "minMs": 765,
+      "maxMs": 1291
+    },
+    {
+      "phase": "backend ready",
+      "samplesMs": [
+        1295,
+        768
+      ],
+      "medianMs": 1031.5,
+      "minMs": 768,
+      "maxMs": 1295
+    },
+    {
+      "phase": "main window created",
+      "samplesMs": [
+        1318,
+        787
+      ],
+      "medianMs": 1052.5,
+      "minMs": 787,
+      "maxMs": 1318
+    },
+    {
+      "phase": "main window revealed",
+      "samplesMs": [
+        1630,
+        1048
+      ],
+      "medianMs": 1339,
+      "minMs": 1048,
+      "maxMs": 1630
+    },
+    {
+      "phase": "vue mount / main-app-ready",
+      "samplesMs": [
+        1834,
+        1183
+      ],
+      "medianMs": 1508.5,
+      "minMs": 1183,
+      "maxMs": 1834
+    },
+    {
+      "phase": "settings ready",
+      "samplesMs": [
+        1848,
+        1230
+      ],
+      "medianMs": 1539,
+      "minMs": 1230,
+      "maxMs": 1848
+    },
+    {
+      "phase": "locale ready",
+      "samplesMs": [
+        1898,
+        1253
+      ],
+      "medianMs": 1575.5,
+      "minMs": 1253,
+      "maxMs": 1898
+    },
+    {
+      "phase": "shell ready",
+      "samplesMs": [
+        1904,
+        1258
+      ],
+      "medianMs": 1581,
+      "minMs": 1258,
+      "maxMs": 1904
+    },
+    {
+      "phase": "session restored",
+      "samplesMs": [
+        1905,
+        1258
+      ],
+      "medianMs": 1581.5,
+      "minMs": 1258,
+      "maxMs": 1905
+    },
+    {
+      "phase": "plugins start",
+      "samplesMs": [
+        1924,
+        1281
+      ],
+      "medianMs": 1602.5,
+      "minMs": 1281,
+      "maxMs": 1924
+    },
+    {
+      "phase": "catalogs start",
+      "samplesMs": [
+        1924,
+        1281
+      ],
+      "medianMs": 1602.5,
+      "minMs": 1281,
+      "maxMs": 1924
+    },
+    {
+      "phase": "machineId end",
+      "samplesMs": [
+        2020,
+        1368
+      ],
+      "medianMs": 1694,
+      "minMs": 1368,
+      "maxMs": 2020
+    },
+    {
+      "phase": "plugins end",
+      "samplesMs": [
+        2054,
+        1421
+      ],
+      "medianMs": 1737.5,
+      "minMs": 1421,
+      "maxMs": 2054
+    },
+    {
+      "phase": "catalogs end",
+      "samplesMs": [
+        2074,
+        1406
+      ],
+      "medianMs": 1740,
+      "minMs": 1406,
+      "maxMs": 2074
+    },
+    {
+      "phase": "isAppReady",
+      "samplesMs": [
+        2085,
+        1419
+      ],
+      "medianMs": 1752,
+      "minMs": 1419,
+      "maxMs": 2085
+    },
+    {
+      "phase": "get-file+static ready (4ms)",
+      "samplesMs": [
+        616
+      ],
+      "medianMs": 616,
+      "minMs": 616,
+      "maxMs": 616
+    },
+    {
+      "phase": "api routes registered (129ms)",
+      "samplesMs": [
+        741
+      ],
+      "medianMs": 741,
+      "minMs": 741,
+      "maxMs": 741
+    },
+    {
+      "phase": "full api ready (142ms heavy phase)",
+      "samplesMs": [
+        754
+      ],
+      "medianMs": 754,
+      "minMs": 754,
+      "maxMs": 754
+    }
+  ],
+  "runsDetail": [
+    {
+      "run": 1,
+      "marks": [
+        {
+          "phase": "electron process start",
+          "offsetMs": 0,
+          "waitMs": null,
+          "raw": "[startup] electron process start (+0ms)"
+        },
+        {
+          "phase": "API process spawned",
+          "offsetMs": 5,
+          "waitMs": null,
+          "raw": "[startup] API process spawned (+5ms)"
+        },
+        {
+          "phase": "app.ready",
+          "offsetMs": 58,
+          "waitMs": null,
+          "raw": "[startup] app.ready (+58ms)"
+        },
+        {
+          "phase": "splash shown",
+          "offsetMs": 169,
+          "waitMs": null,
+          "raw": "[startup] splash shown (+169ms)"
+        },
+        {
+          "phase": "config init",
+          "offsetMs": 410,
+          "waitMs": null,
+          "raw": "[startup] config init (+410ms)"
+        },
+        {
+          "phase": "database open",
+          "offsetMs": 434,
+          "waitMs": null,
+          "raw": "[startup] database open (+434ms)"
+        },
+        {
+          "phase": "ping+config ready",
+          "offsetMs": 735,
+          "waitMs": null,
+          "raw": "[startup] ping+config ready (+735ms)"
+        },
+        {
+          "phase": "listening (ping available)",
+          "offsetMs": 767,
+          "waitMs": null,
+          "raw": "[startup] listening (ping available) (+767ms)"
+        },
+        {
+          "phase": "pro access ready",
+          "offsetMs": 768,
+          "waitMs": null,
+          "raw": "[startup] pro access ready (+768ms)"
+        },
+        {
+          "phase": "get-file+static ready (5ms)",
+          "offsetMs": 773,
+          "waitMs": null,
+          "raw": "[startup] get-file+static ready (5ms) (+773ms)"
+        },
+        {
+          "phase": "settings routes ready",
+          "offsetMs": 1137,
+          "waitMs": null,
+          "raw": "[startup] settings routes ready (+1137ms)"
+        },
+        {
+          "phase": "api routes registered (376ms)",
+          "offsetMs": 1144,
+          "waitMs": null,
+          "raw": "[startup] api routes registered (376ms) (+1144ms)"
+        },
+        {
+          "phase": "full api ready (509ms heavy phase)",
+          "offsetMs": 1277,
+          "waitMs": null,
+          "raw": "[startup] full api ready (509ms heavy phase) (+1277ms)"
+        },
+        {
+          "phase": "/api/ping ok",
+          "offsetMs": 1291,
+          "waitMs": 1122,
+          "raw": "[startup] /api/ping ok (+1291ms, wait 1122ms)"
+        },
+        {
+          "phase": "backend ready",
+          "offsetMs": 1295,
+          "waitMs": null,
+          "raw": "[startup] backend ready (+1295ms)"
+        },
+        {
+          "phase": "main window created",
+          "offsetMs": 1318,
+          "waitMs": null,
+          "raw": "[startup] main window created (+1318ms)"
+        },
+        {
+          "phase": "main window revealed",
+          "offsetMs": 1630,
+          "waitMs": null,
+          "raw": "[startup] main window revealed (+1630ms)"
+        },
+        {
+          "phase": "vue mount / main-app-ready",
+          "offsetMs": 1834,
+          "waitMs": null,
+          "raw": "[startup] vue mount / main-app-ready (+1834ms)"
+        },
+        {
+          "phase": "settings ready",
+          "offsetMs": 1848,
+          "waitMs": null,
+          "raw": "[startup] settings ready (+1848ms)"
+        },
+        {
+          "phase": "locale ready",
+          "offsetMs": 1898,
+          "waitMs": null,
+          "raw": "[startup] locale ready (+1898ms)"
+        },
+        {
+          "phase": "shell ready",
+          "offsetMs": 1904,
+          "waitMs": null,
+          "raw": "[startup] shell ready (+1904ms)"
+        },
+        {
+          "phase": "session restored",
+          "offsetMs": 1905,
+          "waitMs": null,
+          "raw": "[startup] session restored (+1905ms)"
+        },
+        {
+          "phase": "plugins start",
+          "offsetMs": 1924,
+          "waitMs": null,
+          "raw": "[startup] plugins start (+1924ms)"
+        },
+        {
+          "phase": "catalogs start",
+          "offsetMs": 1924,
+          "waitMs": null,
+          "raw": "[startup] catalogs start (+1924ms)"
+        },
+        {
+          "phase": "machineId end",
+          "offsetMs": 2020,
+          "waitMs": null,
+          "raw": "[startup] machineId end (+2020ms)"
+        },
+        {
+          "phase": "plugins end",
+          "offsetMs": 2054,
+          "waitMs": null,
+          "raw": "[startup] plugins end (+2054ms)"
+        },
+        {
+          "phase": "catalogs end",
+          "offsetMs": 2074,
+          "waitMs": null,
+          "raw": "[startup] catalogs end (+2074ms)"
+        },
+        {
+          "phase": "isAppReady",
+          "offsetMs": 2085,
+          "waitMs": null,
+          "raw": "[startup] isAppReady (+2085ms)"
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "marks": [
+        {
+          "phase": "electron process start",
+          "offsetMs": 0,
+          "waitMs": null,
+          "raw": "[startup] electron process start (+0ms)"
+        },
+        {
+          "phase": "API process spawned",
+          "offsetMs": 5,
+          "waitMs": null,
+          "raw": "[startup] API process spawned (+5ms)"
+        },
+        {
+          "phase": "app.ready",
+          "offsetMs": 65,
+          "waitMs": null,
+          "raw": "[startup] app.ready (+65ms)"
+        },
+        {
+          "phase": "splash shown",
+          "offsetMs": 160,
+          "waitMs": null,
+          "raw": "[startup] splash shown (+160ms)"
+        },
+        {
+          "phase": "config init",
+          "offsetMs": 394,
+          "waitMs": null,
+          "raw": "[startup] config init (+394ms)"
+        },
+        {
+          "phase": "database open",
+          "offsetMs": 417,
+          "waitMs": null,
+          "raw": "[startup] database open (+417ms)"
+        },
+        {
+          "phase": "ping+config ready",
+          "offsetMs": 579,
+          "waitMs": null,
+          "raw": "[startup] ping+config ready (+579ms)"
+        },
+        {
+          "phase": "listening (ping available)",
+          "offsetMs": 611,
+          "waitMs": null,
+          "raw": "[startup] listening (ping available) (+611ms)"
+        },
+        {
+          "phase": "pro access ready",
+          "offsetMs": 612,
+          "waitMs": null,
+          "raw": "[startup] pro access ready (+612ms)"
+        },
+        {
+          "phase": "get-file+static ready (4ms)",
+          "offsetMs": 616,
+          "waitMs": null,
+          "raw": "[startup] get-file+static ready (4ms) (+616ms)"
+        },
+        {
+          "phase": "settings routes ready",
+          "offsetMs": 733,
+          "waitMs": null,
+          "raw": "[startup] settings routes ready (+733ms)"
+        },
+        {
+          "phase": "api routes registered (129ms)",
+          "offsetMs": 741,
+          "waitMs": null,
+          "raw": "[startup] api routes registered (129ms) (+741ms)"
+        },
+        {
+          "phase": "full api ready (142ms heavy phase)",
+          "offsetMs": 754,
+          "waitMs": null,
+          "raw": "[startup] full api ready (142ms heavy phase) (+754ms)"
+        },
+        {
+          "phase": "/api/ping ok",
+          "offsetMs": 765,
+          "waitMs": 605,
+          "raw": "[startup] /api/ping ok (+765ms, wait 605ms)"
+        },
+        {
+          "phase": "backend ready",
+          "offsetMs": 768,
+          "waitMs": null,
+          "raw": "[startup] backend ready (+768ms)"
+        },
+        {
+          "phase": "main window created",
+          "offsetMs": 787,
+          "waitMs": null,
+          "raw": "[startup] main window created (+787ms)"
+        },
+        {
+          "phase": "main window revealed",
+          "offsetMs": 1048,
+          "waitMs": null,
+          "raw": "[startup] main window revealed (+1048ms)"
+        },
+        {
+          "phase": "vue mount / main-app-ready",
+          "offsetMs": 1183,
+          "waitMs": null,
+          "raw": "[startup] vue mount / main-app-ready (+1183ms)"
+        },
+        {
+          "phase": "settings ready",
+          "offsetMs": 1230,
+          "waitMs": null,
+          "raw": "[startup] settings ready (+1230ms)"
+        },
+        {
+          "phase": "locale ready",
+          "offsetMs": 1253,
+          "waitMs": null,
+          "raw": "[startup] locale ready (+1253ms)"
+        },
+        {
+          "phase": "shell ready",
+          "offsetMs": 1258,
+          "waitMs": null,
+          "raw": "[startup] shell ready (+1258ms)"
+        },
+        {
+          "phase": "session restored",
+          "offsetMs": 1258,
+          "waitMs": null,
+          "raw": "[startup] session restored (+1258ms)"
+        },
+        {
+          "phase": "plugins start",
+          "offsetMs": 1281,
+          "waitMs": null,
+          "raw": "[startup] plugins start (+1281ms)"
+        },
+        {
+          "phase": "catalogs start",
+          "offsetMs": 1281,
+          "waitMs": null,
+          "raw": "[startup] catalogs start (+1281ms)"
+        },
+        {
+          "phase": "machineId end",
+          "offsetMs": 1368,
+          "waitMs": null,
+          "raw": "[startup] machineId end (+1368ms)"
+        },
+        {
+          "phase": "catalogs end",
+          "offsetMs": 1406,
+          "waitMs": null,
+          "raw": "[startup] catalogs end (+1406ms)"
+        },
+        {
+          "phase": "isAppReady",
+          "offsetMs": 1419,
+          "waitMs": null,
+          "raw": "[startup] isAppReady (+1419ms)"
+        },
+        {
+          "phase": "plugins end",
+          "offsetMs": 1421,
+          "waitMs": null,
+          "raw": "[startup] plugins end (+1421ms)"
+        }
+      ]
+    }
+  ]
+}

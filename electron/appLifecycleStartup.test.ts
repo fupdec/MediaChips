@@ -82,6 +82,26 @@ describe('startup on ready', () => {
     await handlers.get('ready')!()
     expect(deps.createWindow).toHaveBeenCalledTimes(1)
   })
+
+  it('logs splash/backend/window marks against the shared startup clock', async () => {
+    const logs: string[] = []
+    const startupT0 = Date.now() - 250
+    const deps = makeDeps({
+      startupT0,
+      logStartup: (message) => { logs.push(message) },
+    })
+    createAppLifecycleController(deps).register()
+    await handlers.get('ready')!()
+    expect(logs.some((line) => line.startsWith('[startup] app.ready (+'))).toBe(true)
+    expect(logs.some((line) => line.startsWith('[startup] splash shown (+'))).toBe(true)
+    expect(logs.some((line) => line.startsWith('[startup] backend ready (+'))).toBe(true)
+    expect(logs.some((line) => line.startsWith('[startup] main window created (+'))).toBe(true)
+    for (const line of logs) {
+      const match = / \(\+(\d+)ms\)$/.exec(line)
+      expect(match).toBeTruthy()
+      expect(Number(match![1])).toBeGreaterThanOrEqual(250)
+    }
+  })
 })
 
 describe('quit for an update', () => {

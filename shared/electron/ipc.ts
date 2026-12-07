@@ -370,6 +370,8 @@ export interface ElectronAppInfo {
   chrome: string
   /** Dev/preview: force Windows custom chrome (SystemBar) on non-Windows. */
   forceWinUi?: boolean
+  /** Cold-start epoch (ms) shared with Electron/API `[startup]` marks. */
+  startupT0?: number
 }
 
 export interface ElectronLegacyOsAPI {

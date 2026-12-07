@@ -510,12 +510,15 @@ contextBridge.exposeInMainWorld('osAPI', {
 });
 
 // Экспортируем версию
+const startupT0Raw = process.env.MEDIA_CHIPS_STARTUP_T0
+const startupT0Parsed = startupT0Raw != null && startupT0Raw !== '' ? Number(startupT0Raw) : Number.NaN
 contextBridge.exposeInMainWorld('appInfo', {
   version: process.versions.electron,
   node: process.versions.node,
   chrome: process.versions.chrome,
   // Runtime env (not baked by esbuild) — preview Windows SystemBar on macOS/Linux.
   forceWinUi: process.env.MEDIA_CHIPS_WIN_UI === '1',
+  startupT0: Number.isFinite(startupT0Parsed) && startupT0Parsed > 0 ? startupT0Parsed : undefined,
 });
 
 // Для обратной совместимости с существующим кодом

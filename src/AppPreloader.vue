@@ -19,12 +19,13 @@
         @chrome-actions-host-ready="chromeActionsTarget = $event"
       />
 
-      <InspectorPanel v-if="showInspector"/>
+      <!-- Heavy side panels wait for content; shell chrome stays available earlier. -->
+      <InspectorPanel v-if="isAppReady && showInspector"/>
     </template>
 
     <component :is="Player" v-if="isShellReady || isPlayerWindow"/>
     <component :is="ImageViewer" v-if="isShellReady && !isPlayerWindow"/>
-    <component :is="ReviewMode" v-if="isShellReady && !isPlayerWindow"/>
+    <component :is="ReviewMode" v-if="isAppReady && !isPlayerWindow"/>
 
     <v-main
       v-if="isShellReady && !isPlayerWindow"
@@ -82,7 +83,8 @@
       <component :is="AutoUpdater"/>
     </template>
 
-    <component :is="Dialogs" v-if="isShellReady && !isPlayerWindow"/>
+    <!-- Dialogs (and their hotkeys) mount with content, or earlier when a login gate is up. -->
+    <component :is="Dialogs" v-if="isShellReady && !isPlayerWindow && (isAppReady || store.isLocked)"/>
 
     <div
       v-if="!isShellReady && !isPlayerWindow"

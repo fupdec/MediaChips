@@ -14,11 +14,17 @@ export function isRegisteredLicense(registration: unknown, fingerprint: string, 
   } catch { return false }
 }
 
-export function initializeProAccess(config: ServerConfig, configPath: string, libraryCount: number): void {
+export function initializeProAccess(
+  config: ServerConfig,
+  configPath: string,
+  libraryCount: number | (() => number),
+): void {
+  const readLibraryCount = typeof libraryCount === 'function' ? libraryCount : () => libraryCount
+  // Settled installs never need the media COUNT; only the first Pro migration does.
   const decision = decideProAccessMigration({
     settled: config.proAccessSettled === '1',
     capWasSettled: config.freeLibraryCapSettled === '1',
-    libraryCount,
+    libraryCount: config.proAccessSettled === '1' ? 0 : readLibraryCount(),
   })
   if (decision.run) {
     config.proAccessSettled = '1'
@@ -26,12 +32,21 @@ export function initializeProAccess(config: ServerConfig, configPath: string, li
     config.proTrialStartedAt = decision.trialStartedAt
     syncProEntitlement(config as unknown as Record<string, unknown>, proEntitlementPath(configPath))
   }
-  let fingerprint = ''
-  try { fingerprint = machineIdSync() } catch { /* Trial still works when device identification is unavailable. */ }
+  // Lazy OS fingerprint: license checks pay this once, cold ping does not.
+  let fingerprint: string | undefined
+  const readFingerprint = () => {
+    if (fingerprint !== undefined) return fingerprint
+    try {
+      fingerprint = machineIdSync()
+    } catch {
+      fingerprint = ''
+    }
+    return fingerprint
+  }
   configureProAccess(() => {
     syncProEntitlement(config as unknown as Record<string, unknown>, proEntitlementPath(configPath))
     return {
-      registered: isMsStoreBuild() || isRegisteredLicense(config.registration, fingerprint),
+      registered: isMsStoreBuild() || isRegisteredLicense(config.registration, readFingerprint()),
       settled: config.proAccessSettled === '1',
       grandfathered: config.proFeaturesGrandfathered === '1',
       trialStartedAt: config.proTrialStartedAt,

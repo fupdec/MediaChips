@@ -59,8 +59,22 @@ import {subscribeElectronIpc} from '@/utils/electronIpc'
 import {subscribeItemsListIpcRelay} from '@/composable/itemsListIpcRelay'
 import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {useIdleAutoLock} from '@/composable/useIdleAutoLock'
+import {formatStartupMark, resolveStartupT0} from '@shared/startupTimeline'
+import {runBootstrapContentReady} from '@/composable/bootstrapReadyBarrier'
 
 const MARK_IMAGE_BROADCAST_CHANNEL = 'mediachips-mark-image-update'
+
+function resolveRendererStartupT0(): number {
+  const fromElectron = window.appInfo?.startupT0
+  if (typeof fromElectron === 'number' && Number.isFinite(fromElectron) && fromElectron > 0) {
+    return fromElectron
+  }
+  return resolveStartupT0()
+}
+
+function logRendererStartup(phase: string, t0: number): void {
+  console.log(formatStartupMark(phase, t0))
+}
 
 interface UseAppBootstrapOptions {
   isPlayerWindow: Ref<boolean>
@@ -286,7 +300,8 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     return false
   }
 
-  async function loadMainAppData(): Promise<void> {
+  async function loadMainAppData(startupT0?: number): Promise<void> {
+    if (startupT0 != null) logRendererStartup('catalogs start', startupT0)
     await Promise.all([
       getFolders(),
       loadList('mediaTypes'),
@@ -295,6 +310,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       loadList('tabs'),
       loadList('playlists'),
     ])
+    if (startupT0 != null) logRendererStartup('catalogs end', startupT0)
   }
 
   async function getFolders(): Promise<void> {
@@ -659,6 +675,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   async function bootstrapMainApp(): Promise<void> {
+    const startupT0 = resolveRendererStartupT0()
     store.is_app_ready = false
     isAppReady.value = false
     isShellReady.value = false
@@ -667,14 +684,18 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     // Swap splash → main BrowserWindow as soon as Vue mounts (in-app splash still
     // covers chrome). Do not wait for settings/locale — that delayed "window appears".
     notifyMainWindowReady()
+    logRendererStartup('vue mount / main-app-ready', startupT0)
 
     await initSettings()
+    logRendererStartup('settings ready', startupT0)
     applyTheme()
     await applyLocale()
+    logRendererStartup('locale ready', startupT0)
     bindNativeAppMenuState()
 
     // Reveal the app chrome before heavy startup work (plugins, catalogs).
     await revealAppShell()
+    logRendererStartup('shell ready', startupT0)
 
     if (store.isElectron) {
       unsubscribeMenuAction = subscribeElectronIpc('menuAction', handleMenuAction)
@@ -682,13 +703,6 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       unsubscribeShowDocumentation = subscribeElectronIpc('showDocumentation', handleShowDocumentation)
       unsubscribeShowFeedback = subscribeElectronIpc('showFeedback', handleShowFeedback)
       unsubscribeLockApp = subscribeElectronIpc('lockApp', handleLockApp)
-    }
-
-    try {
-      const {usePluginsStore} = await import('@/stores/plugins')
-      await usePluginsStore().bootstrap()
-    } catch (error) {
-      console.error('Failed to bootstrap plugins:', error)
     }
 
     void openLowDbMigrationIfNeeded(isPlayerWindow.value)
@@ -700,7 +714,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     }
 
     const authenticated = await tryRestoreSession()
-    const machineIdPromise = getMachineId()
+    logRendererStartup(authenticated ? 'session restored' : 'session locked', startupT0)
 
     if (appZoom) {
       await appZoom.initFromSettings()
@@ -714,12 +728,32 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       }
     }
 
-    await machineIdPromise
-
     try {
       if (authenticated) {
-        await loadMainAppData()
-        await markAppReady()
+        // Plugins and machine id start with catalogs but must not delay first content.
+        await runBootstrapContentReady({
+          loadCatalogs: () => loadMainAppData(startupT0),
+          onContentReady: async () => {
+            await markAppReady()
+            logRendererStartup('isAppReady', startupT0)
+          },
+          bootstrapPlugins: async () => {
+            logRendererStartup('plugins start', startupT0)
+            try {
+              const {usePluginsStore} = await import('@/stores/plugins')
+              await usePluginsStore().bootstrap()
+              logRendererStartup('plugins end', startupT0)
+            } catch (error) {
+              console.error('Failed to bootstrap plugins:', error)
+              logRendererStartup('plugins end (failed)', startupT0)
+              throw error
+            }
+          },
+          ensureMachineId: async () => {
+            await getMachineId()
+            logRendererStartup('machineId end', startupT0)
+          },
+        })
       }
 
       await ensureDeferredServices().catch((error) => {
@@ -739,6 +773,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     } finally {
       if (authenticated && !isAppReady.value) {
         await markAppReady()
+        logRendererStartup('isAppReady', startupT0)
       }
     }
 

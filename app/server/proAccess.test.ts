@@ -36,3 +36,20 @@ it('settles trial state on the server and ignores later client attempts to grant
   expect(config.proFeaturesGrandfathered).toBe('0')
   expect(config.proTrialStartedAt).not.toBe('2099-01-01T00:00:00Z')
 })
+
+it('skips the media COUNT getter when Pro access is already settled', () => {
+  temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-pro-access-settled-'))
+  const config: ServerConfig = {
+    port: 12321,
+    databases: [],
+    proAccessSettled: '1',
+    proFeaturesGrandfathered: '1',
+  }
+  let countReads = 0
+  initializeProAccess(config, path.join(temporary, 'config.json'), () => {
+    countReads += 1
+    return 99
+  })
+  expect(countReads).toBe(0)
+  expect(canUseProFeature('faces')).toBe(true)
+})
