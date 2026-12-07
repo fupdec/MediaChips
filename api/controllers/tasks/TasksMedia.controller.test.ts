@@ -18,7 +18,9 @@ const {
   nasRefresh,
   refreshCloudMediaMetadata,
   readCloudMediaMetadata,
+  isMediaVolumeResponsive,
 } = vi.hoisted(() => ({
+  isMediaVolumeResponsive: vi.fn(async (_path: string) => true),
   nasRequest: vi.fn(),
   nasRefresh: vi.fn(),
   refreshCloudMediaMetadata: vi.fn(),
@@ -78,6 +80,8 @@ vi.mock('../../services/contentHash', () => ({
   fileExists,
   resolveExistingPath,
 }))
+
+vi.mock('../../services/checkFilesExist', () => ({isMediaVolumeResponsive}))
 
 vi.mock('../../services/zipGallery', () => ({
   isVirtualZipPath: () => false,
@@ -254,6 +258,29 @@ describe('TasksMedia.controller ensureMediaMetadataBulk', () => {
         {id: 2, width: 100, height: 50, duration: 12, filesize: 99},
       ],
     })
+  })
+
+  it('skips files of a drive that does not answer, asking the drive once', async () => {
+    findByIds.mockReturnValue([
+      {id: 3, path: '/Volumes/Share/a.jpg', mediaTypeId: 2},
+      {id: 4, path: '/Volumes/Share/b.jpg', mediaTypeId: 2},
+      {id: 5, path: '/Volumes/Here/c.jpg', mediaTypeId: 2},
+    ])
+    findMediaTypeById.mockReturnValue({id: 2, type: 'image'})
+    isMediaVolumeResponsive.mockImplementation(async (p: string) => !p.startsWith('/Volumes/Share'))
+    fileExists.mockResolvedValue(true)
+    resolveExistingPath.mockImplementation(async (p: string) => p)
+    stat.mockResolvedValue({size: 1})
+    ensureMediaMetadata.mockImplementation(async (media: {id: number}) => ({id: media.id, width: 1, height: 1, duration: 0, filesize: 1}))
+    const res = createResponse()
+
+    await controller.ensureMediaMetadataBulk({body: {ids: [3, 4, 5]}} as ApiRequest, res)
+
+    expect(isMediaVolumeResponsive).toHaveBeenCalledTimes(2)
+    expect(fileExists).toHaveBeenCalledTimes(1)
+    expect(fileExists).toHaveBeenCalledWith('/Volumes/Here/c.jpg')
+    expect(res.body).toEqual({items: [{id: 5, width: 1, height: 1, duration: 0, filesize: 1}]})
+    isMediaVolumeResponsive.mockImplementation(async () => true)
   })
 
   it('returns known NAS metadata without waiting for the probe', async () => {

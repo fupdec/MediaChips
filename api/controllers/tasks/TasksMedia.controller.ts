@@ -24,6 +24,8 @@ import {
   fileExists,
   resolveExistingPath,
 } from '../../services/contentHash'
+import {isMediaVolumeResponsive} from '../../services/checkFilesExist'
+import {getVolumeRoot} from '../../../shared/volumeRoot'
 import {
   buildMediaDuplicateKey,
   findRegisteredDuplicate,
@@ -541,6 +543,19 @@ export default function createTasksMediaController(shared: TaskControllerShared)
       const typeCache = new Map<number, ReturnType<typeof mediaTypesRepo.findById>>()
       const {isVirtualZipPath, getZipEntryInfo} = await import('../../services/zipGallery')
 
+      const startedAt = Date.now()
+      // Quiet backfill for cards on screen: a hung or unplugged network share would hold every file check,
+      // stat and probe of it for minutes. Ask each drive once and skip the files of one that does not answer.
+      const drives = new Map<string, Promise<boolean>>()
+      const driveResponsive = (mediaPath: string) => {
+        const root = getVolumeRoot(normalizeMediaPath(mediaPath))
+        if (!root) return Promise.resolve(true)
+        let pending = drives.get(root)
+        if (!pending) { pending = isMediaVolumeResponsive(mediaPath); drives.set(root, pending) }
+        return pending
+      }
+      let skippedOffline = 0
+
       const items = await mapWithConcurrency(ids, ENSURE_MEDIA_METADATA_BULK_CONCURRENCY, async (mediaId) => {
         const media = mediaById.get(mediaId)
         if (!media) return null
@@ -561,7 +576,9 @@ export default function createTasksMediaController(shared: TaskControllerShared)
           const {readCloudMediaMetadata} = await import('../../services/cloudAccounts/libraryMetadata')
           return readCloudMediaMetadata(pinned.db, mediaId)
         }
-        if (!mediaPath || !(await fileExists(mediaPath))) return null
+        if (!mediaPath) return null
+        if (!(await driveResponsive(mediaPath))) { skippedOffline += 1; return null }
+        if (!(await fileExists(mediaPath))) return null
 
         const typeId = Number(media.mediaTypeId) || 0
         let mediaType = typeCache.get(typeId)
@@ -598,6 +615,10 @@ export default function createTasksMediaController(shared: TaskControllerShared)
         }
       })
 
+      const elapsed = Date.now() - startedAt
+      if (skippedOffline || elapsed >= 5_000) {
+        console.log(`[ensureMediaMetadataBulk] ${elapsed}ms ids=${ids.length} skippedOfflineDrive=${skippedOffline}`)
+      }
       sendOk(res, {items: items.filter(Boolean)})
     } catch (error) {
       sendAsClientError(res, error, 'Some error occurred while backfilling media metadata.')
