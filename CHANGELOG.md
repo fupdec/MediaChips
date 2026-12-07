@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Experimental Rust backend: living migration checklist in `docs/rust-migration-plan.ru.md` (phase status Node→Rust / Tauri).
+
 - Experimental Rust backend: `npm run rust:api-parity` inventories Node `api/routes` path templates against Axum `/api` routes in `mc-backend` (prints missing/extra; catches holes such as MediaCopies).
 
 ### Fixed

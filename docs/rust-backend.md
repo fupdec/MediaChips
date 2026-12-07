@@ -6,6 +6,9 @@ Official MediaChips keeps **Electron + Node** as the default runtime. This branc
 vendors the Rust surface from `yosoytresce/mediaChipsRust` so both can run side
 by side while Node performance work is ported into `mc-backend`.
 
+**Migration roadmap (phases, checklists, what’s done):**
+[`docs/rust-migration-plan.ru.md`](rust-migration-plan.ru.md).
+
 ## Run
 
 Prerequisites: Node 22 (`.nvmrc`), Rust stable (`rustup`), Xcode CLT on macOS.
@@ -107,9 +110,11 @@ Phases (desktop daily-use track):
 | 1 | Daily-use API blockers (esp. MediaCopies, playable→Range session) |
 | 2 | Post-3.3.0 backend perf ports |
 | 3 | Deferred behaviour waves (trash FS, zip, importers, AI quality, edge) |
-| 4 | Tauri shell parity (menu, updater, navigation guard, openPath; first-run port prompt done) |
-| 5 | Native mpv — separate window + Rust host; Electron N-API stays; SPA contract unchanged (**Partial** after spike, **Done** when settings toggle works end-to-end; optional for daily, required for full desktop parity) |
+| 4 | Tauri shell parity (menu, updater, navigation guard; openPath via HTTP + first-run port prompt done) — see migration plan |
+| 5 | Native mpv — separate window + Rust host; Electron N-API stays; SPA contract unchanged (**Partial**; **Done** when packaged settings toggle works) |
 | 6 | Sync process / DoD (every Node `api/` change → matrix row) |
+
+Phase checklists and completion marks: [`rust-migration-plan.ru.md`](rust-migration-plan.ru.md).
 
 | Area | Node surface | Rust status | Blocker | Phase |
 |------|--------------|-------------|---------|-------|
@@ -120,13 +125,13 @@ Phases (desktop daily-use track):
 | Media copies (bulk) | `/api/Media/copies-bulk/detach/*` | **Done** | — | 1 |
 | Tags / meta / marks / playlists | Tag, Meta, Mark, Playlist, SavedFilter routers | **Partial** | `POST /api/Tag/categoryOrders` missing; trash purge FS side-effects incomplete | 2 / 3A |
 | Home / stats | `Home.routes.ts` | **Partial** | Preview-health count-by-ids SQL ported; remaining home caches / widgets | 2 |
-| Watched folders / import | `WatchedFolder.routes.ts`, watcher WS | **Partial** | Folder-size cache; darwin `diskutil` risk probe not ported | 2 / 3E |
+| Watched folders / import | `WatchedFolder.routes.ts`, watcher WS | **Partial** | Folder-size cache ported; darwin `diskutil` risk probe not ported | 3E |
 | NAS / WebDAV / SFTP | `Nas.routes.ts`, remote browse/playable/stream | **Done** | Pool + cool-down; playable→Range same-session handoff (docs 1.4) for NAS routes and MediaCopies stream | 1 |
 | Cloud / Drive | `CloudAccounts` / `CloudDrive` / OAuth | **Partial** | Drive destinations in original-ops deferred; OAuth/stream mostly present | 3E |
 | Source catalog / copy discovery / originals | `SourceCatalog`, `CopyDiscovery`, `OriginalOperations` | **Partial** | Tied to copies/stream; Drive destination gaps | 1 / 3E |
 | Metadata transfer | `MetadataTransfer.routes.ts` | **Done** | — | 1 |
 | Background tasks / bulk meta | `BackgroundTasks`, `BulkMeta`, duplicates-on-add | **Partial** | Behavioural edge cases; scale measurements for bulk meta | 2 / 3 |
-| Change history | `ChangeHistory.routes.ts` (list / details / restore) | **Partial** | Journal cap (`fc0871c9`) not ported; `GET /storage` + `POST /clear` missing | 2 |
+| Change history | `ChangeHistory.routes.ts` (list / details / restore / storage / clear) | **Done** | Journal cap + retention prune + `GET /storage` + `POST /clear` | 2 |
 | Gallery / zip get-file | Gallery + `get-file` zip entries | **Partial** | Per-entry zip readers deferred | 3B |
 | Scrapers / TMDB / adult plugin APIs | Scraper, TMDB, plugin routes | **Partial** | Network ports best-effort; SFW build flags must stay aligned | 3 |
 | Jellyfin / Plex / Emby / Stash import | Matching route modules + import pipelines | **Partial** | DB-mutating import pipelines deferred vs Node | 3C |
@@ -155,14 +160,12 @@ mounts like `MediaCopies` under `/api/Media/:id/copies`) to `.route("/api/...")`
 registered outside `api/routes` (ping, db bootstrap, get-file, …). Phase 0 goal: empty
 missing list, or every missing path consciously listed in the matrix above.
 
-**Current missing ↔ matrix** (`npm run rust:api-parity`, 4 paths — all accounted for):
+**Current missing ↔ matrix** (`npm run rust:api-parity`, 2 paths — accounted for):
 
 | Missing path | Matrix area | Status |
 |--------------|-------------|--------|
 | `/api/Media/numberOfMediaWithTags` | Media tag counts | **Missing** (phase 2) |
 | `/api/Tag/categoryOrders` | Tags / meta / marks / playlists | **Missing** endpoint under **Partial** area (phase 2) |
-| `/api/change-history/clear` | Change history | **Ported** (`POST /api/change-history/clear`) |
-| `/api/change-history/storage` | Change history | **Ported** (`GET /api/change-history/storage`) |
 
 ## Post-3.3.0 Node opts (`origin/master..master`)
 
