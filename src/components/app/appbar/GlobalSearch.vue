@@ -35,6 +35,7 @@ import {openTextMedia} from '@/utils/openTextMedia'
 import {useOpenMediaList} from '@/utils/openMediaList'
 import {highlightGlobalSearchText} from '@/services/formatUtils'
 import {debounce} from '@/utils/debounce'
+import {navigateAfterDialogClose} from '@/utils/dialogNavigation'
 import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {checkFileExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
@@ -149,7 +150,6 @@ const headerTitle = computed(() =>
 let abortController: AbortController | null = null
 let aiAbortController: AbortController | null = null
 let aiCaptionTimer: ReturnType<typeof setTimeout> | null = null
-let pendingNavigation: (() => void) | null = null
 const RESULT_LIMIT = 50
 const SEMANTIC_RESULT_LIMIT = 500
 const GROUP_PREVIEW_LIMIT = 20
@@ -584,16 +584,11 @@ function resetState() {
 
 function closeThenNavigate(action: () => void) {
   hideHoverImage()
-  pendingNavigation = action
-  dialog.value = false
+  void navigateAfterDialogClose(dialog, action)
 }
 
 function onDialogClose() {
   resetState()
-  const action = pendingNavigation
-  pendingNavigation = null
-  if (!action) return
-  nextTick(() => action())
 }
 
 
