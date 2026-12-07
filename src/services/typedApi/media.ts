@@ -35,6 +35,7 @@ import {
   parseMarkClipsResponse,
   parseMarksForVideo,
   parseMediaCountWithTag,
+  parseMediaCountsWithTags,
   parseMediaIdsResponse,
   parseMediaListResponse,
   parseMediaFolderBrowseResponse,
@@ -371,6 +372,14 @@ export const mediaApi = {
     return apiClient.post(API_ROUTES.markClips, body).then((res) => ({
       ...res,
       data: validated(parseMarkClipsResponse, res.data),
+    }))
+  },
+
+  /** Counts for many tags in one request (tag grid cards). */
+  getMediaCountsWithTags(tagIds: number[]) {
+    return apiClient.post(API_ROUTES.mediaNumberOfMediaWithTags, {tagIds}).then((res) => ({
+      ...res,
+      data: validated(parseMediaCountsWithTags, res.data),
     }))
   },
 

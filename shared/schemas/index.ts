@@ -124,6 +124,7 @@ import {
   MarkForVideoSchema,
   MarkClipsResponseSchema,
   MediaCountWithTagSchema,
+  MediaCountsWithTagsSchema,
   TagAssignmentCountsSchema,
   MetaSettingSchema,
   PinnedMetaLinkSchema,
@@ -461,6 +462,10 @@ export function parseMediaCountWithTag(data: unknown) {
   return MediaCountWithTagSchema.parse(data)
 }
 
+export function parseMediaCountsWithTags(data: unknown) {
+  return MediaCountsWithTagsSchema.parse(data)
+}
+
 export function parseTagAssignmentCounts(data: unknown) {
   return TagAssignmentCountsSchema.parse(data)
 }
@@ -578,6 +583,7 @@ export {
   MarkForVideoSchema,
   MarkClipsResponseSchema,
   MediaCountWithTagSchema,
+  MediaCountsWithTagsSchema,
   TagAssignmentCountsSchema,
   MetaSettingSchema,
   PinnedMetaLinkSchema,

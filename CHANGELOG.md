@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
 
+- Tag grids with "Number of media" shown on cards ask for all visible counts in one request instead of one request per card, so the counts no longer hold up the tag photos. The server counts each tag once instead of twice and, for tags not set on folders, in a single SQL aggregate (40 cards on a 50,000-item library: about 90 ms of blocking server work and 40 requests before, about 35 ms and 1 request now).
+
 - Card previews appear sooner when a grid loads. Image cards no longer send an extra existence request next to every thumbnail and download the same thumbnail once instead of twice (card and prefetch now use one URL); tag cards request their photo at once instead of waiting for a file check first. Checking whether media files are still on disk no longer delays thumbnails when a library sits on a slow or sleeping drive or NAS share: the server keeps more I/O threads and runs at most 4 such checks at a time (in a synthetic test with a 100 ms disk, the slowest thumbnails dropped from about 210 ms to under 2 ms).
 
 - Image mosaic, squares and card grids no longer flash black rectangles while scrolling: image thumbnails paint as soon as the browser has them (a plain image instead of Vuetify's lazy image, which waited a few frames even for cached thumbnails), and a still-loading tile shows the neutral placeholder instead of black.

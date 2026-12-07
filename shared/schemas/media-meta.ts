@@ -84,6 +84,10 @@ export const MediaCountWithTagSchema = z.object({
   byMediaType: z.record(z.string(), z.number()).optional(),
 }).passthrough()
 
+export const MediaCountsWithTagsSchema = z.object({
+  counts: z.record(z.string(), MediaCountWithTagSchema),
+}).passthrough()
+
 export const TagAssignmentCountsSchema = z.object({
   media: z.number(),
   tags: z.number(),

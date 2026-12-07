@@ -25,6 +25,7 @@ import {
   BulkJobIdRequestSchema,
   BulkJobStatusRequestSchema,
   MediaTagCountQuerySchema,
+  MediaTagsCountPayloadSchema,
   EntityUpdateRequestSchema,
   MediaTrashIdsRequestSchema,
   MediaTrashListQuerySchema,
@@ -56,6 +57,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.post('/relink/apply', validateBody(z.object({matches: z.array(relinkItem).min(1)})), relink.apply)
 
   router.get('/numberOfMediaWithTag', validateQuery(MediaTagCountQuerySchema), Media.numberOfMediaWithTag)
+  router.post('/numberOfMediaWithTags', validateBody(MediaTagsCountPayloadSchema), Media.numberOfMediaWithTags)
 
   // Grid availability needs paths only, without per-card copy metadata queries.
   router.post('/copy-paths', validateBody(z.object({

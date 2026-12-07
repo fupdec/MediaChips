@@ -3,7 +3,7 @@ import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore} from '@/stores/items'
 import {useI18n} from 'vue-i18n'
-import {typedApi} from '@/services/typedApi'
+import {queueTagMediaCount} from '@/utils/tagMediaCountBatcher'
 import {
   getCurrentMediaType,
   matchesMediaTypeFilter,
@@ -149,11 +149,11 @@ export function usePresetMeta(props: PresetMetaProps) {
     if (!tagId || !shouldFetchMediaCount.value) return
 
     const token = ++mediaCountRequestToken
-    typedApi
-      .getMediaCountWithTag(tagId)
-      .then((res) => {
+    // Batched with the other tag cards of the grid: one request instead of one per card.
+    queueTagMediaCount(tagId)
+      .then((count) => {
         if (token !== mediaCountRequestToken) return
-        numberOfMedia.value = res.data.count
+        numberOfMedia.value = count
       })
       .catch((e) => {
         if (token !== mediaCountRequestToken) return
