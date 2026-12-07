@@ -57,6 +57,32 @@ describe('globalSearch FTS', () => {
     }
   })
 
+  it('limits ranked name hits after pinned/trash filters and preserves image/video dimensions', async () => {
+    const {sqlite, db, dbPath} = createSearchTestDb()
+    try {
+      sqlite.exec(`
+        INSERT INTO media (id, path, name, mediaTypeId, deletedAt, createdAt, updatedAt) VALUES
+          (5, '/rank-image.jpg', 'Mountain', 2, NULL, '', ''),
+          (6, '/rank-video.mp4', 'Mountain', 1, NULL, '', ''),
+          (7, '/rank-unpinned.mp4', 'Mountain', 1, NULL, '', ''),
+          (8, '/rank-trash.mp4', 'Mountain', 1, '2026-01-01', '', ''),
+          (9, '/rank-long.mp4', 'Mountain expedition chapter one', 1, NULL, '', '');
+        INSERT INTO imageMetadata (mediaId, width, height) VALUES (5, 1200, 800);
+        INSERT INTO videoMetadata (mediaId, width, height) VALUES (6, 1920, 1080);
+        INSERT INTO tagsInMedia (mediaId, tagId, metaId) VALUES
+          (5, 1, 1), (6, 1, 1), (8, 1, 1), (9, 1, 1);
+      `)
+      const results = await searchMediaByName(db, 'mountain', 2, [1])
+      expect(results.map(({id, width, height}) => ({id, width, height}))).toEqual([
+        {id: 5, width: 1200, height: 800},
+        {id: 6, width: 1920, height: 1080},
+      ])
+      expect((await searchMediaByName(db, 'mountain', 10, [1])).map(row => row.id)).toEqual([5, 6, 9])
+    } finally {
+      closeTestDb({sqlite, dbPath})
+    }
+  })
+
   it('includes video hits when images dominate the global name ranking', async () => {
     const {sqlite, db, dbPath} = createSearchTestDb()
 
@@ -99,6 +125,37 @@ describe('globalSearch FTS', () => {
       const count = await searchGlobalMediaPage(db, 'actor', 1, 0, {limit: 2, countOnly: true})
       expect(count.total).toBe(first.items.length + second.items.length)
       expect(count.items).toEqual([])
+    } finally {
+      closeTestDb({sqlite, dbPath})
+    }
+  })
+
+  it('counts pinned-tag matches across all pages without counting other types or trash', async () => {
+    const {sqlite, db, dbPath} = createSearchTestDb()
+    try {
+      sqlite.exec(`
+        INSERT INTO media (id, path, name, mediaTypeId, deletedAt, createdAt, updatedAt) VALUES
+          (5, '/pinned.jpg', 'Pinned image', 2, NULL, '', ''),
+          (6, '/trashed.mp4', 'Trashed video', 1, '2026-01-01', '', ''),
+          (7, '/active.mp4', 'Active video', 1, '', '', '');
+        INSERT INTO tagsInMedia (mediaId, tagId, metaId) VALUES
+          (1, 1, 2), (5, 1, 1), (6, 1, 1), (7, 1, 1);
+      `)
+      for (const {tagIds, mediaTypeId, total} of [
+        {tagIds: [1], mediaTypeId: 1, total: 3},
+        {tagIds: [1, 1], mediaTypeId: 1, total: 3},
+        {tagIds: [1, 2], mediaTypeId: 1, total: 1},
+        {tagIds: [1], mediaTypeId: 2, total: 1},
+        {tagIds: [999], mediaTypeId: 1, total: 0},
+        {tagIds: [], mediaTypeId: 1, total: 0},
+      ]) {
+        const count = await searchGlobalMediaPage(db, '  ', mediaTypeId, 100, {
+          tagIds, limit: 1, countOnly: true,
+        })
+        expect(count).toEqual({items: [], nextOffset: null, total})
+        const page = await searchGlobalMediaPage(db, '', mediaTypeId, 0, {tagIds, limit: 200})
+        expect(page.items).toHaveLength(total)
+      }
     } finally {
       closeTestDb({sqlite, dbPath})
     }

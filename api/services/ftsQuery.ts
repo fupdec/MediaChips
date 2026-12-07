@@ -4,6 +4,7 @@ import {
 } from '../../shared/globalSearchMatch'
 
 export {
+  createGlobalSearchMatcher,
   matchesGlobalSearchName,
   splitGlobalSearchTokens,
   tokenMatchesQueryPart,

@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Media country filters evaluate country lists once per tag and reuse the matching tag set while checking media links, reducing repeated country parsing in list counts and exact-country filters.
 
+- FTS name search ranks and limits matching media IDs before loading image/video dimensions, avoiding metadata lookups for hits outside the result limit.
+
+- Search counts for pinned-tag filters run as SQL aggregates instead of transferring every matching media name to JavaScript.
+
+- Global text search prepares each query once per result list and skips word/CamelCase tokenization when substring matching already succeeds, preserving Unicode matching.
+
 - Fallback filtering prepares text, extension and metadata-ID conditions once per request and stops checking an item as soon as an AND/OR result is decided.
 
 - Tag lists and fallback filtering prepare database rows using an ID index instead of repeatedly scanning the growing list, reducing overhead for large tag catalogs.

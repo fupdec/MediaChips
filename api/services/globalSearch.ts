@@ -4,7 +4,7 @@ import {
   buildFtsMatchQuery,
   buildTagFtsMatchQuery,
   isFtsSearchAvailable,
-  matchesGlobalSearchName,
+  createGlobalSearchMatcher,
   type GlobalSearchTagMatchSource,
   type GlobalSearchTagResult,
 } from './ftsQuery'
@@ -113,16 +113,23 @@ async function searchMediaByNameFts(
        ORDER BY matches.position, matches.score, matches.id`, replacements)
   }
 
-  return queryAll(db, `${MEDIA_SEARCH_SELECT}
-     FROM media_fts
-              INNER JOIN media ON media.id = media_fts.rowid
-              ${pinnedJoin}
+  // Rank and limit IDs before fetching metadata for potentially thousands of hits.
+  return queryAll(db, `WITH matches AS MATERIALIZED (
+       SELECT media.id, bm25(media_fts) AS score
+       FROM media_fts
+                INNER JOIN media ON media.id = media_fts.rowid
+                ${pinnedJoin}
+       WHERE media_fts MATCH :match
+         AND ${MEDIA_NOT_IN_TRASH_SQL}
+       ORDER BY bm25(media_fts), media.id
+       LIMIT :limit
+     )
+     ${MEDIA_SEARCH_SELECT}
+     FROM matches
+              INNER JOIN media ON media.id = matches.id
               LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId
               LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId
-     WHERE media_fts MATCH :match
-       AND ${MEDIA_NOT_IN_TRASH_SQL}
-     ORDER BY bm25(media_fts)
-     LIMIT :limit`, replacements)
+     ORDER BY matches.score, matches.id`, replacements)
 }
 
 async function searchMediaByName(
@@ -152,7 +159,8 @@ async function searchMediaByName(
     rows = await searchMediaByNameLike(db, trimmed, sqlLimit, pinnedTagIds)
   }
 
-  return rows.filter((row) => matchesGlobalSearchName(String(row.name || ''), trimmed))
+  const matchesName = createGlobalSearchMatcher(trimmed)
+  return rows.filter((row) => matchesName(String(row.name || '')))
 }
 
 async function searchMediaByBookmark(
@@ -179,11 +187,9 @@ async function searchMediaByBookmark(
        AND ${MEDIA_NOT_IN_TRASH_SQL}
      LIMIT :limit`, replacements)
 
+  const matchesBookmark = createGlobalSearchMatcher(trimmed)
   return rows
-    .filter((row) => matchesGlobalSearchName(
-      row.bookmark == null ? '' : String(row.bookmark),
-      trimmed,
-    ))
+    .filter((row) => matchesBookmark(row.bookmark == null ? '' : String(row.bookmark)))
     .map((row) => {
       const bookmark = row.bookmark == null ? '' : String(row.bookmark)
       const {bookmark: _bookmark, ...mediaRow} = row
@@ -220,11 +226,9 @@ async function searchMediaByContent(
        AND ${MEDIA_NOT_IN_TRASH_SQL}
      LIMIT :limit`, replacements)
 
+  const matchesContent = createGlobalSearchMatcher(trimmed)
   return rows
-    .filter((row) => matchesGlobalSearchName(
-      row.textContentBody == null ? '' : String(row.textContentBody),
-      trimmed,
-    ))
+    .filter((row) => matchesContent(row.textContentBody == null ? '' : String(row.textContentBody)))
     .map((row) => {
       const body = row.textContentBody == null ? '' : String(row.textContentBody)
       const {textContentBody: _body, ...mediaRow} = row
@@ -507,6 +511,21 @@ async function searchGlobalMediaPage(
 ) {
   const trimmed = query.trim()
   const pinnedTagIds = normalizeSearchTagIds(options.tagIds)
+  if (options.countOnly && !trimmed) {
+    if (!pinnedTagIds.length) return {items: [], nextOffset: null, total: 0}
+
+    // No text post-filter is needed: keep large pinned-tag counts inside SQLite.
+    const [row] = queryAll<{total: number}>(db, `SELECT COUNT(*) AS total
+      FROM media
+      ${PINNED_MEDIA_JOIN}
+      WHERE media.mediaTypeId = :mediaTypeId
+        AND ${MEDIA_NOT_IN_TRASH_SQL}`, {
+      mediaTypeId,
+      ...pinnedTagReplacements(pinnedTagIds),
+    })
+    return {items: [], nextOffset: null, total: row.total}
+  }
+  const matchesName = createGlobalSearchMatcher(trimmed)
   const limit = normalizeSearchLimit(options.limit)
   const match = buildFtsMatchQuery(trimmed)
   const tags = await searchTagsByName(db, trimmed, {excludeTagIds: pinnedTagIds})
@@ -540,7 +559,7 @@ async function searchGlobalMediaPage(
       SELECT media.name, ${tagMatch} AS byTag
       ${candidates}`, replacements)
     const total = matches.reduce((count, row) => count + Number(
-      !trimmed || Boolean(row.byTag) || matchesGlobalSearchName(row.name, trimmed),
+      !trimmed || Boolean(row.byTag) || matchesName(row.name),
     ), 0)
     return {items: [], nextOffset: null, total}
   }
@@ -559,7 +578,7 @@ async function searchGlobalMediaPage(
      ORDER BY matches.score IS NULL, matches.score, media.id`, replacements)
   return {
     items: rows.slice(0, limit).flatMap(({byTag, ...row}) => {
-      const byName = trimmed && matchesGlobalSearchName(String(row.name || ''), trimmed)
+      const byName = trimmed && matchesName(String(row.name || ''))
       if (!byName && !byTag && trimmed) return []
       return [{...row, matchSource: byName ? (byTag ? 'both' : 'name') : 'tag'}]
     }),
