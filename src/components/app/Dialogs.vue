@@ -16,6 +16,7 @@
     </v-dialog>
 
     <DialogLogin
+      v-if="appStore.isLocked"
       :model-value="appStore.isLocked"
       @close="closeApp"
       @success="appStore.isLocked = false"
@@ -30,11 +31,13 @@
     <DialogChangelog v-if="dialogsStore.changelog.show"/>
 
     <DialogKeyboardShortcuts
+      v-if="showKeyboardShortcuts"
       v-model="showKeyboardShortcuts"
       @open-player-docs="openPlayerHotkeyDocs"
     />
 
     <DialogMediaAdding
+      v-if="addMediaDialogOpen"
       v-model="addMediaDialogOpen"
       hide-activator
       :initial-paths="addMediaInitialPaths"

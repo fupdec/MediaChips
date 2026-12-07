@@ -1,0 +1,326 @@
+{
+  "date": "2026-12-06T17:14:34.184Z",
+  "viewport": [
+    1440,
+    900
+  ],
+  "browser": "headless Chromium",
+  "cache": "Fresh browser contexts; routing disables HTTP cache; backend and OS caches warm",
+  "setting": {
+    "view": 1,
+    "size": 2.25,
+    "limit": 101,
+    "sortBy": "27",
+    "sortDir": "desc"
+  },
+  "method": {
+    "warmupPairs": 1,
+    "measuredPairs": 5,
+    "order": "before/after on odd runs, after/before on even runs",
+    "baseline": "Transformed copies of useItemsPageInit.ts, useAppBootstrap.ts and Dialogs.vue captured before edits. All other modules and backend shared.",
+    "readiness": "Visible card/image DOM readiness, sampled approximately every 50 ms with a following animation frame; not compositor paint timestamps.",
+    "controls": "Same saved infinite-scroll view, filters, size, sort, viewport and first 24 ordered IDs. Settings writes and transcode cleanup intercepted. Existing unnamed filter context verified before its lookup.",
+    "limitations": [
+      "Development Vite UI, not a production build or Electron window",
+      "Backend/OS caches warm; browser HTTP cache disabled by request routing",
+      "Only video library initial screen and 1600 px down/up scrolling measured",
+      "Background load varied; differences of a few tens of milliseconds should not be treated as a guaranteed speedup"
+    ]
+  },
+  "summary": {
+    "before": {
+      "firstCardMs": 1632.5,
+      "viewportPostersMs": 1729.5,
+      "listRequestStartMs": 1447.3,
+      "listRequestDurationMs": 27.2,
+      "scrollFrameP95Ms": 16.6
+    },
+    "after": {
+      "firstCardMs": 1574.9,
+      "viewportPostersMs": 1701.2,
+      "listRequestStartMs": 1345,
+      "listRequestDurationMs": 26.9,
+      "scrollFrameP95Ms": 16.6
+    }
+  },
+  "samples": [
+    {
+      "variant": "after",
+      "run": 2,
+      "firstCard": 1522.7999999523163,
+      "firstPoster": 1652.3999998569489,
+      "viewportPosters": 1652.3999998569489,
+      "marks": {
+        "shell": 630.8999998569489,
+        "content": 1060.5999999046326
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.59999999999991,
+        "maxFrame": 41.79999999999973,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "before",
+      "run": 2,
+      "firstCard": 1550.2999999523163,
+      "firstPoster": 1668,
+      "viewportPosters": 1668,
+      "marks": {
+        "shell": 641.7000000476837,
+        "content": 1140.5
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.699999999999818,
+        "maxFrame": 49.90000000000009,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "before",
+      "run": 3,
+      "firstCard": 1556.1000001430511,
+      "firstPoster": 1676.1000001430511,
+      "viewportPosters": 1676.1000001430511,
+      "marks": {
+        "shell": 629.2000000476837,
+        "content": 1131.2000000476837
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.600000000000364,
+        "maxFrame": 33.20000000000027,
+        "over33": 0
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "after",
+      "run": 3,
+      "firstCard": 1574.9000000953674,
+      "firstPoster": 1701.2000000476837,
+      "viewportPosters": 1701.2000000476837,
+      "marks": {
+        "shell": 658.6000001430511,
+        "content": 1153.6000001430511
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.600000000000364,
+        "maxFrame": 41.69999999999982,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "after",
+      "run": 4,
+      "firstCard": 1615.5999999046326,
+      "firstPoster": 1721.7999999523163,
+      "viewportPosters": 1721.7999999523163,
+      "marks": {
+        "shell": 747.4000000953674,
+        "content": 1158.2999999523163
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 15.900000000000546,
+        "maxFrame": 41.59999999999991,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "before",
+      "run": 4,
+      "firstCard": 1885.7999999523163,
+      "firstPoster": 2120.399999856949,
+      "viewportPosters": 2120.399999856949,
+      "marks": {
+        "shell": 899,
+        "content": 1439.2000000476837
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.59999999999991,
+        "maxFrame": 33.30000000000018,
+        "over33": 0
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "before",
+      "run": 5,
+      "firstCard": 1944.9000000953674,
+      "firstPoster": 2184.600000143051,
+      "viewportPosters": 2184.600000143051,
+      "marks": {
+        "shell": 946.7000000476837,
+        "content": 1493.1000001430511
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.699999999999818,
+        "maxFrame": 41.80000000000018,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "after",
+      "run": 5,
+      "firstCard": 1933.9000000953674,
+      "firstPoster": 2037.7999999523163,
+      "viewportPosters": 2037.7999999523163,
+      "marks": {
+        "shell": 1029.7999999523163,
+        "content": 1473.2000000476837
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.600000000000364,
+        "maxFrame": 40.69999999999982,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "after",
+      "run": 6,
+      "firstCard": 1471.9000000953674,
+      "firstPoster": 1608.4000000953674,
+      "viewportPosters": 1608.4000000953674,
+      "marks": {
+        "shell": 622.9000000953674,
+        "content": 1046.7000000476837
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.5,
+        "maxFrame": 42.30000000000018,
+        "over33": 1
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    },
+    {
+      "variant": "before",
+      "run": 6,
+      "firstCard": 1632.5,
+      "firstPoster": 1729.5,
+      "viewportPosters": 1729.5,
+      "marks": {
+        "shell": 689.8000001907349,
+        "content": 1131.6000001430511
+      },
+      "idsHash": "670b75a03eef4ae6b65d3412caed6b8dc1a52a6ce9aa58483a46de8ceb85abbf",
+      "firstQueryHash": "e6a34bf1b2f77076ea37a57f8dc9a3edecc14c54e25332482c280834e21b6326",
+      "mounted": 24,
+      "visible": 9,
+      "scroll": {
+        "maxTop": 1600,
+        "endTop": 0,
+        "p95": 16.599999999999454,
+        "maxFrame": 33.399999999999636,
+        "over33": 0
+      },
+      "errors": [],
+      "blocked": [
+        "DELETE /api/transcode/streams"
+      ]
+    }
+  ],
+  "dialogsVerified": [
+    {
+      "variant": "before",
+      "dialogs": [
+        "keyboard shortcuts",
+        "add media",
+        "login"
+      ]
+    },
+    {
+      "variant": "after",
+      "dialogs": [
+        "keyboard shortcuts",
+        "add media",
+        "login"
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import {getFilterObject} from '@/services/formatUtils'
 import {isTagPageQuickFilter} from '@/constants/tagPageQuickFilter'
 import {getSavedFilters} from '@/services/filterService'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
-import {isImageMediaType} from '@/utils/mediaType'
+import {findMediaTypeById, isImageMediaType} from '@/utils/mediaType'
 import {normalizeSortBy} from '@/utils/mediaSortFilter'
 import {normalizeItemsView} from '@/utils/itemsView'
 import {
@@ -88,6 +88,8 @@ export function useItemsPageInit({
   }
 
   const fetchMediaType = async (): Promise<MediaType> => {
+    const catalogEntry = findMediaTypeById(appStore.mediaTypes, props.mediaTypeId)
+    if (catalogEntry) return {...catalogEntry}
     const res = await typedApi.getMediaTypeById(Number(props.mediaTypeId))
     return res.data
   }
@@ -301,15 +303,23 @@ export function useItemsPageInit({
     } else if (props.items_type === 'media') {
       // Drop stale tag meta so portrait aspect ratios cannot stick on video cards.
       meta.value = null
-      const mediaTypeData = await fetchMediaType()
+    }
+
+    // These reads depend on the page context, not on each other. Wait for all
+    // before applying sorting/filters so the first list request is still exact.
+    const [mediaTypeData, {filters, savedFilter}, assigned, {settings: pageSettings, shouldLinkFilter}] = await Promise.all([
+      props.items_type === 'media' ? fetchMediaType() : Promise.resolve(null),
+      fetchSavedFilterBundle(),
+      fetchPinnedMeta(),
+      fetchPageSettings(),
+    ])
+    if (mediaTypeData) {
       mediaType.value = mediaTypeData
       Object.assign(storeUpdates, {
         name: getMediaTypeName(mediaTypeData, t),
         icon: mediaTypeData.icon,
       })
     }
-
-    const {filters, savedFilter} = await fetchSavedFilterBundle()
     Object.assign(storeUpdates, {
       filters,
       savedFilter,
@@ -337,10 +347,8 @@ export function useItemsPageInit({
       }
     }
 
-    const assigned = await fetchPinnedMeta()
     storeUpdates.assigned = assigned
 
-    const {settings: pageSettings, shouldLinkFilter} = await fetchPageSettings()
     Object.assign(storeUpdates, applyPageSettings(pageSettings, assigned))
 
     const resolvedView = storeUpdates.view != null
