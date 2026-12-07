@@ -394,7 +394,6 @@ export function createAppTrayController(deps: {
   const platform = deps.platform ?? process.platform
   const traySupported = isTraySupportedPlatform(platform)
   let tray: Tray | null = null
-  let trayMenu: Menu | null = null
   let minimizeToTray = false
   let locale = normalizeTrayMenuLocale('en')
   let themeListenerBound = false
@@ -421,10 +420,9 @@ export function createAppTrayController(deps: {
 
   function applyContextMenu() {
     if (!tray) return
-    trayMenu = Menu.buildFromTemplate(buildTrayMenuTemplate(menuDeps()))
-    // On macOS the menu is popped up manually (see click handlers) so it still
-    // opens when another app owns a fullscreen Space.
-    if (platform !== 'darwin') tray.setContextMenu(trayMenu)
+    // Let AppKit track the status-item menu in the active Space, including
+    // another application's fullscreen Space, without activating our window.
+    tray.setContextMenu(Menu.buildFromTemplate(buildTrayMenuTemplate(menuDeps())))
   }
 
   function installDockMenu() {
@@ -480,19 +478,7 @@ export function createAppTrayController(deps: {
       applyContextMenu()
       bindTrayThemeListener()
 
-      if (platform === 'darwin') {
-        // macOS: context menu is primary; only restore if the window is hidden.
-        const popUp = () => {
-          if (!tray || !trayMenu) return
-          try {
-            tray.popUpContextMenu(trayMenu)
-          } catch (error) {
-            console.warn('Failed to pop up tray menu:', error)
-          }
-        }
-        tray.on('click', popUp)
-        tray.on('right-click', popUp)
-      } else {
+      if (platform !== 'darwin') {
         // Windows / Linux: left-click toggles visibility.
         tray.on('click', () => {
           const win = deps.getMainWindow()

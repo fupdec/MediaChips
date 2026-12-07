@@ -105,6 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Global search opens tag pages without depending on the dialog's closing animation completing.
 
+- macOS tray menus use native status-item menu tracking so they can open while another application occupies a fullscreen Space.
+
 - The player names the exact source it streams from — the chosen copy or the offline copy — instead of listing every connection that holds the file.
 
 ## [3.3.0] - 2026-12-05
