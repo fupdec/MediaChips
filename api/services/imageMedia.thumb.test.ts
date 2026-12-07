@@ -96,6 +96,24 @@ describe('imageMedia thumbs (sharp-first)', () => {
     expect(resized!.height).toBe(270)
   })
 
+  it('resizeImageToMaxEdge answers JPEGs from the frame header the same way as sharp', async () => {
+    const {default: sharp} = await import('sharp')
+    const make = (width: number, height: number) =>
+      sharp({create: {width, height, channels: 3, background: '#335'}}).jpeg().toBuffer()
+
+    const narrow = path.join(tmpDir, 'narrow-thumb.jpg')
+    fs.writeFileSync(narrow, await make(569, 320))
+    expect(await resizeImageToMaxEdge(narrow, 480)).toBeNull()
+    expect(await resizeImageToMaxEdge(await make(569, 320), 480)).toBeNull()
+
+    const wide = path.join(tmpDir, 'wide-thumb.jpg')
+    fs.writeFileSync(wide, await make(1000, 320))
+    const resized = await resizeImageToMaxEdge(wide, 480)
+    expect(resized?.width).toBe(480)
+    const resizedBuffer = await resizeImageToMaxEdge(await make(1000, 320), 480)
+    expect(resizedBuffer?.width).toBe(480)
+  })
+
   it('processAndSaveImage crops and resizes with sharp', async () => {
     const buffer = fs.readFileSync(samplePng)
     const out = path.join(tmpDir, 'processed.jpg')

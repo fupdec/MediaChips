@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markers are indexed by video and by tag, so opening a video in the player, chapter detection, deleting many videos and deleting or merging tags no longer scan every marker of the library (about 1000× faster lookups on a library with 100,000 markers).
 
+- The server remembers its on-the-fly thumbnail downscales per file version (up to 32 MB of resized images, plus a "no resize needed" note for every file), so a card thumbnail requested again — after the browser cache expires, by a second device, or by a card and its prefetch at the same moment — no longer runs the image decoder (96 card thumbnails: about 200 ms of server work before, under 1 ms when known).
+
 - Quiet metadata backfill for cards (missing sizes, durations) no longer hangs on a sleeping, hung or unplugged network share or external drive: it asks the drive once per batch, waits at most 2 seconds, and skips that drive's files instead of checking and probing each of them (such batches took from 5 seconds to 19 minutes before). Slow or skipped batches are logged in `server.log`.
 
 - Missing-file checks look at the drive or network share first (`/Volumes/…`, `/media/…`, `/mnt/…`, drive letters other than C:, `\\server\share`): when it is unplugged or offline, all of its files are marked missing with one check instead of one per card, and a hung share no longer ties up a check per file. Drive answers are reused for 10 seconds; the app also remembers up to 20,000 checked files instead of 2,000, so scrolling back through a large mosaic does not check them again.

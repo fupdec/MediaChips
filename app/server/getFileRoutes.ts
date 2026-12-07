@@ -15,6 +15,7 @@ import { parseVirtualZipPath } from '../../api/services/zipVirtualPath'
 import { evaluateFileServe } from '../../api/services/fileServePolicy'
 import { createLibraryPathCheck } from '../../api/services/libraryPathCheck'
 import { resizeImageToMaxEdge } from '../../api/services/imageMedia'
+import { createResizedImageCache } from '../../api/services/resizedImageCache'
 
 const FILE_MIME_TYPES = {
   '.jpg': 'image/jpeg',
@@ -145,6 +146,8 @@ export function registerGetFileRoutes({
   trustedRoots?: string[]
 }) {
   const isLibraryPath = createLibraryPathCheck(db)
+  // Grid thumbs repeat the same maxEdge request; skip sharp once the answer is known.
+  const resizedImages = createResizedImageCache({resize: resizeImageToMaxEdge})
 
   async function handleGetFile(req: ApiRequest, res: ApiResponse, {headOnly = false} = {}) {
     applyCorsHeaders(req, res)
@@ -285,7 +288,7 @@ export function registerGetFileRoutes({
 
       if (maxEdge && VIEWER_RESIZE_EXTS.has(ext)) {
         try {
-          const resized = await resizeImageToMaxEdge(resolvedPath, maxEdge)
+          const resized = await resizedImages.get(resolvedPath, stats, maxEdge)
           if (resized) {
             res.setHeader('Content-Type', 'image/jpeg')
             res.setHeader('Cache-Control', cacheControl)

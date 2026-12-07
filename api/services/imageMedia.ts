@@ -8,6 +8,7 @@ import exifr from 'exifr'
 import { Jimp } from 'jimp'
 import {getCenterCropRect, getDisplayDimensions} from './imageGeometry'
 import {writeFileAtomically} from './safeFileReplace'
+import {parseJpegDimensionsFromBuffer, readJpegDimensions} from './jpegDimensions'
 
 const execFileAsync = promisify(execFile)
 
@@ -135,6 +136,16 @@ async function resizeImageToMaxEdge (
   input: string | Buffer,
   maxEdge: number,
 ): Promise<{buffer: Buffer; width: number; height: number} | null> {
+  // Fast path: a JPEG already within the limit (every 569x320 video thumb against the 480 card
+  // limit) is served as-is. Its frame header answers that without starting sharp, which cost
+  // ~1 ms per card thumb. Orientation does not matter: only the longest edge is compared.
+  const jpegDimensions = typeof input === 'string'
+    ? (/\.(jpe?g|jfif)$/i.test(input) ? await readJpegDimensions(input) : null)
+    : parseJpegDimensionsFromBuffer(input)
+  if (jpegDimensions && Math.max(jpegDimensions.width, jpegDimensions.height) <= maxEdge * MAX_EDGE_SLACK) {
+    return null
+  }
+
   const sharp = await getSharp()
   return withDecodableImageInput(input, async (source, forceJpeg) => {
     const meta = await sharp(source, SHARP_READ_OPTIONS).rotate().metadata()
