@@ -1460,6 +1460,7 @@ html.dev-text-selection body * {
 
 .context-menu {
   padding: 4px !important;
+  max-width: min(280px, calc(100vw - 24px));
   .wrapper {
     max-height: calc(100vh - 100px);
     overflow-x: hidden;
@@ -1500,6 +1501,58 @@ html.dev-text-selection body * {
   color: inherit;
   opacity: var(--v-border-opacity);
   background: transparent;
+}
+
+.context-menu__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 8px 8px;
+  pointer-events: none;
+}
+
+.context-menu__hint-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+}
+
+.context-menu__hint-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.context-menu__hint-text,
+.context-menu__hint-line {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+}
+
+.context-menu__hint-chord {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-width: 0;
+}
+
+.context-menu__hint-key {
+  display: inline-flex;
+  flex: 0 0 auto;
+  transform: scale(0.88);
+  transform-origin: center;
 }
 
 .bottom-menu-mobile {

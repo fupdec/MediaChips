@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Inspector view mode lets you change rating and favorite without switching to edit; multi-select offers a Bulk edit button instead of an empty column; and remote/NAS items show source availability in the inspector. Unsaved inline edits are no longer auto-saved when switching cards (use Save).
+
+- Date metadata fields clear with the X without opening the calendar; Cmd/Ctrl+click on a sidebar tag filters the current media grid (OS-aware key in the Tags ⋯ menu and tag tooltips).
+
+- Network and cloud video cards show a source badge with a hover-preview hint; if a frame grid already exists, hover can still scrub that grid without streaming the remote file.
+
+
 - Keep settings search visible and pin the active category heading while scrolling desktop navigation.
 
 - Remove tooltips from settings navigation sections and show descriptions only on hover on devices that support it, with animated expansion and fading, without reserving subtitle space when not hovered.

@@ -69,6 +69,11 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    &--icon-only {
+      gap: 0;
+      padding: 7px;
+    }
   }
 
   /* A tag is being dragged: every card that can take it shows a quiet drop zone. */
@@ -1729,6 +1734,21 @@
     font-weight: 500;
     pointer-events: auto;
     cursor: pointer;
+  }
+  .item-remote-source-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    pointer-events: none;
   }
   .preview {
     opacity: 1;
@@ -5234,8 +5254,9 @@ body > .video-preview-container.video-preview-container--expanded {
 
   // Favorite dot: a favorite card has no glow; while the card is idle a small
   // pink dot sits where the heart is. On hover/focus it becomes the usual
-  // heart again, so the favorite can still be toggled.
-  &:not(.big-preview):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on {
+  // heart again, so the favorite can still be toggled. XS cards keep the heart
+  // itself — the pink dot is too easy to miss on a tiny poster.
+  &:not(.big-preview):not(.item__size-1):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on {
     opacity: 1;
     background: transparent;
     backdrop-filter: none;
@@ -5262,10 +5283,8 @@ body > .video-preview-container.video-preview-container--expanded {
     }
   }
 
-  // XS: the resolution dot is pulled 0.25 chip-font closer to the corner; do the same.
-  &.item__size-1:not(.item-view-5):not(.big-preview):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on::after {
-    top: calc(var(--chip-font) * 0.45);
-    right: calc(var(--chip-font) * 0.45);
+  &.item__size-1:not(.item-view-5):not(.big-preview):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on {
+    opacity: 1;
   }
 }
 

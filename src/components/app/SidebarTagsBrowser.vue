@@ -264,9 +264,9 @@
                 'sidebar-tags-browser__tag--active': isTagFilterActive(tag.id),
                 'sidebar-tags-browser__tag--favorite': tag.favorite,
               }"
-              :title="tag.name"
+              :title="t('browser_layout.tag_filter_hint', {name: tag.name, mod: modClickLabel})"
               draggable="true"
-              @click="onTagClick(tag, $event)"
+              @click="onTagClick(tag, $event, category)"
               @mouseenter="onTagHover($event, tag, category)"
               @mouseleave="hideHoverImage"
               @dragstart.stop="onTagDragStart(tag, category, $event)"
@@ -328,6 +328,7 @@ import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore} from '@/stores/items'
 import {metaPath, useLibraryNavItems} from '@/composable/useLibraryNavItems'
 import {useBrowserTagFilter} from '@/composable/useBrowserTagFilter'
+import {useAppPlatform} from '@/composable/useAppPlatform'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
 import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {createTagsInteractive} from '@/composable/createTagsInteractive'
@@ -348,6 +349,7 @@ import type {Meta, Tag} from '@/types/stores'
 import {clearMediaTagDrag, writeMediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {setTagDragImage} from '@/utils/tagDragGhost'
 import {splitHighlightSegments, type HighlightSegment} from '@/utils/highlightSegments'
+import {resolveTagSearchEnter} from '@/utils/tagSearchEnter'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
@@ -371,6 +373,9 @@ const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const {metaArray} = useLibraryNavItems()
 const {isTagFilterActive, filterByTag} = useBrowserTagFilter()
+const {isMac} = useAppPlatform()
+/** Matches Vuetify v-hotkey `meta` label for native title tooltips. */
+const modClickLabel = computed(() => (isMac ? '⌘' : 'Ctrl'))
 const {moveTagsToCategory} = useMoveTagsToCategory()
 const {reparentCategory} = useHierarchyReparent()
 
@@ -673,7 +678,7 @@ const tagCountByMetaId = computed(() => {
 })
 
 const canDragCategoryToNest = computed(() =>
-  !props.editMode
+  props.editMode
   && !searchTrimmed.value
   && hasEmptyCategoryNestTarget(categoryRows.value, tagCountByMetaId.value),
 )
@@ -731,6 +736,9 @@ function dropStateFor(category: Meta) {
 }
 
 function onCategoryItemDragStart(category: Meta, event: DragEvent) {
+  // Sortable owns drags from the reorder handle; canceling that native event
+  // would also cancel the Sortable drag.
+  if ((event.target as Element | null)?.closest('.sidebar-tags-browser__category-drag')) return
   if (!canDragCategoryToNest.value) {
     event.preventDefault()
     return
@@ -919,11 +927,12 @@ function onTagHover(event: MouseEvent, tag: Tag, category: Meta): void {
   })
 }
 
-async function onTagClick(tag: Tag, event?: MouseEvent): Promise<void> {
+async function onTagClick(tag: Tag, event?: MouseEvent, category?: Meta): Promise<void> {
   if (suppressNextClick.value) return
   hideHoverImage()
-  if (event && (event.metaKey || event.ctrlKey || event.shiftKey)) {
-    await filterByTag(tag)
+  if (event && (event.metaKey || event.ctrlKey)) {
+    const metaId = tag.metaId ?? category?.id
+    await filterByTag({...tag, metaId})
     return
   }
   openTagPage(tag)
@@ -935,10 +944,26 @@ function openTagPage(tag: Tag): void {
   void router.push(`/tag?metaId=${tag.metaId}&tagId=${tag.id}`)
 }
 
+function matchedTagsForSearch(): Tag[] {
+  const matched: Tag[] = []
+  for (const tags of tagsByMetaId.value.values()) {
+    matched.push(...tags)
+  }
+  return matched
+}
+
 function onSearchEnter(): void {
-  if (!canCreateTag.value) return
-  if (defaultCreateCategoryId.value == null) return
-  void createTagInCategory(defaultCreateCategoryId.value)
+  const action = resolveTagSearchEnter({
+    matchedTags: matchedTagsForSearch(),
+    canCreate: canCreateTag.value && defaultCreateCategoryId.value != null,
+  })
+  if (action.type === 'open') {
+    void onTagClick(action.tag)
+    return
+  }
+  if (action.type === 'create' && defaultCreateCategoryId.value != null) {
+    void createTagInCategory(defaultCreateCategoryId.value)
+  }
 }
 
 async function createTagInCategory(metaId: number): Promise<void> {
@@ -1248,7 +1273,7 @@ async function onMetaCreated(): Promise<void> {
   opacity: 0.45;
 }
 
-.sidebar-tags-browser--nest-drag:not(.sidebar-tags-browser--editing) .sidebar-tags-browser__category-header {
+.sidebar-tags-browser--nest-drag.sidebar-tags-browser--editing .sidebar-tags-browser__category-link {
   cursor: grab;
 }
 

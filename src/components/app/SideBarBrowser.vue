@@ -418,6 +418,7 @@
                         icon
                         size="x-small"
                         variant="text"
+                        class="sidebar-browser__library-visibility"
                         :aria-label="link.hidden
                           ? t('meta.settings.show_in_navigation')
                           : t('meta.settings.hide_in_navigation')"
@@ -583,6 +584,8 @@
             <v-menu
               v-else
               location="bottom end"
+              :transition="false"
+              content-class="app-bar-more-menu"
             >
               <template #activator="{props: tagsMenuProps}">
                 <v-btn
@@ -597,9 +600,14 @@
               </template>
               <v-list
                 density="compact"
-                class="sidebar-section__menu"
+                class="context-menu"
+                :lines="false"
+                nav
+                rounded="lg"
+                min-width="220"
               >
                 <v-list-item
+                  link
                   :prepend-icon="allTagsLink.icon"
                   :title="allTagsLink.title"
                   :to="allTagsLink.to"
@@ -608,6 +616,7 @@
                   color="primary"
                 />
                 <v-list-item
+                  link
                   :prepend-icon="tagsAllExpanded ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal'"
                   :title="tagsAllExpanded
                     ? t('browser_layout.collapse_all_categories')
@@ -615,15 +624,34 @@
                   @click="toggleAllTagCategories"
                 />
                 <v-list-item
+                  link
                   prepend-icon="mdi-plus"
                   :title="t('all_tags.add_category')"
                   @click="openCreateCategoryFromSidebar"
                 />
                 <v-list-item
+                  link
                   prepend-icon="mdi-pencil-outline"
                   :title="t('navigation.edit_menu_items')"
                   @click="tagsEditMode = true"
                 />
+                <div
+                  class="context-menu__divider"
+                  role="separator"
+                />
+                <ContextMenuHint>
+                  <span class="context-menu__hint-line">
+                    {{ t('browser_layout.tag_click_hint_open') }}
+                  </span>
+                  <span class="context-menu__hint-line context-menu__hint-chord">
+                    <v-hotkey
+                      keys="meta"
+                      variant="flat"
+                      class="context-menu__hint-key"
+                    />
+                    <span>{{ t('browser_layout.tag_click_hint_filter') }}</span>
+                  </span>
+                </ContextMenuHint>
               </v-list>
             </v-menu>
           </div>
@@ -829,6 +857,7 @@ import {isLibraryNavLinkActive} from '@/utils/libraryNavActive'
 import {typedApi} from '@/services/typedApi'
 import {useEventBus} from '@/utils/eventBus'
 import SidebarTagsBrowser from '@/components/app/SidebarTagsBrowser.vue'
+import ContextMenuHint from '@/components/elements/ContextMenuHint.vue'
 import {useAppStore} from '@/stores/app'
 import {useNavigationLayout} from '@/composable/useNavigationLayout'
 
@@ -1751,27 +1780,6 @@ watch(
   }
 }
 
-.sidebar-section__menu {
-  padding: 2px 0 !important;
-
-  :deep(.v-list-item) {
-    min-height: 28px !important;
-    padding-inline: 8px 12px !important;
-  }
-
-  :deep(.v-list-item-title) {
-    font-size: 0.8125rem;
-  }
-
-  :deep(.v-list-item__prepend > .v-icon) {
-    font-size: 16px;
-  }
-
-  :deep(.v-list-item__spacer) {
-    width: 8px !important;
-  }
-}
-
 /* Library list */
 
 .sidebar-browser__nav {
@@ -1857,6 +1865,13 @@ watch(
   flex-shrink: 0;
   cursor: grab;
   margin-inline-end: 2px;
+}
+
+.sidebar-browser__library-visibility {
+  /* Keep the edit action within the normal row's content height, including list padding. */
+  width: 24px !important;
+  height: 24px !important;
+  margin-block: -4px;
 }
 
 .sidebar-browser__library-ghost {

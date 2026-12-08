@@ -693,6 +693,7 @@
                 <v-text-field
                   v-if="entry.item.meta?.type === 'date'"
                   @click="pickDate(getItemKey(entry.item))"
+                  @click:clear.stop="clearDate(getItemKey(entry.item))"
                   :model-value="getStringVal(entry.item)"
                   :prepend-inner-icon="propRows ? 'mdi-calendar-blank-outline' : undefined"
                   v-bind="fieldCaption(metaName(entry.item))"
@@ -1644,11 +1645,19 @@ const pickDate = (metaId: string | number) => {
   datePicker.value.metaId = metaId
 }
 
+const clearDate = (metaId: string | number) => {
+  datePicker.value.dialog = false
+  vals.value[metaId] = null
+}
+
 const setDate = (date: string | Date | null) => {
   datePicker.value.dialog = false
-  if (datePicker.value.metaId != null && date) {
-    vals.value[datePicker.value.metaId] = dayjs(date).format('YYYY-MM-DD')
+  if (datePicker.value.metaId == null) return
+  if (!date) {
+    vals.value[datePicker.value.metaId] = null
+    return
   }
+  vals.value[datePicker.value.metaId] = dayjs(date).format('YYYY-MM-DD')
 }
 
 const equalOld = (metaId: string | number, metaType?: string) => {
@@ -2153,10 +2162,8 @@ onMounted(async () => {
 
 watch(currentItemId, async (itemId, previousItemId) => {
   if (!itemId || itemId === previousItemId) return
-  // Inspector edits in-place: persist pending changes before loading the next item.
-  if (isInspectorLayout.value && previousItemId != null && getIsDirty()) {
-    await save({itemId: previousItemId})
-  }
+  // InspectorPanel.flushEdits() already persists dirty inspector edits before the
+  // focused card changes; only reload the form for the next item here.
   if (mediaOverride.value && Number(mediaOverride.value.id) !== Number(itemId)) {
     mediaOverride.value = null
   }

@@ -31,6 +31,12 @@
           role="separator"
         />
 
+        <ContextMenuHint
+          v-else-if="sub.type == 'hint'"
+          :text="sub.name"
+          :icon="sub.icon || 'information-outline'"
+        />
+
         <ContextMenuNested v-else-if="sub.type == 'menu'" :item="sub"/>
       </div>
     </v-list-group>
@@ -108,6 +114,12 @@
                 role="separator"
               />
 
+              <ContextMenuHint
+                v-else-if="sub.type == 'hint'"
+                :text="sub.name"
+                :icon="sub.icon || 'information-outline'"
+              />
+
               <ContextMenuNested
                 v-else-if="sub.type == 'menu'"
                 @show-parent="showCurrent"
@@ -127,6 +139,7 @@ import type {ComponentPublicInstance, PropType} from 'vue'
 import {computed, nextTick, ref, watch} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useContextMenu} from '@/stores/contextMenu'
+import ContextMenuHint from '@/components/elements/ContextMenuHint.vue'
 import type {ContextMenuEntry} from '@/types/stores'
 
 const NESTED_MENU_Z_INDEX = 30010

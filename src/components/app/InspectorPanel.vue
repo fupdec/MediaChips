@@ -6,10 +6,9 @@
     permanent
     location="right"
     :width="panelWidth"
-    class="inspector-panel"
+    class="inspector-panel inspector-panel--edit"
     :class="{
       'inspector-panel--empty': !focusedItem && !pendingDraft,
-      'inspector-panel--edit': inlineEdit,
     }"
   >
     <div class="inspector-panel__inner">
@@ -17,25 +16,7 @@
         <span class="inspector-panel__title">{{ t('browser_layout.inspector') }}</span>
 
         <div class="inspector-panel__header-actions">
-          <v-btn
-            class="inspector-panel__mode"
-            icon
-            variant="text"
-            size="x-small"
-            :aria-label="inlineEdit
-              ? t('browser_layout.inspector_mode_view')
-              : t('browser_layout.inspector_mode_edit')"
-            @click="toggleInlineEdit"
-          >
-            <v-tooltip activator="parent" location="top">
-              {{ inlineEdit
-                ? t('browser_layout.inspector_mode_view')
-                : t('browser_layout.inspector_mode_edit') }}
-            </v-tooltip>
-            <v-icon>
-              {{ inlineEdit ? 'mdi-eye-outline' : 'mdi-pencil-outline' }}
-            </v-icon>
-          </v-btn>
+          <Notifications class="inspector-panel__notifications"/>
 
           <v-btn
             class="inspector-panel__toggle"
@@ -54,6 +35,7 @@
             <!-- Same glyph as the app bar button that brings the panel back (and the sidebar's dock-left). -->
             <v-icon>mdi-dock-right</v-icon>
           </v-btn>
+
         </div>
       </div>
 
@@ -108,6 +90,32 @@
             {{ t('common.editing') }}
           </v-btn>
         </div>
+      </div>
+
+      <div
+        v-else-if="isMultiSelect"
+        class="inspector-panel__empty inspector-panel__empty--multi"
+      >
+        <v-icon
+          size="40"
+          class="mb-3 opacity-40"
+        >
+          mdi-checkbox-multiple-marked-outline
+        </v-icon>
+        <div class="text-body-2 text-medium-emphasis text-center">
+          {{ t('originals.selected_count', {count: multiSelectCount}) }}
+        </div>
+        <v-btn
+          v-if="supportsBulkEdit"
+          class="mt-4"
+          color="primary"
+          variant="tonal"
+          rounded="lg"
+          prepend-icon="mdi-pencil-plus-outline"
+          @click="openBulkEdit"
+        >
+          {{ t('context_menu.bulk_edit') }}
+        </v-btn>
       </div>
 
       <div
@@ -273,6 +281,13 @@
               class="inspector-panel__originals"
               :media="focusedMedia"
             />
+
+            <MediaCatalogSourceInfo
+              v-if="focusedMedia"
+              class="inspector-panel__source"
+              compact
+              :media="focusedMedia"
+            />
           </div>
 
           <details
@@ -301,229 +316,53 @@
 
           <div class="inspector-panel__body">
 
-            <template v-if="inlineEdit">
-              <EditPinnedMetaValues
-                v-if="focusedMedia"
-                ref="editingRef"
-                class="inspector-panel__editor"
-                layout="inspector"
-                :show-overview="false"
-                :media="focusedMedia"
-                @dirty-change="formDirty = $event"
-                @saved="onSaved"
-              />
-              <EditPinnedMetaValues
-                v-else-if="focusedTag && meta"
-                ref="editingRef"
-                class="inspector-panel__editor"
-                layout="inspector"
-                :show-overview="false"
-                :tag="focusedTag"
-                :meta="meta"
-                @dirty-change="formDirty = $event"
-                @saved="onSaved"
-              />
-            </template>
-
-            <div
-              v-else
-              class="inspector-view"
-              :class="{'inspector-view--icons': labelIcons}"
-            >
-              <EditingSectionHeader
-                :title="t('editing.section_main')"
-                icon="mdi-card-account-details-outline"
-              />
-
-              <div
-                v-if="showRatingRow"
-                class="inspector-view__row"
-              >
-                <span class="inspector-view__label">
-                  <v-icon size="15" class="inspector-view__icon">
-                    {{ ratingVisible ? 'mdi-star-outline' : 'mdi-heart-outline' }}
-                  </v-icon>
-                  <span class="inspector-view__name">
-                    {{ ratingVisible ? t('meta.default_names.rating') : t('meta.default_names.favorite') }}
-                  </span>
-                </span>
-                <span class="inspector-view__value inspector-view__value--inline">
-                  <v-rating
-                    v-if="ratingVisible"
-                    :key="`inspector-rating-${focusedItem.id}`"
-                    :model-value="Number(focusedItem.rating) || 0"
-                    density="compact"
-                    half-increments
-                    readonly
-                    size="18"
-                    color="grey-darken-1"
-                    empty-icon="mdi-star-outline"
-                    active-color="yellow-darken-3"
-                    class="inspector-view__rating"
-                  />
-                  <span
-                    v-if="ratingVisible && favoriteVisible"
-                    class="inspector-view__sep"
-                    aria-hidden="true"
-                  />
-                  <v-icon
-                    v-if="favoriteVisible"
-                    size="18"
-                    :color="focusedItem.favorite ? 'pink' : undefined"
-                    :class="{'inspector-view__muted': !focusedItem.favorite}"
-                    :title="t('meta.default_names.favorite')"
-                  >
-                    {{ focusedItem.favorite ? 'mdi-heart' : 'mdi-heart-outline' }}
-                  </v-icon>
-                </span>
-              </div>
-
-              <div
-                v-if="itemColor"
-                class="inspector-view__row"
-              >
-                <span class="inspector-view__label">
-                  <v-icon size="15" class="inspector-view__icon">mdi-palette-outline</v-icon>
-                  <span class="inspector-view__name">{{ t('meta.default_names.color') }}</span>
-                </span>
-                <span class="inspector-view__value inspector-view__value--inline">
-                  <span
-                    class="inspector-panel__color-swatch"
-                    :style="{backgroundColor: itemColor}"
-                  />
-                  <span class="inspector-view__mono">{{ itemColor }}</span>
-                </span>
-              </div>
-
-              <div
-                v-if="tagSynonyms"
-                class="inspector-view__row"
-              >
-                <span class="inspector-view__label">
-                  <v-icon size="15" class="inspector-view__icon">mdi-alphabetical</v-icon>
-                  <span class="inspector-view__name">{{ t('filters.sort.synonyms') }}</span>
-                </span>
-                <span
-                  class="inspector-view__value inspector-view__text"
-                  v-html="sanitizeInlineHtml(tagSynonyms)"
-                />
-              </div>
-
-              <div
-                v-if="tagCountries.length"
-                class="inspector-view__row"
-              >
-                <span class="inspector-view__label">
-                  <v-icon size="15" class="inspector-view__icon">mdi-flag-outline</v-icon>
-                  <span class="inspector-view__name">{{ t('meta.types.country') }}</span>
-                </span>
-                <span class="inspector-view__value inspector-view__chips">
-                  <v-chip
-                    v-for="country in tagCountries"
-                    :key="country"
-                    size="small"
-                    variant="tonal"
-                  >
-                    {{ country }}
-                  </v-chip>
-                </span>
-              </div>
-
-              <div
-                v-if="itemBookmark"
-                class="inspector-view__row"
-              >
-                <span class="inspector-view__label">
-                  <v-icon size="15" class="inspector-view__icon">mdi-bookmark-outline</v-icon>
-                  <span class="inspector-view__name">{{ t('meta.default_names.bookmark') }}</span>
-                </span>
-                <span class="inspector-view__value inspector-view__text inspector-view__bookmark">
-                  {{ itemBookmark }}
-                </span>
-              </div>
-
-              <template v-if="hasTagFields">
-                <EditingSectionHeader
-                  :title="t('editing.section_tags')"
-                  icon="mdi-tag-multiple-outline"
-                />
-                <ItemPinnedMeta
-                  class="inspector-panel__pinned"
-                  :item="focusedItem"
-                  :tags="focusedItem.tags"
-                  :values="focusedItem.values"
-                  :type="isTag ? 'tag' : 'media'"
-                  :is-show-all="true"
-                  :show-preset="false"
-                  grouped
-                  kind="tags"
-                />
-              </template>
-
-              <template v-if="hasValueFields">
-                <EditingSectionHeader
-                  :title="t('editing.section_attributes')"
-                  icon="mdi-format-list-bulleted-type"
-                />
-                <ItemPinnedMeta
-                  class="inspector-panel__pinned"
-                  :item="focusedItem"
-                  :tags="focusedItem.tags"
-                  :values="focusedItem.values"
-                  :type="isTag ? 'tag' : 'media'"
-                  :is-show-all="true"
-                  :show-preset="isTag"
-                  grouped
-                  kind="values"
-                />
-              </template>
-
-              <div
-                v-if="!hasTagFields && !hasValueFields"
-                class="inspector-view__none"
-              >
-                {{ t('browser_layout.inspector_no_fields') }}
-              </div>
-            </div>
+            <EditPinnedMetaValues
+              v-if="focusedMedia"
+              ref="editingRef"
+              class="inspector-panel__editor"
+              layout="inspector"
+              :show-overview="false"
+              :media="focusedMedia"
+              @dirty-change="formDirty = $event"
+              @saved="onSaved"
+            />
+            <EditPinnedMetaValues
+              v-else-if="focusedTag && meta"
+              ref="editingRef"
+              class="inspector-panel__editor"
+              layout="inspector"
+              :show-overview="false"
+              :tag="focusedTag"
+              :meta="meta"
+              @dirty-change="formDirty = $event"
+              @saved="onSaved"
+            />
           </div>
         </div>
 
         <div class="inspector-panel__actions">
-          <template v-if="inlineEdit">
-            <v-btn
-              color="primary"
-              variant="flat"
-              size="small"
-              class="inspector-panel__action-btn inspector-panel__save-btn"
-              prepend-icon="mdi-content-save"
-              :loading="saving"
-              :disabled="!formDirty || saving"
-              @click="saveEdits"
-            >
-              {{ t('common.save') }}
-            </v-btn>
-            <v-btn
-              color="primary"
-              variant="tonal"
-              size="small"
-              class="inspector-panel__action-btn"
-              prepend-icon="mdi-pencil-outline"
-              :disabled="saving"
-              @click="openFullEdit"
-            >
-              {{ t('browser_layout.open_full_editor') }}
-            </v-btn>
-          </template>
           <v-btn
-            v-else
+            color="primary"
+            variant="flat"
+            size="small"
+            class="inspector-panel__action-btn inspector-panel__save-btn"
+            prepend-icon="mdi-content-save"
+            :loading="saving"
+            :disabled="!formDirty || saving"
+            @click="saveEdits"
+          >
+            {{ t('common.save') }}
+          </v-btn>
+          <v-btn
             color="primary"
             variant="tonal"
-            block
             size="small"
+            class="inspector-panel__action-btn"
             prepend-icon="mdi-pencil-outline"
+            :disabled="saving"
             @click="openFullEdit"
           >
-            {{ t('browser_layout.edit_item') }}
+            {{ t('browser_layout.open_full_editor') }}
           </v-btn>
         </div>
       </template>
@@ -533,15 +372,14 @@
 </template>
 
 <script setup lang="ts">
-import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
+import {loadNotifications} from '@/components/app/appBarChunks'
 import {getApiErrorMessage} from '@/types/vue'
 import {computed, defineAsyncComponent, onUnmounted, ref, watch} from 'vue'
 import path from 'path-browserify'
 import {useI18n} from 'vue-i18n'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
-import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'
-import EditingSectionHeader from '@/components/items/EditingSectionHeader.vue'
 import MediaOriginalsButton from '@/components/items/MediaOriginalsButton.vue'
+import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore} from '@/stores/items'
@@ -552,7 +390,6 @@ import {setOption} from '@/services/settingsService'
 import {checkFileExists, buildLocalFileUrl} from '@/services/fileService'
 import {typedApi} from '@/services/typedApi'
 import {getReadableFileSize} from '@/services/formatUtils'
-import {parseCountries} from '@/utils/country'
 import {
   isAudioMediaType,
   isImageMediaType,
@@ -595,18 +432,15 @@ const eventBus = useEventBus()
 const listSync = useItemsListSync()
 const {focused: foldersFocus} = useFoldersBrowserFocus()
 
+const Notifications = defineAsyncComponent(loadNotifications)
+
 const DialogImageEditing = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogImageEditing.vue'),
 )
 
 const collapsed = computed(() => settingsStore.inspectorCollapsed === '1')
-const inlineEdit = computed(() => settingsStore.inspectorInlineEdit !== '0')
 const panelWidth = computed(() => props.width ?? 360)
-const inspectorHint = computed(() => (
-  inlineEdit.value
-    ? t('browser_layout.inspector_hint_edit')
-    : t('browser_layout.inspector_hint_view')
-))
+const inspectorHint = computed(() => t('browser_layout.inspector_hint_edit'))
 
 /** Horizontal space (px) the inspector occupies on the right edge, used by
   * floating elements (e.g. quick-action button) to avoid overlapping it. */
@@ -634,7 +468,25 @@ const saving = ref(false)
 const tagAssignmentCounts = ref<{media: number; tags: number} | null>(null)
 const tagAssignmentLoadToken = ref(0)
 
+/** Several cards selected: show an explicit count instead of the first item's metadata. */
+const isMultiSelect = computed(() =>
+  itemsStore.isSelect && itemsStore.selection.length > 1,
+)
+
+const multiSelectCount = computed(() => itemsStore.selection.length)
+
+const supportsBulkEdit = computed(() =>
+  itemsStore.type === 'media' || itemsStore.type === 'tag',
+)
+
+function openBulkEdit(): void {
+  if (!supportsBulkEdit.value || itemsStore.selection.length === 0) return
+  dialogsStore.bulkEditingItems = true
+  itemsStore.isSelect = false
+}
+
 const focusedItem = computed(() => {
+  if (isMultiSelect.value) return null
   const id = itemsStore.selection[0] ?? itemsStore.selected_last
   if (id == null) return null
   // Cards are rendered from itemsOnPage; use that same live object first so
@@ -738,44 +590,6 @@ function onThumbEdited() {
   itemsStore.refreshThumb(focusedMedia.value.id)
 }
 
-const tagSynonyms = computed(() => {
-  if (!focusedTag.value?.synonyms) return ''
-  return String(focusedTag.value.synonyms)
-})
-
-const tagCountries = computed(() => {
-  if (!focusedTag.value?.country) return [] as string[]
-  return parseCountries(String(focusedTag.value.country))
-})
-
-const itemBookmark = computed(() => {
-  const value = focusedItem.value?.bookmark
-  if (value == null || value === '') return ''
-  return String(value)
-})
-
-const itemColor = computed(() => {
-  const value = focusedItem.value?.color
-  if (!value) return ''
-  return String(value)
-})
-
-const ratingVisible = computed(() => !isTag.value || Boolean(meta.value?.rating))
-const favoriteVisible = computed(() => !isTag.value || Boolean(meta.value?.favorite))
-const showRatingRow = computed(() => Boolean(focusedItem.value) && (ratingVisible.value || favoriteVisible.value))
-
-/** Same setting as the edit dialog: icons in the label column are optional. */
-const labelIcons = computed(() => settingsStore.showIconsOfMetaInEditingDialog === '1')
-
-const hasTagFields = computed(() =>
-  (focusedItem.value?.tags ?? []).some((entry) => entry && Number(entry.tagId) > 0),
-)
-
-const hasValueFields = computed(() =>
-  isTag.value
-  || (focusedItem.value?.values ?? []).some((entry) => entry && entry.value != null && entry.value !== ''),
-)
-
 const mediaWidth = computed(() => {
   if (!focusedItem.value) return 0
   const fromItem = Number((focusedItem.value as MediaItem).width)
@@ -799,7 +613,7 @@ const mediaFacts = computed((): InspectorFact[] => {
     fallbackWidth: detectedWidth.value,
     fallbackHeight: detectedHeight.value,
     // Views stay editable in the form — don't duplicate them in edit-mode facts.
-    includeViews: !inlineEdit.value,
+    includeViews: false,
   })
 })
 
@@ -946,10 +760,9 @@ async function loadTagAssignmentCounts(tag: Tag) {
   }
 }
 
-watch(focusedItem, async (item, previous) => {
-  if (previous && previous.id !== item?.id) {
-    await flushEdits()
-  }
+watch(focusedItem, (item) => {
+  // Do not autosave on card switch: saving the in-place form across items has
+  // been corrupting fields. Unsaved inspector edits are discarded; use Save.
   thumbFailed.value = false
   detectedWidth.value = 0
   detectedHeight.value = 0
@@ -970,38 +783,6 @@ watch(activeGalleryType, () => {
   detectedHeight.value = 0
 })
 
-async function flushEdits(): Promise<void> {
-  if (!inlineEdit.value) return
-  if (!editingRef.value?.isDirty?.() || !editingRef.value.save || saving.value) return
-  saving.value = true
-  try {
-    await editingRef.value.save()
-  } finally {
-    saving.value = false
-  }
-}
-
-async function toggleCollapsed(): Promise<void> {
-  if (!collapsed.value) {
-    await flushEdits()
-  }
-  void setOption(collapsed.value ? '0' : '1', 'inspectorCollapsed')
-}
-
-async function toggleInlineEdit(): Promise<void> {
-  if (pendingDraft.value && !focusedItem.value && !inlineEdit.value) {
-    void setOption('1', 'inspectorInlineEdit')
-    eventBus.emit('folders:pending-edit', pendingDraft.value.path)
-    return
-  }
-  if (inlineEdit.value) {
-    await flushEdits()
-    void setOption('0', 'inspectorInlineEdit')
-    return
-  }
-  void setOption('1', 'inspectorInlineEdit')
-}
-
 async function saveEdits(): Promise<void> {
   if (!editingRef.value?.save || saving.value) return
   saving.value = true
@@ -1012,9 +793,12 @@ async function saveEdits(): Promise<void> {
   }
 }
 
+async function toggleCollapsed(): Promise<void> {
+  void setOption(collapsed.value ? '0' : '1', 'inspectorCollapsed')
+}
+
 async function openFullEdit(): Promise<void> {
   if (!focusedItem.value) return
-  await flushEdits()
   if (itemsStore.type === 'media') {
     dialogsStore.editMedia(focusedItem.value as MediaItem, mediaType.value ?? undefined)
   } else if (itemsStore.type === 'tag' && meta.value) {
@@ -1118,6 +902,26 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
 
   /* Same rounded squares as the app bar and sidebar header, one step smaller for the panel header. */
   .v-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    border-radius: 8px !important;
+    color: rgba(var(--v-theme-on-surface), 0.72);
+
+    &:hover {
+      color: rgb(var(--v-theme-on-surface));
+    }
+
+    .v-icon {
+      font-size: 18px;
+    }
+  }
+}
+
+.inspector-panel__notifications {
+  flex-shrink: 0;
+
+  :deep(.notifications-bell .v-btn) {
     width: 30px !important;
     height: 30px !important;
     min-width: 30px !important;
@@ -1426,6 +1230,14 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   margin-top: 4px;
 }
 
+.inspector-panel__source {
+  width: 100%;
+}
+
+.inspector-panel__empty--multi {
+  gap: 0;
+}
+
 .inspector-panel__actions {
   position: relative;
   z-index: 2;
@@ -1484,226 +1296,6 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   border-radius: 50%;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
   flex-shrink: 0;
-}
-
-// ─── View mode: read-only property list ────────────────────────────────────
-// Mirrors the inline editor: section headers, label column (88px) | value,
-// 8px row inset, quiet hover. ItemPinnedMeta categories are laid out as the
-// same rows (label pinned into the left column, chips flow on the right).
-.inspector-view {
-  --iv-label-w: 88px;
-  --iv-col-gap: 8px;
-  --iv-pad-x: 8px;
-  --iv-row-h: 28px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-
-  :deep(.editing-group-header) {
-    min-height: 26px;
-    gap: 6px;
-    padding: 14px 0 4px var(--iv-pad-x);
-
-    &:first-child {
-      padding-top: 6px;
-    }
-
-    .editing-group-header__icon {
-      font-size: 15px !important;
-    }
-
-    .editing-group-header__title {
-      font-size: 0.6875rem;
-      letter-spacing: 0.05em;
-    }
-  }
-}
-
-.inspector-view__row {
-  display: grid;
-  grid-template-columns: var(--iv-label-w) minmax(0, 1fr);
-  column-gap: var(--iv-col-gap);
-  align-items: start;
-  min-height: var(--iv-row-h);
-  padding: 2px var(--iv-pad-x);
-  border-radius: 8px;
-  transition: background-color 120ms ease;
-
-  &:hover {
-    background: rgba(var(--v-theme-on-surface), 0.035);
-  }
-}
-
-.inspector-view__label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: calc(var(--iv-row-h) - 4px);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.2;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.inspector-view__icon {
-  flex: 0 0 auto;
-  opacity: 0.6;
-  display: none;
-}
-
-.inspector-view--icons .inspector-view__icon {
-  display: inline-flex;
-}
-
-.inspector-view__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inspector-view__value {
-  min-width: 0;
-  min-height: calc(var(--iv-row-h) - 4px);
-  font-size: 0.8125rem;
-  line-height: 1.35;
-}
-
-.inspector-view__value--inline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.inspector-view__text {
-  display: flex;
-  align-items: center;
-  padding-block: 3px;
-  word-break: break-word;
-}
-
-.inspector-view__bookmark {
-  display: block;
-  white-space: pre-wrap;
-  color: rgba(var(--v-theme-on-surface), 0.85);
-}
-
-.inspector-view__mono {
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), 0.7);
-  text-transform: uppercase;
-}
-
-.inspector-view__rating {
-  margin-inline-start: -3px;
-
-  :deep(.v-btn) {
-    width: 22px !important;
-    height: 22px !important;
-    min-width: 22px !important;
-  }
-}
-
-.inspector-view__sep {
-  width: 1px;
-  height: 16px;
-  background: rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.inspector-view__muted {
-  opacity: 0.35;
-}
-
-.inspector-view__chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  padding-block: 2px;
-
-  :deep(.v-chip) {
-    --v-chip-height: 22px;
-    height: 22px !important;
-    font-size: 0.75rem !important;
-  }
-}
-
-.inspector-view__none {
-  padding: 10px var(--iv-pad-x) 4px;
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), 0.45);
-}
-
-.inspector-panel__pinned {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-
-  :deep(.category) {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    min-height: var(--iv-row-h);
-    margin: 0 !important;
-    padding: 2px var(--iv-pad-x) 2px calc(var(--iv-pad-x) + var(--iv-label-w) + var(--iv-col-gap)) !important;
-    border-radius: 8px;
-    transition: background-color 120ms ease;
-
-    &:hover {
-      background: rgba(var(--v-theme-on-surface), 0.035);
-    }
-  }
-
-  // Name pinned into the label column of the row.
-  :deep(.category-name) {
-    position: absolute;
-    top: 2px;
-    left: var(--iv-pad-x);
-    width: var(--iv-label-w);
-    min-height: calc(var(--iv-row-h) - 4px);
-    margin: 0 !important;
-    gap: 6px !important;
-    font-size: 0.75rem !important;
-    font-weight: 500;
-    line-height: 1.2;
-    color: rgba(var(--v-theme-on-surface), 0.6);
-    overflow: hidden;
-    word-break: break-word;
-
-    .v-icon {
-      flex: 0 0 auto;
-      font-size: 15px !important;
-      width: 15px;
-      height: 15px;
-      margin: 0 !important;
-      opacity: 0.6;
-    }
-  }
-
-  :deep(.v-chip) {
-    margin: 0 !important;
-    min-height: 22px !important;
-    height: 22px !important;
-    font-size: 0.75rem !important;
-
-    .v-chip__content {
-      line-height: 1.2;
-    }
-  }
-
-  :deep(.nested-tag-chip-wrap) {
-    display: inline-flex;
-  }
-}
-
-// Label icons follow the same setting as the edit dialog.
-.inspector-view:not(.inspector-view--icons) .inspector-panel__pinned :deep(.category-name .v-icon) {
-  display: none;
 }
 
 .inspector-panel__editor {

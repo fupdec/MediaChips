@@ -117,6 +117,14 @@
         <span>{{ t('player.preview_format_unavailable') }}</span>
       </div>
 
+      <div
+        v-if="showRemoteSourceBadge"
+        class="item-remote-source-badge"
+        :title="remoteSourceTitle"
+      >
+        <v-icon size="14" :icon="remoteSourceIcon" />
+      </div>
+
       <!-- VIDEO PREVIEW -->
       <div
         v-if="showVideoPreview && !playbackError"
@@ -414,14 +422,14 @@ const {isFullscreen: isDarwinFullscreen} = useMainWindowFullscreen()
 const isRemoteVideo = computed(() => isRemoteMediaPath(props.media.path))
 
 /**
- * Source video is unavailable (file missing, or hover playback failed) but its
- * grid sprite exists: hover shows the grid (timeline) preview instead of an
- * error / nothing. Only for the "video" / "timeline" hover settings.
+ * Source video is unavailable (file missing, hover playback failed, or remote
+ * path that should not stream on hover) but its grid sprite exists: hover shows
+ * the grid (timeline) preview instead of an error / nothing. Only for the
+ * "video" / "timeline" hover settings. Remote files never open a live stream.
  */
 const gridFallbackAvailable = ref(false)
 const isGridFallbackCandidate = computed(() =>
-  (!props.isFileExists || playbackError.value)
-  && !isRemoteVideo.value
+  (isRemoteVideo.value || !props.isFileExists || playbackError.value)
   && (settingsStore.videoPreviewHover === 'video' || settingsStore.videoPreviewHover === 'timeline'),
 )
 const isGridFallbackActive = computed(() =>
@@ -431,9 +439,43 @@ const canHoverPreview = computed(() =>
   (props.isFileExists && !isRemoteVideo.value) || isGridFallbackActive.value,
 )
 const effectiveHoverMode = computed(() => {
-  if (isRemoteVideo.value) return 'none'
+  if (isRemoteVideo.value) return isGridFallbackActive.value ? 'timeline' : 'none'
   if (isGridFallbackActive.value) return 'timeline'
   return settingsStore.videoPreviewHover
+})
+const remoteSourceKinds = computed((): string[] => {
+  try {
+    const tokens = JSON.parse(props.media.sourceTokens || '[]')
+    return Array.isArray(tokens)
+      ? tokens.filter((token) => ['nas', 'gdrive', 'onedrive', 'dropbox', 'web'].includes(token))
+      : []
+  } catch {
+    return []
+  }
+})
+const showRemoteSourceBadge = computed(() =>
+  isRemoteVideo.value && !isCompactHost.value && !isImageOnlyView.value,
+)
+const remoteSourceIcon = computed(() => {
+  const kind = remoteSourceKinds.value[0]
+  if (kind === 'gdrive') return 'mdi-google-drive'
+  if (kind === 'dropbox') return 'mdi-dropbox'
+  if (kind === 'onedrive') return 'mdi-microsoft-onedrive'
+  if (kind === 'web') return 'mdi-web'
+  return 'mdi-server-network'
+})
+const remoteSourceTitle = computed(() => {
+  const kind = remoteSourceKinds.value[0]
+  const sourceLabel = kind
+    ? t(`sources.catalog.kinds.${kind}`)
+    : t('sources.catalog.kinds.nas')
+  const availability = props.media.availability
+    ? t(`sources.catalog.states.${props.media.availability}`)
+    : t('sources.catalog.states.unknown')
+  const hoverHint = settingsStore.videoPreviewHover === 'none'
+    ? ''
+    : ` — ${t('media.preview.hover_remote_unavailable')}`
+  return `${sourceLabel}: ${availability}${hoverHint}`
 })
 
 const hasFixedPreviewTime = computed(() => props.previewStartTime != null)
@@ -836,8 +878,11 @@ watch(playbackError, (failed) => {
 
 const onPreviewMouseEnter = (e: MouseEvent) => {
   pointerInsidePreview = true
-  // Only a missing file needs the grid probe before hover can start.
-  if (props.isFileExists || !isGridFallbackCandidate.value || gridFallbackAvailable.value) {
+  // Missing local files and remote paths need a grid probe before hover can start.
+  const needsGridProbe = isGridFallbackCandidate.value
+    && !gridFallbackAvailable.value
+    && (isRemoteVideo.value || !props.isFileExists || playbackError.value)
+  if (!needsGridProbe) {
     handleMouseEnter(e)
     return
   }

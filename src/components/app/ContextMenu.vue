@@ -57,6 +57,12 @@
             role="separator"
           />
 
+          <ContextMenuHint
+            v-else-if="item.type == 'hint'"
+            :text="item.name"
+            :icon="item.icon || 'information-outline'"
+          />
+
           <ContextMenuNested
             v-else-if="item.type == 'menu'"
             :item="item"
@@ -108,6 +114,12 @@
               role="separator"
             />
 
+            <ContextMenuHint
+              v-else-if="item.type == 'hint'"
+              :text="item.name"
+              :icon="item.icon || 'information-outline'"
+            />
+
             <ContextMenuNested
               v-else-if="item.type == 'menu'"
               :item="item"
@@ -127,6 +139,7 @@ import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useContextMenu} from '@/stores/contextMenu'
 import ContextMenuNested from '@/components/elements/ContextMenuNested.vue'
+import ContextMenuHint from '@/components/elements/ContextMenuHint.vue'
 import type {ContextMenuEntry} from '@/types/stores'
 import {
   MENU_VIEWPORT_PAD,

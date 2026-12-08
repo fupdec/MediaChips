@@ -2,19 +2,28 @@ import {nextTick} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
-import {useItemsFiltersController} from '@/composable/itemsFiltersController'
+import {useItemsPageCommands, isItemsPageCommandsRegistered} from '@/composable/itemsPageCommands'
 import {getFilterObject} from '@/services/formatUtils'
 import {mediaTypePath} from '@/composable/useLibraryNavItems'
 import type {Tag} from '@/types/stores'
 
 export const BROWSER_SIDEBAR_TAG_NOTE = 'browser-sidebar-tag'
 
+async function waitForMediaListReady(timeoutMs = 2500): Promise<boolean> {
+  const started = Date.now()
+  while (Date.now() - started < timeoutMs) {
+    if (isItemsPageCommandsRegistered()) return true
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  }
+  return isItemsPageCommandsRegistered()
+}
+
 export function useBrowserTagFilter() {
   const router = useRouter()
   const route = useRoute()
   const appStore = useAppStore()
   const itemsStore = useItemsStore()
-  const filtersController = useItemsFiltersController()
+  const pageCommands = useItemsPageCommands()
 
   function isTagFilterActive(tagId: number): boolean {
     return itemsStore.filters.some((filter) => {
@@ -27,7 +36,7 @@ export function useBrowserTagFilter() {
 
   async function ensureMediaPage(): Promise<boolean> {
     if (route.path === '/media' && route.query.mediaTypeId) {
-      return true
+      return waitForMediaListReady(800)
     }
 
     const mediaTypeId =
@@ -38,13 +47,15 @@ export function useBrowserTagFilter() {
 
     await router.push(mediaTypePath(mediaTypeId))
     await nextTick()
-    // Allow LayoutItems / Filters.vue to register the filters controller.
-    await new Promise((resolve) => setTimeout(resolve, 120))
-    return true
+    // Page init reloads filters from the server; wait until the list commands exist
+    // so the sidebar filter is applied after that reset, not before it.
+    return waitForMediaListReady()
   }
 
   async function filterByTag(tag: Pick<Tag, 'id' | 'metaId'>): Promise<void> {
-    if (tag.metaId == null) return
+    const metaId = Number(tag.metaId)
+    const tagId = Number(tag.id)
+    if (!Number.isFinite(metaId) || !Number.isFinite(tagId)) return
 
     const ready = await ensureMediaPage()
     if (!ready) return
@@ -54,19 +65,23 @@ export function useBrowserTagFilter() {
     )
 
     remaining.push(getFilterObject({
-      param: tag.metaId,
+      param: metaId,
       type: 'array',
       cond: 'in all',
-      val: [tag.id],
+      val: [tagId],
       note: BROWSER_SIDEBAR_TAG_NOTE,
       lock: false,
+      metaId,
+      active: true,
     }))
 
+    // Same path as tag-page quick filters: write the store, then reload the grid.
+    // Do not go through Filters.apply()/setFilters — that can bail on validation or
+    // reload saved filters from the server and drop this row before the list updates.
     itemsStore.filters = remaining
-
-    setTimeout(() => {
-      void filtersController.apply()
-    }, 0)
+    itemsStore.updateState({key: 'page', value: 1})
+    await nextTick()
+    await Promise.resolve(pageCommands.reloadItems())
   }
 
   async function clearBrowserTagFilters(): Promise<void> {
@@ -76,9 +91,9 @@ export function useBrowserTagFilter() {
     )
     if (itemsStore.filters.length === before) return
 
-    setTimeout(() => {
-      void filtersController.apply()
-    }, 0)
+    itemsStore.updateState({key: 'page', value: 1})
+    await nextTick()
+    await Promise.resolve(pageCommands.reloadItems())
   }
 
   return {
