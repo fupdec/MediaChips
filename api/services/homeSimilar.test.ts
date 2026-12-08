@@ -211,36 +211,44 @@ describe('getHomeSimilar', () => {
     expect(result.items.map((item) => item.id)).not.toContain(2)
   })
 
-  it('attaches the matching CLIP grid tile for scene-similar neighbors', async () => {
+  it('does not warm the CLIP index even when seeds have embeddings', async () => {
     db = createTestDb()
     insertMedia(db, {id: 1, name: 'seed', viewedAt: '2026-08-01'})
-    insertMedia(db, {id: 2, name: 'grid-match'})
-    insertMedia(db, {id: 3, name: 'thumb-only'})
+    insertMedia(db, {id: 2, name: 'clip-neighbor'})
+    insertMedia(db, {id: 3, name: 'tag-neighbor'})
 
-    const unique = (salt: number, index: number) => l2Normalize([0, salt, index + 1])
     const scene = l2Normalize([1, 0, 0])
-    const grid = (salt: number, matchIndex: number) => Array.from({length: 9}, (_, index) => (
-      index === matchIndex ? scene : unique(salt, index)
-    ))
+    const other = l2Normalize([0, 1, 0])
+    insertClipEmbedding(db, 1, [scene])
+    insertClipEmbedding(db, 2, [scene])
+    insertClipEmbedding(db, 3, [other])
+    linkTag(db, 1, 1)
+    linkTag(db, 3, 1)
 
-    insertClipEmbedding(db, 1, grid(1, 2))
-    insertClipEmbedding(db, 2, grid(2, 7))
-    insertClipEmbedding(db, 3, [scene])
+    const runSpy = vi.fn(clip.worker!.run.bind(clip.worker))
+    clip.worker!.run = runSpy
 
     const result = await getHomeSimilar(db, {limit: 6, random: () => 0})
+    expect(runSpy).not.toHaveBeenCalled()
     expect(result.seed?.id).toBe(1)
+    expect(result.items.map((item) => Number(item.id))).toContain(3)
+    expect(result.items.map((item) => Number(item.id))).not.toContain(2)
+    expect(
+      (result.items.find((item) => Number(item.id) === 3)?.similarity as {signals?: {clip?: number}} | undefined)
+        ?.signals?.clip,
+    ).toBeUndefined()
+  })
 
-    const gridMatch = result.items.find((item) => Number(item.id) === 2)
-    expect(gridMatch?.semanticTileIndex).toBe(7)
-    expect((gridMatch?.similarity as {tileIndex?: number} | undefined)?.tileIndex).toBe(7)
-    expect((gridMatch?.similarity as {signals?: {clip?: number}} | undefined)?.signals?.clip).toBeGreaterThan(0.9)
+  it('returns empty when the library has CLIP embeddings but no shared tags', async () => {
+    db = createTestDb()
+    insertMedia(db, {id: 1, name: 'seed', viewedAt: '2026-08-01'})
+    insertMedia(db, {id: 2, name: 'clip-only'})
+    const scene = l2Normalize([1, 0, 0])
+    insertClipEmbedding(db, 1, [scene])
+    insertClipEmbedding(db, 2, [scene])
 
-    const thumbOnly = result.items.find((item) => Number(item.id) === 3)
-    expect(thumbOnly?.semanticTileIndex).toBeUndefined()
-    expect((thumbOnly?.similarity as {tileIndex?: number} | undefined)?.tileIndex).toBeUndefined()
-
-    const parsed = parseHomeSimilarResponse(result)
-    expect(parsed.items.find((item) => item.id === 2)?.similarity?.tileIndex).toBe(7)
+    const result = await getHomeSimilar(db, {limit: 6, random: () => 0})
+    expect(result).toEqual({seed: null, seedItem: null, items: []})
   })
 
   it('skips an excluded seed so reshuffle can pick a different original', async () => {

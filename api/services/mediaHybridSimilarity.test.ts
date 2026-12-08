@@ -94,6 +94,33 @@ describe('findSimilarHybrid', () => {
     expect(result.ids).toEqual([9, 8])
   })
 
+  it('skips CLIP entirely when useClip is false even if the seed has an embedding', async () => {
+    vi.mocked(queryGet).mockReturnValue({mediaId: 1})
+    vi.mocked(findSimilarByTags).mockReturnValue({
+      seedId: 1,
+      hasTags: true,
+      seedTagCount: 1,
+      hits: [{id: 2, score: 1, sharedCount: 1, tagCount: 1}],
+      ids: [2],
+    })
+    vi.mocked(loadMediaBasicsByIds).mockResolvedValue([
+      {id: 1, basename: 'seed.mp4'},
+      {id: 2, basename: 'neighbor.mp4'},
+    ] as never)
+
+    const result = await findSimilarHybrid({} as never, 1, {
+      limit: 6,
+      useClip: false,
+      encodeSeedIfMissing: false,
+    })
+
+    expect(queryGet).not.toHaveBeenCalled()
+    expect(findSimilarByClip).not.toHaveBeenCalled()
+    expect(result.hasEmbedding).toBe(false)
+    expect(result.hasTags).toBe(true)
+    expect(result.ids).toEqual([1, 2])
+  })
+
   it('excludes extra ids and trims weak fused scores', async () => {
     vi.mocked(queryGet).mockReturnValue({mediaId: 1})
     vi.mocked(findSimilarByClip).mockResolvedValue({

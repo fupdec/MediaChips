@@ -223,9 +223,10 @@ async function buildSimilarForSeed(
   limit: number,
   excludeIds: number[],
 ): Promise<HomeSimilarResult | null> {
-  // Do not on-demand-encode CLIP for home samples — tag-only seeds must stay cheap.
+  // Tags only: loading CLIP would pin the full embedding matrix in the API process.
   const hybrid = await findSimilarHybrid(db, seed.id, {
     limit,
+    useClip: false,
     encodeSeedIfMissing: false,
     excludeIds,
   })

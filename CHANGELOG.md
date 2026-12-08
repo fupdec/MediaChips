@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Cold Home keeps the CLIP search index cold: the Similar widget ranks by shared tags only, so opening Home no longer loads the full embedding matrix into the API process. CLIP hybrid ranking remains for Similar wall, Find scene and context-menu similar.
+
 ### Fixed
 
 - Keep the review mode title bar clear of the macOS window buttons.

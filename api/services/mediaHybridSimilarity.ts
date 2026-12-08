@@ -27,6 +27,11 @@ export type FindSimilarHybridOptions = {
    * Home widget: false — stay cheap for random tag-only seeds.
    */
   encodeSeedIfMissing?: boolean
+  /**
+   * When false, skip CLIP entirely (no index warm). Home Similar uses this so cold
+   * Home does not load the full embedding matrix; wall / Find scene keep default true.
+   */
+  useClip?: boolean
   /** Extra media ids to exclude (e.g. Continue watching). Seed is always excluded. */
   excludeIds?: Iterable<number>
   /**
@@ -64,7 +69,7 @@ function seedHasClipEmbedding(db: ApiDb, mediaId: number): boolean {
 
 /**
  * Hybrid neighbors: CLIP + tag Jaccard via RRF, then one-per-filename-series.
- * Same ranking as the Home Similar widget.
+ * Home Similar passes `useClip: false` (tags only); wall / context menu keep CLIP.
  */
 export async function findSimilarHybrid(
   db: ApiDb,
@@ -84,15 +89,16 @@ export async function findSimilarHybrid(
   }
 
   const limit = clampLimit(options.limit)
+  const useClip = options.useClip !== false
   const encodeSeedIfMissing = options.encodeSeedIfMissing !== false
   const fetchLimit = Math.min(limit * SIGNAL_FETCH_MULTIPLIER + 1, 80)
   const minScoreRatio = options.minScoreRatio == null
     ? DEFAULT_MIN_SCORE_RATIO
     : Math.max(0, Number(options.minScoreRatio) || 0)
 
-  const hasClipRow = seedHasClipEmbedding(db, id)
+  const hasClipRow = useClip ? seedHasClipEmbedding(db, id) : false
   const [clip, tags] = await Promise.all([
-    (encodeSeedIfMissing || hasClipRow)
+    useClip && (encodeSeedIfMissing || hasClipRow)
       ? findSimilarByClip(db, id, {limit: fetchLimit})
       : Promise.resolve({
           hasEmbedding: false,

@@ -10,6 +10,7 @@ const {
   getStats,
   countWithTag,
   countWithTagByMediaType,
+  countsWithTag,
   findMediaTypeById,
   listMediaDuplicateGroups,
   loadMediaItems,
@@ -29,6 +30,7 @@ const {
   getStats: vi.fn(),
   countWithTag: vi.fn(),
   countWithTagByMediaType: vi.fn(),
+  countsWithTag: vi.fn(),
   findMediaTypeById: vi.fn(),
   listMediaDuplicateGroups: vi.fn(),
   loadMediaItems: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock('../db/repositories/media', () => ({
     getStats,
     countWithTag,
     countWithTagByMediaType,
+    countsWithTag,
   }),
 }))
 
@@ -344,8 +347,7 @@ describe('Media.controller', () => {
   })
 
   it('counts media linked to a tag', () => {
-    countWithTag.mockReturnValue(12)
-    countWithTagByMediaType.mockReturnValue({1: 7, 2: 5})
+    countsWithTag.mockReturnValue({count: 12, byMediaType: {1: 7, 2: 5}})
 
     const req = {
       query: {
@@ -356,7 +358,7 @@ describe('Media.controller', () => {
 
     controller.numberOfMediaWithTag(req, res)
 
-    expect(countWithTag).toHaveBeenCalledWith('8')
+    expect(countsWithTag).toHaveBeenCalledWith('8')
     expect(res.statusCode).toBe(200)
     expect(res.body).toEqual({count: 12, byMediaType: {1: 7, 2: 5}})
   })
