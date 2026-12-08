@@ -2,6 +2,7 @@
   <v-navigation-drawer
     app
     clipped
+    disable-resize-watcher
     :permanent="!sidebarHidden"
     :temporary="sidebarHidden"
     :scrim="false"
@@ -659,16 +660,14 @@
 
         <div
           v-show="tagsOpen"
-          class="sidebar-browser__scroll scrollable vertical"
+          class="sidebar-browser__scroll"
         >
-          <div class="scrollable-child">
-            <div class="sidebar-browser__tags-panel">
-              <SidebarTagsBrowser
-                ref="tagsBrowserRef"
-                :edit-mode="tagsEditMode"
-                @all-expanded-change="tagsAllExpanded = $event"
-              />
-            </div>
+          <div class="sidebar-browser__tags-panel">
+            <SidebarTagsBrowser
+              ref="tagsBrowserRef"
+              :edit-mode="tagsEditMode"
+              @all-expanded-change="tagsAllExpanded = $event"
+            />
           </div>
         </div>
       </section>
@@ -1348,7 +1347,28 @@ watch(
   :deep(.v-navigation-drawer__content) {
     display: flex;
     flex-direction: column;
+    height: 100%;
+    min-height: 0;
     overflow: hidden;
+  }
+
+  /* Kill the legacy absolute inset scroll hack if a class leaks back in — it paints
+     Tags over Library/Tabs/Footer when the drawer height chain breaks. */
+  :deep(.scrollable),
+  :deep(.scrollable.vertical) {
+    position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  :deep(.scrollable-child) {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    overflow: visible !important;
   }
 }
 
@@ -1363,7 +1383,6 @@ watch(
 .sidebar-browser--chrome-preview {
   .sidebar-browser__expanded, .sidebar-browser__rail {
     flex: 1 1 0;
-    height: auto;
     min-height: 0;
   }
 }
@@ -1633,13 +1652,19 @@ watch(
 .sidebar-browser__expanded {
   display: flex;
   flex-direction: column;
+  flex: 1 1 0;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
+  /* Keep section paint in one layer so vibrancy cannot double-composite labels. */
+  isolation: isolate;
 }
 
 .sidebar-browser__group--library {
-  flex-shrink: 0;
+  flex: 0 1 auto;
   max-height: 50%;
+  min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   /* The first section header lines up with the top of the page's control deck. */
   padding: 8px 8px 6px;
@@ -1648,7 +1673,7 @@ watch(
 }
 
 .sidebar-browser__more {
-  flex-shrink: 0;
+  flex: 0 0 auto;
   padding: 4px 8px 8px;
 
   > .sidebar-section {
@@ -1660,9 +1685,10 @@ watch(
 .sidebar-browser__tabs {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
+  flex: 0 1 auto;
   max-height: 40%;
   min-height: 0;
+  overflow: hidden;
   padding: 4px 8px 6px;
   border-bottom: 1px solid var(--sb-border);
 
@@ -1671,12 +1697,15 @@ watch(
   }
 }
 
-/* Tags take the remaining height; only the tag tree scrolls, Library stays put */
+/* Tags take the remaining height; only the tag tree scrolls, Library stays put.
+   Do not use the legacy .scrollable/.scrollable-child absolute inset hack here —
+   that painted the tag tree over Library/Tabs when the flex height chain broke. */
 .sidebar-browser__tags {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
+  overflow: hidden;
   padding-top: 4px;
 
   > .sidebar-section {
@@ -1688,11 +1717,16 @@ watch(
 
 .sidebar-browser__tags--closed {
   flex: 0 0 auto;
+  overflow: visible;
 }
 
 .sidebar-browser__scroll {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 /* Section header: chevron + small caps label, actions fade in on hover */
@@ -1788,9 +1822,15 @@ watch(
 
   :deep(.v-list-item) {
     min-height: 36px !important;
-    margin-bottom: 1px !important;
+    /* Kill Vuetify .v-list--nav's margin-top: 4px so gaps match footer/tags (2px). */
+    margin-top: 0 !important;
+    margin-bottom: 2px !important;
     padding-inline: 10px 10px !important;
     border-radius: var(--sb-radius) !important;
+  }
+
+  :deep(.v-list-item:last-child) {
+    margin-bottom: 0 !important;
   }
 
   :deep(.v-list-item__prepend) {

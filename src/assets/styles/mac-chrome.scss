@@ -1,66 +1,43 @@
-// macOS look of the sidebar chrome (see src/composable/useMacWindowChrome.ts).
+// Desktop sidebar chrome (see src/composable/useMacWindowChrome.ts).
+// Live vibrancy / Acrylic is off — the drawer stays opaque so dialogs and the
+// HTML player cannot collapse Library / Tabs / Tags.
 
-// The window draws the system sidebar material behind the page: the drawer stays clear so the
-// native NSVisualEffectView shows through; the scroll column stays opaque for grid performance.
-html.mac-vibrancy {
+// Leftover classes from older builds / HMR: force opaque, never clear fill.
+html.sidebar-vibrancy,
+html.mac-vibrancy,
+html.sidebar-wallpaper-blur {
   &,
   body,
-  .v-application {
-    background: transparent !important;
+  #app,
+  .v-application,
+  .v-application__wrap {
+    background: rgb(var(--v-theme-background)) !important;
+    background-color: rgb(var(--v-theme-background)) !important;
   }
 
-  .app-main-layout {
-    background: rgb(var(--v-theme-background));
-    // Vuetify reserves drawers with padding on a full-window v-main. Painting that
-    // padding would hide the native material underneath the transparent sidebar.
-    background-clip: content-box;
-  }
-
-  .main-scroll {
-    background: rgb(var(--v-theme-background));
-    // Repaints while scrolling stay in the content column; the transparent sidebar does not
-    // force the whole window layer to recomposite on every grid frame.
-    contain: layout paint style;
-  }
-
-  .sidebar-browser.v-navigation-drawer {
-    background: transparent !important;
-    border-right-color: rgba(var(--v-theme-on-surface), 0.14) !important;
-
-    .v-navigation-drawer__content {
-      background: transparent !important;
-    }
-  }
-
-  .sidebar-browser:not(.sidebar-browser--peek) {
-    .sidebar-tags-browser__toolbar,
-    .sidebar-tags-browser__category-header {
-      background: transparent;
-      // Sticky rows still obscure scrolled text without an opaque surface rectangle.
-      backdrop-filter: blur(20px);
-    }
-  }
-
-  // Peeking out over the page the sidebar has nothing to blur behind it: keep it opaque.
-  .sidebar-browser.sidebar-browser--peek.v-navigation-drawer,
-  .v-theme--dark .sidebar-browser.sidebar-browser--peek.v-navigation-drawer {
+  .sidebar-browser.v-navigation-drawer:not(.sidebar-browser--peek) {
     background: rgb(var(--v-theme-surface)) !important;
 
-    .v-navigation-drawer__content {
-      background: rgb(var(--v-theme-surface)) !important;
+    &::before,
+    &::after {
+      display: none !important;
     }
   }
 }
 
-// An inactive macOS window greys out its selection and quiets its toolbar.
+html.sidebar-chrome-shell {
+  .sidebar-browser.v-navigation-drawer:not(.sidebar-browser--peek) {
+    background: rgb(var(--v-theme-surface)) !important;
+    border-right-color: rgba(var(--v-theme-on-surface), 0.12) !important;
+  }
+}
+
 html.window-inactive {
   .sidebar-browser {
     --sb-active-bg: rgba(var(--v-theme-on-surface), 0.08);
     --sb-active-fg: rgba(var(--v-theme-on-surface), 0.85);
   }
 
-  // The content header fades its controls, not itself: opacity on the header would cut the
-  // glass of its buttons off from the page behind it (an opacity < 1 parent is a backdrop root).
   .app-main-layout.sidebar-chrome-layout > .content-actions-preview > *,
   .sidebar-chrome-preview {
     opacity: 0.62;
@@ -72,10 +49,6 @@ html.window-inactive {
   transition: opacity 0.15s ease;
 }
 
-// Scroll edge: the header itself is transparent and the page slides under it. Once something
-// is under it, a soft fade (a blur that tapers off downwards plus a tint of the page colour)
-// keeps its buttons and tabs readable without drawing a hard line. It lives on its own layer
-// that only fades its opacity, so the compositor runs the fade even while a busy grid scrolls.
 .app-main-layout.sidebar-chrome-layout > .content-actions-preview {
   &::before {
     content: '';

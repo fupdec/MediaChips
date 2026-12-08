@@ -38,21 +38,19 @@
             {{ t('navigation.section_tags') }}
           </v-list-subheader>
 
-          <div class="mb-1">
-            <v-list-item
-              :to="allTagsLink.to"
-              :prepend-icon="allTagsLink.icon"
-              :title="allTagsLink.title"
-              :exact="allTagsLink.exact"
-              draggable="false"
-              color="primary"
-              link
-            >
-              <v-tooltip activator="parent" location="end" :disabled="isDrawerHovered">
-                {{ allTagsLink.title }}
-              </v-tooltip>
-            </v-list-item>
-          </div>
+          <v-list-item
+            :to="allTagsLink.to"
+            :prepend-icon="allTagsLink.icon"
+            :title="allTagsLink.title"
+            :exact="allTagsLink.exact"
+            draggable="false"
+            color="primary"
+            link
+          >
+            <v-tooltip activator="parent" location="end" :disabled="isDrawerHovered">
+              {{ allTagsLink.title }}
+            </v-tooltip>
+          </v-list-item>
 
           <template v-if="meta_arr.length">
             <Draggable
@@ -64,41 +62,39 @@
               handle=".drag-handle"
             >
               <template #item="{ element: item }">
-                <div class="mb-1">
-                  <v-list-item
-                    v-if="item.type === 'toggler'"
-                    @click="isShowHidden = !isShowHidden"
-                    :prepend-icon="`mdi-chevron-${isShowHidden ? 'up' : 'down'}`"
-                    :title="hiddenToggleLabel"
-                    class="drag-handle sidebar-hidden-toggle"
-                    draggable="false"
-                  >
-                    <v-tooltip activator="parent" location="end" :disabled="isDrawerHovered">
-                      {{ hiddenToggleLabel }}
-                    </v-tooltip>
-                  </v-list-item>
+                <v-list-item
+                  v-if="item.type === 'toggler'"
+                  @click="isShowHidden = !isShowHidden"
+                  :prepend-icon="`mdi-chevron-${isShowHidden ? 'up' : 'down'}`"
+                  :title="hiddenToggleLabel"
+                  class="drag-handle sidebar-hidden-toggle"
+                  draggable="false"
+                >
+                  <v-tooltip activator="parent" location="end" :disabled="isDrawerHovered">
+                    {{ hiddenToggleLabel }}
+                  </v-tooltip>
+                </v-list-item>
 
-                  <v-list-item
-                    v-else
-                    :to="item.isGroup ? undefined : metaPath(item.id)"
-                    :link="!item.isGroup"
-                    :prepend-icon="`mdi-${item.isGroup ? (item.icon || 'folder-outline') : item.icon}`"
-                    :title="item.name"
-                    :active="!item.isGroup && route.query.metaId == String(item.id)"
-                    :class="{
-                      'd-none': item.hidden && !isShowHidden,
-                      'sidebar-meta--hidden': item.hidden && isShowHidden,
-                    }"
-                    :style="item.depth ? {paddingInlineStart: `${8 + item.depth * 12}px`} : undefined"
-                    color="primary"
-                    class="drag-handle"
-                    exact
-                  >
-                    <v-tooltip activator="parent" location="end" :disabled="isDrawerHovered">
-                      {{ item.name }}
-                    </v-tooltip>
-                  </v-list-item>
-                </div>
+                <v-list-item
+                  v-else
+                  :to="item.isGroup ? undefined : metaPath(item.id)"
+                  :link="!item.isGroup"
+                  :prepend-icon="`mdi-${item.isGroup ? (item.icon || 'folder-outline') : item.icon}`"
+                  :title="item.name"
+                  :active="!item.isGroup && route.query.metaId == String(item.id)"
+                  :class="{
+                    'd-none': item.hidden && !isShowHidden,
+                    'sidebar-meta--hidden': item.hidden && isShowHidden,
+                  }"
+                  :style="item.depth ? {paddingInlineStart: `${8 + item.depth * 12}px`} : undefined"
+                  color="primary"
+                  class="drag-handle"
+                  exact
+                >
+                  <v-tooltip activator="parent" location="end" :disabled="isDrawerHovered">
+                    {{ item.name }}
+                  </v-tooltip>
+                </v-list-item>
               </template>
             </Draggable>
           </template>

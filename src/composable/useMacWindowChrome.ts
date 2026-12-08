@@ -1,68 +1,105 @@
 import {computed, onScopeDispose, watch, type Ref} from 'vue'
 import {detectAppPlatform} from '@/composable/useAppPlatform'
 import {getElectronAPI} from '@/services/electronBridge'
-import {isPlayerUiActive} from '@/utils/playerShellState'
-import {isWinElectronUi} from '@/utils/electronUi'
+import {isRealWinElectron, isWinElectronUi} from '@/utils/electronUi'
 
-export interface MacVibrancyInput {
+export interface SidebarVibrancyInput {
   sidebarChrome: boolean
   isMac: boolean
+  isWin: boolean
   isElectron: boolean
-  winElectronUi: boolean
-  /** The player draws native video under the page; the material would cover it. */
-  playerActive: boolean
+  /** Windows chrome preview on macOS/Linux — no Acrylic/vibrancy API there. */
+  winUiPreview: boolean
+  /**
+   * @deprecated Native mpv no longer runs in the main window. Kept optional for call sites.
+   */
+  playerActive?: boolean
 }
 
-export function macVibrancyWanted(input: MacVibrancyInput): boolean {
-  return input.sidebarChrome
-    && input.isMac
-    && input.isElectron
-    && !input.winElectronUi
-    && !input.playerActive
+/** @deprecated Use SidebarVibrancyInput. */
+export type MacVibrancyInput = SidebarVibrancyInput
+
+/**
+ * Live vibrancy / Acrylic is off: clear window fill + dialog scrims kept collapsing
+ * the drawer. Sidebar chrome stays opaque.
+ */
+export function sidebarVibrancyWanted(_input: SidebarVibrancyInput): boolean {
+  return false
+}
+
+/** @deprecated Use sidebarVibrancyWanted. */
+export function macVibrancyWanted(input: SidebarVibrancyInput): boolean {
+  return sidebarVibrancyWanted(input)
+}
+
+function clearVibrancyClass(root: HTMLElement) {
+  root.classList.remove('sidebar-vibrancy', 'mac-vibrancy', 'sidebar-wallpaper-blur')
+}
+
+function clearWallpaperVars(root: HTMLElement) {
+  root.style.removeProperty('--mc-sidebar-wallpaper')
+  root.style.removeProperty('--mc-wp-screen-x')
+  root.style.removeProperty('--mc-wp-screen-y')
+  root.style.removeProperty('--mc-wp-screen-w')
+  root.style.removeProperty('--mc-wp-screen-h')
+  root.style.removeProperty('--mc-wp-win-x')
+  root.style.removeProperty('--mc-wp-win-y')
 }
 
 /**
- * macOS window look for the sidebar chrome: the translucent system sidebar material behind a
- * see-through sidebar (`html.mac-vibrancy`), and the dimmed look of an inactive window
- * (`html.window-inactive`), like native apps.
+ * Desktop sidebar chrome (opaque drawer) and the dimmed look of an inactive window
+ * (`html.window-inactive`). Does not enable system vibrancy / Acrylic.
  */
 export function useMacWindowChrome(sidebarChrome: Ref<boolean>) {
   const {isMac, isElectron} = detectAppPlatform()
+  const isWin = isRealWinElectron()
   const winElectronUi = isWinElectronUi()
+  const winUiPreview = winElectronUi && !isWin
   const root = document.documentElement
 
-  const macChrome = computed(() => sidebarChrome.value && isMac && isElectron && !winElectronUi)
-  const vibrancy = computed(() => macVibrancyWanted({
-    sidebarChrome: sidebarChrome.value,
-    isMac,
-    isElectron,
-    winElectronUi,
-    playerActive: isPlayerUiActive.value,
-  }))
+  // Strip leftover mpv hole/chrome, vibrancy, and wallpaper frost from HMR sessions.
+  const isStandalonePlayer = typeof window !== 'undefined'
+    && window.location.search.includes('player=true')
+  if (!isStandalonePlayer) {
+    root.classList.remove(
+      'mpv-native-active',
+      'mpv-native-window',
+      'mpv-native-embedded',
+      'sidebar-wallpaper-blur',
+      'sidebar-vibrancy',
+      'mac-vibrancy',
+    )
+    root.style.removeProperty('--mpv-hole')
+    clearWallpaperVars(root)
+    void getElectronAPI()?.invoke?.('setMainWindowVibrancy', false)?.catch(() => {})
+  }
 
-  let requested: boolean | null = null
-  watch(vibrancy, (on) => {
-    root.classList.toggle('mac-vibrancy', on)
-    if (requested === on) return
-    // Nothing to undo on the first run when the material was never asked for.
-    if (requested === null && !on) return
-    requested = on
-    void getElectronAPI()?.invoke?.('setMainWindowVibrancy', on)?.catch(() => {
-      // Older shells without the channel keep the opaque look.
-    })
-  }, {immediate: true})
+  const desktopChrome = computed(() => (
+    sidebarChrome.value
+    && isElectron
+    && !winUiPreview
+    && (isMac || isWin)
+  ))
 
   const syncFocus = () => {
-    root.classList.toggle('window-inactive', macChrome.value && !document.hasFocus())
+    root.classList.toggle('window-inactive', desktopChrome.value && !document.hasFocus())
   }
-  watch(macChrome, syncFocus, {immediate: true})
+  watch(desktopChrome, (on) => {
+    root.classList.toggle('sidebar-chrome-shell', on)
+    clearVibrancyClass(root)
+    clearWallpaperVars(root)
+    syncFocus()
+  }, {immediate: true})
+
   window.addEventListener('focus', syncFocus)
   window.addEventListener('blur', syncFocus)
 
   onScopeDispose(() => {
     window.removeEventListener('focus', syncFocus)
     window.removeEventListener('blur', syncFocus)
-    root.classList.remove('mac-vibrancy', 'window-inactive')
-    if (requested) void getElectronAPI()?.invoke?.('setMainWindowVibrancy', false)?.catch(() => {})
+    clearVibrancyClass(root)
+    clearWallpaperVars(root)
+    root.classList.remove('window-inactive', 'sidebar-chrome-shell')
+    void getElectronAPI()?.invoke?.('setMainWindowVibrancy', false)?.catch(() => {})
   })
 }

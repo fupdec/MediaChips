@@ -329,8 +329,8 @@ mpvNative.registerIpc()
 app.on('before-quit', () => mpvNative.destroyAll())
 
 const mainWindow = createMainWindowController({
-  // Windows plays natively only in the player window, so the main window stays an ordinary opaque window.
-  transparentWindow: nativePlayerEnabled && !isWindows,
+  // mpv runs only in the separate player window; keep the main window opaque for HTML5.
+  transparentWindow: false,
   isWindows,
   useWinElectronFrame,
   useNativeTitleBar: linuxUiPreview,

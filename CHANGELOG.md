@@ -29,6 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Opening a dialog no longer applies Vuetify's `html { position: fixed }` scroll lock (root overflow is already hidden). The in-app HTML player and image viewer use `scroll-strategy="none"`.
 
+- Main window sidebar chrome is opaque again (no macOS vibrancy / Windows Acrylic and no wallpaper-slice frost). Clear glass kept collapsing Library / Tabs / Tags under dialogs and the HTML player.
+
+- Sidebar Library/Tabs menu item gaps match the footer and tag rows (2px), and Settings nav section gaps stay even when a group is expanded: Vuetify's nav `margin-top` no longer stacks on the custom spacing.
+
+- Sidebar tags list no longer uses the absolute `.scrollable-child` inset hack, which could paint the tag tree over Library and Tabs when the drawer height chain broke.
+
+- macOS sidebar vibrancy follows the app Dark / Light / System setting instead of staying on the OS appearance after the clear material landed.
+
+- Windows 11 (22H2+) sidebar chrome uses the same clear system backdrop as macOS (Acrylic), with an opaque content column and a translucent drawer.
+
 ### Fixed
 
 - Keep the review mode title bar clear of the macOS window buttons.

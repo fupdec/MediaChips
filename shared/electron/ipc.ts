@@ -60,6 +60,10 @@ export const IPC_INVOKE_CHANNELS = [
   'focusMainWindow',
   'isMainWindowFocused',
   'setMainWindowVibrancy',
+  /** Blurred desktop wallpaper slice for the frosted sidebar (opaque window fill). */
+  'getSidebarWallpaperBackdrop',
+  /** Force Electron nativeTheme so sidebar vibrancy/Acrylic follows app Dark/Light/System. */
+  'setNativeThemeSource',
 ] as const
 
 export const IPC_ON_CHANNELS = [
@@ -243,8 +247,11 @@ export interface IpcInvokePayloads {
   'set-app-menu-state': AppMenuCheckedState
   focusMainWindow: void
   isMainWindowFocused: void
-  /** macOS: true turns on the translucent sidebar material behind the page, false removes it. */
+  /** macOS vibrancy / Windows Acrylic behind the page; false removes it. */
   setMainWindowVibrancy: boolean
+  getSidebarWallpaperBackdrop: void
+  /** Process-wide Electron appearance: `system` | `light` | `dark`. */
+  setNativeThemeSource: 'system' | 'light' | 'dark'
 }
 
 export interface IpcInvokeResults {
@@ -286,6 +293,16 @@ export interface IpcInvokeResults {
   focusMainWindow: boolean
   isMainWindowFocused: boolean
   setMainWindowVibrancy: boolean
+  getSidebarWallpaperBackdrop: {
+    dataUrl: string
+    screenX: number
+    screenY: number
+    screenWidth: number
+    screenHeight: number
+    windowX: number
+    windowY: number
+  } | null
+  setNativeThemeSource: 'system' | 'light' | 'dark' | null
 }
 
 export interface IpcSendPayloads {

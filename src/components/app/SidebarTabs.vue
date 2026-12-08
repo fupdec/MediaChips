@@ -111,11 +111,16 @@ const {
   background: transparent !important;
 
   :deep(.v-list-item) {
-    /* Same row height as the Library list above. */
+    /* Same row height and 2px gaps as the Library list above. */
     min-height: 36px !important;
-    margin-bottom: 1px !important;
+    margin-top: 0 !important;
+    margin-bottom: 2px !important;
     padding-inline: 10px 6px !important;
     border-radius: var(--sb-radius) !important;
+  }
+
+  :deep(.v-list-item:last-child) {
+    margin-bottom: 0 !important;
   }
 
   :deep(.v-list-item__prepend) {

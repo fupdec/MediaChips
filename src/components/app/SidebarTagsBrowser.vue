@@ -13,6 +13,7 @@
       class="sidebar-tags-browser__toolbar"
     >
       <v-text-field
+        ref="searchFieldRef"
         :model-value="search"
         density="compact"
         variant="outlined"
@@ -23,6 +24,7 @@
         prepend-inner-icon="mdi-magnify"
         class="sidebar-tags-browser__search"
         @update:model-value="onSearchInput"
+        @keydown="onSearchKeydown"
         @keydown.enter.prevent="onSearchEnter"
       >
         <template
@@ -351,6 +353,8 @@ import {setTagDragImage} from '@/utils/tagDragGhost'
 import {splitHighlightSegments, type HighlightSegment} from '@/utils/highlightSegments'
 import {resolveTagSearchEnter} from '@/utils/tagSearchEnter'
 import {notifyRequestError} from '@/services/requestErrorNotice'
+import {applySelectedAutoContinue, useInlineAutoContinue} from '@/composable/useInlineAutoContinue'
+import {findFieldTextInput} from '@/utils/inlineAutoContinue'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -380,6 +384,7 @@ const {moveTagsToCategory} = useMoveTagsToCategory()
 const {reparentCategory} = useHierarchyReparent()
 
 const search = ref('')
+const searchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
 const toolbarRef = ref<HTMLElement | null>(null)
 const toolbarHeight = ref(44)
 let toolbarObserver: ResizeObserver | null = null
@@ -411,8 +416,37 @@ const metaDialog = ref(false)
 const metaEditMode = ref(false)
 const metaForDialog = ref<Meta | null>(null)
 
+const searchCandidates = computed(() => {
+  const names: string[] = []
+  const seen = new Set<string>()
+  for (const tag of appStore.tags || []) {
+    const name = String(tag.name ?? '').trim()
+    if (!name) continue
+    const key = name.toLocaleLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    names.push(name)
+  }
+  return names
+})
+
+const {tryAcceptKeydown: tryAcceptSearchContinuation} = useInlineAutoContinue({
+  query: search,
+  candidates: searchCandidates,
+  prefer: 'shortest',
+  inputEl: () => findFieldTextInput(searchFieldRef.value?.$el ?? null),
+})
+
 function onSearchInput(value: string | null): void {
-  search.value = value ?? ''
+  const next = value ?? ''
+  const root = searchFieldRef.value?.$el ?? null
+  search.value = applySelectedAutoContinue(search.value, next, searchCandidates.value, root, {
+    prefer: 'shortest',
+  })
+}
+
+function onSearchKeydown(event: KeyboardEvent): void {
+  tryAcceptSearchContinuation(event)
 }
 
 function clearSearch(): void {

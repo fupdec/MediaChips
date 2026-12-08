@@ -46,6 +46,7 @@ export interface MpvBridgeAPI {
   destroy(): Promise<void>
   tracks(): Promise<Array<{id: number; type: 'video' | 'audio' | 'sub'; lang: string; title: string; codec: string; selected: boolean; default: boolean; forced: boolean; external: boolean}>>
   screenshot(): Promise<string | null>
+  getPointer?(): Promise<{x: number; y: number} | null>
   command(command: string[]): Promise<number>
   setProperty(name: string, value: string | number | boolean): Promise<number>
   setBlurRegions?(regions: Array<{x: number; y: number; w: number; h: number; r: number}>): void

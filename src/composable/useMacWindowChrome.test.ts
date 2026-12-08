@@ -1,24 +1,29 @@
 import {describe, it, expect} from 'vitest'
-import {macVibrancyWanted} from '@/composable/useMacWindowChrome'
+import {macVibrancyWanted, sidebarVibrancyWanted} from '@/composable/useMacWindowChrome'
 
-const macChrome = {sidebarChrome: true, isMac: true, isElectron: true, winElectronUi: false, playerActive: false}
+const macChrome = {
+  sidebarChrome: true,
+  isMac: true,
+  isWin: false,
+  isElectron: true,
+  winUiPreview: false,
+}
 
-describe('macVibrancyWanted', () => {
-  it('uses the sidebar material for the sidebar chrome in the macOS app', () => {
-    expect(macVibrancyWanted(macChrome)).toBe(true)
-  })
+const winChrome = {
+  sidebarChrome: true,
+  isMac: false,
+  isWin: true,
+  isElectron: true,
+  winUiPreview: false,
+}
 
-  it('drops it while the player shows native video under the page', () => {
-    expect(macVibrancyWanted({...macChrome, playerActive: true})).toBe(false)
-  })
-
-  it('keeps the classic app bar opaque', () => {
-    expect(macVibrancyWanted({...macChrome, sidebarChrome: false})).toBe(false)
-  })
-
-  it('never applies outside the macOS app or with forced Windows chrome', () => {
-    expect(macVibrancyWanted({...macChrome, isElectron: false})).toBe(false)
-    expect(macVibrancyWanted({...macChrome, isMac: false})).toBe(false)
-    expect(macVibrancyWanted({...macChrome, winElectronUi: true})).toBe(false)
+describe('sidebarVibrancyWanted', () => {
+  it('keeps the sidebar opaque (no live vibrancy / Acrylic)', () => {
+    expect(sidebarVibrancyWanted(macChrome)).toBe(false)
+    expect(sidebarVibrancyWanted(winChrome)).toBe(false)
+    expect(macVibrancyWanted(macChrome)).toBe(false)
+    expect(sidebarVibrancyWanted({...macChrome, playerActive: true})).toBe(false)
+    expect(sidebarVibrancyWanted({...macChrome, sidebarChrome: false})).toBe(false)
+    expect(sidebarVibrancyWanted({...macChrome, isElectron: false})).toBe(false)
   })
 })

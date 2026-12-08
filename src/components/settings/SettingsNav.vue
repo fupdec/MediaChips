@@ -91,7 +91,8 @@ const selected = computed({
 .settings-nav__contents {
   display: grid;
   gap: 2px;
-  margin: 0 0 12px 26px;
+  /* Same 6px as .settings-nav__item so expanded/collapsed section gaps match. */
+  margin: 0 0 6px 26px;
   padding-left: 16px;
   border-left: 1px solid rgba(var(--v-theme-primary), .2);
 }
@@ -131,6 +132,8 @@ const selected = computed({
 }
 
 .settings-nav__item {
+  /* Override Vuetify .v-list--nav margin-top: 4px so every row gap is exactly 6px. */
+  margin-top: 0 !important;
   margin-bottom: 6px;
   border-radius: 10px;
   min-height: 48px;

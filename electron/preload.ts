@@ -477,6 +477,7 @@ contextBridge.exposeInMainWorld('mpvAPI', {
   destroy: () => ipcRenderer.invoke('mpv:destroy'),
   tracks: () => ipcRenderer.invoke('mpv:tracks'),
   screenshot: () => ipcRenderer.invoke('mpv:screenshot'),
+  getPointer: () => ipcRenderer.invoke('mpv:pointer'),
   command: (command: string[]) => ipcRenderer.invoke('mpv:command', command),
   setProperty: (name: string, value: string | number | boolean) =>
     ipcRenderer.invoke('mpv:set-property', name, value),

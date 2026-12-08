@@ -3,7 +3,7 @@ import type {
   ElectronOperableAPI,
   OpenDialogResult,
 } from '@shared/electron/ipc'
-import type {AppMenuCheckedState} from '@shared/electron/appMenuState'
+import type {AppMenuCheckedState, AppMenuThemeMode} from '@shared/electron/appMenuState'
 
 export function isElectron(): boolean {
   return typeof window !== 'undefined' && Boolean(window.electronAPI)
@@ -46,6 +46,18 @@ export async function syncAppMenuState(state: AppMenuCheckedState): Promise<void
     await api.invoke('set-app-menu-state', state)
   } catch (error) {
     console.error('Failed to sync app menu state:', error)
+  }
+}
+
+/** Keep Electron vibrancy / prefers-color-scheme aligned with Dark, Light or System. */
+export async function syncNativeThemeSource(source: AppMenuThemeMode): Promise<void> {
+  const api = getElectronAPI()
+  if (!api?.invoke) return
+
+  try {
+    await api.invoke('setNativeThemeSource', source)
+  } catch (error) {
+    console.error('Failed to sync native theme source:', error)
   }
 }
 

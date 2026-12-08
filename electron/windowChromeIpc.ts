@@ -9,7 +9,10 @@ import {
 import {emitMainWindowUserFacingState, isBrowserWindowUserFacing} from './windowFocus'
 import {resolveRelaunchExecPath} from './relaunchExecPath'
 import {resolveChromeWindow} from './playerFrame'
+import {getSidebarWallpaperBackdrop} from './desktopWallpaper'
 import {applyMainWindowVibrancy} from './mainWindowVibrancy'
+import {applyNativeThemeSource} from './nativeThemeSource'
+import {lockPlayerWindowBackground} from './playerWindowBackground'
 
 /** Exit code scripts/electron-dev.mjs treats as "start Electron again" (keep in sync with it). */
 const DEV_RELAUNCH_EXIT_CODE = 75
@@ -88,6 +91,20 @@ export function registerWindowChromeIpc(deps: {
     // Only the main window's own page may change its material.
     if (!win || win.isDestroyed() || event.sender !== win.webContents) return false
     return applyMainWindowVibrancy(win, enabled)
+  })
+
+  ipcMain.handle('getSidebarWallpaperBackdrop', (event: IpcMainInvokeEvent) => {
+    const win = deps.getMainWindow()
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return null
+    return getSidebarWallpaperBackdrop(win)
+  })
+
+  // Process-wide: any renderer may sync, so sidebar vibrancy/Acrylic tracks app theme.
+  ipcMain.handle('setNativeThemeSource', (_event: IpcMainInvokeEvent, source: unknown) => {
+    const applied = applyNativeThemeSource(source)
+    // Light theme must not bleach the player window fill behind video.
+    if (applied) lockPlayerWindowBackground(deps.getPlayerWindow())
+    return applied
   })
 
   ipcMain.handle('showOsNotification', (_event: IpcMainInvokeEvent, raw: unknown) => {
@@ -212,3 +229,4 @@ export function registerWindowChromeIpc(deps: {
     return win.isFullScreen()
   })
 }
+
