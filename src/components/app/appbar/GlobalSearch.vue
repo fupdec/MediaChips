@@ -74,6 +74,7 @@ import {
   type SearchGroup,
 } from '@/utils/globalSearchResults'
 import {loadRecentQueries, rememberRecentQuery} from '@/utils/globalSearchRecent'
+import {useInlineAutoContinue} from '@/composable/useInlineAutoContinue'
 
 type PinnedSearchTag = {
   id: number
@@ -276,6 +277,37 @@ const showRecentQueries = computed(() =>
   && !semanticHealth.value?.searched
   && recentQueries.value.length > 0,
 )
+
+/** Recent queries first, then names already in the open result set / settings hits. */
+const autoContinueCandidates = computed(() => {
+  const out: string[] = []
+  const seen = new Set<string>()
+  const push = (value: unknown) => {
+    const text = String(value ?? '').trim()
+    if (!text) return
+    const key = text.toLocaleLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(text)
+  }
+  for (const recent of recentQueries.value) push(recent)
+  for (const group of results.value) {
+    for (const item of group.data) push(item.name)
+  }
+  for (const item of settingsMatches.value) push(item.title)
+  for (const item of documentationMatches.value) push(item.title)
+  return out
+})
+
+const {
+  ghostSuffix: searchGhostSuffix,
+  tryAcceptKeydown: tryAcceptSearchContinuation,
+} = useInlineAutoContinue({
+  query,
+  candidates: autoContinueCandidates,
+  enabled: isSearchMode,
+  inputEl: searchInput,
+})
 
 const aiNeedsSettings = computed(() =>
   Boolean(aiError.value)
@@ -1183,6 +1215,18 @@ function onSearchKeydown(e: KeyboardEvent) {
     return
   }
 
+  // Shift+Tab always switches to commands, even while a ghost suggestion is visible.
+  if (e.key === 'Tab' && e.shiftKey) {
+    e.preventDefault()
+    setPaletteMode('commands')
+    return
+  }
+
+  if (tryAcceptSearchContinuation(e)) {
+    onQueryInput()
+    return
+  }
+
   if (e.key === 'Escape' && aiBusy.value) {
     e.preventDefault()
     e.stopPropagation()
@@ -1229,17 +1273,12 @@ function onSearchKeydown(e: KeyboardEvent) {
     openSelectedResult()
   } else if (e.key === 'Tab') {
     e.preventDefault()
+    // Tab accepts ghost above. Otherwise: pin selected tag, or switch to commands.
     if (selectedIsTag.value) {
       pinSelectedTag()
       return
     }
-    // Switch to commands when no tag to pin.
-    if (!query.value.trim()) {
-      setPaletteMode('commands')
-      return
-    }
-    // No tag to pin — semantic search on the current query.
-    if (query.value.trim()) void searchSemantic()
+    setPaletteMode('commands')
   } else if (e.key === 'Backspace' && !query.value && pinnedTags.value.length) {
     e.preventDefault()
     unpinTag(pinnedTags.value[pinnedTags.value.length - 1].id)
@@ -1435,19 +1474,28 @@ function getNameHighlighted(text: string) {
               {{ tag.name }}
             </v-chip>
 
-            <input
-              ref="searchInput"
-              v-model="query"
-              class="global-search__input-text"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              :placeholder="inputPlaceholder"
-              @input="onQueryInput"
-              @keydown="onSearchKeydown"
-              @focus="inputFocused = true"
-              @blur="inputFocused = false"
-            >
+            <div class="global-search__input-field">
+              <span
+                v-if="searchGhostSuffix"
+                class="global-search__input-ghost"
+                aria-hidden="true"
+              >
+                <span class="global-search__input-ghost-pad">{{ query }}</span><span class="global-search__input-ghost-suffix">{{ searchGhostSuffix }}</span>
+              </span>
+              <input
+                ref="searchInput"
+                v-model="query"
+                class="global-search__input-text"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                :placeholder="inputPlaceholder"
+                @input="onQueryInput"
+                @keydown="onSearchKeydown"
+                @focus="inputFocused = true"
+                @blur="inputFocused = false"
+              >
+            </div>
           </div>
 
           <v-btn
@@ -1974,28 +2022,42 @@ function getNameHighlighted(text: string) {
               ? t('globalSearch.hintEnterSemantic')
               : t('globalSearch.hintEnter')
           }}</span>
-          <template v-if="selectedIsTag">
+          <template v-if="searchGhostSuffix">
             <v-spacer/>
             <v-hotkey keys="tab" variant="flat"/>
             <span class="ml-1">{{ t('globalSearch.hintTab') }}</span>
+            <v-spacer/>
+            <v-hotkey keys="shift+tab" variant="flat"/>
+            <span class="ml-1">{{ t('globalSearch.hintSwitchCommands') }}</span>
+          </template>
+          <template v-else-if="selectedIsTag">
+            <v-spacer/>
+            <v-hotkey keys="tab" variant="flat"/>
+            <span class="ml-1">{{ t('globalSearch.hintTabPin') }}</span>
+            <v-spacer/>
+            <v-hotkey keys="shift+tab" variant="flat"/>
+            <span class="ml-1">{{ t('globalSearch.hintSwitchCommands') }}</span>
           </template>
           <template v-else-if="query.trim() && !canRunSemanticOnEnter">
             <v-spacer/>
             <v-hotkey keys="meta+enter" variant="flat"/>
             <span class="ml-1">{{ t('globalSearch.hintEnterSemantic') }}</span>
             <v-spacer/>
-            <v-hotkey keys="tab" variant="flat"/>
-            <span class="ml-1">{{ t('globalSearch.hintTabSemantic') }}</span>
-            <v-spacer/>
             <v-hotkey keys="shift+enter" variant="flat"/>
             <span class="ml-1">{{ t('globalSearch.hintPlayMix') }}</span>
+            <v-spacer/>
+            <v-hotkey keys="tab" variant="flat"/>
+            <span class="ml-1">{{ t('globalSearch.hintSwitchCommands') }}</span>
           </template>
           <template v-else-if="canRunSemanticOnEnter">
             <v-spacer/>
             <v-hotkey keys="shift+enter" variant="flat"/>
             <span class="ml-1">{{ t('globalSearch.hintPlayMix') }}</span>
+            <v-spacer/>
+            <v-hotkey keys="tab" variant="flat"/>
+            <span class="ml-1">{{ t('globalSearch.hintSwitchCommands') }}</span>
           </template>
-          <template v-else-if="!query.trim()">
+          <template v-else>
             <v-spacer/>
             <v-hotkey keys="tab" variant="flat"/>
             <span class="ml-1">{{ t('globalSearch.hintSwitchCommands') }}</span>
@@ -2149,9 +2211,36 @@ function getNameHighlighted(text: string) {
   white-space: nowrap;
 }
 
-.global-search__input-text {
+.global-search__input-field {
+  position: relative;
   flex: 1 1 120px;
   min-width: 80px;
+}
+
+.global-search__input-ghost {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  padding: 0 2px;
+  pointer-events: none;
+  white-space: pre;
+  font: inherit;
+  line-height: 28px;
+}
+
+.global-search__input-ghost-pad {
+  color: transparent;
+}
+
+.global-search__input-ghost-suffix {
+  color: rgba(var(--v-theme-on-surface), 0.38);
+}
+
+.global-search__input-text {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   height: 28px;
   margin: 0;
   padding: 0 2px;

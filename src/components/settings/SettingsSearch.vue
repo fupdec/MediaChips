@@ -2,11 +2,18 @@
 import {computed, nextTick, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {highlightSettingsMatch, settingsMatchContext, searchSettings, type SettingsSearchItem} from '@/utils/settingsNavigation'
+import {applySelectedAutoContinue, useInlineAutoContinue} from '@/composable/useInlineAutoContinue'
+import {findFieldTextInput} from '@/utils/inlineAutoContinue'
 
 const props = withDefaults(defineProps<{items: SettingsSearchItem[]; inputId?: string; placeholder?: string}>(), {inputId: 'settings-search'})
 const emit = defineEmits<{select: [item: SettingsSearchItem]}>()
 const {t} = useI18n()
 const query = ref<string | null>('')
+const searchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
+const queryText = computed({
+  get: () => query.value || '',
+  set: (value: string) => { query.value = value },
+})
 const menuOpen = ref(false)
 const results = computed(() => searchSettings(props.items, query.value || ''))
 const activeIndex = ref(0)
@@ -16,9 +23,45 @@ const activeId = computed(() => menuOpen.value && activeResult.value
   ? `${listId.value}-${results.value.indexOf(activeResult.value)}`
   : undefined)
 
+const searchCandidates = computed(() => {
+  const names: string[] = []
+  const seen = new Set<string>()
+  for (const item of props.items) {
+    for (const text of [item.title, item.category]) {
+      const value = String(text ?? '').trim()
+      if (!value) continue
+      const key = value.toLocaleLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      names.push(value)
+    }
+  }
+  return names
+})
+
+const {tryAcceptKeydown: tryAcceptSearchContinuation} = useInlineAutoContinue({
+  query: queryText,
+  candidates: searchCandidates,
+  prefer: 'shortest',
+  inputEl: () => findFieldTextInput(searchFieldRef.value?.$el ?? null),
+})
+
 function updateQuery(value: string | null) {
+  const previous = query.value || ''
+  const next = value ?? ''
+  query.value = applySelectedAutoContinue(
+    previous,
+    next,
+    searchCandidates.value,
+    searchFieldRef.value?.$el ?? null,
+    {prefer: 'shortest'},
+  )
   activeIndex.value = 0
-  menuOpen.value = !!value?.trim()
+  menuOpen.value = !!query.value?.trim()
+}
+
+function onSearchKeydown(event: KeyboardEvent) {
+  if (tryAcceptSearchContinuation(event)) return
 }
 
 async function moveSelection(direction: number) {
@@ -53,14 +96,16 @@ function select(item: SettingsSearchItem) {
       :disabled="!query?.trim()" location="bottom start" :offset="8" :width="480" max-width="calc(100vw - 24px)">
       <template #activator="{props: activatorProps}">
         <v-text-field
+          ref="searchFieldRef"
           v-bind="activatorProps"
-          :id="inputId" v-model="query" :placeholder="placeholder || t('settingsLayout.search')" :aria-label="placeholder || t('settingsLayout.search')"
+          :id="inputId" :model-value="query" :placeholder="placeholder || t('settingsLayout.search')" :aria-label="placeholder || t('settingsLayout.search')"
           prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" rounded="pill"
           clearable hide-details autocomplete="off"
           role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
           :aria-expanded="menuOpen" :aria-controls="menuOpen ? listId : undefined" :aria-activedescendant="activeId"
           @focus="menuOpen = !!query?.trim()"
           @update:model-value="updateQuery"
+          @keydown="onSearchKeydown"
           @keydown.down.stop.prevent="moveSelection(1)"
           @keydown.up.stop.prevent="moveSelection(-1)"
           @keydown.enter="confirmSelection"

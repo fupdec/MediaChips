@@ -469,7 +469,8 @@
             </button>
           </div>
           <v-text-field
-            v-model="searchQuery"
+            ref="searchFieldRef"
+            :model-value="searchQuery"
             density="compact"
             variant="outlined"
             hide-details
@@ -478,6 +479,8 @@
             prepend-inner-icon="mdi-magnify"
             :placeholder="t('folders_browser.search_placeholder')"
             class="folders-page__search"
+            @update:model-value="onFolderSearchInput"
+            @keydown="onFolderSearchKeydown"
             @keydown.esc.stop="searchQuery = ''"
           />
 
@@ -990,6 +993,8 @@ import {
 } from '@/utils/foldersPageState'
 import {useFolderNameDialog} from '@/composable/useFolderNameDialog'
 import {usePendingFileIngest} from '@/composable/usePendingFileIngest'
+import {applySelectedAutoContinue, useInlineAutoContinue} from '@/composable/useInlineAutoContinue'
+import {findFieldTextInput} from '@/utils/inlineAutoContinue'
 import {resolveFoldersPageKey} from '@/utils/foldersHotkeys'
 import {
   buildFolderContextMenu,
@@ -1029,6 +1034,7 @@ const breadcrumbs = ref<Breadcrumb[]>([])
 const folders = ref<FolderBrowseTileModel[]>([])
 const media = ref<MediaItem[]>([])
 const searchQuery = ref('')
+const searchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
 const sort = ref<FolderBrowseSort>('name-asc')
 // The menu has one "Name" entry; the direction button picks asc/desc.
 const sortParam = computed({
@@ -1228,6 +1234,46 @@ const filtered = computed(() => {
 const visibleFolders = computed(() => filtered.value.folders)
 
 const visibleMedia = computed(() => filtered.value.media as MediaItem[])
+
+const folderSearchCandidates = computed(() => {
+  const names: string[] = []
+  const seen = new Set<string>()
+  const push = (value: unknown) => {
+    const text = String(value ?? '').trim()
+    if (!text) return
+    const key = text.toLocaleLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    names.push(text)
+  }
+  for (const folder of folders.value) push(folder.name)
+  for (const item of media.value) push(item.name)
+  // Use the unfiltered pending list so the typed prefix is not limited by the current query.
+  for (const file of pendingFiles.value) push(file.name)
+  return names
+})
+
+const {tryAcceptKeydown: tryAcceptFolderSearchContinuation} = useInlineAutoContinue({
+  query: searchQuery,
+  candidates: folderSearchCandidates,
+  prefer: 'shortest',
+  inputEl: () => findFieldTextInput(searchFieldRef.value?.$el ?? null),
+})
+
+function onFolderSearchInput(value: string | null): void {
+  const next = value ?? ''
+  searchQuery.value = applySelectedAutoContinue(
+    searchQuery.value,
+    next,
+    folderSearchCandidates.value,
+    searchFieldRef.value?.$el ?? null,
+    {prefer: 'shortest'},
+  )
+}
+
+function onFolderSearchKeydown(event: KeyboardEvent): void {
+  tryAcceptFolderSearchContinuation(event)
+}
 
 const entryCount = computed(() =>
   visibleFolders.value.length

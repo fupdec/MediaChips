@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Inline text auto-continue while typing in Global Search (ghost suffix from recent queries and current hits; Tab / ArrowRight / End accepts), and the same completion in sidebar tag search, All Tags, Folders search, and Settings search. In Global Search, Tab completes a suggestion (or pins a selected tag / opens Commands); Shift+Tab always switches to Commands so mode switching stays available while a suggestion is visible. Find scene stays on ⌘/Ctrl+Enter.
+
+
 ### Changed
 
 - Cold Home keeps the CLIP search index cold: the Similar widget ranks by shared tags only, so opening Home no longer loads the full embedding matrix into the API process. CLIP hybrid ranking remains for Similar wall, Find scene and context-menu similar.

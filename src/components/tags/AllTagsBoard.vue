@@ -20,7 +20,8 @@
       </div>
       <div class="all-tags-board__pane-header">
         <v-text-field
-          v-model="categorySearch"
+          ref="categorySearchFieldRef"
+          :model-value="categorySearch"
           :placeholder="t('all_tags.search_categories')"
           prepend-inner-icon="mdi-magnify"
           density="compact"
@@ -29,6 +30,8 @@
           hide-details
           clearable
           class="flex-grow-1"
+          @update:model-value="onCategorySearchInput"
+          @keydown="onCategorySearchKeydown"
         />
       </div>
 
@@ -200,7 +203,8 @@
 
         <div class="all-tags-board__pane-header">
           <v-text-field
-            v-model="tagSearch"
+            ref="tagSearchFieldRef"
+            :model-value="tagSearch"
             :placeholder="t('all_tags.search_tags')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
@@ -209,6 +213,8 @@
             hide-details
             clearable
             class="flex-grow-1"
+            @update:model-value="onTagSearchInput"
+            @keydown="onTagSearchKeydown"
           />
         </div>
 
@@ -372,6 +378,8 @@ import {
   flattenTagCategories,
 } from '@/utils/tagCategoryTree'
 import {notifyRequestError} from '@/services/requestErrorNotice'
+import {applySelectedAutoContinue, useInlineAutoContinue} from '@/composable/useInlineAutoContinue'
+import {findFieldTextInput} from '@/utils/inlineAutoContinue'
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
@@ -386,6 +394,8 @@ const {reparentCategory} = useHierarchyReparent()
 
 const categorySearch = ref('')
 const tagSearch = ref('')
+const categorySearchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
+const tagSearchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
 const selectedMetaId = ref<number | null>(null)
 const selectedIds = ref<number[]>([])
 const dropTargetMetaId = ref<number | null>(null)
@@ -476,6 +486,62 @@ const categoryTags = computed(() => {
   return [...(appStore.tags || []).filter((tag) => Number(tag.metaId) === selectedMetaId.value)]
     .sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')))
 })
+
+const categorySearchCandidates = computed(() =>
+  categoryRows.value
+    .map((category) => String(category.name ?? '').trim())
+    .filter(Boolean),
+)
+
+const tagSearchCandidates = computed(() =>
+  categoryTags.value
+    .map((tag) => String(tag.name ?? '').trim())
+    .filter(Boolean),
+)
+
+const {tryAcceptKeydown: tryAcceptCategoryContinuation} = useInlineAutoContinue({
+  query: categorySearch,
+  candidates: categorySearchCandidates,
+  prefer: 'shortest',
+  inputEl: () => findFieldTextInput(categorySearchFieldRef.value?.$el ?? null),
+})
+
+const {tryAcceptKeydown: tryAcceptTagContinuation} = useInlineAutoContinue({
+  query: tagSearch,
+  candidates: tagSearchCandidates,
+  prefer: 'shortest',
+  inputEl: () => findFieldTextInput(tagSearchFieldRef.value?.$el ?? null),
+})
+
+function onCategorySearchInput(value: string | null): void {
+  const next = value ?? ''
+  categorySearch.value = applySelectedAutoContinue(
+    categorySearch.value,
+    next,
+    categorySearchCandidates.value,
+    categorySearchFieldRef.value?.$el ?? null,
+    {prefer: 'shortest'},
+  )
+}
+
+function onTagSearchInput(value: string | null): void {
+  const next = value ?? ''
+  tagSearch.value = applySelectedAutoContinue(
+    tagSearch.value,
+    next,
+    tagSearchCandidates.value,
+    tagSearchFieldRef.value?.$el ?? null,
+    {prefer: 'shortest'},
+  )
+}
+
+function onCategorySearchKeydown(event: KeyboardEvent): void {
+  tryAcceptCategoryContinuation(event)
+}
+
+function onTagSearchKeydown(event: KeyboardEvent): void {
+  tryAcceptTagContinuation(event)
+}
 
 const filteredTags = computed(() => {
   const query = tagSearch.value.trim().toLowerCase()
