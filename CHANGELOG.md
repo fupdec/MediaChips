@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cold Home keeps the CLIP search index cold: the Similar widget ranks by shared tags only, so opening Home no longer loads the full embedding matrix into the API process. CLIP hybrid ranking remains for Similar wall, Find scene and context-menu similar.
 
+- Window resize and sidebar/inspector toggles are cheaper: while layout is changing, card shadows/transitions are off and the media grid keeps its width until the change settles, then reflows once.
+
+- Video wall cards release decoded thumbnail bitmaps when they leave the preview band, so long infinite-scroll passes no longer keep every visited poster resident in the Electron renderer.
+
 ### Fixed
 
 - Keep the review mode title bar clear of the macOS window buttons.

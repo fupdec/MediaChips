@@ -92,6 +92,7 @@ export function useVirtualGridWindow<T>(
   let rowResizeObserver: ResizeObserver | null = null
   let scrollRaf: number | null = null
   let measureRaf: number | null = null
+  let resizeRaf: number | null = null
   let scrollIdleTimer: ReturnType<typeof setTimeout> | null = null
   let isScrollActive = false
   let layoutSignature = ''
@@ -616,17 +617,31 @@ export function useVirtualGridWindow<T>(
 
     if (layoutRef.value && typeof ResizeObserver !== 'undefined') {
       let lastWidth = layoutRef.value.clientWidth
-      resizeObserver = new ResizeObserver((entries) => {
-        // The control deck moves the grid without changing its width.
-        if (entries.some(entry => entry.target !== layoutRef.value)) {
+      let widthDirty = false
+      let deckDirty = false
+      const flushResize = () => {
+        resizeRaf = null
+        const width = layoutRef.value?.clientWidth ?? 0
+        const widthChanged = width !== lastWidth
+        if (widthChanged) lastWidth = width
+        if (widthChanged) {
+          measureLayout()
+          updateWindow(false)
+          scheduleMeasureVisibleRows()
+        } else if (deckDirty) {
+          // The control deck moves the grid without changing its width.
           updateWindow(false)
         }
+        widthDirty = false
+        deckDirty = false
+      }
+      resizeObserver = new ResizeObserver((entries) => {
+        if (entries.some(entry => entry.target !== layoutRef.value)) deckDirty = true
         const width = layoutRef.value?.clientWidth ?? 0
-        if (width === lastWidth) return
-        lastWidth = width
-        measureLayout()
-        updateWindow(false)
-        scheduleMeasureVisibleRows()
+        if (width !== lastWidth) widthDirty = true
+        if (!widthDirty && !deckDirty) return
+        if (resizeRaf != null) return
+        resizeRaf = requestAnimationFrame(flushResize)
       })
       resizeObserver.observe(layoutRef.value)
       const deck = layoutRef.value.closest('.items-layout-container')
@@ -676,6 +691,10 @@ export function useVirtualGridWindow<T>(
 
     if (scrollRaf) cancelAnimationFrame(scrollRaf)
     if (measureRaf) cancelAnimationFrame(measureRaf)
+    if (resizeRaf) {
+      cancelAnimationFrame(resizeRaf)
+      resizeRaf = null
+    }
     if (scrollIdleTimer) {
       clearTimeout(scrollIdleTimer)
       scrollIdleTimer = null

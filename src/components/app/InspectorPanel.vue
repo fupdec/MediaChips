@@ -1,10 +1,11 @@
 <template>
   <v-navigation-drawer
-    v-if="!collapsed"
     app
     clipped
     permanent
+    disable-resize-watcher
     location="right"
+    :model-value="!collapsed"
     :width="panelWidth"
     class="inspector-panel inspector-panel--edit"
     :class="{

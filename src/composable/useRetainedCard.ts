@@ -1,4 +1,5 @@
 import {computed, nextTick, onScopeDispose, ref, watch, type Ref} from 'vue'
+import {GRID_WIDTH_SETTLE_MS} from '@/composable/useResponsiveGridLayout'
 import {getMainScrollEl} from '@/utils/mainScroll'
 
 type CardObserver = {
@@ -39,11 +40,17 @@ export function useRetainedCard(
   let width = 0
   let release: (() => void) | undefined
   let eviction: ReturnType<typeof setTimeout> | undefined
+  let widthWake: ReturnType<typeof setTimeout> | undefined
   let disposed = false
 
   const cancelEviction = () => {
     clearTimeout(eviction)
     eviction = undefined
+  }
+
+  const cancelWidthWake = () => {
+    clearTimeout(widthWake)
+    widthWake = undefined
   }
 
   const suspend = () => {
@@ -67,9 +74,29 @@ export function useRetainedCard(
     }, 500)
   }
 
+  const wakeForWidth = (el: HTMLElement, pool: CardObserver) => {
+    mounted.value = true
+    void nextTick(() => {
+      if (!pool.cards.has(el) || !mounted.value) return
+      height.value = el.getBoundingClientRect().height
+      scheduleEviction()
+    })
+  }
+
+  const scheduleWidthWake = (el: HTMLElement, pool: CardObserver) => {
+    // Live resize / panel toggle: keep sleeping shells until width settles, then remount once.
+    cancelWidthWake()
+    widthWake = setTimeout(() => {
+      widthWake = undefined
+      if (disposed || !pool.cards.has(el) || mounted.value) return
+      wakeForWidth(el, pool)
+    }, GRID_WIDTH_SETTLE_MS)
+  }
+
   watch([element, enabled, layoutKey], ([el, active]) => {
     release?.()
     cancelEviction()
+    cancelWidthWake()
     release = undefined
     mounted.value = true
     nearby = true
@@ -83,6 +110,7 @@ export function useRetainedCard(
         nearby = entry.isIntersecting
         if (nearby) {
           cancelEviction()
+          cancelWidthWake()
           mounted.value = true
         }
         else {
@@ -95,14 +123,10 @@ export function useRetainedCard(
         const nextWidth = entry.contentRect.width
         const changedWidth = width > 0 && Math.abs(width - nextWidth) > 0.5
         width = nextWidth
-        // A different width can wrap metadata differently: measure the real card again.
+        // A different width can wrap metadata differently: measure the real card again
+        // after the resize settles (not on every pixel during a drag).
         if (changedWidth && !mounted.value) {
-          mounted.value = true
-          void nextTick(() => {
-            if (!pool.cards.has(el) || !mounted.value) return
-            height.value = el.getBoundingClientRect().height
-            scheduleEviction()
-          })
+          scheduleWidthWake(el, pool)
           return
         }
         const nextHeight = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height
@@ -113,6 +137,7 @@ export function useRetainedCard(
     pool.intersection.observe(el)
     pool.resize.observe(el)
     release = () => {
+      cancelWidthWake()
       pool.intersection.unobserve(el)
       pool.resize.unobserve(el)
       pool.cards.delete(el)
@@ -127,6 +152,7 @@ export function useRetainedCard(
   onScopeDispose(() => {
     disposed = true
     cancelEviction()
+    cancelWidthWake()
     release?.()
   })
 

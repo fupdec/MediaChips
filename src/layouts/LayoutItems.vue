@@ -356,11 +356,11 @@
           <!-- eslint-disable vue/valid-v-memo -->
           <RetainedItem
             v-for="(i, x) in section.items"
-            v-memo="[i.id, ITEMS.cardRevision[i.id], i.name, i.synonyms, i.bookmark, i.time, i.duration, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.path, i.basename, i.color, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
+            v-memo="[i.id, ITEMS.cardRevision[i.id], i.name, i.synonyms, i.bookmark, i.time, i.duration, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.path, i.basename, i.color, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, retainedLayoutKey]"
             :key="String(i.id)"
             :item-id="i.id"
             :enabled="retainDistantCards"
-            :layout-key="regularGridWidth"
+            :layout-key="retainedLayoutKey"
           >
             <Item
               :type="listItemType"
@@ -377,11 +377,11 @@
       <template v-else>
         <RetainedItem
           v-for="(i, x) in renderedItems"
-          v-memo="[i.id, ITEMS.cardRevision[i.id], i.name, i.synonyms, i.bookmark, i.time, i.duration, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.path, i.basename, i.color, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
+          v-memo="[i.id, ITEMS.cardRevision[i.id], i.name, i.synonyms, i.bookmark, i.time, i.duration, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.path, i.basename, i.color, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, retainedLayoutKey]"
           :key="String(i.id)"
           :item-id="i.id"
           :enabled="retainDistantCards"
-          :layout-key="regularGridWidth"
+          :layout-key="retainedLayoutKey"
         >
           <Item
             :type="listItemType"
@@ -587,7 +587,7 @@ import Item from '@/components/items/Item.vue'
 import ItemsBrowseSkeleton from '@/components/items/ItemsBrowseSkeleton.vue'
 import ItemsMasonryGrid from '@/components/items/ItemsMasonryGrid.vue'
 import ItemsVirtualGrid from '@/components/items/ItemsVirtualGrid.vue'
-import {hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted} from '@/utils/gridLayout'
+import {getLayoutMetrics, hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import Filters from '@/components/app/Filters.vue'
 import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
@@ -1094,10 +1094,19 @@ const itemsGridClasses = computed(() => [
   {'masonry-grid': isMasonryGrid.value},
   {'list-grid': isListGrid.value},
 ])
-const { gridStyle: itemsGridStyle, containerWidth: regularGridWidth } = useResponsiveGridLayout(
+const {
+  gridStyle: itemsGridStyle,
+  settledContainerWidth: settledGridWidth,
+} = useResponsiveGridLayout(
   itemsGridRef,
   itemsGridLayoutOptions,
 )
+// Remount retained shells only when columns change after width settles — not on every
+// stretch pixel (that re-rendered every card and made them flicker while resizing).
+const retainedLayoutKey = computed(() => {
+  if (settledGridWidth.value <= 0) return 0
+  return getLayoutMetrics(settledGridWidth.value, itemsGridLayoutOptions.value).columnCount
+})
 // ResizeObserver supplies width; read the viewport only on resize, never on scroll frames.
 const renderViewportHeight = ref(window.innerHeight)
 const updateRenderViewport = () => {
@@ -1108,8 +1117,8 @@ onMounted(() => {
   window.addEventListener('resize', updateRenderViewport, {passive: true})
 })
 onBeforeUnmount(() => window.removeEventListener('resize', updateRenderViewport))
-watch([regularGridWidth, renderViewportHeight, itemsGridLayoutOptions], () => {
-  if (regularGridWidth.value > 0) initialCardCount.value = getInitialGridRenderCount(regularGridWidth.value, renderViewportHeight.value, itemsGridLayoutOptions.value)
+watch([settledGridWidth, renderViewportHeight, itemsGridLayoutOptions], () => {
+  if (settledGridWidth.value > 0) initialCardCount.value = getInitialGridRenderCount(settledGridWidth.value, renderViewportHeight.value, itemsGridLayoutOptions.value)
 }, {immediate: true, flush: 'sync'})
 
 const reg = computed(() => registrationStore.reg)

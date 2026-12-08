@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createApp, defineComponent, h, nextTick, onUnmounted, ref, type App} from 'vue'
 import RetainedItem from '@/components/items/RetainedItem.vue'
+import {GRID_WIDTH_SETTLE_MS} from '@/composable/useResponsiveGridLayout'
 
 let app: App | undefined
 let host: HTMLElement
@@ -113,15 +114,22 @@ describe('retained natural-height cards', () => {
     expect(unmounts).toBe(2)
   })
 
-  it('remeasures sleeping cards after width changes rather than keeping stale wrapped heights', async () => {
+  it('remeasures sleeping cards after width settles rather than on every live resize pixel', async () => {
     const {el} = await setup()
     measurement(el)
     visibility(el, false)
     await vi.advanceTimersByTimeAsync(500)
     await nextTick()
+    expect(el.querySelector('article')).toBeNull()
     vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({height: 420} as DOMRect)
+    // Mid-resize: still sleeping with the prior min-height.
     measurement(el, 220)
-    await vi.advanceTimersByTimeAsync(500)
+    measurement(el, 200)
+    await nextTick()
+    expect(el.querySelector('article')).toBeNull()
+    expect(el.style.minHeight).toBe('318.5px')
+    // After settle: one remount + remeasure, then sleep again.
+    await vi.advanceTimersByTimeAsync(GRID_WIDTH_SETTLE_MS)
     await nextTick()
     await vi.advanceTimersByTimeAsync(500)
     await nextTick()

@@ -525,17 +525,13 @@ const {
 })
 
 /**
- * EXPERIMENT: mount VImg when the card first enters the viewport and keep it —
- * unmounting on every exit caused DOM remove/insert churn (style recalcs) while
- * scrolling. Trade-off: decoded bitmaps stay in memory. Revert by dropping
- * `thumbEverShown` from `showThumbImage`.
+ * Match image cards: only keep VImg while the card is in the preview band.
+ * Keeping it after the first show left decoded bitmaps resident for every card
+ * that had entered the 800px lazy margin until RetainedItem suspended (~1600px),
+ * which dominated Electron renderer RSS after long video-grid scrolls.
  */
-const thumbEverShown = ref(props.previewActive)
-watch(() => props.previewActive, (active) => {
-  if (active) thumbEverShown.value = true
-})
 const isThumbMissing = computed(() => Boolean(thumb.value?.includes('unavailable.png')))
-const showThumbImage = computed(() => (props.previewActive || thumbEverShown.value) && Boolean(thumb.value) && !isThumbMissing.value)
+const showThumbImage = computed(() => props.previewActive && Boolean(thumb.value) && !isThumbMissing.value)
 
 const previewRef = ref<ComponentPublicInstance | null>(null)
 const cardAnchorRef = ref<HTMLElement | null>(null)

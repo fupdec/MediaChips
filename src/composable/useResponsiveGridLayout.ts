@@ -6,13 +6,20 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue'
-import { getGridLayoutStyle, type GridLayoutOptions } from '@/utils/gridLayout'
+import {debounce} from '@/utils/debounce'
+import {getGridLayoutStyle, type GridLayoutOptions} from '@/utils/gridLayout'
+import {getWindowResizingRef} from '@/composable/useWindowResizing'
+
+/** After the last live width change, wait this long before remounting retained cards. */
+export const GRID_WIDTH_SETTLE_MS = 120
 
 export function useResponsiveGridLayout(
   layoutRef: Ref<HTMLElement | null>,
   layoutOptions: Ref<GridLayoutOptions> | ComputedRef<GridLayoutOptions>,
 ) {
   const containerWidth = ref(0)
+  const settledContainerWidth = ref(0)
+  const isWindowResizing = getWindowResizingRef()
 
   const gridStyle = computed(() => {
     const style = getGridLayoutStyle({
@@ -26,23 +33,57 @@ export function useResponsiveGridLayout(
     return containerWidth.value > 0 ? style : {...style, visibility: 'hidden'}
   })
 
-
   let resizeObserver: ResizeObserver | null = null
+  let pendingWidth: number | null = null
+
+  const publishSettled = debounce((width: number) => {
+    settledContainerWidth.value = width
+  }, GRID_WIDTH_SETTLE_MS)
+
+  const commitWidth = (width: number) => {
+    if (containerWidth.value !== width) containerWidth.value = width
+    publishSettled(width)
+  }
+
+  // While the window is being dragged, keep the last card width so the grid does
+  // not reflow on every pixel. Apply the latest size once when resize settles.
+  const applyWidth = (width: number) => {
+    if (isWindowResizing.value) {
+      pendingWidth = width
+      return
+    }
+    pendingWidth = null
+    commitWidth(width)
+  }
+
+  watch(isWindowResizing, (resizing) => {
+    if (resizing || pendingWidth == null) return
+    const width = pendingWidth
+    pendingWidth = null
+    commitWidth(width)
+  })
 
   const measure = () => {
-    containerWidth.value = layoutRef.value?.clientWidth || 0
+    applyWidth(layoutRef.value?.clientWidth || 0)
   }
 
   const bindObserver = (el: HTMLElement) => {
     unbindObserver()
     if (typeof ResizeObserver === 'undefined') {
-      measure()
+      const width = el.clientWidth || 0
+      containerWidth.value = width
+      settledContainerWidth.value = width
       return
     }
 
+    // First paint: set both live and settled immediately so layout-key is ready.
+    const initial = el.clientWidth || 0
+    containerWidth.value = initial
+    settledContainerWidth.value = initial
+
     resizeObserver = new ResizeObserver((entries) => {
       const entry = entries.find(entry => entry.target === el)
-      if (entry) containerWidth.value = entry.contentRect.width
+      if (entry) applyWidth(entry.contentRect.width)
     })
     resizeObserver.observe(el)
   }
@@ -50,14 +91,16 @@ export function useResponsiveGridLayout(
   const unbindObserver = () => {
     resizeObserver?.disconnect()
     resizeObserver = null
+    pendingWidth = null
+    publishSettled.cancel()
   }
 
   watch(layoutRef, (el) => {
     if (el) bindObserver(el)
     else unbindObserver()
-  }, { immediate: true })
+  }, {immediate: true})
 
   onBeforeUnmount(unbindObserver)
 
-  return { gridStyle, containerWidth, measure }
+  return {gridStyle, containerWidth, settledContainerWidth, measure}
 }

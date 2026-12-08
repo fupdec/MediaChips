@@ -11,6 +11,10 @@
  *   node scripts/bench-desktop-memory.mjs --out docs/desktop-memory.json
  *   node scripts/bench-desktop-memory.mjs --include-dev-tools   # vite / nodemon too
  *
+ * For a fixed scroll depth (comparable runs), use:
+ *   MEDIA_CHIPS_CDP_PORT=9222 npm run electron
+ *   node scripts/bench-desktop-scroll-memory.mjs --count 600
+ *
  * Notes:
  * - RSS is resident set size from `ps` (KB→MB). It is not Activity Monitor "Memory"
  *   (which leans on phys_footprint) and does not include GPU IOSurface separately.
@@ -216,13 +220,17 @@ function parseArgs(argv) {
   }
 }
 
-function takeSnapshot(options) {
+export function sampleDesktopMemoryRss(options = {}) {
   const rows = listProcessRowsDarwin()
   const processes = selectMediaChipsProcesses(rows, {
     repoMarker,
     includeDevTools: options.includeDevTools,
   })
-  return summarizeMemorySnapshot(processes, {label: options.label})
+  return summarizeMemorySnapshot(processes, {label: options.label, at: options.at})
+}
+
+function takeSnapshot(options) {
+  return sampleDesktopMemoryRss(options)
 }
 
 function appendSnapshotFile(path, snapshot) {
