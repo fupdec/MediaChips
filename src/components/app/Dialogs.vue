@@ -24,7 +24,7 @@
 
     <DialogOnboarding v-if="dialogsStore.onboarding.show"/>
     <DialogAdultOnboarding v-if="adultUiAvailable && dialogsStore.adultOnboarding.show"/>
-    <DialogDocumentation v-show="dialogsStore.documentation"/>
+    <DialogDocumentation v-if="dialogsStore.documentation"/>
     <DialogLocalAiAssistant v-if="LOCAL_AI_UI_ENABLED && dialogsStore.localAi.show"/>
     <DialogFeedback v-if="dialogsStore.feedback"/>
     <DialogVersionHistory v-if="dialogsStore.versions"/>
@@ -58,7 +58,7 @@
       v-if="tasksStore.mediaAdding.dialogProcess"
     />
 
-    <TagsAdd v-if="!itemsStore.type" :button="false" />
+    <TagsAdd v-if="!itemsStore.type && tagsAddEverNeeded" :button="false" />
 
     <DialogMediaEditing
       v-if="dialogsStore.mediaEditing.show"
@@ -94,7 +94,7 @@
     />
 
     <DialogMediaCardActions v-if="dialogsStore.mediaCardAction.kind" />
-    <DialogDuplicateReview />
+    <DialogDuplicateReview v-if="dialogsStore.duplicateReview.show" />
 
     <DialogSimilarMediaWall
       v-if="dialogsStore.similarWall.show"
@@ -270,7 +270,9 @@ import {registerAppShellHandler} from '@/composable/appShell'
 import {useChooseLibraryFolderDialog} from '@/composable/useChooseLibraryFolder'
 import {useWatchFolderRiskGateState} from '@/composable/useWatchFolderRiskGate'
 import {eventBus} from '@/utils/eventBus'
+import {stashOpenTagsAdd} from '@/utils/tagsAddShell'
 import {LOCAL_AI_UI_ENABLED} from '@shared/features'
+import type {OpenTagsAddWithNamesEvent} from '@shared/api/responses'
 import type {MediaItem, Tag} from '@/types/stores'
 
 // Async components
@@ -504,14 +506,50 @@ watch(addMediaDialogOpen, (open) => {
 })
 
 let unregisterShowAddMediaDialog: (() => void) | null = null
+let unregisterOpenTagsAddBridge: (() => void) | null = null
+
+/** Home/settings host TagsAdd only after the first open request. */
+const tagsAddEverNeeded = ref(false)
+
+function armTagsAddBridge() {
+  unregisterOpenTagsAddBridge?.()
+  if (tagsAddEverNeeded.value || itemsStore.type) {
+    unregisterOpenTagsAddBridge = null
+    return
+  }
+  unregisterOpenTagsAddBridge = registerAppShellHandler(
+    'openTagsAddWithNames',
+    (payload: OpenTagsAddWithNamesEvent | string[] | undefined) => {
+      stashOpenTagsAdd(payload)
+      tagsAddEverNeeded.value = true
+      unregisterOpenTagsAddBridge?.()
+      unregisterOpenTagsAddBridge = null
+    },
+  )
+}
 
 onMounted(() => {
   unregisterShowAddMediaDialog = registerAppShellHandler('showAddMediaDialog', openAddMediaDialog)
+  armTagsAddBridge()
 })
+
+watch(
+  () => Boolean(itemsStore.type),
+  () => {
+    if (itemsStore.type) {
+      unregisterOpenTagsAddBridge?.()
+      unregisterOpenTagsAddBridge = null
+      return
+    }
+    armTagsAddBridge()
+  },
+)
 
 onBeforeUnmount(() => {
   unregisterShowAddMediaDialog?.()
   unregisterShowAddMediaDialog = null
+  unregisterOpenTagsAddBridge?.()
+  unregisterOpenTagsAddBridge = null
 })
 
 const adultUiAvailable = computed(() =>

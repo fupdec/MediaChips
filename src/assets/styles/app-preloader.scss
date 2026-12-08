@@ -10,6 +10,20 @@ body {
   background-color: rgb(var(--v-theme-background));
 }
 
+// Vuetify's dialog scroll lock does `html.v-overlay-scroll-blocked { position: fixed }`.
+// Root overflow is already hidden above, so that fixed positioning is redundant — and under
+// live sidebar vibrancy it collapses the drawer flex column (Library / Tabs / Tags stack).
+html.v-overlay-scroll-blocked {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  // No root scrollbar to compensate for (overflow is locked).
+  padding-inline-end: 0 !important;
+}
+
+
 .app-startup-splash {
   position: fixed;
   inset: 0;
@@ -116,6 +130,15 @@ body {
   }
 }
 
+// Separate player window: keep the page clear so native mpv under Chromium is never covered.
+// HTML5 letterboxing uses .player / .player-standalone black fills in player styles instead.
+html:has(.player-window-app),
+html:has(.player-window-app) body,
+.player-window-app.v-application,
+.player-window-app .v-application__wrap {
+  background: transparent !important;
+}
+
 .player-window-app {
   height: 100vh;
   height: 100dvh;
@@ -137,6 +160,25 @@ body {
 // inspector collapse instantly, so the content must follow without animation.
 .v-main.app-main-layout {
   transition: none;
+}
+
+// Live window resize: drop expensive card paint and freeze pointer work until settle.
+// Card --card-width is frozen in useResponsiveGridLayout while html.is-resizing is set.
+html.is-resizing {
+  .item .v-card {
+    box-shadow: none !important;
+  }
+
+  .item .photo-slide .v-image__image,
+  .item .photo-slide .v-img__img {
+    transition: none !important;
+  }
+
+  .items-page-grid,
+  .items-virtual-grid,
+  .items-masonry-grid {
+    pointer-events: none;
+  }
 }
 
 .app-main-layout {

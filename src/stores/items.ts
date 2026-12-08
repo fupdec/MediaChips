@@ -10,7 +10,7 @@ import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
 import {getDuplicatesGroupKey} from '@/utils/mediaSortFilter'
 import {openSeparatePlayer, canOpenSeparatePlayer} from '@/utils/playerWindow'
-import {nativePlayerNeedsWindow} from '@/services/nativePlayer'
+import {stashPlayVideo} from '@/utils/playerShellState'
 import {typedApi} from '@/services/typedApi'
 import {checkFileExists} from '@/services/fileService'
 import {isMediaFileAvailable, hasUsableMediaCopy} from '@/services/mediaCopyAvailability'
@@ -448,7 +448,7 @@ export const useItemsStore = defineStore('items', {
       };
 
       if (
-        !inline && (settingsStore.open_player_in_separate_window == '1' || nativePlayerNeedsWindow()) &&
+        !inline && settingsStore.open_player_in_separate_window == '1' &&
         canOpenSeparatePlayer()
       ) {
         if (openSeparatePlayer(data)) {
@@ -456,7 +456,11 @@ export const useItemsStore = defineStore('items', {
         }
       }
 
-      eventBus.emit("playVideo", data);
+      // Lazy-mount the in-app Player, then emit. If it is not mounted yet the stash is
+      // consumed when the session registers its listener; if it already is, the handler
+      // clears the stash. Without this the playVideo event has no listener on first play.
+      stashPlayVideo(data)
+      eventBus.emit('playVideo', data)
 
       return true
     },

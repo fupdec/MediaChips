@@ -23,9 +23,9 @@
       <InspectorPanel v-if="isAppReady && showInspector"/>
     </template>
 
-    <component :is="Player" v-if="isShellReady || isPlayerWindow"/>
-    <component :is="ImageViewer" v-if="isShellReady && !isPlayerWindow"/>
-    <component :is="ReviewMode" v-if="isAppReady && !isPlayerWindow"/>
+    <component :is="Player" v-if="mountPlayer"/>
+    <component :is="ImageViewer" v-if="mountImageViewer"/>
+    <component :is="ReviewMode" v-if="mountReviewMode"/>
 
     <v-main
       v-if="isShellReady && !isPlayerWindow"
@@ -140,14 +140,17 @@ import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useBrowserLayout as useBrowserLayoutMode} from '@/composable/useBrowserLayout'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
+import {useImageViewerStore} from '@/stores/imageViewer'
+import {useReviewModeStore} from '@/stores/reviewMode'
 import {platformClasses, useAppPlatform} from '@/composable/useAppPlatform'
 import {useMacWindowChrome} from '@/composable/useMacWindowChrome'
+import {pulseLayoutResizing, useWindowResizing} from '@/composable/useWindowResizing'
 import {useAppBootstrap} from '@/composable/useAppBootstrap'
 import {useCloudMetadataSync} from '@/composable/useCloudMetadataSync'
 import {useAppZoom} from '@/composable/useAppZoom'
 import {useThemeColorMeta} from '@/composable/useThemeColorMeta'
 import {isStandalonePlayerRoute} from '@/utils/playerWindow'
-import {isPlayerUiActive} from '@/utils/playerShellState'
+import {ensurePlayerMounted, isPlayerUiActive, shouldMountPlayer} from '@/utils/playerShellState'
 import {isWinElectronUi} from '@/utils/electronUi'
 
 import FloatingBottomDock from '@/components/app/FloatingBottomDock.vue'
@@ -174,6 +177,8 @@ const AutoUpdater = defineAsyncComponent(() => import('@/components/app/AutoUpda
 
 const settingsStore = useSettingsStore()
 const store = useAppStore()
+const imageViewerStore = useImageViewerStore()
+const reviewModeStore = useReviewModeStore()
 const route = useRoute()
 const chromeUtilitiesTarget = ref<HTMLElement | null>(null)
 const chromeActionsTarget = ref<HTMLElement | null>(null)
@@ -215,6 +220,15 @@ const addedTopClasses = computed(() => ({
 }))
 
 useMacWindowChrome(computed(() => useSidebarChrome.value && !isPlayerWindow.value))
+useWindowResizing()
+// Panel toggle pushes layout like a resize: freeze card width/paint, then one reflow.
+watch(
+  () => [settingsStore.sidebarCollapsed, settingsStore.inspectorCollapsed] as const,
+  (_next, prev) => {
+    if (!prev) return
+    pulseLayoutResizing()
+  },
+)
 
 // The content header shows its scroll edge once the page slides under it.
 const contentScrolled = ref(false)
@@ -243,6 +257,29 @@ const isSettingsPage = computed(() => route.path === '/settings')
 const {isAppReady, isShellReady} = useAppBootstrap({isPlayerWindow, appZoom})
 useCloudMetadataSync(computed(() => isAppReady.value && !store.isLocked && !isPlayerWindow.value))
 useThemeColorMeta()
+
+// Mount heavy chrome on first use; keep it for the session afterwards.
+if (isPlayerWindow.value) ensurePlayerMounted()
+const imageViewerEverOpened = ref(false)
+const reviewModeEverOpened = ref(false)
+watch(() => imageViewerStore.active, (active) => {
+  if (active) imageViewerEverOpened.value = true
+}, {immediate: true})
+watch(() => reviewModeStore.active, (active) => {
+  if (active) reviewModeEverOpened.value = true
+}, {immediate: true})
+
+const mountPlayer = computed(() => (
+  isPlayerWindow.value || shouldMountPlayer.value
+))
+const mountImageViewer = computed(() => (
+  !isPlayerWindow.value && (imageViewerEverOpened.value || imageViewerStore.active)
+))
+const mountReviewMode = computed(() => (
+  !isPlayerWindow.value
+  && isAppReady.value
+  && (reviewModeEverOpened.value || reviewModeStore.active)
+))
 </script>
 
 <style lang="scss">

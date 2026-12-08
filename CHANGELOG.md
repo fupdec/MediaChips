@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Video wall cards release decoded thumbnail bitmaps when they leave the preview band, so long infinite-scroll passes no longer keep every visited poster resident in the Electron renderer.
 
+- Desktop shell mounts the player, image viewer and review mode on first use, and loads documentation / duplicate-review / Home TagsAdd dialogs only when opened.
+
+
+### Fixed
+
+- In-app player opens again on first play after lazy-mounting the Player tree: play requests stash and mount the dialog instead of emitting into a missing listener.
+
+- Opening a dialog no longer applies Vuetify's `html { position: fixed }` scroll lock (root overflow is already hidden). The in-app HTML player and image viewer use `scroll-strategy="none"`.
+
 ### Fixed
 
 - Keep the review mode title bar clear of the macOS window buttons.

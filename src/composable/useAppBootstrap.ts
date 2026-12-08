@@ -1,3 +1,4 @@
+import {subscribePlayerTheme} from '@/utils/playerThemeSync'
 import {ref, onMounted, onBeforeUnmount, nextTick, watch} from 'vue'
 import type { Ref } from 'vue'
 import type { Handler } from 'mitt'
@@ -103,6 +104,12 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     onLock: lockApp,
   })
   const {applyTheme} = useAppTheme()
+  const stopPlayerThemeSync = isPlayerWindow.value
+    ? subscribePlayerTheme(themeSettings => {
+      settingsStore.updateMultiple(themeSettings)
+      applyTheme()
+    })
+    : () => {}
   const stopSystemColorSchemeWatch = watchSystemColorScheme(() => {
     if (settingsStore.system_dark_mode === '1') applyTheme()
   })
@@ -820,6 +827,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     cleanupMediaAdding?.()
     stopNativeMenuStateSync?.()
     stopSystemColorSchemeWatch()
+    stopPlayerThemeSync()
     unbindMainAppEventBus()
     unbindMarkImageChannel()
     unbindNowPlayingMediaRelay()

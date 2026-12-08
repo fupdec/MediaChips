@@ -307,6 +307,7 @@ import {useSettingsStore} from '@/stores/settings'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {registerAppShellHandler} from '@/composable/appShell'
+import {takeStashedOpenTagsAdd} from '@/utils/tagsAddShell'
 import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {createTagsInteractive} from '@/composable/createTagsInteractive'
 import {findTagByNameOrSynonymAnyCategory} from '@/utils/tagLookup'
@@ -875,6 +876,8 @@ let unregisterOpenTagsAddWithNames: (() => void) | null = null
 
 onMounted(() => {
   unregisterOpenTagsAddWithNames = registerAppShellHandler('openTagsAddWithNames', openTagsAddHandler)
+  const pending = takeStashedOpenTagsAdd()
+  if (pending !== null) openWithNames(pending)
 })
 
 onUnmounted(() => {
