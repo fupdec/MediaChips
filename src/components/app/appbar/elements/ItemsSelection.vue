@@ -18,42 +18,34 @@
       :action="selectAll"
     />
 
-    <v-menu
-      v-model="moreMenuOpen"
-      location="bottom"
-      :transition="false"
-      :close-on-content-click="false"
-      content-class="app-bar-more-menu"
-    >
-      <template #activator="{props: menuProps}">
-        <v-btn
-          v-bind="menuProps"
-          icon
-          variant="text"
-          class="ml-1"
-          :aria-label="t('appbar.buttons.more')"
-        >
-          <v-icon>mdi-dots-vertical</v-icon>
-        </v-btn>
-      </template>
+    <AppBarButton
+      v-if="supportsBulkEdit"
+      icon="pencil-plus"
+      :text="t('context_menu.bulk_edit')"
+      :action="openBulkEdit"
+      :disabled="itemsStore.selection.length === 0"
+      hotkey="e"
+    />
 
-      <v-list density="compact" class="context-menu" :lines="false" nav rounded="lg">
-        <v-list-subheader>{{ t('originals.selected_count', {count: selectedCount}) }}</v-list-subheader>
-        <SelectionMenuEntries
-          v-if="supportsBulkEdit"
-          :entries="selectionMenu"
-          @activate="runFromMoreMenu"
-        />
-        <v-list-item
-          v-else
-          link
-          prepend-icon="mdi-delete"
-          :title="t('common.delete')"
-          :disabled="itemsStore.selection.length === 0"
-          @click="runFromMoreMenu(openDelete)"
-        />
-      </v-list>
-    </v-menu>
+    <AppBarButton
+      icon="delete"
+      :text="t('common.delete')"
+      :action="openDelete"
+      :disabled="itemsStore.selection.length === 0"
+      color="error"
+      hotkey="delete"
+    />
+
+    <!-- Same body-teleported context menu as cards — nested flyouts, dividers, frosted panel. -->
+    <v-btn
+      icon
+      variant="text"
+      class="ml-1"
+      :aria-label="t('appbar.buttons.more')"
+      @click="openMoreMenu"
+    >
+      <v-icon>mdi-dots-vertical</v-icon>
+    </v-btn>
 
     <!-- Only the count on the chip; the full wording (with size) is in the tooltip. -->
     <v-chip
@@ -72,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed} from 'vue'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useRoute} from 'vue-router'
 import {selectAllMixedGridEntries} from '@/composable/mixedGridSelection'
@@ -81,21 +73,21 @@ import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
+import {useContextMenu} from '@/stores/contextMenu'
 import useItemContextMenu from '@/composable/ItemContextMenu'
-import SelectionMenuEntries from './SelectionMenuEntries.vue'
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 import {useEventBus} from '@/utils/eventBus'
-import type {MediaItem, Tag} from '@/types/stores'
+import type {ContextMenuEntry, MediaItem, Tag} from '@/types/stores'
 
-const moreMenuOpen = ref(false)
 const fsSelection = useFsBrowseSelection()
 const route = useRoute()
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
+const contextMenuStore = useContextMenu()
 const eventBus = useEventBus()
 const {t} = useI18n()
 
@@ -145,17 +137,54 @@ function toggleSelect() {
   itemsStore.toggleSelectMode()
 }
 
-const selectionMenu = computed(() => {
-  if (!supportsBulkEdit.value) return []
-  const item = resolveRepresentativeItem()
-  return useItemContextMenu(item, itemsStore.type, selectionMeta.value, true, null, {
-    selectionControls: false,
-  }).getContextMenu()
-})
+function openMoreMenu(event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect()
+  const x = rect ? rect.left : event.clientX
+  const y = rect ? rect.bottom + 4 : event.clientY
 
-function runFromMoreMenu(action: () => unknown) {
-  moreMenuOpen.value = false
-  action()
+  // Markers/playlists only expose delete from the app bar (same as before).
+  if (!supportsBulkEdit.value) {
+    contextMenuStore.showContextMenu({
+      content: [{
+        type: 'item',
+        name: t('common.delete'),
+        icon: 'delete',
+        color: 'red',
+        disabled: itemsStore.selection.length === 0,
+        action: openDelete,
+      }],
+      selectionCount: selectedCount.value,
+      x,
+      y,
+    })
+    return
+  }
+
+  // Same builder and payload as Item.vue — identical panel, flyouts and stage preview.
+  const item = resolveRepresentativeItem()
+  const {getContextMenu} = useItemContextMenu(
+    item,
+    itemsStore.type,
+    selectionMeta.value,
+    true,
+    null,
+  )
+
+  contextMenuStore.showContextMenu({
+    content: getContextMenu() as ContextMenuEntry[],
+    selectionCount: selectedCount.value,
+    x,
+    y,
+    tagMeta: selectionMeta.value,
+    targetItemId: Number(item.id) || null,
+    detailMedia: itemsStore.type === 'media' ? item as MediaItem : null,
+  })
+}
+
+function openBulkEdit() {
+  if (!supportsBulkEdit.value || itemsStore.selection.length === 0) return
+  dialogsStore.bulkEditingItems = true
+  itemsStore.isSelect = false
 }
 
 function openDelete() {

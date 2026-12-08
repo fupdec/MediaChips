@@ -274,7 +274,9 @@ export function usePlayerSession() {
     return {
       'onUpdate:modelValue': closePlayer,
       modelValue: isActive.value,
-      persistent: false,
+      // Keep the dialog while playing or fullscreen so a scrim/Escape click does not
+      // abort playback; paused + windowed still allows closing via the overlay.
+      persistent: !playerStore.paused || playerStore.fullscreen,
       contentClass: playerDialogClass.value,
       width: 2000,
       noClickAnimation: true,
@@ -314,7 +316,6 @@ export function usePlayerSession() {
 
   const canHideControls = () => canAutoHidePlayerControls({
     active: playerStore.active,
-    fullscreen: playerStore.fullscreen,
     paused: playerStore.paused,
     mouseOverControls: playerStore.mouseOverControls,
     trimMode: playerStore.trimMode,
@@ -611,8 +612,8 @@ export function usePlayerSession() {
 
       await getMarks(video.value)
       restorePlayhead(resume)
-      // The tag may have been linked by the server: refresh the card whatever the client call did.
-      if (mark.tagId) updateItemVideo(video.value.id)
+      // Marker/tag edits belong on the wall card too (main + separate player window via IPC).
+      updateItemVideo(video.value.id)
       const savedMark = savedId != null
         ? playerStore.marks.find((item) => Number(item.id) === savedId)
         : null
@@ -669,6 +670,7 @@ export function usePlayerSession() {
     try {
       await typedApi.deleteMark(mark.id)
       await getMarks(video.value)
+      if (video.value?.id) updateItemVideo(video.value.id)
     } catch (e) {
       console.log(e)
     }

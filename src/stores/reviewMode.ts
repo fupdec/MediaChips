@@ -1,6 +1,8 @@
 import {defineStore} from 'pinia'
 import type {MediaItem} from '@/types/stores'
 
+export type ReviewTagSlotSource = 'focus' | 'similar' | 'top'
+
 export type ReviewTagSlot = {
   key: string
   label: string
@@ -8,6 +10,7 @@ export type ReviewTagSlot = {
   metaId: number
   name: string
   color?: string | null
+  source?: ReviewTagSlotSource
 }
 
 export type ReviewModeSource = 'inbox' | null

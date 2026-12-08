@@ -230,7 +230,11 @@ export function usePlayerPlayback({
         && (!storedDuration || Math.abs(storedDuration - actual) > 1 || !metadataNumber(playerStore.metadata, 'width'))) {
         const metadata = {duration: actual, width: videoEl.videoWidth || metadataNumber(playerStore.metadata, 'width') || 0, height: videoEl.videoHeight || metadataNumber(playerStore.metadata, 'height') || 0}
         playerStore.metadata = {...playerStore.metadata, ...metadata}
-        if (media.id > 0) void typedApi.updateVideoMetadata(media.id, metadata).catch(() => {})
+        if (media.id > 0) {
+          void typedApi.updateVideoMetadata(media.id, metadata)
+            .then(() => updateItemVideo(media.id, metadata))
+            .catch(() => {})
+        }
       }
       playerStore.syncPlaybackState()
     }

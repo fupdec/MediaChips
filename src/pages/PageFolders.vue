@@ -153,24 +153,51 @@
             :aria-label="t('navigation.folders')"
           >
             <template
-              v-for="(crumb, index) in shownCrumbs"
-              :key="crumb.path"
+              v-for="(segment, segIndex) in collapsedCrumbs"
+              :key="segment.kind === 'crumb' ? segment.crumb.path : `ellipsis-${segIndex}`"
             >
               <v-icon
-                v-if="index > 0"
+                v-if="segIndex > 0"
                 icon="mdi-chevron-right"
                 size="14"
                 class="folders-page__path-sep"
               />
+              <v-menu
+                v-if="segment.kind === 'ellipsis'"
+                location="bottom"
+              >
+                <template #activator="{props: menuProps}">
+                  <button
+                    type="button"
+                    class="folders-page__path-seg folders-page__path-seg--ellipsis"
+                    :disabled="loading"
+                    :aria-label="t('navigation.more')"
+                    v-bind="menuProps"
+                  >
+                    …
+                  </button>
+                </template>
+                <v-list density="compact" min-width="160">
+                  <v-list-item
+                    v-for="hidden in segment.hidden"
+                    :key="hidden.path"
+                    :title="hidden.name"
+                    :subtitle="hidden.path"
+                    :disabled="loading"
+                    @click="navigateTo(hidden.path)"
+                  />
+                </v-list>
+              </v-menu>
               <button
+                v-else
                 type="button"
                 class="folders-page__path-seg"
-                :class="{'folders-page__path-seg--current': crumb.path === shownCurrentPath}"
+                :class="{'folders-page__path-seg--current': segment.crumb.path === shownCurrentPath}"
                 :disabled="loading"
-                :title="crumb.path"
-                @click="navigateTo(crumb.path)"
+                :title="segment.crumb.path"
+                @click="navigateTo(segment.crumb.path)"
               >
-                {{ crumb.name }}
+                {{ segment.crumb.name }}
               </button>
             </template>
           </nav>
@@ -370,33 +397,42 @@
 
             <div class="toolbar-appearance__deck-group">
               <span class="toolbar-appearance__deck-label">{{ t('items.view_type') }}</span>
-              <div class="items-view-track">
+              <div
+                class="items-view-track"
+                :class="{'items-view-track--icons': mdAndDown}"
+              >
                 <button
                   type="button"
                   class="items-view-opt"
                   :class="{'items-view-opt--active': foldersViewMode === 'cards'}"
+                  :aria-label="t('folders_browser.view_cards')"
+                  v-tooltip:top="mdAndDown ? t('folders_browser.view_cards') : undefined"
                   @click="foldersViewMode = 'cards'"
                 >
                   <v-icon size="15">mdi-view-module</v-icon>
-                  <span>{{ t('folders_browser.view_cards') }}</span>
+                  <span v-if="!mdAndDown">{{ t('folders_browser.view_cards') }}</span>
                 </button>
                 <button
                   type="button"
                   class="items-view-opt"
                   :class="{'items-view-opt--active': foldersViewMode === 'icons'}"
+                  :aria-label="t('folders_browser.view_icons')"
+                  v-tooltip:top="mdAndDown ? t('folders_browser.view_icons') : undefined"
                   @click="foldersViewMode = 'icons'"
                 >
                   <v-icon size="15">mdi-view-grid-outline</v-icon>
-                  <span>{{ t('folders_browser.view_icons') }}</span>
+                  <span v-if="!mdAndDown">{{ t('folders_browser.view_icons') }}</span>
                 </button>
                 <button
                   type="button"
                   class="items-view-opt"
                   :class="{'items-view-opt--active': foldersViewMode === 'list'}"
+                  :aria-label="t('folders_browser.view_list')"
+                  v-tooltip:top="mdAndDown ? t('folders_browser.view_list') : undefined"
                   @click="foldersViewMode = 'list'"
                 >
                   <v-icon size="15">mdi-view-list</v-icon>
-                  <span>{{ t('folders_browser.view_list') }}</span>
+                  <span v-if="!mdAndDown">{{ t('folders_browser.view_list') }}</span>
                 </button>
               </div>
             </div>
@@ -943,6 +979,7 @@ import type {BrowsePlace} from '@/services/typedApi/browse'
 import type {FsBrowseEntry} from '@/components/folders/FsBrowseEntry'
 import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {pendingFolderCrumbs} from '@/utils/pendingFolderCrumbs'
+import {collapseBreadcrumbs} from '@/utils/collapseBreadcrumbs'
 import {
   readFoldersPageState,
   resolveSavedPath,
@@ -1220,6 +1257,11 @@ const shownCrumbs = computed((): Breadcrumb[] => {
     ...remotePlaces.value.map(place => ({path: place.path, name: place.name})),
   ])
 })
+const collapsedCrumbs = computed(() => collapseBreadcrumbs(shownCrumbs.value, {
+  maxVisible: 4,
+  keepStart: 1,
+  keepEnd: 2,
+}))
 const shownCurrentPath = computed(() => (loading.value && pathFromQuery.value) || currentPath.value)
 
 const pageTitle = computed(() => {
@@ -2602,6 +2644,12 @@ onBeforeUnmount(() => {
   color: rgb(var(--v-theme-on-primary));
 }
 
+.folders-page__path-seg--ellipsis {
+  min-width: 28px;
+  justify-content: center;
+  letter-spacing: 0.08em;
+}
+
 .folders-page__current-tags {
   display: flex;
   flex-wrap: nowrap;
@@ -2816,6 +2864,14 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(var(--v-theme-surface), 0.9);
   border: 1px solid rgba(var(--v-theme-primary), 0.12);
+}
+
+.folders-page__appearance-deck :deep(.items-view-track--icons .items-view-opt) {
+  padding: 0;
+  width: 26px;
+  min-width: 26px;
+  justify-content: center;
+  gap: 0;
 }
 
 .folders-page__appearance-deck :deep(.toolbar-appearance__deck-opt),

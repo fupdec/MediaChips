@@ -1,3 +1,4 @@
+import {isLicenseExpiryValid} from '@shared/licenseExpiry'
 import { defineStore } from 'pinia'
 import { apiClient } from '@/services/apiClient'
 import useSettingsStore from '@/stores/settings'
@@ -155,7 +156,13 @@ async function fetchMachineIdViaHttp() {
 }
 
 function isValidRegistrationString(value: unknown): value is string {
-  return typeof value === 'string' && value.length >= 10
+  if (typeof value !== 'string') return false
+  try {
+    const info = JSON.parse(value)
+    return !!info && typeof info === 'object' && !Array.isArray(info)
+      && typeof info.license_code === 'string' && !!info.license_code.trim()
+      && typeof info.license_expiry === 'string'
+  } catch { return false }
 }
 
 function readRegistrationFromConfig(): string | null {
@@ -224,12 +231,6 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
           ...appStore.config,
           registration,
         }
-
-        const settingsStore = useSettingsStore()
-        if (settingsStore.registration) {
-          settingsStore.registration = ''
-          await setOption('', 'registration')
-        }
       } catch (error) {
         console.error('Failed to update registration info:', error)
         throw error
@@ -256,14 +257,8 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
       const configRegistration = readRegistrationFromConfig()
       const dbRegistration = readRegistrationFromDbSettings()
 
-      if (configRegistration) {
-        if (dbRegistration && dbRegistration !== configRegistration) {
-          const settingsStore = useSettingsStore()
-          settingsStore.registration = ''
-          await setOption('', 'registration')
-        }
-        return
-      }
+      // Keep the legacy value as recovery data, including when another key is configured.
+      if (configRegistration) return
 
       if (!dbRegistration) {
         return
@@ -277,10 +272,6 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
         registration: dbRegistration,
       }
       this._regInfoCache = parseRegistrationString(dbRegistration) || null
-
-      const settingsStore = useSettingsStore()
-      settingsStore.registration = ''
-      await setOption('', 'registration')
     },
 
     async reloadRegistrationFromConfig() {
@@ -400,8 +391,7 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
       }
 
       try {
-        const today = new Date().toISOString().substring(0, 10)
-        const isExpired = today > (info.license_expiry || '') && info.license_expiry !== '0000-00-00'
+        const isExpired = !isLicenseExpiryValid(info.license_expiry)
         if (isExpired) {
           return { success: true, skipped: true }
         }
@@ -416,7 +406,7 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
         // Always prefer server fingerprints over stale local cache.
         await this.updateRegInfo(checkData)
 
-        const isKeyExpired = today > (checkData.license_expiry || '') && checkData.license_expiry !== '0000-00-00'
+        const isKeyExpired = !isLicenseExpiryValid(checkData.license_expiry)
         if (isKeyExpired) {
           const errorText = 'This activation key has expired'
           this._notifyAutoRegisterError(errorText)
@@ -501,8 +491,7 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
           return false
         }
 
-        const today = new Date().toISOString().substring(0, 10)
-        if (today > (info.license_expiry || '')) {
+        if (!isLicenseExpiryValid(info.license_expiry)) {
           return false
         }
 

@@ -44,8 +44,8 @@
     <!-- In the sidebar the label may be hidden (collapsed rail): the tooltip names the button. -->
     <v-tooltip v-if="tooltipLocation" activator="parent" :location="tooltipLocation">{{ text }}</v-tooltip>
     <span v-if="badge" class="ml-1">({{ badge }})</span>
-    <template #append>
-      <v-hotkey :keys="hotkey" variant="flat"></v-hotkey>
+    <template v-if="hotkey" #append>
+      <v-hotkey :keys="hotkey" variant="flat"/>
     </template>
   </v-btn>
 </template>

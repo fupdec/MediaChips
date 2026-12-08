@@ -10,8 +10,7 @@ export interface MarkLike extends AnyRecord {
   type?: string
   time?: number | string
   text?: string
-  media?: MediaLike
-  medium?: MediaLike & { name?: string; basename?: string }
+  media?: (MediaLike & { name?: string; basename?: string }) | null
   tag?: MarkTagLike
   toJSON?: () => MarkLike
 }

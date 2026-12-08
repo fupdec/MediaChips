@@ -35,6 +35,40 @@ describe('handlePlayerKeydown seek', () => {
   })
 })
 
+describe('handlePlayerKeydown fullscreen Escape', () => {
+  it('exits fullscreen on Escape instead of closing the player', () => {
+    const toggleFullscreen = vi.fn()
+    const closePlayer = vi.fn()
+    const event = new KeyboardEvent('keydown', { code: 'Escape' })
+
+    const handled = handlePlayerKeydown(event, {
+      playerStore: { active: true, fullscreen: true },
+      toggleFullscreen,
+      closePlayer,
+    })
+
+    expect(handled).toBe(true)
+    expect(toggleFullscreen).toHaveBeenCalled()
+    expect(closePlayer).not.toHaveBeenCalled()
+  })
+
+  it('closes the player on Escape when not fullscreen', () => {
+    const toggleFullscreen = vi.fn()
+    const closePlayer = vi.fn()
+    const event = new KeyboardEvent('keydown', { code: 'Escape' })
+
+    const handled = handlePlayerKeydown(event, {
+      playerStore: { active: true, fullscreen: false },
+      toggleFullscreen,
+      closePlayer,
+    })
+
+    expect(handled).toBe(true)
+    expect(toggleFullscreen).not.toHaveBeenCalled()
+    expect(closePlayer).toHaveBeenCalled()
+  })
+})
+
 describe('handlePlayerKeydown studio', () => {
   it('exits studio on Escape instead of closing the player', () => {
     const exitStudioLayer = vi.fn()

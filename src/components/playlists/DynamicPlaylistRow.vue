@@ -21,18 +21,12 @@
           class="dynamic-playlist-row__preview-skeleton"
         />
 
-        <div
+        <PlaylistCollage
           v-else-if="displayThumbs.length"
-          class="dynamic-playlist-row__thumbs"
-        >
-          <v-img
-            v-for="(thumb, index) in displayThumbs"
-            :key="index"
-            :src="thumb"
-            cover
-            class="dynamic-playlist-row__thumb"
-          />
-        </div>
+          :thumbs="displayThumbs"
+          mode="grid"
+          compact
+        />
 
         <div v-else class="dynamic-playlist-row__preview-empty">
           <v-icon size="22" color="grey-darken-1">mdi-filter-variant</v-icon>
@@ -60,6 +54,7 @@
           icon
           variant="text"
           class="dynamic-playlist-row__edit"
+          :aria-label="t('common.edit')"
           @click.stop="emit('edit')"
         >
           <v-icon>mdi-pencil-outline</v-icon>
@@ -77,6 +72,7 @@
           icon
           variant="text"
           class="dynamic-playlist-row__play"
+          :aria-label="t('common.play')"
           @click.stop="emit('play')"
         >
           <v-icon>mdi-play</v-icon>
@@ -101,7 +97,8 @@
       >
         <v-icon
           size="16"
-          :icon="selected ? 'mdi-check' : 'mdi-plus'"
+          v-if="selected"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -113,6 +110,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {useContextMenu} from '@/stores/contextMenu'
+import PlaylistCollage from '@/components/playlists/PlaylistCollage.vue'
 import type { PagePlaylist } from '@/types/playlists'
 import type { ContextMenuEntry } from '@/types/stores'
 
@@ -268,20 +266,6 @@ const handleClick = (event: MouseEvent) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-
-.dynamic-playlist-row__thumbs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 1px;
-  width: 100%;
-  height: 100%;
-}
-
-.dynamic-playlist-row__thumb {
   width: 100%;
   height: 100%;
 }

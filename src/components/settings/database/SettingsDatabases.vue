@@ -257,7 +257,7 @@
     <DialogConfirm
       v-if="dialogActivateConfirm"
       :dialog="dialogActivateConfirm"
-      :text="t('actions.activate_database')"
+      :text="activateConfirmText"
       @close="dialogActivateConfirm = false"
       @confirm="activateDb"
     />
@@ -359,6 +359,10 @@ const databases = computed({
 })
 
 const activeDatabase = computed(() => databases.value.find(item => item.active) ?? null)
+
+const activateConfirmText = computed(() => t('actions.activate_database', {
+  name: db.value?.name || '',
+}))
 
 const totalSize = computed(() => {
   const values = databases.value

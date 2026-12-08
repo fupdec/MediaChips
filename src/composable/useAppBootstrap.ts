@@ -388,6 +388,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let unsubscribeShowFeedback: (() => void) | void | undefined
   let unsubscribeMenuAction: (() => void) | void | undefined
   let unsubscribeLockApp: (() => void) | void | undefined
+  let unsubscribeTrayMinimizeHint: (() => void) | void | undefined
   let unsubscribeZoomChanged: (() => void) | void | undefined
   let unsubscribeWindowBlur: (() => void) | void | undefined
   let unsubscribeWindowFocus: (() => void) | void | undefined
@@ -717,6 +718,9 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       unsubscribeShowDocumentation = subscribeElectronIpc('showDocumentation', handleShowDocumentation)
       unsubscribeShowFeedback = subscribeElectronIpc('showFeedback', handleShowFeedback)
       unsubscribeLockApp = subscribeElectronIpc('lockApp', handleLockApp)
+      void import('@/composable/useTrayMinimizeHint').then(({setupTrayMinimizeHint}) => {
+        unsubscribeTrayMinimizeHint = setupTrayMinimizeHint()
+      })
     }
 
     void openLowDbMigrationIfNeeded(isPlayerWindow.value)
@@ -830,6 +834,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     unsubscribeShowFeedback?.()
     unsubscribeMenuAction?.()
     unsubscribeLockApp?.()
+    unsubscribeTrayMinimizeHint?.()
     unsubscribeZoomChanged?.()
     teardownWindowFocusTracking()
     idleAutoLock?.stop()

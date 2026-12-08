@@ -356,8 +356,14 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
     },
     activity() {
       const current = pinSourceDb(db).db
-      return current.sqlite.prepare(`SELECT id, state FROM copyDiscoveryJobs
-        WHERE state IN ('queued','discovering','verifying','paused') ORDER BY rowid`).all() as Pick<CopyDiscoveryJob, 'id' | 'state'>[]
+      // Counts match backgroundTasks(): items already decided vs still candidate/checking.
+      return current.sqlite.prepare(`SELECT j.id AS id, j.state AS state,
+          (SELECT COUNT(*) FROM copyDiscoveryItems i WHERE i.jobId = j.id) AS total,
+          (SELECT COUNT(*) FROM copyDiscoveryItems i WHERE i.jobId = j.id AND i.state NOT IN ('candidate','checking')) AS done
+        FROM copyDiscoveryJobs j
+        WHERE j.state IN ('queued','discovering','verifying','paused') ORDER BY j.rowid`).all() as Array<
+        Pick<CopyDiscoveryJob, 'id' | 'state'> & {done: number; total: number}
+      >
     },
     pause(id: string) {
       const current = pinSourceDb(db).db

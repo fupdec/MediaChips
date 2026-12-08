@@ -76,6 +76,7 @@
           :text="t('appbar.buttons.select')"
           icon="checkbox-marked-outline"
           :active="itemsStore.isSelect"
+          hotkey="s"
         />
 
         <AppBarOverflowActions :actions="pageActions"/>
@@ -106,6 +107,7 @@
           :text="t('appbar.buttons.select')"
           icon="checkbox-marked-outline"
           :active="itemsStore.isSelect"
+          hotkey="s"
         />
       </div>
 
@@ -131,27 +133,29 @@
       <v-spacer v-if="!inline"/>
 
       <Teleport :to="utilitiesTarget || 'body'" :disabled="!inline || !utilitiesTarget">
-      <!-- RIGHT AREA -->
-      <div v-show="!itemsStore.isSelect" class="d-flex align-center app-header__group">
-        <v-chip v-if="showTrialChip"
-          size="small"
-          :color="(trialDaysLeft ?? 0) <= TRIAL_CHIP_URGENT_DAYS ? 'warning' : 'primary'"
-          variant="tonal"
-          label
-          @click="openRegistrationPaywall">
-          {{ t('registration.appbar_trial', {days: trialDaysLeft}) }}
-        </v-chip>
-        <v-tooltip v-if="showFreeLibraryLock"
-          :location="sidebarTooltipLocation ?? 'bottom'">
-          <template v-slot:activator="{ props: activatorProps }">
-            <v-btn v-bind="activatorProps"
-              @click="openRegistrationPaywall"
-              icon>
-              <v-icon>mdi-lock-question</v-icon>
-            </v-btn>
-          </template>
-          <span>{{ lockTooltip }}</span>
-        </v-tooltip>
+      <!-- RIGHT AREA: search stays in selection mode; the rarer utility cluster hides. -->
+      <div class="d-flex align-center app-header__group">
+        <template v-if="!itemsStore.isSelect">
+          <v-chip v-if="showTrialChip"
+            size="small"
+            :color="(trialDaysLeft ?? 0) <= TRIAL_CHIP_URGENT_DAYS ? 'warning' : 'primary'"
+            variant="tonal"
+            label
+            @click="openRegistrationPaywall">
+            {{ t('registration.appbar_trial', {days: trialDaysLeft}) }}
+          </v-chip>
+          <v-tooltip v-if="showFreeLibraryLock"
+            :location="sidebarTooltipLocation ?? 'bottom'">
+            <template v-slot:activator="{ props: activatorProps }">
+              <v-btn v-bind="activatorProps"
+                @click="openRegistrationPaywall"
+                icon>
+                <v-icon>mdi-lock-question</v-icon>
+              </v-btn>
+            </template>
+            <span>{{ lockTooltip }}</span>
+          </v-tooltip>
+        </template>
 
         <!-- app-header__search: the sidebar header stretches this wrapper into a full-width field. -->
         <div class="d-flex align-center app-header__search">
@@ -159,7 +163,10 @@
         </div>
         <!-- In the sidebar chrome these tools live in the sidebar footer menu instead;
              without a sidebar (bottom bar) the compact header keeps its "more" menu. -->
-        <div v-if="!inline || noSidebar" class="d-flex align-center app-bar-actions app-header__group">
+        <div
+          v-if="!itemsStore.isSelect && (!inline || noSidebar)"
+          class="d-flex align-center app-bar-actions app-header__group"
+        >
         <template v-if="!compactChromePreview">
           <MediaTrash v-if="advancedUi"/>
           <DialogChangeHistory v-if="settingsStore.showHistoryInAppBar === '1'">
@@ -228,8 +235,11 @@
       </div>
       </Teleport>
 
-      <!-- Always in the far right corner of the header, also while items are selected. -->
-      <Notifications class="app-bar-notifications"/>
+      <!-- The open inspector hosts notifications after its own header actions. -->
+      <Notifications
+        v-if="!showInspector || settingsStore.inspectorCollapsed === '1'"
+        class="app-bar-notifications"
+      />
 
       <!-- Brings back the collapsed inspector; hiding it is the same dock-right button in the inspector's own header. -->
       <span v-if="showInspectorToggle" class="app-header__divider" aria-hidden="true"/>
@@ -505,18 +515,20 @@ const pageActions = computed<AppBarOverflowAction[]>(() => {
     run: openRandomItem,
   }]
   if (!advancedUi.value) return list
-  list.push({
-    id: 'review-mode',
-    icon: 'card-search-outline',
-    text: t('review_mode.open'),
-    disabled: itemsStore.entities.length == 0,
-    run: openReviewFromMenu,
-  })
+  if (itemsStore.type === 'media') {
+    list.push({
+      id: 'review-mode',
+      icon: 'card-search-outline',
+      text: t('review_mode.open'),
+      disabled: itemsStore.entities.length == 0,
+      run: openReviewFromMenu,
+    })
+  }
   if (itemsStore.type == 'tag') {
     list.push({
       id: 'edit-meta',
       icon: 'wrench-cog',
-      text: t('appbar.buttons.edit_meta'),
+      text: t('all_tags.edit_category'),
       run: editMetaFromMenu,
     })
   }

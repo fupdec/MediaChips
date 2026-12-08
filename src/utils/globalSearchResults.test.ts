@@ -60,6 +60,47 @@ describe('grouping and ordering', () => {
   })
 })
 
+describe('indexed group ordering', () => {
+  it('preserves first duplicate positions, unknown IDs, stable ties and in-place sorting', () => {
+    const catalog = [{id: 2}, {id: 1}, {id: 2}, {id: NaN}]
+    const groups = [
+      group('media-1', 0, {mediaTypeId: 1}),
+      group('meta-1', 0, {metaId: 1}),
+      group('media-2', 0, {mediaTypeId: 2}),
+      group('meta-2', 0, {metaId: 2}),
+      group('media-unknown', 0, {mediaTypeId: 99}),
+      group('meta-unknown', 0, {metaId: 99}),
+      group('meta-missing', 0),
+      group('media-nan', 0, {mediaTypeId: NaN}),
+    ]
+    const result = sortGroups(groups, catalog, catalog)
+    expect(result).toBe(groups)
+    expect(result.map(item => item.group_id)).toEqual([
+      'meta-unknown', 'meta-missing', 'meta-2', 'meta-1',
+      'media-unknown', 'media-nan', 'media-2', 'media-1',
+    ])
+    catalog.splice(0, catalog.length, {id: 1}, {id: 2})
+    expect(sortGroups(groups, catalog, catalog).map(item => item.group_id)).toEqual([
+      'meta-unknown', 'meta-missing', 'meta-1', 'meta-2',
+      'media-unknown', 'media-nan', 'media-1', 'media-2',
+    ])
+    expect(sortGroups([], [], [])).toEqual([])
+  })
+
+  it('reads each catalog ID once while sorting many groups', () => {
+    let reads = 0
+    const catalog = Array.from({length: 100}, (_, id) => ({
+      get id() { reads++; return id },
+    }))
+    const groups = Array.from({length: 100}, (_, index) =>
+      group(`meta-${99 - index}`, 0, {metaId: 99 - index}),
+    )
+    expect(sortGroups(groups, [], catalog).map(item => item.metaId))
+      .toEqual(Array.from({length: 100}, (_, id) => id))
+    expect(reads).toBe(100)
+  })
+})
+
 describe('buildFlatResults', () => {
   const all = (g: SearchGroup) => g.data.length
 

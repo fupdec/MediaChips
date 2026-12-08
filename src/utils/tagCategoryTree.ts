@@ -82,26 +82,34 @@ function categoryDisplayName(id: number, byId: Map<number, MetaLike>): string {
   return String(byId.get(id)?.name ?? '').trim()
 }
 
-export function categoryPathLabel(metaId: number, all: MetaLike[]): string {
+function createCategoryPathLabel(all: MetaLike[]): (metaId: number) => string {
   const byId = new Map(all.map((item) => [Number(item.id), item]))
-  const names = breadcrumbIds(metaId, buildParentMap(all
+  const parentById = buildParentMap(all
     .filter((item) => item.type === 'array')
     .map((item) => ({
       id: Number(item.id),
       parentId: item.parentMetaId as number | null | undefined,
-    }))))
-    .map((id) => categoryDisplayName(id, byId))
-    .filter(Boolean)
-  if (names.length) return names.join(' › ')
-  return categoryDisplayName(metaId, byId)
+    })))
+  return (metaId) => {
+    const names = breadcrumbIds(metaId, parentById)
+      .map((id) => categoryDisplayName(id, byId))
+      .filter(Boolean)
+    if (names.length) return names.join(' › ')
+    return categoryDisplayName(metaId, byId)
+  }
+}
+
+export function categoryPathLabel(metaId: number, all: MetaLike[]): string {
+  return createCategoryPathLabel(all)(metaId)
 }
 
 export function leafCategoryOptions(all: MetaLike[]): Array<MetaLike & {pickerTitle: string}> {
+  const pathLabel = createCategoryPathLabel(all)
   return flattenTagCategories(all)
     .filter((row) => !row.isGroup)
     .map((row) => ({
       ...row.meta,
-      pickerTitle: categoryPathLabel(Number(row.meta.id), all),
+      pickerTitle: pathLabel(Number(row.meta.id)),
     }))
 }
 

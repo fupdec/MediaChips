@@ -1,5 +1,6 @@
 <template>
   <v-card
+    ref="cardRef"
     @mouseenter="player.mouseOverControls = true; emit('showControls')"
     @mouseleave="player.mouseOverControls = false"
     :class="{hidden: !player.isControlsVisible}"
@@ -35,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, provide, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, provide, ref} from 'vue'
 import {usePlayerStore} from '@/stores/player'
 import {useDialogsStore} from '@/stores/dialogs'
 import {usePlayerTransport} from '@/composable/usePlayerTransport'
@@ -64,7 +65,30 @@ const dialogsStore = useDialogsStore()
 const player = computed(() => playerStore)
 const isAudioMode = computed(() => playerStore.isAudioMode)
 
+const cardRef = ref<{ $el?: HTMLElement } | null>(null)
 const timelineRef = ref<InstanceType<typeof PlayerTimeline> | null>(null)
+
+/** Keep subtitle inset aligned with the real chrome height (studio/trim grow the bar). */
+let controlsOffsetObserver: ResizeObserver | null = null
+const syncControlsOffset = (el: HTMLElement) => {
+  const wrapper = el.closest('.video-wrapper') as HTMLElement | null
+  if (!wrapper) return
+  const height = Math.ceil(el.getBoundingClientRect().height)
+  if (height > 0) wrapper.style.setProperty('--player-controls-offset', `${height}px`)
+}
+
+onMounted(() => {
+  const el = cardRef.value?.$el
+  if (!(el instanceof HTMLElement)) return
+  syncControlsOffset(el)
+  controlsOffsetObserver = new ResizeObserver(() => syncControlsOffset(el))
+  controlsOffsetObserver.observe(el)
+})
+
+onBeforeUnmount(() => {
+  controlsOffsetObserver?.disconnect()
+  controlsOffsetObserver = null
+})
 
 const jumpToMark = (type: 'prev' | 'next') => {
   timelineRef.value?.jumpToMark?.(type)

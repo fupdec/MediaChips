@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {
   changelogNotesToHtml,
+  changelogNotesToPlainBullets,
   changelogNotesToPlainPreview,
   looksLikeHtmlChangelog,
   markdownChangelogToHtml,
@@ -41,5 +42,20 @@ describe('changelogNotesToPlainPreview', () => {
     expect(changelogNotesToPlainPreview('<p>Hello — world</p>')).toBe('Hello')
     expect(changelogNotesToPlainPreview('## Added\n- First item')).toBe('First item')
     expect(changelogNotesToPlainPreview('')).toBe('')
+  })
+})
+
+describe('changelogNotesToPlainBullets', () => {
+  it('returns up to three meaningful bullets', () => {
+    expect(changelogNotesToPlainBullets([
+      '## Added',
+      '- **First** — details',
+      '- Second item',
+      '- Third item',
+      '- Fourth item',
+    ].join('\n'))).toEqual(['First', 'Second item', 'Third item'])
+
+    expect(changelogNotesToPlainBullets('<ul><li>One</li><li>Two</li></ul>', 2)).toEqual(['One', 'Two'])
+    expect(changelogNotesToPlainBullets('')).toEqual([])
   })
 })

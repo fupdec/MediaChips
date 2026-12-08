@@ -15,7 +15,7 @@
       }"
       :data-folder-path="folder.path"
       :aria-label="folder.name"
-      :title="folder.path"
+      :title="tileTitle"
       @click="onClick"
       @dblclick="emit('open', folder.path)"
       @contextmenu.prevent.stop="emit('contextmenu', $event, folder.path)"
@@ -85,7 +85,7 @@
       <div class="folder-browse-tile__body">
         <div
           class="folder-browse-tile__name"
-          :title="folder.name"
+          :title="tileTitle"
         >
           {{ folder.name }}
         </div>
@@ -166,12 +166,13 @@
           'folder-browse-tile__select-btn--list': list || compact,
         }"
         :aria-pressed="selected"
-        :aria-label="selected ? 'Deselect folder' : 'Select folder'"
+        :aria-label="selected ? t('appbar.buttons.unselect') : t('appbar.buttons.select')"
         tabindex="-1"
       >
         <v-icon
+          v-if="selected"
           size="18"
-          :icon="selected ? 'mdi-check' : 'mdi-plus'"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -224,6 +225,9 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+
+/** Path plus a short hint — folder tiles have no ⋮, only the context menu. */
+const tileTitle = computed(() => `${props.folder.path}\n${t('context_menu.open_hint')}`)
 
 const isCard = computed(() => !props.list && !props.compact && !props.icons)
 const showMosaic = computed(() => isCard.value && props.coverUrls.length > 0)

@@ -379,6 +379,7 @@
 </template>
 
 <script setup lang="ts">
+import {isLicenseExpiryValid} from '@shared/licenseExpiry'
 import {ref, computed, onMounted, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRegistrationStore, isAlreadyInactiveOnServerMessage} from '@/stores/registration'
@@ -541,11 +542,9 @@ const checkLicenseKey = async () => {
       checkedLicenseInfo.value = data
       numberOfActivations.value = calculateActivations(data)
 
-      const today = new Date().toISOString().substring(0, 10)
-      const expiry = data.license_expiry || ''
-      isKeyExpired.value = today > expiry && expiry !== '0000-00-00'
+      isKeyExpired.value = !isLicenseExpiryValid(data.license_expiry)
 
-      licenseExpiryDate.value = expiry
+      licenseExpiryDate.value = data.license_expiry || ''
       step.value = 2
       checkingStatus.value = ''
     } else {

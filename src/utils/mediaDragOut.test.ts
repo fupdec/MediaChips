@@ -51,3 +51,37 @@ describe('collectMediaDragPaths', () => {
     )).toEqual(['/a.mp4'])
   })
 })
+
+
+describe('indexed drag fallback lookups', () => {
+  it('preserves source priority, first duplicates, selection order and unknown-ID skips', () => {
+    expect(collectMediaDragPaths(media(1, '/own'), [3, 2, 99, 1, 4, 5], {
+      getItemById: id => id === 3 ? media(3, '/main') : undefined,
+      itemsOnPage: [media(2, '/page'), media(2, '/duplicate'), media(3, '/ignored'), media(4)],
+      entities: [media(1, '/entity'), media(2, '/ignored'), media(4, '/no-fallback'), media(5, '/page')],
+    })).toEqual(['/main', '/page', '/entity'])
+  })
+
+  it('indexes each fallback list once even when many selected IDs are missing', () => {
+    let reads = 0
+    const entities = Array.from({length: 100}, (_, index) => ({
+      get id() { reads++; return index + 1 },
+      path: `/file-${index}`,
+    })) as MediaItem[]
+    const selection = Array.from({length: 1000}, (_, index) => index + 1)
+    expect(collectMediaDragPaths(media(1, '/own'), selection, {entities})).toHaveLength(100)
+    expect(reads).toBe(100)
+    reads = 0
+    expect(collectMediaDragPaths(media(1, '/own'), [1], {
+      entities,
+      getItemById: () => media(1, '/main'),
+    })).toEqual(['/main'])
+    expect(reads).toBe(0)
+  })
+
+  it('retains the dragged path when no selected item can be resolved', () => {
+    expect(collectMediaDragPaths(media(1, '/own'), [1, 2, NaN], {
+      entities: [media(NaN, '/invalid')],
+    })).toEqual(['/own'])
+  })
+})

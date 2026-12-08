@@ -205,8 +205,8 @@ const hiddenUnderCutCount = computed(() => Math.max(0, poolItemsCount.value - 2)
 
 const showAll = () => {
   hideTaskSummary()
+  // Open the panel without archiving live toasts — they pause in the pool and resume on close.
   notificationsStore.show = true
-  notificationsStore.hideAllNotifications()
 }
 
 const closeAll = () => {

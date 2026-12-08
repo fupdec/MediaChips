@@ -46,10 +46,10 @@ export function changelogNotesToHtml(notes: string): string {
   return markdownChangelogToHtml(trimmed)
 }
 
-export function changelogNotesToPlainPreview(notes: string): string {
+function changelogNotesToPlainLines(notes: string): string[] {
   const trimmed = notes.trim()
   if (!trimmed) {
-    return ''
+    return []
   }
 
   const plain = decodeHtmlEntities(
@@ -62,12 +62,21 @@ export function changelogNotesToPlainPreview(notes: string): string {
     .replace(/\*\*/g, '')
     .replace(/^[-*]\s*/gm, '')
 
-  const line = plain
+  return plain
     .split(/\r?\n/)
-    .map((item) => item.trim())
-    .find((item) => item.length > 0 && !SECTION_HEADERS.test(item))
+    .map((item) => item.trim().replace(/ — .+$/, ''))
+    .filter((item) => item.length > 0 && !SECTION_HEADERS.test(item))
+}
 
-  return line?.replace(/ — .+$/, '') || ''
+export function changelogNotesToPlainPreview(notes: string): string {
+  return changelogNotesToPlainLines(notes)[0] || ''
+}
+
+/** Up to `limit` short changelog bullets for snackbars and compact previews. */
+export function changelogNotesToPlainBullets(notes: string, limit = 3): string[] {
+  const max = Math.max(0, Math.floor(limit))
+  if (max === 0) return []
+  return changelogNotesToPlainLines(notes).slice(0, max)
 }
 
 export function markdownChangelogToHtml(markdown: string): string {

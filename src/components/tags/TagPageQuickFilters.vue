@@ -59,6 +59,39 @@
         </span>
       </button>
 
+      <div
+        v-if="!expanded && activeSummaryChips.length > 0"
+        class="tag-quick-filters__summary"
+        @click.stop
+      >
+        <span
+          v-for="entry in activeSummaryChips"
+          :key="`${entry.metaId}-${entry.chip.id}`"
+          class="tag-quick-filters__chip-wrap tag-quick-filters__chip-wrap--active"
+          :class="{'tag-quick-filters__chip-wrap--label': entry.chip.label}"
+        >
+          <v-chip
+            size="small"
+            filter
+            :label="entry.chip.label"
+            :variant="entry.chip.variant"
+            :color="entry.chip.color"
+            :style="entry.chip.textColor ? { color: entry.chip.textColor } : undefined"
+            prepend-icon="mdi-check"
+            :class="[entry.chip.className, 'active-chip px-2']"
+            closable
+            close-icon="mdi-close"
+            @click="toggleChip(entry.metaId, entry.chip.id)"
+            @click:close.stop="toggleChip(entry.metaId, entry.chip.id)"
+            @contextmenu.prevent.stop="onChipContextMenu($event, entry.group, entry.chip)"
+            @mouseover.stop="onChipHover($event, entry.metaId, entry.chip.id)"
+            @mouseleave.stop="hideHoverImage()"
+          >
+            {{ entry.chip.name }}
+          </v-chip>
+        </span>
+      </div>
+
       <v-expand-transition>
         <div
           v-if="expanded && !loading && groups.length > 0"
@@ -237,6 +270,17 @@ const groups = computed((): QuickFilterGroup[] => {
 const activeChipsCount = computed(() =>
   Object.values(selections.value).reduce((sum, ids) => sum + ids.length, 0),
 )
+
+const activeSummaryChips = computed(() => {
+  const result: Array<{metaId: number; group: QuickFilterGroup; chip: QuickFilterChip}> = []
+  for (const group of groups.value) {
+    for (const chip of group.chips) {
+      if (!isSelected(group.metaId, chip.id)) continue
+      result.push({metaId: group.metaId, group, chip})
+    }
+  }
+  return result
+})
 
 function buildChip(tag: CooccurringTag, meta: Meta): QuickFilterChip {
   const variant = toChipVariant(meta.chipVariant) ?? defaultChipVariant.value

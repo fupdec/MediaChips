@@ -139,7 +139,7 @@ const props = withDefaults(defineProps<{mediaId?: number; compact?: boolean; sho
   showResults: true,
   collapseHistory: false,
 })
-const emit = defineEmits<{changed: []}>()
+const emit = defineEmits<{changed: []; active: [boolean]}>()
 const {t, te} = useI18n()
 const app = useAppStore()
 const pathsId = useId()
@@ -255,6 +255,7 @@ let generation = 0
 let stopped = false
 let timer: ReturnType<typeof setTimeout> | undefined
 const active = (job: CopyDiscoveryJob) => ['queued', 'discovering', 'verifying', 'paused'].includes(job.state)
+const hasActiveJobs = computed(() => jobs.value.some(active))
 const pollingDelay = () => jobs.value.some(job => active(job) && job.state !== 'paused') ? 2000 : 30000
 const jobGroups = computed(() => props.collapseHistory
   ? [
@@ -262,6 +263,7 @@ const jobGroups = computed(() => props.collapseHistory
     {id: 'history', history: true, jobs: jobs.value.filter(job => !active(job))},
   ].filter(group => group.jobs.length)
   : [{id: 'all', history: false, jobs: jobs.value}])
+watch(hasActiveJobs, value => emit('active', value), {immediate: true})
 const totals = computed(() => jobs.value.reduce((sum, job) => ({
   total: sum.total + job.total,
   attached: sum.attached + (job.counts.attached || 0),

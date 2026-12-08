@@ -10,6 +10,7 @@
         'fs-browse-file-row--in-library': entry.inLibrary,
         'fs-browse-file-row--selected': selected,
       }"
+      :title="rowTitle"
       @click="onClick"
       @contextmenu.prevent.stop="emit('contextmenu', $event, entry)"
     >
@@ -21,7 +22,7 @@
         />
       </div>
       <div class="fs-browse-file-row__body">
-        <div class="fs-browse-file-row__name" :title="entry.path">
+        <div class="fs-browse-file-row__name" :title="rowTitle">
           {{ entry.name }}
         </div>
         <div class="fs-browse-file-row__meta">
@@ -75,12 +76,13 @@
           'fs-browse-file-row__select-btn--list': list || selectMode,
         }"
         :aria-pressed="selected"
-        :aria-label="selected ? 'Deselect' : 'Select'"
+        :aria-label="selected ? t('appbar.buttons.unselect') : t('appbar.buttons.select')"
         tabindex="-1"
       >
         <v-icon
           size="18"
-          :icon="selected ? 'mdi-check' : 'mdi-plus'"
+          v-if="selected"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -88,6 +90,7 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {getReadableFileSize} from '@/services/formatUtils'
 import type {FsBrowseEntry} from '@/components/folders/FsBrowseEntry'
@@ -105,6 +108,9 @@ const emit = defineEmits<{
   contextmenu: [event: MouseEvent, entry: FsBrowseEntry]
   'toggle-select': [entry: FsBrowseEntry, event: MouseEvent]
 }>()
+
+/** Path plus a short hint — list rows have no ⋮, only the context menu. */
+const rowTitle = computed(() => `${props.entry.path}\n${t('context_menu.open_hint')}`)
 
 function formatSize(bytes: number): string {
   return getReadableFileSize(bytes)

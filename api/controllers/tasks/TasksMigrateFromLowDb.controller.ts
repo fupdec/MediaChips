@@ -575,10 +575,8 @@ export default function (db: ApiDb) {
       await rmrf(tempPath)
       console.log('Removing temp data...');
 
-      if (fs.existsSync(pathUserData)) {
-        await rmrf(pathUserData)
-        console.log('\x1b[36m%s\x1b[0m', 'Old LowDB userfiles cleared after successful import.', 'color: #bada55');
-      }
+      // Retain the source indefinitely: it may contain the user's only backups.
+      // Importing an archive does not authorize deleting the installed legacy library.
 
       console.log('\x1b[36m%s\x1b[0m', 'All data has been successfully imported.', 'color: #bada55');
 

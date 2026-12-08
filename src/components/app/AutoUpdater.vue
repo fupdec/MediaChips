@@ -6,7 +6,7 @@
     variant="flat"
     rounded="xl"
     :color="snackbarColor"
-    min-width="600"
+    min-width="0"
     max-width="720"
     class="updater-snackbar"
     :style="{ '--updater-accent': `rgb(var(--v-theme-${accent}))` }"
@@ -35,7 +35,21 @@
 
     <div v-if="showReleaseNotesPreview" class="release-notes-box mt-3">
       <div class="text-overline release-notes-label">{{ t('changelog.whats_new_title') }}</div>
-      <div class="text-body-2 font-weight-medium release-notes-preview">
+      <ul
+        v-if="releaseNotesBullets.length"
+        class="release-notes-bullets text-body-2 font-weight-medium"
+      >
+        <li
+          v-for="(bullet, index) in releaseNotesBullets"
+          :key="`${index}-${bullet}`"
+        >
+          {{ bullet }}
+        </li>
+      </ul>
+      <div
+        v-else
+        class="text-body-2 font-weight-medium release-notes-preview"
+      >
         {{ releaseNotesPreview }}
       </div>
     </div>
@@ -150,7 +164,10 @@ import {useAppUpdater} from '@/composable/useAppUpdater'
 import {openChangelogDialog} from '@/composable/useWhatsNew'
 import type {VersionHistoryEntry} from '@/services/changelog'
 import {openExternal} from '@/services/shellService'
-import {changelogNotesToPlainPreview} from '@/utils/changelogMarkdown'
+import {
+  changelogNotesToPlainBullets,
+  changelogNotesToPlainPreview,
+} from '@/utils/changelogMarkdown'
 
 const appStore = useAppStore()
 const {t} = useI18n()
@@ -288,17 +305,23 @@ const OFFERED_UPDATE_STATES = ['available', 'available-manual', 'downloaded', 'd
 
 // The bundled changelog is a large chunk; load it only once an update is offered.
 const bundledNextEntry = ref<VersionHistoryEntry | null>(null)
+const bundledNextMarkdown = ref('')
 watch(
   () => (OFFERED_UPDATE_STATES.includes(status.value.state) ? status.value.nextVersion : ''),
   async (version) => {
     if (!version) {
       bundledNextEntry.value = null
+      bundledNextMarkdown.value = ''
       return
     }
-    const {getChangelogEntry} = await import('@/services/changelog')
-    if (version === status.value.nextVersion) {
-      bundledNextEntry.value = getChangelogEntry(version)
-    }
+    const {getBundledChangelogEntries, getChangelogEntry} = await import('@/services/changelog')
+    const {normalizeVersion} = await import('@/utils/changelogParser')
+    if (version !== status.value.nextVersion) return
+    bundledNextEntry.value = getChangelogEntry(version)
+    const bundled = getBundledChangelogEntries().find((entry) => (
+      normalizeVersion(entry.id) === normalizeVersion(version)
+    ))
+    bundledNextMarkdown.value = bundled?.markdown || ''
   },
   {immediate: true},
 )
@@ -330,8 +353,22 @@ const releaseNotesPreview = computed(() => {
   return changelogNotesToPlainPreview(String(status.value.releaseNotes || ''))
 })
 
+const releaseNotesBullets = computed(() => {
+  if (!OFFERED_UPDATE_STATES.includes(status.value.state)) {
+    return [] as string[]
+  }
+
+  const fromBundled = changelogNotesToPlainBullets(bundledNextMarkdown.value, 3)
+  if (fromBundled.length) return fromBundled
+
+  const fromRemote = changelogNotesToPlainBullets(String(status.value.releaseNotes || ''), 3)
+  if (fromRemote.length) return fromRemote
+
+  return releaseNotesPreview.value ? [releaseNotesPreview.value] : []
+})
+
 const showReleaseNotesPreview = computed(() => (
-  showViewChangelog.value && Boolean(releaseNotesPreview.value)
+  showViewChangelog.value && (releaseNotesBullets.value.length > 0 || Boolean(releaseNotesPreview.value))
 ))
 
 const showPrimaryGroup = computed(() => (
@@ -417,7 +454,8 @@ onMounted(() => {
   /* Vertical snackbar centres its children and shrinks them to their content;
      stretch so the progress bar and the notes block span the whole toast. */
   align-items: stretch;
-  width: 100%;
+  width: min(720px, calc(100vw - 32px));
+  max-width: min(720px, calc(100vw - 32px));
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
@@ -502,6 +540,20 @@ onMounted(() => {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.release-notes-bullets {
+  margin: 4px 0 0;
+  padding-left: 1.15em;
+  list-style: disc;
+}
+
+.release-notes-bullets li {
+  line-height: 1.4;
+}
+
+.release-notes-bullets li + li {
+  margin-top: 4px;
 }
 
 .min-width-0 {

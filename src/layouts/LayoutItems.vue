@@ -39,13 +39,10 @@
         <ToolbarGroupBy
           v-if="advancedUi"
           compact
-          :class="isGroupByOff || smAndDown
-            ? 'items-control-deck__group-by-icon'
-            : 'items-control-deck__field items-control-deck__group-by'"
+          class="items-control-deck__group-by-icon"
         />
 
         <v-btn
-          v-if="advancedUi"
           @click="toggleCustomization"
           v-tooltip:top="t('appbar.buttons.customize_appearance')"
           color="primary"
@@ -58,11 +55,11 @@
 
         <v-btn
           @click="toggleFiltersPanel"
-          v-tooltip:top="t('appbar.buttons.filter')"
           color="primary"
           :variant="filtersPanelOpen ? 'flat' : 'tonal'"
           size="small"
           icon
+          :aria-label="t('appbar.buttons.filter')"
         >
           <v-badge
             v-if="activeFiltersCount > 0"
@@ -73,12 +70,18 @@
             <v-icon size="18">mdi-filter-outline</v-icon>
           </v-badge>
           <v-icon v-else size="18">mdi-filter-outline</v-icon>
+          <v-tooltip activator="parent" location="top">
+            <span class="d-inline-flex align-center ga-2">
+              <span>{{ t('appbar.buttons.filter') }}</span>
+              <v-hotkey keys="f" variant="flat"/>
+            </span>
+          </v-tooltip>
         </v-btn>
       </template>
 
       <!-- No expand-transition: panels in the control deck open instantly. -->
         <div
-          v-if="advancedUi && toolbarStore.appearance.show"
+          v-if="toolbarStore.appearance.show"
           id="items-control-deck-appearance"
           class="items-control-deck__appearance items-control-deck__section"
         >
@@ -94,7 +97,7 @@
               <v-icon size="18">mdi-close</v-icon>
             </v-btn>
           </div>
-          <ToolbarAppearance embedded/>
+          <ToolbarAppearance embedded :simple="!advancedUi"/>
         </div>
 
       <div
@@ -254,6 +257,8 @@
       :grid-layout-options="itemsGridLayoutOptions"
       :square-items="isSquaresGrid"
       class="items-page-grid"
+      :class="{ 'items-page-grid--busy': gridRefetchBusy }"
+      :aria-busy="gridRefetchBusy ? 'true' : undefined"
     />
 
     <ItemsVirtualGrid
@@ -279,6 +284,8 @@
       :window-start="virtualWindowStart"
       :total-count="virtualTotalCount"
       class="items-page-grid"
+      :class="{ 'items-page-grid--busy': gridRefetchBusy }"
+      :aria-busy="gridRefetchBusy ? 'true' : undefined"
     >
       <template #after-data>
         <div
@@ -325,9 +332,10 @@
       v-else-if="pageInitialized && ITEMS.itemsOnPage.length"
       :key="`grid-${itemsRenderKey}`"
       ref="itemsGridRef"
-      :class="itemsGridClasses"
+      :class="[itemsGridClasses, { 'items-page-grid--busy': gridRefetchBusy }]"
       :style="itemsGridStyle"
       class="items-page-grid"
+      :aria-busy="gridRefetchBusy ? 'true' : undefined"
     >
       <template v-if="groupedSections">
         <template v-for="section in groupedSections" :key="section.key">
@@ -348,7 +356,7 @@
           <!-- eslint-disable vue/valid-v-memo -->
           <RetainedItem
             v-for="(i, x) in section.items"
-            v-memo="[i.id, i.name, i.bookmark, i.time, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
+            v-memo="[i.id, ITEMS.cardRevision[i.id], i.name, i.synonyms, i.bookmark, i.time, i.duration, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.path, i.basename, i.color, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
             :key="String(i.id)"
             :item-id="i.id"
             :enabled="retainDistantCards"
@@ -369,7 +377,7 @@
       <template v-else>
         <RetainedItem
           v-for="(i, x) in renderedItems"
-          v-memo="[i.id, i.name, i.bookmark, i.time, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
+          v-memo="[i.id, ITEMS.cardRevision[i.id], i.name, i.synonyms, i.bookmark, i.time, i.duration, i.views, i.viewedAt, i.favorite, i.rating, i.thumb, i.path, i.basename, i.color, i.tags, i.values, ITEMS.size, ITEMS.view, listItemType, itemsRenderKey, ITEMS.thumbRefreshKeys[i.id], retainDistantCards, regularGridWidth]"
           :key="String(i.id)"
           :item-id="i.id"
           :enabled="retainDistantCards"
@@ -469,6 +477,11 @@
         class="my-4"
         contain></v-img>
       <div class="text-medium-emphasis mb-4">{{ t('empty_states.no_filter_results') }}</div>
+      <FiltersChips
+        v-if="showEmptyFilterChips"
+        :filters="ITEMS.filters || []"
+        class="mb-4 justify-center"
+      />
       <div class="d-flex justify-center flex-wrap ga-2">
         <v-btn
           color="primary"
@@ -578,6 +591,7 @@ import {hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted} from '
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import Filters from '@/components/app/Filters.vue'
 import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
+import FiltersChips from '@/components/elements/FiltersChips.vue'
 import SavedFilters from '@/components/elements/FiltersSaved.vue'
 import {emptyQuickFilter, quickFilterCount} from '@/utils/quickFilters'
 import ItemsPaginationBar from '@/components/elements/ItemsPaginationBar.vue'
@@ -611,7 +625,6 @@ import {resetVisibilityObserver} from '@/utils/sharedVisibilityObserver'
 import {
   buildItemGroups,
   getGroupKeyAndLabel,
-  normalizeItemsGroupBy,
   resolveActiveItemsGroupBy,
   type ItemsGroupSection,
 } from '@/utils/itemsGroupBy'
@@ -649,7 +662,7 @@ async function onChooseLibraryFolder() {
 }
 
 // Константы из Vuetify
-const {xs, smAndDown} = useDisplay()
+const {xs} = useDisplay()
 
 // Запускает watcher генерации превью в composable
 useVideoImageGenerator()
@@ -724,6 +737,8 @@ const {
 })
 
 const showInfiniteLoader = computed(() => isLoadingMore.value || infiniteLoadPending.value)
+/** Refilter/reload while stale cards are still on screen — dim the grid, not only pagination. */
+const gridRefetchBusy = computed(() => loader.value.is_busy && itemsStore.itemsOnPage.length > 0)
 const infiniteScrollHasMore = computed(() => (
   is_infinite_scroll.value
   && itemsStore.totalFiltered > 0
@@ -837,8 +852,11 @@ const quickActiveCount = computed(() =>
 )
 const quickConditionsCount = computed(() => quickFilterCount(itemsStore.quick, props.items_type, itemsStore.filters, itemsStore.filtersJoin))
 const activeFiltersCount = computed(() => activeFilters.value.length + quickActiveCount.value + quickConditionsCount.value)
-const isGroupByOff = computed(() =>
-  normalizeItemsGroupBy(ITEMS.value.groupBy) === 'none',
+const showEmptyFilterChips = computed(() =>
+  activeFilters.value.length > 0
+  || quickConditionsCount.value > 0
+  || Boolean(itemsStore.find_duplicates)
+  || (Array.isArray(itemsStore.listScopeIds) && itemsStore.listScopeIds.length > 0),
 )
 const isImageGrid = computed(() =>
   props.items_type === 'media' && mediaType.value?.type === 'image' && ITEMS.value.view == 1
@@ -1626,6 +1644,36 @@ defineEmits<{
 .items-layout-container .items-pagination--busy {
   opacity: 0.6;
   transition: opacity 0.15s ease;
+}
+
+.items-layout-container .items-page-grid--busy {
+  position: relative;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  filter: saturate(0.85);
+}
+
+.items-layout-container .items-page-grid--busy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      110deg,
+      rgba(var(--v-theme-surface), 0) 20%,
+      rgba(var(--v-theme-on-surface), 0.06) 45%,
+      rgba(var(--v-theme-surface), 0) 70%
+    );
+  background-size: 200% 100%;
+  animation: items-grid-busy-shimmer 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes items-grid-busy-shimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -40% 0; }
 }
 
 .items-layout-container .items-pagination--top {

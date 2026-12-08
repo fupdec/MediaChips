@@ -10,7 +10,7 @@ import {
   getMarkImagePath,
   type EnsureMarkThumbResult,
 } from '@/utils/markThumb'
-import type { MarkWithMedium } from '@/types/itemsPage'
+import type { MarkWithMedia } from '@/types/itemsPage'
 
 export default function useMarkImageGenerator() {
   const {t} = useI18n()
@@ -27,13 +27,13 @@ export default function useMarkImageGenerator() {
 
   const getMarkImagePathForMark = (markId: number): string => getMarkImagePath(appStore.mediaPath, markId)
 
-  const getMarksToProcess = (marks: MarkWithMedium[]): MarkWithMedium[] => {
+  const getMarksToProcess = (marks: MarkWithMedia[]): MarkWithMedia[] => {
     if (!Array.isArray(marks) || !marks.length) return []
 
     return marks.filter((mark) => mark?.id && !processedMarkIds.value.has(mark.id))
   }
 
-  const markAsProcessed = (marks: MarkWithMedium[]): void => {
+  const markAsProcessed = (marks: MarkWithMedia[]): void => {
     for (const mark of marks) {
       if (mark?.id) processedMarkIds.value.add(mark.id)
     }
@@ -43,7 +43,7 @@ export default function useMarkImageGenerator() {
     processedMarkIds.value = new Set()
   }
 
-  const ensureMarkThumbLocal = async (mark: MarkWithMedium): Promise<EnsureMarkThumbResult> => {
+  const ensureMarkThumbLocal = async (mark: MarkWithMedia): Promise<EnsureMarkThumbResult> => {
     const imgPath = getMarkImagePathForMark(mark.id)
     const thumbExists = await checkFileExists(imgPath)
 
@@ -52,7 +52,7 @@ export default function useMarkImageGenerator() {
       return 'exists'
     }
 
-    const videoPath = mark.medium?.path
+    const videoPath = mark.media?.path
     if (!videoPath) return 'skipped'
 
     const videoExists = await checkFileExists(videoPath)
@@ -66,16 +66,16 @@ export default function useMarkImageGenerator() {
       },
       videoPath,
       mediaPath: appStore.mediaPath,
-      mediaId: mark.medium?.id || mark.mediaId,
+      mediaId: mark.media?.id || mark.mediaId,
       onUpdated: (markId) => eventBus.emit('updateMarkImage', markId),
     })
     return 'created'
   }
 
-  const createMarkThumbs = async (marks: MarkWithMedium[]): Promise<void> => {
+  const createMarkThumbs = async (marks: MarkWithMedia[]): Promise<void> => {
     if (active.value || !marks.length) return
 
-    const marksToGenerate: MarkWithMedium[] = []
+    const marksToGenerate: MarkWithMedia[] = []
 
     for (const mark of marks) {
       const imgPath = getMarkImagePathForMark(mark.id)
@@ -86,9 +86,9 @@ export default function useMarkImageGenerator() {
         continue
       }
 
-      if (!mark.medium?.path) continue
+      if (!mark.media?.path) continue
 
-      const videoExists = await checkFileExists(mark.medium.path)
+      const videoExists = await checkFileExists(mark.media.path)
       if (!videoExists) continue
 
       marksToGenerate.push(mark)
@@ -131,7 +131,7 @@ export default function useMarkImageGenerator() {
     }
   }
 
-  const generateImages = (marks: MarkWithMedium[]): void => {
+  const generateImages = (marks: MarkWithMedia[]): void => {
     if (!Array.isArray(marks)) return
 
     if (marks.length === 0) {
@@ -153,7 +153,7 @@ export default function useMarkImageGenerator() {
     stopped.value = false
 
     timeout.value = setTimeout(() => {
-      const marksToProcess = getMarksToProcess(marks as MarkWithMedium[])
+      const marksToProcess = getMarksToProcess(marks as MarkWithMedia[])
       if (!marksToProcess.length) return
 
       markAsProcessed(marksToProcess)
@@ -162,7 +162,7 @@ export default function useMarkImageGenerator() {
   }
 
   watch(() => marksStore.marksOnPage, (marks) => {
-    generateImages(marks as MarkWithMedium[])
+    generateImages(marks as MarkWithMedia[])
   })
 
   const cleanup = (): void => {

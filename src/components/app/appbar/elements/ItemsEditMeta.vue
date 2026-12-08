@@ -3,13 +3,14 @@
     <AppBarButton
       v-if="button"
       :action="editMeta"
-      :text="t('appbar.buttons.edit_meta')"
+      :text="t('all_tags.edit_category')"
       icon="wrench-cog"
     />
 
     <MetaManager
       v-if="meta"
       :edit-mode="true"
+      :allowed-types="['array']"
       :meta="meta"
       :dialog="dialogEditMeta"
       @updated="emitUpdate"

@@ -47,7 +47,7 @@ watch(wasInView, (visible) => {
   box-sizing: border-box;
 
   // Only contain layout while reserving space for not-yet-mounted widgets.
-  // After mount, empty widgets (v-if="items.length") must collapse to avoid gaps.
+  // After mount, empty media/marker rows keep a short empty line instead of collapsing.
   &--pending {
     contain: layout;
   }

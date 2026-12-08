@@ -55,18 +55,18 @@ export function resolveMarkChaptersForPath(
   }
 
   const mediaRepo = createMediaRepository(db.drizzle)
-  const medium = mediaRepo.findByPathVariants(variants)
-  if (!medium?.id) {
+  const mediaItem = mediaRepo.findByPathVariants(variants)
+  if (!mediaItem?.id) {
     return {found: false, mediaId: null, path: null, chapters: []}
   }
 
   const marksRepo = createMarksRepository(db.drizzle)
-  const marks = marksRepo.findAllForVideo(medium.id)
+  const marks = marksRepo.findAllForVideo(mediaItem.id)
 
   return {
     found: true,
-    mediaId: medium.id,
-    path: medium.path ?? null,
+    mediaId: mediaItem.id,
+    path: mediaItem.path ?? null,
     chapters: marksToChapters(marks),
   }
 }

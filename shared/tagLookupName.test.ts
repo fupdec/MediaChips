@@ -27,3 +27,41 @@ describe('tagLookupName', () => {
     expect(tagMatchesLookupName(tag, 'other')).toBe(false)
   })
 })
+
+
+describe('primary name lookup fast path', () => {
+  it('does not read synonyms for exact or compact primary-name matches', () => {
+    let reads = 0
+    const tag = {
+      name: '  Studio Name  ',
+      get synonyms() { reads++; return 'SN, Another Name' },
+    }
+    expect(tagMatchesLookupName(tag, 'STUDIO NAME')).toBe(true)
+    expect(tagMatchesLookupName(tag, 'studioname')).toBe(true)
+    expect(tagMatchesLookupName(tag, 'studio name', {compact: false})).toBe(true)
+    expect(reads).toBe(0)
+    expect(tagMatchesLookupName(tag, 'studioname', {compact: false})).toBe(false)
+    expect(tagMatchesLookupName(tag, 'SN')).toBe(true)
+    expect(tagMatchesLookupName(tag, 'AnotherName')).toBe(true)
+  })
+
+  it('matches the existing name-list semantics for Unicode, whitespace and empty terms', () => {
+    const tags = [
+      {name: ' École du Cinéma ', synonyms: 'Кино, Cinema Club, , кино'},
+      {name: '', synonyms: ' A B , ab, '},
+      {name: null, synonyms: null},
+      {name: 'A\tB', synonyms: 'a b, A\nB'},
+    ]
+    for (const tag of tags) {
+      for (const query of ['', '  ', 'ÉCOLE DU CINÉMA', 'écoleducinéma', 'КИНО', 'CinemaClub', 'A B', 'ab', 'missing']) {
+        for (const compact of [true, false]) {
+          const normalized = normalizeTagLookupName(query)
+          const names = getTagLookupNames(tag)
+          const expected = Boolean(normalized) && (names.includes(normalized)
+            || (compact && names.some(name => compactTagLookupName(name) === compactTagLookupName(query))))
+          expect(tagMatchesLookupName(tag, query, {compact})).toBe(expected)
+        }
+      }
+    }
+  })
+})

@@ -13,7 +13,7 @@ describe('buildM3uPlaylist', () => {
   it('builds EXTINF entries and skips items without a path', () => {
     const text = buildM3uPlaylist([
       { path: '/media/a.mp4', name: 'Clip, One' },
-      { medium: { path: '/media/b.mp4', name: 'Two' } as never },
+      { media: { path: '/media/b.mp4', name: 'Two' } as never },
       { name: 'missing' },
     ], 'Night, List')
 
@@ -24,6 +24,15 @@ describe('buildM3uPlaylist', () => {
       '/media/a.mp4',
       '#EXTINF:-1,Two',
       '/media/b.mp4',
+    ].join('\n'))
+  })
+
+  it('exports API media relations and skips missing media', () => {
+    const media = {path: '/media/current.mp4', name: 'Current'} as never
+    expect(buildM3uPlaylist([{media}, {media: null}])).toBe([
+      '#EXTM3U',
+      '#EXTINF:-1,Current',
+      '/media/current.mp4',
     ].join('\n'))
   })
 

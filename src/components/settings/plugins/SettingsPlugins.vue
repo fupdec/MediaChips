@@ -1,37 +1,6 @@
 <template>
   <div class="mx-4">
-    <v-alert
-      class="mb-4"
-      type="info"
-      variant="tonal"
-      density="comfortable"
-      rounded="xl"
-    >
-      <div class="text-body-2 mb-2">
-        {{ t('settings_labels.plugins.download_alert') }}
-      </div>
-      <v-btn
-        color="primary"
-        rounded="xl"
-        variant="flat"
-        size="small"
-        prepend-icon="mdi-open-in-new"
-        class="mb-3"
-        @click="openPluginsSite"
-      >
-        {{ t('settings_labels.plugins.download_button') }}
-      </v-btn>
-      <div class="text-caption text-medium-emphasis mb-1">
-        {{ t('settings_labels.plugins.install_how_title') }}
-      </div>
-      <ol class="plugins-install-steps text-caption text-medium-emphasis mb-0 pl-4">
-        <li>{{ t('settings_labels.plugins.install_how_1') }}</li>
-        <li>{{ t('settings_labels.plugins.install_how_2') }}</li>
-        <li>{{ t('settings_labels.plugins.install_how_3') }}</li>
-      </ol>
-    </v-alert>
-
-    <div class="d-flex flex-wrap ga-2 mb-4">
+    <div class="d-flex flex-wrap align-center ga-2 mb-3">
       <v-btn
         rounded="xl"
         variant="tonal"
@@ -42,6 +11,21 @@
       >
         {{ t('settings_labels.plugins.install_zip') }}
       </v-btn>
+      <v-btn
+        color="primary"
+        rounded="xl"
+        variant="text"
+        size="small"
+        prepend-icon="mdi-open-in-new"
+        @click="openPluginsSite"
+      >
+        {{ t('settings_labels.plugins.download_button') }}
+      </v-btn>
+      <div class="text-caption text-medium-emphasis ms-auto">
+        <span>{{ t('settings_labels.plugins.stats_installed', {count: pluginsStore.installedCount}) }}</span>
+        <span class="mx-1">·</span>
+        <span>{{ t('settings_labels.plugins.stats_enabled', {count: pluginsStore.enabledCount}) }}</span>
+      </div>
     </div>
 
     <v-alert
@@ -57,13 +41,7 @@
       {{ pluginsStore.installError }}
     </v-alert>
 
-    <div class="d-flex flex-wrap ga-2 mb-4 text-caption text-medium-emphasis">
-      <span>{{ t('settings_labels.plugins.stats_installed', {count: pluginsStore.installedCount}) }}</span>
-      <span>·</span>
-      <span>{{ t('settings_labels.plugins.stats_enabled', {count: pluginsStore.enabledCount}) }}</span>
-    </div>
-
-    <div v-if="installedEntries.length" class="plugins-catalog">
+    <div v-if="installedEntries.length" class="plugins-catalog mb-4">
       <div class="text-subtitle-2 plugins-catalog__heading">{{ t('settings_labels.plugins.section_installed') }}</div>
       <v-card
         v-for="entry in installedEntries"
@@ -169,7 +147,7 @@
 
     <div
       v-else
-      class="settings-empty text-center py-10 px-4 mb-2"
+      class="settings-empty text-center py-10 px-4 mb-4"
     >
       <div class="settings-empty__icon mb-3" aria-hidden="true">
         <v-icon icon="mdi-puzzle-outline" size="28"/>
@@ -181,6 +159,27 @@
         {{ t('settings_labels.plugins.empty_installed_hint') }}
       </div>
     </div>
+
+    <v-expansion-panels
+      variant="accordion"
+      class="plugins-install-help mb-2"
+    >
+      <v-expansion-panel rounded="xl">
+        <v-expansion-panel-title class="text-body-2">
+          {{ t('settings_labels.plugins.install_how_title') }}
+        </v-expansion-panel-title>
+        <v-expansion-panel-text>
+          <div class="text-body-2 mb-3">
+            {{ t('settings_labels.plugins.download_alert') }}
+          </div>
+          <ol class="plugins-install-steps text-caption text-medium-emphasis mb-0 pl-4">
+            <li>{{ t('settings_labels.plugins.install_how_1') }}</li>
+            <li>{{ t('settings_labels.plugins.install_how_2') }}</li>
+            <li>{{ t('settings_labels.plugins.install_how_3') }}</li>
+          </ol>
+        </v-expansion-panel-text>
+      </v-expansion-panel>
+    </v-expansion-panels>
   </div>
 </template>
 
@@ -320,6 +319,15 @@ onMounted(() => {
 
 .plugins-install-steps {
   line-height: 1.5;
+}
+
+.plugins-install-help :deep(.v-expansion-panel-title) {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+.plugins-install-help :deep(.v-expansion-panel-text__wrapper) {
+  padding: 0 16px 14px;
 }
 
 .settings-empty {

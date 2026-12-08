@@ -9,6 +9,8 @@
       'dialog-header--compact': isCompact,
       'dialog-header--scrolled': scrolled,
       'dialog-header--no-kbd': fitLevel >= 1,
+      'dialog-header--traffic-lights': needsTrafficLightsInset,
+      'dialog-header--win-caption': needsWinCaptionInset,
     }"
     :style="{'--dh-tone': `var(--v-theme-${tone})`}"
   >
@@ -177,6 +179,11 @@ import type { PropType } from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 import sortBy from 'lodash/sortBy'
+import {
+  dialogHeaderNeedsTrafficLightsInset,
+  dialogHeaderNeedsWinCaptionInset,
+  useWindowChromeInsets,
+} from '@/composable/useWindowChromeInsets'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {isMacOS} from '@/utils/playerWheel'
 
@@ -239,6 +246,9 @@ const props = defineProps({
 
 const {t} = useI18n()
 const {xs} = useDisplay()
+const {trafficLightsVisible, winCaptionVisible} = useWindowChromeInsets()
+const needsTrafficLightsInset = ref(false)
+const needsWinCaptionInset = ref(false)
 const isCompact = computed(() => props.compact && xs.value)
 
 const buttonsOrdered = computed(() =>
@@ -422,10 +432,32 @@ const INTERACTIVE_SELECTOR = 'button, a, input, textarea, select, [contenteditab
 let content: HTMLElement | null = null
 let overlay: HTMLElement | null = null
 let observer: ResizeObserver | null = null
+let chromeInsetObserver: ResizeObserver | null = null
 let originalTranslate = ''
 let offsetX = 0
 let offsetY = 0
 let drag: {pointerId: number; x: number; y: number; offsetX: number; offsetY: number} | null = null
+
+function updateChromeInsets() {
+  const header = headerEl.value
+  if (!header?.getClientRects().length) {
+    needsTrafficLightsInset.value = false
+    needsWinCaptionInset.value = false
+    return
+  }
+  const rect = header.getBoundingClientRect()
+  needsTrafficLightsInset.value = dialogHeaderNeedsTrafficLightsInset({
+    trafficLightsVisible: trafficLightsVisible.value,
+    headerTop: rect.top,
+    headerLeft: rect.left,
+  })
+  needsWinCaptionInset.value = dialogHeaderNeedsWinCaptionInset({
+    winCaptionVisible: winCaptionVisible.value,
+    headerTop: rect.top,
+    headerRight: rect.right,
+    windowWidth: window.innerWidth,
+  })
+}
 
 function positionDialog(x: number, y: number) {
   if (!content || !overlay || !content.getClientRects().length) return
@@ -440,6 +472,7 @@ function positionDialog(x: number, y: number) {
   offsetX = Math.max(minX, Math.min(x, maxX))
   offsetY = Math.max(minY, Math.min(y, maxY))
   content.style.translate = `${offsetX}px ${offsetY}px`
+  updateChromeInsets()
 }
 
 function constrainPosition() {
@@ -456,6 +489,7 @@ function resetPosition() {
   offsetX = 0
   offsetY = 0
   drag = null
+  updateChromeInsets()
 }
 
 function startDrag(event: PointerEvent) {
@@ -493,7 +527,26 @@ function endDrag(event: PointerEvent) {
   if (drag?.pointerId === event.pointerId) drag = null
 }
 
-onBeforeUnmount(resetPosition)
+watch([trafficLightsVisible, winCaptionVisible], () => {
+  updateChromeInsets()
+})
+
+onMounted(() => {
+  void nextTick(() => {
+    updateChromeInsets()
+    if (!headerEl.value) return
+    chromeInsetObserver = new ResizeObserver(() => updateChromeInsets())
+    chromeInsetObserver.observe(headerEl.value)
+    window.addEventListener('resize', updateChromeInsets)
+  })
+})
+
+onBeforeUnmount(() => {
+  chromeInsetObserver?.disconnect()
+  chromeInsetObserver = null
+  window.removeEventListener('resize', updateChromeInsets)
+  resetPosition()
+})
 </script>
 
 <style scoped lang="scss">
@@ -797,5 +850,14 @@ onBeforeUnmount(resetPosition)
     gap: 8px;
     min-height: 0;
   }
+}
+
+/* Clear frameless chrome when the header overlaps the top corners (fullscreen or dragged). */
+.dialog-header--traffic-lights .content {
+  padding-inline-start: calc(var(--mac-traffic-lights-width, 78px) + 12px);
+}
+
+.dialog-header--win-caption .content {
+  padding-inline-end: 170px;
 }
 </style>

@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import type {ApiDb} from '../types/db'
 import {createTestDb as createSharedTestDb, closeTestDb} from '../db/testUtils/createTestDb'
 import {loadMarkItems} from './markItemsLoader'
+import {getRandomMarks} from './homeMarkers'
 import {
   buildMarkOrderSql,
   buildMarkSearchSql,
@@ -101,8 +102,17 @@ describe('loadMarkItems', () => {
     expect(result.totalFiltered).toBe(4)
     expect(result.items).toHaveLength(2)
     expect(result.items.map((item) => item.id)).toEqual([2, 3])
-    expect(result.items[0].medium || result.items[0].media).toMatchObject({name: 'Beta Clip'})
+    expect(result.items[0].media).toMatchObject({name: 'Beta Clip'})
     expect(result.items[1].tag).toMatchObject({name: 'Ada', metaId: 10})
+  })
+
+  it('returns the same media relation for home markers', async () => {
+    const items = await getRandomMarks(db, 4)
+    expect(items).toHaveLength(4)
+    for (const item of items) {
+      expect(item.media?.id).toBe(item.mediaId)
+      expect(item.media?.path).toMatch(/\/[ab]\.mp4$/)
+    }
   })
 
   it('applies search against text and related names', async () => {

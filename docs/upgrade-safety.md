@@ -98,3 +98,7 @@ GitHub API и страница latest недоступны из среды пр�
 - **Место на диске:** нужен объём живых данных плюс 512 МБ и рядом с библиотекой (WAL), и во временной папке (временная копия). Если места не хватает, сжатие пропускается.
 
 Запросы, которые сами берут библиотеку эксклюзивно (восстановление, импорт, сжатие), middleware пропускает без общей аренды. Иначе эксклюзивная операция ждала бы завершения собственного запроса до тайм-аута.
+
+## Legacy LowDB source retention
+
+A successful LowDB archive import retains the installed `userfiles` directory, including its settings, databases and nested backups. Import success is not permission to delete that directory. `lowDbMigrate.test.ts` verifies byte-for-byte source retention alongside a successful media import. This does not establish the cause of any previously reported data loss during installation.

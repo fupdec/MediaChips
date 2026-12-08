@@ -1,12 +1,8 @@
 import type { ApiDb } from '../types/db'
 import type { Meta } from '@shared/entities/meta'
-import type {
-  MarkLike,
-  MarkLoadOptions,
-} from '../types/markItems'
+import type { MarkLoadOptions } from '../types/markItems'
 import { createMarksRepository } from '../db/repositories/marks'
 import { createMetaRepository } from '../db/repositories/meta'
-import { normalizeMark } from './markItemsFilter'
 import { countMarksFiltered, queryMarkPageIds } from './markItemsSql'
 
 async function getMarkFilterMetas(db: ApiDb): Promise<Meta[]> {
@@ -46,7 +42,6 @@ async function loadMarkItems(db: ApiDb, options: MarkLoadOptions = {}) {
     ? queryMarkPageIds(db, listOptions)
     : []
   const pageItems = marksRepo.findByIdsWithRelations(pageIds)
-    .map((mark) => normalizeMark(mark as MarkLike))
 
   return {
     items: pageItems,

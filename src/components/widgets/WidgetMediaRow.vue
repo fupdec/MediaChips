@@ -1,5 +1,5 @@
 <template>
-  <section v-if="items.length || loading" class="home-media-row mb-6">
+  <section class="home-media-row mb-6">
     <div class="d-flex align-center justify-space-between mb-3">
       <div class="d-flex align-center text-h6 min-width-0">
         <v-icon class="mr-2 flex-shrink-0" size="24">{{ icon }}</v-icon>
@@ -58,7 +58,7 @@
     </div>
 
     <div
-      v-else
+      v-else-if="loading"
       class="home-media-row__scroll"
       aria-hidden="true"
     >
@@ -67,6 +67,13 @@
         :key="index"
         variant="media"
       />
+    </div>
+
+    <div
+      v-else
+      class="home-media-row__empty text-caption text-medium-emphasis"
+    >
+      {{ t('empty_states.no_items_title') }}
     </div>
   </section>
 </template>
@@ -123,6 +130,14 @@ const {t} = useI18n()
     & > * {
       scroll-snap-align: start;
     }
+  }
+
+  // Keep a short empty row so the Home feed does not jump when a widget has no items.
+  &__empty {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 2px 2px 4px;
   }
 }
 </style>

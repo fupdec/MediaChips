@@ -52,12 +52,17 @@ export function tagMatchesLookupName(
   const normalized = normalizeTagLookupName(lookupName)
   if (!normalized) return false
 
+  // A primary-name match needs neither synonym parsing nor a name set.
+  const primaryName = normalizeTagLookupName(tag.name)
+  if (primaryName === normalized) return true
+  const compactLookup = options.compact === false ? '' : normalized.replace(/\s+/g, '')
+  if (compactLookup && primaryName.replace(/\s+/g, '') === compactLookup) return true
+
   const lookupNames = getTagLookupNames(tag)
   if (lookupNames.includes(normalized)) return true
 
   if (options.compact === false) return false
 
-  const compactLookup = compactTagLookupName(lookupName)
   if (!compactLookup) return false
 
   return lookupNames.some((name) => compactTagLookupName(name) === compactLookup)

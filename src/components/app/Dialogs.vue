@@ -126,6 +126,8 @@
       :check-box2-text="dialogsStore.confirm.checkBox2Text"
       :check-box2="dialogsStore.confirm.checkBox2"
       :check-box2-requires-primary="dialogsStore.confirm.checkBox2RequiresPrimary"
+      :loading="dialogsStore.confirm.busy"
+      :auto-close="false"
       @update:check-box="dialogsStore.confirm.checkBox = $event"
       :notice="dialogsStore.confirm.notice"
       :notice-action-text="dialogsStore.confirm.noticeActionText"
@@ -531,7 +533,10 @@ const closeApp = () => {
 }
 
 function closeConfirmDialog() {
+  if (dialogsStore.confirm.busy) return
   dialogsStore.confirm.show = false
+  dialogsStore.confirm.busy = false
+  dialogsStore.confirm.action = null
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox = false
   dialogsStore.confirm.checkBox2Text = ''
@@ -544,6 +549,7 @@ function closeConfirmDialog() {
 }
 
 function runConfirmNoticeAction() {
+  if (dialogsStore.confirm.busy) return
   const action = dialogsStore.confirm.noticeAction
   closeConfirmDialog()
   action?.()
@@ -554,11 +560,23 @@ function onDetachCopiesApplied() {
   void itemsPageCommands.reloadItems()
 }
 
-function runConfirmDialog() {
-  if (typeof dialogsStore.confirm.action === 'function') {
-    dialogsStore.confirm.action()
+async function runConfirmDialog() {
+  if (dialogsStore.confirm.busy) return
+  const action = dialogsStore.confirm.action
+  if (typeof action !== 'function') {
+    closeConfirmDialog()
+    return
   }
-  closeConfirmDialog()
+
+  dialogsStore.confirm.busy = true
+  try {
+    await action()
+    dialogsStore.confirm.busy = false
+    closeConfirmDialog()
+  } catch (error) {
+    dialogsStore.confirm.busy = false
+    console.error('Confirm action failed:', error)
+  }
 }
 
 async function onMoveFolderConfirm(paths: string[]) {

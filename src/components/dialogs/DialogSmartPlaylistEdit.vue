@@ -215,7 +215,7 @@ const exportPlaylist = async () => {
   try {
     const response = await typedApi.getSavedFilterMedia(props.playlist.id, {mode: 'play'})
     const videos = (response.data?.items || []).map((item: MediaItem) => ({
-      medium: item,
+      media: item,
       ...item,
     }))
 

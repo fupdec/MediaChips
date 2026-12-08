@@ -21,7 +21,14 @@
       />
     </template>
     <template #default>
-      <v-card rounded="xl" class="media-adding-dialog">
+      <v-card
+        rounded="xl"
+        class="media-adding-dialog"
+        @dragenter="onDragOver"
+        @dragover="onDragOver"
+        @dragleave="onDragLeave"
+        @drop.prevent="onDrop"
+      >
         <!-- Заголовок диалога с кнопками действий -->
         <DialogHeader
           icon="plus-box-multiple-outline"
@@ -42,12 +49,7 @@
         </div>
 
         <!-- Основное содержимое диалога -->
-        <v-card-text
-          @drop.prevent="handleFileDrop"
-          @dragenter.prevent
-          @dragover.prevent
-          class="pa-2 pa-sm-4 pt-0 pt-sm-0"
-        >
+        <v-card-text class="pa-2 pa-sm-4 pt-0 pt-sm-0">
           <WebVideoImport v-model:import-options="importOptions" v-if="webVideoAvailable" v-show="activeSource === 'links'" ref="webVideoSource" @started="onRemoteImportStarted" embedded />
           <SourcesPanel :provider-tabs-target="providerTabsTarget" v-model:import-options="importOptions" :extensions="browserExtensions" v-show="activeSource === 'sources'" ref="remoteSources" @started="onRemoteImportStarted" embedded>
             <template #browser-footer>
@@ -107,6 +109,11 @@
             </v-alert>
           </div>
         </v-card-text>
+
+        <div v-if="dragActive" class="media-adding-drop-overlay" aria-hidden="true">
+          <v-icon size="64" class="mb-3">mdi-tray-arrow-up</v-icon>
+          <div class="text-h6">{{ t('media.adding.drop_release') }}</div>
+        </div>
       </v-card>
     </template>
   </v-dialog>
@@ -192,6 +199,7 @@ const mediaAdding = useMediaAdding()
 // Реактивные переменные
 const internalDialogVisible = ref(false)
 const keepSourcesMounted = ref(false)
+const dragActive = ref(false)
 function onRemoteImportStarted() {
   keepSourcesMounted.value = true
   isDialogVisible.value = false
@@ -437,6 +445,7 @@ watch(isDialogVisible, (newValue) => {
 const resetDialogState = () => {
   const previousSource = activeSource.value
   restoreSourceTab()
+  dragActive.value = false
   if (isDialogVisible.value && (props.initialPaths || props.initialBrowsePath)) activeSource.value = 'local'
   if (activeSource.value === 'sources' && previousSource === 'sources') void remoteSources.value?.refresh()
   syncMediaTypeFromContext()
@@ -500,11 +509,24 @@ const startDuplicateScanProcess = async () => {
   await handleScanDuplicates()
 }
 
-/**
- * Обрабатывает событие перетаскивания файлов в диалог
- * @param {DragEvent} event - Событие перетаскивания
- */
-const handleFileDrop = (event: DragEvent) => {
+const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types || []).includes('Files')
+
+const onDragOver = (event: DragEvent) => {
+  if (!isElectron.value || sourceBusy.value || !hasFiles(event)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+  dragActive.value = true
+}
+
+const onDragLeave = (event: DragEvent) => {
+  const next = event.relatedTarget
+  if (next instanceof Node && (event.currentTarget as HTMLElement | null)?.contains(next)) return
+  dragActive.value = false
+}
+
+/** Handles file drops into the import dialog (Electron only). */
+const onDrop = (event: DragEvent) => {
+  dragActive.value = false
   if (!isElectron.value || sourceBusy.value) return
 
   const existingPaths = tasksStore.mediaAdding.paths || ''
@@ -520,6 +542,25 @@ const handleFileDrop = (event: DragEvent) => {
 </script>
 
 <style scoped>
+.media-adding-dialog {
+  position: relative;
+}
+
+.media-adding-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed rgb(var(--v-theme-primary));
+  border-radius: inherit;
+  background: rgba(var(--v-theme-surface), 0.92);
+  color: rgb(var(--v-theme-primary));
+  pointer-events: none;
+}
+
 .media-adding-dialog__navigation {
   display: flex;
   flex-wrap: wrap;

@@ -1,3 +1,4 @@
+import {isLicenseExpiryValid} from '../../shared/licenseExpiry'
 import {decideProAccessMigration} from '../../shared/proAccess'
 import {machineIdSync} from 'node-machine-id'
 import type {ServerConfig} from '../types/server'
@@ -8,8 +9,7 @@ import {proEntitlementPath, syncProEntitlement} from './proEntitlement'
 export function isRegisteredLicense(registration: unknown, fingerprint: string, now = Date.now()): boolean {
   try {
     const info = JSON.parse(typeof registration === 'string' ? registration : '')
-    return !!fingerprint && typeof info?.license_expiry === 'string'
-      && info.license_expiry >= new Date(now).toISOString().slice(0, 10)
+    return !!fingerprint && isLicenseExpiryValid(info?.license_expiry, now)
       && [info.fingerprint_1, info.fingerprint_2, info.fingerprint_3].includes(fingerprint)
   } catch { return false }
 }

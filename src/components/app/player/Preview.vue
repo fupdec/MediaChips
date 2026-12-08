@@ -205,7 +205,11 @@ const requestGridGeneration = () => {
   gridGenRequestedFor.value = media.id
   typedApi.taskCreateGrid(buildVideoGridTaskParams(media.path, `${media.id}.jpg`))
     .then(() => {
-      itemsStore.refreshThumb(media.id, {broadcast: false})
+      // Broadcast so the main-window wall busts its thumb cache too (separate player window).
+      itemsStore.refreshThumb(media.id, {broadcast: true})
+      if (new URLSearchParams(window.location.search).get('player') && window.electronAPI?.send) {
+        window.electronAPI.send('updateVideoFrames', media.id)
+      }
       gridFrameCacheBust.value++
       gridFrameFailed.value = false
     })

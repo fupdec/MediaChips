@@ -1,9 +1,10 @@
 <template>
   <v-dialog
     @update:model-value="onDialogToggle"
-    @click:outside="closeViewer"
+    @click:outside="onOutsideClick"
     :model-value="viewer.active"
     :fullscreen="viewer.fullscreen"
+    :persistent="blockOutsideClose"
     content-class="dialog-image-viewer"
     :width="viewer.fullscreen ? undefined : 'min(1800px, calc(100vw - 48px))'"
     max-width="100%"
@@ -69,7 +70,7 @@
             />
           </div>
 
-          <div class="image-viewer__control-pill image-viewer__control-pill--desktop">
+          <div class="image-viewer__control-pill">
             <v-btn
               @click="zoomOut"
               :disabled="!displaySrc"
@@ -110,7 +111,7 @@
             />
           </div>
 
-          <div class="image-viewer__control-pill image-viewer__control-pill--desktop">
+          <div class="image-viewer__control-pill">
             <v-btn
               @click="rotateLeft"
               :disabled="!displaySrc"
@@ -275,7 +276,7 @@
               :class="{ 'image-viewer__image--loading': viewer.loading }"
               class="image-viewer__image"
               draggable="false"
-              alt=""
+              :alt="currentName"
               @error="onStageImageError"
             />
           </Transition>
@@ -320,99 +321,6 @@
           aria-hidden="true"
         />
 
-      <div
-        class="image-viewer__dock"
-        @pointerenter="pinChrome"
-        @pointerleave="unpinChrome"
-      >
-        <v-btn
-          @click="toggleSlideshow"
-          :disabled="!displaySrc"
-          :color="viewer.slideshowActive ? 'primary' : 'white'"
-          :icon="viewer.slideshowActive ? 'mdi-pause' : 'mdi-play'"
-          variant="text"
-          size="small"
-          :title="viewer.slideshowActive
-            ? t('image.viewer.slideshow_pause')
-            : t('image.viewer.slideshow_play')"
-        />
-        <span class="image-viewer__dock-divider" />
-        <v-btn
-          @click="zoomOut"
-          :disabled="!displaySrc"
-          icon="mdi-minus"
-          variant="text"
-          color="white"
-          size="small"
-          :title="t('image.viewer.zoom_out')"
-        />
-        <v-btn
-          @click="resetView"
-          :disabled="!displaySrc"
-          class="image-viewer__dock-zoom"
-          variant="text"
-          color="white"
-          size="small"
-          :title="t('image.viewer.fit')"
-        >
-          {{ zoomLabel }}
-        </v-btn>
-        <v-btn
-          @click="zoomIn"
-          :disabled="!displaySrc"
-          icon="mdi-plus"
-          variant="text"
-          color="white"
-          size="small"
-          :title="t('image.viewer.zoom_in')"
-        />
-        <span class="image-viewer__dock-divider" />
-        <v-btn
-          @click="rotateLeft"
-          :disabled="!displaySrc"
-          icon="mdi-rotate-left"
-          variant="text"
-          color="white"
-          size="small"
-          :title="t('image.viewer.rotate_left')"
-        />
-        <v-btn
-          @click="rotateRight"
-          :disabled="!displaySrc"
-          icon="mdi-rotate-right"
-          variant="text"
-          color="white"
-          size="small"
-          :title="t('image.viewer.rotate_right')"
-        />
-        <v-btn
-          @click="toggleFlipHorizontal"
-          :disabled="!displaySrc"
-          :color="viewer.flipH ? 'primary' : 'white'"
-          icon="mdi-flip-horizontal"
-          variant="text"
-          size="small"
-          :title="t('image.viewer.flip_horizontal')"
-        />
-        <v-btn
-          @click="toggleFlipVertical"
-          :disabled="!displaySrc"
-          :color="viewer.flipY ? 'primary' : 'white'"
-          icon="mdi-flip-vertical"
-          variant="text"
-          size="small"
-          :title="t('image.viewer.flip_vertical')"
-        />
-        <span class="image-viewer__dock-divider" />
-        <v-btn
-          @click="resetView"
-          :disabled="!displaySrc"
-          icon="mdi-fit-to-screen"
-          variant="text"
-          color="white"
-          size="small"
-        />
-      </div>
       </div>
 
       <Transition name="image-viewer-bottom">
@@ -692,6 +600,11 @@ const currentName = computed(() =>
 )
 
 const zoomLabel = computed(() => `${Math.round(viewer.scale * 100)}%`)
+
+/** Keep the dialog open while zoomed or panning so a scrim miss does not abort the view. */
+const blockOutsideClose = computed(() =>
+  Math.abs(viewer.scale - 1) > 0.02 || panState.value.active,
+)
 
 const chromeHidden = computed(() =>
   // Auto-hide chrome only in fullscreen; keep controls visible in windowed mode.
@@ -1386,6 +1299,11 @@ const closeViewer = () => {
 
 const onDialogToggle = (value: boolean) => {
   if (!value) closeViewer()
+}
+
+const onOutsideClick = () => {
+  if (blockOutsideClose.value) return
+  closeViewer()
 }
 
 const syncPlaylistFromStore = (anchorId?: number) => {

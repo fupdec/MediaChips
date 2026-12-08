@@ -57,6 +57,22 @@ function pathFromMedia(item: MediaItem | null | undefined): string | null {
   return path.length > 0 ? path : null
 }
 
+/** Build only if the main lookup misses, then reuse for the rest of this drag. */
+function lazyMediaLookup(items: MediaItem[] | undefined): (id: number) => MediaItem | undefined {
+  let byId: Map<number, MediaItem> | undefined
+  return (id) => {
+    if (!byId) {
+      byId = new Map()
+      for (const entry of items || []) {
+        const entryId = entry.id
+        // Preserve Array.find's first duplicate and strict NaN non-match.
+        if (!Number.isNaN(entryId) && !byId.has(entryId)) byId.set(entryId, entry)
+      }
+    }
+    return byId.get(id)
+  }
+}
+
 /**
  * Paths to drag out of the app. If the dragged card is in the current selection,
  * include every selected media path; otherwise only the card itself.
@@ -75,12 +91,14 @@ export function collectMediaDragPaths(
 
   const paths: string[] = []
   const seen = new Set<string>()
+  const fromPage = lazyMediaLookup(lookup.itemsOnPage)
+  const fromEntities = lazyMediaLookup(lookup.entities)
 
   for (const id of selectedIds) {
     const selected =
       lookup.getItemById?.(id)
-      ?? lookup.itemsOnPage?.find((entry) => entry.id === id)
-      ?? lookup.entities?.find((entry) => entry.id === id)
+      ?? fromPage(id)
+      ?? fromEntities(id)
 
     const path = pathFromMedia(selected)
     if (!path || seen.has(path)) continue

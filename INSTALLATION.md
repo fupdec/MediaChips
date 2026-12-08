@@ -50,6 +50,14 @@ To build from source, see [README.md](./README.md).
 
 ---
 
+## Before upgrading an existing installation
+
+Close MediaChips and copy the entire data folder to a separate location **outside the installation and library folders** before installing a new version. Include the configuration, databases, media assets and backups. Keep the previous installer until the upgraded copy has been checked.
+
+For old 0.12-era installations, test the upgrade on a copy first. Do not remove the old installation or its data while checking the import. Portable builds keep their configuration beside the executable; installed builds use the operating system's application data folder. Switching between these builds can open a different profile.
+
+A backup stored only inside the library is not an independent copy. Verify that the external copy opens or restores before replacing your working installation.
+
 ## macOS
 
 > **Signed and notarized:** releases after 2.2.0 are signed with an Apple Developer ID and notarized by Apple. On first launch macOS only asks the usual "downloaded from the internet" question — no "unidentified developer" or "damaged" warnings, and no right-click or Terminal steps.

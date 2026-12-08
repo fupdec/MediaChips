@@ -67,4 +67,20 @@ describe('notifications store', () => {
     expect(store.notifications).toHaveLength(0)
     expect(store.show).toBe(false)
   })
+
+  it('opening the notifications panel leaves live toasts visible in the pool', () => {
+    setActivePinia(createPinia())
+    const store = useNotificationsStore()
+
+    const id = store.setNotification({
+      type: 'info',
+      title: 'Live',
+      text: 'Still toasting',
+      timeout: 0,
+    })
+    store.show = true
+
+    expect(store.getNotifications.some(n => n.id === id)).toBe(true)
+    expect(store.notifications.some(n => n.id === id && !n.hidden)).toBe(true)
+  })
 })

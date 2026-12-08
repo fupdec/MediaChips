@@ -71,11 +71,12 @@
         <div
           v-if="isNowPlaying"
           class="item-playing-badge"
+          :class="{'item-playing-badge--icon-only': isCompactPlayingBadge}"
           role="status"
           :aria-label="t('player.controls.now_playing')"
         >
           <v-icon size="18" icon="mdi-equalizer"/>
-          <span>{{ t('player.controls.now_playing') }}</span>
+          <span v-if="!isCompactPlayingBadge">{{ t('player.controls.now_playing') }}</span>
         </div>
         <!-- Compact "★ 4" when rated; full stars appear on hover (item.scss). -->
         <div
@@ -286,8 +287,9 @@
         tabindex="-1"
       >
         <v-icon
+          v-if="is_selected"
           size="18"
-          :icon="is_selected ? 'mdi-check' : 'mdi-plus'"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -495,6 +497,8 @@ const isMasonryOrSquaresImage = computed(() =>
 
 // Card grids use one stable structural class; all dimensions come from width.
 const isFluidCard = computed(() => [1, 3, 4, 6].includes(Number(itemsStore.view)))
+/** XS cards: icon-only now-playing plaque — the full label overflows the poster. */
+const isCompactPlayingBadge = computed(() => !isFluidCard.value && Math.round(itemsStore.size) <= 1)
 
 const showCardView = computed(() => {
   const view = Number(itemsStore.view)

@@ -173,6 +173,18 @@ export function useGlobalSearchSemantic(deps: {
     showSemanticHealthSearchStatus.value || showSemanticHealthSetupHint.value,
   )
 
+  /** Failed search or incomplete CLIP setup after a Find scene attempt — show Settings CTA. */
+  const showSemanticClipSettingsCta = computed(() =>
+    Boolean(semanticHealth.value?.searched)
+    && (
+      Boolean(semanticHealth.value?.failed)
+      || !semanticModelReady.value
+      || !semanticHasPreviews.value
+      || !semanticHasIndex.value
+      || semanticPendingCount.value > 0
+    ),
+  )
+
   const showVisualSetupHintRestore = computed(() =>
     semanticSetupIncomplete.value
     && !deps.hasActiveSearch.value
@@ -385,6 +397,7 @@ export function useGlobalSearchSemantic(deps: {
     showSemanticHealthSetupHint,
     showSemanticHealthSearchStatus,
     showSemanticHealthPanel,
+    showSemanticClipSettingsCta,
     showVisualSetupHintRestore,
     dismissVisualSetupHint,
     restoreVisualSetupHint,

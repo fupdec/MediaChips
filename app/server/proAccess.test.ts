@@ -53,3 +53,10 @@ it('skips the media COUNT getter when Pro access is already settled', () => {
   expect(countReads).toBe(0)
   expect(canUseProFeature('faces')).toBe(true)
 })
+
+it('accepts lifetime licenses only on their registered device', () => {
+  const license = JSON.stringify({license_expiry: '0000-00-00', fingerprint_1: 'server'})
+  expect(isRegisteredLicense(license, 'server')).toBe(true)
+  expect(isRegisteredLicense(license, 'other')).toBe(false)
+  expect(isRegisteredLicense(license, '')).toBe(false)
+})

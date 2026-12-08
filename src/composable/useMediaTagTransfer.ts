@@ -1,6 +1,7 @@
 import {typedApi} from '@/services/typedApi'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {useItemsStore} from '@/stores/items'
+import {appendTagRef} from '@/utils/cardOptimisticPatch'
 import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
 
 export type MediaTagTransferMode = 'copy' | 'move'
@@ -52,6 +53,14 @@ export function useMediaTagTransfer() {
         tagId,
         metaId,
       })
+
+      const target = itemsStore.getItemById(targetId)
+      if (target) {
+        itemsStore.updateItem({
+          id: targetId,
+          item: {tags: appendTagRef(target.tags, tagId, metaId)},
+        })
+      }
 
       if (mode === 'move' && sourceId > 0) {
         await typedApi.removeTagFromItem('media', {

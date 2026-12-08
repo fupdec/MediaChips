@@ -73,6 +73,7 @@ import {
   type MatchedSearchTag,
   type SearchGroup,
 } from '@/utils/globalSearchResults'
+import {loadRecentQueries, rememberRecentQuery} from '@/utils/globalSearchRecent'
 
 type PinnedSearchTag = {
   id: number
@@ -114,6 +115,8 @@ const localAiReady = ref(false)
 const aiBusy = ref(false)
 const aiExplanation = ref('')
 const aiError = ref('')
+const recentQueries = ref<string[]>(loadRecentQueries())
+const semanticSearchGeneration = ref(0)
 
 const isCommandsMode = computed(() => paletteMode.value === 'commands')
 const isSearchMode = computed(() => paletteMode.value === 'search')
@@ -252,6 +255,7 @@ const {
   semanticExamples,
   showSemanticExamples,
   showSemanticHealthPanel,
+  showSemanticClipSettingsCta,
   showVisualSetupHintRestore,
   dismissVisualSetupHint,
   restoreVisualSetupHint,
@@ -264,6 +268,47 @@ const {
   enableSceneJump,
   visualSearchQuickSampleSize,
 } = useGlobalSearchSemantic({dialog, query, loading, hasActiveSearch, searchSemantic})
+
+const showRecentQueries = computed(() =>
+  isSearchMode.value
+  && !loading.value
+  && !hasActiveSearch.value
+  && !semanticHealth.value?.searched
+  && recentQueries.value.length > 0,
+)
+
+const aiNeedsSettings = computed(() =>
+  Boolean(aiError.value)
+  && /settings|настройк/i.test(aiError.value),
+)
+
+const semanticStatusText = computed(() => {
+  if (!semanticHealth.value?.searched) return ''
+  if (semanticHealth.value.failed) return t('globalSearch.health_failed')
+  return semanticEmptyHint.value || t('globalSearch.semanticNoResults')
+})
+
+function trackRecentQuery(value: string) {
+  recentQueries.value = rememberRecentQuery(value, recentQueries.value)
+}
+
+function runRecentQuery(value: string) {
+  query.value = value
+  trackRecentQuery(value)
+  focusSearchField()
+  void search()
+}
+
+function openLocalAiSettings() {
+  closeThenNavigate(() => {
+    void router.push({path: '/settings', query: {tab: 'general', section: 'local_ai'}})
+  })
+}
+
+function onCommandsFillQuery(value: string) {
+  query.value = value
+  focusSearchField()
+}
 
 const {busy: mixBusy, playAsMix} = useNlMixPlayback({
   t,
@@ -304,6 +349,7 @@ function openInMode(mode: 'search' | 'commands') {
   commandsPanel.value?.resetActive()
   focusSearchField()
   if (mode === 'search') {
+    recentQueries.value = loadRecentQueries()
     void refreshSemanticHealth()
     void refreshLocalAiReady()
   }
@@ -606,14 +652,18 @@ async function searchSemantic() {
     return
   }
 
+  // Abort any in-flight text/semantic request; button stays disabled while loading
+  // so double-clicks cannot stack overlapping Find scene runs.
   abortController?.abort()
   abortController = new AbortController()
   const {signal} = abortController
+  const generation = ++semanticSearchGeneration.value
 
   loading.value = true
   results.value = []
   resetExpandedGroups()
   selectedIndex.value = -1
+  trackRecentQuery(q)
 
   try {
     const mediaTypeId = resolveSemanticMediaTypeId()
@@ -799,9 +849,12 @@ async function searchSemantic() {
     const err = e as {code?: string; name?: string}
     if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return
     console.error(e)
+    if (generation !== semanticSearchGeneration.value) return
     await refreshSemanticHealth({searched: true, failed: true})
   } finally {
-    if (!signal.aborted) loading.value = false
+    if (generation === semanticSearchGeneration.value && !signal.aborted) {
+      loading.value = false
+    }
   }
 }
 
@@ -883,6 +936,7 @@ async function search() {
       clearHighlightCache()
       cachedHighlightQuery = effectiveQuery
     }
+    if (q) trackRecentQuery(q)
 
     const mediaGroups = buildMediaGroups(normalizeSearchMedia(searchRes.data.media || []), mediaTypes.value, (type) => getMediaTypeName(type, t))
     for (const group of mediaGroups) group.nextOffset = 0
@@ -1406,6 +1460,8 @@ function getNameHighlighted(text: string) {
             rounded="pill"
             tabindex="-1"
             prepend-icon="mdi-brain"
+            :loading="loading"
+            :disabled="loading"
             @mousedown.prevent
             @click.stop="searchSemantic"
           >
@@ -1473,7 +1529,17 @@ function getNameHighlighted(text: string) {
           class="global-search__ai-caption text-caption px-1 pt-2"
           :class="aiError ? 'text-error' : 'text-medium-emphasis'"
         >
-          {{ aiError || aiExplanation }}
+          <span>{{ aiError || aiExplanation }}</span>
+          <v-btn
+            v-if="aiNeedsSettings"
+            class="ml-2"
+            size="x-small"
+            variant="text"
+            color="primary"
+            @click="openLocalAiSettings"
+          >
+            {{ t('globalSearch.ai_open_settings') }}
+          </v-btn>
         </div>
       </div>
 
@@ -1485,6 +1551,7 @@ function getNameHighlighted(text: string) {
         :query="query"
         @run="onCommandRun"
         @open-layout-settings="openLayoutCorrectionSettings"
+        @fill-query="onCommandsFillQuery"
       />
 
       <v-card-text v-else class="global-search__body pa-0">
@@ -1518,7 +1585,7 @@ function getNameHighlighted(text: string) {
           </v-icon>
           <div class="text-caption mb-3">
             <template v-if="semanticHealth?.searched">
-              {{ semanticEmptyHint || t('globalSearch.noResult') }}
+              {{ semanticStatusText }}
             </template>
             <template v-else>
               {{
@@ -1533,6 +1600,43 @@ function getNameHighlighted(text: string) {
             class="text-caption text-medium-emphasis mb-3"
           >
             {{ semanticTranslatedCaption }}
+          </div>
+
+          <div
+            v-if="semanticHealth?.searched && showSemanticClipSettingsCta"
+            class="mb-3"
+          >
+            <v-btn
+              size="small"
+              color="primary"
+              variant="tonal"
+              prepend-icon="mdi-cog-outline"
+              @click="openSemanticSettings"
+            >
+              {{ t('globalSearch.open_semantic_settings') }}
+            </v-btn>
+          </div>
+
+          <div
+            v-if="showRecentQueries"
+            class="global-search__examples mb-3"
+          >
+            <div class="text-caption text-medium-emphasis mb-2">
+              {{ t('globalSearch.recent_label') }}
+            </div>
+            <div class="global-search__examples-row">
+              <v-chip
+                v-for="recent in recentQueries"
+                :key="recent"
+                size="small"
+                variant="tonal"
+                class="global-search__example-chip"
+                prepend-icon="mdi-history"
+                @click="runRecentQuery(recent)"
+              >
+                {{ recent }}
+              </v-chip>
+            </div>
           </div>
 
           <div
@@ -1567,6 +1671,8 @@ function getNameHighlighted(text: string) {
               color="primary"
               variant="tonal"
               prepend-icon="mdi-brain"
+              :loading="loading"
+              :disabled="loading"
               @click="searchSemantic"
             >
               {{ t('globalSearch.findScene') }}
@@ -1577,7 +1683,7 @@ function getNameHighlighted(text: string) {
               variant="flat"
               prepend-icon="mdi-playlist-music"
               :loading="mixBusy"
-              :disabled="mixBusy"
+              :disabled="mixBusy || loading"
               @click="playAsMix"
             >
               {{ t('globalSearch.play_mix') }}
@@ -1642,7 +1748,7 @@ function getNameHighlighted(text: string) {
               </div>
             </div>
             <div
-              v-if="!semanticHasIndex || !semanticModelReady || !semanticHasPreviews || semanticPendingCount > 0"
+              v-if="showSemanticClipSettingsCta || !semanticHasIndex || !semanticModelReady || !semanticHasPreviews || semanticPendingCount > 0"
               class="global-search__health-actions"
             >
               <v-btn

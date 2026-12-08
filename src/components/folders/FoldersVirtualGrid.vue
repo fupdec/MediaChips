@@ -200,8 +200,9 @@
               tabindex="-1"
             >
               <v-icon
+                v-if="isSelected(entry.item)"
                 size="18"
-                :icon="isSelected(entry.item) ? 'mdi-check' : 'mdi-plus'"
+                icon="mdi-check"
               />
             </button>
           </div>

@@ -5,16 +5,6 @@ import type {
   MarkSortValue,
 } from '../types/markItems'
 
-export function normalizeMark(mark: MarkLike): MarkLike {
-  const json = {...mark} as MarkLike
-
-  if (json.media && !json.medium) {
-    json.medium = json.media
-  }
-
-  return json
-}
-
 export function matchesMarkTypeFilter(mark: MarkLike, types: Array<number | string>) {
   if (!types.length) return false
 
@@ -45,8 +35,8 @@ export function matchesMarkSearch(mark: MarkLike, search: string) {
   const query = search.toLowerCase().trim()
   const fields = [
     mark.text,
-    mark.medium?.name,
-    mark.medium?.basename,
+    mark.media?.name,
+    mark.media?.basename,
     mark.tag?.name,
   ]
 
@@ -56,7 +46,7 @@ export function matchesMarkSearch(mark: MarkLike, search: string) {
 export function getMarkSortValue(mark: MarkLike, sortBy: MarkSortKey | string): MarkSortValue {
   switch (sortBy) {
     case 'videoName':
-      return (mark.medium?.name || mark.medium?.basename || '').toLowerCase()
+      return (mark.media?.name || mark.media?.basename || '').toLowerCase()
     case 'type':
       return mark.type || ''
     case 'tagName':

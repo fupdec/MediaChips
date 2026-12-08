@@ -9,7 +9,6 @@ export interface PlaylistMediaLink {
   playlistId: number
   order?: number
   thumb?: string | null
-  medium?: { name?: string }
-  media?: { name?: string; [key: string]: unknown }
+  media?: { name?: string; [key: string]: unknown } | null
   [key: string]: unknown
 }

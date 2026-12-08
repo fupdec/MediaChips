@@ -122,14 +122,14 @@ export interface PresetMetaParam {
   value?: unknown
 }
 
-export interface MarkWithMedium {
+export interface MarkWithMedia {
   id: number
   mediaId?: number
-  medium?: {
+  media?: {
     id?: number
     path?: string
     [key: string]: unknown
-  }
+  } | null
   [key: string]: unknown
 }
 

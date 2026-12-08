@@ -71,3 +71,32 @@ export const COMMAND_PALETTE_GROUP_ORDER: CommandPaletteGroup[] = [
   'settings',
   'help',
 ]
+
+/** Curated idle suggestions when the palette query is empty. */
+export const COMMAND_PALETTE_IDLE_EXAMPLE_IDS = [
+  'nav-settings',
+  'add-media',
+  'prepare-library',
+  'review-mode',
+] as const
+
+/** Example query chips shown when nothing matches (or as typing hints). */
+export const COMMAND_PALETTE_EXAMPLE_QUERIES = [
+  'settings',
+  'import',
+  'review',
+  'inbox',
+] as const
+
+export function pickCommandPaletteIdleExamples(
+  commands: CommandPaletteCommand[],
+  ids: readonly string[] = COMMAND_PALETTE_IDLE_EXAMPLE_IDS,
+): CommandPaletteCommand[] {
+  const byId = new Map(commands.map((command) => [command.id, command]))
+  const picked: CommandPaletteCommand[] = []
+  for (const id of ids) {
+    const command = byId.get(id)
+    if (command) picked.push(command)
+  }
+  return picked
+}

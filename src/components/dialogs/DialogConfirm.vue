@@ -101,6 +101,7 @@
           variant="text"
           rounded="pill"
           class="px-4"
+          :disabled="loading"
           @click="close"
         >
           <v-icon
@@ -117,7 +118,8 @@
           variant="flat"
           rounded="pill"
           class="px-5"
-          :disabled="!phraseMatches"
+          :disabled="!phraseMatches || loading"
+          :loading="loading"
           @click="confirm"
         >
           <v-icon
@@ -169,6 +171,10 @@ const props = withDefaults(defineProps<{
   /** Warning shown under the text, with an optional alternative action button. */
   notice?: string
   noticeActionText?: string
+  /** Disables actions and keeps the dialog open while an async confirm runs. */
+  loading?: boolean
+  /** When false, the parent closes the dialog after awaiting the confirm action. */
+  autoClose?: boolean
 }>(), {
   text: '',
   persistent: false,
@@ -181,6 +187,8 @@ const props = withDefaults(defineProps<{
   checkBox2RequiresPrimary: false,
   confirmPhrase: '',
   confirmPhraseLabel: '',
+  loading: false,
+  autoClose: true,
 })
 
 const typedPhrase = ref('')
@@ -196,7 +204,7 @@ const phraseMatches = computed(() => {
 })
 
 const isPersistent = computed(() =>
-  props.persistent || props.variant === 'delete' || props.variant === 'warning',
+  props.persistent || props.variant === 'delete' || props.variant === 'warning' || props.loading,
 )
 
 const cancelLabel = computed(() =>
@@ -220,6 +228,7 @@ const confirmIcon = computed(() => 'mdi-check')
 const model = computed({
   get: () => props.dialog,
   set: (val) => {
+    if (!val && props.loading) return
     emit('update:dialog', val)
     if (!val) emit('close')
   },
@@ -240,17 +249,20 @@ function onSecondaryCheck(value: boolean) {
 }
 
 function close() {
+  if (props.loading) return
   model.value = false
 }
 
 function confirm() {
-  if (!phraseMatches.value) return
+  if (!phraseMatches.value || props.loading) return
   emit('confirm')
   if (props.variant === 'delete') {
     emit('delete')
     emit('remove')
   }
-  model.value = false
+  if (props.autoClose) {
+    model.value = false
+  }
 }
 </script>
 

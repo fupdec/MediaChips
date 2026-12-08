@@ -1,4 +1,6 @@
-import type { GetItemsFromDbEvent, RemoveEntitiesEvent } from '../../shared/api/responses'
+import type {GetItemsFromDbEvent, RemoveEntitiesEvent} from '../../shared/api/responses'
+import {normalizeEntityIds} from '@/utils/eventPayloads'
+import {refreshListedCards, removeListedCards} from '@/composable/itemsListCardRefresh'
 
 export type ItemsListSync = {
   getItemsFromDb: (event: GetItemsFromDbEvent) => void
@@ -22,15 +24,28 @@ function relayFromPlayerWindow(channel: 'getItemsFromDb' | 'removeEntitiesFromSt
   return true
 }
 
+/**
+ * Targeted id refreshes always merge into the store (player/IPC safe).
+ * Full-list reloads still go through the mounted LayoutItems page when present.
+ */
 export function useItemsListSync(): ItemsListSync {
   return {
     getItemsFromDb: (event) => {
       if (relayFromPlayerWindow('getItemsFromDb', event)) return
+      const ids = normalizeEntityIds(event.ids)
+      if (ids?.length) {
+        void refreshListedCards(event)
+        return
+      }
       active?.getItemsFromDb(event)
     },
     removeEntitiesFromState: (event) => {
       if (relayFromPlayerWindow('removeEntitiesFromState', event)) return
-      active?.removeEntitiesFromState(event)
+      if (active) {
+        active.removeEntitiesFromState(event)
+        return
+      }
+      removeListedCards(event)
     },
   }
 }

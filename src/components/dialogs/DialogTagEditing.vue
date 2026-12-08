@@ -1,7 +1,7 @@
 <template>
   <EditDialogShell
     :show="dialogsStore.tagEditing.show"
-    :header="'Editing'"
+    :header="t('common.editing')"
     :subheader="tag?.name"
     :breadcrumbs="meta?.name ? [meta.name] : []"
     :dirty="formDirty"

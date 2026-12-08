@@ -139,15 +139,28 @@ export function buildTagGroups(data: GlobalSearchTag[], metas: Ordered[]): Searc
   })
 }
 
+/** Match findIndex semantics: first duplicate wins and NaN never matches. */
+function indexCatalogPositions(items: Ordered[]): Map<number, number> {
+  const positions = new Map<number, number>()
+  items.forEach((item, index) => {
+    const id = item.id
+    if (!Number.isNaN(id) && !positions.has(id)) positions.set(id, index)
+  })
+  return positions
+}
+
 /** Tag groups first, each kind in the library's own order of categories and media types. Sorts in place. */
 export function sortGroups(groups: SearchGroup[], mediaTypes: Ordered[], metas: Ordered[]): SearchGroup[] {
+  const mediaPositions = indexCatalogPositions(mediaTypes)
+  const metaPositions = indexCatalogPositions(metas)
   return groups.sort((a, b) => {
     if (a.is_media !== b.is_media) return a.is_media ? 1 : -1
     if (a.is_media) {
-      return mediaTypes.findIndex((item) => item.id === a.mediaTypeId)
-        - mediaTypes.findIndex((item) => item.id === b.mediaTypeId)
+      return (mediaPositions.get(a.mediaTypeId ?? NaN) ?? -1)
+        - (mediaPositions.get(b.mediaTypeId ?? NaN) ?? -1)
     }
-    return metas.findIndex((item) => item.id === a.metaId) - metas.findIndex((item) => item.id === b.metaId)
+    return (metaPositions.get(a.metaId ?? NaN) ?? -1)
+      - (metaPositions.get(b.metaId ?? NaN) ?? -1)
   })
 }
 

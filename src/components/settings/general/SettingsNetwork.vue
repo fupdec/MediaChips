@@ -32,7 +32,17 @@
         </v-btn>
 
         <LanPhoneAccessHints v-if="SETTINGS.allowLanAccess === '1'"/>
+        <PwaInstallBanner
+          v-if="SETTINGS.allowLanAccess === '1'"
+          compact
+          class="mt-2"
+        />
       </v-alert>
+
+      <PwaInstallBanner
+        v-if="SETTINGS.allowLanAccess !== '1'"
+        class="mb-3"
+      />
 
       <v-alert
         v-if="SETTINGS.allowLanAccess === '1' && SETTINGS.passwordProtection !== '1'"
@@ -64,6 +74,7 @@ import {useSettingsStore} from '@/stores/settings'
 import {refreshServerConfig} from '@/services/configService'
 import {resolveLanShareUrl} from '@/utils/apiBaseUrl'
 import LanPhoneAccessHints from '@/components/app/LanPhoneAccessHints.vue'
+import PwaInstallBanner from '@/components/app/PwaInstallBanner.vue'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import SettingsGroupPanel from '@/components/ui/SettingsGroupPanel.vue'
 

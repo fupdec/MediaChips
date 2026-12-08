@@ -80,6 +80,7 @@ export const IPC_ON_CHANNELS = [
   'showFeedback',
   'menuAction',
   'lockApp',
+  'hid-to-tray',
   'navigationBack',
   'navigationForward',
   'updater:status',

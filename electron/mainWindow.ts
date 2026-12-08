@@ -8,6 +8,7 @@ import {
 } from 'electron'
 import {bindCaptionDoubleClick} from './captionDoubleClick'
 import {bindNavigationGuard} from './navigationGuard'
+import {notifyHidToTray} from './notifyHidToTray'
 import {bindRoundedWindow} from './roundedWindow'
 import {emitMainWindowUserFacingState} from './windowFocus'
 import type {WindowBoundsKind} from './windowBounds'
@@ -83,6 +84,7 @@ export function createMainWindowController(deps: {
       if (deps.shouldHideOnClose()) {
         event.preventDefault()
         mainWindow.hide()
+        notifyHidToTray(mainWindow)
       }
     })
 

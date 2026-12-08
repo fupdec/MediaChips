@@ -98,3 +98,55 @@ describe('groupByPinnedAssignmentOrder', () => {
     expect(groups.map((g) => g[0].name)).toEqual(['B', 'A'])
   })
 })
+
+
+describe('indexed assignment sorting', () => {
+  it('matches scalar lookup ordering for duplicates, invalid orders and both ID keys', () => {
+    const assigned = [
+      {metaId: 1, pinnedMetaId: 11, order: Number.NaN},
+      {metaId: 1, pinnedMetaId: 11, order: -5},
+      {metaId: 2, pinnedMetaId: 12, order: 0},
+      {metaId: 3, pinnedMetaId: 13, order: Infinity},
+      {metaId: Number.NaN, pinnedMetaId: Number.NaN, order: -10},
+    ]
+    for (const usePinnedMetaId of [false, true]) {
+      const options = {usePinnedMetaId}
+      const offset = usePinnedMetaId ? 10 : 0
+      const items = [
+        {id: String(1 + offset), name: 'Z'},
+        {id: String(2 + offset), name: 'B'},
+        {id: String(3 + offset), name: 'A'},
+        {id: 'missing', name: 'C'},
+      ]
+      const expected = [...items].sort((a, b) => {
+        const difference = getPinnedAssignmentOrder(assigned, a.id, options)
+          - getPinnedAssignmentOrder(assigned, b.id, options)
+        return difference || a.name.localeCompare(b.name, undefined, {sensitivity: 'base'})
+      })
+      expect(sortByPinnedAssignmentOrder(items, assigned, item => item.id, options)).toEqual(expected)
+      const grouped = Object.fromEntries(items.map(item => [item.id, [item]]))
+      const expectedGroups = Object.keys(grouped).sort((a, b) => {
+        const difference = getPinnedAssignmentOrder(assigned, a, options)
+          - getPinnedAssignmentOrder(assigned, b, options)
+        return difference || a.localeCompare(b)
+      }).map(key => grouped[key])
+      expect(groupByPinnedAssignmentOrder(grouped, assigned, options)).toEqual(expectedGroups)
+      expect(items[0].name).toBe('Z')
+    }
+  })
+
+  it('reads assignment IDs once per sort instead of once per comparison', () => {
+    let reads = 0
+    const assigned = Array.from({length: 100}, (_, id) => ({
+      get metaId() { reads++; return id },
+      order: 100 - id,
+    }))
+    const items = Array.from({length: 100}, (_, id) => ({id, name: String(id)}))
+    expect(sortByPinnedAssignmentOrder(items, assigned, item => item.id)[0].id).toBe(99)
+    expect(reads).toBe(100)
+    reads = 0
+    const grouped = Object.fromEntries(items.map(item => [item.id, [item]]))
+    expect(groupByPinnedAssignmentOrder(grouped, assigned)[0][0].id).toBe(99)
+    expect(reads).toBe(100)
+  })
+})

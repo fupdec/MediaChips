@@ -4,7 +4,7 @@
     @mousemove="moveOverPlayer"
     :class="{
       fullscreen: player.fullscreen,
-      'no-cursor': !player.isControlsVisible,
+      'no-cursor': hideCursor,
       'player--window': isPlayerWindow,
     }"
     class="player"
@@ -276,7 +276,12 @@ import PlayerAreaSelect from '@/components/app/player/PlayerAreaSelect.vue'
 import {PLAYER_GAMMA_FILTER_ID, PLAYER_SHARPEN_FILTER_ID} from '@/utils/playerVideoFilters'
 import {getTranscodePlayerStatus, isTranscodeBusy} from '@/utils/playerTranscodeStatus'
 import {playbackSource} from '@/utils/playbackSource'
-import {isPlaylistNavDisabled} from '@/composable/usePlayerTransportPlayback'
+import {
+  getRemainingPlaybackSeconds,
+  isPlaylistNavDisabled,
+  shouldShowUpNextPreview,
+} from '@/composable/usePlayerTransportPlayback'
+import {shouldHidePlayerCursor} from '@/utils/playerControlsVisibility'
 
 const {t} = useI18n()
 const session = inject(PLAYER_SESSION_KEY)!
@@ -325,6 +330,11 @@ const canPlayNext = computed(() => !isPlaylistNavDisabled({
   direction: 'next',
 }))
 
+const showUpNextOverlay = computed(() => shouldShowUpNextPreview({
+  remainingSeconds: getRemainingPlaybackSeconds(player.value.currentTime, player.value.duration),
+  hasNext: canPlayNext.value,
+}))
+
 const appStore = useAppStore()
 const videoPoster = computed(() => {
   const media = player.value.media
@@ -357,6 +367,12 @@ const showTranscodeSpinner = computed(() => !player.value.playbackError && (
   isTranscodeBusy(player.value) || player.value.webVideoLoading
   || ((player.value.isWebVideo || player.value.usesCopySource || player.value.nativeEngine) && player.value.isStreamWaiting && !player.value.paused)
 ))
+
+const hideCursor = computed(() => shouldHidePlayerCursor({
+  controlsVisible: player.value.isControlsVisible,
+  hasStatusOverlay: !!(showTranscodeSpinner.value || player.value.displayStatusText),
+  hasUpNext: showUpNextOverlay.value,
+}))
 
 const remoteDownloadSpeed = useRemotePlaybackSpeed(
   computed(() => player.value.player),

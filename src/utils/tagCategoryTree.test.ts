@@ -77,6 +77,30 @@ describe('tagCategoryTree', () => {
     expect(categoryPathLabel(5, unnamedParent)).toBe('Tags')
   })
 
+  it('reuses catalog indexes across picker labels and refreshes them on the next call', () => {
+    let idReads = 0
+    const metas = Array.from({length: 100}, (_, index) => ({
+      get id() { idReads++; return index + 1 },
+      name: `Category ${index}`,
+      type: 'array' as const,
+      parentMetaId: null as number | null,
+      hidden: false,
+      order: index,
+      icon: 'tag',
+    }))
+    const options = leafCategoryOptions(metas)
+    expect(options).toHaveLength(100)
+    expect(options.map(item => item.pickerTitle)).toEqual(metas.map(item => item.name))
+    // Includes forest construction, output copies and label lookups; no per-leaf catalog scans.
+    expect(idReads).toBeLessThanOrEqual(100 * 6)
+    metas[0].name = 'Renamed'
+    metas[1].parentMetaId = 1
+    const refreshed = leafCategoryOptions(metas)
+    expect(refreshed.some(item => item.id === 1)).toBe(false)
+    expect(refreshed.find(item => item.id === 2)?.pickerTitle).toBe('Renamed › Category 1')
+    expect(options[0].pickerTitle).toBe('Category 0')
+  })
+
   it('resolves sidebar drop states for dragged tags and categories', () => {
     const metas = [
       {id: 1, name: 'People', type: 'array' as const, parentMetaId: null, hidden: false, order: 0, icon: 'account'},

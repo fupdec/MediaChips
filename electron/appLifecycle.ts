@@ -8,6 +8,7 @@ import {
   type IpcMainEvent,
 } from 'electron'
 import {machineId} from 'node-machine-id'
+import {notifyHidToTray} from './notifyHidToTray'
 import {parseJumpListAction} from './windowsJumpList'
 
 /** Platforms where `MEDIA_CHIPS_DISABLE_GPU` is honoured. */
@@ -202,7 +203,10 @@ export function createAppLifecycleController(deps: {
     )
     if (!forceQuit && shouldHideOnClose()) {
       const win = deps.getMainWindow()
-      if (win && !win.isDestroyed()) win.hide()
+      if (win && !win.isDestroyed()) {
+        win.hide()
+        notifyHidToTray(win)
+      }
       return
     }
     quitApp()

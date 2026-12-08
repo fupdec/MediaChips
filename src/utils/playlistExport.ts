@@ -10,7 +10,7 @@ export function playlistExportFilename(name: unknown): string {
 }
 
 interface PlaylistVideoItem {
-  medium?: MediaItem
+  media?: MediaItem | null
   path?: string
   name?: string
 }
@@ -23,11 +23,11 @@ export function buildM3uPlaylist(videos: PlaylistVideoItem[], playlistName?: str
   }
 
   for (const item of videos) {
-    const medium = item.medium || item
-    const filePath = medium?.path
+    const media = item.media || item
+    const filePath = media.path
     if (!filePath) continue
 
-    const title = sanitizeTitle(medium.name || path.basename(filePath))
+    const title = sanitizeTitle(media.name || path.basename(filePath))
     lines.push(`#EXTINF:-1,${title}`)
     lines.push(filePath)
   }

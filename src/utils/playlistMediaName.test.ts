@@ -6,8 +6,8 @@ describe('playlistMediaName', () => {
     expect(playlistMediaName({mediaId: 1, playlistId: 2, media: {name: 'Video title'}})).toBe('Video title')
   })
 
-  it('supports legacy relations and missing names', () => {
-    expect(playlistMediaName({mediaId: 1, playlistId: 2, medium: {name: 'Legacy title'}})).toBe('Legacy title')
+  it('falls back to the media ID for missing names', () => {
+    expect(playlistMediaName({mediaId: 1, playlistId: 2, media: null})).toBe('1')
     expect(playlistMediaName({mediaId: 1, playlistId: 2, media: {name: '  '}})).toBe('1')
   })
 })

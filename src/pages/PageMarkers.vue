@@ -89,7 +89,10 @@
           v-if="clipStudioMode"
           class="items-control-deck__section markers-control-deck__studio"
         >
-          <div class="markers-control-deck__studio-hint text-caption text-medium-emphasis">
+          <div
+            v-if="!smAndDown"
+            class="markers-control-deck__studio-hint text-caption text-medium-emphasis"
+          >
             {{ t('markers.clip_studio_subtitle') }}
             · {{ t('markers.select_ranged_hint') }}
             <span class="ml-1">{{ t('markers.select_range_hint') }}</span>
@@ -419,7 +422,7 @@
                   </span>
                 </div>
                 <div class="markers-reel-tray__name text-caption text-truncate">
-                  {{ element.medium?.name || element.medium?.basename || `#${element.id}` }}
+                  {{ element.media?.name || element.media?.basename || `#${element.id}` }}
                 </div>
               </div>
             </template>
@@ -642,11 +645,11 @@ async function ensureReelThumb(mark: MarkItem) {
   if (!Number.isFinite(markId) || markId <= 0) return
   if (reelThumbUrls.value.has(markId)) return
   try {
-    const medium = mark.medium as {id?: number} | undefined
+    const media = mark.media as {id?: number} | undefined
     const url = await loadMarkImageDisplayUrl({
       markId,
       mediaPath: appStore.mediaPath,
-      mediaId: medium?.id || Number(mark.mediaId) || undefined,
+      mediaId: media?.id || Number(mark.mediaId) || undefined,
     })
     if (!selectedIdSet.value.has(markId)) return
     const next = new Map(reelThumbUrls.value)

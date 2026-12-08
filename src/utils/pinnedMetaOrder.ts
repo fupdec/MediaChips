@@ -30,15 +30,32 @@ export function getPinnedAssignmentOrder(
   return Number.isFinite(row?.order) ? row.order! : Number.MAX_SAFE_INTEGER
 }
 
+/** Preserve the first matching assignment, including rows with an invalid order. */
+function indexPinnedAssignmentOrders(
+  assigned: PinnedAssignmentItem[] | null | undefined,
+  usePinnedMetaId: boolean,
+): Map<number, number> {
+  const orders = new Map<number, number>()
+  const key = usePinnedMetaId ? 'pinnedMetaId' : 'metaId'
+  for (const row of assigned || []) {
+    const id = Number(row[key])
+    // Numeric equality in getPinnedAssignmentOrder never matches NaN.
+    if (Number.isNaN(id) || orders.has(id)) continue
+    orders.set(id, Number.isFinite(row.order) ? row.order! : Number.MAX_SAFE_INTEGER)
+  }
+  return orders
+}
+
 export function sortByPinnedAssignmentOrder<T extends NamedItem>(
   items: T[],
   assigned: PinnedAssignmentItem[] | null | undefined,
   getMetaId: (item: T) => unknown,
   { usePinnedMetaId = false } = {},
 ): T[] {
+  const orders = indexPinnedAssignmentOrders(assigned, usePinnedMetaId)
   return [...items].sort((a, b) => {
-    const orderA = getPinnedAssignmentOrder(assigned, getMetaId(a), { usePinnedMetaId })
-    const orderB = getPinnedAssignmentOrder(assigned, getMetaId(b), { usePinnedMetaId })
+    const orderA = orders.get(Number(getMetaId(a))) ?? Number.MAX_SAFE_INTEGER
+    const orderB = orders.get(Number(getMetaId(b))) ?? Number.MAX_SAFE_INTEGER
     if (orderA !== orderB) return orderA - orderB
 
     const nameA = a.name || a.meta?.name || ''
@@ -52,10 +69,11 @@ export function groupByPinnedAssignmentOrder<T extends NamedItem>(
   assigned: PinnedAssignmentItem[] | null | undefined,
   { usePinnedMetaId = false, getGroupMetaId = (key: string) => key } = {},
 ): T[][] {
+  const orders = indexPinnedAssignmentOrders(assigned, usePinnedMetaId)
   return Object.keys(grouped)
     .sort((keyA, keyB) => {
-      const orderA = getPinnedAssignmentOrder(assigned, getGroupMetaId(keyA), { usePinnedMetaId })
-      const orderB = getPinnedAssignmentOrder(assigned, getGroupMetaId(keyB), { usePinnedMetaId })
+      const orderA = orders.get(Number(getGroupMetaId(keyA))) ?? Number.MAX_SAFE_INTEGER
+      const orderB = orders.get(Number(getGroupMetaId(keyB))) ?? Number.MAX_SAFE_INTEGER
       if (orderA !== orderB) return orderA - orderB
       return String(keyA).localeCompare(String(keyB))
     })

@@ -2,6 +2,7 @@
   <div
     v-if="dense"
     class="items-view-track"
+    :class="{'items-view-track--icons': iconsOnly}"
   >
     <button
       v-for="(item, index) in viewOptions"
@@ -9,10 +10,12 @@
       type="button"
       class="items-view-opt"
       :class="{'items-view-opt--active': currentView == item.val}"
+      :aria-label="t(item.textKey)"
+      v-tooltip:top="iconsOnly ? t(item.textKey) : undefined"
       @click="updateView(item.val)"
     >
       <v-icon size="15">mdi-{{ item.icon }}</v-icon>
-      <span>{{ t(item.textKey) }}</span>
+      <span v-if="!iconsOnly">{{ t(item.textKey) }}</span>
     </button>
   </div>
   <v-chip-group
@@ -35,6 +38,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
 import { useItemsStore } from '@/stores/items'
 import { useAppStore } from '@/stores/app'
 import { getCurrentMediaType, isVideoMediaType, isImageMediaType } from '@/utils/mediaType'
@@ -51,6 +55,10 @@ defineProps({
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
 const {t} = useI18n()
+const {mdAndDown} = useDisplay()
+
+/** Long locale labels (e.g. RU) inflate the control deck; icon + tooltip on narrow widths. */
+const iconsOnly = computed(() => mdAndDown.value)
 
 // State
 const viewOptions = ref<Array<{ val: number; icon: string; textKey: string }>>([
@@ -183,6 +191,13 @@ watch(
   border-radius: 999px;
   background: rgba(var(--v-theme-surface), 0.9);
   border: 1px solid rgba(var(--v-theme-primary), 0.12);
+
+  &--icons .items-view-opt {
+    padding: 0;
+    width: 26px;
+    justify-content: center;
+    gap: 0;
+  }
 }
 
 .items-view-opt {

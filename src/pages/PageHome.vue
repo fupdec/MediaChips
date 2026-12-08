@@ -33,7 +33,7 @@
           </template>
         </i18n-t>
 
-        <div class="d-flex flex-wrap ga-2">
+        <div class="d-flex flex-wrap align-center ga-2">
           <v-btn
             color="primary"
             rounded
@@ -45,16 +45,13 @@
             {{ t('home.show_documentation') }}
           </v-btn>
 
-          <v-btn
-            color="primary"
-            rounded
-            size="small"
-            variant="tonal"
+          <button
+            type="button"
+            class="home-welcome__link text-body-2"
             @click="openGettingStarted"
           >
-            <v-icon start size="18">mdi-flag-outline</v-icon>
-            {{ t('home.show_onboarding') }}
-          </v-btn>
+            {{ t('systemBar.getting_started') }}
+          </button>
         </div>
       </v-card-text>
     </v-card>
@@ -91,18 +88,23 @@
       <LanPhoneAccessHints/>
     </v-alert>
 
+    <PwaInstallBanner
+      spaced
+      dismissible
+    />
+
     <HomeHighlights/>
 
     <div class="d-flex justify-end flex-wrap ga-2 mb-2">
       <v-btn
         color="primary"
-        variant="text"
+        variant="tonal"
         rounded
         size="small"
         @click="openGettingStarted"
       >
         <v-icon start>mdi-flag-outline</v-icon>
-        {{ t('home.show_onboarding') }}
+        {{ t('systemBar.getting_started') }}
       </v-btn>
 
       <v-btn
@@ -160,6 +162,7 @@ import HomeWidgetRenderer from '@/components/widgets/HomeWidgetRenderer.vue'
 import HomeHighlights from '@/components/widgets/HomeHighlights.vue'
 import DialogHomeWidgets from '@/components/dialogs/DialogHomeWidgets.vue'
 import LanPhoneAccessHints from '@/components/app/LanPhoneAccessHints.vue'
+import PwaInstallBanner from '@/components/app/PwaInstallBanner.vue'
 import {setOption} from '@/services/settingsService'
 import {openOnboarding, saveOnboardingStep} from '@/composable/useOnboarding'
 import type { MediaItem } from '@/types/stores'
@@ -388,6 +391,30 @@ onBeforeUnmount(() => {
     object-fit: contain;
     user-select: none;
     -webkit-user-drag: none;
+  }
+
+  &__link {
+    appearance: none;
+    margin: 0;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: rgb(var(--v-theme-primary));
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font: inherit;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 0.85;
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(var(--v-theme-primary), 0.45);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
   }
 }
 </style>

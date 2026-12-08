@@ -23,14 +23,29 @@
             </div>
             <div class="originals-action-picker">
               <div class="operation-section-heading"><h3>{{ t('originals.action') }}</h3></div>
-              <div class="originals-actions" role="group" :aria-label="t('originals.action')">
-                <v-btn v-for="option in kinds" :key="option.value" class="originals-action" :class="{'originals-action--selected': kind === option.value}"
-                  :color="kind === option.value ? (option.value === 'delete' ? 'error' : 'primary') : undefined"
-                  :variant="kind === option.value ? 'flat' : 'outlined'" :disabled="pending" :aria-pressed="kind === option.value"
-                  :aria-label="t('originals.choose_action', {action: option.title})" @click="kind = option.value">
-                  <template #prepend><v-icon :icon="actionIcons[option.value]" size="16" /></template>
-                  {{ option.title }}
-                </v-btn>
+              <div v-if="safeKinds.length" class="originals-action-group">
+                <div class="originals-action-group__label">{{ t('originals.safe_actions') }}</div>
+                <div class="originals-actions" role="group" :aria-label="t('originals.safe_actions')">
+                  <v-btn v-for="option in safeKinds" :key="option.value" class="originals-action" :class="{'originals-action--selected': kind === option.value}"
+                    :color="kind === option.value ? 'primary' : undefined"
+                    :variant="kind === option.value ? 'flat' : 'outlined'" :disabled="pending" :aria-pressed="kind === option.value"
+                    :aria-label="t('originals.choose_action', {action: option.title})" @click="kind = option.value">
+                    <template #prepend><v-icon :icon="actionIcons[option.value]" size="16" /></template>
+                    {{ option.title }}
+                  </v-btn>
+                </div>
+              </div>
+              <div v-if="dangerousKinds.length" class="originals-action-group originals-action-group--danger">
+                <div class="originals-action-group__label">{{ t('originals.dangerous_actions') }}</div>
+                <div class="originals-actions" role="group" :aria-label="t('originals.dangerous_actions')">
+                  <v-btn v-for="option in dangerousKinds" :key="option.value" class="originals-action" :class="{'originals-action--selected': kind === option.value, 'originals-action--danger': true}"
+                    :color="kind === option.value ? 'error' : undefined"
+                    :variant="kind === option.value ? 'flat' : 'outlined'" :disabled="pending" :aria-pressed="kind === option.value"
+                    :aria-label="t('originals.choose_action', {action: option.title})" @click="kind = option.value">
+                    <template #prepend><v-icon :icon="actionIcons[option.value]" size="16" /></template>
+                    {{ option.title }}
+                  </v-btn>
+                </div>
               </div>
             </div>
             <v-alert v-if="!sameConnection && !['download', 'transfer', 'delete'].includes(kind)" type="info" variant="tonal" rounded="lg" class="mb-2">{{ t('originals.same_connection') }}</v-alert>
@@ -61,7 +76,9 @@
                 </v-alert>
                 <v-checkbox v-model="confirmDelete" :disabled="pending" color="error" density="compact" :label="t('originals.confirm_delete')" hide-details />
               </template>
-              <v-btn type="submit" class="originals-submit" :prepend-icon="actionIcons[kind]" :color="kind === 'delete' ? 'error' : 'primary'" variant="flat" size="small" rounded="lg" :loading="pending" :disabled="!canSubmit">{{ t('originals.' + kind) }}</v-btn>
+              <div class="originals-submit-bar">
+                <v-btn type="submit" class="originals-submit" :prepend-icon="actionIcons[kind]" :color="kind === 'delete' || kind === 'move' ? 'error' : 'primary'" variant="flat" size="small" rounded="lg" :loading="pending" :disabled="!canSubmit">{{ t('originals.' + kind) }}</v-btn>
+              </div>
             </form>
           </section>
           <section class="originals-history" :aria-label="t('originals.history')">
@@ -140,7 +157,11 @@ const pending = ref(false)
 const error = ref('')
 let generation = 0
 let timer: ReturnType<typeof setTimeout> | undefined
-const kinds = computed(() => ['download', 'transfer', 'rename', 'mkdir', 'upload', 'move', 'delete'].filter(k => (props.mediaIds.length || ['mkdir', 'upload'].includes(k)) && (k !== 'rename' || props.mediaIds.length === 1)).map(value => ({value: value as OriginalOperation['kind'], title: t('originals.' + value)})))
+const SAFE_KINDS: OriginalOperation['kind'][] = ['download', 'transfer', 'rename', 'mkdir', 'upload']
+const DANGEROUS_KINDS: OriginalOperation['kind'][] = ['move', 'delete']
+const kinds = computed(() => [...SAFE_KINDS, ...DANGEROUS_KINDS].filter(k => (props.mediaIds.length || ['mkdir', 'upload'].includes(k)) && (k !== 'rename' || props.mediaIds.length === 1)).map(value => ({value, title: t('originals.' + value)})))
+const safeKinds = computed(() => kinds.value.filter(option => SAFE_KINDS.includes(option.value)))
+const dangerousKinds = computed(() => kinds.value.filter(option => DANGEROUS_KINDS.includes(option.value)))
 const actionIcons: Record<OriginalOperation['kind'], string> = {download: 'mdi-tray-arrow-down', transfer: 'mdi-swap-horizontal', rename: 'mdi-pencil-outline', mkdir: 'mdi-folder-plus-outline', upload: 'mdi-tray-arrow-up', move: 'mdi-folder-move-outline', delete: 'mdi-trash-can-outline'}
 const stateColor = (state: string) => state === 'completed' ? 'success' : state === 'failed' ? 'error' : ['interrupted', 'awaiting_upload'].includes(state) ? 'warning' : 'primary'
 const stateIcon = (state: string) => state === 'completed' ? 'mdi-check-circle-outline' : state === 'failed' ? 'mdi-alert-circle-outline' : state === 'running' ? 'mdi-progress-clock' : 'mdi-clock-outline'
@@ -280,7 +301,13 @@ onBeforeUnmount(() => { generation++; clearTimeout(timer) })
   strong { font-size: .75rem; font-weight: 500; overflow-wrap: anywhere; }
   &__text > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; color: var(--operation-muted); }
 }
-.originals-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.originals-action-group { margin-bottom: 10px; }
+.originals-action-group__label {
+  margin-bottom: 6px; font-size: .6875rem; font-weight: 600; letter-spacing: .01em;
+  color: var(--operation-muted); text-transform: uppercase;
+}
+.originals-action-group--danger .originals-action-group__label { color: rgba(var(--v-theme-error), .85); }
+.originals-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .originals-action {
   height: 32px !important; padding: 0 14px !important; min-width: 0; border-color: var(--operation-border); border-radius: 999px;
   font-size: .75rem;
@@ -288,8 +315,18 @@ onBeforeUnmount(() => { generation++; clearTimeout(timer) })
   :deep(.v-btn__prepend) { margin-inline: 0 8px !important; }
   :deep(.v-btn__content) { line-height: 1.2; }
   &--selected { font-weight: 600; box-shadow: 0 2px 6px rgba(var(--v-theme-primary), .2); }
+  &--danger:not(.originals-action--selected) { border-color: rgba(var(--v-theme-error), .28); }
+  &--selected.originals-action--danger { box-shadow: 0 2px 6px rgba(var(--v-theme-error), .2); }
 }
 .originals-settings { display: flex; flex-direction: column; gap: 10px; }
+.originals-submit-bar {
+  position: sticky;
+  bottom: -4px;
+  z-index: 2;
+  margin: 4px -4px -4px;
+  padding: 10px 4px 4px;
+  background: linear-gradient(180deg, rgba(var(--v-theme-surface), 0), rgb(var(--v-theme-surface)) 28%);
+}
 .originals-submit { align-self: flex-start; }
 .originals-history { padding-left: 16px; border-left: 1px solid var(--operation-border); min-width: 0; }
 .originals-history__hint { margin: 0 0 8px; font-size: .6875rem; color: var(--operation-muted); line-height: 1.5; }
@@ -333,7 +370,10 @@ onBeforeUnmount(() => { generation++; clearTimeout(timer) })
   .originals-action-picker { margin-bottom: 0; }
   .operation-section-heading { margin-bottom: 10px; }
   .operation-section-heading h3 { font-size: .75rem; font-weight: 600; }
-  .originals-settings { padding: 16px; gap: 14px; border: 1px solid var(--operation-border); border-radius: 12px; background: rgba(var(--v-theme-on-surface), .02); }
+  .originals-settings { position: relative; padding: 16px; gap: 14px; border: 1px solid var(--operation-border); border-radius: 12px; background: rgba(var(--v-theme-on-surface), .02); }
+  .originals-submit-bar {
+    background: linear-gradient(180deg, rgba(var(--v-theme-on-surface), 0), rgba(var(--v-theme-on-surface), .02) 28%, rgba(var(--v-theme-on-surface), .02));
+  }
   .originals-settings__heading { display: flex; align-items: center; gap: 8px; }
   .originals-settings__heading h3 { font-size: .8125rem; font-weight: 600; }
   .originals-settings :deep(.v-alert__content) { font-size: .75rem; line-height: 1.5; }

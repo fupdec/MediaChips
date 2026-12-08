@@ -9,10 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep the review mode title bar clear of the macOS window buttons.
+
+- Keep Windows caption buttons visible and clickable above review mode, with chrome actions clear of them.
+
+- Keep fullscreen dialog headers clear of the macOS window buttons and Windows caption controls.
+
+- Keep dialog headers clear of the window buttons when dragged into the top corners.
+
+- Use the same category settings label for the tag category app bar action and its dialog.
+
+- Show the app bar review mode action only for media lists where it opens without navigating to another page.
+
+- Media/tag wall cards refresh immediately after edits (name, synonyms, tags, values, path, duration, bulk and drag-drop tag changes) instead of staying memoized until a full list reload.
+
+- Player and separate player-window edits (watch progress, tags, marks, thumbs, NAS duration, view counts) always merge into wall cards, even when the media list page is not mounted.
+
 - Keep active settings categories stable on hover and order maintenance contents by their views and section layout.
 
-- Restore media titles in the playlist editor, prevent save button label truncation and disable native thumbnail dragging.
 - Keep playlist card playback controls above thumbnail collage images.
+
+- Playlist covers show portrait thumbs with a blurred fill instead of a crushing center-crop, and still crop landscape thumbs to fill the collage.
+
+- Prevent the playlist name save button from truncating its label inside the input; disable native thumbnail dragging in the playlist editor.
+
+- Use `media` consistently for playlist and marker relations, fix playlist export, accept missing media relations, and use the correct media ID for marker thumbnail fallback.
+
+- Restore media titles in the playlist editor and refresh its compact list, grid and inline name controls with a softly highlighted name field and embedded save button without changing the dialog header.
+
+- Keep sidebar library items at the same height when editing the navigation menu.
+- Keep the original LowDB library and nested backups after import; document precautions for upgrading old installations.
+- Preserve legacy activation data during migration and recognize lifetime licenses (`0000-00-00`) consistently in the UI and server.
 
 ### Added
 
@@ -22,9 +49,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Show section contents under the active settings category, with links to jump to individual settings and plugin panels.
 
-- Move playlist items directly to the first or last position from the editor.
+- Move playlist items directly to the first or last position from the editor; reveal item actions on hover or keyboard focus, keeping them visible on touch screens.
+
+- Global Search remembers recent queries when reopened; the empty command palette shows a few example actions (settings, import…) and typing hints when nothing matches.
+
+- First minimize-to-tray shows a one-shot toast that the app is still running in the tray.
 
 ### Changed
+
+- Review mode quick keys Q–O suggest tags from similar media (CLIP, then visual neighbors) or top favorites, with a source toggle, loading indicator, and session-focus tags first when the tray is set.
+
+- Review mode rating, favorite control and tag chips match card styling more closely: assigned chips use per-tag colors (and muted tones when that setting is on), while dock quick-tags keep a colored border only; the dock height stays stable and similar-tag suggestions are cached while switching sources.
+
+- Keep settings search visible and pin the active category heading while scrolling desktop navigation.
+
+- Remove tooltips from settings navigation sections and show descriptions only on hover on devices that support it, with animated expansion and fading, without reserving subtitle space when not hovered.
+
+- Empty face results offer Match again and Open face settings; Markers Studio keeps a drag/snap hint once clips exist; PWA install is a Home/Settings banner for browser and NAS hosts, not only inside LAN phone hints; Plugins puts the catalog first and folds install steps into an expandable.
+
+- The app bar selection ⋮ menu opens the same context menu as cards (nested flyouts, dividers, frosted panel).
+
+- Confirm dialogs await async actions and keep buttons disabled until they finish, instead of closing immediately.
+
+- Browser Back restores the main list scroll position (including while late grid content loads).
+
+- Changing filters dims the media grid (not only the pagination bar) while results reload.
+
+- The update snackbar uses an adaptive width and shows up to three “what’s new” bullets.
+
+- Copy discovery in notifications shows a real percent when candidates exist, or a “working without %” status instead of a fake 0% bar; an active discovery job keeps its panel open instead of staying collapsed in `<details>`.
+
+- Offline copy actions use a primary save/verify button with secondary remove/cancel and a single status block for download progress, errors and notices.
+
+- Blocking process dialogs offer “Collapse to tasks” so a long wait can move into the notifications panel instead of trapping the UI.
+
+- Manage originals groups safe vs destructive operations and keeps the submit button sticky while scrolling the form.
+
+- Session focus actions say “session focus” instead of “tray”, so they are not confused with the OS tray.
+
+- Tag-page quick filters keep a summary of active chips while collapsed; the profile banner control shows a labeled CTA; tag edit dialog titles use i18n; sidebar category nesting drag works only in edit mode; and changing tag tabs or tags resets scroll with a header skeleton while loading.
+
+- Find scene shows loading/disabled while a semantic search is in flight, and CLIP/AI failures point to Settings instead of a generic “nothing found”.
+
+- The inspector always opens editable fields; its notifications bell sits to the left of the panel toggle.
+
+- Dragging selected media out of the app indexes fallback lists on demand instead of rescanning them for each unresolved selected ID.
+
+- Opening the notifications bell no longer archives live toasts; they pause while the panel is open and resume when it closes.
+
+- Folder and import browse tiles show a short right-click / long-press hint where the context menu is the only actions entry, and select controls use translated aria-labels.
+
+- Image viewer frames expose an alt text from the file name.
+
+- Active filter chips give custom meta field names more room before ellipsis, so long locale labels stay readable.
+
+- Control-deck view buttons switch to icon-only with tooltips on narrow widths so long locale labels (e.g. Russian) no longer inflate the appearance row; simplified view exposes card size and grid kind from the deck without opening Settings; an active group-by mode shows its name on the compact button; Settings nav shows tab descriptions as subtitles (tooltips when compact); and activating another library confirms with the database name in the dialog.
+
+- Tag name matching skips synonym parsing when the primary name already matches, including whitespace-insensitive matches.
 
 - Inspector view mode lets you change rating and favorite without switching to edit; multi-select offers a Bulk edit button instead of an empty column; and remote/NAS items show source availability in the inspector. Unsaved inline edits are no longer auto-saved when switching cards (use Save).
 
@@ -32,12 +113,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Network and cloud video cards show a source badge with a hover-preview hint; if a frame grid already exists, hover can still scrub that grid without streaming the remote file.
 
+- Home empty media and marker widgets keep a short empty row instead of disappearing and jumping the feed; Getting Started stays one primary CTA with a text link in the welcome card.
 
-- Keep settings search visible and pin the active category heading while scrolling desktop navigation.
+- Folder breadcrumbs collapse the middle of long NAS paths behind an ellipsis menu.
 
-- Remove tooltips from settings navigation sections and show descriptions only on hover on devices that support it, with animated expansion and fading, without reserving subtitle space when not hovered.
+- Playlist Play and Edit icon buttons expose aria-labels; Clip Studio on Markers hides the long hint wall on narrow screens.
 
-- Refresh the compact playlist editor and name field; reveal item actions on hover or keyboard focus while keeping them visible on touch screens.
+- Global search group sorting indexes catalog positions once instead of scanning categories and media types for every comparison.
+
+- Image viewer stays open on a scrim click while zoomed or panning, keeps one toolbar on narrow windows (no duplicate bottom dock), and its shortcuts appear in the keyboard cheat sheet.
+
+- The Add media dialog shows a “release to add” drop overlay while dragging files, matching the home and image-edit drop feedback.
+
+- Bulk edit keeps the change counter and reset action sticky while scrolling long field lists.
+
+- The keyboard shortcuts dialog merges the duplicate T rows (tags search / tag tray) and lists image viewer keys.
+
+- Filter empty states list the active conditions as chips, so it is clear what cut the results before clearing or editing filters.
+
+- Select and Filters buttons show their S / F keyboard shortcuts in the UI, matching the sidebar and inspector hints.
+
+- Favorite cards on the smallest grid size keep a filled heart instead of a pink corner dot, so favorites stay readable without hover.
+
+- Enter in the sidebar tag search opens a single match or creates a tag only when nothing matches, reducing accidental near-duplicate tags.
+
+- Batch media type detection indexes configured extensions once instead of reparsing every type for each file path.
+
+- Tag category pickers reuse catalog indexes while building nested labels, avoiding full catalog scans for each option.
+
+- Pinned metadata sorting indexes assignment orders once per sort instead of scanning assignments for every comparison.
+
+- Media lookups for hover, editing and bulk actions reuse cached ID indexes instead of repeatedly scanning loaded lists.
+
+- Notifications move to the far right of the open inspector header, after its action buttons, so the bell stays available while selecting items or with the inspector open.
+
+- Selection mode keeps global search in the header and surfaces Edit and Delete with E / Delete hints.
+
+- The inspector shows an explicit “N selected” state for multi-select instead of the first item’s metadata.
 
 - Player loading and buffering share one status notification with a compact spinner, connection speed and source details.
 
@@ -136,6 +248,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
 
 ### Fixed
+
+- The unread-dot badge on the notifications bell sits at the top-right of the icon instead of overlapping its left side.
+
+- Player Escape leaves fullscreen before closing; idle chrome auto-hides in the windowed dialog too and fades out instead of vanishing; subtitles sit above the control bar; a scrim click no longer closes playback while the video is playing or fullscreen; the cursor stays while status or up-next overlays are visible; and XS grid cards show an icon-only “Now playing” plaque.
 
 - Keep the floating quick-action menu anchored to the window corner when macOS scroll containment is enabled.
 

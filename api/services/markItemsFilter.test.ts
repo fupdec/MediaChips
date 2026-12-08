@@ -3,20 +3,10 @@ import {
   compareMarksForSort,
   matchesMarkSearch,
   matchesMarkTypeFilter,
-  normalizeMark,
   sortMarksList,
 } from './markItemsFilter'
 
 describe('markItemsFilter', () => {
-  it('normalizes media alias onto medium', () => {
-    expect(normalizeMark({
-      id: 1,
-      media: {name: 'A'},
-    } as never)).toMatchObject({
-      medium: {name: 'A'},
-    })
-  })
-
   it('filters by type and search', () => {
     expect(matchesMarkTypeFilter({type: 'favorite'} as never, ['favorite'])).toBe(true)
     expect(matchesMarkTypeFilter({
@@ -39,9 +29,20 @@ describe('markItemsFilter', () => {
 
     expect(matchesMarkSearch({
       text: 'Hello',
-      medium: {name: 'Clip'},
+      media: {name: 'Clip'},
     } as never, 'clip')).toBe(true)
     expect(matchesMarkSearch({text: 'Hello'} as never, 'zzz')).toBe(false)
+  })
+
+  it('searches and sorts by the API media relation', () => {
+    const items = [
+      {id: 1, media: {name: 'Zulu'}},
+      {id: 2, media: {basename: 'Alpha.mp4'}},
+      {id: 3, media: null},
+    ]
+    expect(matchesMarkSearch(items[1], 'alpha')).toBe(true)
+    expect(matchesMarkSearch(items[2], 'alpha')).toBe(false)
+    expect(sortMarksList(items, 'videoName', 'asc').map((item) => item.id)).toEqual([3, 2, 1])
   })
 
   it('sorts by time and supports shuffle callback', () => {

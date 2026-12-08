@@ -333,7 +333,8 @@ onUnmounted(() => {
     position: fixed;
     top: 0;
     height: 48px;
-    z-index: 1010;
+    /* Above Vuetify dialog overlays (~2000–2400), below menus (2800): stay clickable in fullscreen dialogs. */
+    z-index: 2600;
   }
 
   .windows-caption-drag {

@@ -1,6 +1,6 @@
 <template>
   <v-menu
-    v-if="compact && (isOff || iconMode)"
+    v-if="compact"
     v-model="menuOpen"
     :close-on-content-click="!panelMode"
     location="bottom"
@@ -11,13 +11,19 @@
       <v-btn
         v-bind="activatorProps"
         color="primary"
-        variant="tonal"
+        :variant="isOff ? 'tonal' : 'flat'"
         size="small"
-        icon
+        :icon="isOff"
+        :class="{'toolbar-group-by-compact': !isOff}"
         :disabled="!itemsStore.isFiltersLoaded"
-        v-tooltip:top="t('items.group_by')"
+        :aria-label="activatorLabel"
+        v-tooltip:top="activatorLabel"
       >
         <v-icon size="18">mdi-{{ selectionIcon }}</v-icon>
+        <span
+          v-if="!isOff"
+          class="toolbar-group-by-compact__label"
+        >{{ activeLabel }}</span>
       </v-btn>
     </template>
 
@@ -70,7 +76,7 @@
     v-else
     :model-value="activeValue"
     :items="pickerItems"
-    :deck="compact"
+    :deck="false"
     :label="t('items.group_by')"
     :disabled="!itemsStore.isFiltersLoaded"
     @update:model-value="updateGroupBy(String($event))"
@@ -80,7 +86,6 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useDisplay} from 'vuetify'
 import PickerPanel from '@/components/elements/PickerPanel.vue'
 import PagePickerField from '@/components/elements/PagePickerField.vue'
 import {PICKER_PANEL_THRESHOLD, pickerOption, type PickerEntry} from '@/utils/pagePickerField'
@@ -105,15 +110,12 @@ import {
   type GroupByMenuOption,
 } from '@/utils/itemsGroupByMenu'
 
-const props = defineProps({
+defineProps({
   compact: {
     type: Boolean,
     default: false,
   },
 })
-
-const {smAndDown} = useDisplay()
-const iconMode = computed(() => props.compact && smAndDown.value)
 
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
@@ -197,6 +199,17 @@ const activeOption = computed(() =>
 
 const selectionIcon = computed(() => activeOption.value?.icon || 'format-list-bulleted')
 
+const activeLabel = computed(() => {
+  if (!activeOption.value) return t('items.group_by')
+  return getOptionLabel(activeOption.value)
+})
+
+const activatorLabel = computed(() => (
+  isOff.value
+    ? t('items.group_by')
+    : `${t('items.group_by')}: ${activeLabel.value}`
+))
+
 const getGroupText = (group?: string) =>
   t(`filters.groups.${group}`, group || '')
 
@@ -255,3 +268,20 @@ watch(
   },
 )
 </script>
+
+<style scoped lang="scss">
+.toolbar-group-by-compact {
+  max-width: 160px;
+  padding-inline: 10px !important;
+
+  &__label {
+    margin-left: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+}
+</style>

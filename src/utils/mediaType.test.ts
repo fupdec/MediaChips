@@ -109,3 +109,33 @@ describe('mediaType', () => {
     expect(inferMediaTypeFromPaths(['/docs/readme.txt'], mediaTypes)).toBeNull()
   })
 })
+
+
+describe('indexed media type inference', () => {
+  it('preserves first-match ties, shared extensions and hidden types', () => {
+    const types: MediaType[] = [
+      {id: 1, extensions: ' JPG, jpg, shared '},
+      {id: 2, extensions: 'png,shared'},
+      {id: 3, extensions: 'jpg,png,shared', hidden: true},
+    ]
+    expect(inferMediaTypeFromPaths(['a.PNG', 'b.jpg'], types)).toBe(types[1])
+    expect(inferMediaTypeFromPaths(['a.jpg', 'b.png'], types)).toBe(types[0])
+    expect(inferMediaTypeFromPaths(['a.shared'], types)).toBe(types[0])
+    expect(inferMediaTypeFromPaths(['a.jpg', 'b.png', 'c.png'], types)).toBe(types[1])
+    expect(inferMediaTypeFromPaths(['a.unknown', 'b.'], types)).toBeNull()
+    expect(inferMediaTypeFromPaths([], types)).toBeNull()
+    expect(inferMediaTypeFromPaths(['a.jpg'], null)).toBeNull()
+  })
+
+  it('reads extension configuration once per visible type for a large batch', () => {
+    let reads = 0
+    const types: MediaType[] = [
+      {id: 1, get extensions() { reads++; return 'jpg,png' }},
+      {id: 2, get extensions() { reads++; return 'mp4,mkv' }},
+      {id: 3, hidden: true, get extensions() { throw new Error('Hidden type read') }},
+    ]
+    const paths = Array.from({length: 1000}, (_, index) => `/photos/${index}.JPG`)
+    expect(inferMediaTypeFromPaths(paths, types)).toBe(types[0])
+    expect(reads).toBe(2)
+  })
+})

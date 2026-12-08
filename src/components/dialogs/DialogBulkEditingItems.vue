@@ -142,9 +142,15 @@ import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import {shouldReloadListAfterBulkAction} from '@/utils/resolveSelection'
 import {sortPinnedAssignmentItems} from '@/utils/pinnedMetaOrder'
+import {
+  applyBulkTagChanges,
+  applyBulkValueChanges,
+  buildBulkPresetPatch,
+} from '@/utils/cardOptimisticPatch'
 import {setNotification} from '@/services/notificationService'
 import {getErrorResponseData} from '@/types/vue'
 import type {Meta} from '@/types/stores'
+import type {MediaItem} from '@shared/entities/media'
 
 interface BulkEditFieldMeta extends Meta {
   ratingMax?: number
@@ -413,6 +419,28 @@ const save = async () => {
       presetChanges,
     })
 
+    const presetPatch = buildBulkPresetPatch(presetChanges)
+    const bulkChanges = changes.map((change) => ({
+      metaId: Number(change.metaId),
+      editType: Number(change.editType),
+      metaType: String(change.metaType || ''),
+      value: change.value,
+    }))
+    for (const id of selected_items_ids) {
+      const current = itemsStore.getItemById(id)
+      if (!current) continue
+      const patch: Partial<MediaItem> = {...presetPatch}
+      if (bulkChanges.some((change) => change.metaType === 'array')) {
+        patch.tags = applyBulkTagChanges(current.tags, bulkChanges)
+      }
+      if (bulkChanges.some((change) => change.metaType !== 'array')) {
+        patch.values = applyBulkValueChanges(current.values, bulkChanges)
+      }
+      if (Object.keys(patch).length) {
+        itemsStore.updateItem({id, item: patch})
+      }
+    }
+
     setNotification({
       type: 'success',
       title: t('bulk_editing.save_success', {count: selected_items_ids.length}),
@@ -492,12 +520,18 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
 
 <style scoped>
 .bulk-editing-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-block: 4px 8px;
+  margin-block: 0 8px;
+  padding-block: 8px;
   padding-inline: 12px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 1px 0 rgba(var(--v-theme-on-surface), 0.08);
 }
 
 .bulk-editing-hint {

@@ -60,9 +60,17 @@
               <p v-if="checking" class="media-copies__checking" role="status">{{ t(settings.copyVerificationSha256 === '1' ? 'copies.checking_full' : 'copies.checking') }}</p>
             </form>
             <div class="media-copies__search-row">
-              <details class="media-copies__search">
+              <details class="media-copies__search" :open="discoveryOpen" @toggle="onDiscoveryToggle">
                 <summary><v-icon size="15" aria-hidden="true">mdi-folder-search-outline</v-icon>{{ t('copyDiscovery.title') }}</summary>
-                <MediaCopyDiscovery class="media-copies__discovery" :media-id="mediaId" :show-heading="false" compact collapse-history @changed="load" />
+                <MediaCopyDiscovery
+                  class="media-copies__discovery"
+                  :media-id="mediaId"
+                  :show-heading="false"
+                  compact
+                  collapse-history
+                  @changed="load"
+                  @active="onDiscoveryActive"
+                />
               </details>
               <div class="media-copies__help">
                 <v-tooltip location="top" max-width="440" open-on-focus>
@@ -108,7 +116,23 @@ const pending = ref(false)
 const checking = ref(false)
 const localPath = ref('')
 const error = ref('')
+const discoveryForcedOpen = ref(false)
+const discoveryUserOpen = ref(false)
+const discoveryOpen = computed(() => discoveryForcedOpen.value || discoveryUserOpen.value)
 let generation = 0
+function onDiscoveryActive(active: boolean) {
+  discoveryForcedOpen.value = active
+  // Keep the copies panel and discovery block visible while a job runs.
+  if (active) expandedPanel.value = 0
+}
+function onDiscoveryToggle(event: Event) {
+  const details = event.target as HTMLDetailsElement
+  if (discoveryForcedOpen.value) {
+    details.open = true
+    return
+  }
+  discoveryUserOpen.value = details.open
+}
 const choices = computed(() => [{title: t('copies.automatic'), value: null as string | null},
   ...(data.value?.copies.filter(copy => copy.verified).map(copy => ({title: copy.path, value: copy.id})) || [])])
 const showError = (err: unknown) => {

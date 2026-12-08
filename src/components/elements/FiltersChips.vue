@@ -362,16 +362,21 @@ const getValForTypeNumber = (parameter: string | number | null, number: unknown)
 
 .filter-chip__icon { flex-shrink: 0; opacity: 0.8; }
 .filter-chip__field {
+  // Prefer a readable field name (long custom meta labels) over an early ellipsis;
+  // the chip title still carries the full description.
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: 140px;
+  max-width: min(280px, 42vw);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 500;
 }
 .filter-chip__condition { flex-shrink: 0; opacity: 0.65; }
 .filter-chip__value {
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 260px;
+  max-width: min(200px, 36vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

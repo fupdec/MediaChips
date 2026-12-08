@@ -6,16 +6,43 @@
       @open-settings="emit('open-layout-settings')"
     />
     <div v-if="!flatItems.length" class="global-search-commands__empty text-medium-emphasis">
-      {{ t('commandPalette.empty') }}
+      <div>{{ t('commandPalette.empty') }}</div>
+      <div class="global-search-commands__examples">
+        <div class="global-search-commands__examples-label text-caption">
+          {{ t('commandPalette.examples_label') }}
+        </div>
+        <div class="global-search-commands__examples-row">
+          <button
+            v-for="example in exampleQueries"
+            :key="example"
+            type="button"
+            class="global-search-commands__example-chip"
+            @click="emit('fill-query', example)"
+          >
+            {{ example }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <div v-else class="global-search-commands__list" role="listbox">
+      <div
+        v-if="isIdle"
+        class="global-search-commands__group-title global-search-commands__idle-label"
+      >
+        {{ t('commandPalette.suggestions') }}
+      </div>
       <div
         v-for="group in grouped"
         :key="group.id"
         class="global-search-commands__group"
       >
-        <div class="global-search-commands__group-title">{{ group.title }}</div>
+        <div
+          v-if="!isIdle"
+          class="global-search-commands__group-title"
+        >
+          {{ group.title }}
+        </div>
         <button
           v-for="item in group.items"
           :key="item.id"
@@ -55,7 +82,9 @@ import {useI18n} from 'vue-i18n'
 import {useCommandPaletteCommands} from '@/composable/useCommandPalette'
 import GlobalSearchLayoutNotice from '@/components/app/appbar/GlobalSearchLayoutNotice.vue'
 import {
+  COMMAND_PALETTE_EXAMPLE_QUERIES,
   COMMAND_PALETTE_GROUP_ORDER,
+  pickCommandPaletteIdleExamples,
   type CommandPaletteCommand,
   type CommandPaletteGroup,
 } from '@/composable/commandPaletteCommands'
@@ -67,16 +96,28 @@ const props = defineProps<{
 const emit = defineEmits<{
   run: [command: CommandPaletteCommand]
   'open-layout-settings': []
+  'fill-query': [query: string]
 }>()
 
 const {t} = useI18n()
-const {matchCommandsWithFallback} = useCommandPaletteCommands({excludeSearchAction: true})
+const {commands, matchCommandsWithFallback} = useCommandPaletteCommands({excludeSearchAction: true})
 const activeIndex = ref(0)
 
-const match = computed(() => matchCommandsWithFallback(props.query))
+const isIdle = computed(() => !props.query.trim())
+const match = computed(() => (
+  isIdle.value
+    ? {query: '', corrected: false, results: pickCommandPaletteIdleExamples(commands.value)}
+    : matchCommandsWithFallback(props.query)
+))
 const filtered = computed(() => match.value.results)
+const exampleQueries = COMMAND_PALETTE_EXAMPLE_QUERIES
 
 const grouped = computed(() => {
+  if (isIdle.value) {
+    return filtered.value.length
+      ? [{id: 'actions' as CommandPaletteGroup, title: t('commandPalette.suggestions'), items: filtered.value}]
+      : []
+  }
   const groups: Array<{id: CommandPaletteGroup, title: string, items: CommandPaletteCommand[]}> = []
   for (const groupId of COMMAND_PALETTE_GROUP_ORDER) {
     const items = filtered.value.filter((item) => item.group === groupId)
@@ -134,10 +175,44 @@ defineExpose({
   text-align: center;
 }
 
+.global-search-commands__examples {
+  margin-top: 14px;
+}
+
+.global-search-commands__examples-label {
+  margin-bottom: 8px;
+}
+
+.global-search-commands__examples-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.global-search-commands__example-chip {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.global-search-commands__example-chip:hover {
+  background: rgba(var(--v-theme-primary), 0.2);
+}
+
 .global-search-commands__list {
   max-height: min(52vh, 420px);
   overflow: auto;
   padding: 8px;
+}
+
+.global-search-commands__idle-label {
+  padding-top: 2px;
 }
 
 .global-search-commands__group + .global-search-commands__group {

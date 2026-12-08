@@ -43,7 +43,6 @@
 
   &--chrome-hidden {
     .image-viewer__toolbar,
-    .image-viewer__dock,
     .image-viewer__nav,
     .image-viewer__bottom {
       opacity: 0;
@@ -52,7 +51,6 @@
   }
 
   &__toolbar,
-  &__dock,
   &__nav,
   &__control-pill,
   &__title {
@@ -263,29 +261,6 @@
     &--loading {
       opacity: 0.88;
     }
-  }
-
-  &__dock {
-    position: absolute;
-    left: 50%;
-    bottom: 16px;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: rgba(12, 12, 16, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(18px) saturate(1.35);
-    transform: translateX(-50%);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
-  }
-
-  &__dock-zoom {
-    min-width: 52px;
-    font-size: 0.8rem;
-    font-weight: 600;
   }
 
   &__dock-divider {
@@ -555,18 +530,6 @@
     height: 100vh;
     border-radius: 0;
 
-    &__toolbar-groups {
-      .image-viewer__control-pill--desktop {
-        display: none;
-      }
-    }
-
-    &__dock {
-      bottom: 12px;
-      max-width: calc(100vw - 24px);
-      overflow-x: auto;
-    }
-
     &__bottom {
       left: 8px;
       right: 8px;
@@ -585,28 +548,6 @@
     &__title {
       max-width: 55%;
     }
-  }
-}
-
-/* Desktop: top toolbar is enough; dock is for compact/mobile. */
-@media (min-width: 721px) {
-  .image-viewer__dock {
-    display: none;
-  }
-}
-
-/* Keep mobile dock above the shared bottom panel. */
-@media (max-width: 720px) {
-  .image-viewer:has(.image-viewer__bottom--filmstrip):not(:has(.image-viewer__bottom--info)) .image-viewer__dock {
-    bottom: 92px;
-  }
-
-  .image-viewer:has(.image-viewer__bottom--filmstrip):has(.image-viewer__bottom--info) .image-viewer__dock {
-    bottom: 136px;
-  }
-
-  .image-viewer:has(.image-viewer__bottom--info):not(:has(.image-viewer__bottom--filmstrip)) .image-viewer__dock {
-    bottom: 64px;
   }
 }
 

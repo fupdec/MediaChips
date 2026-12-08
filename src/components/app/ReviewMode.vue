@@ -14,12 +14,24 @@
       tabindex="-1"
       @keydown="onKeydown"
     >
-      <div class="review-mode__chrome">
+      <div
+        class="review-mode__chrome"
+        :class="{
+          'review-mode__chrome--traffic-lights': trafficLightsVisible,
+          'review-mode__chrome--win-caption': winCaptionVisible,
+        }"
+      >
         <div class="review-mode__title">
           <div class="review-mode__name" :title="current?.name || ''">
             {{ current?.name || t('review_mode.untitled') }}
           </div>
-          <div class="review-mode__counter">{{ review.counter }}</div>
+          <div class="review-mode__chrome-meta text-caption">
+            <span class="review-mode__counter">{{ review.counter }}</span>
+            <span
+              v-if="durationLabel"
+              class="review-mode__duration"
+            >{{ durationLabel }}</span>
+          </div>
           <div
             v-if="review.fromInbox"
             class="review-mode__inbox-pill text-caption"
@@ -113,53 +125,47 @@
           />
 
           <div class="review-mode__meta">
-            <div class="review-mode__facts text-caption text-medium-emphasis">
-              <span v-if="mediaTypeLabel">{{ mediaTypeLabel }}</span>
-              <span v-if="durationLabel">{{ durationLabel }}</span>
-              <span
-                v-if="pathBasename"
-                class="review-mode__path"
-                :title="current?.path || ''"
-              >
-                {{ pathBasename }}
-              </span>
-            </div>
-
-            <div class="review-mode__rating-row">
+            <div class="review-mode__controls">
               <v-rating
+                class="review-mode__rating"
                 :model-value="Number(current?.rating) || 0"
-                active-color="yellow-darken-2"
-                color="#666"
-                density="comfortable"
+                active-color="#ffc107"
+                color="rgba(255,255,255,0.28)"
+                density="compact"
                 hover
                 clearable
                 @update:model-value="setRating"
               />
-              <v-btn
-                :color="current?.favorite ? 'pink' : 'white'"
-                :variant="current?.favorite ? 'flat' : 'tonal'"
-                icon
-                size="small"
+              <button
+                type="button"
+                class="review-mode__fav"
+                :class="{'review-mode__fav--on': Boolean(current?.favorite)}"
                 :title="t('review_mode.favorite_hint')"
+                :aria-pressed="Boolean(current?.favorite)"
                 @click="toggleFavorite"
               >
-                <v-icon>{{ current?.favorite ? 'mdi-heart' : 'mdi-heart-outline' }}</v-icon>
-              </v-btn>
+                <v-icon size="18">
+                  {{ current?.favorite ? 'mdi-heart' : 'mdi-heart-outline' }}
+                </v-icon>
+              </button>
             </div>
 
             <div
-              v-if="assignedTagNames.length"
+              v-if="assignedTags.length"
               class="review-mode__assigned"
             >
               <v-chip
-                v-for="name in assignedTagNames"
-                :key="name"
+                v-for="tag in assignedTags"
+                :key="`${tag.metaId}:${tag.tagId}`"
                 size="small"
-                variant="tonal"
-                color="primary"
-                class="ma-1"
+                rounded="pill"
+                density="comfortable"
+                :variant="tag.visual.variant"
+                :color="tag.visual.color"
+                :style="tag.visual.style"
+                :class="tag.visual.className"
               >
-                {{ name }}
+                {{ tag.name }}
               </v-chip>
             </div>
           </div>
@@ -198,28 +204,69 @@
           <span><kbd>Esc</kbd> {{ t('common.close') }}</span>
         </div>
 
+        <div class="review-mode__tags-toolbar">
+          <div class="review-mode__tags-source" aria-live="polite">
+            <v-progress-circular
+              v-if="showSimilarTagsLoading"
+              indeterminate
+              size="14"
+              width="2"
+              class="review-mode__tags-spinner"
+            />
+            <span class="review-mode__tags-source-label">
+              {{ showSimilarTagsLoading ? t('review_mode.tags_loading') : tagsSourceLabel }}
+            </span>
+          </div>
+          <div class="review-mode__tags-mode" role="group" :aria-label="t('review_mode.tags_mode')">
+            <button
+              type="button"
+              class="review-mode__tags-mode-btn"
+              :class="{'review-mode__tags-mode-btn--on': tagMode === 'similar'}"
+              @click="setTagMode('similar')"
+            >
+              {{ t('review_mode.tags_similar') }}
+            </button>
+            <button
+              type="button"
+              class="review-mode__tags-mode-btn"
+              :class="{'review-mode__tags-mode-btn--on': tagMode === 'top'}"
+              @click="setTagMode('top')"
+            >
+              {{ t('review_mode.tags_top') }}
+            </button>
+          </div>
+        </div>
+
         <div
-          v-if="tagSlots.length"
           class="review-mode__tags"
+          :aria-busy="showSimilarTagsLoading ? 'true' : 'false'"
         >
           <button
-            v-for="slot in tagSlots"
-            :key="slot.tagId"
+            v-for="entry in dockTagEntries"
+            :key="`${entry.slot.source || 'tag'}:${entry.slot.tagId}`"
             type="button"
             class="review-mode__tag"
-            :class="{'review-mode__tag--on': isTagAssigned(slot.tagId)}"
-            :style="slot.color ? {borderColor: String(slot.color)} : undefined"
-            @click="toggleTag(slot)"
+            :class="entry.visual.className"
+            :style="entry.visual.style"
+            :title="slotSourceTitle(entry.slot)"
+            @click="toggleTag(entry.slot)"
           >
-            <kbd>{{ slot.label }}</kbd>
-            <span>{{ slot.name }}</span>
+            <kbd>{{ entry.slot.label }}</kbd>
+            <v-icon
+              v-if="entry.slot.source === 'focus'"
+              icon="mdi-target"
+              size="12"
+              class="review-mode__tag-focus-icon"
+              aria-hidden="true"
+            />
+            <span>{{ entry.slot.name }}</span>
           </button>
-        </div>
-        <div
-          v-else
-          class="review-mode__tags-empty text-medium-emphasis"
-        >
-          {{ t('review_mode.no_favorite_tags') }}
+          <div
+            v-if="!dockTagEntries.length"
+            class="review-mode__tags-empty text-medium-emphasis"
+          >
+            {{ showSimilarTagsLoading ? t('review_mode.tags_loading') : tagsEmptyLabel }}
+          </div>
         </div>
       </div>
     </div>
@@ -230,16 +277,25 @@
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {storeToRefs} from 'pinia'
-import path from 'path-browserify'
 import {typedApi} from '@/services/typedApi'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
 import {usePlayerStore} from '@/stores/player'
 import {useReviewModeStore, type ReviewTagSlot} from '@/stores/reviewMode'
+import {useSessionFocusStore} from '@/stores/sessionFocus'
+import {useSettingsStore} from '@/stores/settings'
 import {useItemsListSync} from '@/composable/itemsListSync'
+import {useWindowChromeInsets} from '@/composable/useWindowChromeInsets'
 import {findMediaTypeById, isVideoMediaType} from '@/utils/mediaType'
-import {buildReviewTagSlots, findReviewTagSlot} from '@/utils/reviewModeTags'
+import {
+  composeReviewTagSlots,
+  favoriteTagCandidates,
+  findReviewTagSlot,
+  suggestionsToCandidates,
+  type ReviewTagCandidate,
+} from '@/utils/reviewModeTags'
+import {buildReviewAssignedChipVisual, buildReviewDockTagVisual} from '@/utils/reviewModeTagVisual'
 import {resolveReviewHotkey} from '@/utils/reviewModeHotkeys'
 import {completeInboxPendingIfNeeded} from '@/utils/reviewInboxHandoff'
 import {isTypingTarget} from '@/utils/keyboardTarget'
@@ -260,10 +316,19 @@ const itemsStore = useItemsStore()
 const dialogsStore = useDialogsStore()
 const playerStore = usePlayerStore()
 const review = useReviewModeStore()
+const sessionFocus = useSessionFocusStore()
+const settingsStore = useSettingsStore()
 const listSync = useItemsListSync()
+const {trafficLightsVisible, winCaptionVisible} = useWindowChromeInsets()
 const {active} = storeToRefs(review)
 
 const rootRef = ref<HTMLElement | null>(null)
+type ReviewTagMode = 'similar' | 'top'
+const tagMode = ref<ReviewTagMode>('similar')
+const tagsLoading = ref(false)
+const similarCandidates = ref<ReviewTagCandidate[]>([])
+const similarCandidatesCache = new Map<number, ReviewTagCandidate[]>()
+const muteAssignedTagColors = computed(() => settingsStore.mute_card_tag_colors !== '0')
 
 const current = computed(() => review.current)
 
@@ -294,39 +359,153 @@ const nextGridWarming = computed(() => {
   return isReviewGridWarmupPending(nextMediaId.value)
 })
 
-const mediaTypeLabel = computed(() => {
-  const mt = currentMediaType.value
-  if (!mt) return ''
-  return String(mt.name || mt.type || '').trim()
-})
-
 const durationLabel = computed(() => {
   const duration = Number(current.value?.duration)
   if (!Number.isFinite(duration) || duration <= 0) return ''
   return formatReviewDuration(duration)
 })
 
-const pathBasename = computed(() => {
-  const filePath = current.value?.path
-  if (!filePath) return ''
-  return path.basename(String(filePath))
+function suggestionColorByTagId(): Map<number, string | null | undefined> {
+  const map = new Map<number, string | null | undefined>()
+  for (const tag of appStore.tags || []) {
+    const id = Number(tag.id)
+    if (Number.isFinite(id) && id > 0) map.set(id, tag.color ?? null)
+  }
+  return map
+}
+
+function focusCandidates(): ReviewTagCandidate[] {
+  return sessionFocus.tags.map((tag) => ({
+    tagId: tag.tagId,
+    metaId: tag.metaId,
+    name: tag.name,
+    color: tag.color ?? null,
+    source: 'focus' as const,
+  }))
+}
+
+function topCandidates(): ReviewTagCandidate[] {
+  return favoriteTagCandidates(appStore.tags)
+}
+
+const tagSlots = computed(() => composeReviewTagSlots({
+  focus: focusCandidates(),
+  fill: tagMode.value === 'similar' ? similarCandidates.value : topCandidates(),
+}))
+
+const showSimilarTagsLoading = computed(() => (
+  tagsLoading.value && tagMode.value === 'similar'
+))
+
+const tagsSourceLabel = computed(() => {
+  if (tagMode.value === 'top') return t('review_mode.tags_from_top')
+  return t('review_mode.tags_from_similar')
 })
 
-const tagSlots = computed(() => buildReviewTagSlots(appStore.tags))
+const tagsEmptyLabel = computed(() => {
+  if (tagMode.value === 'top') return t('review_mode.no_top_tags')
+  return t('review_mode.no_similar_tags')
+})
 
-const assignedTagNames = computed(() => {
+function slotSourceTitle(slot: ReviewTagSlot): string {
+  if (slot.source === 'focus') return t('review_mode.tags_from_focus')
+  if (slot.source === 'top') return t('review_mode.tags_from_top')
+  return t('review_mode.tags_from_similar')
+}
+
+function setTagMode(mode: ReviewTagMode) {
+  if (tagMode.value === mode) return
+  tagMode.value = mode
+}
+
+async function loadSimilarCandidates(mediaId: number): Promise<ReviewTagCandidate[]> {
+  const colorByTagId = suggestionColorByTagId()
+  try {
+    const clip = await typedApi.suggestTagsFromSimilar({
+      seedId: mediaId,
+      method: 'clip',
+      apply: false,
+      tagLimit: 9,
+    })
+    const clipCandidates = suggestionsToCandidates(clip.data?.suggestions, {
+      colorByTagId,
+      source: 'similar',
+    })
+    if (clipCandidates.length) return clipCandidates
+  } catch {
+    // CLIP / Pro / model missing — fall through to visual neighbors.
+  }
+
+  try {
+    const visual = await typedApi.suggestTagsFromSimilar({
+      seedId: mediaId,
+      method: 'visual',
+      apply: false,
+      tagLimit: 9,
+    })
+    return suggestionsToCandidates(visual.data?.suggestions, {
+      colorByTagId,
+      source: 'similar',
+    })
+  } catch {
+    // Optional hints must never interrupt review.
+    return []
+  }
+}
+
+const assignedTags = computed(() => {
   const tags = current.value?.tags || []
   return tags
     .map((entry) => {
-      const tag = appStore.getTagById(Number(entry.tagId))
-      return tag?.name ? String(tag.name) : null
+      const tagId = Number(entry.tagId)
+      const metaId = Number(entry.metaId)
+      const tag = appStore.getTagById(tagId)
+      const name = tag?.name ? String(tag.name) : ''
+      if (!name || !Number.isFinite(tagId) || tagId <= 0) return null
+      const resolvedMetaId = Number.isFinite(metaId) && metaId > 0
+        ? metaId
+        : Number(tag?.metaId) || 0
+      const meta = appStore.getMetaById(resolvedMetaId)
+      return {
+        tagId,
+        metaId: resolvedMetaId,
+        name,
+        visual: buildReviewAssignedChipVisual({
+          tagColor: tag?.color,
+          metaColorEnabled: meta?.color,
+          chipVariant: meta?.chipVariant,
+        }, {muted: muteAssignedTagColors.value}),
+      }
     })
-    .filter(Boolean) as string[]
+    .filter(Boolean) as Array<{
+      tagId: number
+      metaId: number
+      name: string
+      visual: ReturnType<typeof buildReviewAssignedChipVisual>
+    }>
 })
 
 function isTagAssigned(tagId: number): boolean {
   return Boolean(current.value?.tags?.some((entry) => Number(entry.tagId) === Number(tagId)))
 }
+
+function dockTagVisual(slot: ReviewTagSlot) {
+  const tag = appStore.getTagById(slot.tagId)
+  const meta = appStore.getMetaById(slot.metaId)
+  return buildReviewDockTagVisual({
+    tagColor: tag?.color ?? slot.color,
+    metaColorEnabled: meta?.color,
+    chipVariant: meta?.chipVariant,
+  }, {
+    assigned: isTagAssigned(slot.tagId),
+    focus: slot.source === 'focus',
+  })
+}
+
+const dockTagEntries = computed(() => tagSlots.value.map((slot) => ({
+  slot,
+  visual: dockTagVisual(slot),
+})))
 
 function focusRoot() {
   nextTick(() => rootRef.value?.focus())
@@ -513,6 +692,12 @@ function onWindowKeydown(event: KeyboardEvent) {
   void onKeydown(event)
 }
 
+function clearSimilarTagCache() {
+  similarCandidatesCache.clear()
+  similarCandidates.value = []
+  tagsLoading.value = false
+}
+
 watch(active, (isActive) => {
   if (isActive) {
     window.addEventListener('keydown', onWindowKeydown, true)
@@ -520,6 +705,7 @@ watch(active, (isActive) => {
   } else {
     window.removeEventListener('keydown', onWindowKeydown, true)
     clearReviewGridPrefetch()
+    clearSimilarTagCache()
   }
 })
 
@@ -533,6 +719,32 @@ watch(
       index: review.index,
     })
   },
+)
+
+watch(
+  () => [review.active, review.currentId, appStore.dbPath, appStore.localhost] as const,
+  async ([isActive, mediaId], _, onCleanup) => {
+    let stale = false
+    onCleanup(() => { stale = true })
+    if (!isActive || !mediaId) {
+      similarCandidates.value = []
+      tagsLoading.value = false
+      return
+    }
+    const cached = similarCandidatesCache.get(mediaId)
+    if (cached) {
+      similarCandidates.value = cached
+      tagsLoading.value = false
+      return
+    }
+    tagsLoading.value = true
+    const next = await loadSimilarCandidates(mediaId)
+    if (stale) return
+    similarCandidatesCache.set(mediaId, next)
+    similarCandidates.value = next
+    tagsLoading.value = false
+  },
+  {immediate: true},
 )
 
 onBeforeUnmount(() => {
@@ -560,6 +772,21 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(8px);
 }
 
+/* Native traffic lights sit over the page (electron/mainWindow.ts): keep the title clear of them. */
+.review-mode__chrome--traffic-lights {
+  padding-inline-start: calc(var(--mac-traffic-lights-width, 78px) + 16px);
+  -webkit-app-region: drag;
+}
+
+.review-mode__chrome--traffic-lights .review-mode__chrome-actions {
+  -webkit-app-region: no-drag;
+}
+
+/* Windows caption buttons (3×46px + drag strip) stay fixed top-right over the dialog. */
+.review-mode__chrome--win-caption {
+  padding-inline-end: 170px;
+}
+
 .review-mode__title {
   min-width: 0;
 }
@@ -573,9 +800,23 @@ onBeforeUnmount(() => {
   max-width: min(70vw, 720px);
 }
 
-.review-mode__counter {
+.review-mode__chrome-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  opacity: 0.72;
+}
+
+.review-mode__counter,
+.review-mode__duration {
   font-size: 0.8rem;
-  opacity: 0.7;
+}
+
+.review-mode__duration::before {
+  content: '·';
+  margin-right: 8px;
+  opacity: 0.55;
 }
 
 .review-mode__inbox-pill {
@@ -596,7 +837,8 @@ onBeforeUnmount(() => {
   flex: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: stretch;
+  justify-items: center;
   gap: 12px;
   padding: 12px 16px;
   min-height: 0;
@@ -605,17 +847,27 @@ onBeforeUnmount(() => {
 .review-mode__card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   max-width: 1100px;
   width: 100%;
-  margin: 0 auto;
+  height: 100%;
   min-height: 0;
+  overflow: auto;
+  align-self: stretch;
+  justify-self: center;
 }
 
 .review-mode__media {
   position: relative;
   /* Rounding lives on stage children so the 3×3 grid corners are not clipped. */
+  width: 100%;
   min-height: 0;
+  flex: 0 1 auto;
+}
+
+.review-mode__media :deep(.review-stage-media) {
+  height: auto;
 }
 
 .review-mode__status {
@@ -634,36 +886,130 @@ onBeforeUnmount(() => {
 .review-mode__meta {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   align-items: center;
-}
-
-.review-mode__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
   justify-content: center;
-  max-width: 900px;
+  gap: 10px;
+  width: min(100%, 720px);
+  margin: 0 auto;
+  text-align: center;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.review-mode__path {
-  max-width: 42ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.review-mode__rating-row {
-  display: flex;
+.review-mode__controls {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.review-mode__rating {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+}
+
+.review-mode__rating :deep(.v-rating) {
+  align-items: center;
+  height: 32px;
+}
+
+.review-mode__rating :deep(.v-rating__wrapper),
+.review-mode__rating :deep(.v-rating__item) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.review-mode__rating :deep(.v-btn) {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transition: transform 0.12s ease;
+}
+
+.review-mode__rating :deep(.v-btn:hover) {
+  transform: scale(1.08);
+}
+
+.review-mode__rating :deep(.v-icon) {
+  font-size: 18px !important;
+  line-height: 1 !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.review-mode__fav {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.review-mode__fav:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: scale(1.06);
+}
+
+.review-mode__fav--on {
+  background: rgba(236, 64, 122, 0.22);
+  color: #ff8ab5;
+  box-shadow: 0 0 0 1px rgba(236, 64, 122, 0.35);
 }
 
 .review-mode__assigned {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  max-width: 900px;
+  gap: 8px;
+  width: 100%;
+}
+
+.review-mode__assigned :deep(.v-chip) {
+  margin: 0;
+  height: 28px;
+}
+
+.review-mode__assigned :deep(.v-chip.tag-chip--colored:not(.tag-chip--muted)) {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-weight: 500;
+}
+
+.review-mode__assigned :deep(.v-chip:not(.tag-chip--colored):not(.tag-chip--muted)) {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.review-mode__assigned :deep(.v-chip.tag-chip--muted) {
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.08), var(--card-tag-accent) 10%) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.review-mode__assigned :deep(.v-chip.tag-chip--muted.tag-chip--colored) {
+  background: color-mix(
+    in srgb,
+    rgba(255, 255, 255, 0.08),
+    var(--card-tag-accent) var(--card-tag-color-share, 36%)
+  ) !important;
 }
 
 .review-mode__nav-wrap {
@@ -674,6 +1020,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  align-self: center;
 }
 
 .review-mode__nav-progress {
@@ -720,11 +1067,59 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.review-mode__tags-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.review-mode__tags-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+.review-mode__tags-spinner {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.review-mode__tags-mode {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.review-mode__tags-mode-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.78rem;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.review-mode__tags-mode-btn--on {
+  background: rgba(var(--v-theme-primary), 0.28);
+  opacity: 1;
+}
+
 .review-mode__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  min-height: 40px;
 }
 
 .review-mode__tag {
@@ -732,13 +1127,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   max-width: 220px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.06);
-  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
 }
 
 .review-mode__tag span {
@@ -746,15 +1142,34 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.review-mode__tag-focus-icon {
+  opacity: 0.85;
+  flex-shrink: 0;
 }
 
 .review-mode__tag:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-1px);
 }
 
-.review-mode__tag--on {
+.review-mode__tag--focus:not(.review-mode__tag--colored) {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.review-mode__tag--on:not(.review-mode__tag--colored) {
   background: rgba(var(--v-theme-primary), 0.28);
   border-color: rgb(var(--v-theme-primary));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px rgba(var(--v-theme-primary), 0.2);
+}
+
+.review-mode__tag--colored {
+  border-width: 1.5px;
 }
 
 .review-mode__tags-empty {

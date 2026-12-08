@@ -2,7 +2,10 @@ import {apiClient} from '../apiClient'
 import type {CopyDiscoveryInput, CopyDiscoveryJob} from '@shared/copyDiscovery'
 const base = '/api/copy-discovery/jobs'
 export const copyDiscoveryApi = {
-  activity: (signal?: AbortSignal) => apiClient.get<Pick<CopyDiscoveryJob, 'id' | 'state'>[]>('/api/copy-discovery/activity', {signal}),
+  activity: (signal?: AbortSignal) => apiClient.get<Array<Pick<CopyDiscoveryJob, 'id' | 'state'> & {done: number; total: number}>>(
+    '/api/copy-discovery/activity',
+    {signal},
+  ),
   pause: (id: string) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/pause`),
   resume: (id: string) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/resume`),
   list: () => apiClient.get<CopyDiscoveryJob[]>(base),

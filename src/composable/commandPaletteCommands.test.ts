@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {
+  COMMAND_PALETTE_IDLE_EXAMPLE_IDS,
   filterCommandPaletteCommands,
+  pickCommandPaletteIdleExamples,
   scoreCommandMatch,
   type CommandPaletteCommand,
 } from './commandPaletteCommands'
@@ -41,5 +43,18 @@ describe('commandPaletteCommands', () => {
       cmd({id: 'a', title: 'Alpha'}),
     ]
     expect(filterCommandPaletteCommands(commands, '').map((c) => c.id)).toEqual(['a', 'b'])
+  })
+
+  it('picks idle examples in the curated order', () => {
+    const commands = [
+      cmd({id: 'add-media', title: 'Add media'}),
+      cmd({id: 'nav-settings', title: 'Settings'}),
+      cmd({id: 'other', title: 'Other'}),
+      cmd({id: 'prepare-library', title: 'Prepare library'}),
+      cmd({id: 'review-mode', title: 'Review mode'}),
+    ]
+    expect(pickCommandPaletteIdleExamples(commands).map((c) => c.id)).toEqual([
+      ...COMMAND_PALETTE_IDLE_EXAMPLE_IDS,
+    ])
   })
 })

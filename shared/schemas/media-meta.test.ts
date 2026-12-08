@@ -26,9 +26,18 @@ describe('media-meta schemas', () => {
 
   it('parses playlist media links', () => {
     const links = parsePlaylistMediaLinks([
-      { mediaId: 10, playlistId: 3, order: 1, medium: { id: 10, name: 'clip.mp4' } },
+      { mediaId: 10, playlistId: 3, order: 1, media: { id: 10, name: 'clip.mp4' } },
     ])
     expect(links[0]?.mediaId).toBe(10)
+  })
+
+  it('preserves API media relations including missing media', () => {
+    const links = parsePlaylistMediaLinks([
+      {mediaId: 10, playlistId: 3, media: {id: 10, name: 'API title'}},
+      {mediaId: 11, playlistId: 3, media: null},
+    ])
+    expect(links[0]?.media?.name).toBe('API title')
+    expect(links[1]?.media).toBeNull()
   })
 
   it('parses filter row, marks and metadata', () => {

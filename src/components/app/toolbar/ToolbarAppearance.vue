@@ -21,7 +21,10 @@
       v-if="embedded"
       class="toolbar-appearance__deck"
     >
-      <div class="toolbar-appearance__deck-group">
+      <div
+        v-if="!simple"
+        class="toolbar-appearance__deck-group"
+      >
         <span class="toolbar-appearance__deck-label">{{ t('settings_labels.appearance.items_per_page') }}</span>
         <div class="toolbar-appearance__deck-track">
           <button
@@ -56,7 +59,10 @@
         <ItemsView dense/>
       </div>
 
-      <div class="toolbar-appearance__deck-group toolbar-appearance__deck-group--edit-pinned">
+      <div
+        v-if="!simple"
+        class="toolbar-appearance__deck-group toolbar-appearance__deck-group--edit-pinned"
+      >
         <v-btn
           color="primary"
           variant="tonal"
@@ -186,6 +192,11 @@ import type { MediaType } from '@/types/media'
 
 defineProps({
   embedded: {
+    type: Boolean,
+    default: false,
+  },
+  /** Simplified view: size + grid kind only (no page size / pinned-meta edit). */
+  simple: {
     type: Boolean,
     default: false,
   },

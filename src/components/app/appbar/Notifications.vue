@@ -7,10 +7,10 @@
       <v-badge
         :model-value="!!taskSummary || !!badge"
         :dot="!taskSummary"
-        :location="taskSummary ? 'bottom end' : 'top start'"
+        :location="taskSummary ? 'bottom end' : 'top end'"
         :color="taskSummary ? (taskSummary.paused ? 'grey' : 'primary') : 'secondary'"
-        :offset-x="taskSummary ? 6 : 10"
-        :offset-y="taskSummary ? 6 : 10"
+        :offset-x="6"
+        :offset-y="6"
         class="notifications-bell__badge"
       >
         <template v-if="taskSummary" #badge>
@@ -42,7 +42,6 @@
       offset="8"
       :close-on-content-click="false"
       scroll-strategy="reposition"
-      @update:model-value="hideAll"
     >
       <v-card width="420" max-width="calc(100vw - 24px)" class="notifications-wrap" rounded="xl">
         <v-card-actions class="notifications-header px-4">
@@ -87,14 +86,16 @@
                         {{ t('copyDiscovery.jobs_count', {count: copyJobs.length}) }}
                       </v-chip>
                     </div>
-                    <div class="task-notification__progress">
+                    <div v-if="copyProgress.showBar" class="task-notification__progress">
                       <v-progress-linear
                         color="primary"
                         height="5"
                         rounded
-                        :model-value="0"
-                        :indeterminate="copySummaryState !== 'paused'"
+                        :model-value="copyProgress.percent ?? 0"
+                        :indeterminate="copyProgress.indeterminate"
                       />
+                      <span v-if="copyProgress.percent != null" class="task-notification__percent">{{ copyProgress.percent }}%</span>
+                      <span v-else class="task-notification__status">{{ t('copyDiscovery.progress_pending') }}</span>
                     </div>
                   </div>
                 </div>
@@ -251,6 +252,7 @@ import {useDuplicatesOnAddEvents} from '@/composable/useDuplicatesOnAddEvents'
 import {useBackgroundTasksSync} from '@/composable/useBackgroundTasksSync'
 import {useAppStore} from '@/stores/app'
 import type {CopyDiscoveryJob} from '@shared/copyDiscovery'
+import {copyDiscoveryProgress} from '@/utils/copyDiscoveryProgress'
 
 import Notification from '@/components/app/Notification.vue'
 
@@ -301,14 +303,19 @@ const activityItems = computed((): Array<TaskActivityItem | NotificationActivity
   ...notificationItems.value,
 ])
 
-type CopyActivity = Pick<CopyDiscoveryJob, 'id' | 'state'>
+type CopyActivity = Pick<CopyDiscoveryJob, 'id' | 'state'> & {done: number; total: number}
 const app = useAppStore()
 const copyJobs = ref<CopyActivity[]>([])
+const copyProgress = computed(() => copyDiscoveryProgress(copyJobs.value))
 /** Compact summary shown next to the bell so running tasks stay visible with the panel closed. */
 const taskSummary = computed(() => {
   const entries: Array<{label: string; progress: number | null; paused: boolean}> = []
   if (copyJobs.value.length) {
-    entries.push({label: t('copyDiscovery.title'), progress: null, paused: copySummaryState.value === 'paused'})
+    entries.push({
+      label: t('copyDiscovery.title'),
+      progress: copyProgress.value.percent,
+      paused: copySummaryState.value === 'paused',
+    })
   }
   if (duplicateCheck.visible.value && duplicateCheck.status.value) {
     entries.push({
@@ -385,7 +392,12 @@ async function controlCopyJobs(action: 'pause' | 'resume' | 'cancel') {
       const {data} = await copyDiscoveryApi[action](job.id)
       if (app.dbPath !== dbPath) return
       copyJobs.value = copyJobs.value.flatMap(item => item.id !== job.id ? [item] :
-        data.state === 'cancelled' ? [] : [{id: data.id, state: data.state}])
+        data.state === 'cancelled' ? [] : [{
+          id: data.id,
+          state: data.state,
+          done: item.done,
+          total: item.total,
+        }])
     }
   } catch {
     if (app.dbPath === dbPath) copyError.value = true
@@ -411,16 +423,10 @@ const showMenu = computed({
 
 watch(() => notificationsStore.show, async (show) => {
   if (!show) return
-  // However the panel was opened (bell, task chip, toast "show all"), toasts move into its list.
-  notificationsStore.hideAllNotifications()
+  // Keep live toasts alive: the pool only hides them while the panel is open.
   await nextTick()
   menuRef.value?.updateLocation?.()
 })
-
-// Методы
-const hideAll = () => {
-  notificationsStore.hideAllNotifications()
-}
 
 const openTask = (action: unknown) => {
   showMenu.value = false

@@ -21,7 +21,7 @@
       }"
       :data-pending-path="entry.path"
       :aria-label="entry.name"
-      :title="entry.path"
+      :title="tileTitle"
       :disabled="ingesting"
       @click="onClick"
       @contextmenu.prevent.stop="emit('contextmenu', $event, entry)"
@@ -43,7 +43,7 @@
       <div class="folder-pending-tile__body">
         <div
           class="folder-pending-tile__name"
-          :title="entry.name"
+          :title="tileTitle"
         >
           {{ entry.name }}
         </div>
@@ -102,12 +102,13 @@
           'folder-pending-tile__select-btn--list': list,
         }"
         :aria-pressed="selected"
-        :aria-label="selected ? 'Deselect' : 'Select'"
+        :aria-label="selected ? t('appbar.buttons.unselect') : t('appbar.buttons.select')"
         tabindex="-1"
       >
         <v-icon
+          v-if="selected"
           size="18"
-          :icon="selected ? 'mdi-check' : 'mdi-plus'"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -147,6 +148,9 @@ const emit = defineEmits<{
   focus: [entry: FsBrowseEntry]
   'tag-drop': [entry: FsBrowseEntry, payload: MediaTagDragPayload, mode: 'copy' | 'move']
 }>()
+
+/** Path plus a short hint — pending tiles expose extra actions only via the context menu. */
+const tileTitle = computed(() => `${props.entry.path}\n${t('context_menu.open_hint')}`)
 
 const isTagDropTarget = ref(false)
 

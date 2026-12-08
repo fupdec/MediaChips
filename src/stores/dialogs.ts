@@ -103,7 +103,9 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     confirm: {
       show: false,
       text: null as string | null,
-      action: null as (() => void) | null,
+      action: null as (() => unknown) | null,
+      /** True while the confirm action is awaited; keeps the dialog open and disables buttons. */
+      busy: false,
       /** 'delete' = destructive (red Delete). 'warning' = caution Confirm. 'confirm' = Yes/No. */
       variant: 'delete' as 'confirm' | 'delete' | 'warning',
       checkBox: false,

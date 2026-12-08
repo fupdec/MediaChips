@@ -18,7 +18,13 @@
           <section
             v-for="section in sections"
             :key="section.id"
-            :class="['shortcut-section', {'shortcut-section--browser': section.id === 'browser'}]"
+            :class="[
+              'shortcut-section',
+              {
+                'shortcut-section--browser': section.id === 'browser',
+                'shortcut-section--wide': section.wide,
+              },
+            ]"
             :aria-labelledby="`shortcuts-${section.id}`"
           >
             <div class="shortcut-section__heading">
@@ -111,8 +117,8 @@ const browserRows = computed(() => [
   {keys: 'space', label: t('keyboard_shortcuts.browser_play')},
   {keys: 'x', label: t('keyboard_shortcuts.browser_select')},
   {keys: 'shift+arrowup shift+arrowdown shift+arrowleft shift+arrowright', label: t('keyboard_shortcuts.browser_select_range')},
-  {keys: 't', label: t('keyboard_shortcuts.browser_tags')},
-  {keys: 't', label: t('keyboard_shortcuts.session_focus_apply')},
+  // T focuses tags search; with an active tray and a target card it applies tray tags instead.
+  {keys: 't', label: `${t('keyboard_shortcuts.browser_tags')} / ${t('keyboard_shortcuts.session_focus_apply')}`},
   {keys: 'shift+t', label: t('keyboard_shortcuts.session_focus_remove')},
   {keys: 'r', label: t('keyboard_shortcuts.review_mode')},
   {keys: 'delete', label: t('keyboard_shortcuts.browser_delete')},
@@ -130,12 +136,33 @@ const selectRows = computed(() => [
   {keys: 'esc', label: t('keyboard_shortcuts.exit_select')},
 ])
 
+const imageViewerRows = computed(() => [
+  {keys: 'arrowleft arrowright', label: `${t('image.viewer.previous')} / ${t('image.viewer.next')}`},
+  {keys: 'home end', label: t('image.viewer.first_last')},
+  {keys: 'space', label: t('image.viewer.slideshow_play')},
+  {keys: 'equal minus', label: `${t('image.viewer.zoom_in')} / ${t('image.viewer.zoom_out')}`},
+  {keys: '0', label: t('image.viewer.fit')},
+  {keys: 'bracketleft r', label: `${t('image.viewer.rotate_left')} / ${t('image.viewer.rotate_right')}`},
+  {keys: 'h v', label: `${t('image.viewer.flip_horizontal')} / ${t('image.viewer.flip_vertical')}`},
+  {keys: 'f', label: t('image.viewer.fullscreen')},
+  {keys: 'i t', label: `${t('image.viewer.toggle_info')} / ${t('image.viewer.toggle_filmstrip')}`},
+  {keys: 'shift+slash', label: t('image.viewer.shortcuts_title')},
+  {keys: 'esc', label: t('image.viewer.close')},
+])
+
 const sections = computed(() => [
-  {id: 'app', title: t('keyboard_shortcuts.app'), icon: 'mdi-apps', rows: appRows.value},
+  {id: 'app', title: t('keyboard_shortcuts.app'), icon: 'mdi-apps', rows: appRows.value, wide: false},
   ...(browserLayoutActive.value
-    ? [{id: 'browser', title: t('keyboard_shortcuts.browser'), icon: 'mdi-view-dashboard-outline', rows: browserRows.value}]
+    ? [{id: 'browser', title: t('keyboard_shortcuts.browser'), icon: 'mdi-view-dashboard-outline', rows: browserRows.value, wide: false}]
     : []),
-  {id: 'select', title: t('keyboard_shortcuts.select'), icon: 'mdi-checkbox-multiple-marked-outline', rows: selectRows.value},
+  {id: 'select', title: t('keyboard_shortcuts.select'), icon: 'mdi-checkbox-multiple-marked-outline', rows: selectRows.value, wide: false},
+  {
+    id: 'image',
+    title: t('settings_labels.appearance.image_viewer'),
+    icon: 'mdi-image-outline',
+    rows: imageViewerRows.value,
+    wide: true,
+  },
 ])
 </script>
 
@@ -233,8 +260,12 @@ const sections = computed(() => [
   grid-row: 1 / span 2;
 }
 
+.shortcut-section--wide,
 .shortcut-section--player {
   grid-column: 1 / -1;
+}
+
+.shortcut-section--player {
   background: linear-gradient(135deg, rgba(var(--v-theme-primary), 0.07), rgba(var(--v-theme-primary), 0.02));
 }
 

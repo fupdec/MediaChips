@@ -46,8 +46,7 @@ export const PlaylistMediaLinkSchema = z.object({
   mediaId: z.number(),
   playlistId: z.number(),
   order: z.number().optional(),
-  medium: MediaItemSchema.optional(),
-  media: MediaItemSchema.optional(),
+  media: MediaItemSchema.nullable().optional(),
 }).passthrough()
 
 export const FilterRowResponseSchema = FilterObjectSchema.omit({ id: true }).extend({

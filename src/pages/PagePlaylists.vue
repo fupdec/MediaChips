@@ -499,7 +499,7 @@ const play = async (playlist: PagePlaylist) => {
 
     const res = await typedApi.getMediaInPlaylist(playlist.id)
     const videos = (res.data || [])
-      .map((link) => (link.media || link.medium) as MediaItem | undefined)
+      .map((link) => link.media as MediaItem | undefined)
       .filter((item): item is MediaItem => Boolean(item?.id || item?.path))
       .map(enrichMediaItem)
 

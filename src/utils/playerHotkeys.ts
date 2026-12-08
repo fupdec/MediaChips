@@ -32,6 +32,7 @@ interface PlayerStoreLike extends Partial<PictureStoreLike>, Partial<AbLoopStore
   isKeyboardBlocked?: boolean
   studioMode?: boolean
   trimMode?: boolean
+  fullscreen?: boolean
   currentTime?: number
   player?: { currentTime: number } | null
   playerJumpTo?: (time: number) => void
@@ -144,6 +145,11 @@ export function handlePlayerKeydown(event: KeyboardEvent, ctx: PlayerHotkeyConte
       }
       if (playerStore.studioMode) {
         return callControl(controls, 'exitStudioLayer')
+      }
+      // Cinema habit: leave fullscreen first, close the player on the next Escape.
+      if (playerStore.fullscreen && typeof toggleFullscreen === 'function') {
+        void toggleFullscreen()
+        return true
       }
       if (!playerStore.isKeyboardBlocked && typeof closePlayer === 'function') {
         closePlayer()

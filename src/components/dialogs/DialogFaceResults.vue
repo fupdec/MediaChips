@@ -35,7 +35,32 @@
 
         <template v-else-if="!faces.length">
           <v-alert type="info" variant="tonal" rounded="xl">
-            {{ t('face_results.empty') }}
+            <div>{{ t('face_results.empty') }}</div>
+            <div class="d-flex flex-wrap ga-2 mt-3">
+              <v-btn
+                color="primary"
+                variant="flat"
+                size="small"
+                rounded="xl"
+                prepend-icon="mdi-refresh"
+                :loading="rematching"
+                :disabled="busy || !media?.id"
+                @click="rematch"
+              >
+                {{ t('face_results.rematch') }}
+              </v-btn>
+              <v-btn
+                color="secondary"
+                variant="tonal"
+                size="small"
+                rounded="xl"
+                prepend-icon="mdi-cog-outline"
+                :disabled="busy"
+                @click="openFaceSettings"
+              >
+                {{ t('face_results.open_settings') }}
+              </v-btn>
+            </div>
           </v-alert>
         </template>
 
@@ -714,6 +739,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import path from 'path-browserify'
@@ -771,6 +797,7 @@ interface FaceResult {
 
 const emit = defineEmits<{close: []}>()
 const {t} = useI18n()
+const router = useRouter()
 const {xs, xl} = useDisplay()
 const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
@@ -1586,6 +1613,11 @@ const close = () => {
   newTagName.value = ''
   dialogsStore.closeFaceResults()
   emit('close')
+}
+
+async function openFaceSettings() {
+  close()
+  await router.push({path: '/settings', query: {tab: 'maintenance', section: 'detect_faces'}})
 }
 
 const onVisibilityChange = (open: boolean) => {

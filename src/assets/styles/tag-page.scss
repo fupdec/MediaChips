@@ -4,6 +4,10 @@
   position: relative;
   background-position: center;
 
+  &.tag-header--skeleton {
+    min-height: 220px;
+  }
+
   .v-responsive__content {
     position: relative;
     z-index: 1;
@@ -766,6 +770,19 @@
   &__chevron {
     flex-shrink: 0;
     opacity: 0.65;
+  }
+
+  &__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px 10px;
+    border-top: 0;
+
+    .v-chip {
+      margin: 0 !important;
+    }
   }
 
   &__body {

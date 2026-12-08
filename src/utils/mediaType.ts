@@ -85,15 +85,23 @@ export const inferMediaTypeFromPaths = (
   const candidates = (mediaTypes || []).filter((item) => !item.hidden)
   if (!candidates.length || !paths.length) return null
 
+  // Keep candidate order for ties and count each extension only once per type.
+  const typeIdsByExtension = new Map<string, number[]>()
+  for (const mediaType of candidates) {
+    for (const ext of new Set(parseMediaTypeExtensions(mediaType.extensions))) {
+      const ids = typeIdsByExtension.get(ext) ?? []
+      ids.push(mediaType.id)
+      typeIdsByExtension.set(ext, ids)
+    }
+  }
   const matchCounts = new Map<number, number>()
 
   for (const filePath of paths) {
     const ext = String(filePath).split('.').pop()?.toLowerCase()
     if (!ext) continue
 
-    for (const mediaType of candidates) {
-      if (!parseMediaTypeExtensions(mediaType.extensions).includes(ext)) continue
-      matchCounts.set(mediaType.id, (matchCounts.get(mediaType.id) || 0) + 1)
+    for (const id of typeIdsByExtension.get(ext) || []) {
+      matchCounts.set(id, (matchCounts.get(id) || 0) + 1)
     }
   }
 

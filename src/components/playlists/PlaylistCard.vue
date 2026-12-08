@@ -30,20 +30,10 @@
         <v-icon size="52" color="grey-darken-1">mdi-playlist-play</v-icon>
       </div>
 
-      <div
+      <PlaylistCollage
         v-else
-        class="collage"
-        :class="`collage--${collageClass}`"
-      >
-        <div
-          v-for="(thumb, index) in displayThumbs"
-          :key="index"
-          class="collage__cell"
-          :class="`collage__cell--${index}`"
-        >
-          <v-img :src="thumb" cover class="collage__img"/>
-        </div>
-      </div>
+        :thumbs="displayThumbs"
+      />
 
       <div
         class="playlist-cover__overlay"
@@ -63,6 +53,7 @@
           variant="flat"
           size="large"
           class="play-btn"
+          :aria-label="t('common.play')"
         >
           <v-icon size="30">mdi-play</v-icon>
         </v-btn>
@@ -97,6 +88,7 @@
         variant="text"
         size="small"
         class="playlist-card__edit"
+        :aria-label="t('common.edit')"
         @click.stop="emit('edit')"
       >
         <v-icon>mdi-pencil-outline</v-icon>
@@ -120,7 +112,8 @@
       >
         <v-icon
           size="18"
-          :icon="selected ? 'mdi-check' : 'mdi-plus'"
+          v-if="selected"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -132,6 +125,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {useContextMenu} from '@/stores/contextMenu'
+import PlaylistCollage from '@/components/playlists/PlaylistCollage.vue'
 import type { PagePlaylist } from '@/types/playlists'
 import type { ContextMenuEntry } from '@/types/stores'
 
@@ -251,13 +245,6 @@ const videoCountLabel = computed(() => {
   return t('playlists.video_count', {count})
 })
 
-const collageClass = computed(() => {
-  const count = displayThumbs.value.length
-  if (count <= 1) return '1'
-  if (count === 2) return '2'
-  if (count === 3) return '3'
-  return '4'
-})
 </script>
 
 <style lang="scss" scoped>
@@ -302,39 +289,6 @@ const collageClass = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.collage {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  gap: 2px;
-}
-
-.collage--1 {
-  grid-template: 1fr / 1fr;
-}
-
-.collage--2 {
-  grid-template: 1fr / 1fr 1fr;
-}
-
-.collage--3 {
-  grid-template-columns: 1.2fr 1fr;
-  grid-template-rows: 1fr 1fr;
-
-  .collage__cell--0 {
-    grid-row: 1 / 3;
-  }
-}
-
-.collage--4 {
-  grid-template: 1fr 1fr / 1fr 1fr;
-}
-
-.collage__img {
-  width: 100%;
-  height: 100%;
 }
 
 .playlist-cover__overlay {

@@ -52,7 +52,7 @@ describe('background copy discovery', () => {
 
     const restarted = worker()
     await restarted.tick()
-    expect(restarted.activity()).toEqual([{id: job.id, state: 'paused'}])
+    expect(restarted.activity()).toEqual([{id: job.id, state: 'paused', done: 0, total: 0}])
     expect(restarted.resume(job.id).state).toBe('queued')
     await restarted.tick()
     expect(restarted.job(job.id).state).toBe('completed')

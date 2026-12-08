@@ -17,6 +17,7 @@ import {
   normalizeTrayMenuLocale,
   type TrayMenuLabels,
 } from '../shared/electron/trayMenuI18n'
+import {notifyHidToTray} from './notifyHidToTray'
 import {
   dispatchJumpListAction,
   installWindowsJumpList as installWindowsJumpListImpl,
@@ -402,6 +403,7 @@ export function createAppTrayController(deps: {
     const win = deps.getMainWindow()
     if (win && !win.isDestroyed() && win.isVisible()) {
       win.hide()
+      notifyHidToTray(win)
     }
   }
 
@@ -484,6 +486,7 @@ export function createAppTrayController(deps: {
           const win = deps.getMainWindow()
           if (win && !win.isDestroyed() && win.isVisible()) {
             win.hide()
+            notifyHidToTray(win)
           } else {
             deps.showMainWindow()
           }

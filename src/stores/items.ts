@@ -105,6 +105,11 @@ function createItemsStoreState() {
     },
     thumbRefreshKeys: {} as Record<number, number>,
     thumbRegenerateKeys: {} as Record<number, number>,
+    /**
+     * Bumped on every card field mutation so LayoutItems `v-memo` cannot keep a
+     * stale subtree when only nested/unlisted fields change.
+     */
+    cardRevision: {} as Record<number, number>,
     viewerLoadMoreHandler: null as (() => Promise<boolean>) | null,
     /** Filter tags by first letter (A-Z). */
     namePrefix: null as string | null,
@@ -171,9 +176,9 @@ export const useItemsStore = defineStore('items', {
     },
 
     // Геттер с параметрами - найти элемент по ID
-    getItemById: (state) => (id: number) => {
-      return state.itemsOnPage.find(item => item.id === id) ||
-        state.entities.find(item => item.id === id)
+    getItemById() {
+      return (id: number): MediaItem | undefined => this.pageItemsById.get(id)
+        || this.entityItemsById.get(id)
     },
 
     // Получить текущую страницу для пагинации
@@ -288,9 +293,9 @@ export const useItemsStore = defineStore('items', {
     },
 
     resolveMediaById(id: number): MediaItem | null {
-      return this.itemsOnPage.find((item) => item.id === id)
-        || this.navigationItems.find((item) => item.id === id)
-        || this.entities.find((item) => item.id === id)
+      return this.pageItemsById.get(id)
+        || this.navigationItemsById.get(id)
+        || this.entityItemsById.get(id)
         || null
     },
 
@@ -483,9 +488,15 @@ export const useItemsStore = defineStore('items', {
         return
       }
 
+      const views = Number(data.views)
+      const viewedAt = typeof data.viewedAt === 'string' ? data.viewedAt : undefined
       listSync.getItemsFromDb({
         ids: [item.id],
         type: itemType || 'media',
+        patch: {
+          ...(Number.isFinite(views) ? {views} : {}),
+          ...(viewedAt ? {viewedAt} : {}),
+        },
       })
 
       if (itemType === 'tag') {
@@ -653,13 +664,21 @@ export const useItemsStore = defineStore('items', {
       this.thumbRegenerateKeys = regenerate
     },
 
+    bumpCardRevision(id: number | null | undefined) {
+      const key = Number(id)
+      if (!Number.isFinite(key) || key <= 0) return
+      this.cardRevision[key] = (this.cardRevision[key] || 0) + 1
+    },
+
     // Обновить элемент по ID.
     // Mutate in place so virtual/masonry layouts that keep item refs stay in sync.
     updateItem({id, item}: { id: number; item: Partial<MediaItem> }) {
       if (!item) return
 
+      let touched = false
       const mergeInto = (current: MediaItem | undefined) => {
         if (!current) return
+        touched = true
 
         Object.assign(current, item)
         if ('tags' in item) {
@@ -673,30 +692,37 @@ export const useItemsStore = defineStore('items', {
       mergeInto(this.pageItemsById.get(Number(id)))
       mergeInto(this.entityItemsById.get(Number(id)))
       mergeInto(this.navigationItemsById.get(Number(id)))
+      if (touched) this.bumpCardRevision(id)
     },
 
     // Обновить поле элемента (альтернативный метод)
     updateItemField({id, field, value}: { id: number; field: string; value: unknown }) {
+      let touched = false
       const applyField = (target: MediaItem | undefined) => {
-        if (target) (target as Record<string, unknown>)[field] = value
+        if (!target) return
+        touched = true
+        ;(target as Record<string, unknown>)[field] = value
       }
 
       applyField(this.pageItemsById.get(Number(id)))
       applyField(this.entityItemsById.get(Number(id)))
       applyField(this.navigationItemsById.get(Number(id)))
+      if (touched) this.bumpCardRevision(id)
     },
 
     removeTagFromItem({itemId, tagId}: { itemId: number; tagId: number }) {
       const nextTags = (tags: Array<{ tagId: number }>) => (tags || []).filter((entry) => !sameItemId(entry.tagId, tagId))
+      let touched = false
       const applyTags = (target: MediaItem | undefined) => {
-        if (target?.tags) {
-          target.tags = nextTags(target.tags)
-        }
+        if (!target?.tags) return
+        touched = true
+        target.tags = nextTags(target.tags)
       }
 
       applyTags(this.pageItemsById.get(Number(itemId)))
       applyTags(this.entityItemsById.get(Number(itemId)))
       applyTags(this.navigationItemsById.get(Number(itemId)))
+      if (touched) this.bumpCardRevision(itemId)
     },
 
     // Установить поле сортировки

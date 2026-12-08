@@ -525,7 +525,7 @@ $player-track-inactive-thickness: 4px;
   z-index: 2;
   overflow: visible;
   background: linear-gradient(0, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.01));
-  transition: 0.3s all;
+  transition: opacity 0.28s ease, visibility 0.28s ease, transform 0.28s ease;
   animation: appearing 0.2s;
 
   &.v-card {
@@ -810,7 +810,10 @@ $player-track-inactive-thickness: 4px;
     }
   }
   &.hidden {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(6px);
   }
   // Match mark left% to the seek track (Vuetify defaults to margin-inline: 8px).
   .timeline .v-slider.v-input--horizontal,
@@ -1573,6 +1576,19 @@ $player-track-inactive-thickness: 4px;
       pointer-events: none;
       white-space: nowrap;
       transition: color 0.15s ease;
+
+      &--soft {
+        justify-content: flex-start;
+        padding: 0 10px;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.34);
+        // Keep the reminder out of the way of clip bodies in the centre.
+        max-width: 46%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     &__snap {
@@ -3003,11 +3019,17 @@ $player-track-inactive-thickness: 4px;
   position: absolute;
   left: 5%;
   right: 5%;
-  bottom: 9%;
+  bottom: max(3%, 16px);
   z-index: 2;
   text-align: center;
   pointer-events: none;
   line-height: 1.3;
+  transition: bottom 0.28s ease;
+
+  // Lift the cue above the visible control bar (height set from Controls.vue).
+  .video-wrapper:has(> .controls:not(.hidden)) & {
+    bottom: calc(var(--player-controls-offset, 112px) + 12px);
+  }
 
   &__text {
     display: inline-block;

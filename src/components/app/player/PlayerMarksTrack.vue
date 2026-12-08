@@ -12,6 +12,12 @@
       <v-icon size="14">mdi-plus</v-icon>
       {{ t('player.studio_track_empty') }}
     </span>
+    <span
+      v-else-if="showDragSnapHint"
+      class="marks-track__hint marks-track__hint--soft"
+    >
+      {{ t('player.studio_drag_snap_hint') }}
+    </span>
 
     <div
       v-if="playerStore.studioSnapTime != null"
@@ -85,6 +91,14 @@ const visibleMarks = computed(() => {
 
 const isAddingNew = computed(() => (
   dialogsStore.markAdding.show && !Number(dialogsStore.markAdding.editId)
+))
+
+/** Soft reminder once clips exist — empty track already explains the click-to-add gesture. */
+const showDragSnapHint = computed(() => (
+  playerStore.marks.length > 0
+  && !playerStore.creatingMarkDraft
+  && !dialogsStore.markAdding.show
+  && playerStore.studioSnapTime == null
 ))
 
 const trackStyle = computed(() => ({

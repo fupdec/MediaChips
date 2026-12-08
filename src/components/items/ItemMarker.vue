@@ -45,9 +45,9 @@
 
       <v-card-subtitle
         style="overflow:hidden; white-space:nowrap; text-overflow: ellipsis;"
-        :title="mark.medium?.name || mark.medium?.basename || ''"
+        :title="mark.media?.name || mark.media?.basename || ''"
         class="mt-4"
-      >{{ mark.medium?.name || mark.medium?.basename || t('common.unknown') }}
+      >{{ mark.media?.name || mark.media?.basename || t('common.unknown') }}
       </v-card-subtitle>
       <v-card-text class="item-mark__meta">
         <v-chip
@@ -88,8 +88,9 @@
         tabindex="-1"
       >
         <v-icon
+          v-if="selected"
           size="18"
-          :icon="selected ? 'mdi-check' : 'mdi-plus'"
+          icon="mdi-check"
         />
       </button>
     </div>
@@ -124,7 +125,7 @@ import {
   normalizeMarkIcon,
 } from '@/utils/markAdding'
 
-interface ItemMarkerMedium {
+interface ItemMarkerMedia {
   id?: number
   path?: string
   name?: string
@@ -138,14 +139,14 @@ interface ItemMarkerTag {
 }
 
 interface ItemMarkerMark extends MarkItem {
+  mediaId?: number
   time?: number
   end?: number
   type?: string
   text?: string
   icon?: string
   tagId?: number
-  mediumId?: number
-  medium?: ItemMarkerMedium
+  media?: ItemMarkerMedia | null
   tag?: ItemMarkerTag & { id?: number; metaId?: number }
 }
 
@@ -192,7 +193,7 @@ const thumb = ref<string | undefined>(undefined)
 const isFileExists = ref(false)
 const bigPreview = ref(false)
 
-const videoMedia = computed(() => toPlayableMediaItem(props.mark.medium))
+const videoMedia = computed(() => toPlayableMediaItem(props.mark.media))
 const markId = computed(() => Number(props.mark.id))
 const isChapter = computed(() => isChapterMark({
   type: props.mark.type,
@@ -402,7 +403,7 @@ const loadThumb = async () => {
     thumb.value = await loadMarkImageDisplayUrl({
       markId: props.mark.id,
       mediaPath: appStore.mediaPath,
-      mediaId: props.mark.medium?.id || props.mark.mediumId,
+      mediaId: props.mark.media?.id || props.mark.mediaId,
     })
   } catch {
     // Ignore thumb load failures; placeholder stays visible.
@@ -410,8 +411,8 @@ const loadThumb = async () => {
 }
 
 const checkMarkFileExists = async () => {
-  const mediumPath = props.mark.medium?.path
-  isFileExists.value = mediumPath ? await checkPathExists(mediumPath) : false
+  const mediaPath = props.mark.media?.path
+  isFileExists.value = mediaPath ? await checkPathExists(mediaPath) : false
 }
 
 const handleUpdateMarkImage = (id: unknown) => {

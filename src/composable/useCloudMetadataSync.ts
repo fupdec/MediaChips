@@ -125,15 +125,23 @@ export function useCloudMetadataSync(enabled: Ref<boolean>) {
             target.thumb = buildLocalFileUrl(path.join(app.mediaPath, folder, 'thumbs', `${target.id}.jpg`), false, row.thumbnailVersion, {maxEdge: 640})
           }
         }
+        let cardTouched = false
         for (const field of metadataFields) {
           const value = row[field]
           // Only background-filled gaps are applied. Edits made during the request win.
           if (!Object.is(target[field], before[field])) continue
           if ((numericFields as readonly string[]).includes(field)) {
-            if (!positive(target[field]) && positive(value)) Object.assign(target, {[field]: value})
+            if (!positive(target[field]) && positive(value)) {
+              Object.assign(target, {[field]: value})
+              cardTouched = true
+            }
           } else if (!String(target[field] || '').trim() && typeof value === 'string' && value.trim()) {
             Object.assign(target, {[field]: value})
+            cardTouched = true
           }
+        }
+        if (cardTouched || (isNasMediaPath(target.path) && row.thumbnailVersion)) {
+          items.bumpCardRevision(target.id)
         }
       }
     } catch { /* A reconnect or failed snapshot keeps the existing cards intact. */ }

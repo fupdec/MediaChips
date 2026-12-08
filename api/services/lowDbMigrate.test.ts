@@ -40,13 +40,17 @@ async function writeZip(filePath: string, entries: Record<string, string>) {
 
 describe('migrateFromLowDb', () => {
   let tmpDir: string
+  let previousAppFolder: string | undefined
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-lowdb-migrate-'))
+    previousAppFolder = process.app_folder
+    process.app_folder = tmpDir
     closeActiveConnection()
   })
 
   afterEach(() => {
+    process.app_folder = previousAppFolder
     closeActiveConnection()
     fs.rmSync(tmpDir, { recursive: true, force: true })
   })
@@ -104,9 +108,23 @@ describe('migrateFromLowDb', () => {
     closeActiveConnection()
     expect(getActiveConnection()).toBeNull()
 
+    const legacyFiles = {
+      'dbs.json': '{"registration":"saved-key"}',
+      'databases/dbv.json': '{"videos":[{"id":42}]}',
+      'backups/only-backup.zip': 'only backup bytes',
+    }
+    for (const [name, contents] of Object.entries(legacyFiles)) {
+      const file = path.join(tmpDir, 'userfiles', name)
+      fs.mkdirSync(path.dirname(file), {recursive: true})
+      fs.writeFileSync(file, contents)
+    }
+
     const controller = createTasksMigrateFromLowDbController(db)
     await controller.migrateFromLowDb(backupPath)
 
+    for (const [name, contents] of Object.entries(legacyFiles)) {
+      expect(fs.readFileSync(path.join(tmpDir, 'userfiles', name), 'utf8')).toBe(contents)
+    }
     expect(getActiveConnection()).not.toBeNull()
     const mediaRepo = createMediaRepository(db.drizzle)
     const media = mediaRepo.findAllRaw()

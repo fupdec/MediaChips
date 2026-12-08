@@ -21,8 +21,31 @@
     </v-container>
 
     <template v-else>
+    <section
+      v-if="!is_init"
+      class="tag-header tag-header--skeleton"
+      aria-busy="true"
+    >
+      <v-container class="profile-container py-6">
+        <v-skeleton-loader type="text" width="28%" class="mb-4" />
+        <div class="d-flex align-center ga-4">
+          <v-skeleton-loader
+            type="avatar"
+            width="96"
+            height="96"
+            class="flex-shrink-0"
+          />
+          <div class="flex-grow-1">
+            <v-skeleton-loader type="heading" width="42%" />
+            <v-skeleton-loader type="text" width="22%" class="mt-3" />
+          </div>
+        </div>
+        <v-skeleton-loader type="image" height="120" class="mt-6 rounded-xl" />
+      </v-container>
+    </section>
+
     <v-container
-      v-if="tagPageDesign === 'minimal'"
+      v-else-if="tagPageDesign === 'minimal'"
       class="tag-header-minimal py-4"
     >
       <v-row align="center">
@@ -150,14 +173,16 @@
             />
             <template v-if="tagPageDesign === 'profile'">
               <v-btn
-                v-tooltip:bottom="bannerActionLabel"
                 class="tag-header__banner-btn ml-auto"
-                icon="mdi-panorama-variant-outline"
                 size="small"
-                variant="text"
+                variant="tonal"
+                rounded
+                prepend-icon="mdi-panorama-variant-outline"
                 :aria-label="bannerActionLabel"
                 @click="editBanner"
-              />
+              >
+                {{ bannerActionLabel }}
+              </v-btn>
               <DialogImageEditing
                 v-if="tag.id && meta.id"
                 ref="bannerEditor"
@@ -455,7 +480,7 @@ import {
 } from '@/utils/tagPageDesign'
 import { DEFAULT_TAG_COLOR, isDefaultTagColor } from '@/utils/colorFromImage'
 import { hexToRgba } from '@/services/formatUtils'
-import {getMainScrollEl} from '@/utils/mainScroll'
+import {getMainScrollEl, scrollMainTo} from '@/utils/mainScroll'
 import {
   TAG_HEADER_PARALLAX_OVERSCAN,
   TAG_HEADER_PARALLAX_RATE,
@@ -1134,6 +1159,7 @@ const onBannerEdited = async () => {
 const changeTab = async (tab_value: string | null) => {
   if (!tab_value) return
   itemsStore.clearSelection()
+  scrollMainTo({top: 0, behavior: 'auto'})
   // Photos are not an item list, so there is no filter context or page setting to save.
   if (tab_value === PHOTOS_TAB || tab_value === GALLERIES_TAB) {
     tab.value = tab_value
@@ -1291,6 +1317,7 @@ const applyRouteContext = () => {
 
 const reloadTagPage = async () => {
   is_init.value = false
+  scrollMainTo({top: 0, behavior: 'auto'})
   applyRouteContext()
   await init()
   scheduleHeaderParallax()

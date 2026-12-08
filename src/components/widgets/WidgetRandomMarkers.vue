@@ -1,5 +1,5 @@
 <template>
-  <section v-if="marks.length || loading" class="widget-random-markers mb-6">
+  <section class="widget-random-markers mb-6">
     <div class="d-flex align-center justify-space-between mb-3">
       <div class="d-flex align-center text-h6">
         <v-icon class="mr-2" size="24">mdi-tooltip-outline</v-icon>
@@ -48,7 +48,7 @@
     </div>
 
     <div
-      v-else
+      v-else-if="loading"
       class="widget-random-markers__scroll"
       aria-hidden="true"
     >
@@ -57,6 +57,13 @@
         :key="index"
         variant="marker"
       />
+    </div>
+
+    <div
+      v-else
+      class="widget-random-markers__empty text-caption text-medium-emphasis"
+    >
+      {{ t('empty_states.no_items_title') }}
     </div>
   </section>
 </template>
@@ -103,6 +110,13 @@ watch(() => props.limit, () => loadMarks())
 
 <style lang="scss" scoped>
 .widget-random-markers {
+  &__empty {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 2px 2px 4px;
+  }
+
   &__scroll {
     display: flex;
     align-items: stretch;

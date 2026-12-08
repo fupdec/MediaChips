@@ -7,6 +7,7 @@ import {
 } from '@/utils/sessionFocusFilters'
 import {typedApi} from '@/services/typedApi'
 import {useItemsListSync} from '@/composable/itemsListSync'
+import {appendTagRef} from '@/utils/cardOptimisticPatch'
 import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
@@ -268,6 +269,15 @@ export function useSessionFocusActions() {
           metaId: tag.metaId,
         })
         if (!createdFromResponse(response.data)) return false
+      }
+      const current = itemsStore.getItemById(id)
+      if (current) {
+        itemsStore.updateItem({
+          id,
+          item: {
+            tags: appendTagRef(current.tags, Number(tag.tagId), Number(tag.metaId)),
+          },
+        })
       }
       listSync.getItemsFromDb({ids: [id], type})
       return true

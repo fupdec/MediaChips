@@ -11,6 +11,7 @@
   "license": "GPL-3.0",
   "repository": "github:fupdec/MediaChips",
   "scripts": {
+    "bench:desktop-memory": "node scripts/bench-desktop-memory.mjs",
     "bench:media-fixture": "tsx scripts/seed-media-fixture.ts",
     "build": "vue-tsc --noEmit && vite build",
     "build:analyze": "ANALYZE=1 npm run build",

@@ -86,7 +86,7 @@ function hydrateMarksWithRelations(
 
   return rows.map((row) => {
     const tag = row.tagId ? tagById.get(row.tagId) : null
-    const medium = row.mediaId ? mediaById.get(row.mediaId) : null
+    const mediaItem = row.mediaId ? mediaById.get(row.mediaId) : null
     return {
       ...row,
       tag: tag
@@ -95,7 +95,7 @@ function hydrateMarksWithRelations(
           meta: tag.metaId ? metaById.get(tag.metaId) ?? null : null,
         }
         : null,
-      media: medium ?? null,
+      media: mediaItem ?? null,
     }
   })
 }
@@ -204,13 +204,13 @@ export function createMarksRepository(db: DrizzleClient) {
 
       if (!row) return null
 
-      const medium = row.mediaId
+      const mediaItem = row.mediaId
         ? db.select(MARK_MEDIA_COLUMNS).from(media).where(eq(media.id, row.mediaId)).get()
         : null
 
       return {
         ...row,
-        media: medium ?? null,
+        media: mediaItem ?? null,
       }
     },
 
