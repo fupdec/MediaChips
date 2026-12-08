@@ -96,6 +96,13 @@ export const CORE_SETTINGS_TABS = [
 
 export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
+    key: 'server_logs',
+    elementId: 'settings-server-logs',
+    tab: 'about',
+    titleKey: 'aboutApp.logs_title',
+    searchKeys: ['aboutApp.logs_hint'],
+  },
+  {
     "key": "general_app",
     "elementId": "settings-general",
     "tab": "general",

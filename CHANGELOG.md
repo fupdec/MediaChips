@@ -9,14 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep active settings categories stable on hover and order maintenance contents by their views and section layout.
+
 - Restore media titles in the playlist editor, prevent save button label truncation and disable native thumbnail dragging.
 - Keep playlist card playback controls above thumbnail collage images.
 
 ### Added
 
+- Group maintenance contents links under localized tab headings.
+
+- Highlight the current settings section in its contents list while scrolling.
+
+- Show section contents under the active settings category, with links to jump to individual settings and plugin panels.
+
 - Move playlist items directly to the first or last position from the editor.
 
 ### Changed
+
+- Keep settings search visible and pin the active category heading while scrolling desktop navigation.
+
+- Remove tooltips from settings navigation sections and show descriptions only on hover on devices that support it, with animated expansion and fading, without reserving subtitle space when not hovered.
 
 - Refresh the compact playlist editor and name field; reveal item actions on hover or keyboard focus while keeping them visible on touch screens.
 

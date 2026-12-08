@@ -2,10 +2,15 @@
   <div class="settings-page settings-page--styled-sections" :class="{'settings-page--maintenance': tab === 'maintenance'}">
     <div class="settings-page-layout">
       <aside class="settings-page-layout__sidebar">
-        <SettingsSearch :items="searchItems" @select="openSearchResult"/>
+        <div class="settings-page-layout__search">
+          <SettingsSearch :items="searchItems" @select="openSearchResult"/>
+        </div>
         <SettingsNav
           v-model="tab"
           :items="visibleNavItems"
+          :sections="contentsLinks"
+          :active-section="activeContentsSection"
+          @select-section="openContentsSection"
           class="settings-page-layout__nav"
         />
       </aside>
@@ -226,6 +231,8 @@
 
 <script setup lang="ts">
 import {DEMO_SETTINGS_TABS, IS_DEMO_BUILD} from '@/demo/demoMode'
+import {useSettingsScrollSection} from '@/composable/useSettingsScrollSection'
+import {settingsContents} from '@/utils/settingsContents'
 import {useSettingsSearch} from '@/composable/useSettingsSearch'
 import SettingsSearch from '@/components/settings/SettingsSearch.vue'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
@@ -383,6 +390,21 @@ const {items: allSearchItems} = useSettingsSearch()
 const searchItems = computed(() => IS_DEMO_BUILD
   ? allSearchItems.value.filter(item => DEMO_SETTINGS_TABS.includes(item.tab))
   : allSearchItems.value)
+
+const contentsLinks = computed(() => settingsContents(searchItems.value, tab.value, IS_DEMO_BUILD).map(item => ({
+  section: item.section,
+  title: item.title,
+  groupTitle: item.groupTitleKey ? t(item.groupTitleKey) : undefined,
+  elementId: resolveSettingsLocation(item.tab, item.section, pluginsStore.settingsPanels).elementId,
+  href: router.resolve({path: '/settings', query: {tab: item.tab, section: item.section}}).href,
+})))
+
+const activeContentsSection = useSettingsScrollSection(contentRef, contentsLinks)
+
+function openContentsSection(section: string) {
+  const item = searchItems.value.find(item => item.tab === tab.value && item.section === section)
+  if (item) openSearchResult(item)
+}
 
 function openSearchResult(item: SettingsSearchItem) {
   const query = {tab: item.tab, section: item.section}
@@ -615,8 +637,25 @@ watch(() => route.fullPath, applyRouteSettings)
 }
 
 @media (min-width: 960px) {
+  .settings-page-layout__sidebar {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .settings-page-layout__search {
+    flex: none;
+    padding-bottom: 10px;
+    background: rgb(var(--v-theme-background));
+  }
+
   .settings-page-layout__nav {
-    padding-top: 10px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: var(--floating-nav-clearance, 0px);
+    scroll-padding-top: 48px;
   }
 }
 

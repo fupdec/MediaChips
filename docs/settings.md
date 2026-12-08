@@ -32,6 +32,17 @@ virtualization preference is no longer shown or used by the card grid.
   Third-party settings contributions also appear under Plugins.
 - **About**: application information, license activation and device management.
 
+## Section contents
+
+The active category expands a list of section links beneath its navigation button.
+Links follow the section order and use the same destinations as settings search, including
+nested maintenance tools and contributed plugin panels. Only the active category shows its contents.
+On desktop, search stays above the scrolling navigation and the active category heading sticks
+to the top of the list while its contents scroll beneath it.
+Maintenance links are grouped under the corresponding tab headings.
+On touch devices the links remain visible without hovering. The current section is highlighted
+as the content scrolls, including when scrolling back up or reaching the end of the page.
+
 ## Search
 
 The search dropdown floats over navigation without moving menu items. Matching
