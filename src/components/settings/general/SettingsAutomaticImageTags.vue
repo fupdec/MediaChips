@@ -1,7 +1,7 @@
 <template>
   <SettingsSection id="settings-automatic-image-tags">
     <div class="mx-4">
-      <SettingsCategoryDivider :title="t('automatic_image_tags.title')" icon="tag-auto-outline"/>
+      <SettingsCategoryDivider :title="t('automatic_image_tags.title')" icon="tag-check-outline"/>
       <p class="text-body-2 text-medium-emphasis mb-4">{{ t('automatic_image_tags.hint') }}</p>
       <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
       <v-autocomplete

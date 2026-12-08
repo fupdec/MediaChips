@@ -3030,7 +3030,7 @@ const ko = {
       exit_fullscreen: '전체 화면 종료',
       mute: '음소거',
       bookmark: '북마크',
-      now_playing: '지금 재생 중',
+      now_playing: '재생 중',
       switch_time: '경과 시간과 남은 시간 전환',
       picture_in_picture: '화면 속 화면 모드',
       transcode_quality: '트랜스코드 품질',

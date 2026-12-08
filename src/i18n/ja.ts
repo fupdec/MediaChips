@@ -4511,7 +4511,7 @@ const ja = {
       exit_fullscreen: '全画面表示を終了する',
       mute: 'ミュート',
       bookmark: 'ブックマーク',
-      now_playing: 'プレイ中',
+      now_playing: '再生中',
       switch_time: '経過時間と残り時間を切り替える',
       picture_in_picture: 'ピクチャインピクチャモード',
       audio_track: '音声トラック',

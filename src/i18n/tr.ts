@@ -3030,7 +3030,7 @@ const tr = {
       exit_fullscreen: 'Tam ekrandan çık',
       mute: 'Sessize al',
       bookmark: 'Yer imi',
-      now_playing: 'Şimdi oynatılıyor',
+      now_playing: 'Çalıyor',
       switch_time: 'Geçen / kalan süreyi değiştir',
       picture_in_picture: 'Pencere içinde pencere modu',
       transcode_quality: 'Kod dönüştürme kalitesi',

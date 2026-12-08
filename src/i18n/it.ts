@@ -3030,7 +3030,7 @@ const it = {
       exit_fullscreen: 'Esci dallo schermo intero',
       mute: "Disattiva l'audio",
       bookmark: 'Segnalibro',
-      now_playing: 'In riproduzione',
+      now_playing: 'In corso',
       switch_time: 'Passa tra tempo trascorso e tempo rimanente',
       picture_in_picture: 'Modalità Picture-in-Picture',
       transcode_quality: 'Qualità della transcodifica',

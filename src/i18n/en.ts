@@ -5166,7 +5166,7 @@ const en = {
       exit_fullscreen: 'Exit Fullscreen',
       mute: 'Mute',
       bookmark: 'Bookmark',
-      now_playing: 'Now playing',
+      now_playing: 'Playing',
       switch_time: 'Switch between elapsed and remaining time',
       picture_in_picture: 'Picture-in-Picture Mode',
       audio_track: 'Audio track',

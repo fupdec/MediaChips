@@ -4511,7 +4511,7 @@ const cn = {
       exit_fullscreen: '退出全屏',
       mute: '静音',
       bookmark: '书签',
-      now_playing: '正在播放',
+      now_playing: '播放中',
       switch_time: '在已播放时间和剩余时间之间切换',
       picture_in_picture: '画中画模式',
       audio_track: '音轨',

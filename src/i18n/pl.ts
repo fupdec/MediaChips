@@ -3030,7 +3030,7 @@ const pl = {
       exit_fullscreen: 'Wyjdź z pełnego ekranu',
       mute: 'Wycisz',
       bookmark: 'Zakładka',
-      now_playing: 'Teraz odtwarzane',
+      now_playing: 'Odtwarzane',
       switch_time: 'Przełącz czas, który upłynął / pozostały',
       picture_in_picture: 'Tryb obraz w obrazie',
       transcode_quality: 'Jakość transkodowania',

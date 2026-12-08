@@ -3030,7 +3030,7 @@ const tw = {
       exit_fullscreen: '結束全螢幕',
       mute: '靜音',
       bookmark: '書籤',
-      now_playing: '正在播放',
+      now_playing: '播放中',
       switch_time: '切換已播放與剩餘時間',
       picture_in_picture: '子母畫面模式',
       transcode_quality: '轉碼品質',

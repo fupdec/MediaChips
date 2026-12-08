@@ -138,7 +138,7 @@ function sourceLabel(source: string) {
   return t(source === 'system' ? 'change_history.system_source' : 'change_history.edit_source')
 }
 function sourceIcon(source: string) {
-  if (source === 'automatic:image-tags') return 'mdi-tag-auto-outline'
+  if (source === 'automatic:image-tags') return 'mdi-tag-check-outline'
   return source === 'history:restore' ? 'mdi-backup-restore' : source === 'system' ? 'mdi-cog-outline' : source.includes('bulk') ? 'mdi-layers-outline' : 'mdi-pencil-outline'
 }
 function fieldLabel(field: HistoryField) {

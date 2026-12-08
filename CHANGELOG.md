@@ -11,16 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Inline text auto-continue while typing in Global Search (ghost suffix from recent queries and current hits; Tab / ArrowRight / End accepts), and the same completion in sidebar tag search, All Tags, Folders search, and Settings search. In Global Search, Tab completes a suggestion (or pins a selected tag / opens Commands); Shift+Tab always switches to Commands so mode switching stays available while a suggestion is visible. Find scene stays on ⌘/Ctrl+Enter.
 
-
 ### Changed
 
-- Cold Home keeps the CLIP search index cold: the Similar widget ranks by shared tags only, so opening Home no longer loads the full embedding matrix into the API process. CLIP hybrid ranking remains for Similar wall, Find scene and context-menu similar.
-
 - Window resize and sidebar/inspector toggles are cheaper: while layout is changing, card shadows/transitions are off and the media grid keeps its width until the change settles, then reflows once.
-
-- Video wall cards release decoded thumbnail bitmaps when they leave the preview band, so long infinite-scroll passes no longer keep every visited poster resident in the Electron renderer.
-
-- Desktop shell mounts the player, image viewer and review mode on first use, and loads documentation / duplicate-review / Home TagsAdd dialogs only when opened.
 
 - Native mpv is always used in the separate player window on macOS and Windows; the in-app player dialog always uses HTML5. The Native player (mpv) toggle was removed from Settings → Video Player. The main library window no longer attaches mpv or punches a video hole (that collapsed the sidebar under vibrancy).
 
@@ -30,32 +23,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Native mpv chrome (separate window and embedded) uses a darker charcoal tint with drop shadows instead of glass; transport buttons stay more translucent than menus, mark form, marks lane and sidebars. Seek/volume tracks keep a light translucent unplayed lane with a dark rim so they stay visible on both dark and bright video.
 
-- Match separate mpv window chrome to its settings menu surface, without a shared control-panel background; keep embedded and HTML5 player backdrop filters unchanged.
-
-
 ### Fixed
-
-- In-app player opens again on first play after lazy-mounting the Player tree: play requests stash and mount the dialog instead of emitting into a missing listener.
-
-- Opening a dialog no longer applies Vuetify's `html { position: fixed }` scroll lock (root overflow is already hidden). The in-app HTML player and image viewer use `scroll-strategy="none"`.
-
-- Main window sidebar chrome is opaque again (no macOS vibrancy / Windows Acrylic and no wallpaper-slice frost). Clear glass kept collapsing Library / Tabs / Tags under dialogs and the HTML player.
-
-- Sidebar Library/Tabs menu item gaps match the footer and tag rows (2px), and Settings nav section gaps stay even when a group is expanded: Vuetify's nav `margin-top` no longer stacks on the custom spacing.
-
-- Sidebar tags list no longer uses the absolute `.scrollable-child` inset hack, which could paint the tag tree over Library and Tabs when the drawer height chain broke.
-
-- macOS sidebar vibrancy follows the app Dark / Light / System setting instead of staying on the OS appearance after the clear material landed.
-
-- Windows 11 (22H2+) sidebar chrome uses the same clear system backdrop as macOS (Acrylic), with an opaque content column and a translucent drawer.
 
 - Escape closes Markers Studio in the player even when focus is in the mark form fields.
 
+- In-app player opens again on first play after lazy-mounting the Player tree: play requests stash and mount the dialog instead of emitting into a missing listener.
+
 - Opening the in-app HTML player no longer toggles sidebar vibrancy off and on (that was only needed for embedded mpv), which had left Library / Tabs / Tags overlapping.
+
+- Main window sidebar chrome is opaque again (no macOS vibrancy / Windows Acrylic and no wallpaper-slice frost). Clear glass kept collapsing Library / Tabs / Tags under dialogs and the HTML player.
+- Opening a dialog no longer applies Vuetify's `html { position: fixed }` scroll lock (root overflow is already hidden). The in-app HTML player and image viewer use `scroll-strategy="none"`.
+
+- Sidebar Library/Tabs menu item gaps match the footer and tag rows (2px), and Settings nav section gaps stay even when a group is expanded: Vuetify's nav `margin-top` no longer stacks on the custom spacing.
 
 - Closing the in-app native mpv player no longer leaves `mpv-native-*` / `--mpv-hole` on the main window, which had collapsed the sidebar layout.
 
 - Embedded native mpv punches the video hole through `.v-main` and the dialog scrim only, not `#app`, so the sidebar drawer is no longer clipped under vibrancy and stacked on itself.
+
+- Sidebar tags list no longer uses the absolute `.scrollable-child` inset hack, which could paint the tag tree over Library and Tabs when the drawer height chain broke.
 
 - Native mpv transport buttons keep a charcoal tint and light icons for every native session (separate window and embedded), so controls no longer vanish when backdrop blur cannot sample the video or a Light app theme leaks into the overlay.
 
@@ -73,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The separate player window keeps a black system fill and dark video overlays (status, menus, control scrim) for contrast; app Light/Dark still syncs OS chrome and theme settings without washing out controls over the picture. Native mpv windows stay transparent so the video surface is not covered by that black fill.
 
+- macOS sidebar vibrancy follows the app Dark / Light / System setting instead of staying on the OS appearance after the clear material landed.
+
+- Windows 11 (22H2+) sidebar chrome uses the same clear system backdrop as macOS (Acrylic), with an opaque content column and a translucent drawer.
+
 - Keep the separate player window theme synchronized with theme and palette changes in the main application, including menus and dialogs.
 
 - Darken standalone mpv control surfaces and restore a lighter bottom video scrim across operating systems; use a dark timeline and marker lane with primary-colored playback progress, keep unplayed seek/volume tracks visible as light translucent bars, and paint the volume control on one shared surface.
@@ -83,9 +72,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Restore native mpv fullscreen controls on mouse movement even when the transparent video surface swallows DOM pointer events; hide them again after inactivity.
 
+- The enlarged favorite card next to the context menu no longer keeps its pink glow; the stage shadow covers the lifted card like any other.
+
 - Player control chrome stays visible in the windowed Electron separate/native player (auto-hide only in fullscreen there); hover still uses the full control bar bounds, stays while settings/file menus are open, and any mousemove brings chrome back once it has faded out.
 
-### Fixed
+- Show a real icon for Automatic image tags in settings, search, background tasks and change history (`tag-auto-outline` is not in Material Design Icons).
 
 - Keep the review mode title bar clear of the macOS window buttons.
 
@@ -134,6 +125,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - First minimize-to-tray shows a one-shot toast that the app is still running in the tray.
 
 ### Changed
+
+- Match separate mpv window chrome to its settings menu surface, without a shared control-panel background; keep embedded and HTML5 player backdrop filters unchanged.
+
+- Cold Home keeps the CLIP search index cold: the Similar widget ranks by shared tags only, so opening Home no longer loads the full embedding matrix into the API process. CLIP hybrid ranking remains for Similar wall, Find scene and context-menu similar.
+- Desktop shell mounts the player, image viewer and review mode on first use, and loads documentation / duplicate-review / Home TagsAdd dialogs only when opened.
+
+- Video wall cards release decoded thumbnail bitmaps when they leave the preview band, so long infinite-scroll passes no longer keep every visited poster resident in the Electron renderer.
 
 - Review mode quick keys Q–O suggest tags from similar media (CLIP, then visual neighbors) or top favorites, with a source toggle, loading indicator, and session-focus tags first when the tray is set.
 
@@ -326,6 +324,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional automatic image tagging learns from existing library labels in selected categories, indexes available previews with the installed CLIP model, and adds only tags shared by at least three separate close examples. Background work is resumable, changes support history undo, removed predictions stay removed, and automatic assignments never become training examples.
 
 ### Fixed
+
+- The grid “Playing” plaque follows the playlist cursor immediately on next/prev instead of staying on the previous card until metadata finishes loading, and the label is shorter so it fits the poster.
 
 - The unread-dot badge on the notifications bell sits at the top-right of the icon instead of overlapping its left side.
 

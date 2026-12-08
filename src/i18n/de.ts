@@ -4511,7 +4511,7 @@ const de = {
       exit_fullscreen: 'Beenden Sie den Vollbildmodus',
       mute: 'Stumm',
       bookmark: 'Lesezeichen',
-      now_playing: 'Jetzt spielen',
+      now_playing: 'Spielt',
       switch_time: 'Wechseln Sie zwischen verstrichener und verbleibender Zeit',
       picture_in_picture: 'Bild-in-Bild-Modus',
       audio_track: 'Tonspur',

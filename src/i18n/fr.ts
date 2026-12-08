@@ -4511,7 +4511,7 @@ const fr = {
       exit_fullscreen: 'Quitter le plein écran',
       mute: 'Muet',
       bookmark: 'Marque-page',
-      now_playing: 'Je joue en ce moment',
+      now_playing: 'En lecture',
       switch_time: 'Basculer entre le temps écoulé et le temps restant',
       picture_in_picture: 'Mode image dans l\'image',
       audio_track: 'Piste audio',

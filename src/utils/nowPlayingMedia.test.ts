@@ -3,6 +3,7 @@ import {
   getNowPlayingMediaId,
   installNowPlayingMediaListener,
   resetNowPlayingMediaForTests,
+  resolveNowPlayingMediaId,
   setNowPlayingMediaId,
 } from '@/utils/nowPlayingMedia'
 
@@ -72,5 +73,26 @@ describe('nowPlayingMedia', () => {
     publisher.postMessage({mediaId: null})
     expect(getNowPlayingMediaId()).toBeNull()
     stop()
+  })
+
+  it('resolves the playlist cursor before the still-loading media object', () => {
+    expect(resolveNowPlayingMediaId({
+      active: true,
+      nowPlaying: 1,
+      playlist: [{id: 10}, {id: 20}],
+      media: {id: 10},
+    })).toBe(20)
+    expect(resolveNowPlayingMediaId({
+      active: true,
+      nowPlaying: 0,
+      playlist: [],
+      media: {id: 7},
+    })).toBe(7)
+    expect(resolveNowPlayingMediaId({
+      active: false,
+      nowPlaying: 0,
+      playlist: [{id: 3}],
+      media: {id: 3},
+    })).toBeNull()
   })
 })

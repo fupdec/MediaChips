@@ -5166,7 +5166,7 @@ const ru = {
       exit_fullscreen: 'Выйти из полного экрана',
       mute: 'Отключить звук',
       bookmark: 'Закладка',
-      now_playing: 'Сейчас воспроизводится',
+      now_playing: 'Играет',
       switch_time: 'Переключить прошедшее и оставшееся время',
       picture_in_picture: 'Режим картинка в картинке',
       audio_track: 'Звуковая дорожка',

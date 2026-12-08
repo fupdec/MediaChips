@@ -4511,7 +4511,7 @@ const pt = {
       exit_fullscreen: 'Sair da tela cheia',
       mute: 'Mudo',
       bookmark: 'Marcador',
-      now_playing: 'Agora jogando',
+      now_playing: 'A tocar',
       switch_time: 'Alternar entre o tempo decorrido e o tempo restante',
       picture_in_picture: 'Modo imagem em imagem',
       audio_track: 'Faixa de áudio',

@@ -695,9 +695,15 @@ onBeforeUnmount(() => {
   z-index: 0;
 }
 
-/* The stage casts its shadow from its own layer (below), not from the card. */
-.context-menu-stage-card > .item .item_wrapper {
-  box-shadow: none;
+/*
+ * The stage casts its shadow from its own layer (below), not from the card.
+ * Favorite pink glow (`.item.favorite > .item_wrapper` / image-only `.item_preview`)
+ * is more specific than a plain `.item .item_wrapper` rule, so clear those too.
+ */
+.context-menu-stage-card > .item .item_wrapper,
+.context-menu-stage-card > .item.favorite .item_wrapper,
+.context-menu-stage-card > .item.favorite .item_preview {
+  box-shadow: none !important;
   transition: box-shadow 0.28s ease;
 }
 
@@ -915,8 +921,10 @@ body.context-menu-stage-open .system-bar-custom.v-system-bar {
   transition: opacity 0.12s ease;
 }
 
-.context-menu-stage-card.is-closing > .item .item_wrapper {
-  box-shadow: none;
+.context-menu-stage-card.is-closing > .item .item_wrapper,
+.context-menu-stage-card.is-closing > .item.favorite .item_wrapper,
+.context-menu-stage-card.is-closing > .item.favorite .item_preview {
+  box-shadow: none !important;
 }
 
 /*

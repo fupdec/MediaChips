@@ -4511,7 +4511,7 @@ const es = {
       exit_fullscreen: 'Salir de pantalla completa',
       mute: 'Silenciar',
       bookmark: 'Marcador',
-      now_playing: 'Reproduciendo ahora',
+      now_playing: 'Reproduciendo',
       switch_time: 'Cambiar entre tiempo transcurrido y restante',
       picture_in_picture: 'Modo imagen en imagen',
       audio_track: 'Pista de audio',

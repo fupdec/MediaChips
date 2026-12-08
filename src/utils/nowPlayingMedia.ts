@@ -12,6 +12,17 @@ function normalizeMediaId(id: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+/** Id to paint on grid cards: playlist cursor first, then the loaded media object. */
+export function resolveNowPlayingMediaId(player: {
+  active: boolean
+  nowPlaying: number
+  playlist: Array<{id?: unknown} | null | undefined>
+  media?: {id?: unknown} | null
+}): number | null {
+  if (!player.active) return null
+  return normalizeMediaId(player.playlist[player.nowPlaying]?.id ?? player.media?.id)
+}
+
 function ensureChannel(): BroadcastChannel | null {
   if (typeof BroadcastChannel === 'undefined') return null
   if (!channel) channel = new BroadcastChannel(NOW_PLAYING_BROADCAST_CHANNEL)
