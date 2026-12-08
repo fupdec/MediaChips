@@ -944,6 +944,8 @@ const ko = {
     simple_mode_note: '앱이 현재 간소화된 보기입니다. 기본 기능만 표시되므로 먼저 편하게 익힐 수 있습니다. 모든 기능을 보려면 설정 → 일반에서 “고급 기능”을 켜세요.',
   },
   playlists: {
+    move_first: '맨 앞으로 이동',
+    move_last: '맨 뒤로 이동',
     new_playlist: '새 재생목록',
     playlist_name: '재생목록 이름',
     add_new_playlist: '새 재생목록 추가',

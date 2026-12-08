@@ -2295,6 +2295,8 @@ const en = {
     },
   },
   playlists: {
+    move_first: 'Move to first',
+    move_last: 'Move to last',
     new_playlist: 'New playlist',
     playlist_name: 'Playlist name',
     add_new_playlist: 'Add New Playlist',

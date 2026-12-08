@@ -1641,6 +1641,8 @@ const cn = {
     },
   },
   playlists: {
+    move_first: '移到开头',
+    move_last: '移到末尾',
     new_playlist: '新播放列表',
     playlist_name: '播放列表名称',
     add_new_playlist: '添加新播放列表',

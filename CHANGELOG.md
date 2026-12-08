@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore media titles in the playlist editor, prevent save button label truncation and disable native thumbnail dragging.
+- Keep playlist card playback controls above thumbnail collage images.
+
+### Added
+
+- Move playlist items directly to the first or last position from the editor.
+
 ### Changed
+
+- Refresh the compact playlist editor and name field; reveal item actions on hover or keyboard focus while keeping them visible on touch screens.
 
 - Player loading and buffering share one status notification with a compact spinner, connection speed and source details.
 

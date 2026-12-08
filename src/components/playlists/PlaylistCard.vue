@@ -281,6 +281,7 @@ const collageClass = computed(() => {
 
 .playlist-cover {
   position: relative;
+  isolation: isolate;
   aspect-ratio: 16 / 9;
   background: linear-gradient(145deg, #1f1f1f 0%, #121212 100%);
   cursor: pointer;
@@ -338,6 +339,8 @@ const collageClass = computed(() => {
 
 .playlist-cover__overlay {
   position: absolute;
+  // Collage images use z-index: 1, so controls must sit above them.
+  z-index: 2;
   inset: 0;
   display: flex;
   align-items: center;

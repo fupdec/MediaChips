@@ -1641,6 +1641,8 @@ const ja = {
     },
   },
   playlists: {
+    move_first: '先頭に移動',
+    move_last: '末尾に移動',
     new_playlist: '新しいプレイリスト',
     playlist_name: 'プレイリスト名',
     add_new_playlist: '新しいプレイリストを追加',

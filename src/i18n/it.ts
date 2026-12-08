@@ -944,6 +944,8 @@ const it = {
     simple_mode_note: "L'app è ora in vista semplificata: vengono mostrate solo le funzioni di base, così puoi prendere confidenza. Per vedere tutte le funzioni, attiva «Funzioni avanzate» in Impostazioni → Generale.",
   },
   playlists: {
+    move_first: 'Sposta all’inizio',
+    move_last: 'Sposta alla fine',
     new_playlist: 'Nuova playlist',
     playlist_name: 'Nome della playlist',
     add_new_playlist: 'Aggiungi nuova playlist',

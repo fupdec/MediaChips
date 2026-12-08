@@ -944,6 +944,8 @@ const pl = {
     simple_mode_note: 'Aplikacja jest teraz w widoku uproszczonym: pokazane są tylko podstawy, abyś mógł się najpierw oswoić. Aby zobaczyć wszystkie funkcje, włącz „Funkcje zaawansowane” w Ustawienia → Ogólne.',
   },
   playlists: {
+    move_first: 'Przenieś na początek',
+    move_last: 'Przenieś na koniec',
     new_playlist: 'Nowa playlista',
     playlist_name: 'Nazwa playlisty',
     add_new_playlist: 'Dodaj nową playlistę',

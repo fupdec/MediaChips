@@ -944,6 +944,8 @@ const tr = {
     simple_mode_note: 'Uygulama şu anda basitleştirilmiş görünümde: önce rahatça alışmanız için yalnızca temel özellikler gösteriliyor. Tüm özellikleri görmek için Ayarlar → Genel bölümünde “Gelişmiş özellikler”i açın.',
   },
   playlists: {
+    move_first: 'Başa taşı',
+    move_last: 'Sona taşı',
     new_playlist: 'Yeni oynatma listesi',
     playlist_name: 'Oynatma listesi adı',
     add_new_playlist: 'Yeni oynatma listesi ekle',

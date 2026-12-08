@@ -1641,6 +1641,8 @@ const es = {
     },
   },
   playlists: {
+    move_first: 'Mover al principio',
+    move_last: 'Mover al final',
     new_playlist: 'Nueva lista de reproducción',
     playlist_name: 'Nombre de la lista de reproducción',
     add_new_playlist: 'Agregar nueva lista de reproducción',

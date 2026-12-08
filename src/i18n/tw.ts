@@ -944,6 +944,8 @@ const tw = {
     simple_mode_note: '應用程式目前處於簡化檢視：僅顯示基本功能，讓你先熟悉環境。若要查看所有功能，請在設定 → 一般中開啟「進階功能」。',
   },
   playlists: {
+    move_first: '移到開頭',
+    move_last: '移到結尾',
     new_playlist: '新增播放清單',
     playlist_name: '播放清單名稱',
     add_new_playlist: '新增播放清單',

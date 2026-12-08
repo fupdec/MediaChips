@@ -2295,6 +2295,8 @@ const ru = {
     },
   },
   playlists: {
+    move_first: 'В начало',
+    move_last: 'В конец',
     new_playlist: 'Новый плейлист',
     playlist_name: 'Название плейлиста',
     add_new_playlist: 'Добавить новый плейлист',
