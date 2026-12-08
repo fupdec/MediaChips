@@ -22,6 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Desktop shell mounts the player, image viewer and review mode on first use, and loads documentation / duplicate-review / Home TagsAdd dialogs only when opened.
 
+- Native mpv is always used in the separate player window on macOS and Windows; the in-app player dialog always uses HTML5. The Native player (mpv) toggle was removed from Settings → Video Player. The main library window no longer attaches mpv or punches a video hole (that collapsed the sidebar under vibrancy).
+
+- In the separate player window the top status chip uses the same left inset as its gap below the title bar.
+
+- Player seek, volume, timeline hover/buffer/loading and the timed status chip progress use the theme primary color. System-menu palette picks update both Light and Dark colors so the always-dark player overlay tracks stay in sync with the status chip.
+
+- Native mpv chrome (separate window and embedded) uses a darker charcoal tint with drop shadows instead of glass; transport buttons stay more translucent than menus, mark form, marks lane and sidebars. Seek/volume tracks keep a light translucent unplayed lane with a dark rim so they stay visible on both dark and bright video.
+
+- Match separate mpv window chrome to its settings menu surface, without a shared control-panel background; keep embedded and HTML5 player backdrop filters unchanged.
+
 
 ### Fixed
 
@@ -38,6 +48,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - macOS sidebar vibrancy follows the app Dark / Light / System setting instead of staying on the OS appearance after the clear material landed.
 
 - Windows 11 (22H2+) sidebar chrome uses the same clear system backdrop as macOS (Acrylic), with an opaque content column and a translucent drawer.
+
+- Escape closes Markers Studio in the player even when focus is in the mark form fields.
+
+- Opening the in-app HTML player no longer toggles sidebar vibrancy off and on (that was only needed for embedded mpv), which had left Library / Tabs / Tags overlapping.
+
+- Closing the in-app native mpv player no longer leaves `mpv-native-*` / `--mpv-hole` on the main window, which had collapsed the sidebar layout.
+
+- Embedded native mpv punches the video hole through `.v-main` and the dialog scrim only, not `#app`, so the sidebar drawer is no longer clipped under vibrancy and stacked on itself.
+
+- Native mpv transport buttons keep a charcoal tint and light icons for every native session (separate window and embedded), so controls no longer vanish when backdrop blur cannot sample the video or a Light app theme leaks into the overlay.
+
+- Timeline hover thumbnails work again with the native mpv player: scrubbing uses the library grid sprite instead of a second HTML video that cannot open mpv's filesystem path or unsupported codecs.
+
+- Player timeline hover thumbs no longer show a 1px stripe of the next grid tile, and the mpv chrome tint no longer paints a full-width bar behind the time chip.
+
+- Separate mpv window side panels (playlist and marks) use an opaque charcoal fill so the transparent window no longer shows the desktop through them.
+
+- Native mpv no longer clears every overlay content background (player tooltips stayed blank), and playlist/marks sticky chips and mode toggles get the chrome button tint when backdrop blur is off.
+
+- Unplayed seek/volume tracks use a light translucent lane again so the full bar stays visible on black video; the dark rim still outlines it on bright frames.
+
+- Keep the separate native mpv window fully transparent after Light/Dark theme sync so the system fill cannot cover the video under Chromium; the player page shell stays clear too.
+
+- The separate player window keeps a black system fill and dark video overlays (status, menus, control scrim) for contrast; app Light/Dark still syncs OS chrome and theme settings without washing out controls over the picture. Native mpv windows stay transparent so the video surface is not covered by that black fill.
+
+- Keep the separate player window theme synchronized with theme and palette changes in the main application, including menus and dialogs.
+
+- Darken standalone mpv control surfaces and restore a lighter bottom video scrim across operating systems; use a dark timeline and marker lane with primary-colored playback progress, keep unplayed seek/volume tracks visible as light translucent bars, and paint the volume control on one shared surface.
+
+- Use tinted player controls without browser or native backdrop blur during mpv playback to avoid invisible chrome in the transparent window.
+
+- Keep macOS native mpv video composited below the HTML controls so a visible, clickable control panel cannot be painted over by the OpenGL surface.
+
+- Restore native mpv fullscreen controls on mouse movement even when the transparent video surface swallows DOM pointer events; hide them again after inactivity.
+
+- Player control chrome stays visible in the windowed Electron separate/native player (auto-hide only in fullscreen there); hover still uses the full control bar bounds, stays while settings/file menus are open, and any mousemove brings chrome back once it has faded out.
 
 ### Fixed
 

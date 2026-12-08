@@ -1,4 +1,8 @@
 import { useTheme } from 'vuetify'
+import {normalizeAppMenuTheme} from '@shared/electron/appMenuState'
+import {publishPlayerTheme} from '@/utils/playerThemeSync'
+import {isStandalonePlayerRoute} from '@/utils/playerWindow'
+import {syncNativeThemeSource} from '@/services/electronBridge'
 import { useSettingsStore } from '@/stores/settings'
 import type { SettingsState } from '@/types/settings'
 import {
@@ -59,6 +63,14 @@ export function useAppTheme() {
 
   function applyTheme() {
     applyAppThemeColors(theme, settings)
+    // Sidebar vibrancy/Acrylic follows Electron nativeTheme, not Vuetify — keep them aligned.
+    void syncNativeThemeSource(normalizeAppMenuTheme({
+      systemDarkMode: settings.system_dark_mode,
+      darkMode: settings.darkMode,
+    }))
+    if (!isStandalonePlayerRoute({query: Object.fromEntries(new URLSearchParams(window.location.search))})) {
+      publishPlayerTheme(settings)
+    }
   }
 
   return { applyTheme, resolveIsDarkMode }

@@ -5,22 +5,23 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createEventThrottle, isNativePlayerEnabled, resolveLibmpvPath, resolveMpvAddonPath} from './mpvNative'
 
 describe('isNativePlayerEnabled', () => {
-  it('is off unless the setting or the dev variable turns it on', () => {
-    expect(isNativePlayerEnabled({}, 'darwin', {})).toBe(false)
-    expect(isNativePlayerEnabled({nativePlayer: '0'}, 'darwin', {})).toBe(false)
-  })
-  it('turns on from the stored setting or MC_NATIVE_PLAYER', () => {
-    expect(isNativePlayerEnabled({nativePlayer: '1'}, 'darwin', {})).toBe(true)
-    expect(isNativePlayerEnabled({}, 'darwin', {MC_NATIVE_PLAYER: '1'})).toBe(true)
-  })
-  it('is available on macOS and Windows only', () => {
+  it('is on by default on macOS and Windows', () => {
+    expect(isNativePlayerEnabled({}, 'darwin', {})).toBe(true)
+    expect(isNativePlayerEnabled({nativePlayer: '0'}, 'darwin', {})).toBe(true)
     expect(isNativePlayerEnabled({nativePlayer: '1'}, 'win32', {})).toBe(true)
-    expect(isNativePlayerEnabled({}, 'win32', {})).toBe(false)
-    expect(isNativePlayerEnabled({nativePlayer: '1'}, 'linux', {MC_NATIVE_PLAYER: '1'})).toBe(false)
+    expect(isNativePlayerEnabled({}, 'win32', {})).toBe(true)
+  })
+  it('can be turned off with MC_NATIVE_PLAYER=0', () => {
+    expect(isNativePlayerEnabled({}, 'darwin', {MC_NATIVE_PLAYER: '0'})).toBe(false)
+    expect(isNativePlayerEnabled({nativePlayer: '1'}, 'win32', {MC_NATIVE_PLAYER: '0'})).toBe(false)
+  })
+  it('is unavailable on Linux', () => {
+    expect(isNativePlayerEnabled({}, 'linux', {})).toBe(false)
+    expect(isNativePlayerEnabled({}, 'linux', {MC_NATIVE_PLAYER: '1'})).toBe(false)
   })
   it('tolerates a missing config', () => {
-    expect(isNativePlayerEnabled(null, 'darwin', {})).toBe(false)
-    expect(isNativePlayerEnabled(undefined, 'darwin', {MC_NATIVE_PLAYER: '1'})).toBe(true)
+    expect(isNativePlayerEnabled(null, 'darwin', {})).toBe(true)
+    expect(isNativePlayerEnabled(undefined, 'darwin', {MC_NATIVE_PLAYER: '0'})).toBe(false)
   })
 })
 
@@ -104,3 +105,4 @@ describe('createEventThrottle', () => {
     vi.useRealTimers()
   })
 })
+

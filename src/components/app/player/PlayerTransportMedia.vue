@@ -7,15 +7,16 @@
       :offset="8"
       min-width="280"
       content-class="player-menu-card"
-    >
+
+      >
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps"
           :color="player.trimMode ? 'primary' : undefined"
           :density="density"
           variant="tonal"
           icon
-          dark
-        >
+
+      >
           <v-icon>mdi-dots-horizontal</v-icon>
           <div class="tip" :class="{'tip--suppressed': menuOpen}">{{ t('player.file_actions') }}</div>
         </v-btn>
@@ -44,7 +45,8 @@
           :text="t(isWebVideo ? 'player.trim_unavailable_stream' : 'player.trim_unavailable')"
           attach=".file-actions"
           location="start"
-        >
+
+      >
           <template #activator="{ props: tipProps }">
             <v-list-item
               v-bind="tipProps"
@@ -54,7 +56,8 @@
               :aria-disabled="!canOpenTrim"
               :title="t('player.controls.trim')"
               prepend-icon="mdi-content-cut"
-            >
+
+      >
               <template v-if="canOpenTrim" #append><v-hotkey keys="t"/></template>
             </v-list-item>
           </template>
@@ -65,7 +68,8 @@
           :active="player.studioMode"
           :title="t(player.studioMode ? 'player.studio_mode_on' : 'player.studio_mode')"
           prepend-icon="mdi-movie-open-edit-outline"
-        >
+
+      >
           <template #append><v-hotkey keys="shift+m"/></template>
         </v-list-item>
 
@@ -73,7 +77,8 @@
           @click="editVideo"
           :title="t('player.edit_video')"
           prepend-icon="mdi-square-edit-outline"
-        >
+
+      >
           <template #append><v-hotkey keys="e"/></template>
         </v-list-item>
 
@@ -106,7 +111,8 @@
     no-click-animation
     scrollable
     hide-overlay
-  >
+
+      >
     <v-card class="edit-dialog-card">
       <DialogHeader
         @close="dialog_video_edit = false"

@@ -1,5 +1,5 @@
 <template>
-  <v-theme-provider theme="dark">
+  <v-theme-provider :theme="overlayTheme">
     <div
       class="mark-menu"
       :class="{
@@ -253,7 +253,7 @@
           <v-btn
             :disabled="!canSubmit"
             :loading="markAdding.submitting"
-            color="primary"
+            color="success"
             variant="flat"
             size="small"
             rounded="xl"
@@ -303,6 +303,7 @@ import {
   normalizeMarkTime,
 } from '@/utils/markAdding'
 import {PLAYER_OVERLAY_ATTACH, playerTooltip} from '@/utils/playerOverlay'
+import {injectPlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
 
 interface MarkAddingData {
   text?: string
@@ -324,6 +325,7 @@ const playerStore = usePlayerStore()
 const dialogsStore = useDialogsStore()
 const itemsStore = useItemsStore()
 const {t} = useI18n()
+const overlayTheme = injectPlayerOverlayTheme()
 
 const form = ref<VFormInstance>(null)
 const mixedTagKeys = ref<MixedTagKey[]>([])

@@ -4,7 +4,8 @@
       icon
       variant="tonal"
       :density="density"
-      dark>
+
+      >
       <v-icon v-if="player.paused" large>mdi-play</v-icon>
       <v-icon v-else large>mdi-pause</v-icon>
       <div class="tip" style="left: 0">
@@ -18,7 +19,6 @@
       :density="density"
       style="overflow: visible"
       rounded="xl"
-      dark
       class="px-0 ml-3 neighbor-nav">
       <v-btn
         v-if="!isPrevDisabled"
@@ -27,7 +27,7 @@
         @mouseleave="prevHover = false"
         class="neighbor-nav__btn neighbor-nav__btn--prev"
         icon
-        dark
+
       >
         <v-icon>mdi-skip-previous</v-icon>
         <div class="tip tip--keys" :class="{'tip--suppressed': prevHover && prevItem}">
@@ -47,7 +47,7 @@
         </Transition>
       </v-btn>
 
-      <v-btn @click="stop" icon dark>
+      <v-btn @click="stop" icon>
         <v-icon>mdi-stop</v-icon>
         <div class="tip">
           <span class="mr-2" v-html="t('player.controls.stop')"/>
@@ -62,7 +62,7 @@
         @mouseleave="nextHover = false"
         class="neighbor-nav__btn neighbor-nav__btn--next"
         icon
-        dark
+
       >
         <v-icon>mdi-skip-next</v-icon>
         <div class="tip tip--keys" :class="{'tip--suppressed': nextHover && nextItem}">
@@ -90,8 +90,8 @@
       :density="density"
       rounded
       small
-      dark
-    >
+
+      >
       <span v-if="!player.timeRemain">{{ msToTime(player.currentTime) }}</span>
       <span v-else>- {{ msToTime(player.duration - player.currentTime) }}</span>
       <span class="mx-1">/</span>

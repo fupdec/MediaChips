@@ -8,15 +8,16 @@
       :close-on-content-click="false"
       content-class="player-menu-card"
       min-width="340"
-    >
+
+      >
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps"
           :density="density"
           :class="{'player-settings__btn--speed': player.speed !== 1}"
           variant="tonal"
           icon
-          dark
-        >
+
+      >
           <span v-if="player.speed !== 1" class="player-settings__speed">{{ player.speed }}×</span>
           <v-icon v-else>mdi-tune-variant</v-icon>
           <div class="tip" :class="{'tip--suppressed': menuOpen}">{{ t('player.settings') }}</div>

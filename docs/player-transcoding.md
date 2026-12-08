@@ -8,7 +8,7 @@ Audio is checked separately with the playback browser's `canPlayType()`. An unsu
 
 ## Native player (mpv)
 
-With **Settings → Video Player → Native player (mpv)** running, none of the above applies: mpv opens the original directly, decodes any container, and never remuxes or transcodes, so *Transcode unsupported formats* has no effect. A playback error then shows mpv's own reason instead of the browser-format advice. Previews and the audio player still use the browser.
+On macOS and Windows the **separate player window** always uses mpv: it opens the original directly, decodes any container, and never remuxes or transcodes, so *Transcode unsupported formats* has no effect there. The in-app player dialog always stays on HTML5 and still follows the transcoding rules above. A native playback error shows mpv's own reason instead of the browser-format advice. Previews and the audio player still use the browser.
 
 ## Seeking
 

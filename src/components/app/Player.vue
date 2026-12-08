@@ -13,7 +13,7 @@ import {VDialog} from 'vuetify/components/VDialog'
 import PlayerSurface from '@/components/app/player/PlayerSurface.vue'
 import {PLAYER_SESSION_KEY, usePlayerSession} from '@/composable/usePlayerSession'
 import {isPlayerUiActive} from '@/utils/playerShellState'
-import {setNowPlayingMediaId} from '@/utils/nowPlayingMedia'
+import {resolveNowPlayingMediaId, setNowPlayingMediaId} from '@/utils/nowPlayingMedia'
 
 const session = usePlayerSession()
 provide(PLAYER_SESSION_KEY, session)
@@ -28,9 +28,10 @@ const stopPlayerUiSync = watch(
   {immediate: true},
 )
 
-// Grid cards in the main window highlight the media open here (including the separate player).
+// Prefer playlist[nowPlaying]: media.id used to update only after metadata awaits, so next/prev
+// left the grid plaque on the previous card until loadSrc finished.
 const stopNowPlayingSync = watch(
-  () => (playerStore.active ? playerStore.media?.id ?? null : null),
+  () => resolveNowPlayingMediaId(playerStore),
   (mediaId) => {
     setNowPlayingMediaId(mediaId)
   },
@@ -73,6 +74,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  // Black fill for HTML5 / letterboxing. Native mpv sets this transparent in player.scss.
   background: #000;
 
   .player {
@@ -104,11 +106,4 @@ html.native-frame .player-standalone--win {
   --player-window-radius: 0px;
 }
 
-.not-macos {
-  .player-standalone {
-    .status-text {
-      left: 0;
-    }
-  }
-}
 </style>

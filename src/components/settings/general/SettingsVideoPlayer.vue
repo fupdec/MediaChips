@@ -15,23 +15,8 @@ import {setOption} from '@/services/settingsService'
 const SETTINGS = useSettingsStore()
 const appStore = useAppStore()
 const {t} = useI18n()
-// Offer the setting whenever the native backend reports libmpv support.
+// Separate-window mpv is always on when the native backend is built in.
 const nativePlayerSupported = ref(false)
-// Whether this session actually runs mpv: the main process reads the setting only at startup.
-const nativePlayerRunning = ref(false)
-const relaunching = ref(false)
-const nativePlayerNeedsRestart = computed(() =>
-  nativePlayerSupported.value && (SETTINGS.nativePlayer === '1') !== nativePlayerRunning.value,
-)
-const relaunchApp = async () => {
-  if (relaunching.value || !window.electronAPI?.invoke) return
-  relaunching.value = true
-  try {
-    await window.electronAPI.invoke('relaunch')
-  } catch {
-    relaunching.value = false
-  }
-}
 const clearingCache = ref(false)
 const cacheBytes = ref(0)
 
@@ -81,7 +66,6 @@ onMounted(async () => {
   if (!window.mpvAPI) return
   const availability = await window.mpvAPI.availability().catch(() => null)
   nativePlayerSupported.value = Boolean(availability?.supported)
-  nativePlayerRunning.value = Boolean(availability?.available)
 })
 </script>
 
@@ -108,35 +92,6 @@ onMounted(async () => {
     />
 
     <settings-switch
-      v-if="nativePlayerSupported"
-      option="nativePlayer"
-      :title="$t('settings_labels.video_player.native_player')"
-      :hint="$t('settings_labels.video_player.native_player_hint')"
-    />
-
-    <v-alert
-      v-if="nativePlayerNeedsRestart"
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="native-player-restart"
-    >
-      <div class="d-flex align-center flex-wrap ga-3">
-        <span>{{ $t('settings_labels.video_player.native_player_restart_hint') }}</span>
-        <v-btn
-          size="small"
-          variant="flat"
-          color="primary"
-          prepend-icon="mdi-restart"
-          :loading="relaunching"
-          @click="relaunchApp"
-        >
-          {{ $t('settings_labels.video_player.native_player_restart_now') }}
-        </v-btn>
-      </div>
-    </v-alert>
-
-    <settings-switch
       option="restorePlaybackTime"
       :title="$t('settings_labels.video_player.restore_playback_time')"
       :hint="$t('settings_labels.video_player.restore_playback_time_hint')"
@@ -152,7 +107,7 @@ onMounted(async () => {
     <settings-switch
       option="transcodeUnsupportedFormats"
       :title="$t('settings_labels.video_player.transcode_unsupported')"
-      :hint="$t('settings_labels.video_player.transcode_unsupported_hint') + (nativePlayerRunning ? ' ' + $t('settings_labels.video_player.transcode_unsupported_native_hint') : '')"
+      :hint="$t('settings_labels.video_player.transcode_unsupported_hint') + (nativePlayerSupported ? ' ' + $t('settings_labels.video_player.transcode_unsupported_native_hint') : '')"
       :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
     />
 
@@ -221,10 +176,6 @@ onMounted(async () => {
 <style scoped>
 .video-player-settings {
   container-type: inline-size;
-}
-
-.native-player-restart {
-  margin: 4px 0 12px;
 }
 
 .conversion-settings {

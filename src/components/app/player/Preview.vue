@@ -13,7 +13,13 @@
       :key="gridFrameKey"
       class="preview-frame grid-sprite-frame"
       :style="gridFrameStyle"
-    />
+    >
+      <div
+        v-if="gridSheetStyle"
+        class="grid-sprite-sheet"
+        :style="gridSheetStyle"
+      />
+    </div>
     <video
       v-else-if="!useTimelineFrames && !playerStore.isWebVideo"
       ref="preview"
@@ -26,7 +32,7 @@
       class="preview-generating"
     >
       <v-progress-circular
-        color="white"
+        color="primary"
         indeterminate
         size="28"
         width="2"
@@ -54,8 +60,16 @@ import {usePlayerStore} from '@/stores/player'
 import {useTasksStore} from '@/stores/tasks'
 import {getReadableDuration} from '@/services/formatUtils'
 import {typedApi} from '@/services/typedApi'
-import {pickGridFrameIndex, getPlayerPreviewAspectRatio} from '@/utils/playerPreviewPosition'
-import {buildContainedThumbFallbackStyle, buildGridSpriteFrameStyle} from '@/utils/gridSprite'
+import {
+  pickGridFrameIndex,
+  getPlayerPreviewAspectRatio,
+  shouldUseTimelineGridPreview,
+} from '@/utils/playerPreviewPosition'
+import {
+  buildContainedThumbFallbackStyle,
+  buildGridSpriteSheetStyle,
+  buildGridSpriteViewportStyle,
+} from '@/utils/gridSprite'
 import {buildVideoGridTaskParams} from '@shared/videoPreview'
 import {
   isThumbUnavailable,
@@ -86,10 +100,16 @@ watch(() => playerStore.media?.id, () => {
   lastHover.value = null
 })
 
-// A hidden <video> cannot seek reliably over a copy/network stream (it keeps showing the
-// same frame), so copy sources use the library grid sprite, like live transcode does.
+// A hidden <video> cannot seek reliably over a copy/network stream, and with native
+// mpv the player src is often a filesystem path / codec Chromium cannot decode — so
+// those modes use the library grid sprite, like live transcode does.
 const useTimelineFrames = computed(() =>
-  (playerStore.usesLiveTranscode || playerStore.usesCopySource) && !playerStore.isWebVideo,
+  shouldUseTimelineGridPreview({
+    isWebVideo: playerStore.isWebVideo,
+    usesLiveTranscode: playerStore.usesLiveTranscode,
+    usesCopySource: playerStore.usesCopySource,
+    nativeEngine: playerStore.nativeEngine,
+  }),
 )
 
 const aspectRatio = computed(() =>
@@ -160,12 +180,20 @@ const gridSpriteUrl = computed(() => {
   )
 })
 
+const useThumbFallback = computed(() =>
+  Boolean(
+    gridFrameFailed.value
+    && fallbackThumbUrl.value
+    && gridSpriteUrl.value === fallbackThumbUrl.value,
+  ),
+)
+
 const gridFrameStyle = computed(() => {
   const spriteUrl = gridSpriteUrl.value
   const frameIndex = gridFrameIndex.value
   if (!spriteUrl || frameIndex == null) return null
 
-  if (gridFrameFailed.value && fallbackThumbUrl.value && spriteUrl === fallbackThumbUrl.value) {
+  if (useThumbFallback.value) {
     return buildContainedThumbFallbackStyle(
       spriteUrl,
       aspectRatio.value,
@@ -173,12 +201,16 @@ const gridFrameStyle = computed(() => {
     )
   }
 
-  return buildGridSpriteFrameStyle(
-    spriteUrl,
-    frameIndex,
-    aspectRatio.value,
-    aspectRatio.value,
-  )
+  // Viewport + transform sheet (not background-position %): the latter rounds
+  // against (box − 300% image) and leaks a 1px stripe of the neighbor tile.
+  return buildGridSpriteViewportStyle(aspectRatio.value, aspectRatio.value)
+})
+
+const gridSheetStyle = computed(() => {
+  const spriteUrl = gridSpriteUrl.value
+  const frameIndex = gridFrameIndex.value
+  if (!spriteUrl || frameIndex == null || useThumbFallback.value) return null
+  return buildGridSpriteSheetStyle(spriteUrl, frameIndex)
 })
 
 const gridFrameKey = computed(() => {

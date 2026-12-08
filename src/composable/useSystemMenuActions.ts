@@ -36,7 +36,7 @@ function runEditCommand(command: string) {
 
 export function useSystemMenuActions(options: { onLock?: () => void } = {}) {
   const {t} = useI18n()
-  const {applyPalette, activeTheme} = useThemePalette()
+  const {applyPalette} = useThemePalette()
   const router = useRouter()
   const appStore = useAppStore()
   const itemsStore = useItemsStore()
@@ -85,7 +85,9 @@ export function useSystemMenuActions(options: { onLock?: () => void } = {}) {
   async function runSystemMenuAction(action: SystemMenuAction) {
     if (action.startsWith('setPalette:')) {
       const palette = recommendedThemePalettes.find(({id}) => action === `setPalette:${id}`)
-      if (palette && !(await applyPalette(palette, activeTheme()))) {
+      // Recommended palettes are light+dark pairs. Apply both so the always-dark
+      // player overlay (seek/volume primary) updates even when the app is in Light.
+      if (palette && !(await applyPalette(palette, 'both'))) {
         setNotification({
           type: 'error',
           title: t('settings_labels.appearance.recommended_colors'),

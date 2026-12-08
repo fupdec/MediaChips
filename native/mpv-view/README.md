@@ -19,7 +19,7 @@ npm run spike:mpv-native:build   # builds build/Release/mpvview.node
 
 libmpv is loaded with `dlopen`, so the addon builds from the headers in `include/mpv` only
 (ISC licensed, copied from mpv v0.40.0). N-API keeps the binary independent of the Electron version.
-The app loads it through `electron/mpvNative.ts` when `MC_NATIVE_PLAYER=1` is set.
+The app loads it through `electron/mpvNative.ts` for the separate player window on macOS and Windows. Set `MC_NATIVE_PLAYER=0` to disable it.
 
 ## Windows (work in progress)
 
@@ -33,7 +33,6 @@ resizes, minimizes or restores.
 :: Visual Studio Build Tools (Desktop development with C++) + Python are required by node-gyp
 npm run spike:mpv-native:build
 set MPV_LIB=C:\path\to\libmpv-2.dll
-set MC_NATIVE_PLAYER=1
 npm run electron
 ```
 

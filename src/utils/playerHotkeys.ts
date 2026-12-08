@@ -45,6 +45,15 @@ export function shouldHandlePlayerShortcut(event: KeyboardEvent, playerStore: Pl
   const target = event.target
   if (!(target instanceof Element)) return true
 
+  // Escape dismisses studio / trim / area-select even from form fields and chrome
+  // marked data-ignore-player-hotkeys (Markers Studio autofocuses inputs).
+  if (
+    event.code === 'Escape'
+    && (playerStore.studioMode || playerStore.trimMode || playerStore.areaSelecting)
+  ) {
+    return true
+  }
+
   const tagName = target.tagName
   if (tagName === 'INPUT' || tagName === 'TEXTAREA' || (target as HTMLElement).isContentEditable) {
     return false

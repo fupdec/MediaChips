@@ -1,7 +1,9 @@
 <template>
+  <v-theme-provider :theme="overlayTheme">
   <div
     @mousedown="stopSmoothScroll($event)"
     @mousemove="moveOverPlayer"
+    @mouseleave="leavePlayer"
     :class="{
       fullscreen: player.fullscreen,
       'no-cursor': hideCursor,
@@ -180,6 +182,7 @@
             aria-live="polite"
             class="status-text"
             :class="{
+              [`v-theme--${overlayTheme}`]: true,
               'status-text--timed': !showTranscodeSpinner && player.statusProgress != null,
               'status-text--title': !showTranscodeSpinner && player.statusLarge,
               'status-text--detailed': showTranscodeSpinner ? !!currentSource : !!player.statusDetails,
@@ -193,11 +196,10 @@
                 indeterminate
                 size="20"
                 width="2"
-                color="white"
+                color="primary"
               />
               <v-icon
                 v-else-if="player.displayStatusIcon && player.statusProgress == null"
-                dark
                 start
                 :style="player.statusColor ? {color: player.statusColor} : undefined"
               >
@@ -207,12 +209,15 @@
                 {{ playbackStatusText }}
               </span>
             </div>
-            <div v-if="!showTranscodeSpinner && player.statusProgress != null" class="status-text__progress">
-              <div
-                class="status-text__progress-fill"
-                :style="{width: `${player.statusProgress}%`}"
-              />
-            </div>
+            <v-progress-linear
+              v-if="!showTranscodeSpinner && player.statusProgress != null"
+              class="status-text__progress"
+              :model-value="player.statusProgress"
+              color="primary"
+              :height="3"
+              rounded
+              bg-opacity="0.25"
+            />
             <div v-if="showTranscodeSpinner && currentSource" class="status-text__source">
               <v-icon size="16" aria-hidden="true">{{ currentSource.icon }}</v-icon>
               <span>{{ currentSourceLabel }}</span>
@@ -244,10 +249,12 @@
       <Playlist @play="playVideoObject($event)"/>
     </div>
   </div>
+  </v-theme-provider>
 </template>
 
 <script setup lang="ts">
 import {computed, inject, onBeforeUnmount, ref, shallowRef, watch} from 'vue'
+import {providePlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
 import {useNativeVideoRect} from '@/composable/useNativeVideoRect'
 import {useNativePlayerProps} from '@/composable/useNativePlayerProps'
 import {useRemotePlaybackSpeed} from '@/composable/useRemotePlaybackSpeed'
@@ -282,8 +289,10 @@ import {
   shouldShowUpNextPreview,
 } from '@/composable/usePlayerTransportPlayback'
 import {shouldHidePlayerCursor} from '@/utils/playerControlsVisibility'
+import {isMpvNativeChromeActive} from '@/utils/mpvNativeChrome'
 
 const {t} = useI18n()
+const overlayTheme = providePlayerOverlayTheme()
 const session = inject(PLAYER_SESSION_KEY)!
 
 const {
@@ -304,6 +313,7 @@ const {
   closePlayer,
   stopSmoothScroll,
   moveOverPlayer,
+  leavePlayer,
   togglePause,
   toggleFullscreen,
   togglePictureInPicture,
@@ -424,12 +434,17 @@ const {panning, onPointerDown: panPointerDown, onClickCapture: panClickCapture} 
 usePlayerAbLoop(playerStore)
 usePlayerEqualizer(playerStore)
 
-// Native mpv draws below the web layer: reserve its rectangle and let the page show through.
+// Native mpv draws below the web layer in the separate player window only.
+// Never punch --mpv-hole / mpv-native-embedded into the main window (sidebar collapse).
 const nativeHostEl = ref<HTMLElement | null>(null)
+const nativeChromeOn = computed(() => isMpvNativeChromeActive({
+  nativeEngine: playerStore.nativeEngine,
+  playerActive: playerStore.active,
+  standaloneWindow: isPlayerWindow.value,
+}))
 useNativeVideoRect(
   nativeHostEl,
-  computed(() => playerStore.nativeEngine && !isAudioMode.value),
-  computed(() => !isPlayerWindow.value),
+  computed(() => nativeChromeOn.value && !isAudioMode.value),
 )
 useNativePlayerProps(playerStore, surfaceSize)
 
@@ -471,14 +486,21 @@ onBeforeUnmount(() => {
   window.clearTimeout(posterRevealTimer)
   detachPosterListeners?.()
 })
-// The standalone window is transparent as a whole; in the main window only the video area is cut out.
-watch([() => playerStore.nativeEngine, isPlayerWindow], ([on, standalone]) => {
-  const classes = document.documentElement.classList
-  classes.toggle('mpv-native-active', on)
-  classes.toggle('mpv-native-window', on && standalone)
-  classes.toggle('mpv-native-embedded', on && !standalone)
+// Separate player window only. Drop any leftover embedded hole from older sessions / HMR.
+watch([nativeChromeOn, isPlayerWindow], ([on, standalone]) => {
+  const root = document.documentElement
+  const classes = root.classList
+  const windowChrome = on && standalone
+  classes.toggle('mpv-native-active', windowChrome)
+  classes.toggle('mpv-native-window', windowChrome)
+  classes.remove('mpv-native-embedded')
+  root.style.removeProperty('--mpv-hole')
 }, {immediate: true})
-onBeforeUnmount(() => document.documentElement.classList.remove('mpv-native-active', 'mpv-native-window', 'mpv-native-embedded'))
+onBeforeUnmount(() => {
+  const root = document.documentElement
+  root.classList.remove('mpv-native-active', 'mpv-native-window', 'mpv-native-embedded')
+  root.style.removeProperty('--mpv-hole')
+})
 
 const setVideoPlayerRef = (el: unknown) => {
   const video = el as HTMLVideoElement | null

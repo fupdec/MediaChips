@@ -1,6 +1,36 @@
 import { describe, expect, it, vi } from 'vitest'
-import { handlePlayerKeydown } from '@/utils/playerHotkeys'
+import { handlePlayerKeydown, shouldHandlePlayerShortcut } from '@/utils/playerHotkeys'
 import { createDefaultPlayerFilters } from '@/utils/playerVideoFilters'
+
+describe('shouldHandlePlayerShortcut Escape', () => {
+  it('allows Escape from Inputs while Markers Studio is open', () => {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    const event = new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })
+    Object.defineProperty(event, 'target', { value: input })
+
+    expect(shouldHandlePlayerShortcut(event, { active: true, studioMode: true })).toBe(true)
+    expect(shouldHandlePlayerShortcut(event, { active: true, studioMode: false })).toBe(false)
+
+    input.remove()
+  })
+
+  it('allows Escape from data-ignore-player-hotkeys chrome in studio or trim', () => {
+    const host = document.createElement('div')
+    host.setAttribute('data-ignore-player-hotkeys', '')
+    const button = document.createElement('button')
+    host.appendChild(button)
+    document.body.appendChild(host)
+    const event = new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })
+    Object.defineProperty(event, 'target', { value: button })
+
+    expect(shouldHandlePlayerShortcut(event, { active: true, studioMode: true })).toBe(true)
+    expect(shouldHandlePlayerShortcut(event, { active: true, trimMode: true })).toBe(true)
+    expect(shouldHandlePlayerShortcut(event, { active: true })).toBe(false)
+
+    host.remove()
+  })
+})
 
 describe('handlePlayerKeydown seek', () => {
   it('uses absolute store time for arrow seek during live transcode', () => {

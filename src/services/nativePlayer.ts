@@ -10,21 +10,6 @@ let availability: Promise<boolean> | null = null
 let element: HTMLVideoElement | null = null
 let initializing: Promise<HTMLVideoElement | null> | null = null
 
-let playerWindowOnly = false
-
-/**
- * Windows plays natively only in the separate player window. Ask once at startup so that opening
- * a video from the main window goes there regardless of the "separate window" setting.
- */
-export async function detectNativePlayerMode(): Promise<void> {
-  const result = await window.mpvAPI?.availability().catch(() => null)
-  playerWindowOnly = Boolean(result?.playerWindowOnly)
-}
-
-export function nativePlayerNeedsWindow(): boolean {
-  return playerWindowOnly
-}
-
 export function isNativePlayerAvailable(): Promise<boolean> {
   const api = window.mpvAPI
   if (!api) return Promise.resolve(false)
@@ -40,7 +25,10 @@ export function acquireNativeElement(): Promise<HTMLVideoElement | null> {
   initializing ??= (async () => {
     const result = await api.init().catch(() => ({ok: false}))
     if (!result.ok) return null
-    document.documentElement.classList.toggle('mpv-native-blur', 'blurSupported' in result && Boolean(result.blurSupported))
+    // Native video and Chromium use separate compositors. Keep chrome on a simple
+    // tinted surface instead of combining native blur with browser backdrop filters.
+    document.documentElement.classList.remove('mpv-native-blur')
+    api.setBlurRegions?.([])
     const bridge: MpvBridge = {
       command: command => api.command(command),
       screenshot: () => api.screenshot(),

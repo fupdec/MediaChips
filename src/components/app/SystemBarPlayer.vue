@@ -2,8 +2,8 @@
   <v-system-bar
     :class="{ maximized: maximized }"
     class="system-bar-player"
-    color="rgb(29 29 29 / 38%)"
-    theme="dark"
+    :color="overlayTheme === 'dark' ? 'rgb(29 29 29 / 38%)' : 'rgb(255 255 255 / 72%)'"
+    :theme="overlayTheme"
     window
   >
     <v-spacer></v-spacer>
@@ -31,6 +31,7 @@ import {usePlayerStore} from '@/stores/player'
 import WindowControls from '@/components/ui/WindowControls.vue'
 import {useDisplay} from 'vuetify'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
+import {injectPlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
 
 defineProps<{
   disabled?: boolean
@@ -38,6 +39,7 @@ defineProps<{
 }>()
 
 const {platform} = useDisplay()
+const overlayTheme = injectPlayerOverlayTheme()
 const appStore = useAppStore()
 const playerStore = usePlayerStore()
 const {mediaWindowTitle} = storeToRefs(playerStore)

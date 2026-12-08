@@ -10,7 +10,8 @@ export function paletteGradient({header, headerEnd}: PaletteColors) {
   return `linear-gradient(to right, ${header}, ${headerEnd})`
 }
 
-function paletteOptions({light, dark}: ThemePalette, target: PaletteTarget) {
+/** Keys written for a palette apply; used by settings UI and the system-menu pair apply. */
+export function paletteOptions({light, dark}: ThemePalette, target: PaletteTarget) {
   const lightOptions = {
     appColorLightHeader: light.header,
     appColorLightPrimary: light.primary,

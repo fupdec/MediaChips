@@ -19,8 +19,10 @@ import {getMarkImagePath} from '@/utils/markThumb'
 import {saveWebVideoCurrentFrame} from '@/services/webVideoFrames'
 import {invalidateFileExistsCache} from '@/services/fileService'
 import {isWinElectronUi} from '@/utils/electronUi'
+import {clearStashedPlayVideo, takeStashedPlayVideo} from '@/utils/playerShellState'
 import {usePlayerHotkeys} from '@/composable/usePlayerHotkeys'
 import {usePlayerWindowBridge} from '@/composable/usePlayerWindowBridge'
+import {useNativePlayerPointer} from '@/composable/useNativePlayerPointer'
 import {usePlayerPlayback} from '@/composable/usePlayerPlayback'
 import {handlePlayerVideoWheel} from '@/utils/playerHotkeys'
 import {
@@ -48,7 +50,11 @@ import type { MediaItem } from '@/types/stores'
 import type { PlayVideoSwitch, PlayerControlsRef, PlayerMark, PlayerMarksComponentRef } from '@/types/player'
 import {getSegmentStart, isClipPlaylistItem} from '@/utils/mediaItem'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
-import {canAutoHidePlayerControls} from '@/utils/playerControlsVisibility'
+import {
+  canAutoHidePlayerControls,
+  isPlayerChromeMenuOpen,
+  isPointerOverPlayerControls,
+} from '@/utils/playerControlsVisibility'
 
 export function usePlayerSession() {
   const appStore = useAppStore()
@@ -281,6 +287,9 @@ export function usePlayerSession() {
       width: 2000,
       noClickAnimation: true,
       eager: true,
+      // Root overflow is already locked; Vuetify's default `block` scroll strategy would
+      // set `html { position: fixed }` and collapse the vibrancy sidebar under the dark scrim.
+      scrollStrategy: 'none',
     }
   })
 
@@ -314,6 +323,15 @@ export function usePlayerSession() {
     clearTimeout(timeoutControls.value)
   }
 
+  const getControlsEl = () => document.getElementById('player')?.querySelector('.controls') ?? null
+
+  /** Chrome has pointer-events:none gaps; derive hover from geometry + open player menus. */
+  const syncControlsHover = (clientX?: number, clientY?: number) => {
+    const overChrome = clientX != null && clientY != null
+      && isPointerOverPlayerControls(clientX, clientY, getControlsEl())
+    playerStore.mouseOverControls = overChrome || isPlayerChromeMenuOpen()
+  }
+
   const canHideControls = () => canAutoHidePlayerControls({
     active: playerStore.active,
     paused: playerStore.paused,
@@ -321,11 +339,42 @@ export function usePlayerSession() {
     trimMode: playerStore.trimMode,
     studioMode: playerStore.studioMode,
     markAdding: dialogsStore.markAdding.show,
+    fullscreen: playerStore.fullscreen,
+    // Transparent window hit-testing can drop mousemove and leave hidden chrome stuck off.
+    // Fullscreen uses an OS cursor fallback when native mpv swallows DOM mouse events.
+    fragilePointerSurface: isPlayerWindow.value || playerStore.nativeEngine,
   })
 
+  const scheduleHideControls = () => {
+    clearTimeout(timeoutControls.value)
+    if (!canHideControls()) return
+    timeoutControls.value = window.setTimeout(() => {
+      // Menus / pause / editing can start after this timer was scheduled.
+      if (isPlayerChromeMenuOpen()) {
+        playerStore.mouseOverControls = true
+        return
+      }
+      if (!canHideControls()) return
+      const hasNext = !isPlaylistNavDisabled({
+        playlistMode: playerStore.playlistMode,
+        playlistShuffle: playerStore.playlistShuffle,
+        nowPlaying: playerStore.nowPlaying,
+        playlistLength: playerStore.playlist.length,
+        direction: 'next',
+      })
+      if (shouldShowUpNextPreview({
+        remainingSeconds: getRemainingPlaybackSeconds(playerStore.currentTime, playerStore.duration),
+        hasNext,
+      })) return
+
+      playerStore.isControlsVisible = false
+    }, 3000)
+  }
+
   watch(canHideControls, (canHide) => {
-    if (!canHide) showControls()
-  })
+    if (canHide) scheduleHideControls()
+    else showControls()
+  }, {immediate: true})
 
   const toggleFullscreen = async () => {
     showControls()
@@ -458,30 +507,30 @@ export function usePlayerSession() {
     controls.value?.togglePause?.()
   }
 
-  const moveOverPlayer = debounce((e) => {
+  const moveOverPlayer = debounce((e: MouseEvent) => {
     if (!playerStore.active) return
-    if (!e.movementX && !e.movementY) return
+    // Hidden chrome drops pointer-events; revival must accept zero-movement mousemove
+    // (common over the transparent native player surface).
+    if (playerStore.isControlsVisible && !e.movementX && !e.movementY) return
+    syncControlsHover(e.clientX, e.clientY)
     showControls()
-    if (!canHideControls()) return
-
-    timeoutControls.value = window.setTimeout(() => {
-      // Hover, pause or editing can start after this timer was scheduled.
-      if (!canHideControls()) return
-      const hasNext = !isPlaylistNavDisabled({
-        playlistMode: playerStore.playlistMode,
-        playlistShuffle: playerStore.playlistShuffle,
-        nowPlaying: playerStore.nowPlaying,
-        playlistLength: playerStore.playlist.length,
-        direction: 'next',
-      })
-      if (shouldShowUpNextPreview({
-        remainingSeconds: getRemainingPlaybackSeconds(playerStore.currentTime, playerStore.duration),
-        hasNext,
-      })) return
-
-      playerStore.isControlsVisible = false
-    }, 3000)
+    scheduleHideControls()
   }, 5)
+
+  const leavePlayer = () => {
+    playerStore.mouseOverControls = isPlayerChromeMenuOpen()
+    if (!playerStore.active) return
+    scheduleHideControls()
+  }
+
+  useNativePlayerPointer(
+    computed(() => playerStore.active && playerStore.nativeEngine && playerStore.fullscreen),
+    ({x, y}) => {
+      syncControlsHover(x, y)
+      showControls()
+      scheduleHideControls()
+    },
+  )
 
   const openAddingMark = (type?: string) => {
     if (!playerStore.isLibraryMedia) return
@@ -681,6 +730,7 @@ export function usePlayerSession() {
   }
 
   const handlePlayVideoEvent: Handler = (event) => {
+    clearStashedPlayVideo()
     const payload = event as {
       video?: MediaItem
       videos?: MediaItem[]
@@ -729,6 +779,8 @@ export function usePlayerSession() {
     bindVideoElement(videoPlayer.value)
 
     eventBus.on('playVideo', handlePlayVideoEvent)
+    const stashedPlay = takeStashedPlayVideo()
+    if (stashedPlay) handlePlayVideoEvent(stashedPlay)
 
     attachPlayerWindowBridge({
       onPlayVideo: initPlayingVideo,
@@ -801,6 +853,7 @@ export function usePlayerSession() {
     disableLiveTranscode,
     stopSmoothScroll,
     moveOverPlayer,
+    leavePlayer,
     togglePause,
     toggleFullscreen,
     togglePictureInPicture,

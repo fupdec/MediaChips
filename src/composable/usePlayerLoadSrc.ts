@@ -39,6 +39,7 @@ import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 
 import {startNativeAt} from '@/services/nativePlayer'
+import {shouldPreferNativePlayer} from '@/utils/mpvNativeChrome'
 import {attachNativeWebVideo, attachWebVideo, disposeWebVideo, prepareWebVideoPlayback} from '@/services/webVideoPlayback'
 import {
   isLoadSrcSessionStale,
@@ -332,7 +333,11 @@ export function createPlayerLoadSrc({
       }
 
       const videoEl = await ensureVideoElement({
-        preferNative: !isAudioFilePath(media.path || ''),
+        // Embedded main-window dialog stays on HTML5; mpv only in the separate window.
+        preferNative: shouldPreferNativePlayer({
+          standaloneWindow: isPlayerWindow.value,
+          isAudio: isAudioFilePath(media.path || ''),
+        }),
       })
       if (isLoadSrcStale(session)) return
       if (!videoEl) {
@@ -352,6 +357,8 @@ export function createPlayerLoadSrc({
       playerStore.is_file_exists = Boolean(media.hasCopies) || (media.path ? await checkFileExists(media.path) : false)
       if (isLoadSrcStale(session)) return
       if (playerStore.playlist.length > 0) playerStore.nowPlaying = resolved.index
+      // Publish before metadata awaits so the grid "now playing" plaque tracks next/prev immediately.
+      playerStore.media = media
 
       await getMetadata(media, () => isLoadSrcStale(session))
       if (isLoadSrcStale(session)) return

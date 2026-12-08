@@ -79,12 +79,7 @@ const layout = () => {
 let hostObserver: ResizeObserver | null = null
 
 const onEscape = (event: KeyboardEvent) => {
-  const target = event.target
-  if (target instanceof HTMLElement && (
-    target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
-  )) {
-    return
-  }
+  // Escape always leaves Markers Studio, including from autofocused form fields.
   event.preventDefault()
   event.stopPropagation()
   emit('escape')

@@ -8,6 +8,21 @@ export function getPlayerPreviewAspectRatio(
   return (item?.width ?? 0) / (item?.height ?? 1) || 16 / 9
 }
 
+/**
+ * Prefer the library grid sprite over a second HTML `<video>` seeker when that
+ * element cannot show the hovered frame: live remux/transcode, copy streams,
+ * and native mpv (src is often a filesystem path / format Chromium cannot decode).
+ */
+export function shouldUseTimelineGridPreview(options: {
+  isWebVideo: boolean
+  usesLiveTranscode: boolean
+  usesCopySource: boolean
+  nativeEngine: boolean
+}): boolean {
+  if (options.isWebVideo) return false
+  return options.usesLiveTranscode || options.usesCopySource || options.nativeEngine
+}
+
 export interface PreviewTimelineMetrics {
   bottomPx: number
   leftPx: number

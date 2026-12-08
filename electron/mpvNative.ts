@@ -1,8 +1,9 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import {BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent} from 'electron'
+import {BrowserWindow, ipcMain, screen, type IpcMainEvent, type IpcMainInvokeEvent} from 'electron'
 import {getPlayerFrame} from './playerFrame'
+import {isPlayerOverlayWindow} from './playerOverlay'
 
 /**
  * Native mpv playback (macOS and Windows).
@@ -34,7 +35,7 @@ export type MpvAvailability = {
   available: boolean
   supported: boolean
   reason?: string
-  /** Windows main window: native playback exists, but only in the separate player window. */
+  /** Main library window: native playback exists, but only in the separate player window. */
   playerWindowOnly?: boolean
 }
 
@@ -148,14 +149,19 @@ const NETWORK_TUNING: Array<[string, string]> = [
   ['stream-lavf-o', 'multiple_requests=1'],
 ]
 
-/** Opt-in: env var for development, `nativePlayer` in the shell config file for users. */
+/**
+ * Always on for macOS/Windows (separate player window). The in-app dialog stays on HTML5.
+ * Set `MC_NATIVE_PLAYER=0` to disable for development or troubleshooting.
+ * The legacy `nativePlayer` config key is ignored.
+ */
 export function isNativePlayerEnabled(
-  config: Record<string, unknown> | null | undefined,
+  _config?: Record<string, unknown> | null,
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   if (platform !== 'darwin' && platform !== 'win32') return false
-  return env.MC_NATIVE_PLAYER === '1' || config?.nativePlayer === '1'
+  if (env.MC_NATIVE_PLAYER === '0') return false
+  return true
 }
 
 export function resolveMpvAddonPath(appRoot: string, resourcesPath: string | undefined): string | null {
@@ -276,7 +282,10 @@ export function createMpvNativeController(deps: {
     const libPath = resolveLibmpvPath(deps.resourcesPath)
     if (!win || !libPath || !ViewClass) return {ok: false, error: 'no window'}
     const frame = getPlayerFrame(win)
-    if (process.platform === 'win32' && !frame) return {ok: false, error: 'native playback runs in the player window on Windows'}
+    // Never attach libmpv to the main library window (hole punch / vibrancy collapses the sidebar).
+    if (!isPlayerOverlayWindow(win)) {
+      return {ok: false, error: 'native playback runs only in the separate player window'}
+    }
 
     const contentsId = event.sender.id
     destroyView(contentsId)
@@ -324,14 +333,31 @@ export function createMpvNativeController(deps: {
     }
     ipcMain.handle('mpv:availability', (event: IpcMainInvokeEvent) => {
       const availability = getAvailability()
-      // Windows: only the player window (which has a frame) plays natively.
-      if (process.platform === 'win32' && availability.available
-        && !getPlayerFrame(BrowserWindow.fromWebContents(event.sender))) {
-        return {available: false, supported: true, playerWindowOnly: true, reason: 'native playback runs in the player window on Windows'}
+      // Main library window: report unsupported here so the renderer never prefers mpv in-app.
+      if (availability.available && !isPlayerOverlayWindow(BrowserWindow.fromWebContents(event.sender))) {
+        return {
+          available: false,
+          supported: true,
+          playerWindowOnly: true,
+          reason: 'native playback runs only in the separate player window',
+        }
       }
       return availability
     })
     ipcMain.handle('mpv:init', init)
+    // Transparent native video can receive pointer motion instead of Chromium. Only expose
+    // the cursor inside the caller's own visible, focused player, in renderer CSS pixels.
+    ipcMain.handle('mpv:pointer', (event: IpcMainInvokeEvent) => {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      if (!views.has(event.sender.id) || !win || win.isDestroyed()
+        || !win.isVisible() || win.isMinimized() || !win.isFocused()) return null
+      const point = screen.getCursorScreenPoint()
+      const bounds = win.getContentBounds()
+      if (point.x < bounds.x || point.y < bounds.y
+        || point.x >= bounds.x + bounds.width || point.y >= bounds.y + bounds.height) return null
+      const zoom = event.sender.getZoomFactor() || 1
+      return {x: (point.x - bounds.x) / zoom, y: (point.y - bounds.y) / zoom}
+    })
     ipcMain.handle('mpv:tracks', (event: IpcMainInvokeEvent) => {
       const view = views.get(event.sender.id)
       return view ? readTracks(name => view.getProperty(name)) : []

@@ -1,12 +1,11 @@
 <template>
   <v-card
     ref="cardRef"
-    @mouseenter="player.mouseOverControls = true; emit('showControls')"
-    @mouseleave="player.mouseOverControls = false"
+    @mouseenter="emit('showControls')"
     :class="{hidden: !player.isControlsVisible}"
     class="controls"
     variant="text"
-    theme="dark"
+    :theme="overlayTheme"
     :ripple="false"
   >
     <div class="controls-inner px-6" @click.stop @dblclick.stop>
@@ -40,6 +39,7 @@ import {computed, onBeforeUnmount, onMounted, provide, ref} from 'vue'
 import {usePlayerStore} from '@/stores/player'
 import {useDialogsStore} from '@/stores/dialogs'
 import {usePlayerTransport} from '@/composable/usePlayerTransport'
+import {injectPlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
 import {PLAYER_TRANSPORT_KEY, type PlayerTransportEmit} from '@/composable/playerTransportKey'
 import PlayerTimeline from '@/components/app/player/PlayerTimeline.vue'
 import PlayerTransport from '@/components/app/player/PlayerTransport.vue'
@@ -62,6 +62,7 @@ const emit = defineEmits<{
 
 const playerStore = usePlayerStore()
 const dialogsStore = useDialogsStore()
+const overlayTheme = injectPlayerOverlayTheme()
 const player = computed(() => playerStore)
 const isAudioMode = computed(() => playerStore.isAudioMode)
 

@@ -1,5 +1,5 @@
 <template>
-  <v-theme-provider theme="dark">
+  <v-theme-provider :theme="overlayTheme">
     <aside
       v-show="playerStore.playlistVisible && player.playlist.length > 1"
       class="player-sidebar player-sidebar--playlist"
@@ -105,6 +105,7 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {usePlayerPlaylist} from '@/composable/usePlayerPlaylist'
 import {usePlayerSidebarSticky} from '@/composable/usePlayerSidebarSticky'
+import {injectPlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
 import PlaylistItem from '@/components/app/player/PlaylistItem.vue'
 import {playerTooltip} from '@/utils/playerOverlay'
 import {similarRadioActive, stopSimilarRadio} from '@/services/similarRadio'
@@ -116,6 +117,7 @@ const emit = defineEmits<{
   play: [payload: PlayVideoSwitch]
 }>()
 const {t} = useI18n()
+const overlayTheme = injectPlayerOverlayTheme()
 
 const playlistScroll = ref<{scrollToIndex: (index: number) => void} | null>(null)
 const {stickyEl, bodyStyle} = usePlayerSidebarSticky()

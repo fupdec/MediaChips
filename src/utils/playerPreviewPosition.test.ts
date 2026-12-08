@@ -5,6 +5,7 @@ import {
   computeTimelineHoverPercent,
   getPlayerPreviewAspectRatio,
   pickGridFrameIndex,
+  shouldUseTimelineGridPreview,
 } from './playerPreviewPosition'
 import {getGridFramePercent} from './gridSprite'
 
@@ -54,5 +55,19 @@ describe('playerPreviewPosition', () => {
     expect(getPlayerPreviewAspectRatio([], 0)).toBe(16 / 9)
     expect(getPlayerPreviewAspectRatio([{width: 1920, height: 1080}], 0)).toBeCloseTo(16 / 9)
     expect(getPlayerPreviewAspectRatio([{width: null, height: null}], 0)).toBe(16 / 9)
+  })
+
+  it('uses grid sprites for live, copy and native mpv timeline hover', () => {
+    const off = {
+      isWebVideo: false,
+      usesLiveTranscode: false,
+      usesCopySource: false,
+      nativeEngine: false,
+    }
+    expect(shouldUseTimelineGridPreview(off)).toBe(false)
+    expect(shouldUseTimelineGridPreview({...off, usesLiveTranscode: true})).toBe(true)
+    expect(shouldUseTimelineGridPreview({...off, usesCopySource: true})).toBe(true)
+    expect(shouldUseTimelineGridPreview({...off, nativeEngine: true})).toBe(true)
+    expect(shouldUseTimelineGridPreview({...off, nativeEngine: true, isWebVideo: true})).toBe(false)
   })
 })

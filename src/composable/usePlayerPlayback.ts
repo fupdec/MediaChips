@@ -407,7 +407,8 @@ export function usePlayerPlayback({
   }
 
   const ensureVideoElement = async (options: {preferNative?: boolean} = {}) => {
-    if (options.preferNative && await isNativePlayerAvailable()) {
+    // mpv is separate-window only; never attach a native view in the main library window.
+    if (options.preferNative && isPlayerWindow.value && await isNativePlayerAvailable()) {
       const native = await acquireNativeElement()
       if (native) {
         if (playerStore.player !== native) bindVideoElement(native)
@@ -447,6 +448,12 @@ export function usePlayerPlayback({
       abortVideoPlayback(playerStore.player)
       clearInterval(playerStore.currentTimeTimeout)
       void liveSession.clearLiveTranscodeHandlers()
+      // Drop native chrome with the dialog: nativeEngine alone used to keep mpv-native-* /
+      // --mpv-hole on the main window and collapse the sidebar after close.
+      if (playerStore.nativeEngine) {
+        stopNativePlayback()
+        playerStore.nativeEngine = false
+      }
     }
   }, {flush: 'sync'})
   onBeforeUnmount(() => {
@@ -456,6 +463,10 @@ export function usePlayerPlayback({
     abortVideoPlayback(playerStore.player)
     clearInterval(playerStore.currentTimeTimeout)
     void liveSession.clearLiveTranscodeHandlers()
+    if (playerStore.nativeEngine) {
+      stopNativePlayback()
+      playerStore.nativeEngine = false
+    }
   })
 
   return {

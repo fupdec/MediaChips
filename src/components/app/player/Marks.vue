@@ -1,5 +1,5 @@
 <template>
-  <v-theme-provider theme="dark">
+  <v-theme-provider :theme="overlayTheme">
     <aside
       v-if="player.marksVisible"
       class="player-sidebar player-sidebar--marks"
@@ -215,6 +215,7 @@ import PlayerMarkListItem from '@/components/app/player/PlayerMarkListItem.vue'
 import type {PlayerMark} from '@/types/player'
 import {MARK_FILTER_CHAPTER} from '@/utils/markAdding'
 import {PLAYER_SESSION_KEY} from '@/composable/usePlayerSession'
+import {injectPlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
 import {playerTooltip} from '@/utils/playerOverlay'
 import {usePlayerSidebarSticky} from '@/composable/usePlayerSidebarSticky'
 
@@ -226,6 +227,7 @@ const emit = defineEmits<{
 }>()
 const {t} = useI18n()
 const playerStore = usePlayerStore()
+const overlayTheme = injectPlayerOverlayTheme()
 const session = inject(PLAYER_SESSION_KEY, null)
 const generatingChapters = ref(false)
 const clipMode = ref(false)

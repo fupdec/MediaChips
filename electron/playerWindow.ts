@@ -12,6 +12,8 @@ import {
 } from 'electron'
 import type {WindowBoundsKind} from './windowBounds'
 import {resolveWindowIconPath} from './windowIcon'
+import {markPlayerWindowClear} from './playerWindowBackground'
+import {registerPlayerOverlay} from './playerOverlay'
 
 export type PlayerWindowController = {
   getWindow: () => BrowserWindow | null
@@ -188,6 +190,10 @@ export function createPlayerWindowController(deps: {
     } else {
       player = new BrowserWindow(getPlayerWindowOptions())
     }
+    // So mpv:init can refuse the main library window on every platform.
+    registerPlayerOverlay(player)
+    // Native video sits under Chromium: theme sync must never opaque this window.
+    if (deps.transparentWindow) markPlayerWindowClear(player)
     setupPlayerWindowEvents(player)
     if (!useFrame) {
       bindCaptionDoubleClick(player, Boolean(deps.transparentWindow))

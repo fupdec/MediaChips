@@ -1,7 +1,5 @@
 import {onBeforeUnmount, watch, type Ref} from 'vue'
 import {setNativeVideoRect} from '@/services/nativePlayer'
-import {collectNativeBlurRegions} from '@/utils/nativeVideoBlur'
-import {nativeVideoHolePath} from '@/utils/nativeVideoHole'
 
 const HIDDEN = {x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0, cw: 0, ch: 0}
 const HOLE_VAR = '--mpv-hole'
@@ -16,32 +14,24 @@ function roundedCornerRadius(el: HTMLElement): number {
   return 0
 }
 
+function clearHoleVar() {
+  document.documentElement.style.removeProperty(HOLE_VAR)
+}
+
 /**
  * Keeps the native mpv view glued to a DOM block. The view lives below the web layer, so the
  * block only reserves the space; it is polled every frame because layout changes (resize, panels
  * opening, fullscreen) have no single event, and only sends when the rectangle changes.
  *
- * With `punchHole`, the same rectangle is published as the `--mpv-hole` CSS variable, which the
- * stylesheet uses to cut the app UI and the dialog scrim out above the video (main-window player).
+ * Embedded main-window hole punch is gone (it collapsed the vibrancy sidebar). This still
+ * clears `--mpv-hole` so a leftover value from an older build cannot clip the shell.
  */
 export function useNativeVideoRect(
   hostEl: Ref<HTMLElement | null>,
   active: Ref<boolean>,
-  punchHole?: Ref<boolean>,
 ) {
-  const setHole = (rect: {x: number; y: number; w: number; h: number; r?: number} | null) => {
-    const root = document.documentElement
-    if (rect && punchHole?.value) {
-      root.style.setProperty(HOLE_VAR, nativeVideoHolePath({width: window.innerWidth, height: window.innerHeight}, rect))
-    } else {
-      root.style.removeProperty(HOLE_VAR)
-    }
-  }
-
   let frame = 0
   let last = ''
-  let lastBlur = ''
-  let nextBlur = 0
 
   const tick = () => {
     const el = hostEl.value
@@ -56,27 +46,7 @@ export function useNativeVideoRect(
       if (key !== last) {
         last = key
         setNativeVideoRect({x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left, cy: r.top, cw: r.width, ch: r.height, r: radius, fitWidth, fitHeight})
-        setHole({x: r.left, y: r.top, w: r.width, h: r.height, r: radius})
-        lastBlur = ''
-        nextBlur = 0
-      }
-      // Layout is measured at 10 Hz; video blur itself runs on every mpv frame on the GPU.
-      if (document.documentElement.classList.contains('mpv-native-blur') && performance.now() >= nextBlur) {
-        nextBlur = performance.now() + 100
-        const root = el.closest<HTMLElement>('.player') ?? el
-        const regions = collectNativeBlurRegions(root)
-        // Vuetify can teleport menus outside #player; they still need the video as a backdrop.
-        for (const overlay of document.querySelectorAll<HTMLElement>('.v-overlay--active')) {
-          if (!root.contains(overlay) && !overlay.contains(root)) {
-            regions.push(...collectNativeBlurRegions(overlay))
-          }
-        }
-        regions.splice(256)
-        const key = JSON.stringify(regions)
-        if (key !== lastBlur) {
-          lastBlur = key
-          window.mpvAPI?.setBlurRegions?.(regions)
-        }
+        clearHoleVar()
       }
     }
     frame = requestAnimationFrame(tick)
@@ -86,10 +56,8 @@ export function useNativeVideoRect(
     cancelAnimationFrame(frame)
     frame = 0
     last = ''
-    lastBlur = ''
-    nextBlur = 0
     window.mpvAPI?.setBlurRegions?.([])
-    setHole(null)
+    clearHoleVar()
   }
 
   watch(active, (on) => {

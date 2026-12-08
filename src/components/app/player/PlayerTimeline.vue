@@ -35,7 +35,7 @@
       @dblclick="openMarkAtPointer"
       @wheel.prevent.stop="wheelSeek"
       :disabled="!player.is_file_exists || player.playbackError || player.webVideoLoading"
-      :track-size="4"
+      :track-size="6"
       :class="[
         'timeline-slider pt-4',
         {
@@ -46,7 +46,9 @@
         },
       ]"
       :style="timelineTrackStyle"
-      color="white"
+      color="primary"
+      :track-color="overlayDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.4)'"
+      :track-opacity="1"
       step="0.05"
       min="0"
       :max="player.duration"
@@ -94,6 +96,7 @@ import PlayerNeighborPreview from '@/components/app/player/PlayerNeighborPreview
 import PlayerTrimRange from '@/components/app/player/PlayerTrimRange.vue'
 import PlayerAbLoopRange from '@/components/app/player/PlayerAbLoopRange.vue'
 import {usePlayerTimeline} from '@/composable/usePlayerTimeline'
+import {injectPlayerOverlayDark} from '@/composable/usePlayerOverlayTheme'
 import type {PlayerMark} from '@/types/player'
 
 defineProps<{
@@ -107,6 +110,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const overlayDark = injectPlayerOverlayDark()
 
 const {
   nextItem,

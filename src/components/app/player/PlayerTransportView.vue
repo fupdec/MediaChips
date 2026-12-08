@@ -3,9 +3,8 @@
       :density="density"
       rounded="xl"
       style="overflow: visible"
-      dark
       class="px-0 mr-2">
-      <v-btn @click="emit('toggleFullscreen')" icon dark>
+      <v-btn @click="emit('toggleFullscreen')" icon>
         <v-icon v-if="player.fullscreen">mdi-fullscreen-exit</v-icon>
         <v-icon v-else>mdi-fullscreen</v-icon>
         <div class="tip">
@@ -23,9 +22,8 @@
       :density="density"
       rounded="xl"
       style="overflow: visible"
-      dark
       class="volume px-0">
-      <v-btn @click="toggleMute" icon dark>
+      <v-btn @click="toggleMute" icon>
         <v-icon>mdi-{{ volumeIcon }}</v-icon>
         <div class="tip">
           <span class="mr-2" v-html="t('player.controls.mute')"/>
@@ -36,12 +34,14 @@
         v-model="displayVolume"
         @wheel.prevent.stop="handleVolumeSliderWheel"
         class="volume-slider ma-0 pl-2 pr-6"
-        color="white"
+        color="primary"
+        :track-color="overlayDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.4)'"
+        :track-opacity="1"
         width="100"
         min="0"
         step="0.05"
         max="1"
-        :track-size="4"
+        :track-size="6"
         hide-details
       />
     </v-btn-group>
@@ -51,8 +51,10 @@
 import {computed, inject} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {PLAYER_TRANSPORT_KEY} from '@/composable/playerTransportKey'
+import {injectPlayerOverlayDark} from '@/composable/usePlayerOverlayTheme'
 
 const {t} = useI18n()
+const overlayDark = injectPlayerOverlayDark()
 const {
   player,
   playerStore,

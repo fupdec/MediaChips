@@ -98,7 +98,14 @@ function startVite() {
 
 function startElectron() {
   killProcess(electronProc)
-  electronProc = spawn('npx', ['electron', '.'], {
+  const electronArgs = ['.']
+  // Optional CDP for reproducible desktop memory scrolls (scripts/bench-desktop-scroll-memory.mjs).
+  const cdpPort = Number(process.env.MEDIA_CHIPS_CDP_PORT || 0)
+  if (Number.isFinite(cdpPort) && cdpPort > 0) {
+    electronArgs.push(`--remote-debugging-port=${cdpPort}`)
+    console.log(`[electron-dev] CDP enabled on port ${cdpPort}`)
+  }
+  electronProc = spawn('npx', ['electron', ...electronArgs], {
     cwd: root,
     stdio: 'inherit',
     shell: true,

@@ -3,13 +3,12 @@
       :density="density"
       rounded="xl"
       style="overflow: visible"
-      dark
       class="mark-buttons px-0">
       <v-btn
         @click="toggleMarks"
         :color="player.marksVisible ? 'primary' : undefined"
         icon
-        dark
+
       >
         <v-icon size="20" v-if="player.marksVisible">mdi-tooltip</v-icon>
         <v-icon size="20" v-else>mdi-tooltip-outline</v-icon>
@@ -24,7 +23,7 @@
         @click="jumpToMark('prev')"
         class="mark-prev"
         icon
-        dark
+
       >
         <v-icon>mdi-chevron-left</v-icon>
         <div class="tip">
@@ -38,7 +37,7 @@
         @click="jumpToMark('next')"
         class="mark-next"
         icon
-        dark
+
       >
         <v-icon>mdi-chevron-right</v-icon>
         <div class="tip">
@@ -57,8 +56,8 @@
       :aria-disabled="playlistSingle"
       class="playlist-buttons mx-1"
       icon
-      dark
-    >
+
+      >
       <v-icon v-if="playerStore.playlistVisible">mdi-view-list</v-icon>
       <v-icon v-else>mdi-format-list-bulleted</v-icon>
       <div v-if="playlistSingle" class="tip">{{ t('player.playlist_single') }}</div>
