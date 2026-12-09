@@ -40,19 +40,43 @@
           : t('settings_labels.database.create_backup_now') }}
       </v-btn>
 
-      <StorageSummary
+      <v-btn
         v-if="databases.length"
+        color="primary"
+        rounded="pill"
+        variant="tonal"
+        prepend-icon="mdi-backup-restore"
+        @click="backupsDialog?.open()"
+      >
+        {{ t('settings_labels.database.manage_backups') }}
+      </v-btn>
+    </div>
+
+    <div
+      v-if="databases.length > 1"
+      class="databases__list-bar mb-4"
+    >
+      <StorageSummary
+        class="databases__summary"
         :count="databases.length"
         :size="formatTotalSize"
         :label="t('settings.groups.storage')"
         icon="mdi-database-outline"
       />
 
+      <div class="databases__sort">
+        <DeckSortPicker
+          v-model="databaseSort"
+          :items="databaseSortOptions"
+          :direction="databaseSortDirection"
+          @toggle-direction="databaseSortDirection = databaseSortDirection === 'asc' ? 'desc' : 'asc'"
+        />
+      </div>
     </div>
 
     <div class="databases__list">
       <div
-        v-for="item in databases"
+        v-for="item in sortedDatabases"
         :key="item.id"
         class="databases-card"
         :class="{
@@ -84,10 +108,13 @@
           </div>
 
           <div class="databases-card__stats">
-            <span class="databases-card__stat">
+            <span
+              v-tooltip:top="formatBackupExactTime(item.createdAt, intlLocale)"
+              class="databases-card__stat"
+            >
               <v-icon icon="mdi-calendar-outline" size="14" class="mr-1"/>
               {{ t('settings_labels.database.created') }}
-              {{ getDateFromMs(item.createdAt, locale) }}
+              {{ formatBackupAge(item.createdAt, now, intlLocale) }}
             </span>
             <span class="databases-card__stat databases-card__stat--mono">
               ID {{ item.id }}
@@ -95,6 +122,14 @@
             <span class="databases-card__stat databases-card__stat--strong">
               <v-icon icon="mdi-harddisk" size="14" class="mr-1"/>
               {{ formatDbSize(item.id) }}
+            </span>
+            <span
+              class="databases-card__stat"
+              v-tooltip:top="t('settings_labels.database.backups_button')"
+              :aria-label="`${t('settings_labels.database.backups_button')}: ${backupCountOf(item.id) ?? '…'}`"
+            >
+              <v-icon icon="mdi-archive-outline" size="14" class="mr-1"/>
+              {{ backupCountOf(item.id) ?? '…' }}
             </span>
             <v-btn
               v-if="reclaimableOf(item.id)"
@@ -127,19 +162,19 @@
         </div>
 
         <div class="databases-card__actions" @click.stop @keydown.stop>
-          <v-btn
-            class="databases-card__backups"
-            size="small"
-            rounded="pill"
-            variant="text"
-            color="primary"
-            prepend-icon="mdi-backup-restore"
-            @click="backupsDialog?.open(item.id)"
-          >
-            {{ t('settings_labels.database.backups_button') }}
-            <span class="databases-card__backup-count">{{ backupCountOf(item.id) ?? '…' }}</span>
-          </v-btn>
           <div class="databases-card__action-group">
+            <v-btn
+              v-if="item.active"
+              icon
+              variant="text"
+              size="small"
+              rounded="pill"
+              :aria-label="t('settings_labels.database.manage_backups')"
+              v-tooltip:top="t('settings_labels.database.manage_backups')"
+              @click="backupsDialog?.open(item.id)"
+            >
+              <v-icon icon="mdi-backup-restore" size="18"/>
+            </v-btn>
             <v-btn
               v-if="!item.active"
               icon
@@ -188,6 +223,7 @@
               <v-icon icon="mdi-delete-outline" size="18"/>
             </v-btn>
           </div>
+
         </div>
       </div>
     </div>
@@ -288,9 +324,13 @@ import {updateConfig, reloadApplicationAfterDatabaseChange} from '@/services/con
 import {ensureStarterMeta} from '@/services/ensureStarterMeta'
 import {setNotification} from '@/services/notificationService'
 import {runLibraryBackupTask} from '@/composable/libraryBackupTask'
+import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
+import {pickerOption} from '@/utils/pagePickerField'
+import {sortDatabases} from '@/utils/sortDatabases'
+import {formatBackupAge, formatBackupExactTime} from '@/utils/backupSorting'
+import {recapIntlLocale} from '@/utils/yearRecap'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {
-  getDateFromMs,
   getReadableFileSize,
   validateName,
 } from '@/services/formatUtils'
@@ -310,6 +350,9 @@ const proGate = useProFeatureGate()
 const dialogsStore = useDialogsStore()
 const tasksStore = useTasksStore()
 const {t, locale} = useI18n()
+const intlLocale = computed(() => recapIntlLocale(locale.value))
+const now = ref(Date.now())
+const clock = setInterval(() => { now.value = Date.now() }, 60_000)
 
 /* state */
 const dbName = ref('')
@@ -331,6 +374,16 @@ const buttons = ref<DialogHeaderButton[]>([])
 const formRef = ref<VFormInstance>(null)
 const dbSizes = ref<Record<string, number>>({})
 const dbBackupCounts = ref<Record<string, number>>({})
+const databaseSort = ref('date')
+const databaseSortDirection = ref<'asc' | 'desc'>('desc')
+const databaseSortOptions = computed(() => [
+  pickerOption('name', t('common.name'), 'sort-alphabetical-ascending'),
+  pickerOption('date', t('settings_labels.database.created'), 'calendar-outline'),
+  pickerOption('size', t('settings_labels.database.backups_sort_size'), 'harddisk'),
+])
+const sortedDatabases = computed(() => sortDatabases(
+  databases.value, databaseSort.value, databaseSortDirection.value, dbSizes.value, locale.value,
+))
 /** Unused space inside each library database, from the size request. */
 const dbReclaimable = ref<Record<string, number>>({})
 const compactingId = ref<string | null>(null)
@@ -861,6 +914,7 @@ async function confirmRemoving(item: DatabaseEntry) {
 
 onMounted(loadDatabaseSizes)
 onBeforeUnmount(() => {
+  clearInterval(clock)
   if (backupDoneTimer) clearTimeout(backupDoneTimer)
 })
 watch(databases, loadDatabaseSizes)
@@ -876,12 +930,36 @@ watch(databases, loadDatabaseSizes)
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 12px;
+  padding-block: 4px 8px;
+}
+
+.databases__list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px 12px;
+}
+
+.databases__summary {
+  margin-right: auto;
+  min-width: 0;
 }
 
 .databases__list {
   display: grid;
   gap: 10px;
+}
+
+.databases__sort {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.databases__sort :deep(.page-picker-field) {
+  max-width: 100%;
 }
 
 .databases-card {
@@ -1009,7 +1087,6 @@ watch(databases, loadDatabaseSizes)
   border-radius: 999px;
   overflow: hidden;
   background: rgba(var(--v-theme-on-surface), 0.08);
-  max-width: 420px;
 }
 
 .databases-card__bar-fill {
@@ -1033,7 +1110,8 @@ watch(databases, loadDatabaseSizes)
 
 .databases-card__actions {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 0 150px;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
 }
@@ -1041,11 +1119,15 @@ watch(databases, loadDatabaseSizes)
 .databases-card__action-group {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 0;
+  padding: 2px;
   border-radius: 999px;
   border: 1px solid rgba(var(--v-theme-on-surface), .08);
   background: rgba(var(--v-theme-surface), .85);
+}
+
+.databases-card__action-group :deep(.v-btn) {
+  --v-btn-height: 24px;
 }
 
 .databases__backup-btn {
@@ -1056,47 +1138,30 @@ watch(databases, loadDatabaseSizes)
   transform: scale(.97);
 }
 
-.databases-card__backups {
-  height: 34px;
-  padding-inline: 12px 6px;
-  border: 1px solid rgba(var(--v-theme-primary), .14);
-  background: rgba(var(--v-theme-primary), .06);
-  font-size: .8125rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.databases-card__backups :deep(.v-btn__prepend) {
-  margin-inline-end: 6px;
-}
-
-.databases-card__backups :deep(.v-icon) {
-  font-size: 18px;
-}
-
-.databases-card__backup-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  margin-inline-start: 10px;
-  padding-inline: 6px;
-  border-radius: 999px;
-  background: rgba(var(--v-theme-primary), .1);
-  font-size: .75rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
 @media (max-width: 700px) {
+  .databases__sort {
+    flex: 0 0 auto;
+  }
+
   .databases-card {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-areas:
+      'icon actions'
+      'meta meta';
+    column-gap: 16px;
+  }
+
+  .databases-card__icon {
+    grid-area: icon;
+  }
+
+  .databases-card__meta {
+    grid-area: meta;
   }
 
   .databases-card__actions {
-    margin-left: auto;
+    grid-area: actions;
   }
 }
 </style>

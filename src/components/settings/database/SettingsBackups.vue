@@ -29,11 +29,11 @@
           @close="!busy && !dialogsStore.process.show && (dialog = false)"
         />
 
-        <v-card-text class="backups-dialog__body pt-6 pb-5 px-4 px-sm-6">
+        <div class="backups-dialog__controls pt-6 pb-0 px-4 px-sm-6">
           <v-select
             v-model="databaseId"
             rounded="xl"
-            :items="databases"
+            :items="pickerDatabases"
             item-title="name"
             item-value="id"
             :label="t('settings_labels.database.backup_database')"
@@ -41,8 +41,29 @@
             variant="outlined"
             density="compact"
             hide-details
-            class="mb-4"
-          />
+            class="backups-database-picker mb-4"
+          >
+            <template #selection="{item}">
+              <DatabasePickerEntry
+                :database="item.raw"
+                :size="databaseSizes[item.raw.id]"
+                :backup-count="databaseBackupCounts[item.raw.id]"
+              />
+            </template>
+            <template #item="{props: itemProps, item, index}">
+              <v-list-item
+                v-bind="itemProps"
+                :title="undefined"
+                :class="{'backups-database-picker__item--alternate': index % 2 === 1}"
+              >
+                <DatabasePickerEntry
+                  :database="item.raw"
+                  :size="databaseSizes[item.raw.id]"
+                  :backup-count="databaseBackupCounts[item.raw.id]"
+                />
+              </v-list-item>
+            </template>
+          </v-select>
           <p class="backups-dialog__hint text-caption text-medium-emphasis mb-4">
             {{ t('settings_labels.database.backups_hint') }}
           </p>
@@ -59,21 +80,6 @@
               :disabled="backupLock.blocked.value"
               @click="createBackup"
             />
-
-            <div class="backups-toolbar__meta" v-if="isLoaded && backups.length">
-              <StorageSummary
-                :count="backups.length"
-                :size="formatBackupSize(totalBackupSize)"
-                :label="t('settings_labels.database.backups_button')"
-                icon="mdi-backup-restore"
-              />
-              <span
-                v-if="selected.length"
-                class="backups-toolbar__selected text-caption"
-              >
-                {{ t('settings_labels.database.backups_selected', {count: selected.length}) }}
-              </span>
-            </div>
 
             <div class="backups-toolbar__group">
               <v-btn
@@ -112,34 +118,35 @@
           </div>
 
           <div
-            v-if="isLoaded && backups.length"
-            class="backups-sort mb-3"
+            v-if="isLoaded && backups.length > 1"
+            class="backups-list-bar mb-3"
           >
-            <span class="backups-sort__label text-caption text-medium-emphasis">
-              {{ t('filters.sort_by') }}
-            </span>
-            <SettingsSegmentedControl
+            <div class="backups-list-bar__meta">
+              <StorageSummary
+                :count="backups.length"
+                :size="formatBackupSize(totalBackupSize)"
+                :label="t('settings_labels.database.backups_button')"
+                icon="mdi-backup-restore"
+              />
+              <span
+                v-if="selected.length"
+                class="backups-list-bar__selected text-caption"
+              >
+                {{ t('settings_labels.database.backups_selected', {count: selected.length}) }}
+              </span>
+            </div>
+
+            <DeckSortPicker
               v-model="sortField"
-              class="backups-sort__toggle"
-              :label="t('filters.sort_by')"
-              :items="[
-                {value: 'date', title: t('settings_labels.database.backups_sort_date'), icon: 'mdi-calendar-outline'},
-                {value: 'size', title: t('settings_labels.database.backups_sort_size'), icon: 'mdi-harddisk'},
-              ]"
-              compact
-            />
-            <v-btn
-              v-tooltip:top="t('filters.change_direction')"
-              :icon="sortDir === 'desc' ? 'mdi-sort-descending' : 'mdi-sort-ascending'"
-              :aria-label="t('filters.change_direction')"
-              color="primary"
-              variant="tonal"
-              rounded="pill"
-              size="small"
-              @click="toggleSortDir"
+              :items="sortOptions"
+              :direction="sortDir"
+              @toggle-direction="toggleSortDir"
             />
           </div>
 
+        </div>
+
+        <v-card-text class="backups-dialog__list pt-0 pb-5 px-4 px-sm-6">
           <div
             v-if="!isLoaded"
             class="backups-loading d-flex justify-center py-12"
@@ -438,7 +445,9 @@
 
 <script setup lang="ts">
 import StorageSummary from './StorageSummary.vue'
-import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
+import DatabasePickerEntry from './DatabasePickerEntry.vue'
+import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
+import {pickerOption} from '@/utils/pagePickerField'
 import {ref, computed, watch, onBeforeUnmount} from 'vue'
 import {backupTime, compareBackupFileNames, formatBackupAge, formatBackupExactTime} from '@/utils/backupSorting'
 import {recapIntlLocale} from '@/utils/yearRecap'
@@ -489,7 +498,11 @@ const showImportBrowseDialog = ref(false)
 const isLoaded = ref(false)
 const backups = ref<BackupEntry[]>([])
 const selected = ref<BackupEntry[]>([])
-const sortField = ref<'date' | 'size'>('date')
+const sortField = ref('date')
+const sortOptions = computed(() => [
+  pickerOption('date', t('settings_labels.database.backups_sort_date'), 'calendar-outline'),
+  pickerOption('size', t('settings_labels.database.backups_sort_size'), 'harddisk'),
+])
 const sortDir = ref<'asc' | 'desc'>('desc')
 
 const filePath = ref('')
@@ -500,11 +513,26 @@ const isFolderExists = ref<boolean | null>(null)
 const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
 const databases = computed(() => appStore.databases as DatabaseEntry[])
+const pickerDatabases = computed(() => [...databases.value].sort((a, b) => Number(b.active) - Number(a.active)))
+const databaseSizes = ref<Record<string, number>>({})
+const databaseBackupCounts = ref<Record<string, number>>({})
+async function loadDatabaseInfo() {
+  await Promise.all(databases.value.map(async ({id}) => {
+    try {
+      const {data} = await typedApi.getDatabaseSizes({ids: [id]})
+      if (typeof data.sizes?.[id] === 'number') databaseSizes.value[id] = data.sizes[id]
+      if (typeof data.backupCounts?.[id] === 'number') databaseBackupCounts.value[id] = data.backupCounts[id]
+    } catch (error) {
+      console.error('Failed to load database backup summary:', error)
+    }
+  }))
+}
 const selectedDatabase = computed(() => databases.value.find(item => item.id === databaseId.value))
 function open(id?: string) {
   if (busy.value || dialogsStore.process.show) return
   databaseId.value = id || databases.value.find(item => item.active)?.id || ''
   dialog.value = true
+  void loadDatabaseInfo()
   void getBackups()
 }
 defineExpose({open})
@@ -625,6 +653,7 @@ async function getBackups() {
     const {data} = await typedApi.getBackups(databaseId.value)
     if (version !== loadVersion) return
     backups.value = data || []
+    databaseBackupCounts.value[databaseId.value] = backups.value.length
   } catch (error) {
     if (version !== loadVersion) return
     setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
@@ -696,6 +725,7 @@ async function createBackup() {
   })
   if (!created) return
   await getBackups()
+  void loadDatabaseInfo()
   emit('changed')
 }
 
@@ -706,6 +736,7 @@ async function deleteBackups() {
       await typedApi.deleteBackup({name: i.date}, databaseId.value)
     }
     await getBackups()
+    void loadDatabaseInfo()
     emit('changed')
   } catch (error) {
     setNotification({type: 'error', text: getApiErrorMessage(error, t('common.error'))})
@@ -762,6 +793,7 @@ async function importBackupForDatabase() {
 
   try {
     await typedApi.importBackup({path}, databaseId.value)
+    void loadDatabaseInfo()
     emit('changed')
     await getBackups()
     dialogImport.value = false
@@ -905,9 +937,30 @@ async function chooseFile() {
     rgb(var(--v-theme-surface));
 }
 
+.backups-database-picker :deep(.v-select__selection) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.backups-database-picker__item--alternate {
+  background-color: rgba(var(--v-theme-on-surface), .035);
+}
+
 .backups-dialog__hint {
   line-height: 1.45;
   max-width: 42rem;
+}
+
+.backups-dialog__controls {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.backups-dialog__list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
 .backups-toolbar {
@@ -915,20 +968,6 @@ async function chooseFile() {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 12px;
-}
-
-.backups-toolbar__meta {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-right: auto;
-  min-width: 0;
-}
-
-.backups-toolbar__selected {
-  color: rgb(var(--v-theme-primary));
-  font-weight: 600;
 }
 
 .backups-toolbar__group {
@@ -943,19 +982,25 @@ async function chooseFile() {
   margin-left: auto;
 }
 
-.backups-sort {
+.backups-list-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 10px 12px;
 }
 
-.backups-sort__label {
-  flex: 0 0 auto;
+.backups-list-bar__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  min-width: 0;
 }
 
-.backups-sort__toggle {
-  flex: 0 1 auto;
+.backups-list-bar__selected {
+  color: rgb(var(--v-theme-primary));
+  font-weight: 600;
 }
 
 .backups-empty {

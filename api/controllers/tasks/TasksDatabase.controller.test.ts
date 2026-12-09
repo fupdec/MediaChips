@@ -194,6 +194,20 @@ describe('duplicateDb', () => {
 })
 
 describe('sizes', () => {
+  it('counts automatic database copies alongside ZIP archives', async () => {
+    const backups = path.join(root, 'databases', 'a', 'backups')
+    write(path.join(backups, 'manual.zip'))
+    write(path.join(backups, 'auto', 'snapshot-2026-12-09T10-35-00-000Z-periodic.sqlite.gz'))
+    write(path.join(backups, 'auto', 'pre-upgrade-2026-12-09T10-30-00-000Z.sqlite'))
+    write(path.join(backups, 'auto', 'snapshot-incomplete.sqlite.gz.partial'))
+    write(path.join(root, 'databases', 'b', 'backups', 'auto', 'snapshot-2026-12-09T10-35-00-000Z-periodic.sqlite.gz'))
+
+    const res = createResponse()
+    await build().controller.getDatabaseSizes(request({ids: ['a', 'b']}), res)
+
+    expect((res.body as {backupCounts: Record<string, number>}).backupCounts).toEqual({a: 3, b: 1})
+  })
+
   it('reports size and backup archive count per database', async () => {
     write(path.join(root, 'databases', 'a', 'db.sqlite'), '12345')
     write(path.join(root, 'databases', 'a', 'backups', 'one.zip'), 'zz')

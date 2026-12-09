@@ -10,6 +10,7 @@ import { getAppConfigPath } from '../../utils/appConfigPath'
 import { loadConfigFile, createDefaultConfig } from '../../../app/server/configFile'
 import { getDirectorySize } from '../../services/directorySize'
 import { createDirectorySizeCache } from '../../services/directorySizeCache'
+import { listAutoBackups } from '../../services/autoBackups'
 import { copyDatabaseDirectory } from '../../services/duplicateDatabase'
 import { importLibraryIntoActive } from '../../services/libraryMerge'
 import { compactDatabaseInWorker, hasRoomToCompact, measureDatabase } from '../../services/libraryCompaction'
@@ -30,9 +31,11 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
 
   const countBackupArchives = (dbDir: string): number => {
     const backupsPath = path.join(dbDir, 'backups')
-    if (!fs.existsSync(backupsPath)) return 0
     try {
-      return fs.readdirSync(backupsPath).filter((file) => path.extname(file) === '.zip').length
+      const archives = fs.existsSync(backupsPath)
+        ? fs.readdirSync(backupsPath).filter((file) => path.extname(file) === '.zip').length
+        : 0
+      return archives + listAutoBackups(dbDir).length
     } catch {
       return 0
     }
