@@ -31,6 +31,7 @@ export interface ServerConfig {
   allowLanAccess?: string
   checkForUpdatesAtStartup?: string
   selectedDisk?: string
+  locale?: string
   tpdbApiKey?: string
   transcodeUnsupportedFormats?: string
   transcodeMaxHeight?: string

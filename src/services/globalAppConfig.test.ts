@@ -48,6 +48,7 @@ describe('globalAppConfig', () => {
       allowLanAccess: '0',
       checkForUpdatesAtStartup: '1',
       selectedDisk: '',
+      locale: 'en',
       tpdbApiKey: '',
       transcodeUnsupportedFormats: '1',
       transcodeMaxHeight: '1080',
@@ -133,18 +134,54 @@ describe('globalAppConfig', () => {
 
     const settings = useSettingsStore()
     settings.tpdbApiKey = 'legacy-db-key'
+    settings.locale = 'ru'
 
     await migrateGlobalAppConfigFromDbIfNeeded({
       hadInDb: {
         tpdbApiKey: true,
+        locale: true,
       },
     })
 
     expect(updateConfig).toHaveBeenCalledWith(expect.objectContaining({
       zoom: '1.25',
       tpdbApiKey: 'legacy-db-key',
+      locale: 'ru',
     }))
     expect(settings.tpdbApiKey).toBe('legacy-db-key')
+    expect(settings.locale).toBe('ru')
+  })
+
+  it('prefers global locale over a per-database seed', async () => {
+    const app = useAppStore()
+    app.config = {
+      zoom: '1',
+      checkForUpdatesAtStartup: '1',
+      allowLanAccess: '0',
+      selectedDisk: '',
+      locale: 'de',
+      tpdbApiKey: '',
+      transcodeUnsupportedFormats: '1',
+      transcodeMaxHeight: '1080',
+      transcodeCacheMaxGb: '5',
+      nativePlayer: '0',
+      conversionCodec: 'auto',
+      conversionResolution: '1080',
+      conversionQuality: 'balanced',
+      conversionDestination: '',
+      conversionDeleteOriginal: '0',
+      conversionCompatibilityTest: '',
+    }
+
+    const settings = useSettingsStore()
+    settings.locale = 'en'
+
+    await migrateGlobalAppConfigFromDbIfNeeded({
+      hadInDb: {locale: true},
+    })
+
+    expect(settings.locale).toBe('de')
+    expect(updateConfig).not.toHaveBeenCalled()
   })
 
   it('persists only the changed global keys to config.json', async () => {
