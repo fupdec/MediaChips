@@ -56,6 +56,22 @@ describe('notifications store', () => {
     expect(store.notifications.some(n => n.id === id && n.hidden)).toBe(true)
   })
 
+  it('hideAllNotifications hides the entire pool and preserves notification history', () => {
+    setActivePinia(createPinia())
+    const store = useNotificationsStore()
+    const ids = Array.from({length: 5}, (_, index) =>
+      store.setNotification({type: 'info', text: String(index), timeout: 0}),
+    )
+
+    store.hideAllNotifications()
+
+    expect(store.getNotifications).toEqual([])
+    expect(store.getNotificationsHidden.map(notification => notification.id)).toEqual(ids)
+    expect(store.show).toBe(false)
+    store.setNotification({type: 'info', text: 'New notification', timeout: 0})
+    expect(store.getNotifications).toHaveLength(1)
+  })
+
   it('closeAllNotifications clears pool and menu', () => {
     setActivePinia(createPinia())
     const store = useNotificationsStore()

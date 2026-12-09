@@ -68,9 +68,26 @@
         variant="tonal"
         rounded="lg"
         height="40"
+        width="40"
+        icon
+        :aria-label="t('appbar.closeAll')"
+        :title="t('appbar.closeAll')"
       >
-        <v-icon start>mdi-notification-clear-all</v-icon>
-        {{ t('appbar.closeAll') }}
+        <v-icon>mdi-notification-clear-all</v-icon>
+      </v-btn>
+      <v-btn
+        @click="hideAll"
+        class="notifications-pool__action-btn"
+        color="secondary"
+        variant="tonal"
+        rounded="lg"
+        height="40"
+        width="40"
+        icon
+        :aria-label="t('appbar.hideAllNotifications')"
+        :title="t('appbar.hideAllNotifications')"
+      >
+        <v-icon>mdi-minus</v-icon>
       </v-btn>
     </div>
   </div>
@@ -207,6 +224,11 @@ const showAll = () => {
   hideTaskSummary()
   // Open the panel without archiving live toasts — they pause in the pool and resume on close.
   notificationsStore.show = true
+}
+
+const hideAll = () => {
+  hideTaskSummary()
+  notificationsStore.hideAllNotifications()
 }
 
 const closeAll = () => {
