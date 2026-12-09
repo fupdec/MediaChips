@@ -12,6 +12,18 @@ import {
 } from '@shared/schemas'
 import {validated} from './validate'
 
+export interface ScraperSiteProfile {
+  id?: number | string
+  uuid?: string
+  name?: string
+  short_name?: string
+  url?: string
+  description?: string
+  logo?: string
+  favicon?: string
+  poster?: string
+}
+
 export const scrapersApi = {
   searchScraperPerformers(params: {gender?: string; page?: number; q?: string; performerId?: string} = {}) {
     return apiClient.get(API_ROUTES.scraperSearchPerformers, {params}).then((res) => ({
@@ -21,7 +33,7 @@ export const scrapersApi = {
   },
 
   searchScraperSites(params: {q?: string; page?: number; siteId?: string} = {}) {
-    return apiClient.get(API_ROUTES.scraperSearchSites, {params})
+    return apiClient.get<{data?: ScraperSiteProfile[]}>(API_ROUTES.scraperSearchSites, {params})
   },
 
   searchScraperScenes(body: {query: string; limit?: number}) {

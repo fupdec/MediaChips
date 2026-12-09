@@ -246,11 +246,13 @@ describe('web video quality changes and recovery', () => {
     vi.mocked(typedApi.getVideoMetadata).mockImplementationOnce(() => new Promise(resolve => {finish = resolve}) as never)
     const pending = loader.loadSrc(other)
     await vi.waitFor(() => expect(typedApi.getVideoMetadata).toHaveBeenCalledTimes(1))
+    // The requested card becomes current before metadata resolves. Stop keeps that selection.
+    expect(player.media?.id).toBe(other.id)
     player.player = null
     player.playerStop()
     finish({data: {duration: 500}})
     await pending
-    expect(player.media?.id).toBe(17)
+    expect(player.media?.id).toBe(other.id)
     expect(player.metadata).toEqual({})
     expect(player.webVideoLoading).toBe(false)
     expect(player.paused).toBe(true)

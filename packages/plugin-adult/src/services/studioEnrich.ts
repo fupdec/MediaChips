@@ -1,17 +1,8 @@
 import {typedApi} from '@/services/typedApi'
 import type {Meta, Tag} from '@/types/stores'
+import type {ScraperSiteProfile as TpdbSiteProfile} from '@/services/typedApi/scrapers'
 
-export interface TpdbSiteProfile {
-  id?: number | string
-  uuid?: string
-  name?: string
-  short_name?: string
-  url?: string
-  description?: string
-  logo?: string
-  favicon?: string
-  poster?: string
-}
+export type {ScraperSiteProfile as TpdbSiteProfile} from '@/services/typedApi/scrapers'
 
 export interface StudioSiteImageSlots {
   /** Card / main thumb — prefer portrait poster over wide wordmark logos. */
@@ -63,13 +54,13 @@ export async function fetchTpdbSiteProfile({
   if (id) {
     const {data} = await typedApi.searchScraperSites({siteId: id})
     const site = Array.isArray(data?.data) ? data.data[0] : null
-    if (site) return site as TpdbSiteProfile
+    if (site) return site
   }
 
   const name = String(siteName || '').trim()
   if (!name) return null
   const {data} = await typedApi.searchScraperSites({q: name, page: 1})
-  const list = Array.isArray(data?.data) ? data.data as TpdbSiteProfile[] : []
+  const list = Array.isArray(data?.data) ? data.data : []
   return pickExactSite(list, name)
 }
 
