@@ -30,6 +30,13 @@ export interface CreatedPerformerTag {
   metaId: number
 }
 
+/** A studio tag created while applying a scene; optional TPDB site id for direct fetch. */
+export interface CreatedStudioTag {
+  tagId: number
+  metaId: number
+  providerId?: string | null
+}
+
 export type SceneAutoApplyError =
   | 'not_exact_match'
   | 'needs_review'
@@ -37,6 +44,18 @@ export type SceneAutoApplyError =
   | 'no_config'
   | 'save_failed'
   | 'api_error'
+  | 'rate_limited'
+
+function classifySceneMatchError(error: unknown): SceneAutoApplyError {
+  const message = error instanceof Error ? error.message : String(error || '')
+  if (/api key is not configured|TPDB_API_KEY|rejected the API key/i.test(message)) {
+    return 'api_error'
+  }
+  if (/rate limit|too many attempts|status code 429/i.test(message)) {
+    return 'rate_limited'
+  }
+  return 'api_error'
+}
 
 export interface SceneAutoApplyResult {
   success: boolean
@@ -52,9 +71,13 @@ export interface SceneAutoApplyResult {
   renamedPath?: string
   /** Performer tags this apply created (names only) - the caller may enrich them. */
   createdPerformers?: CreatedPerformerTag[]
+  /** Studio tags this apply created (names only) - the caller may enrich them from /sites. */
+  createdStudios?: CreatedStudioTag[]
   /** Set with `error: 'needs_review'`: candidates for the review queue, best first. */
   reviewCandidates?: SceneReviewCandidate[]
   error?: SceneAutoApplyError
+  /** Extra detail for `save_failed` / unexpected throws (shown in the batch UI). */
+  errorDetail?: string
 }
 
 type MediaFieldValue = string | number | boolean | string[] | number[] | null | undefined
@@ -237,13 +260,16 @@ async function applyTransferredFieldsToMediaValues({
   vals,
   allTags,
   assignedItems,
+  sceneStudio,
 }: {
   fields: ScraperTransferField[]
   vals: MediaValues
   allTags: Tag[]
   assignedItems: AssignedMeta[]
-}): Promise<CreatedPerformerTag[]> {
+  sceneStudio?: {id?: string | null; name?: string | null} | null
+}): Promise<{createdPerformers: CreatedPerformerTag[]; createdStudios: CreatedStudioTag[]}> {
   const createdPerformers: CreatedPerformerTag[] = []
+  const createdStudios: CreatedStudioTag[] = []
   for (const field of fields) {
     if (!field.isTransfered) continue
 
@@ -276,13 +302,22 @@ async function applyTransferredFieldsToMediaValues({
           createdPerformers.push({tagId: Number(tag.id), metaId})
         }
       }
+      if (field.key === 'studio') {
+        for (const tag of allTags.slice(tagsBefore)) {
+          createdStudios.push({
+            tagId: Number(tag.id),
+            metaId,
+            providerId: sceneStudio?.id || null,
+          })
+        }
+      }
       continue
     }
 
     vals[storageKey] = field.valueCurrent as MediaFieldValue
   }
 
-  return createdPerformers
+  return {createdPerformers, createdStudios}
 }
 
 async function saveMediaValues(
@@ -429,20 +464,35 @@ export async function applyManualSceneTransferToMedia({
     }
 
     const vals = await loadMediaValues(media, assignedItems)
-    await applyTransferredFieldsToMediaValues({fields, vals, allTags, assignedItems})
+    const studioField = fields.find((field) => field.key === 'studio' && field.isTransfered)
+    const studioName = Array.isArray(studioField?.valueCurrent)
+      ? String(studioField?.valueCurrent[0] || '').trim()
+      : String(studioField?.valueCurrent || '').trim()
+    const {createdPerformers, createdStudios} = await applyTransferredFieldsToMediaValues({
+      fields,
+      vals,
+      allTags,
+      assignedItems,
+      sceneStudio: studioName ? {name: studioName} : null,
+    })
 
     const posterUrl = String(selectedPosterUrl || '').trim()
     let posterFailed = false
     if (posterUrl) {
-      const posterResult = await applyScenePosterToVideoThumb({
-        url: posterUrl,
-        mediaId,
-        mediaPath,
-        mediaTypeFolder,
-        mediaWidth: media.width,
-        mediaHeight: media.height,
-      })
-      posterFailed = !posterResult.success
+      try {
+        const posterResult = await applyScenePosterToVideoThumb({
+          url: posterUrl,
+          mediaId,
+          mediaPath,
+          mediaTypeFolder,
+          mediaWidth: media.width,
+          mediaHeight: media.height,
+        })
+        posterFailed = !posterResult.success
+      } catch (error) {
+        console.error('Manual scene poster apply threw:', error)
+        posterFailed = true
+      }
     }
 
     await saveMediaValues(mediaId, vals, assignedItems)
@@ -450,17 +500,29 @@ export async function applyManualSceneTransferToMedia({
     let markersImported = 0
     const settingsStore = useSettingsStore()
     if (markers.length) {
-      const markerMetaId = Number(settingsStore.sceneScraperMarkerMetaId) || null
-      markersImported = await applySelectedSceneMarkers({
-        mediaId,
-        markers,
-        markerMetaId,
-        allTags,
-      })
+      try {
+        const markerMetaId = Number(settingsStore.sceneScraperMarkerMetaId) || null
+        markersImported = await applySelectedSceneMarkers({
+          mediaId,
+          markers,
+          markerMetaId,
+          allTags,
+        })
+      } catch (error) {
+        console.error('Manual scene marker import failed:', error)
+      }
     }
 
     // Re-read relations from DB so the card update matches what was persisted.
-    const relations = await readMediaCardRelations(mediaId)
+    let mediaTags: ItemTagRef[] | undefined
+    let mediaValues: ItemValueRef[] | undefined
+    try {
+      const relations = await readMediaCardRelations(mediaId)
+      mediaTags = relations.mediaTags
+      mediaValues = relations.mediaValues
+    } catch (error) {
+      console.warn('Manual scene transfer saved, but card relations reload failed:', error)
+    }
 
     if (sceneId) {
       void recordSceneIdentifications([{mediaId, status: 'matched', sceneId, method: 'manual'}])
@@ -476,17 +538,23 @@ export async function applyManualSceneTransferToMedia({
       sceneTitle,
       markersImported,
       posterFailed,
-      mediaTags: relations.mediaTags,
-      mediaValues: relations.mediaValues,
+      createdPerformers,
+      createdStudios,
+      mediaTags,
+      mediaValues,
     }
   } catch (error) {
     console.error('Manual scene transfer failed:', error)
+    const detail = error instanceof Error && error.message.trim()
+      ? error.message.trim()
+      : String(error || '').trim()
     return {
       success: false,
       mediaId,
       mediaName: media.name,
       sceneTitle,
       error: 'save_failed',
+      errorDetail: detail || undefined,
     }
   }
 }
@@ -537,21 +605,33 @@ export async function autoApplySceneToMedia({
       })
 
     const vals = {...currentValues}
-    const createdPerformers = await applyTransferredFieldsToMediaValues({fields, vals, allTags, assignedItems})
+    const {createdPerformers, createdStudios} = await applyTransferredFieldsToMediaValues({
+      fields,
+      vals,
+      allTags,
+      assignedItems,
+      sceneStudio: scene.studio,
+    })
 
     let posterFailed = false
     if (shouldApplyAutoPoster(settings.sceneAutoApplyPoster, applyPoster)) {
       const poster = pickBestSceneImage(scene.images)
       if (poster?.url) {
-        const posterResult = await applyScenePosterToVideoThumb({
-          url: poster.url,
-          mediaId,
-          mediaPath,
-          mediaTypeFolder,
-          mediaWidth: media.width,
-          mediaHeight: media.height,
-        })
-        posterFailed = !posterResult.success
+        try {
+          const posterResult = await applyScenePosterToVideoThumb({
+            url: poster.url,
+            mediaId,
+            mediaPath,
+            mediaTypeFolder,
+            mediaWidth: media.width,
+            mediaHeight: media.height,
+          })
+          posterFailed = !posterResult.success
+        } catch (error) {
+          // Poster is best-effort — do not fail the whole scene apply.
+          console.error('Scene poster apply threw:', error)
+          posterFailed = true
+        }
       }
     }
 
@@ -585,7 +665,15 @@ export async function autoApplySceneToMedia({
       if (renamed.renamed) renamedPath = renamed.newPath
     }
 
-    const relations = await readMediaCardRelations(mediaId)
+    let mediaTags: ItemTagRef[] | undefined
+    let mediaValues: ItemValueRef[] | undefined
+    try {
+      const relations = await readMediaCardRelations(mediaId)
+      mediaTags = relations.mediaTags
+      mediaValues = relations.mediaValues
+    } catch (error) {
+      console.warn('Scene apply saved, but card relations reload failed:', error)
+    }
 
     return {
       success: true,
@@ -599,17 +687,22 @@ export async function autoApplySceneToMedia({
       markersImported,
       posterFailed,
       createdPerformers,
-      mediaTags: relations.mediaTags,
-      mediaValues: relations.mediaValues,
+      createdStudios,
+      mediaTags,
+      mediaValues,
     }
   } catch (error) {
     console.error('Scene auto-apply failed:', error)
+    const detail = error instanceof Error && error.message.trim()
+      ? error.message.trim()
+      : String(error || '').trim()
     return {
       success: false,
       mediaId,
       mediaName: media.name,
       sceneTitle: scene.title,
       error: 'save_failed',
+      errorDetail: detail || undefined,
     }
   }
 }
@@ -684,7 +777,7 @@ export async function matchAndAutoApplySceneToMedia({
       success: false,
       mediaId,
       mediaName: media.name,
-      error: 'api_error',
+      error: classifySceneMatchError(error),
     }
   }
 

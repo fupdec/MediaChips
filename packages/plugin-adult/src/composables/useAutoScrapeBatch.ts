@@ -6,6 +6,11 @@ import {useItemsListSync} from '@/composable/itemsListSync'
 import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import translate, { type Locale } from '@/utils/translate'
 import { getAllTagsForMeta, resolveSelectedTags } from '@/utils/resolveSelectedTags'
+import {
+  buildPerformerScrapeFailureText,
+  notifyPerformerAutoScrapeFailure,
+} from '../services/performerScraperNotify'
+import { performerBulkScrapeToastType } from '../utils/bulkScrapeToastType'
 import type { Meta, Tag } from '@/types/stores'
 
 export function useAutoScrapeBatch() {
@@ -44,14 +49,52 @@ export function useAutoScrapeBatch() {
       })
     } else {
       const failedCount = results.length - successCount
-      notificationsStore.setNotification({
-        type: failedCount === results.length ? 'error' : failedCount > 0 ? 'warning' : 'success',
-        title: t('scraper.auto_scrape_batch_done'),
-        text: t('scraper.auto_scrape_batch_summary', {
-          success: successCount,
-          failed: failedCount,
-        }),
+      const summary = t('scraper.auto_scrape_batch_summary', {
+        success: successCount,
+        failed: failedCount,
       })
+      const allConfigErrors = results.length > 0
+        && results.every((item) => (
+          !item.success
+          && (item.error === 'no_scraper_fields' || item.error === 'no_api_key')
+        ))
+
+      if (allConfigErrors) {
+        const first = results[0]
+        notifyPerformerAutoScrapeFailure({
+          result: {
+            tagName: '',
+            error: first?.error || 'no_scraper_fields',
+            errorDetail: first?.errorDetail,
+          },
+          meta,
+          t,
+          type: 'error',
+          title: t('scraper.auto_scrape_batch_done'),
+          text: `${summary}\n${buildPerformerScrapeFailureText({
+            error: first?.error || 'no_scraper_fields',
+            errorDetail: first?.errorDetail,
+            t,
+          })}`,
+        })
+      } else {
+        const firstHard = results.find((item) => (
+          !item.success && item.error && item.error !== 'not_found'
+        ))
+        const detail = firstHard
+          ? buildPerformerScrapeFailureText({
+            tagName: firstHard.tagName,
+            error: firstHard.error,
+            errorDetail: firstHard.errorDetail,
+            t,
+          })
+          : ''
+        notificationsStore.setNotification({
+          type: performerBulkScrapeToastType(results),
+          title: t('scraper.auto_scrape_batch_done'),
+          text: detail ? `${summary}\n${detail}` : summary,
+        })
+      }
     }
 
     if (successfulIds.length) {

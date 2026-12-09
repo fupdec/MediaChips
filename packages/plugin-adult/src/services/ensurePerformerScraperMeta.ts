@@ -17,6 +17,10 @@ export interface EnsurePerformerScraperMetaResult {
   mappedFields: number
 }
 
+export type BindExistingPerformerScraperMetaResult =
+  | {bound: true; pinnedFields: number; mappedFields: number}
+  | {bound: false; missingKeys: string[]}
+
 type TranslateFn = (key: string, fallback?: string) => string
 
 const DEFAULT_ICON_BY_TYPE: Record<string, string> = {
@@ -128,6 +132,136 @@ async function ensureChildMeta({
   }
 }
 
+async function pinAndMapChildField({
+  field,
+  meta,
+  parentId,
+  pinnedByChildId,
+  order,
+}: {
+  field: ScraperFieldTemplate
+  meta: Meta
+  parentId: number
+  pinnedByChildId: Map<number, AssignedMeta>
+  order: number
+}): Promise<{pinned: boolean; mapped: boolean; order: number}> {
+  const childId = Number(meta.id)
+  let pinned = false
+  let mapped = false
+  let nextOrder = order
+
+  let assignment = pinnedByChildId.get(childId)
+  if (!assignment) {
+    await typedApi.pinChildMeta({
+      metaId: parentId,
+      pinnedMetaId: childId,
+      order: nextOrder,
+    })
+    nextOrder += 1
+    pinned = true
+    assignment = {
+      metaId: parentId,
+      pinnedMetaId: childId,
+      scraper: null,
+    }
+    pinnedByChildId.set(childId, assignment)
+  }
+
+  if (assignment.scraper !== field.key) {
+    await typedApi.updatePinnedMetaAssignment({
+      metaId: parentId,
+      pinnedMetaId: childId,
+      data: {scraper: field.key},
+    })
+    assignment.scraper = field.key
+    mapped = true
+  }
+
+  return {pinned, mapped, order: nextOrder}
+}
+
+/**
+ * Silent auto-bind for performer scraper: only remap scraper keys on children
+ * already pinned under the category, matched by exact localized/English name.
+ * Never pins new fields from the global catalog — that would risk scraping
+ * into unrelated metadata. Returns `bound: false` when nothing can be remapped.
+ */
+export async function bindExistingPerformerScraperMeta({
+  parentMeta,
+  t,
+}: {
+  parentMeta: Meta
+  t: TranslateFn
+}): Promise<BindExistingPerformerScraperMetaResult> {
+  const parentId = Number(parentMeta.id)
+  if (!Number.isFinite(parentId) || parentId <= 0) {
+    throw new Error('parentMeta.id is required')
+  }
+
+  const metaResponse = await typedApi.getMeta()
+  const allMeta = metaResponse.data || []
+  const pinnedResponse = await typedApi.getPinnedChildMeta(parentId)
+  const pinned: AssignedMeta[] = pinnedResponse.data || []
+  const pinnedByChildId = new Map(
+    pinned
+      .filter((row) => row.pinnedMetaId != null)
+      .map((row) => [Number(row.pinnedMetaId), row]),
+  )
+
+  if (!pinnedByChildId.size) {
+    return {
+      bound: false,
+      missingKeys: getPerformerScraperFieldTemplates().map((field) => field.key),
+    }
+  }
+
+  const pinnedMetas = allMeta.filter((meta) => pinnedByChildId.has(Number(meta.id)))
+  const usedMetaIds = new Set<number>()
+  const plan: Array<{field: ScraperFieldTemplate; meta: Meta}> = []
+  const missingKeys: string[] = []
+
+  for (const field of getPerformerScraperFieldTemplates()) {
+    const name = t(`scraper.fields.${field.key}`, field.name)
+    const meta = findMetaByNameAndType(pinnedMetas, name, field.type)
+      || findMetaByNameAndType(pinnedMetas, field.name, field.type)
+    if (!meta?.id || usedMetaIds.has(Number(meta.id))) {
+      missingKeys.push(field.key)
+      continue
+    }
+    usedMetaIds.add(Number(meta.id))
+    plan.push({field, meta})
+  }
+
+  // Only remap keys that are still empty — never invent new pins here.
+  const toMap = plan.filter((entry) => {
+    const assignment = pinnedByChildId.get(Number(entry.meta.id))
+    return assignment != null && !assignment.scraper
+  })
+
+  if (!toMap.length) {
+    return {bound: false, missingKeys}
+  }
+
+  if (!parentMeta.scraper) {
+    await typedApi.updateMeta(parentId, {scraper: true})
+  }
+
+  let mappedFields = 0
+  for (const {field, meta} of toMap) {
+    const childId = Number(meta.id)
+    await typedApi.updatePinnedMetaAssignment({
+      metaId: parentId,
+      pinnedMetaId: childId,
+      data: {scraper: field.key},
+    })
+    const assignment = pinnedByChildId.get(childId)
+    if (assignment) assignment.scraper = field.key
+    mappedFields += 1
+  }
+
+  return {bound: true, pinnedFields: 0, mappedFields}
+}
+
 /**
  * Creates the Performers tag category (if needed), all ScraperFields child meta,
  * pins them under the parent, and maps scraper keys. Idempotent for existing fields.
@@ -192,31 +326,16 @@ export async function ensurePerformerScraperMeta({
     allMeta = metas
     if (created) createdFields += 1
 
-    let assignment = pinnedByChildId.get(Number(meta.id))
-    if (!assignment) {
-      await typedApi.pinChildMeta({
-        metaId: parent.id,
-        pinnedMetaId: meta.id,
-        order,
-      })
-      order += 1
-      pinnedFields += 1
-      assignment = {
-        metaId: parent.id,
-        pinnedMetaId: meta.id,
-        scraper: null,
-      }
-      pinnedByChildId.set(Number(meta.id), assignment)
-    }
-
-    if (assignment.scraper !== field.key) {
-      await typedApi.updatePinnedMetaAssignment({
-        metaId: parent.id,
-        pinnedMetaId: meta.id,
-        data: {scraper: field.key},
-      })
-      mappedFields += 1
-    }
+    const result = await pinAndMapChildField({
+      field,
+      meta,
+      parentId: Number(parent.id),
+      pinnedByChildId,
+      order,
+    })
+    order = result.order
+    if (result.pinned) pinnedFields += 1
+    if (result.mapped) mappedFields += 1
   }
 
   return {

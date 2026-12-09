@@ -163,4 +163,29 @@ describe('sceneScraperTags', () => {
     expect(allTags).toHaveLength(1)
     expect(allTags[0]).toMatchObject({ id: 55, name: 'Wife', metaId: 10 })
   })
+
+  it('recovers from name_in_trash by restoring', async () => {
+    const allTags: Tag[] = []
+    const createTags = vi.fn(async (_payload, options?: {onTrashNameConflict?: string}) => {
+      if (options?.onTrashNameConflict === 'restore') {
+        return {data: [{id: 77, name: 'Alanna Pow'}]}
+      }
+      const error = Object.assign(new Error('Tag name is in Trash'), {
+        response: {
+          status: 409,
+          data: {code: 'name_in_trash', ids: [77]},
+        },
+      })
+      throw error
+    })
+
+    const id = await findOrCreateTagByName('Alanna Pow', 10, allTags, createTags)
+
+    expect(id).toBe(77)
+    expect(createTags).toHaveBeenCalledTimes(2)
+    expect(createTags).toHaveBeenLastCalledWith(
+      [{name: 'Alanna Pow', metaId: 10}],
+      {onTrashNameConflict: 'restore'},
+    )
+  })
 })

@@ -20,6 +20,10 @@ export const scrapersApi = {
     }))
   },
 
+  searchScraperSites(params: {q?: string; page?: number; siteId?: string} = {}) {
+    return apiClient.get(API_ROUTES.scraperSearchSites, {params})
+  },
+
   searchScraperScenes(body: {query: string; limit?: number}) {
     return apiClient.post(API_ROUTES.scraperSearchScenes, body).then((res) => ({
       ...res,

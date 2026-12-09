@@ -11,6 +11,7 @@ import type {
   SceneScraperSearchResponse,
 } from '../types/sceneScraper'
 import axios from 'axios'
+import {isTpdbRateLimitError, sleepMs, tpdbBatchRetryDelayMs} from '../utils/tpdbRateLimit'
 
 function extractApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -40,15 +41,34 @@ export async function matchScraperScenesBatch(
 ): Promise<Map<number, SceneScraperScene[]>> {
   const out = new Map<number, SceneScraperScene[]>()
   if (!mediaIds.length) return out
-  try {
-    const {data} = await typedApi.matchScraperScenesBatch({mediaIds})
-    for (const item of data.results) {
-      if (item.data) out.set(item.mediaId, item.data as SceneScraperScene[])
+
+  const maxAttempts = 4
+  let lastError: unknown
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const {data} = await typedApi.matchScraperScenesBatch({mediaIds})
+      for (const item of data.results) {
+        // Keep confirmed misses (`[]`); only skip null/undefined (unknown → per-file lookup).
+        if (Array.isArray(item.data)) out.set(item.mediaId, item.data as SceneScraperScene[])
+      }
+      return out
+    } catch (error) {
+      lastError = error
+      const message = extractApiErrorMessage(error)
+      // Never fall through to N individual fingerprint lookups on a hot rate limit —
+      // that stampede is what turns a short pause into hundreds of failed items.
+      if (isTpdbRateLimitError(error) || isTpdbRateLimitError(new Error(message))) {
+        if (attempt < maxAttempts - 1) {
+          await sleepMs(tpdbBatchRetryDelayMs(attempt))
+          continue
+        }
+        throw new Error(message, {cause: error})
+      }
+      console.warn('Batch fingerprint lookup failed:', message)
+      return out
     }
-  } catch (error) {
-    // Prefetch is an optimisation only: every file still falls back to its own lookup.
-    console.warn('Batch fingerprint lookup failed:', extractApiErrorMessage(error))
   }
+  if (lastError) throw lastError
   return out
 }
 

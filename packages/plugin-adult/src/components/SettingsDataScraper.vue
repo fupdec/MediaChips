@@ -222,6 +222,14 @@
         />
 
         <settings-switch
+          :title="t('settings_labels.tools.scene_studio_enrich')"
+          :hint="t('settings_labels.tools.scene_studio_enrich_hint')"
+          option="sceneStudioEnrich"
+          icon-text="domain"
+          class="mt-2"
+        />
+
+        <settings-switch
           :title="t('settings_labels.tools.scene_import_markers')"
           :hint="t('settings_labels.tools.scene_import_markers_hint')"
           option="sceneScraperImportMarkers"
@@ -349,6 +357,7 @@
 <script setup lang="ts">
 import {ref, computed, onMounted, watch, defineAsyncComponent} from "vue"
 import {useI18n} from "vue-i18n"
+import {useRoute} from "vue-router"
 import {useAppStore} from "@/stores/app"
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
 import {typedApi} from "@/services/typedApi"
@@ -367,6 +376,8 @@ import SceneIdentificationStats from "./scraper/SceneIdentificationStats.vue"
 import {openAdultOnboarding} from "@/composable/useAdultOnboarding"
 import {getAllTagsForMeta} from "@/utils/resolveSelectedTags"
 import {isVideoMediaType} from "@/utils/mediaType"
+import {readTpdbApiKeyForUi} from '../utils/adultSetupCoach'
+import {readGlobalConfigString} from '@shared/appGlobalConfig'
 import {
   SCRAPER_PERFORMER_GENDER_ANY,
   SCRAPER_PERFORMER_GENDER_OPTIONS,
@@ -387,6 +398,7 @@ const store = useAppStore()
 const settingsStore = useSettingsStore()
 const scraperStore = useScraperStore()
 const sceneScraperStore = useSceneScraperStore()
+const route = useRoute()
 const { runForAll } = useAutoScrapeBatch()
 const { runForAll: runSceneScrapeForAll, runForUnidentified } = useAutoSceneScrapeBatch()
 const {t} = useI18n()
@@ -553,10 +565,24 @@ async function updateSettings(meta: Meta) {
   }
 }
 
+function resolveVideoMediaTypeFromRoute(): MediaType | undefined {
+  const raw = Number(route.query.mediaTypeId)
+  if (!Number.isFinite(raw) || raw <= 0) return undefined
+  return videoMediaTypes.value.find((item) => Number(item.id) === raw)
+}
+
+function syncSelectedVideoMediaType() {
+  selectedVideoMediaType.value =
+    resolveVideoMediaTypeFromRoute() || selectedVideoMediaType.value || videoMediaTypes.value[0]
+}
+
 onMounted(async () => {
-  tpdbApiKey.value = settingsStore.tpdbApiKey || ''
+  tpdbApiKey.value = readTpdbApiKeyForUi(
+    settingsStore.tpdbApiKey,
+    readGlobalConfigString(store.config, 'tpdbApiKey'),
+  )
   selected_meta.value = meta_tags.value.find(i => i.scraper)
-  selectedVideoMediaType.value = videoMediaTypes.value[0]
+  syncSelectedVideoMediaType()
   syncSelectedMarkerMeta()
   await refreshAllVideosCount()
   await refreshUnidentifiedCount()
@@ -566,6 +592,13 @@ watch(selectedVideoMediaType, () => {
   void refreshAllVideosCount()
   void refreshUnidentifiedCount()
 })
+
+watch(
+  () => route.query.mediaTypeId,
+  () => {
+    syncSelectedVideoMediaType()
+  },
+)
 
 watch(
   () => store.meta,

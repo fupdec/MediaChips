@@ -50,6 +50,8 @@ export interface SceneScraperBatchItem {
   media: { id: number; name?: string | null }
   status?: 'pending' | 'searching' | 'applying' | 'done' | 'error' | 'not_found' | 'skipped' | 'review'
   error?: string
+  /** Optional server/client detail when status is error (e.g. save_failed message). */
+  errorDetail?: string
   sceneTitle?: string | null
 }
 

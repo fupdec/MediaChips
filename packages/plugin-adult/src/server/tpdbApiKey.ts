@@ -18,15 +18,16 @@ export function pickTpdbApiKey(
   dbValue?: string | null,
   envValue?: string | null,
 ): {key: string; source: TpdbApiKeySource} {
-  // The key saved in the app settings wins: a stale value in config.json must not silently override it.
-  const fromDb = cleanTpdbApiKey(dbValue)
-  if (fromDb) {
-    return {key: fromDb, source: 'settings'}
-  }
-
+  // App-global key lives in config.json. Prefer it so a fresh library (empty DB
+  // stub) cannot hide the saved key. DB is only a legacy/migration fallback.
   const fromConfig = cleanTpdbApiKey(configValue)
   if (fromConfig) {
     return {key: fromConfig, source: 'settings'}
+  }
+
+  const fromDb = cleanTpdbApiKey(dbValue)
+  if (fromDb) {
+    return {key: fromDb, source: 'settings'}
   }
 
   const fromEnv = cleanTpdbApiKey(envValue)

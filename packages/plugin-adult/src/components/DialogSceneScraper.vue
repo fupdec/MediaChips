@@ -157,6 +157,7 @@ import {
   type SceneAutoApplyResult,
 } from '../services/sceneScraperAutoApply'
 import {applySceneScrapeResultToCard} from '../services/sceneScraperCardRefresh'
+import {notifySceneScraperNoConfig} from '../services/sceneScraperNoConfigNotify'
 import {applyTransferAllToFields} from '../utils/sceneTransferApply'
 import {buildSceneSearchQueryFromFilename} from '@/utils/sceneSearchQuery'
 import {buildSceneScrapeSuccessNotificationText} from '../utils/sceneScraperMarkerSummary'
@@ -380,13 +381,24 @@ async function transferScrapedInfo() {
     })
 
     if (!result.success) {
-      setNotification({
-        type: 'error',
-        title: t('scraper.error'),
-        text: t(`scene_scraper.auto_scrape_error.${result.error || 'save_failed'}`),
-      })
+      if (result.error === 'no_config') {
+        notifySceneScraperNoConfig({
+          mediaTypeId: media.mediaTypeId,
+          t: (key, params) => t(key, params || {}),
+          type: 'error',
+          title: t('scraper.error'),
+        })
+      } else {
+        setNotification({
+          type: 'error',
+          title: t('scraper.error'),
+          text: t(`scene_scraper.auto_scrape_error.${result.error || 'save_failed'}`),
+        })
+      }
       return
     }
+
+    await sceneScraperStore.enrichSceneCreatedTags(result)
 
     // No scene data transferred — only possible side effect is lazy oshash from match.
     if (!didTransferContent) {

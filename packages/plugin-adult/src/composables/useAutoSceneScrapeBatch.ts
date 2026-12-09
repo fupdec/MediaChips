@@ -11,6 +11,8 @@ import { useAppStore } from '@/stores/app'
 import translate, { type Locale } from '@/utils/translate'
 import { buildSceneScrapeSuccessNotificationText } from '../utils/sceneScraperMarkerSummary'
 import { applySceneScrapeResultToCard } from '../services/sceneScraperCardRefresh'
+import { notifySceneScraperNoConfig } from '../services/sceneScraperNoConfigNotify'
+import { sceneBulkScrapeToastType } from '../utils/bulkScrapeToastType'
 import type { MediaItem } from '@/types/stores'
 import type { MediaType } from '@/types/media'
 
@@ -107,14 +109,24 @@ export function useAutoSceneScrapeBatch() {
         ? t('scene_scraper.poster_error')
         : null
       const text = [batchSummary, markerSummary, posterSummary].filter(Boolean).join(' · ')
+      const allNoConfig = results.length > 0
+        && results.every((item) => !item.success && item.error === 'no_config')
 
-      notificationsStore.setNotification({
-        type: failedCount === results.length
-          ? 'error'
-          : (failedCount > 0 || posterFailedCount > 0) ? 'warning' : 'success',
-        title: t('scene_scraper.auto_scrape_batch_done'),
-        text,
-      })
+      if (allNoConfig) {
+        notifySceneScraperNoConfig({
+          mediaTypeId: videos[0]?.mediaTypeId,
+          t,
+          type: 'error',
+          title: t('scene_scraper.auto_scrape_batch_done'),
+          text,
+        })
+      } else {
+        notificationsStore.setNotification({
+          type: sceneBulkScrapeToastType(results),
+          title: t('scene_scraper.auto_scrape_batch_done'),
+          text,
+        })
+      }
     }
 
     if (successfulIds.length) {
@@ -224,6 +236,14 @@ export function useAutoSceneScrapeBatch() {
       const dialogsStore = useDialogsStore()
       dialogsStore.sceneScraper.media = {...media}
       dialogsStore.sceneScraper.show = true
+      return result
+    }
+
+    if (result.error === 'no_config') {
+      notifySceneScraperNoConfig({
+        mediaTypeId: media.mediaTypeId,
+        t,
+      })
       return result
     }
 

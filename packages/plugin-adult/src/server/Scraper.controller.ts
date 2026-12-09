@@ -17,6 +17,9 @@ import {
   searchTpdbPerformers,
   fetchTpdbPerformer,
   searchTpdbScenes,
+  searchTpdbSites,
+  fetchTpdbSite,
+  isTpdbRateLimited,
   type TpdbScene,
 } from './theporndbApi'
 import { buildSceneSearchTerms, parseMediaFilename, rankTextMatches } from './sceneMatchCascade'
@@ -140,6 +143,15 @@ function rejectIfKeyMissing(db: ApiDb, res: ApiResponse): boolean {
   return true
 }
 
+function sendTpdbFailure(res: ApiResponse, err: unknown, fallback: string) {
+  const message = apiErrorMessage(err) || fallback
+  if (isTpdbRateLimited(err) || (err as {code?: string})?.code === 'rate_limited') {
+    res.status(429).send({message, code: 'rate_limited'})
+    return
+  }
+  res.status(500).send({message})
+}
+
 export default function (db: ApiDb) {
   const mediaRepo = createMediaRepository(db.drizzle)
   const videoMetaRepo = createVideoMetadataRepository(db.drizzle)
@@ -171,9 +183,35 @@ export default function (db: ApiDb) {
 
       res.status(200).send(payload)
     } catch (err: unknown) {
-      res.status(500).send({
-        message: apiErrorMessage(err) || 'Failed to search performers on ThePornDB.',
-      })
+      sendTpdbFailure(res, err, 'Failed to search performers on ThePornDB.')
+    }
+  }
+
+  const searchSites = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      if (rejectIfPluginDisabled(db, res)) return
+      if (rejectIfKeyMissing(db, res)) return
+
+      const query = req.query || {}
+      const siteId = String(query.siteId || '').trim()
+      if (siteId) {
+        res.status(200).send(await fetchTpdbSite(siteId, tpdbCtx))
+        return
+      }
+
+      const q = String(query.q || '').trim()
+      if (!q) {
+        res.status(400).send({message: 'q or siteId is required'})
+        return
+      }
+
+      res.status(200).send(await searchTpdbSites({
+        q,
+        page: parsePage(query.page),
+        perPage: parseLimit(query.per_page ?? query.perPage, 24),
+      }, tpdbCtx))
+    } catch (err: unknown) {
+      sendTpdbFailure(res, err, 'Failed to search sites on ThePornDB.')
     }
   }
 
@@ -199,9 +237,7 @@ export default function (db: ApiDb) {
         data: scenes,
       })
     } catch (err: unknown) {
-      res.status(500).send({
-        message: apiErrorMessage(err) || 'Failed to search scenes on ThePornDB.',
-      })
+      sendTpdbFailure(res, err, 'Failed to search scenes on ThePornDB.')
     }
   }
 
@@ -263,9 +299,7 @@ export default function (db: ApiDb) {
         autoApplySceneId: ranked.autoApplySceneId,
       })
     } catch (err: unknown) {
-      res.status(500).send({
-        message: apiErrorMessage(err) || 'Failed to match scenes on ThePornDB.',
-      })
+      sendTpdbFailure(res, err, 'Failed to match scenes on ThePornDB.')
     }
   }
 
@@ -308,9 +342,7 @@ export default function (db: ApiDb) {
         ],
       })
     } catch (err: unknown) {
-      res.status(500).send({
-        message: apiErrorMessage(err) || 'Failed to match scenes on ThePornDB.',
-      })
+      sendTpdbFailure(res, err, 'Failed to match scenes on ThePornDB.')
     }
   }
 
@@ -405,9 +437,7 @@ export default function (db: ApiDb) {
       const markers = await fetchTpdbSceneMarkers(sceneId, tpdbCtx)
       res.status(200).send({ data: markers })
     } catch (err: unknown) {
-      res.status(500).send({
-        message: apiErrorMessage(err) || 'Failed to fetch scene markers from ThePornDB.',
-      })
+      sendTpdbFailure(res, err, 'Failed to fetch scene markers from ThePornDB.')
     }
   }
 
@@ -572,6 +602,7 @@ export default function (db: ApiDb) {
 
   return {
     searchPerformers,
+    searchSites,
     searchScenes,
     matchScenes,
     matchScenesBatch,

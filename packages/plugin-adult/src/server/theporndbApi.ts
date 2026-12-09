@@ -5,6 +5,103 @@ import { cleanTpdbApiKey, resolveTpdbApiKey } from './tpdbApiKey'
 const TPDB_GRAPHQL_URL = 'https://theporndb.net/graphql'
 const TPDB_REST_URL = 'https://api.theporndb.net'
 
+/**
+ * TPDB caps around 240 req/min ("Too Many Attempts"). Bulk scrape also fans out into
+ * text-search terms + markers + performer enrich, so stay far under the ceiling.
+ */
+const TPDB_MIN_INTERVAL_MS = process.env.VITEST ? 0 : 2000
+const TPDB_MAX_PER_MINUTE = process.env.VITEST ? 10_000 : 40
+const TPDB_MAX_RETRIES = 4
+const TPDB_RATE_LIMIT_COOLDOWN_MS = 65_000
+
+let tpdbRequestChain: Promise<void> = Promise.resolve()
+let tpdbLastRequestAt = 0
+let tpdbCooldownUntil = 0
+const tpdbRequestTimes: number[] = []
+
+async function sleep(ms: number) {
+  await new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export function isTpdbRateLimited(err: unknown): boolean {
+  if (axios.isAxiosError(err) && err.response?.status === 429) return true
+  const message = err instanceof Error ? err.message : String(err || '')
+  return /too many attempts|rate limit(?:ed)?|status code 429/i.test(message)
+}
+
+export function tpdbRetryAfterMs(err: unknown, attempt: number): number {
+  if (axios.isAxiosError(err)) {
+    const header = err.response?.headers?.['retry-after'] ?? err.response?.headers?.['Retry-After']
+    const seconds = Number(header)
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Math.min(Math.ceil(seconds * 1000), 120_000)
+    }
+  }
+  // Per-minute bucket: wait out the window, then a little longer on later attempts.
+  return Math.min(TPDB_RATE_LIMIT_COOLDOWN_MS + attempt * 20_000, 120_000)
+}
+
+/** After a 429, block the whole queue until the minute window can reset. */
+export function noteTpdbRateLimit(err?: unknown): void {
+  const delay = process.env.VITEST ? 0 : tpdbRetryAfterMs(err ?? new Error('Too Many Attempts.'), 0)
+  tpdbCooldownUntil = Math.max(tpdbCooldownUntil, Date.now() + delay)
+  // Drop recent stamps so we do not immediately refill the window after the cool-down.
+  tpdbRequestTimes.length = 0
+}
+
+function pruneTpdbRequestTimes(now: number) {
+  while (tpdbRequestTimes.length && now - tpdbRequestTimes[0] >= 60_000) {
+    tpdbRequestTimes.shift()
+  }
+}
+
+/** Serialize outbound TPDB calls and keep a rolling per-minute budget. */
+async function scheduleTpdbSlot(): Promise<void> {
+  const run = tpdbRequestChain.then(async () => {
+    for (;;) {
+      const now = Date.now()
+      pruneTpdbRequestTimes(now)
+      const cooldownWait = Math.max(0, tpdbCooldownUntil - now)
+      const gapWait = Math.max(0, tpdbLastRequestAt + TPDB_MIN_INTERVAL_MS - now)
+      const windowWait = tpdbRequestTimes.length >= TPDB_MAX_PER_MINUTE
+        ? Math.max(0, 60_000 - (now - tpdbRequestTimes[0]) + 50)
+        : 0
+      const wait = Math.max(cooldownWait, gapWait, windowWait)
+      if (!wait) break
+      await sleep(wait)
+    }
+    const stamped = Date.now()
+    tpdbLastRequestAt = stamped
+    tpdbRequestTimes.push(stamped)
+  })
+  tpdbRequestChain = run.then(() => undefined, () => undefined)
+  await run
+}
+
+async function withTpdbRetry<T>(operation: () => Promise<T>): Promise<T> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < TPDB_MAX_RETRIES; attempt++) {
+    try {
+      await scheduleTpdbSlot()
+      return await operation()
+    } catch (err) {
+      lastError = err
+      if (isTpdbRateLimited(err)) {
+        // Always cool the queue — including the final attempt — so the next media
+        // item does not immediately re-hit a hot limit.
+        noteTpdbRateLimit(err)
+        if (attempt < TPDB_MAX_RETRIES - 1) {
+          const delay = process.env.VITEST ? 0 : tpdbRetryAfterMs(err, attempt)
+          if (delay) await sleep(delay)
+          continue
+        }
+      }
+      throw toTpdbError(err)
+    }
+  }
+  throw toTpdbError(lastError)
+}
+
 const SCENE_FIELDS = `
   id
   title
@@ -104,6 +201,24 @@ export interface TpdbPerformerSearchParams {
   perPage?: number
 }
 
+export interface TpdbSiteSearchParams {
+  q?: string
+  page?: number
+  perPage?: number
+}
+
+export interface TpdbSite {
+  id?: number | string
+  uuid?: string
+  name?: string
+  short_name?: string
+  url?: string
+  description?: string
+  logo?: string
+  favicon?: string
+  poster?: string
+}
+
 interface TpdbSceneRestResponse {
   data?: {
     markers?: TpdbMarker[] | null
@@ -167,27 +282,29 @@ async function postTpdbGraphql<T>(
     throw new Error('ThePornDB API key is not configured')
   }
 
-  const response = await axios.post<T & { errors?: Array<{ message?: string }> }>(
-    TPDB_GRAPHQL_URL,
-    {query, variables},
-    {
-      timeout: 30000,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+  return withTpdbRetry(async () => {
+    const response = await axios.post<T & { errors?: Array<{ message?: string }> }>(
+      TPDB_GRAPHQL_URL,
+      {query, variables},
+      {
+        timeout: 30000,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        validateStatus: (status) => status >= 200 && status < 300,
       },
-      validateStatus: (status) => status >= 200 && status < 300,
-    },
-  ).catch((err) => {
-    throw toTpdbError(err)
+    )
+
+    const graphqlErrors = response.data?.errors
+    if (graphqlErrors?.length) {
+      throw new Error(
+        graphqlErrors.map((item) => item.message).filter(Boolean).join('; ') || 'GraphQL error',
+      )
+    }
+
+    return response.data
   })
-
-  const graphqlErrors = response.data?.errors
-  if (graphqlErrors?.length) {
-    throw new Error(graphqlErrors.map((item) => item.message).filter(Boolean).join('; ') || 'GraphQL error')
-  }
-
-  return response.data
 }
 
 export async function searchTpdbScenes(
@@ -300,7 +417,7 @@ async function getTpdbRest<T>(path: string, ctx?: TpdbRequestContext): Promise<T
     throw new Error('ThePornDB API key is not configured')
   }
 
-  try {
+  return withTpdbRetry(async () => {
     const response = await axios.get<T>(
       `${TPDB_REST_URL}${path}`,
       {
@@ -314,12 +431,10 @@ async function getTpdbRest<T>(path: string, ctx?: TpdbRequestContext): Promise<T
     )
 
     return response.data
-  } catch (err) {
-    throw toTpdbError(err)
-  }
+  })
 }
 
-/** Turns upstream auth failures into an actionable message instead of a bare axios status line. */
+/** Turns upstream auth/rate-limit failures into an actionable message instead of a bare axios status line. */
 export function toTpdbError(err: unknown): Error {
   const status = axios.isAxiosError(err) ? err.response?.status : undefined
   if (status === 401 || status === 403) {
@@ -327,6 +442,14 @@ export function toTpdbError(err: unknown): Error {
       `ThePornDB rejected the API key (HTTP ${status}). Check that the key in Settings → Adult is valid and has not expired.`,
     )
     ;(error as Error & {cause?: unknown}).cause = err
+    return error
+  }
+  if (status === 429 || isTpdbRateLimited(err)) {
+    const error = new Error(
+      'ThePornDB rate limit reached. Wait a moment and retry the failed items.',
+    )
+    ;(error as Error & {cause?: unknown; code?: string}).cause = err
+    ;(error as Error & {code?: string}).code = 'rate_limited'
     return error
   }
   return err instanceof Error ? err : new Error(String(err))
@@ -363,6 +486,39 @@ export async function searchTpdbPerformers(
 export async function fetchTpdbPerformer(identifier: string, ctx?: TpdbRequestContext) {
   const response = await getTpdbRest<{data?: Record<string, unknown>}>(
     `/performers/${encodeURIComponent(identifier)}`,
+    ctx,
+  )
+  return {data: response.data ? [response.data] : []}
+}
+
+export function buildTpdbSitesPath(params: TpdbSiteSearchParams = {}): string {
+  const query = new URLSearchParams()
+  const q = String(params.q || '').trim()
+  const page = params.page == null ? undefined : Number(params.page)
+  const perPage = params.perPage == null ? undefined : Number(params.perPage)
+
+  if (q) query.set('q', q)
+  if (page != null && Number.isFinite(page) && page > 0) {
+    query.set('page', String(Math.floor(page)))
+  }
+  if (perPage != null && Number.isFinite(perPage) && perPage > 0) {
+    query.set('per_page', String(Math.min(Math.max(Math.floor(perPage), 1), 100)))
+  }
+
+  const qs = query.toString()
+  return qs ? `/sites?${qs}` : '/sites'
+}
+
+export async function searchTpdbSites(
+  params: TpdbSiteSearchParams = {},
+  ctx?: TpdbRequestContext,
+): Promise<{data?: TpdbSite[]}> {
+  return getTpdbRest<{data?: TpdbSite[]}>(buildTpdbSitesPath(params), ctx)
+}
+
+export async function fetchTpdbSite(identifier: string, ctx?: TpdbRequestContext) {
+  const response = await getTpdbRest<{data?: TpdbSite}>(
+    `/sites/${encodeURIComponent(identifier)}`,
     ctx,
   )
   return {data: response.data ? [response.data] : []}

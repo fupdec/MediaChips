@@ -18,6 +18,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   const router = express.Router()
 
   router.get('/performers', Scraper.searchPerformers)
+  router.get('/sites', Scraper.searchSites)
   router.get('/scenes/status', Scraper.status)
   router.post('/scenes/search', validateBody(SceneSearchRequestSchema), Scraper.searchScenes)
   router.post('/scenes/match', validateBody(SceneMatchRequestSchema), Scraper.matchScenes)

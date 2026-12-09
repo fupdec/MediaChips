@@ -222,7 +222,8 @@ export default function (db: ApiDb) {
         return
       }
 
-      if (trashMatches.length && trashMode === 'purge') {
+      // purge and create both clear trash names first so bulkCreate can insert.
+      if (trashMatches.length && (trashMode === 'purge' || trashMode === 'create')) {
         await purgeTrashedTagIds(trashMatches.map((match) => match.id))
       }
 

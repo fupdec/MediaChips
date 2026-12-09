@@ -19,13 +19,13 @@
         class="mb-0"
       />
 
-      <BulkScrapeProcessStatus :counts="statusCounts" />
+      <BulkScrapeProcessStatus v-model="statusFilter" :counts="statusCounts" />
 
       <v-card-text class="pa-0">
         <v-virtual-scroll
-          v-if="performers.length"
+          v-if="visiblePerformers.length"
           :height="listHeight"
-          :items="performers"
+          :items="visiblePerformers"
           :item-height="ITEM_HEIGHT"
           class="virtual-scroller bulk-scrape-results"
         >
@@ -45,7 +45,7 @@
                 </span>
                 <span v-else-if="item.status === 'not_found'">{{ t('scraper.status.not_found') }}</span>
                 <span v-else-if="item.error === 'cancelled'">{{ t('scraper.status.cancelled') }}</span>
-                <span v-else-if="item.status === 'error'">{{ t('scraper.status.error') }}</span>
+                <span v-else-if="item.status === 'error'">{{ errorLabel(item) }}</span>
                 <span v-else>{{ t('scraper.status.pending') }}</span>
               </v-list-item-subtitle>
             </v-list-item>
@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, onMounted} from 'vue'
+import {computed, ref, onMounted, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useScraperStore} from '../stores/scraper'
@@ -65,13 +65,20 @@ import {useAppStore} from '@/stores/app'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import BulkScrapeProcessStatus from './scraper/BulkScrapeProcessStatus.vue'
 import {countBulkScrapeStatuses} from '../utils/bulkScrapeStatusCounts'
+import {
+  bulkScrapeFilterCount,
+  filterBulkScrapeItems,
+  type BulkScrapeStatusFilter,
+} from '../utils/bulkScrapeStatusFilter'
+import {performerScrapeErrorMessage} from '../services/performerScraperNotify'
 import type { ScraperMultiplePerformer } from '../types/scraper'
 
-const {t} = useI18n()
+const {t, te} = useI18n()
 const dialogsStore = useDialogsStore()
 const scraperStore = useScraperStore()
 const appStore = useAppStore()
 const dialog = ref(false)
+const statusFilter = ref<BulkScrapeStatusFilter>('all')
 
 const performers = computed(() =>
   dialogsStore.scraperMultiple.performers as ScraperMultiplePerformer[]
@@ -80,11 +87,21 @@ const progress = computed(() => dialogsStore.scraperMultiple.progress)
 
 const statusCounts = computed(() => countBulkScrapeStatuses(performers.value))
 
+const visiblePerformers = computed(() =>
+  filterBulkScrapeItems(performers.value, statusFilter.value),
+)
+
+watch(statusCounts, (counts) => {
+  if (statusFilter.value !== 'all' && bulkScrapeFilterCount(counts, statusFilter.value) === 0) {
+    statusFilter.value = 'all'
+  }
+})
+
 const ITEM_HEIGHT = 56
 const MAX_LIST_HEIGHT = 420
 
 const listHeight = computed(() => {
-  const count = performers.value.length
+  const count = visiblePerformers.value.length
   if (!count) return 0
   return Math.min(count * ITEM_HEIGHT, MAX_LIST_HEIGHT)
 })
@@ -104,7 +121,7 @@ const headerButtons = computed(() => {
   if (scraperStore.autoScrapeInProgress) {
     buttons.push({
       icon: 'stop',
-      text: t('common.cancel'),
+      text: t('common.stop'),
       color: 'error',
       outlined: true,
       action: () => scraperStore.cancelAutoScrape(),
@@ -153,6 +170,19 @@ function statusColor(status?: ScraperMultiplePerformer['status']) {
     default:
       return undefined
   }
+}
+
+function errorLabel(item: ScraperMultiplePerformer): string {
+  const code = String(item.error || '').trim()
+  const detail = String(item.errorDetail || '').trim()
+  if (code) {
+    const key = `scraper.auto_scrape_error.${code}`
+    const label = te(key) ? t(key) : performerScrapeErrorMessage(code, t)
+    if (detail && detail !== label) return `${label}: ${detail}`
+    return label
+  }
+  if (detail) return detail
+  return t('scraper.status.error')
 }
 
 async function retryFailed() {

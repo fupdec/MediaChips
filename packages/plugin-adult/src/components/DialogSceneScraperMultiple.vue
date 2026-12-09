@@ -26,13 +26,13 @@
       />
 
       <template v-else>
-      <BulkScrapeProcessStatus :counts="statusCounts" />
+      <BulkScrapeProcessStatus v-model="statusFilter" :counts="statusCounts" />
 
       <v-card-text class="pa-0">
         <v-virtual-scroll
-          v-if="items.length"
+          v-if="visibleItems.length"
           :height="listHeight"
-          :items="items"
+          :items="visibleItems"
           :item-height="ITEM_HEIGHT"
           class="virtual-scroller bulk-scrape-results"
         >
@@ -63,7 +63,7 @@
                 <span v-else-if="item.status === 'review'">{{ t('scraper.status.review') }}</span>
                 <span v-else-if="item.status === 'not_found'">{{ t('scraper.status.not_found') }}</span>
                 <span v-else-if="item.error === 'cancelled'">{{ t('scraper.status.cancelled') }}</span>
-                <span v-else-if="item.status === 'error'">{{ t('scraper.status.error') }}</span>
+                <span v-else-if="item.status === 'error'">{{ errorLabel(item) }}</span>
                 <span v-else>{{ t('scraper.status.pending') }}</span>
               </v-list-item-subtitle>
             </v-list-item>
@@ -85,13 +85,19 @@ import BulkScrapeProcessStatus from './scraper/BulkScrapeProcessStatus.vue'
 import SceneReviewPanel from './scraper/SceneReviewPanel.vue'
 import SceneMediaThumb from './scraper/SceneMediaThumb.vue'
 import {countBulkScrapeStatuses} from '../utils/bulkScrapeStatusCounts'
+import {
+  bulkScrapeFilterCount,
+  filterBulkScrapeItems,
+  type BulkScrapeStatusFilter,
+} from '../utils/bulkScrapeStatusFilter'
 import type { SceneScraperBatchItem } from '../types/sceneScraper'
 
-const {t} = useI18n()
+const {t, te} = useI18n()
 const dialogsStore = useDialogsStore()
 const sceneScraperStore = useSceneScraperStore()
 const dialog = ref(false)
 const reviewMode = ref(false)
+const statusFilter = ref<BulkScrapeStatusFilter>('all')
 
 // Leave review mode as soon as nothing is left, so a later batch does not open it by itself.
 watch(() => sceneScraperStore.reviewQueue.length, (length) => {
@@ -105,11 +111,19 @@ const progress = computed(() => dialogsStore.sceneScraperMultiple.progress)
 
 const statusCounts = computed(() => countBulkScrapeStatuses(items.value))
 
+const visibleItems = computed(() => filterBulkScrapeItems(items.value, statusFilter.value))
+
+watch(statusCounts, (counts) => {
+  if (statusFilter.value !== 'all' && bulkScrapeFilterCount(counts, statusFilter.value) === 0) {
+    statusFilter.value = 'all'
+  }
+})
+
 const ITEM_HEIGHT = 72
 const MAX_LIST_HEIGHT = 420
 
 const listHeight = computed(() => {
-  const count = items.value.length
+  const count = visibleItems.value.length
   if (!count) return 0
   return Math.min(count * ITEM_HEIGHT, MAX_LIST_HEIGHT)
 })
@@ -118,7 +132,7 @@ const headerButtons = computed(() => {
   if (sceneScraperStore.autoScrapeInProgress) {
     return [{
       icon: 'stop',
-      text: t('common.cancel'),
+      text: t('common.stop'),
       color: 'error',
       outlined: false,
       action: () => sceneScraperStore.cancelAutoScrape(),
@@ -160,6 +174,21 @@ function statusTextClass(status?: SceneScraperBatchItem['status']) {
   if (status === 'not_found') return 'text-warning'
   if (status === 'error') return 'text-error'
   return undefined
+}
+
+function errorLabel(item: SceneScraperBatchItem): string {
+  const code = String(item.error || '').trim()
+  const detail = String(item.errorDetail || '').trim()
+  if (code) {
+    const key = `scene_scraper.auto_scrape_error.${code}`
+    if (te(key)) {
+      const label = t(key)
+      if (detail && detail !== label) return `${label}: ${detail}`
+      return label
+    }
+  }
+  if (detail) return detail
+  return t('scraper.status.error')
 }
 
 function hide() {

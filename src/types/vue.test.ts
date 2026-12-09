@@ -46,4 +46,22 @@ describe('getApiErrorMessage', () => {
   it('uses fallback when no message is available', () => {
     expect(getApiErrorMessage({}, 'Fallback message')).toBe('Fallback message')
   })
+
+  it('extracts Express HTML <pre> bodies instead of dumping the page', () => {
+    const error = new axios.AxiosError(
+      'Request failed with status code 404',
+      'ERR_BAD_REQUEST',
+      undefined,
+      undefined,
+      {
+        status: 404,
+        statusText: 'Not Found',
+        headers: {},
+        config: {} as never,
+        data: '<!DOCTYPE html><html><body><pre>Cannot GET /api/scraper/sites</pre></body></html>',
+      },
+    )
+
+    expect(getApiErrorMessage(error)).toBe('Cannot GET /api/scraper/sites')
+  })
 })

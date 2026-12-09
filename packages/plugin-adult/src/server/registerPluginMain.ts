@@ -22,6 +22,7 @@ export default function registerAdultPluginMain(app: Express, db: ApiDb): void {
   const scraperRouter = express.Router()
 
   scraperRouter.get('/performers', Scraper.searchPerformers)
+  scraperRouter.get('/sites', Scraper.searchSites)
   scraperRouter.get('/scenes/status', Scraper.status)
   scraperRouter.post('/scenes/search', validateBody(SceneSearchRequestSchema), Scraper.searchScenes)
   scraperRouter.post('/scenes/match', validateBody(SceneMatchRequestSchema), Scraper.matchScenes)

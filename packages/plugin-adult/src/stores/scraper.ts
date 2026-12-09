@@ -7,6 +7,8 @@ import { useSettingsStore } from '@/stores/settings'
 import translate, { type Locale } from '@/utils/translate'
 import { searchScraperPerformers } from '../services/scraperApi'
 import { autoApplyScrapedTagData } from '../services/scraperAutoApply'
+import { bindExistingPerformerScraperMeta } from '../services/ensurePerformerScraperMeta'
+import { reloadMetaCatalog } from '@/composable/metaCatalog'
 import { findBestMatchingPerformer, findConfidentPerformerMatch } from '../utils/scraperMatch'
 import { resolveScraperPerformerGenderParam } from '../utils/scraperPerformerGender'
 import { refreshTagThumbDisplay } from '@/utils/tagThumbRefresh'
@@ -18,6 +20,8 @@ import type {
 } from '../types/scraper'
 import type { Meta, Tag } from '@/types/stores'
 import type { AutoScrapeBatchOutcome } from '../types/autoScrapeBatch'
+import { sleepMs, tpdbBatchRetryDelayMs } from '../utils/tpdbRateLimit'
+import { getApiErrorMessage } from '@/types/vue'
 
 export interface AutoScrapeTagResult {
   success: boolean
@@ -25,6 +29,23 @@ export interface AutoScrapeTagResult {
   tagName: string
   performerName?: string
   error?: string
+  /** Concrete server / network message — shown next to the i18n error code. */
+  errorDetail?: string
+}
+
+function classifyPerformerSearchError(error: unknown): {
+  error: 'no_api_key' | 'api_error' | 'rate_limited'
+  errorDetail?: string
+} {
+  const detail = getApiErrorMessage(error, '').trim()
+  const message = detail || (error instanceof Error ? error.message : String(error || ''))
+  if (/api key is not configured/i.test(message) || /TPDB_API_KEY/i.test(message)) {
+    return {error: 'no_api_key', errorDetail: detail || undefined}
+  }
+  if (/rate limit|too many attempts|status code 429/i.test(message)) {
+    return {error: 'rate_limited', errorDetail: detail || undefined}
+  }
+  return {error: 'api_error', errorDetail: detail || undefined}
 }
 
 export const useScraperStore = defineStore('useScraperStore', {
@@ -36,8 +57,39 @@ export const useScraperStore = defineStore('useScraperStore', {
     autoScrapeInProgress: false,
     autoScrapeCancelled: false,
     batchTaskId: null as string | null,
+    /** Per parent-meta cache for silent existing-field bind attempts. */
+    mappingBindCache: {} as Record<number, boolean>,
   }),
   actions: {
+    clearMappingBindCache() {
+      this.mappingBindCache = {}
+    },
+    async tryBindExistingMapping(meta: Meta): Promise<boolean> {
+      const metaId = Number(meta.id)
+      if (!Number.isFinite(metaId) || metaId <= 0) return false
+
+      const cached = this.mappingBindCache[metaId]
+      if (cached != null) return cached
+
+      const locale = useSettingsStore().locale as Locale
+      const t = (key: string, fallback?: string) => {
+        const translated = translate(key, {}, locale)
+        return translated === key && fallback ? fallback : translated
+      }
+
+      try {
+        const result = await bindExistingPerformerScraperMeta({parentMeta: meta, t})
+        this.mappingBindCache[metaId] = result.bound
+        if (result.bound) {
+          void reloadMetaCatalog()
+        }
+        return result.bound
+      } catch (error) {
+        console.warn('Silent performer scraper field bind failed:', error)
+        this.mappingBindCache[metaId] = false
+        return false
+      }
+    },
     async searchPerformer({ page = 1, query }: { page?: number; query?: string } = {}) {
       const q = query || this.query
       const gender = resolveScraperPerformerGenderParam(
@@ -50,16 +102,11 @@ export const useScraperStore = defineStore('useScraperStore', {
       })
     },
     async getOnePerformerByQueryString(query: string, { strict = false }: { strict?: boolean } = {}) {
-      try {
-        const result = await this.searchPerformer({ page: 1, query })
-        if (!result?.data?.length) return null
-        return strict
-          ? findConfidentPerformerMatch(query, result.data)
-          : findBestMatchingPerformer(query, result.data)
-      } catch (error) {
-        console.error('getOnePerformerByQueryString error', error)
-        return null
-      }
+      const result = await this.searchPerformer({ page: 1, query })
+      if (!result?.data?.length) return null
+      return strict
+        ? findConfidentPerformerMatch(query, result.data)
+        : findBestMatchingPerformer(query, result.data)
     },
     async autoScrapeTag({
       tag,
@@ -86,12 +133,24 @@ export const useScraperStore = defineStore('useScraperStore', {
       let performer: ScraperPerformer | null = null
       let searchQuery = searchQueries[0] || ''
 
-      for (const candidate of searchQueries) {
-        if (!candidate) continue
-        performer = await this.getOnePerformerByQueryString(candidate, { strict })
-        if (performer) {
-          searchQuery = candidate
-          break
+      try {
+        for (const candidate of searchQueries) {
+          if (!candidate) continue
+          performer = await this.getOnePerformerByQueryString(candidate, { strict })
+          if (performer) {
+            searchQuery = candidate
+            break
+          }
+        }
+      } catch (error) {
+        console.error('getOnePerformerByQueryString error', error)
+        const classified = classifyPerformerSearchError(error)
+        return {
+          success: false,
+          tagId: tag.id,
+          tagName: tag.name || searchQuery,
+          error: classified.error,
+          errorDetail: classified.errorDetail,
         }
       }
 
@@ -106,15 +165,25 @@ export const useScraperStore = defineStore('useScraperStore', {
 
       const appStore = useAppStore()
       const itemsStore = useItemsStore()
-      // Use the live store list (not a snapshot) so nested tags created while
-      // applying one performer are reused for later items in a batch.
-      const applyResult = await autoApplyScrapedTagData({
+      const runApply = () => autoApplyScrapedTagData({
         tag,
         meta,
         performer,
         dbPath: appStore.dbPath,
+        // Use the live store list (not a snapshot) so nested tags created while
+        // applying one performer are reused for later items in a batch.
         allTags: appStore.tags || [],
       })
+
+      let applyResult = await runApply()
+
+      // Child fields exist but are not mapped yet — bind silently and continue.
+      if (!applyResult.success && applyResult.error === 'no_scraper_fields') {
+        const bound = await this.tryBindExistingMapping(meta)
+        if (bound) {
+          applyResult = await runApply()
+        }
+      }
 
       if (applyResult.success) {
         refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.id, tag.id)
@@ -162,6 +231,7 @@ export const useScraperStore = defineStore('useScraperStore', {
       if (!heavyToken) return { results, cancelled: false, total: 0, blocked: true }
 
       this.clearBatchTask()
+      this.clearMappingBindCache()
       this.autoScrapeInProgress = true
       this.autoScrapeCancelled = false
       dialogsStore.scraperMultiple.performers = tags.map((tag) => ({
@@ -201,7 +271,13 @@ export const useScraperStore = defineStore('useScraperStore', {
           const performerEntry = dialogsStore.scraperMultiple.performers[index]
           performerEntry.status = 'searching'
 
-          const result = await this.autoScrapeTag({ tag, meta })
+          let result = await this.autoScrapeTag({ tag, meta })
+          for (let rateTry = 0; result.error === 'rate_limited' && rateTry < 2; rateTry++) {
+            if (this.autoScrapeCancelled) break
+            await sleepMs(tpdbBatchRetryDelayMs(rateTry))
+            if (this.autoScrapeCancelled) break
+            result = await this.autoScrapeTag({ tag, meta })
+          }
           if (this.autoScrapeCancelled) {
             cancelled = true
             performerEntry.status = 'error'
@@ -215,6 +291,7 @@ export const useScraperStore = defineStore('useScraperStore', {
               ? 'not_found'
               : 'error'
           performerEntry.error = result.error
+          performerEntry.errorDetail = result.errorDetail
           performerEntry.result = {
             extras: {},
           }

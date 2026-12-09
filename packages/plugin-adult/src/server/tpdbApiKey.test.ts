@@ -3,9 +3,9 @@ import {cleanTpdbApiKey, pickTpdbApiKey} from './tpdbApiKey'
 import {buildTpdbPerformersPath} from './theporndbApi'
 
 describe('pickTpdbApiKey', () => {
-  it('prefers database settings over global config and environment', () => {
+  it('prefers global config over database settings and environment', () => {
     expect(pickTpdbApiKey('config-key', 'db-key', 'env-key')).toEqual({
-      key: 'db-key',
+      key: 'config-key',
       source: 'settings',
     })
   })
@@ -17,7 +17,7 @@ describe('pickTpdbApiKey', () => {
     })
   })
 
-  it('prefers database settings over environment', () => {
+  it('falls back to database settings over environment', () => {
     expect(pickTpdbApiKey('', 'settings-key', 'env-key')).toEqual({
       key: 'settings-key',
       source: 'settings',

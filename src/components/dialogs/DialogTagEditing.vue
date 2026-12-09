@@ -92,6 +92,10 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
 import {useAppStore} from '@/stores/app'
 import {useScraperStore} from "@mediachips/plugin-adult/stores/scraper"
+import {notifyPerformerAutoScrapeFailure} from '@mediachips/plugin-adult/services/performerScraperNotify'
+import {autoScrapeStudioTag} from '@mediachips/plugin-adult/services/studioAutoScrape'
+import {notifyStudioAutoScrapeFailure} from '@mediachips/plugin-adult/services/studioScraperNotify'
+import {isStudioCategory} from '@mediachips/plugin-adult/utils/studioCategory'
 import {useNotificationsStore} from "@/stores/notifications"
 import {isAdultUiAvailable} from '@/services/adultFeatures'
 import {isTmdbUiAvailable, isTmdbPersonCategory} from '@/services/tmdbFeatures'
@@ -221,19 +225,32 @@ const initButtons = () => {
     })
   }
 
+  if (isAdultUiAvailable() && isStudioCategory(meta.value, itemsStore.sortedAssigned)) {
+    buttons.value.push({
+      icon: 'cloud-download',
+      text: t('actions.auto_scrape_info'),
+      color: 'info',
+      variant: 'flat',
+      group: 'tpdb',
+      action: autoScrapeStudio,
+    })
+  }
+
   if (isTmdbUiAvailable() && isTmdbPersonCategory(meta.value)) {
     buttons.value.push({
       icon: 'movie-search-outline',
       text: t('actions.tmdb_person'),
       color: 'primary',
       variant: 'flat',
+      group: 'tmdb',
       action: openTmdbPersonScraper,
     })
     buttons.value.push({
       icon: 'cloud-download',
-      text: t('actions.tmdb_person_auto'),
+      title: t('actions.tmdb_person_auto'),
       color: 'primary',
       variant: 'tonal',
+      group: 'tmdb',
       action: autoScrapeTmdbPerson,
     })
   }
@@ -506,10 +523,41 @@ const autoScrape = async () => {
       })
       await refreshTagAfterScrape()
     } else {
+      notifyPerformerAutoScrapeFailure({
+        result,
+        meta: meta.value,
+        t: (key, params) => t(key, params || {}),
+      })
+    }
+  } finally {
+    dialogsStore.process.show = false
+    dialogsStore.process.text = null
+  }
+}
+
+const autoScrapeStudio = async () => {
+  if (!tag.value || !meta.value) return
+
+  dialogsStore.process.show = true
+  dialogsStore.process.text = t('scraper.auto_scrape_in_progress', {name: tag.value.name || ''})
+
+  try {
+    const result = await autoScrapeStudioTag({
+      tag: tag.value,
+      meta: meta.value,
+    })
+
+    if (result.success) {
       notificationsStore.setNotification({
-        type: result.error === 'not_found' ? 'warning' : 'error',
-        title: t('scraper.auto_scrape_failed'),
-        text: tag.value.name || '',
+        type: 'success',
+        title: t('scraper.auto_scrape_done'),
+        text: result.siteName || tag.value.name || '',
+      })
+      await refreshTagAfterScrape()
+    } else {
+      notifyStudioAutoScrapeFailure({
+        result,
+        t: (key, params) => t(key, params || {}),
       })
     }
   } finally {

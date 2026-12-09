@@ -68,6 +68,7 @@ export interface ScraperMultiplePerformer {
   result: ScraperSelectedResult
   status?: 'pending' | 'searching' | 'applying' | 'done' | 'error' | 'not_found'
   error?: string
+  errorDetail?: string
   tagName?: string
   matchedName?: string
 }

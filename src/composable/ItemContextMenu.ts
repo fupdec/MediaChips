@@ -43,7 +43,12 @@ import {resolveSelectedMediaItems} from '@/utils/resolveSelection'
 import {useScraperStore} from '@mediachips/plugin-adult/stores/scraper'
 import {useAutoScrapeBatch} from '@mediachips/plugin-adult/composables/useAutoScrapeBatch'
 import {useAutoSceneScrapeBatch} from '@mediachips/plugin-adult/composables/useAutoSceneScrapeBatch'
+import {useAutoStudioScrapeBatch} from '@mediachips/plugin-adult/composables/useAutoStudioScrapeBatch'
 import {useSceneScraperStore} from '@mediachips/plugin-adult/stores/sceneScraper'
+import {notifyPerformerAutoScrapeFailure} from '@mediachips/plugin-adult/services/performerScraperNotify'
+import {autoScrapeStudioTag} from '@mediachips/plugin-adult/services/studioAutoScrape'
+import {notifyStudioAutoScrapeFailure} from '@mediachips/plugin-adult/services/studioScraperNotify'
+import {isStudioCategory} from '@mediachips/plugin-adult/utils/studioCategory'
 import {useTmdbPersonAutoScrapeBatch} from '@mediachips/plugin-tmdb/composables/useTmdbPersonAutoScrapeBatch'
 import {autoScrapeTmdbPersonTag} from '@mediachips/plugin-tmdb/services/tmdbPersonAutoScrape'
 import {isAdultUiAvailable} from '@/services/adultFeatures'
@@ -121,6 +126,7 @@ export default function useItemContextMenu(
   const sceneScraperStore = useSceneScraperStore()
   const { runForSelection } = useAutoScrapeBatch()
   const { runForSelection: runSceneScrapeForSelection, runForMedia: runSceneScrapeForMedia } = useAutoSceneScrapeBatch()
+  const studioBatch = useAutoStudioScrapeBatch()
   const tmdbPersonBatch = useTmdbPersonAutoScrapeBatch()
 
   const isSelectMode = () => !options.singleItem && itemsStore.isSelect
@@ -144,6 +150,9 @@ export default function useItemContextMenu(
     const canAutoScrape = type === 'tag'
       && isAdultUiAvailable()
       && Boolean(meta?.scraper)
+    const canStudioAutoScrape = type === 'tag'
+      && isAdultUiAvailable()
+      && isStudioCategory(meta, itemsStore.sortedAssigned)
     const canTmdbPersonAutoScrape = type === 'tag'
       && isTmdbUiAvailable()
       && isTmdbPersonCategory(meta, itemsStore.sortedAssigned)
@@ -283,6 +292,19 @@ export default function useItemContextMenu(
         })
       }
 
+      if (canStudioAutoScrape) {
+        contextMenu.push({
+          name: t('context_menu.bulk_auto_scrape'),
+          type: 'item',
+          icon: 'cloud-download',
+          disabled: itemsStore.selection.length === 0 || studioBatch.isInProgress() || heavyBusy('studioScraperBatch'),
+          action: () => {
+            if (!meta) return
+            void studioBatch.runForSelection(meta)
+          },
+        })
+      }
+
       if (canTmdbPersonAutoScrape) {
         contextMenu.push({
           name: t('context_menu.bulk_tmdb_auto_scrape'),
@@ -332,6 +354,18 @@ export default function useItemContextMenu(
             disabled: scraperStore.autoScrapeInProgress,
             action: () => {
               void autoScrapeSingleTag()
+            },
+          })
+        }
+
+        if (canStudioAutoScrape && isTagPageItem(item, type) && meta) {
+          contextMenu.push({
+            name: t('context_menu.auto_scrape'),
+            type: 'item',
+            icon: 'cloud-download',
+            disabled: studioBatch.isInProgress(),
+            action: () => {
+              void autoScrapeSingleStudio()
             },
           })
         }
@@ -802,15 +836,54 @@ export default function useItemContextMenu(
         meta,
       })
 
-      notificationsStore.setNotification({
-        type: result.success ? 'success' : result.error === 'not_found' ? 'warning' : 'error',
-        title: translateLocal(result.success ? 'scraper.auto_scrape_done' : 'scraper.auto_scrape_failed'),
-        text: result.performerName || item.name || '',
-      })
-
       if (result.success) {
+        notificationsStore.setNotification({
+          type: 'success',
+          title: translateLocal('scraper.auto_scrape_done'),
+          text: result.performerName || item.name || '',
+        })
         listSync.getItemsFromDb({ ids: [item.id], type: 'tag' })
         void reloadTagsCatalog()
+      } else {
+        notifyPerformerAutoScrapeFailure({
+          result,
+          meta,
+          t: translateLocal,
+        })
+      }
+    } finally {
+      dialogsStore.process.show = false
+      dialogsStore.process.text = null
+    }
+  }
+
+  const autoScrapeSingleStudio = async (): Promise<void> => {
+    if (!isTagPageItem(item, type) || !meta) return
+
+    const locale = settingsStore.locale as Locale
+    const translateLocal = (key: string, params: Record<string, string | number> = {}) =>
+      translate(key, params, locale)
+
+    dialogsStore.process.show = true
+    dialogsStore.process.text = translateLocal('scraper.auto_scrape_in_progress', {
+      name: item.name || '',
+    })
+
+    try {
+      const result = await autoScrapeStudioTag({tag: item, meta})
+      if (result.success) {
+        notificationsStore.setNotification({
+          type: 'success',
+          title: translateLocal('scraper.auto_scrape_done'),
+          text: result.siteName || item.name || '',
+        })
+        listSync.getItemsFromDb({ids: [item.id], type: 'tag'})
+        void reloadTagsCatalog()
+      } else {
+        notifyStudioAutoScrapeFailure({
+          result,
+          t: translateLocal,
+        })
       }
     } finally {
       dialogsStore.process.show = false

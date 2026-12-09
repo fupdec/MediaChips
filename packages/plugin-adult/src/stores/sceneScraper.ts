@@ -16,18 +16,25 @@ import { typedApi } from '@/services/typedApi'
 import { recordSceneIdentifications } from '../services/sceneIdentifications'
 import { useScraperStore } from './scraper'
 import { resolvePerformerEnrichTargets } from '../utils/performerEnrichTargets'
+import { resolveStudioEnrichTargets } from '../utils/studioEnrichTargets'
+import { enrichStudioTagFromTpdb } from '../services/studioEnrich'
 import {
   applySceneChoiceToMedia,
   matchAndAutoApplySceneToMedia,
   type SceneAutoApplyResult,
 } from '../services/sceneScraperAutoApply'
+import { bindExistingSceneScraperMeta } from '../services/ensureSceneScraperMeta'
+import { reloadMetaCatalog } from '@/composable/metaCatalog'
 import { buildSceneSearchQueryFromFilename } from '@/utils/sceneSearchQuery'
 import translate, { type Locale } from '@/utils/translate'
 import { getCurrentMediaType, getMediaDeleteAssetFolder } from '@/utils/mediaType'
+import { refreshTagThumbDisplay } from '@/utils/tagThumbRefresh'
+import { useItemsStore } from '@/stores/items'
 import type { SceneScraperScene, SceneScraperMarkerEntry } from '../types/sceneScraper'
 import type { ScraperPinnedItem, ScraperTransferField } from '../types/scraper'
 import type { MediaItem } from '@/types/stores'
 import type { AutoScrapeBatchOutcome } from '../types/autoScrapeBatch'
+import { sleepMs, tpdbBatchRetryDelayMs, tpdbBulkItemGapMs } from '../utils/tpdbRateLimit'
 import type { SceneReviewCandidate } from '../utils/sceneAutoApplyDecision'
 
 export interface SceneReviewQueueEntry {
@@ -47,6 +54,8 @@ function findBatchItem(mediaId: number) {
 
 export const useSceneScraperStore = defineStore('useSceneScraperStore', {
   state: () => ({
+    /** Per media-type cache for silent existing-field bind attempts during auto-scrape. */
+    mappingBindCache: {} as Record<number, boolean>,
     query: '',
     scenes: [] as SceneScraperScene[],
     searchInProgress: false,
@@ -237,7 +246,10 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
      * Strict matching only: with no exact name/alias hit the tag stays name-only rather than
      * receiving a stranger's data. Failures are silent; the scene itself is already saved.
      */
-    async enrichCreatedPerformers(result: AutoSceneScrapeResult): Promise<number> {
+    async enrichCreatedPerformers(
+      result: AutoSceneScrapeResult,
+      alreadyEnriched?: Set<number>,
+    ): Promise<number> {
       if (!result.success || !result.createdPerformers?.length) return 0
       if (useSettingsStore().scenePerformerEnrich === '0') return 0
 
@@ -246,19 +258,72 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
         result.createdPerformers,
         appStore.tags || [],
         appStore.meta || [],
-      )
+      ).filter((target) => !alreadyEnriched?.has(Number(target.tag.id)))
 
       let enriched = 0
       const scraperStore = useScraperStore()
       for (const {tag, meta} of targets) {
+        if (this.autoScrapeCancelled) break
         try {
           const outcome = await scraperStore.autoScrapeTag({tag, meta, strict: true})
-          if (outcome.success) enriched += 1
+          if (outcome.success) {
+            enriched += 1
+            alreadyEnriched?.add(Number(tag.id))
+          }
         } catch (error) {
           console.warn('Performer enrichment failed:', error)
         }
+        await sleepMs(tpdbBulkItemGapMs())
       }
       return enriched
+    },
+    /**
+     * Fill newly created studio tags from ThePornDB /sites (logo, URL, short name).
+     * Failures are silent; the scene itself is already saved.
+     */
+    async enrichCreatedStudios(
+      result: AutoSceneScrapeResult,
+      alreadyEnriched?: Set<number>,
+    ): Promise<number> {
+      if (!result.success || !result.createdStudios?.length) return 0
+      if (useSettingsStore().sceneStudioEnrich === '0') return 0
+
+      const appStore = useAppStore()
+      const itemsStore = useItemsStore()
+      const targets = resolveStudioEnrichTargets(
+        result.createdStudios,
+        appStore.tags || [],
+        appStore.meta || [],
+      ).filter((target) => !alreadyEnriched?.has(Number(target.tag.id)))
+
+      let enriched = 0
+      for (const {tag, meta, providerId} of targets) {
+        if (this.autoScrapeCancelled) break
+        try {
+          const ok = await enrichStudioTagFromTpdb({
+            tag,
+            meta,
+            siteId: providerId,
+            siteName: tag.name,
+          })
+          if (ok) {
+            enriched += 1
+            alreadyEnriched?.add(Number(tag.id))
+            refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.id, tag.id)
+          }
+        } catch (error) {
+          console.warn('Studio enrichment failed:', error)
+        }
+        await sleepMs(tpdbBulkItemGapMs())
+      }
+      return enriched
+    },
+    async enrichSceneCreatedTags(
+      result: AutoSceneScrapeResult,
+      alreadyEnriched?: Set<number>,
+    ): Promise<void> {
+      await this.enrichCreatedPerformers(result, alreadyEnriched)
+      await this.enrichCreatedStudios(result, alreadyEnriched)
     },
     clearReviewQueue() {
       this.reviewQueue = []
@@ -300,7 +365,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       })
 
       if (result.success) {
-        await this.enrichCreatedPerformers(result)
+        await this.enrichSceneCreatedTags(result)
         void recordSceneIdentifications([{
           mediaId: Number(mediaId),
           status: 'matched',
@@ -326,24 +391,58 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       useTasksStore().removeTask(this.batchTaskId)
       this.batchTaskId = null
     },
+    clearMappingBindCache() {
+      this.mappingBindCache = {}
+    },
+    async tryBindExistingMapping(mediaTypeId: number): Promise<boolean> {
+      const typeId = Number(mediaTypeId)
+      if (!Number.isFinite(typeId) || typeId <= 0) return false
+
+      const cached = this.mappingBindCache[typeId]
+      if (cached != null) return cached
+
+      const locale = useSettingsStore().locale as Locale
+      const t = (key: string, fallback?: string) => {
+        const translated = translate(key, {}, locale)
+        return translated === key && fallback ? fallback : translated
+      }
+
+      try {
+        const result = await bindExistingSceneScraperMeta({mediaTypeId: typeId, t})
+        this.mappingBindCache[typeId] = result.bound
+        if (result.bound) {
+          void reloadMetaCatalog()
+        }
+        return result.bound
+      } catch (error) {
+        console.warn('Silent scene scraper field bind failed:', error)
+        this.mappingBindCache[typeId] = false
+        return false
+      }
+    },
     async autoScrapeMedia({
       media,
       requireExactOshash = true,
       prefetchedFingerprintScenes,
+      enrichTags = true,
+      alreadyEnriched,
     }: {
       media: MediaItem
       requireExactOshash?: boolean
       prefetchedFingerprintScenes?: SceneScraperScene[]
+      /** When false, the caller enriches later (e.g. after batch progress UI updates). */
+      enrichTags?: boolean
+      alreadyEnriched?: Set<number>
     }): Promise<AutoSceneScrapeResult> {
       const appStore = useAppStore()
       const mediaType = getCurrentMediaType(appStore.mediaTypes, media.mediaTypeId)
       const mediaTypeFolder = getMediaDeleteAssetFolder(mediaType) || 'videos'
 
-      // Use the live store list (not a snapshot). findOrCreateTagByName pushes
-      // newly created performers/tags onto this array so later media in a batch
-      // reuse them instead of inserting duplicates.
-      const result = await matchAndAutoApplySceneToMedia({
+      const runMatch = () => matchAndAutoApplySceneToMedia({
         media,
+        // Use the live store list (not a snapshot). findOrCreateTagByName pushes
+        // newly created performers/tags onto this array so later media in a batch
+        // reuse them instead of inserting duplicates.
         allTags: appStore.tags || [],
         mediaPath: appStore.mediaPath,
         mediaTypeFolder,
@@ -351,7 +450,21 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
         autoApplyTextMatches: useSettingsStore().sceneAutoApplyTextMatches === '1',
         prefetchedFingerprintScenes,
       })
-      await this.enrichCreatedPerformers(result)
+
+      let result = await runMatch()
+
+      // Fields exist but are not mapped yet (common on a fresh adult profile) —
+      // bind silently and continue scraping instead of showing the setup toast.
+      if (result.error === 'no_config') {
+        const bound = await this.tryBindExistingMapping(Number(media.mediaTypeId))
+        if (bound) {
+          result = await runMatch()
+        }
+      }
+
+      if (enrichTags) {
+        await this.enrichSceneCreatedTags(result, alreadyEnriched)
+      }
       return result
     },
     async autoScrapeMediaItems({
@@ -374,6 +487,8 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       const results: AutoSceneScrapeResult[] = []
       let cancelled = false
       let prefetched = new Map<number, SceneScraperScene[]>()
+      /** Same performer/studio across many scenes is enriched once per batch. */
+      const alreadyEnriched = new Set<number>()
 
       const openBatchDialog = () => {
         dialogsStore.sceneScraperMultiple.show = true
@@ -384,6 +499,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       if (!heavyToken) return { results, cancelled: false, total: 0, blocked: true }
 
       this.clearBatchTask()
+      this.clearMappingBindCache()
       if (!silent) this.clearReviewQueue()
       this.autoScrapeInProgress = true
       this.autoScrapeCancelled = false
@@ -420,22 +536,58 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
 
           // One request answers the fingerprint lookup for a whole chunk of files.
           if (index % FINGERPRINT_PREFETCH_CHUNK === 0) {
-            prefetched = await matchScraperScenesBatch(
-              mediaItems
-                .slice(index, index + FINGERPRINT_PREFETCH_CHUNK)
-                .map((item) => Number(item.id)),
-            )
+            const chunkIds = mediaItems
+              .slice(index, index + FINGERPRINT_PREFETCH_CHUNK)
+              .map((item) => Number(item.id))
+            try {
+              prefetched = await matchScraperScenesBatch(chunkIds)
+            } catch (error) {
+              // Rate-limited batch must not fall back to per-file fingerprints.
+              console.warn('Batch fingerprint lookup paused for rate limit:', error)
+              if (this.autoScrapeCancelled) {
+                cancelled = true
+                break
+              }
+              await sleepMs(tpdbBatchRetryDelayMs(0))
+              if (this.autoScrapeCancelled) {
+                cancelled = true
+                break
+              }
+              try {
+                prefetched = await matchScraperScenesBatch(chunkIds)
+              } catch (retryError) {
+                console.warn('Batch fingerprint lookup still rate-limited:', retryError)
+                // Treat as fingerprint-skipped misses so we do not stampede with N
+                // individual fingerprint lookups on a hot limit.
+                prefetched = new Map(chunkIds.map((id) => [id, [] as SceneScraperScene[]]))
+              }
+            }
           }
 
           const media = mediaItems[index]
           const entry = dialogsStore.sceneScraperMultiple.items[index]
           entry.status = 'searching'
 
-          const result = await this.autoScrapeMedia({
+          const prefetchedScenes = prefetched.get(Number(media.id))
+          let result = await this.autoScrapeMedia({
             media,
             requireExactOshash,
-            prefetchedFingerprintScenes: prefetched.get(Number(media.id)),
+            prefetchedFingerprintScenes: prefetchedScenes,
+            alreadyEnriched,
           })
+          // Ride out TPDB's per-minute window instead of marking dozens of items failed.
+          for (let rateTry = 0; result.error === 'rate_limited' && rateTry < 5; rateTry++) {
+            if (this.autoScrapeCancelled) break
+            await sleepMs(tpdbBatchRetryDelayMs(rateTry))
+            if (this.autoScrapeCancelled) break
+            result = await this.autoScrapeMedia({
+              media,
+              requireExactOshash,
+              // Prefer known prefetch; otherwise [] skips a second fingerprint hit.
+              prefetchedFingerprintScenes: prefetchedScenes ?? [],
+              alreadyEnriched,
+            })
+          }
           if (this.autoScrapeCancelled) {
             cancelled = true
             entry.status = 'error'
@@ -443,9 +595,16 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
             break
           }
 
+          if (index + 1 < mediaItems.length) {
+            await sleepMs(tpdbBulkItemGapMs())
+          }
+
           entry.sceneTitle = result.sceneTitle
+          entry.errorDetail = result.errorDetail
           if (result.success) {
             entry.status = 'done'
+            entry.error = undefined
+            entry.errorDetail = undefined
           } else if (result.error === 'needs_review' && result.reviewCandidates?.length) {
             entry.status = 'review'
             entry.error = result.error

@@ -81,6 +81,13 @@ function getConflictingTagId(error: unknown): number | null {
   return Number.isFinite(id) && id > 0 ? id : null
 }
 
+function isNameInTrashError(error: unknown): boolean {
+  const data = (error as {
+    response?: { data?: { code?: string } }
+  })?.response?.data
+  return data?.code === 'name_in_trash'
+}
+
 export function buildScrapedTagEntries({
   scrapedNames,
   metaId: _metaId,
@@ -155,6 +162,21 @@ export async function findOrCreateTagByName(
       } as Tag)
       return conflictingId
     }
+
+    // Name sits in Trash and the first create call did not clear it — restore then reuse.
+    if (isNameInTrashError(error)) {
+      const response = await createTags([{name, metaId}], {onTrashNameConflict: 'restore'})
+      const restored = response.data[0]
+      if (!restored?.id) throw error
+      allTags.push({
+        ...restored,
+        id: restored.id,
+        name: restored.name || name,
+        metaId,
+      } as Tag)
+      return restored.id
+    }
+
     throw error
   }
 }

@@ -30,6 +30,7 @@ export const HEAVY_TASK_GROUPS = {
   parseLibraryTags: ['metadata'],
   scraperBatch: ['metadata'],
   sceneScraperBatch: ['metadata'],
+  studioScraperBatch: ['metadata'],
   tmdbPersonBatch: ['metadata'],
   markClipsExport: [],
   /** A ZIP backup of a library: one at a time, never during a library reset. */
