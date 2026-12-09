@@ -1,0 +1,81 @@
+{
+  "format": "mediachips.chip-recipe",
+  "version": 1,
+  "id": "adult-basic",
+  "name": "Adult basic",
+  "description": "Adult library fields aligned with starter meta and TPDB: Performers, Studio, Tags, Release date, Sites.",
+  "author": "MediaChips",
+  "category": "adult",
+  "sfw": false,
+  "createdAt": "2026-03-09T00:00:00.000Z",
+  "fields": [
+    {
+      "key": "array-tags",
+      "type": "array",
+      "name": "Tags",
+      "icon": "tag-multiple-outline",
+      "hint": "Tags from file paths, folders, and scene scrapers — rename or extend as you like",
+      "parser": true,
+      "color": true
+    },
+    {
+      "key": "date-release-date",
+      "type": "date",
+      "name": "Release date",
+      "icon": "calendar-outline",
+      "hint": "Release or premiere date from scrapers"
+    },
+    {
+      "key": "array-studio",
+      "type": "array",
+      "name": "Studio",
+      "icon": "domain",
+      "hint": "Studio or production company",
+      "color": true
+    },
+    {
+      "key": "array-performers",
+      "type": "array",
+      "name": "Performers",
+      "icon": "account-group",
+      "hint": "Cast and performers — used by TMDB and TPDB scrapers",
+      "scraper": true,
+      "synonyms": true,
+      "rating": true,
+      "favorite": true,
+      "country": true,
+      "color": true,
+      "imageAspectRatio": 0.625
+    },
+    {
+      "key": "array-sites",
+      "type": "array",
+      "name": "Sites",
+      "icon": "web",
+      "hint": "Site or network the scene came from",
+      "color": true
+    }
+  ],
+  "mediaTypePins": [
+    {
+      "mediaTypeName": "Videos",
+      "fieldKeys": [
+        "array-tags",
+        "date-release-date",
+        "array-studio",
+        "array-performers",
+        "array-sites"
+      ]
+    },
+    {
+      "mediaTypeName": "Images",
+      "fieldKeys": [
+        "array-tags",
+        "date-release-date",
+        "array-studio",
+        "array-performers",
+        "array-sites"
+      ]
+    }
+  ]
+}

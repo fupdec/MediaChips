@@ -247,6 +247,7 @@ import {normalizePastedFilePath} from '@/utils/filePathInput'
 import {checkFileExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
 import {setOption} from '@/services/settingsService'
+import {maybeOfferLibraryProfileSuggest} from '@/services/libraryProfileSuggest'
 import {typedApi} from '@/services/typedApi'
 
 const {t} = useI18n()
@@ -402,6 +403,12 @@ async function runPull(createMissing: boolean, runMode: 'import' | 'sync') {
               ? 'settings_labels.database.sync_success'
               : 'settings_labels.database.import_stash_success'),
           })
+          if (runMode === 'import' && (summary.mediaCreated > 0 || summary.mediaMatched > 0)) {
+            void maybeOfferLibraryProfileSuggest({
+              sourceHint: 'stash',
+              addedCount: summary.mediaCreated + summary.mediaMatched,
+            })
+          }
         } else if (event.type === 'error') {
           lastError.value = String(event.message || 'Stash import failed')
         }

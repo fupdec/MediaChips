@@ -2158,24 +2158,7 @@ async function doFsOperation(
   }))
   if (!entries.length) return
 
-  // First try Electron native dialog
-  try {
-    const {getElectronOperable} = await import('@/services/electronBridge')
-    const operable = getElectronOperable()
-    if (operable?.showOpenDialog) {
-      const result = await operable.showOpenDialog({
-        properties: ['openDirectory'],
-      })
-      if (result?.canceled || !result?.filePaths?.length) return
-      const destination = result.filePaths[0]
-      await executeFsOperation(operation, entries, destination)
-      return
-    }
-  } catch {
-    // Electron dialog not available
-  }
-
-  // Fallback: built-in folder picker dialog
+  // Always use the built-in folder browser (same UX in Electron and LAN browser).
   folderPickerOperation.value = operation
   folderPickerEntries.value = entries
   folderPickerOpen.value = true

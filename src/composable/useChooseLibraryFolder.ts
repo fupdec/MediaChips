@@ -165,16 +165,17 @@ export async function handleChooseLibraryFolderConfirm(paths: string[]): Promise
   const folderPath = paths.map((entry) => String(entry || '').trim()).find(Boolean)
   if (!folderPath) return
 
+  const {useFreeLibraryGate} = await import('@/composable/useFreeLibraryGate')
+  if (!(await useFreeLibraryGate().ensureCanImportMedia())) return
+
   chooseLibraryFolderDialogOpen.value = false
   await importLibraryFolder(folderPath)
 }
 
 /**
  * Primary empty-library CTA: built-in folder browser → import → watch.
+ * Opens the picker immediately; the free-library gate runs on confirm.
  */
 export async function chooseLibraryFolderAndImport(): Promise<void> {
-  const {useFreeLibraryGate} = await import('@/composable/useFreeLibraryGate')
-  if (!(await useFreeLibraryGate().ensureCanImportMedia())) return
-
   chooseLibraryFolderDialogOpen.value = true
 }

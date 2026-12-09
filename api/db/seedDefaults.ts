@@ -98,40 +98,9 @@ const MIGRATION_SETTINGS = [
   {option: 'faceDetect.genderFilter', value: 'both'},
   {option: 'meta_sort_mode', value: 'menu'},
   {option: 'meta_group_by', value: 'none'},
-  {
-    option: 'home_widgets_config',
-    value: JSON.stringify({
-      order: [
-        'stats',
-        'extendedStats',
-        'quickActions',
-        'continue',
-        'favorites',
-        'topViews',
-        'markers',
-        'health',
-        'topTags',
-      ],
-      enabled: {
-        stats: true,
-        extendedStats: true,
-        quickActions: true,
-        continue: true,
-        favorites: true,
-        topViews: true,
-        markers: true,
-        health: true,
-        topTags: true,
-      },
-      limits: {
-        continue: 12,
-        favorites: 12,
-        topViews: 12,
-        markers: 8,
-        topTags: 10,
-      },
-    }),
-  },
+  {option: 'libraryProfileSuggestion', value: ''},
+  // Empty → UI uses DEFAULT_HOME_WIDGETS_CONFIG (theme/quick actions first).
+  {option: 'home_widgets_config', value: ''},
 ] as const
 
 function seedMediaTypes(sqlite: Database.Database) {
@@ -169,10 +138,9 @@ function seedSettings(sqlite: Database.Database) {
   const timestamp = nowIso()
   const defaults = loadDefaultSettingsList() as Array<{option: string; value: unknown}>
   const seen = new Set<string>()
-  // Existing databases keep the full interface; only a brand-new database
-  // (no settings rows yet) starts in the simple mode.
-  const existing = sqlite.prepare('SELECT COUNT(*) as count FROM settings').get() as {count: number}
-  const advancedUiDefault = {option: 'advancedUi', value: Number(existing.count) > 0 ? '1' : '0'}
+  // Full interface for new and upgraded databases. Simple mode remains available
+  // via Settings → General; temporarily not the default for brand-new libraries.
+  const advancedUiDefault = {option: 'advancedUi', value: '1'}
   const rows = [advancedUiDefault, ...defaults, ...MIGRATION_SETTINGS]
 
   const insert = sqlite.prepare(`

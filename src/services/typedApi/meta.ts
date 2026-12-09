@@ -5,6 +5,7 @@ import type {GalleryKind, GalleryListItem, GallerySort} from '@shared/galleries'
 import {
   API_ROUTES,
   apiChipRecipeCatalogFile,
+  apiLibraryProfileSuggest,
   apiEntity,
   apiItemTagsEndpoint,
   apiItemTagsEndpointDelete,
@@ -475,6 +476,13 @@ export const metaApi = {
     }))
   },
 
+  getLibraryProfileSuggest(params?: {
+    sourceHint?: string
+    adultUiAvailable?: boolean
+    addedCount?: number
+  }) {
+    return apiClient.get(apiLibraryProfileSuggest(params))
+  },
 
   updateMeta(id: number, data: MetaWritePayload) {
     return apiClient.put<Meta>(apiMeta(id), data)

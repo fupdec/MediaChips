@@ -604,7 +604,7 @@ onBeforeUnmount(() => {
 .widget-health__hero {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 8px;
   padding: 16px;
   border: 1px solid rgba(var(--v-theme-primary), 0.16);
   background:

@@ -192,7 +192,9 @@
                       size="small"
                     >
                       <v-icon start>mdi-open-in-new</v-icon>
-                      {{ t('media.adding.open_process_dialog') }}
+                      {{ typeof item.clickLabel === 'string' && item.clickLabel
+                        ? item.clickLabel
+                        : t('media.adding.open_process_dialog') }}
                     </v-btn>
                     <v-btn
                       v-if="item.action || item.done"

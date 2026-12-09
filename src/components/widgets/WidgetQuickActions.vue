@@ -1,5 +1,5 @@
 <template>
-  <v-card class="rounded-xl mb-6" :class="{'home-widget-plain': !tonal}" :variant="tonal ? 'tonal' : 'outlined'" :color="tonal ? 'primary' : undefined">
+  <v-card class="rounded-lg mb-6" :class="{'home-widget-plain': !tonal}" :variant="tonal ? 'tonal' : 'outlined'" :color="tonal ? 'primary' : undefined">
     <v-card-text class="pa-4">
       <div class="d-flex flex-wrap ga-2 mb-4">
         <v-btn

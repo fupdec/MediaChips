@@ -1,9 +1,9 @@
 import type {FullConfig} from '@playwright/test'
 
 /**
- * A new database starts in the simple interface mode. The specs cover the full
- * interface (all settings sections, tag categories, condition filters), so the
- * isolated E2E profile switches "Advanced features" on before any test runs.
+ * Specs cover the full interface (all settings sections, tag categories,
+ * condition filters). Force "Advanced features" on for the isolated E2E
+ * profile so a local default flip cannot hide those surfaces.
  */
 export default async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]?.use.baseURL

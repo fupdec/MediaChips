@@ -254,7 +254,7 @@
           </div>
 
           <div
-            v-if="isExpanded(category.id)"
+            v-if="isExpanded(category.id) || Boolean(searchTrimmed)"
             class="sidebar-tags-browser__tags"
           >
             <button
@@ -537,7 +537,8 @@ loadExpanded()
 watch(metaArray, (metas) => {
   for (const meta of metas) {
     if (expanded[meta.id] === undefined) {
-      expanded[meta.id] = true
+      // First visit / new category: keep the sidebar compact.
+      expanded[meta.id] = false
     }
   }
   persistExpanded()
@@ -849,7 +850,7 @@ function categoryTreeDepth(category: Meta): number {
 }
 
 function isExpanded(metaId: number): boolean {
-  return expanded[metaId] !== false
+  return expanded[metaId] === true
 }
 
 function toggleCategory(metaId: number): void {

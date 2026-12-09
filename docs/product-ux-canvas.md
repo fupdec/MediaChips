@@ -80,6 +80,10 @@ Items 1–5 are shipped (see the status table). What is left:
 5. ~~Command palette + empty-state CTAs~~ — done
 6. **Auto-collections** — from path / date / duration, without manual smart-playlist setup
 
+### Next activation lever
+
+**Post-import library profile suggest** (shipped MVP): after the first add wave (or Stash import), offer Adult / Movies / Photos from path + type-mix heuristics, apply a chip recipe only on confirm, then route Adult into scraper onboarding. No silent apply; no frame NSFW model yet.
+
 ## Do not add now
 
 VR player, cloud sources, in-app transcode suite, biometric lock — different product. Strength: local library + chips + filters + player markers. Reinforce the core.

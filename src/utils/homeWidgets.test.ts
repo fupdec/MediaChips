@@ -15,6 +15,19 @@ describe('parseHomeWidgetsConfig', () => {
     expect(parseHomeWidgetsConfig('{not-json')).toEqual(DEFAULT_HOME_WIDGETS_CONFIG)
   })
 
+  it('puts theme and quick actions first for an empty first-run Home', () => {
+    expect(DEFAULT_HOME_WIDGETS_CONFIG.order.slice(0, 4)).toEqual([
+      'recommendedColors',
+      'quickActions',
+      'moods',
+      'health',
+    ])
+    expect(DEFAULT_HOME_WIDGETS_CONFIG.enabled.recommendedColors).toBe(true)
+    expect(DEFAULT_HOME_WIDGETS_CONFIG.enabled.chartStats).toBe(false)
+    expect(DEFAULT_HOME_WIDGETS_CONFIG.enabled.createdCalendar).toBe(false)
+    expect(DEFAULT_HOME_WIDGETS_CONFIG.tonal).toBe(true)
+  })
+
   it('parses JSON strings through merge', () => {
     const raw = JSON.stringify({
       enabled: {stats: true},

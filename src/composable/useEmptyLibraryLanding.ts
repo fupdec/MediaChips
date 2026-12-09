@@ -2,7 +2,7 @@ import router from '@/router'
 import { useAppStore } from '@/stores/app'
 import { typedApi } from '@/services/typedApi'
 import { ensureStarterMeta } from '@/services/ensureStarterMeta'
-import { getDefaultMediaTypeId, isManagedMediaType } from '@/utils/mediaType'
+import { isManagedMediaType } from '@/utils/mediaType'
 
 /** Returns true when the active database has no media rows. */
 export async function isLibraryEmpty(): Promise<boolean> {
@@ -32,19 +32,19 @@ export async function ensureSilentStarterMetaForEmptyLibrary(): Promise<void> {
   }
 }
 
-/** Redirect Home → /media when the current DB has no media. */
+/**
+ * Empty libraries stay on Home (choose-folder CTA lives there).
+ * Still seeds starter meta; does not yank the user into /media.
+ */
 export async function navigateToLibraryIfEmpty(): Promise<void> {
   if (!(await isLibraryEmpty())) return
 
   await ensureSilentStarterMetaForEmptyLibrary()
 
-  const app = useAppStore()
-  const mediaTypeId = getDefaultMediaTypeId(app.mediaTypes)
   const route = router.currentRoute.value
-
-  // Keep settings / spike routes when the user opened them directly.
   if (
-    route.path === '/media'
+    route.path === '/'
+    || route.path === '/media'
     || route.path === '/meta'
     || route.path === '/settings'
     || route.path === '/drive-spike'
@@ -52,15 +52,11 @@ export async function navigateToLibraryIfEmpty(): Promise<void> {
     return
   }
 
-  if (mediaTypeId) {
-    await router.replace({path: '/media', query: {mediaTypeId: String(mediaTypeId)}})
-  } else {
-    await router.replace({path: '/media'})
-  }
+  await router.replace('/')
 }
 
 /**
- * After app ready / DB switch: empty libraries land on media with starter meta.
+ * After app ready / DB switch: empty libraries land on Home with starter meta.
  * Non-empty libraries keep the caller’s navigation (usually Home).
  */
 export async function landEmptyLibraryAfterReady(): Promise<void> {

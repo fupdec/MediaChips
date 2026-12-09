@@ -8,6 +8,7 @@ import {
   DEFAULT_CHIP_RECIPE_CATALOG_URL,
 } from './chipRecipe'
 import {parseChipRecipe} from '../../shared/schemas/chipRecipe'
+import adultBasic from '../../chip-recipes/recipes/adult-basic.chiprecipe.json'
 import moviesBasic from '../../chip-recipes/recipes/movies-basic.chiprecipe.json'
 import photosBasic from '../../chip-recipes/recipes/photos-basic.chiprecipe.json'
 
@@ -27,6 +28,8 @@ describe('chipRecipe service helpers', () => {
   it('starter recipes validate against schema', () => {
     expect(parseChipRecipe(moviesBasic).id).toBe('movies-basic')
     expect(parseChipRecipe(photosBasic).id).toBe('photos-basic')
+    expect(parseChipRecipe(adultBasic).id).toBe('adult-basic')
+    expect(parseChipRecipe(adultBasic).sfw).toBe(false)
   })
 
   it('falls back to bundled chip-recipes catalog when remote fails', async () => {

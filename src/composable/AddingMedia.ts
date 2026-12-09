@@ -29,6 +29,7 @@ import {
   bucketFilesByMediaType,
 } from '@/utils/mediaType'
 import {ensureStarterMeta} from '@/services/ensureStarterMeta'
+import {maybeOfferLibraryProfileSuggest} from '@/services/libraryProfileSuggest'
 import {getApiErrorMessage} from '@/types/vue'
 import {
   MEDIA_BULK_LITE_ADDED_CAP,
@@ -41,6 +42,26 @@ import {
 
 
 
+
+/** After the first successful add wave: starter meta, then optional profile suggest. */
+async function afterFirstMediaImport(mediaTypeIds: number[], addedCount: number): Promise<void> {
+  const uniqueIds = [...new Set(mediaTypeIds.filter((id) => Number.isFinite(id)))]
+  if (uniqueIds.length) {
+    try {
+      await ensureStarterMeta({mediaTypeIds: uniqueIds})
+    } catch (error) {
+      console.error('Failed to ensure starter meta after adding media:', error)
+    }
+  }
+  try {
+    await maybeOfferLibraryProfileSuggest({
+      sourceHint: 'folder',
+      addedCount,
+    })
+  } catch (error) {
+    console.error('Library profile suggest after import failed:', error)
+  }
+}
 
 async function runWithConcurrency<T>(
   items: T[],
@@ -411,17 +432,9 @@ export const useMediaAdding = () => {
         task.value.total = scannedTotal || targetTypes.length
         task.value.current = scannedTotal || targetTypes.length
 
-        if (addedCount > 0 && ensuredTypeIds.length) {
-          try {
-            await ensureStarterMeta({
-              mediaTypeIds: [...new Set(ensuredTypeIds.filter((id) => Number.isFinite(id)))],
-            })
-          } catch (error) {
-            console.error('Failed to ensure starter meta after adding media:', error)
-          }
-        }
-
         if (addedCount > 0) {
+          await afterFirstMediaImport(ensuredTypeIds, addedCount)
+
           task.value.finished = true
           task.value.active = false
           task.value.media_type_id = null
@@ -756,12 +769,8 @@ export const useMediaAdding = () => {
           .filter((id) => Number.isFinite(id)),
       )]
 
-      if (addedCount > 0 && ensuredTypeIds.length) {
-        try {
-          await ensureStarterMeta({mediaTypeIds: ensuredTypeIds})
-        } catch (error) {
-          console.error('Failed to ensure starter meta after adding media:', error)
-        }
+      if (addedCount > 0) {
+        await afterFirstMediaImport(ensuredTypeIds, addedCount)
       }
 
       if (!useFastImport && addedForParsing.length > 0) {

@@ -20,6 +20,17 @@ import type { Tab } from '@shared/entities/tab'
 import type { MediaType } from '@/types/media'
 import type { ScraperImageAssignment, ScraperMultiplePerformer } from '@mediachips/plugin-adult/types/scraper'
 import type { SceneScraperBatchItem } from '@mediachips/plugin-adult/types/sceneScraper'
+import type {LibraryProfileId, LibraryProfileSourceHint} from '@shared/libraryProfileScore'
+
+export type LibraryProfileSuggestDialogPayload = {
+  suggested: LibraryProfileId | null
+  scores: Record<LibraryProfileId, number>
+  reasons: string[]
+  sampleSize: number
+  mediaTotal: number
+  recipes: Record<LibraryProfileId, {id: string; path: string}>
+  sourceHint?: LibraryProfileSourceHint
+}
 
 export const useDialogsStore = defineStore('useDialogsStore', {
   state: () => ({
@@ -133,6 +144,10 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     about: { show: false },
     onboarding: { show: false },
     adultOnboarding: { show: false },
+    libraryProfileSuggest: {
+      show: false,
+      payload: null as LibraryProfileSuggestDialogPayload | null,
+    },
     scraperConfig: { show: false },
     scraper: { show: false, images: [] as ScraperImageAssignment[], photoUrls: [] as string[] },
     camgirlFinder: {
@@ -164,6 +179,14 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     paywall: { show: false, feature: null as ProFeature | null },
   }),
   actions: {
+    openLibraryProfileSuggest(payload: LibraryProfileSuggestDialogPayload) {
+      this.libraryProfileSuggest.payload = payload
+      this.libraryProfileSuggest.show = true
+    },
+    closeLibraryProfileSuggest() {
+      this.libraryProfileSuggest.show = false
+      this.libraryProfileSuggest.payload = null
+    },
     openPaywall(feature: ProFeature | null = null) {
       this.paywall.feature = feature
       this.paywall.show = true

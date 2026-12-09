@@ -10,6 +10,29 @@
       {{ t('settings_labels.library.chip_recipes_hint') }}
     </p>
 
+    <v-alert
+      class="mb-4"
+      type="info"
+      variant="tonal"
+      density="comfortable"
+      rounded="lg"
+    >
+      <div class="d-flex flex-wrap align-center justify-space-between ga-3">
+        <div class="text-body-2">{{ t('settings_labels.library.chip_recipes_profile_hint') }}</div>
+        <v-btn
+          color="primary"
+          rounded
+          size="small"
+          variant="flat"
+          prepend-icon="mdi-shape-outline"
+          :loading="openingProfileChooser"
+          @click="openProfileChooser"
+        >
+          {{ t('library_profile_suggest.choose_profile') }}
+        </v-btn>
+      </div>
+    </v-alert>
+
     <div class="chip-recipes__actions d-flex flex-wrap align-center ga-2 mb-6">
       <v-btn
         color="primary"
@@ -466,6 +489,7 @@ import {
   type ChipRecipe,
 } from '@shared/chipRecipe'
 import {downloadTextFile} from '@/utils/playlistExport'
+import {openLibraryProfileChooser} from '@/services/libraryProfileSuggest'
 
 const {t, te} = useI18n()
 const appStore = useAppStore()
@@ -474,6 +498,7 @@ const exportDialog = ref(false)
 const previewDialog = ref(false)
 const exporting = ref(false)
 const importing = ref(false)
+const openingProfileChooser = ref(false)
 const catalogLoading = ref(false)
 const catalogError = ref('')
 const installingId = ref<string | null>(null)
@@ -601,6 +626,16 @@ function toggleSelectAll(value: boolean | null) {
     exportForm.metaIds = metaOptions.value.map((meta) => meta.id)
   } else {
     exportForm.metaIds = []
+  }
+}
+
+async function openProfileChooser() {
+  if (openingProfileChooser.value) return
+  openingProfileChooser.value = true
+  try {
+    await openLibraryProfileChooser()
+  } finally {
+    openingProfileChooser.value = false
   }
 }
 

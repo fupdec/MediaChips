@@ -69,7 +69,7 @@ watch(wasInView, (visible) => {
     margin: 0;
     min-height: inherit;
     height: 100%;
-    border-radius: 12px;
+    border-radius: 8px;
   }
 }
 </style>

@@ -24,7 +24,9 @@
 
     <DialogOnboarding v-if="dialogsStore.onboarding.show"/>
     <DialogAdultOnboarding v-if="adultUiAvailable && dialogsStore.adultOnboarding.show"/>
-    <DialogDocumentation v-if="dialogsStore.documentation"/>
+    <DialogLibraryProfileSuggest v-if="dialogsStore.libraryProfileSuggest.show"/>
+    <!-- Always mounted so appShell.showDocumentation() works before the dialog is opened once. -->
+    <DialogDocumentation/>
     <DialogLocalAiAssistant v-if="LOCAL_AI_UI_ENABLED && dialogsStore.localAi.show"/>
     <DialogFeedback v-if="dialogsStore.feedback"/>
     <DialogVersionHistory v-if="dialogsStore.versions"/>
@@ -183,8 +185,8 @@
     />
 
     <DialogBrowseFolder
-      v-if="chooseLibraryFolderDialogOpen"
       v-model="chooseLibraryFolderDialogOpen"
+      library-chooser
       :header="t('empty_states.choose_library_folder')"
       :confirm-text="t('empty_states.choose_library_folder')"
       @confirm="onChooseLibraryFolderConfirm"
@@ -284,6 +286,9 @@ const DialogOnboarding = defineAsyncComponent(() =>
 )
 const DialogAdultOnboarding = defineAsyncComponent(() =>
   import('@mediachips/plugin-adult/components/DialogAdultOnboarding.vue')
+)
+const DialogLibraryProfileSuggest = defineAsyncComponent(() =>
+  import('@/components/dialogs/DialogLibraryProfileSuggest.vue')
 )
 const DialogDocumentation = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogDocumentation.vue')

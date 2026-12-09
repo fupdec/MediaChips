@@ -15,6 +15,7 @@ export const API_ROUTES = {
   metaImportChipRecipe: '/api/Meta/importChipRecipe',
   metaChipRecipeCatalog: '/api/Meta/chipRecipeCatalog',
   metaChipRecipeCatalogFile: '/api/Meta/chipRecipeCatalogFile',
+  metaLibraryProfileSuggest: '/api/Meta/libraryProfileSuggest',
   tab: '/api/Tab',
   playlist: '/api/Playlist',
   setting: '/api/Setting',
@@ -252,6 +253,7 @@ export const API_ROUTES = {
   mediaNumberOfMediaWithTag: '/api/Media/numberOfMediaWithTag',
   mediaNumberOfMediaWithTags: '/api/Media/numberOfMediaWithTags',
   scraperSearchPerformers: '/api/scraper/performers',
+  scraperSearchSites: '/api/scraper/sites',
   scraperSearchScenes: '/api/scraper/scenes/search',
   scraperMatchScenes: '/api/scraper/scenes/match',
   scraperMatchScenesBatch: '/api/scraper/scenes/match-batch',
@@ -282,6 +284,25 @@ export function apiMeta(id: number | string) {
 
 export function apiChipRecipeCatalogFile(relativePath: string) {
   return `${API_ROUTES.metaChipRecipeCatalogFile}?path=${encodeURIComponent(relativePath)}`
+}
+
+export function apiLibraryProfileSuggest(params?: {
+  sourceHint?: string
+  adultUiAvailable?: boolean
+  addedCount?: number
+}) {
+  const query = new URLSearchParams()
+  if (params?.sourceHint) query.set('sourceHint', params.sourceHint)
+  if (params?.adultUiAvailable != null) {
+    query.set('adultUiAvailable', params.adultUiAvailable ? '1' : '0')
+  }
+  if (params?.addedCount != null && Number.isFinite(params.addedCount)) {
+    query.set('addedCount', String(Math.max(0, Math.floor(params.addedCount))))
+  }
+  const qs = query.toString()
+  return qs
+    ? `${API_ROUTES.metaLibraryProfileSuggest}?${qs}`
+    : API_ROUTES.metaLibraryProfileSuggest
 }
 
 export function apiMetaSetting(id: number | string) {

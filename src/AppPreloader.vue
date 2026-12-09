@@ -83,8 +83,12 @@
       <component :is="AutoUpdater"/>
     </template>
 
-    <!-- Dialogs (and their hotkeys) mount with content, or earlier when a login gate is up. -->
-    <component :is="Dialogs" v-if="isShellReady && !isPlayerWindow && (isAppReady || store.isLocked)"/>
+    <!-- Dialogs mount with content (or the login gate). Keep them after the first ready so a
+         database switch does not tear down hosts for Home CTAs like choose-library-folder. -->
+    <component
+      :is="Dialogs"
+      v-if="isShellReady && !isPlayerWindow && (dialogsEverReady || isAppReady || store.isLocked)"
+    />
 
     <div
       v-if="!isShellReady && !isPlayerWindow"
@@ -262,6 +266,10 @@ useThemeColorMeta()
 if (isPlayerWindow.value) ensurePlayerMounted()
 const imageViewerEverOpened = ref(false)
 const reviewModeEverOpened = ref(false)
+const dialogsEverReady = ref(false)
+watch(isAppReady, (ready) => {
+  if (ready) dialogsEverReady.value = true
+}, {immediate: true})
 watch(() => imageViewerStore.active, (active) => {
   if (active) imageViewerEverOpened.value = true
 }, {immediate: true})

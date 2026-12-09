@@ -12,6 +12,7 @@ import {
   ChipRecipeCatalogFileQuerySchema,
   ExportChipRecipeRequestSchema,
   ImportChipRecipeRequestSchema,
+  LibraryProfileSuggestQuerySchema,
 } from '../../shared/schemas/chipRecipe'
 import createMetaController from '../controllers/Meta.controller'
 
@@ -31,6 +32,11 @@ export default function registerRoutes(app: Express, db: ApiDb) {
     '/chipRecipeCatalogFile',
     validateQuery(ChipRecipeCatalogFileQuerySchema),
     Meta.chipRecipeCatalogFile,
+  )
+  router.get(
+    '/libraryProfileSuggest',
+    validateQuery(LibraryProfileSuggestQuerySchema),
+    Meta.libraryProfileSuggest,
   )
   router.get('/:id', Meta.findOne)
   router.post('/latest', validateBody(EmptyObjectRequestSchema), Meta.findLatest)

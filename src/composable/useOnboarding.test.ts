@@ -64,18 +64,15 @@ describe('useOnboarding', () => {
     expect(shouldShowOnboarding(false)).toBe(false)
   })
 
-  it('auto-opens onboarding only when it is not paused', () => {
+  it('does not auto-open onboarding (Home banners replace the popup)', () => {
     const settings = useSettingsStore()
     settings.onboardingCompleted = '0'
     settings.onboardingPaused = '0'
 
-    expect(shouldAutoOpenOnboarding(false)).toBe(true)
-
-    settings.onboardingPaused = '1'
     expect(shouldAutoOpenOnboarding(false)).toBe(false)
   })
 
-  it('opens the onboarding dialog when needed', () => {
+  it('does not open the onboarding dialog automatically', () => {
     const settings = useSettingsStore()
     const dialogs = useDialogsStore()
     settings.onboardingCompleted = '0'
@@ -83,7 +80,7 @@ describe('useOnboarding', () => {
 
     openOnboardingIfNeeded(false)
 
-    expect(dialogs.onboarding.show).toBe(true)
+    expect(dialogs.onboarding.show).toBe(false)
   })
 
   it('shows a resume notification when onboarding is paused', () => {

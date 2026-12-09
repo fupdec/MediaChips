@@ -45,12 +45,13 @@ export interface HomeWidgetsConfig {
 }
 
 export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
+  // First-run / empty library: interactive widgets first (theme, add media, moods, health).
+  // Charts/calendar stay off until there is something to plot.
   order: [
-    'chartStats',
-    'createdCalendar',
+    'recommendedColors',
     'quickActions',
     'moods',
-    'recommendedColors',
+    'health',
     'inbox',
     'unidentified',
     'tagSpotlight',
@@ -59,18 +60,19 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
     'favorites',
     'rediscover',
     'yearRecap',
+    'chartStats',
+    'createdCalendar',
     'stats',
     'extendedStats',
     'topViews',
     'markers',
-    'health',
     'topTags',
   ],
   enabled: {
     stats: false,
     extendedStats: false,
-    chartStats: true,
-    createdCalendar: true,
+    chartStats: false,
+    createdCalendar: false,
     quickActions: true,
     recommendedColors: true,
     inbox: true,
@@ -100,7 +102,7 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
   collapsed: {
     extendedStats: false,
   },
-  tonal: false,
+  tonal: true,
 }
 
 function cloneDefaultConfig(): HomeWidgetsConfig {

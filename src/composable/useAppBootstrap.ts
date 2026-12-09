@@ -571,11 +571,14 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     store.is_app_ready = false
     isAppReady.value = false
     itemsStore.$reset()
+    // Drop the previous library's free-tier size so Home CTAs are not blocked by a stale cap.
+    registrationStore.libraryCount = 0
     await registrationStore.reloadRegistrationFromConfig()
     await initSettings()
     await loadMainAppData()
     if (!store.isServerError) {
       await markAppReady()
+      await registrationStore.refreshLibraryCount()
       if (await isLibraryEmpty()) {
         await landEmptyLibraryAfterReady()
       } else {

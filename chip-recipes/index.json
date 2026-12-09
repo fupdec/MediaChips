@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-08-08T18:18:08.964Z",
+  "updatedAt": "2026-12-09T08:25:10.621Z",
   "recipes": [
+    {
+      "id": "adult-basic",
+      "name": "Adult basic",
+      "description": "Adult library fields aligned with starter meta and TPDB: Performers, Studio, Tags, Release date, Sites.",
+      "author": "MediaChips",
+      "category": "adult",
+      "sfw": false,
+      "version": 1,
+      "path": "recipes/adult-basic.chiprecipe.json"
+    },
     {
       "id": "movies-basic",
       "name": "Movies basic",

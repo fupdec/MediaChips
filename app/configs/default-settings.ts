@@ -242,6 +242,10 @@ const Settings = [
     "value": 1
   },
   {
+    "option": "sceneStudioEnrich",
+    "value": 1
+  },
+  {
     "option": "sceneAutoApplyPoster",
     "value": 1
   },
@@ -256,6 +260,10 @@ const Settings = [
   {
     "option": "sfwMode",
     "value": 0
+  },
+  {
+    "option": "libraryProfileSuggestion",
+    "value": ""
   },
   {
     "option": "registration",

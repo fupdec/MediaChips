@@ -34,7 +34,7 @@ async function selectPalette(palette: Palette) {
 </script>
 
 <template>
-  <v-card variant="outlined" rounded="xl" class="recommended-colors home-widget-surface pa-4">
+  <v-card variant="outlined" rounded="lg" class="recommended-colors home-widget-surface pa-4">
     <h2 class="text-subtitle-1 font-weight-medium">
       <v-icon start>mdi-palette-swatch</v-icon>
       {{ t('settings_labels.appearance.recommended_colors') }}

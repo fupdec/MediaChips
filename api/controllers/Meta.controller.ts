@@ -20,6 +20,7 @@ import {
   importChipRecipe,
   previewChipRecipe,
 } from '../services/chipRecipe'
+import {suggestLibraryProfile} from '../services/libraryProfileSuggest'
 import { validatePathRegex } from '../../shared/pathParser/regexMeta'
 import {
   assertNewMetaParent,
@@ -250,6 +251,30 @@ export default function (db: ApiDb) {
     }
   }
 
+  const libraryProfileSuggest = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const sourceHint = typeof req.query.sourceHint === 'string' ? req.query.sourceHint : undefined
+      const adultRaw = typeof req.query.adultUiAvailable === 'string'
+        ? req.query.adultUiAvailable
+        : undefined
+      const adultUiAvailable = adultRaw == null
+        ? true
+        : !(adultRaw === '0' || adultRaw.toLowerCase() === 'false')
+      const addedRaw = req.query.addedCount
+      const addedCount = addedRaw == null || addedRaw === ''
+        ? undefined
+        : Number(addedRaw)
+      const result = suggestLibraryProfile(db, {
+        sourceHint,
+        adultUiAvailable,
+        addedCount: Number.isFinite(addedCount) ? addedCount : undefined,
+      })
+      sendOk(res, result)
+    } catch (err: unknown) {
+      sendControllerError(res, err, 'Some error occurred while scoring library profile.')
+    }
+  }
+
   return {
     create,
     findAll,
@@ -264,5 +289,6 @@ export default function (db: ApiDb) {
     importRecipe,
     chipRecipeCatalog,
     chipRecipeCatalogFile,
+    libraryProfileSuggest,
   }
 }

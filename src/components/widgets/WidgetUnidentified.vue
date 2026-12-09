@@ -1,7 +1,7 @@
 <template>
   <v-card
     v-if="count > 0"
-    class="rounded-xl mb-6"
+    class="rounded-lg mb-6"
     :class="{'home-widget-plain': !tonal}"
     :variant="tonal ? 'tonal' : 'outlined'"
     :color="tonal ? 'primary' : undefined"

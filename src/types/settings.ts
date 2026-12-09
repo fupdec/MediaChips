@@ -137,8 +137,8 @@ export type SettingsState = {
   inspectorCollapsed: string
   /**
    * '1' — full interface (tag categories, markers, tabs, condition filters, maintenance).
-   * '0' — simple interface for everyday use. Existing databases are seeded with '1';
-   * only brand-new databases start with '0' (see api/db/seedDefaults.ts).
+   * '0' — simple interface for everyday use. New and upgraded databases are seeded with '1'
+   * (see api/db/seedDefaults.ts); users can still turn simple mode on in Settings.
    */
   advancedUi: string
   /**
@@ -241,6 +241,7 @@ export type SettingsState = {
   sceneAutoIdentifyNewMedia: string
   sceneAutoApplyOnlyEmpty: string
   scenePerformerEnrich: string
+  sceneStudioEnrich: string
   sceneAutoApplyPoster: string
   sceneScraperImportMarkers: string
   sceneScraperMarkerMetaId: string
@@ -291,6 +292,11 @@ export type SettingsState = {
   onboardingCompleted: string
   onboardingStep: string
   onboardingPaused: string
+  /**
+   * One-shot library profile suggestion: '' | 'dismissed' |
+   * 'applied:adult' | 'applied:movies' | 'applied:photos'.
+   */
+  libraryProfileSuggestion: string
   home_widgets_config: string
   show_alert_new_tool_words: string
   show_default_meta_outlined: string
@@ -354,7 +360,7 @@ export const defaultSettingsState = (): SettingsState => ({
   bottomBar: '0',
   browserLayout: '1',
   inspectorCollapsed: '0',
-  // Frontend fallback is the full interface; the server seeds '0' only for new databases.
+  // Frontend fallback matches the server seed (full interface for new databases).
   advancedUi: '1',
   inspectorInlineEdit: '1',
   stickyControlDeck: '1',
@@ -420,6 +426,7 @@ export const defaultSettingsState = (): SettingsState => ({
   sceneAutoIdentifyNewMedia: '0',
   sceneAutoApplyOnlyEmpty: '1',
   scenePerformerEnrich: '1',
+  sceneStudioEnrich: '1',
   sceneAutoApplyPoster: '1',
   sceneScraperImportMarkers: '1',
   sceneScraperMarkerMetaId: '',
@@ -467,6 +474,7 @@ export const defaultSettingsState = (): SettingsState => ({
   onboardingCompleted: '0',
   onboardingStep: '0',
   onboardingPaused: '0',
+  libraryProfileSuggestion: '',
   home_widgets_config: '',
   show_alert_new_tool_words: '1',
   show_default_meta_outlined: '1',

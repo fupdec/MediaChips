@@ -58,7 +58,10 @@
           :path="browsePath"
           :directory-loader="directoryLoader"
           :path-titles="pathTitles"
-          :hide-favorites="!!directoryLoader"
+          :hide-favorites="libraryChooser || !!directoryLoader"
+          :enable-folder-tags="!libraryChooser"
+          :allow-file-operations="libraryChooser ? false : undefined"
+          :chooser-mode="libraryChooser"
           :selected-paths="pathInput ? [] : selectedPaths"
           :places="places"
           :active-place-id="activePlaceId"
@@ -144,6 +147,11 @@ const props = withDefaults(defineProps<{
   zIndex?: number | string
   /** Keep open on outside click (needed when nested under another dialog). */
   persistent?: boolean
+  /**
+   * Choose-library-folder UX: quick places above the explorer,
+   * no right-side action buttons except visibility.
+   */
+  libraryChooser?: boolean
 }>(), {
   multiple: false,
   header: '',
@@ -155,6 +163,7 @@ const props = withDefaults(defineProps<{
   showNativePicker: false,
   zIndex: 2500,
   persistent: false,
+  libraryChooser: false,
 })
 
 const emit = defineEmits<{

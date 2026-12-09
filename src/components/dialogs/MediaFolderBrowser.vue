@@ -1,8 +1,33 @@
 <template>
   <div
     class="media-folder-browser"
-    :class="{'media-folder-browser--fill': fillHeight, 'media-folder-browser--entry-actions': Boolean($slots.entryActions)}"
+    :class="{
+      'media-folder-browser--fill': fillHeight,
+      'media-folder-browser--entry-actions': Boolean($slots.entryActions),
+      'media-folder-browser--chooser': chooserMode,
+    }"
   >
+    <div
+      v-if="inlinePlaces && places.length"
+      class="media-folder-browser__places-bar"
+      role="toolbar"
+      :aria-label="t('media.adding.browser_places')"
+    >
+      <button
+        v-for="place in places"
+        :key="place.id"
+        type="button"
+        class="media-folder-browser__place-chip"
+        :class="{'media-folder-browser__place-chip--active': activePlaceId === place.id}"
+        :disabled="loading || disabled"
+        :title="place.path"
+        @click="emit('selectPlace', place.path)"
+      >
+        <v-icon size="16" :icon="place.icon || 'mdi-folder'"/>
+        <span>{{ placeLabel(place) }}</span>
+      </button>
+    </div>
+
     <div class="media-folder-browser__panel">
       <div class="media-folder-browser__toolbar">
         <div class="media-folder-browser__nav">
@@ -34,7 +59,7 @@
             >
               <v-icon size="16" icon="mdi-arrow-up"/>
             </button>
-            <template v-if="places.length">
+            <template v-if="places.length && !inlinePlaces">
               <span
                 class="media-folder-browser__nav-divider"
                 aria-hidden="true"
@@ -137,11 +162,10 @@
         </div>
 
         <div
-          v-if="enableFolderTags"
+          v-if="showFolderTagActions"
           class="media-folder-browser__actions"
         >
           <FolderTagsMenu
-            v-if="enableFolderTags"
             :folder-path="currentPath"
             @saved="reloadFolderTags"
           >
@@ -161,7 +185,6 @@
             </template>
           </FolderTagsMenu>
           <v-btn
-            v-if="enableFolderTags"
             size="small"
             variant="tonal"
             color="primary"
@@ -174,7 +197,7 @@
           </v-btn>
         </div>
 
-        <div v-if="!hideFavorites" class="media-folder-browser__actions">
+        <div v-if="showFavoriteActions" class="media-folder-browser__actions">
           <v-btn size="small" variant="tonal" color="primary" rounded="xl" icon
                  :disabled="loading || disabled || !currentPath || !!error || (!isFavorite && favorites.length >= 100)"
                  :aria-label="t(isFavorite ? 'sources.remove_favorite' : 'sources.add_favorite')" :aria-pressed="isFavorite"
@@ -210,7 +233,7 @@
           </v-menu>
         </div>
 
-        <div v-if="canOperate" class="media-folder-browser__actions">
+        <div v-if="showOperateActions" class="media-folder-browser__actions">
           <v-btn
             size="small" variant="tonal" color="primary" rounded="xl" icon
             :disabled="loading || disabled || !currentPath"
@@ -233,6 +256,7 @@
         </div>
 
         <v-menu
+          v-if="showViewOptions"
           :disabled="disabled"
           location="bottom end"
           :close-on-content-click="false"
@@ -759,6 +783,11 @@ const props = withDefaults(defineProps<{
   enableFolderTags?: boolean
   /** Rename / create / delete files and folders. Defaults to on for the local file system only. */
   allowFileOperations?: boolean
+  /**
+   * Library-folder chooser: places as a chip bar above the explorer,
+   * hide right-side actions except visibility options.
+   */
+  chooserMode?: boolean
 }>(), {
   allowFileOperations: undefined,
   places: () => [],
@@ -768,6 +797,7 @@ const props = withDefaults(defineProps<{
   showSelection: true,
   fillHeight: false,
   enableFolderTags: true,
+  chooserMode: false,
 })
 
 
@@ -1206,6 +1236,12 @@ const listEl = ref<HTMLElement | null>(null)
 const cursorPath = ref<string | null>(null)
 const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const canOperate = computed(() => (props.allowFileOperations ?? !props.directoryLoader) && !props.disabled)
+const inlinePlaces = computed(() => props.chooserMode)
+const showFolderTagActions = computed(() => props.enableFolderTags && !props.chooserMode)
+const showFavoriteActions = computed(() => !props.hideFavorites && !props.chooserMode)
+const showOperateActions = computed(() => canOperate.value && !props.chooserMode)
+/** Visibility toggles stay available even in chooser mode. */
+const showViewOptions = computed(() => true)
 
 function isTextEntry(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -1457,6 +1493,54 @@ watch(showHidden, value => emit('showHidden', value))
 </script>
 
 <style scoped>
+.media-folder-browser__places-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.media-folder-browser__place-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.18);
+  background: rgba(var(--v-theme-primary), 0.06);
+  color: rgba(var(--v-theme-on-surface), 0.88);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.media-folder-browser__place-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-folder-browser__place-chip:hover:not(:disabled) {
+  border-color: rgba(var(--v-theme-primary), 0.4);
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.media-folder-browser__place-chip--active {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.18);
+  color: rgb(var(--v-theme-primary));
+}
+
+.media-folder-browser__place-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .media-folder-browser__panel {
   border: 1px solid rgba(var(--v-theme-primary), 0.14);
   border-radius: 12px;

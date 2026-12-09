@@ -30,11 +30,9 @@ export function shouldShowOnboarding(isPlayerWindow: boolean): boolean {
   return settings.onboardingCompleted !== '1'
 }
 
-export function shouldAutoOpenOnboarding(isPlayerWindow: boolean): boolean {
-  if (!shouldShowOnboarding(isPlayerWindow)) return false
-
-  const settings = useSettingsStore()
-  return settings.onboardingPaused !== '1'
+export function shouldAutoOpenOnboarding(_isPlayerWindow: boolean): boolean {
+  // First-run UX lives on Home (welcome + choose-folder). Do not popup a tutorial.
+  return false
 }
 
 export function openOnboardingIfNeeded(isPlayerWindow: boolean): void {

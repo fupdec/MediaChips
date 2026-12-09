@@ -44,7 +44,7 @@ const {trialDaysLeft, homeHighlights, dismissHighlight, runHighlight} = useWhats
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(var(--v-theme-primary), 0.08);
 }
 

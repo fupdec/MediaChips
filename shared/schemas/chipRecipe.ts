@@ -101,6 +101,12 @@ export const ChipRecipeCatalogFileQuerySchema = z.object({
   path: z.string().trim().min(1),
 })
 
+export const LibraryProfileSuggestQuerySchema = z.object({
+  sourceHint: z.enum(['folder', 'stash', 'jellyfin', 'plex', 'emby', 'cloud', 'nas']).optional(),
+  adultUiAvailable: z.union([z.literal('0'), z.literal('1'), z.literal('true'), z.literal('false')]).optional(),
+  addedCount: z.coerce.number().int().nonnegative().optional(),
+})
+
 export type ParsedChipRecipe = z.infer<typeof ChipRecipeSchema>
 export type ParsedChipRecipeCatalog = z.infer<typeof ChipRecipeCatalogSchema>
 
