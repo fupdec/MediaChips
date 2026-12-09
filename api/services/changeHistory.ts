@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import {HISTORY_FIELDS, withChangeOperation} from '../db/changeHistory'
-import type {HistoryEntity, HistoryField, HistoryOperation, HistoryPage} from '../../shared/changeHistory'
+import type {HistoryChangedField, HistoryEntity, HistoryField, HistoryOperation, HistoryPage} from '../../shared/changeHistory'
 
 type AuditRow = {
   id: number; operationId: string; entityType: HistoryEntity; entityId: number
@@ -29,11 +29,25 @@ export function listHistory(sqlite: Database.Database, limit: number, offset: nu
     SELECT DISTINCT operationId FROM fields ${where}
   ) SELECT f.operationId AS id, MAX(h.source) AS source, MIN(h.occurredAt) AS occurredAt,
     COUNT(*) AS fields, COUNT(DISTINCT f.entityType || ':' || f.entityId) AS items,
-    SUM(CASE WHEN f.restoredAt IS NULL THEN 1 ELSE 0 END) AS remaining
+    SUM(CASE WHEN f.restoredAt IS NULL THEN 1 ELSE 0 END) AS remaining,
+    json_group_array(DISTINCT json_object('field', f.field, 'action', CASE
+      WHEN f.field LIKE 'tag:%' AND f.afterValue='true' AND f.beforeValue IN ('null','false') THEN 'added'
+      WHEN f.field LIKE 'tag:%' AND f.beforeValue='true' AND f.afterValue IN ('null','false') THEN 'removed'
+      ELSE NULL END)) AS changedFieldsJson
     FROM fields f JOIN matching m ON m.operationId=f.operationId
     JOIN changeHistory h ON h.id=f.lastId GROUP BY f.operationId
-    ORDER BY MAX(f.lastId) DESC LIMIT ? OFFSET ?`).all(...args, limit + 1, offset) as HistoryOperation[]
-  return {items: items.slice(0, limit), hasMore: items.length > limit}
+    ORDER BY MAX(f.lastId) DESC LIMIT ? OFFSET ?`).all(...args, limit + 1, offset) as (HistoryOperation & {changedFieldsJson: string})[]
+  const labels = new Map<string, string>()
+  const operations = items.slice(0, limit).map(({changedFieldsJson, ...operation}) => ({
+    ...operation,
+    changedFields: (JSON.parse(changedFieldsJson) as {field: string; action: HistoryChangedField['action'] | null}[])
+      .sort((a, b) => a.field.localeCompare(b.field) || (a.action ?? '').localeCompare(b.action ?? ''))
+      .map(({field, action}) => {
+        if (!labels.has(field)) labels.set(field, historyFieldLabel(sqlite, field))
+        return {field, fieldLabel: labels.get(field)!, ...(action ? {action} : {})}
+      }),
+  }))
+  return {items: operations, hasMore: items.length > limit}
 }
 
 function operationFields(sqlite: Database.Database, operationId: string, limit?: number, offset = 0): AuditRow[] {
@@ -41,18 +55,20 @@ function operationFields(sqlite: Database.Database, operationId: string, limit?:
     field, beforeValue, afterValue, restoredAt FROM fields ORDER BY lastId DESC LIMIT ? OFFSET ?`).all(operationId, limit ?? -1, offset) as AuditRow[]
 }
 
+function historyFieldLabel(sqlite: Database.Database, field: string): string {
+  const [kind, metaId, tagId] = field.split(':')
+  if (kind !== 'value' && kind !== 'tag') return field
+  const meta = sqlite.prepare('SELECT name FROM meta WHERE id=?').get(Number(metaId)) as {name: string} | undefined
+  const tag = kind === 'tag' ? sqlite.prepare('SELECT name FROM tags WHERE id=?').get(Number(tagId)) as {name: string} | undefined : undefined
+  return [meta?.name || `#${metaId}`, tag?.name].filter(Boolean).join(' · ')
+}
+
 export function historyDetails(sqlite: Database.Database, operationId: string, limit: number, offset: number): HistoryPage<HistoryField> {
   const rows = operationFields(sqlite, operationId, limit + 1, offset)
   const items = rows.slice(0, limit).map(row => {
     const table = tableFor(row.entityType)
     const entity = sqlite.prepare(`SELECT ${row.entityType === 'mark' ? 'text' : 'name'} AS name FROM "${table}" WHERE id=?`).get(row.entityId) as {name: string} | undefined
-    const [kind, metaId, tagId] = row.field.split(':')
-    let fieldLabel = row.field
-    if (kind === 'value' || kind === 'tag') {
-      const meta = sqlite.prepare('SELECT name FROM meta WHERE id=?').get(Number(metaId)) as {name: string} | undefined
-      const tag = kind === 'tag' ? sqlite.prepare('SELECT name FROM tags WHERE id=?').get(Number(tagId)) as {name: string} | undefined : undefined
-      fieldLabel = [meta?.name || `#${metaId}`, tag?.name].filter(Boolean).join(' · ')
-    }
+    const fieldLabel = historyFieldLabel(sqlite, row.field)
     return {id: row.id, entityType: row.entityType, entityId: row.entityId,
       entityName: entity?.name || `#${row.entityId}`, field: row.field, fieldLabel,
       before: JSON.parse(row.beforeValue), after: JSON.parse(row.afterValue), restoredAt: row.restoredAt}

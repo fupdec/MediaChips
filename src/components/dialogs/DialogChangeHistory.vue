@@ -30,7 +30,12 @@
                   <v-icon :icon="operation.remaining === 0 ? 'mdi-check-circle-outline' : sourceIcon(operation.source)" :color="operation.remaining === 0 ? 'success' : undefined" size="16" />
                   <time :datetime="operation.occurredAt" :title="exactDate(operation.occurredAt)">{{ relativeDate(operation.occurredAt) }}</time>
                 </div>
-                <div class="history-operation__title">{{ sourceLabel(operation.source) }}</div>
+                <div v-if="operation.changedFields?.length" class="history-operation__chips history-chips" :title="operation.changedFields.map(fieldChipTitle).join(' · ')">
+                  <span v-if="operation.source === 'history:restore'" class="history-operation__source">{{ sourceLabel(operation.source) }}</span>
+                  <v-chip v-for="field in operation.changedFields.slice(0, 8)" :key="`${field.field}:${field.action || ''}`" :prepend-icon="fieldChipIcon(field)" :color="fieldChipColor(field)" :title="fieldChipTitle(field)" :aria-label="fieldChipTitle(field)" size="x-small" variant="tonal" class="history-chip">{{ fieldLabel(field) }}</v-chip>
+                  <v-chip v-if="operation.changedFields.length > 8" size="x-small" variant="outlined">+{{ operation.changedFields.length - 8 }}</v-chip>
+                </div>
+                <div v-else class="history-operation__title">{{ sourceLabel(operation.source) }}</div>
                 <div class="history-operation__summary">{{ t('change_history.summary', {items: operation.items, fields: operation.fields}) }}</div>
                 <div v-if="operation.remaining === 0" class="history-operation__restored text-success">{{ t('change_history.restored') }}</div>
               </v-list-item>
@@ -41,9 +46,16 @@
             <div class="history-detail__header">
               <div>
                 <span class="operation-eyebrow">{{ t('change_history.details') }}</span>
-                <h2>{{ sourceLabel(selected.source) }}</h2>
-                <time class="history-detail__date" :datetime="selected.occurredAt" :title="exactDate(selected.occurredAt)">{{ relativeDate(selected.occurredAt) }}</time>
+                <h2 v-if="selected.changedFields?.length" class="history-chips history-detail__chips">
+                  <v-chip v-if="selected.source === 'history:restore'" prepend-icon="mdi-backup-restore" size="small" variant="outlined" class="history-chip">{{ sourceLabel(selected.source) }}</v-chip>
+                  <v-chip v-for="field in selected.changedFields" :key="`${field.field}:${field.action || ''}`" :prepend-icon="fieldChipIcon(field)" :color="fieldChipColor(field)" :title="fieldChipTitle(field)" :aria-label="fieldChipTitle(field)" size="small" variant="tonal" class="history-chip">{{ fieldLabel(field) }}</v-chip>
+                </h2>
+                <h2 v-else>{{ sourceLabel(selected.source) }}</h2>
+                <time class="history-detail__date" :datetime="selected.occurredAt" :title="exactDate(selected.occurredAt)">{{ exactDate(selected.occurredAt) }}</time>
               </div>
+              <v-btn v-if="selected.remaining" prepend-icon="mdi-undo" color="primary" variant="flat" rounded="lg" size="small" :disabled="!selected.remaining || busy || loading || detailsLoading" :loading="busy" @click="restore()">
+                {{ t('change_history.undo_operation', {count: selected.remaining}) }}
+              </v-btn>
               <v-chip v-if="!selected.remaining" color="success" variant="tonal" prepend-icon="mdi-check-circle-outline" size="x-small">{{ t('change_history.restored') }}</v-chip>
             </div>
             <div class="history-detail__summary">
@@ -53,27 +65,34 @@
             </div>
             <div class="history-undo">
               <span class="history-undo__hint">{{ t('change_history.undo_hint') }}</span>
-              <v-btn prepend-icon="mdi-undo" color="primary" variant="flat" rounded="lg" size="small" :disabled="!selected.remaining || busy || loading || detailsLoading" :loading="busy" @click="restore()">
-                {{ t('change_history.undo_operation', {count: selected.remaining}) }}
-              </v-btn>
+
             </div>
-            <div v-for="field in fields" :key="field.id" class="history-field" :class="{'history-field--restored': !!field.restoredAt}">
-              <div class="history-field__header">
-                <div class="history-field__entity-icon"><v-icon :icon="field.entityType === 'tag' ? 'mdi-tag-outline' : field.entityType === 'mark' ? 'mdi-bookmark-outline' : 'mdi-file-outline'" size="16" /></div>
+            <section v-for="group in fieldGroups" :key="group.key" class="history-entity">
+              <header class="history-entity__header">
+                <div class="history-field__entity-icon"><v-icon :icon="group.entityType === 'tag' ? 'mdi-tag-outline' : group.entityType === 'mark' ? 'mdi-bookmark-outline' : 'mdi-file-outline'" size="18" /></div>
                 <div class="history-field__name">
-                  <h3>{{ field.entityName || `${t(`change_history.entities.${field.entityType}`)} #${field.entityId}` }}</h3>
-                  <span>{{ t(`change_history.entities.${field.entityType}`) }} #{{ field.entityId }}<span class="mx-1">·</span>{{ fieldLabel(field) }}</span>
+                  <h3>{{ group.entityName || `${t(`change_history.entities.${group.entityType}`)} #${group.entityId}` }}</h3>
+                  <span>{{ t(`change_history.entities.${group.entityType}`) }} #{{ group.entityId }}</span>
                 </div>
-                <v-btn size="x-small" :variant="field.restoredAt ? 'text' : 'tonal'" :color="field.restoredAt ? 'success' : 'primary'" :prepend-icon="field.restoredAt ? 'mdi-check' : 'mdi-backup-restore'" rounded="lg" :disabled="busy || loading || detailsLoading || !!field.restoredAt" @click="restore(field.id)">
-                  {{ t(field.restoredAt ? 'change_history.restored' : 'change_history.restore_field') }}
-                </v-btn>
+              </header>
+              <div v-for="field in group.fields" :key="field.id" class="history-field" :class="{'history-field--restored': !!field.restoredAt}">
+                <div class="history-field__header">
+                  <h4 v-if="historyTagAction(field)" class="history-field__label">{{ t(historyTagAction(field) === 'added' ? 'change_history.tag_added' : 'change_history.tag_removed') }}</h4>
+                  <h4 v-else class="history-field__label"><v-chip :prepend-icon="fieldChipIcon(field)" size="small" color="primary" variant="tonal" class="history-chip">{{ fieldLabel(field) }}</v-chip></h4>
+                  <v-btn size="x-small" variant="text" :color="field.restoredAt ? 'success' : 'primary'" :prepend-icon="field.restoredAt ? 'mdi-check' : 'mdi-backup-restore'" rounded="lg" :disabled="busy || loading || detailsLoading || !!field.restoredAt" @click="restore(field.id)">
+                    {{ t(field.restoredAt ? 'change_history.restored' : 'change_history.restore_field') }}
+                  </v-btn>
+                </div>
+                <div v-if="historyTagAction(field)" class="history-tag-change">
+                  <v-chip :color="historyTagAction(field) === 'added' ? 'success' : 'error'" :prepend-icon="historyTagAction(field) === 'added' ? 'mdi-tag-plus-outline' : 'mdi-tag-minus-outline'" size="small" variant="tonal" class="history-chip">{{ fieldLabel(field) }}</v-chip>
+                </div>
+                <div v-else class="history-values">
+                  <div class="history-value-panel history-value-panel--before"><span class="history-value-label"><v-icon icon="mdi-minus" size="14" />{{ t('change_history.before') }}</span><HistoryValue :value="field.before" :field="field.field" /></div>
+                  <v-icon size="18" class="history-values__arrow" icon="mdi-arrow-right" />
+                  <div class="history-value-panel history-value-panel--after"><span class="history-value-label"><v-icon icon="mdi-plus" size="14" />{{ t('change_history.after') }}</span><HistoryValue :value="field.after" :field="field.field" /></div>
+                </div>
               </div>
-              <div class="history-values">
-                <div class="history-value-panel history-value-panel--before"><span class="history-value-label"><v-icon icon="mdi-minus" size="14" />{{ t('change_history.before') }}</span><div class="history-value">{{ value(field.before) }}</div></div>
-                <v-icon size="18" class="history-values__arrow" icon="mdi-arrow-right" />
-                <div class="history-value-panel history-value-panel--after"><span class="history-value-label"><v-icon icon="mdi-plus" size="14" />{{ t('change_history.after') }}</span><div class="history-value">{{ value(field.after) }}</div></div>
-              </div>
-            </div>
+            </section>
             <v-btn v-if="moreFields" block variant="text" prepend-icon="mdi-chevron-down" :disabled="busy || loading || detailsLoading" @click="loadFields(false)">{{ t('change_history.more') }}</v-btn>
           </section>
         </div>
@@ -99,7 +118,10 @@ import 'dayjs/locale/pt-br'
 import 'dayjs/locale/es'
 import 'dayjs/locale/zh-cn'
 import 'dayjs/locale/ru'
-import type {HistoryEntity, HistoryField, HistoryOperation} from '@shared/changeHistory'
+import type {HistoryChangedField, HistoryEntity, HistoryField, HistoryOperation} from '@shared/changeHistory'
+import HistoryValue from '@/components/dialogs/history/HistoryValue.vue'
+import {historyTagAction} from '@/utils/historyTagAction'
+import {groupHistoryFields} from '@/utils/groupHistoryFields'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {typedApi} from '@/services/typedApi'
 import {getErrorResponseData} from '@/types/vue'
@@ -117,6 +139,7 @@ const error = ref(''), success = ref('')
 const operations = ref<HistoryOperation[]>([]), fields = ref<HistoryField[]>([])
 const selected = ref<HistoryOperation | null>(null)
 const moreOperations = ref(false), moreFields = ref(false)
+const fieldGroups = computed(() => groupHistoryFields(fields.value))
 
 dayjs.extend(relativeTime)
 const dateLocale = computed(() => locale.value === 'cn' ? 'zh-cn' : locale.value === 'tw' ? 'zh-tw' : locale.value === 'pt' ? 'pt-br' : locale.value)
@@ -130,27 +153,40 @@ watch(visible, (open, _, onCleanup) => {
 })
 
 function relativeDate(text: string) { return dayjs(text).locale(dateLocale.value).from(now.value) }
-function exactDate(text: string) { return new Date(text).toLocaleString(dateLocale.value) }
+function exactDate(text: string) { return new Date(text).toLocaleString(dateLocale.value, {year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'}) }
 function sourceLabel(source: string) {
   if (source === 'automatic:image-tags') return t('automatic_image_tags.title')
   if (source === 'history:restore') return t('change_history.restore_source')
   if (source.includes('bulk-meta') || source === 'bulk-edit') return t('change_history.bulk_source')
   return t(source === 'system' ? 'change_history.system_source' : 'change_history.edit_source')
 }
+function fieldChipIcon(field: HistoryChangedField) {
+  if (field.action === 'added') return 'mdi-tag-plus-outline'
+  if (field.action === 'removed') return 'mdi-tag-minus-outline'
+  if (field.field.startsWith('tag:')) return 'mdi-tag-outline'
+  if (field.field.startsWith('value:')) return 'mdi-tune-variant'
+  const icons: Record<string, string> = {
+    name: 'mdi-format-title', rating: 'mdi-star-outline', favorite: 'mdi-heart-outline',
+    bookmark: 'mdi-bookmark-outline', views: 'mdi-eye-outline', mediaCreatedAt: 'mdi-calendar-outline',
+    deletedAt: 'mdi-calendar-remove-outline', color: 'mdi-palette-outline', text: 'mdi-text',
+    time: 'mdi-clock-start', end: 'mdi-clock-end', $record: 'mdi-bookmark-outline',
+  }
+  return icons[field.field] || 'mdi-pencil-outline'
+}
+function fieldChipColor(field: HistoryChangedField) {
+  return field.action === 'added' ? 'success' : field.action === 'removed' ? 'error' : 'primary'
+}
+function fieldChipTitle(field: HistoryChangedField) {
+  const label = fieldLabel(field)
+  return field.action ? `${t(field.action === 'added' ? 'change_history.tag_added' : 'change_history.tag_removed')}: ${label}` : label
+}
 function sourceIcon(source: string) {
   if (source === 'automatic:image-tags') return 'mdi-tag-check-outline'
   return source === 'history:restore' ? 'mdi-backup-restore' : source === 'system' ? 'mdi-cog-outline' : source.includes('bulk') ? 'mdi-layers-outline' : 'mdi-pencil-outline'
 }
-function fieldLabel(field: HistoryField) {
+function fieldLabel(field: Pick<HistoryField, 'field' | 'fieldLabel'>) {
   const key = `change_history.fields.${field.field === '$record' ? 'record' : field.field}`
   return te(key) ? t(key) : field.fieldLabel
-}
-function value(input: unknown): string {
-  if (input === null || input === undefined) return t('change_history.no_value')
-  if (input === '') return t('change_history.empty_value')
-  if (typeof input === 'boolean') return t(input ? 'change_history.present' : 'change_history.absent')
-  if (typeof input === 'object' && 'value' in input) return value(input.value)
-  return typeof input === 'object' ? JSON.stringify(input, null, 2) : String(input)
 }
 function failure(cause: unknown) {
   const status = (cause as {response?: {status?: number}})?.response?.status
@@ -278,6 +314,8 @@ async function restore(fieldId?: number) {
     &__top { font-size: .6875rem; gap: 6px; }
     &__title { font-size: .8125rem; margin: 6px 0 3px; }
     &__summary { font-size: .75rem; }
+    &__chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; }
+    &__source { flex-basis: 100%; font-size: .6875rem; font-weight: 500; }
     &.v-list-item--active {
       border-color: rgba(var(--v-theme-primary), .35);
       border-inline-start: 3px solid rgb(var(--v-theme-primary));
@@ -286,31 +324,42 @@ async function restore(fieldId?: number) {
   }
   .history-detail { min-height: 0; overflow-y: auto; padding-inline: 24px 20px; border: 0; }
   .history-timeline, .history-detail { overscroll-behavior-y: contain; scrollbar-width: thin; }
-  .history-detail__header { margin: 12px 0 16px; }
+  .history-detail__header { margin: 20px 0 14px; flex-wrap: wrap; align-items: center; }
   .operation-eyebrow { font-size: .6875rem; margin-bottom: 4px; }
+  .history-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .history-chip { max-width: 100%; height: auto; min-height: 20px; padding-block: 3px; }
+  .history-chip :deep(.v-chip__content) { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+  .history-detail h2.history-detail__chips { display: flex; margin-bottom: 8px; }
   .history-detail h2 { display: block; font-size: 1.125rem; font-weight: 600; margin: 0 0 4px; }
   .history-detail__date { font-size: .75rem; }
-  .history-detail__summary { gap: 8px; margin-bottom: 18px; }
-  .history-stat { border-radius: 8px; padding: 6px 10px; background: rgba(var(--v-theme-primary), .04); }
+  .history-detail__summary { gap: 10px 18px; margin-bottom: 8px; }
+  .history-stat { border: 0; border-radius: 0; padding: 0; background: transparent; gap: 6px; }
   .history-stat > .v-icon { color: rgb(var(--v-theme-primary)); }
   .history-stat strong { font-weight: 600; }
   .history-undo {
-    gap: 12px;
-    margin-bottom: 16px;
-    padding: 10px 12px;
-    border: 1px solid var(--operation-border);
-    border-radius: 8px;
-    background: rgba(var(--v-theme-primary), .035);
+    margin-bottom: 22px;
+    padding: 0 0 18px;
+    border: 0;
+    border-bottom: 1px solid var(--operation-border);
+    border-radius: 0;
+    background: transparent;
   }
   .history-undo__hint { font-size: .75rem; line-height: 1.6; }
-  .history-field { margin-bottom: 12px; border-radius: 10px; background: rgb(var(--v-theme-surface)); }
-  .history-field__header { padding: 12px; gap: 10px; background: rgba(var(--v-theme-on-surface), .025); }
+  .history-entity { margin-bottom: 16px; overflow: hidden; border: 1px solid var(--operation-border); border-radius: 10px; }
+  .history-entity__header { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; background: rgba(var(--v-theme-on-surface), .025); }
+  .history-entity__header h3 { margin: 0 0 2px; font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+  .history-field__label { flex: 1; min-width: 100px; margin: 0; font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }
+  .history-field { margin: 0; border: 0; border-top: 1px solid var(--operation-border); border-radius: 0; background: rgb(var(--v-theme-surface)); }
+  .history-field__header { padding: 8px 14px 0; gap: 8px; background: transparent; }
   .history-field__entity-icon { align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: rgba(var(--v-theme-on-surface), .045); }
   .history-field h3 { display: block; margin: 0 0 3px; font-size: .8125rem; font-weight: 600; }
   .history-field__name > span { font-size: .6875rem; }
-  .history-values { padding: 12px; gap: 10px; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); border-top: 1px solid var(--operation-border); }
-  .history-value-panel { padding: 10px 12px; border-radius: 8px; }
-  .history-value-label { font-size: .6875rem; margin-bottom: 8px; }
+  .history-tag-change { padding: 6px 14px 14px; }
+  .history-field--restored .history-tag-change { opacity: .65; }
+  .history-values { padding: 6px 14px 14px; gap: 12px; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); border: 0; }
+  .history-value-panel { min-width: 0; padding: 10px 12px; border-radius: 6px; border: 0; background: rgba(var(--v-theme-on-surface), .025); }
+  .history-value-panel--after { background: rgba(var(--v-theme-primary), .065); }
+  .history-value-label { font-size: .625rem; margin-bottom: 4px; }
   .history-value { font-size: .8125rem; line-height: 1.6; }
   .operation-footer { padding: 12px 20px; background: transparent; font-size: .6875rem; }
   .history-empty { min-height: 0; height: 260px; }

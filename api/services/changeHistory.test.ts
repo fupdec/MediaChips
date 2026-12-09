@@ -29,7 +29,7 @@ describe('persistent change history', () => {
   it('records previous/new values, time and source; ignores unchanged fields', () => {
     withChangeOperation('manual', () => db.sqlite.exec('UPDATE media SET rating=5, name=name WHERE id=1'))
     const operation = latest()
-    expect(operation).toMatchObject({source: 'manual', fields: 1, items: 1, remaining: 1})
+    expect(operation).toMatchObject({source: 'manual', fields: 1, items: 1, remaining: 1, changedFields: [{field: 'rating', fieldLabel: 'rating'}]})
     expect(Date.parse(operation.occurredAt)).toBeGreaterThan(0)
     expect(historyDetails(db.sqlite, operation.id, 50, 0).items).toEqual([
       expect.objectContaining({entityName: 'One', field: 'rating', before: 2, after: 5}),
@@ -41,6 +41,53 @@ describe('persistent change history', () => {
     expect(() => restoreHistory(db.sqlite, operation.id)).toThrow(HistoryConflict)
     restoreHistory(db.sqlite, latest().id)
     expect(rating()).toBe(5)
+  })
+
+  it('summarizes distinct fields across all cards and resolves chip and tag names', () => {
+    withChangeOperation('edit', () => {
+      db.sqlite.exec("UPDATE media SET rating=5 WHERE id IN (1,2)")
+      db.sqlite.exec("INSERT INTO valuesInMedia VALUES (1,2,'9')")
+      db.sqlite.exec('INSERT INTO tagsInMedia VALUES (1,1,1)')
+    })
+    const operation = listHistory(db.sqlite, 1, 0, {type: 'media', id: 2}).items[0]!
+    expect(operation.changedFields).toEqual([
+      {field: 'rating', fieldLabel: 'rating'},
+      {field: 'tag:1:1', fieldLabel: 'Tags · First', action: 'added'},
+      {field: 'value:2', fieldLabel: 'Score'},
+    ])
+    expect(operation.fields).toBe(4)
+    expect(operation).not.toHaveProperty('changedFieldsJson')
+  })
+
+  it('keeps added and removed summaries for the same tag on different cards', () => {
+    db.sqlite.exec('INSERT INTO tagsInMedia VALUES (1,1,1); DELETE FROM changeHistory')
+    withChangeOperation('edit', () => {
+      db.sqlite.exec('DELETE FROM tagsInMedia WHERE mediaId=1')
+      db.sqlite.exec('INSERT INTO tagsInMedia VALUES (2,1,1)')
+    })
+    const operation = latest()
+    expect(operation.changedFields).toEqual([
+      {field: 'tag:1:1', fieldLabel: 'Tags · First', action: 'added'},
+      {field: 'tag:1:1', fieldLabel: 'Tags · First', action: 'removed'},
+    ])
+    restoreHistory(db.sqlite, operation.id)
+    expect(latest().changedFields).toEqual(operation.changedFields)
+  })
+
+  it('summarizes a tag removal without calling it an addition', () => {
+    db.sqlite.exec('INSERT INTO tagsInMedia VALUES (1,1,1); DELETE FROM changeHistory')
+    withChangeOperation('edit', () => db.sqlite.exec('DELETE FROM tagsInMedia WHERE mediaId=1'))
+    expect(latest().changedFields).toEqual([{field: 'tag:1:1', fieldLabel: 'Tags · First', action: 'removed'}])
+    restoreHistory(db.sqlite, latest().id)
+    expect(latest().changedFields).toEqual([{field: 'tag:1:1', fieldLabel: 'Tags · First', action: 'added'}])
+  })
+
+  it('excludes reverted intermediate changes from operation titles', () => {
+    withChangeOperation('edit', () => {
+      db.sqlite.exec("UPDATE media SET name='Temporary', rating=5 WHERE id=1")
+      db.sqlite.exec("UPDATE media SET name='One' WHERE id=1")
+    })
+    expect(latest().changedFields).toEqual([{field: 'rating', fieldLabel: 'rating'}])
   })
 
   it('undoes an operation across hundreds of cards with their own original values', async () => {

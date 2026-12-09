@@ -1,5 +1,12 @@
 export type HistoryEntity = 'media' | 'tag' | 'mark'
 
+export interface HistoryChangedField {
+  field: string
+  fieldLabel: string
+  /** A tag can be added to one card and removed from another in the same operation. */
+  action?: 'added' | 'removed'
+}
+
 export interface HistoryOperation {
   id: string
   source: string
@@ -7,6 +14,8 @@ export interface HistoryOperation {
   fields: number
   items: number
   remaining: number
+  /** Distinct fields for operation titles; labels resolve custom chips on the server. */
+  changedFields?: HistoryChangedField[]
 }
 
 export interface HistoryField {
