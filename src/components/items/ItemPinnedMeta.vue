@@ -278,6 +278,7 @@
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
+import {limitCardMetaEntries} from '@/utils/limitCardMetaEntries'
 import groupBy from 'lodash/groupBy'
 import {typedApi} from '@/services/typedApi'
 
@@ -288,6 +289,10 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useScraperStore} from '@mediachips/plugin-adult/stores/scraper'
+import {notifyPerformerAutoScrapeFailure} from '@mediachips/plugin-adult/services/performerScraperNotify'
+import {autoScrapeStudioTag} from '@mediachips/plugin-adult/services/studioAutoScrape'
+import {notifyStudioAutoScrapeFailure} from '@mediachips/plugin-adult/services/studioScraperNotify'
+import {isStudioCategory} from '@mediachips/plugin-adult/utils/studioCategory'
 import {autoScrapeTmdbPersonTag} from '@mediachips/plugin-tmdb/services/tmdbPersonAutoScrape'
 import {isAdultUiAvailable} from '@/services/adultFeatures'
 import {isTmdbUiAvailable, isTmdbPersonCategory} from '@/services/tmdbFeatures'
@@ -336,6 +341,7 @@ import type {AssignedMeta, MediaItem, Meta, Tag, ItemTagRef, ItemValueRef} from 
 
 /** Max chips shown on cards before a "+N" toggle appears. */
 const CHIP_COLLAPSE_LIMIT = 12
+const CATEGORY_CHIP_COLLAPSE_LIMIT = 3
 
 type PinnedMetaAssignment = AssignedMeta
 
@@ -757,16 +763,19 @@ const totalChipCount = computed((): number => {
   return preset_meta.value.length + pinnedFlatComputed.value.length
 })
 
-// A "+1" toggle takes as much room as the chip it hides — collapse only
-// when at least two chips would go behind it.
-const needsCollapse = computed(() =>
-  collapseEnabled.value && totalChipCount.value > chipLimit.value + 1,
+const collapsedFlatEntries = computed(() => limitCardMetaEntries(
+  pinnedFlatComputed.value,
+  Math.max(0, chipLimit.value - preset_meta.value.length),
+  CATEGORY_CHIP_COLLAPSE_LIMIT,
+  entry => `${entry.kind}_${entry.metaId}`,
+))
+
+const hiddenChipCount = computed(() => totalChipCount.value
+  - Math.min(preset_meta.value.length, chipLimit.value)
+  - collapsedFlatEntries.value.length,
 )
 
-const hiddenChipCount = computed(() =>
-  Math.max(0, totalChipCount.value - chipLimit.value),
-)
-
+const needsCollapse = computed(() => collapseEnabled.value && hiddenChipCount.value > 0)
 const isChipsCollapsed = computed(() => needsCollapse.value && !chipsExpanded.value)
 
 const visiblePresetMeta = computed(() => {
@@ -774,33 +783,23 @@ const visiblePresetMeta = computed(() => {
   return preset_meta.value.slice(0, chipLimit.value)
 })
 
-const visibleFlatEntries = computed((): PinnedFlatEntry[] => {
-  if (!isChipsCollapsed.value) return pinnedFlatComputed.value
-  const remaining = Math.max(0, chipLimit.value - preset_meta.value.length)
-  return pinnedFlatComputed.value.slice(0, remaining)
-})
+const visibleFlatEntries = computed((): PinnedFlatEntry[] =>
+  isChipsCollapsed.value ? collapsedFlatEntries.value : pinnedFlatComputed.value,
+)
 
 const visibleCategories = computed((): PinnedCategory[] => {
   if (!isChipsCollapsed.value) return pinnedCategoriesComputed.value
 
-  let remaining = Math.max(0, chipLimit.value - preset_meta.value.length)
-  const result: PinnedCategory[] = []
-
-  for (const category of pinnedCategoriesComputed.value) {
-    if (remaining <= 0) break
-
-    if (category.kind === 'tags') {
-      const items = category.items.slice(0, remaining)
-      remaining -= items.length
-      result.push({...category, items})
-    } else {
-      const items = category.items.slice(0, remaining)
-      remaining -= items.length
-      result.push({...category, items})
-    }
+  const counts = new Map<number, number>()
+  for (const entry of collapsedFlatEntries.value) {
+    counts.set(entry.metaId, (counts.get(entry.metaId) ?? 0) + 1)
   }
-
-  return result
+  return pinnedCategoriesComputed.value.flatMap((category): PinnedCategory[] => {
+    const count = counts.get(category.metaId) ?? 0
+    if (!count) return []
+    if (category.kind === 'tags') return [{...category, items: category.items.slice(0, count)}]
+    return [{...category, items: category.items.slice(0, count)}]
+  })
 })
 
 const collapseToggleLabel = computed((): string => {
@@ -921,15 +920,55 @@ const autoScrapeTpdbTag = async (tag: TagWithMeta): Promise<void> => {
 
   try {
     const result = await scraperStore.autoScrapeTag({tag, meta})
-    notificationsStore.setNotification({
-      type: result.success ? 'success' : result.error === 'not_found' ? 'warning' : 'error',
-      title: t(result.success ? 'scraper.auto_scrape_done' : 'scraper.auto_scrape_failed'),
-      text: result.performerName || tag.name || '',
-    })
     if (result.success) {
+      notificationsStore.setNotification({
+        type: 'success',
+        title: t('scraper.auto_scrape_done'),
+        text: result.performerName || tag.name || '',
+      })
       refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.id, tag.id)
       listSync.getItemsFromDb({ids: [tag.id], type: 'tag'})
       void reloadTagsCatalog()
+    } else {
+      notifyPerformerAutoScrapeFailure({
+        result,
+        meta,
+        t,
+      })
+    }
+  } finally {
+    dialogsStore.process.show = false
+    dialogsStore.process.text = null
+  }
+}
+
+const autoScrapeStudioTagMenu = async (tag: TagWithMeta): Promise<void> => {
+  const meta = tag.meta
+  if (!meta) return
+
+  const locale = toLocale(settingsStore.locale)
+  const t = (key: string, params: Record<string, string | number> = {}) =>
+    translate(key, params, locale)
+
+  dialogsStore.process.show = true
+  dialogsStore.process.text = t('scraper.auto_scrape_in_progress', {name: tag.name || ''})
+
+  try {
+    const result = await autoScrapeStudioTag({tag, meta})
+    if (result.success) {
+      notificationsStore.setNotification({
+        type: 'success',
+        title: t('scraper.auto_scrape_done'),
+        text: result.siteName || tag.name || '',
+      })
+      refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.id, tag.id)
+      listSync.getItemsFromDb({ids: [tag.id], type: 'tag'})
+      void reloadTagsCatalog()
+    } else {
+      notifyStudioAutoScrapeFailure({
+        result,
+        t,
+      })
     }
   } finally {
     dialogsStore.process.show = false
@@ -987,6 +1026,11 @@ const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
   const clientY = e instanceof MouseEvent ? e.clientY : 0
 
   const canTpdbAutoScrape = isAdultUiAvailable() && Boolean(tag.meta?.scraper)
+  const canStudioAutoScrape = isAdultUiAvailable()
+    && isStudioCategory(tag.meta, [
+      ...assignmentRows.value,
+      ...itemsStore.sortedAssigned,
+    ])
   const canTmdbAutoScrape = isTmdbUiAvailable()
     && isTmdbPersonCategory(tag.meta, [
       ...assignmentRows.value,
@@ -1047,7 +1091,7 @@ const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
     },
   })
 
-  if (canTpdbAutoScrape || canTmdbAutoScrape) {
+  if (canTpdbAutoScrape || canStudioAutoScrape || canTmdbAutoScrape) {
     contextMenu.push({type: 'divider'})
     if (canTpdbAutoScrape) {
       contextMenu.push({
@@ -1057,6 +1101,16 @@ const showMenu = (e: MouseEvent | KeyboardEvent, tag: TagWithMeta): void => {
         disabled: scraperStore.autoScrapeInProgress,
         action: () => {
           void autoScrapeTpdbTag(tag)
+        },
+      })
+    }
+    if (canStudioAutoScrape) {
+      contextMenu.push({
+        name: t('context_menu.auto_scrape'),
+        type: 'item',
+        icon: 'cloud-download',
+        action: () => {
+          void autoScrapeStudioTagMenu(tag)
         },
       })
     }
