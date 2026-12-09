@@ -9,9 +9,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Database list sorting by name, creation date or size using the shared sort picker, with the active library kept first. Default order is newest created first (same as the backups list).
+
+- Scene auto-scrape “not configured” toast offers Create video fields (quick meta mapping) and a link to Settings → Plugins → Data scraper, preselecting the video type — useful on a fresh library. When Tags / Girls / Websites / Release already exist, auto-scrape binds them silently and continues instead of showing that toast.
+
+- Performer auto-scrape failures show the reason (not found / missing field mapping / missing API key / API error). Mapping and API-key issues offer Create performer fields and Open scraper settings; existing matching fields are bound silently before retrying.
+
+- Scene and performer auto-scrape only need at least one mapped scraper field. Silent bind is conservative: scene requires the full already-pinned set; performer only remaps exact-name children already pinned under the category — never invents pins from unrelated library fields.
+
+- After the first successful import, suggest a library profile (Adult / Movies / Photos) from path and media-type heuristics, apply the matching chip recipe only on confirm, and open adult scraper setup when Adult is chosen.
+
 - Inline text auto-continue while typing in Global Search (ghost suffix from recent queries and current hits; Tab / ArrowRight / End accepts), and the same completion in sidebar tag search, All Tags, Folders search, and Settings search. In Global Search, Tab completes a suggestion (or pins a selected tag / opens Commands); Shift+Tab always switches to Commands so mode switching stays available while a suggestion is visible. Find scene stays on ⌘/Ctrl+Enter.
 
+### Fixed
+
+- Hide history comparison rows when both previous and new values are empty, including empty chip values.
+
+- Video hover previews use opaque letterbox bars so wide thumbnails no longer show around portrait videos.
+
+- Scene batch scrape shows the specific failure reason (missing mapping, API error, save error with detail) instead of a generic “Failed to apply data”, and poster/marker/card-reload issues no longer fail the whole scene apply. Creating a scraper tag whose name is in Trash restores or clears it instead of aborting the apply.
+
+- Bulk ThePornDB scraping no longer storms the API: outbound requests stay under ~90/min, a 429 / “Too Many Attempts” cools the whole queue for about a minute, and the batch retries the same item instead of immediately failing with a rate-limit error.
+
 ### Changed
+
+- History chips use field icons; tag additions and removals are distinguished by plus/minus tag icons and colors in Activity and the operation header.
+
+- Tag assignment history shows “Tag added” or “Tag removed” with the tag chip instead of a boolean before/after comparison.
+
+- Change history uses individual chips for field names in Activity, the selected operation header and field comparisons; Activity shows up to eight with a count of the rest.
+
+- TMDB person search and auto-scrape buttons are joined in the tag editor header, matching the ThePornDB controls.
+
+- Bulk ThePornDB scrape dialogs use Stop instead of Cancel while a batch is running.
+
+- Bulk ThePornDB scrape toast stays neutral (not red) when nothing matched — “found 0” is a normal check result, not a failure.
+
+- Bulk ThePornDB scrape status chips act as tabs: click Done / Not found / Failed / … to show only that group.
+
+- Bulk ThePornDB scrape paces requests more strictly (~40/min, cool-down after every 429, no fingerprint stampede after a failed batch prefetch) so large runs are less likely to end with mass “rate limit reached” failures.
+
+- Scene scrape again enriches newly created performers during bulk runs (paced; each tag once per batch), and can enrich newly created studios from ThePornDB sites (logo, URL, short name) via Settings → Plugins → Data scraper.
+
+- Studio tags get the same ThePornDB auto-scrape entry in the context menu (single and bulk) and tag editor as performers.
+
+- ThePornDB scrape failure toasts and batch rows show the concrete reason (server message / HTTP status), not only a generic “request failed”.
+
+- Studio scrape uses ThePornDB posters for the card image (and logos for the header) so wide wordmark logos are no longer center-cropped into unreadable square thumbs.
+
+- UI language (`locale`) is stored app-globally in `config.json`, same as zoom and the ThePornDB API key, so a new library keeps the language you already chose.
+
+- Adult library setup after profile apply is a single coach (paste ThePornDB API key + Find scenes) instead of a multi-step settings tour. The ThePornDB API key stays app-global; the coach prefills it from the saved global key (including on a new library). Closing the coach (Later, Advanced, or X) shows a toast and keeps a sticky Notifications task until Find scenes finishes or you dismiss the task yourself.
+
+- Sidebar tag categories start collapsed (search still reveals matching tags). Saved expand/collapse choices are unchanged.
+
+- New Home layouts put theme colors and quick actions first, use tinted (tonal) widget cards by default, leave empty charts/calendar off by default, and show a dismissible tip for reordering or hiding widgets.
+
+- Home welcome card matches the choose-folder banner layout (logo badge, eyebrow, stronger title) without Getting started, keeps Documentation as a quiet secondary link, and no longer auto-opens the welcome tutorial popup.
+
+- Home widgets share one 8px corner radius on their outer cards.
+
+- New libraries start with Advanced features on (full interface). Simplified view remains available in Settings → General.
+
+- Backup count and total size share a row with sorting above the backup list, not beside Create in the toolbar. That bar (and the same one above the database list) is hidden when there is only one item.
+
+- Backup database picker shows library icons, the active library badge, disk sizes and backup counts in both the selected value and menu.
+
+- Database backup counts use an icon and number; compact card actions leave more room for library information and the disk-use bar spans the available width.
+
+- History operation titles identify changed fields and custom chips directly in the activity list.
+
+- All databases show backup counts, including zero, beside their size; only the active database has a backup management button among its actions.
+
+- Change history groups fields by card, tag or marker, with compact before/after panels, readable localized dates and labeled marker properties instead of raw JSON.
+
+- Database card actions are always visible. On narrow screens, the database icon and actions share a row with a gap between them, and library information sits below.
+
+- Backup dialog controls stay fixed while only the backup list scrolls; sorting uses the same shared picker as the database list.
+
+- A Manage backups button is available above the database list.
+
+- Database creation dates show relative time, updating every minute, with the exact date and time on hover.
+
+- Database settings put Add / Create backup / Manage backups on one row; the library count and total size sit with sorting above the list; card actions stay at the trailing edge.
+
+- Empty libraries stay on Home with a choose-folder card (when there is no media and no watched folders) instead of being redirected to the media grid. Copy/move destination in the Folders browser always uses the built-in folder picker.
+
+- Cards limit each metadata category to three values as well as applying the overall chip limit, with one toggle to reveal all hidden tags and fields.
+
+- Toast overflow controls keep Show all as text, use an icon for Close all, and add an icon to hide all toasts while keeping them in notification history.
+
+- HTML player transport controls use a slightly darker translucent glass background.
 
 - Window resize and sidebar/inspector toggles are cheaper: while layout is changing, card shadows/transitions are off and the media grid keeps its width until the change settles, then reflows once.
 
@@ -24,6 +112,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Native mpv chrome (separate window and embedded) uses a darker charcoal tint with drop shadows instead of glass; transport buttons stay more translucent than menus, mark form, marks lane and sidebars. Seek/volume tracks keep a light translucent unplayed lane with a dark rim so they stay visible on both dark and bright video.
 
 ### Fixed
+
+- Choose library folder on Home works after switching to a new empty database (dialogs stay mounted across the switch, and the free-tier size cache is refreshed for the new library).
+
+- Home “Show documentation” opens the docs dialog again (the handler was only registered after documentation had been opened once).
+
+- Database backup counts include automatic database copies shown in the backups dialog.
+
+- HTML player seek and volume tracks no longer have a dark outline or drop shadow.
+
+- Playing a video in the separate mpv window no longer races poster generation or re-fetches the wall card on every resume/view checkpoint, which could blank the card thumbnail and mark the file as unavailable.
+
+- HTML player volume controls use one translucent background across the mute button and slider, matching the other grouped player buttons.
 
 - Escape closes Markers Studio in the player even when focus is in the mark form fields.
 
@@ -74,7 +174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The enlarged favorite card next to the context menu no longer keeps its pink glow; the stage shadow covers the lifted card like any other.
 
-- Player control chrome stays visible in the windowed Electron separate/native player (auto-hide only in fullscreen there); hover still uses the full control bar bounds, stays while settings/file menus are open, and any mousemove brings chrome back once it has faded out.
+- Player control chrome stays visible in the windowed Electron separate/native player (auto-hide only in fullscreen there); hover still uses the full control bar bounds, stays while settings/file menus are open, any mousemove or player hotkey brings chrome back once it has faded out, and the OS cursor poll also revives hidden chrome on the transparent native surface.
 
 - Show a real icon for Automatic image tags in settings, search, background tasks and change history (`tag-auto-outline` is not in Material Design Icons).
 
