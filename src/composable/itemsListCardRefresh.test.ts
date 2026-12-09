@@ -16,6 +16,7 @@ vi.mock('@/services/typedApi', () => ({
 import {useItemsStore} from '@/stores/items'
 import {
   applyItemsListPatch,
+  isPlaybackOnlyPatch,
   refreshListedCards,
   removeListedCards,
 } from '@/composable/itemsListCardRefresh'
@@ -24,6 +25,16 @@ beforeEach(() => {
   setActivePinia(createPinia())
   mocks.getMediaItems.mockReset()
   mocks.postTagItems.mockReset()
+})
+
+describe('isPlaybackOnlyPatch', () => {
+  it('accepts resume/view counters only', () => {
+    expect(isPlaybackOnlyPatch({time: 12})).toBe(true)
+    expect(isPlaybackOnlyPatch({views: 3, viewedAt: '2026-01-01'})).toBe(true)
+    expect(isPlaybackOnlyPatch({time: 1, name: 'x'})).toBe(false)
+    expect(isPlaybackOnlyPatch({})).toBe(false)
+    expect(isPlaybackOnlyPatch(null)).toBe(false)
+  })
 })
 
 describe('applyItemsListPatch', () => {
@@ -44,17 +55,26 @@ describe('refreshListedCards', () => {
       data: {items: [{id: 3, name: 'new', tags: [{tagId: 9, metaId: 1}]}]},
     })
 
-    await refreshListedCards({ids: [3], type: 'media', patch: {time: 5}})
+    await refreshListedCards({ids: [3], type: 'media', patch: {name: 'new', tags: [{tagId: 9, metaId: 1}]}})
 
     expect(store.itemsOnPage[0]).toMatchObject({
       name: 'new',
-      time: 5,
       tags: [{tagId: 9, metaId: 1}],
     })
     expect(mocks.getMediaItems).toHaveBeenCalledWith(expect.objectContaining({
       ids: [3],
       skipTotals: true,
     }))
+  })
+
+  it('applies playback patches without refetching media cards', async () => {
+    const store = useItemsStore()
+    store.itemsOnPage = [{id: 3, name: 'keep', time: 1, tags: []}]
+
+    await refreshListedCards({ids: [3], type: 'media', patch: {time: 5}})
+
+    expect(store.itemsOnPage[0]).toMatchObject({name: 'keep', time: 5})
+    expect(mocks.getMediaItems).not.toHaveBeenCalled()
   })
 
   it('refreshes tag cards without a mounted list page', async () => {

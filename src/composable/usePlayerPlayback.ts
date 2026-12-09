@@ -84,6 +84,9 @@ export function usePlayerPlayback({
   const ensureOpeningThumb = async () => {
     const media = playerStore.media
     const video = playerStore.player
+    // Native mpv already holds the source file; a parallel ffmpeg poster write races
+    // get-file thumb repair and can leave the wall card without a usable poster.
+    if (playerStore.nativeEngine) return
     if (openingThumbChecked || !playerStore.active || !playerStore.isLibraryMedia
       || playerStore.isAudioMode || !media?.path || !appStore.mediaPath || !video
       || video.readyState < 2 || video.seeking || !video.videoWidth || !video.videoHeight) return

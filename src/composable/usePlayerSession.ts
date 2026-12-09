@@ -293,16 +293,6 @@ export function usePlayerSession() {
     }
   })
 
-  const {attach: attachHotkeys, detach: detachHotkeys} = usePlayerHotkeys(() => ({
-    playerStore,
-    controls: controls.value,
-    togglePause,
-    toggleFullscreen,
-    changeVolume,
-    openAddingMark,
-    closePlayer,
-  }))
-
   const openPath = () => {
     if (!video.value?.path || isNasMediaPath(video.value.path)) return
     if (isWebVideoPath(video.value.path)) {
@@ -370,6 +360,22 @@ export function usePlayerSession() {
       playerStore.isControlsVisible = false
     }, 3000)
   }
+
+  const bumpChrome = () => {
+    showControls()
+    scheduleHideControls()
+  }
+
+  const {attach: attachHotkeys, detach: detachHotkeys} = usePlayerHotkeys(() => ({
+    playerStore,
+    controls: controls.value,
+    togglePause,
+    toggleFullscreen,
+    changeVolume,
+    openAddingMark,
+    closePlayer,
+    showControls: bumpChrome,
+  }))
 
   watch(canHideControls, (canHide) => {
     if (canHide) scheduleHideControls()
@@ -523,8 +529,14 @@ export function usePlayerSession() {
     scheduleHideControls()
   }
 
+  // Poll the OS cursor when DOM mousemove is unreliable: fullscreen always, and any time
+  // chrome has already faded out on the transparent native surface (revival path).
   useNativePlayerPointer(
-    computed(() => playerStore.active && playerStore.nativeEngine && playerStore.fullscreen),
+    computed(() => (
+      playerStore.active
+      && playerStore.nativeEngine
+      && (playerStore.fullscreen || !playerStore.isControlsVisible)
+    )),
     ({x, y}) => {
       syncControlsHover(x, y)
       showControls()

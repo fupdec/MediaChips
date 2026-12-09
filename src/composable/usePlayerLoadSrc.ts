@@ -476,12 +476,13 @@ export function createPlayerLoadSrc({
         playerStore.bufferedRanges = []
       }
 
+      // countViewNumber already patches views/viewedAt onto the wall card; a bare
+      // updateItemVideo refetch here raced posters while the separate mpv window played.
       if (!options.preservePlayback && media.id > 0) await itemsStore.countViewNumber(media, 'media')
       if (isLoadSrcStale(session)) {
         await liveSession.clearLiveTranscodeHandlers()
         return
       }
-      if (media.id > 0) updateItemVideo(media.id)
       if (playerStore.playbackError) { isReady.value = true; return }
       if (!options.preservePlayback) dialogsStore.closeMarkAdding()
       if (isPlayerWindow.value) updatePlayerWindowTitle(media)

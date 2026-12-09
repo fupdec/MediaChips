@@ -13,6 +13,8 @@ export interface PlayerHotkeyContext {
   changeVolume?: (e: WheelEvent | { volume?: number; deltaY?: number }) => void
   openAddingMark?: () => void
   closePlayer?: () => void
+  /** Bring chrome back when a shortcut is used over a transparent native surface. */
+  showControls?: () => void
 }
 
 export function usePlayerHotkeys(getContext: () => PlayerHotkeyContext) {
@@ -23,6 +25,7 @@ export function usePlayerHotkeys(getContext: () => PlayerHotkeyContext) {
     if (!shouldHandlePlayerShortcut(event, ctx.playerStore)) return
 
     if (handlePlayerKeydown(event, { ...ctx, t: (key: string) => String(i18n.global.t(key)) })) {
+      ctx.showControls?.()
       event.preventDefault()
       event.stopPropagation()
     }

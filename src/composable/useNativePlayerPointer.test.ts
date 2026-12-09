@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import type {MpvBridgeAPI} from '@shared/electron/window'
 import {useNativePlayerPointer} from './useNativePlayerPointer'
 
-describe('native fullscreen pointer fallback', () => {
+describe('native pointer fallback for transparent mpv chrome', () => {
   let app: ReturnType<typeof createApp> | undefined
   const original = window.mpvAPI
 

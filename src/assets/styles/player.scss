@@ -2342,6 +2342,18 @@ $player-track-inactive-thickness: 6px;
   }
 
   .volume {
+    // VBtnGroup forwards tonal to its buttons but does not paint a tonal surface.
+    // Paint once across mute and slider, matching the other grouped buttons.
+    background-color: rgba(255, 255, 255, 0.12);
+
+    .v-btn__underlay {
+      display: none;
+    }
+
+    > .v-btn {
+      backdrop-filter: none;
+    }
+
     &:hover {
       .v-slider-track {
         height: 5px;
@@ -3101,9 +3113,31 @@ $player-track-inactive-thickness: 6px;
   }
 }
 
-// Native mpv: CSS backdrop-filter cannot sample the separate video surface, so glass (12% white)
-// becomes invisible. Shared charcoal tint + forced light ink for every native session
-// (separate window and embedded dialog). HTML5 keeps glass. See docs/player-chrome.md.
+html:not(.mpv-native-active) .player .controls {
+  // One lightly darkened glass surface per control, including the whole volume group.
+  .buttons .v-btn-group,
+  .buttons .v-btn:not(.v-btn-group > .v-btn) {
+    background-color: rgba(28, 28, 32, 0.28);
+  }
+
+  .buttons .v-btn-group > .v-btn {
+    background-color: transparent;
+  }
+
+  .buttons .v-btn__underlay {
+    display: none;
+  }
+
+  .timeline .v-slider-track__background,
+  .timeline .v-slider-track__fill,
+  .volume-slider .v-slider-track__background,
+  .volume-slider .v-slider-track__fill {
+    box-shadow: none;
+  }
+}
+
+// Native mpv: CSS backdrop-filter cannot sample the separate video surface, so glass
+// becomes invisible. Use a shared charcoal tint. See docs/player-chrome.md.
 html.mpv-native-active {
   --player-chrome-surface: rgba(28, 28, 32, 0.9);
   // Side panels over a clear separate window must stay opaque or the desktop shows through.

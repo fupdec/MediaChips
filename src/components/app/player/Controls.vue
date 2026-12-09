@@ -1,7 +1,7 @@
 <template>
   <v-card
     ref="cardRef"
-    @mouseenter="emit('showControls')"
+    @mouseenter="player.mouseOverControls = true; emit('showControls')"
     :class="{hidden: !player.isControlsVisible}"
     class="controls"
     variant="text"
