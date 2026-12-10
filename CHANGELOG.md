@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Windows caption buttons (minimize / maximize / close) stay visually above the page scrollbar when the list is scrolled to the top in sidebar chrome.
+
 - Hide history comparison rows when both previous and new values are empty, including empty chip values.
 
 - Video hover previews use opaque letterbox bars so wide thumbnails no longer show around portrait videos.

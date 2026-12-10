@@ -335,6 +335,9 @@ onUnmounted(() => {
     height: 48px;
     /* Above Vuetify dialog overlays (~2000–2400), below menus (2800): stay clickable in fullscreen dialogs. */
     z-index: 2600;
+    /* Sidebar chrome scrolls under a transparent header; without a fill the main-scroll
+       thumb paints through the caption corner when scrollTop is 0. Match page background. */
+    background: rgb(var(--v-theme-background));
   }
 
   .windows-caption-drag {
