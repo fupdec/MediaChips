@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- When the in-app HTML player cannot decode a reachable video, Electron shows a prompt to open it in the separate mpv window, with an option to always use that window and close the HTML player.
+
 - Database list sorting by name, creation date or size using the shared sort picker, with the active library kept first. Default order is newest created first (same as the backups list).
 
 - Scene auto-scrape “not configured” toast offers Create video fields (quick meta mapping) and a link to Settings → Plugins → Data scraper, preselecting the video type — useful on a fresh library. When Tags / Girls / Websites / Release already exist, auto-scrape binds them silently and continues instead of showing that toast.
@@ -41,9 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Player seek and volume tracks no longer draw a dark outline around the lane.
+
 - Resolution badges on video cards keep a colored frame around the bottom height block (quality label and value text unchanged).
 
 - Portrait (`Vert`) resolution badges use the same SD/HD/FHD/UHD colors as landscape, based on height tier (720p / 1080p / 4K).
+
+- New Electron libraries open video in the separate mpv window by default (`open_player_in_separate_window`).
 
 - Compact window header shows its soft frost fade under the content actions by default, not only after the page scrolls under it.
 

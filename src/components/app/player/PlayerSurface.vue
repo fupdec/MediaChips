@@ -149,6 +149,23 @@
               <div v-else>{{ t('player.file_is_missing') }}</div>
             </div>
             <div class="video-error__actions">
+              <div v-if="canOfferSeparatePlayer" class="video-error__separate">
+                <v-btn color="primary" variant="flat" @click.stop="openInSeparateWindow()">
+                  <v-icon start>mdi-dock-window</v-icon>
+                  <span>{{ t('player.open_in_separate_window') }}</span>
+                </v-btn>
+                <v-switch
+                  class="video-error__always"
+                  density="compact"
+                  hide-details
+                  inset
+                  color="primary"
+                  :label="t('player.always_open_in_separate_window')"
+                  :model-value="false"
+                  @click.stop
+                  @update:model-value="(enabled) => { if (enabled) void openInSeparateWindow({always: true}) }"
+                />
+              </div>
               <v-btn v-if="player.isWebVideo && !player.webVideoLoading" @click.stop="reloadWebVideo({fresh: true})">
                 <v-icon start>mdi-refresh</v-icon>
                 <span>{{ t('player.controls.web_video_refresh') }}</span>
@@ -310,6 +327,8 @@ const {
   fileExtension,
   formatErrorMessage,
   showPlaybackError,
+  canOfferSeparatePlayer,
+  openInSeparateWindow,
   closePlayer,
   stopSmoothScroll,
   moveOverPlayer,

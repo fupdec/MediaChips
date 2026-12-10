@@ -52,7 +52,7 @@ const MIGRATION_SETTINGS = [
   {option: 'show_thumb_resolution', value: '1'},
   {option: 'count_number_of_views', value: '1'},
   {option: 'system_dark_mode', value: '1'},
-  {option: 'open_player_in_separate_window', value: '0'},
+  {option: 'open_player_in_separate_window', value: '1'},
   {option: 'show_quick_action_button', value: '0'},
   {option: 'showPlaylistsInNavigation', value: '1'},
   {option: 'showMarkersInNavigation', value: '1'},

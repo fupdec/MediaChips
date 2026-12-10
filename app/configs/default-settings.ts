@@ -138,6 +138,10 @@ const Settings = [
     "value": 0
   },
   {
+    "option": "open_player_in_separate_window",
+    "value": 1
+  },
+  {
     "option": "typingFiltersDefault",
     "value": 0
   },

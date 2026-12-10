@@ -54,8 +54,8 @@ broadly — the mark form / trim dock also live there and must keep theme CTAs
 Seek and volume **fills** use `color="primary"`. Unplayed lanes use a light
 translucent `track-color` on the dark player overlay
 (`rgba(255,255,255,0.38)`), so the full lane stays visible on black frames; the
-light overlay theme uses `rgba(0,0,0,0.4)`. Matching 6px thickness plus a dark
-rim shadow keeps the lane readable on bright frames too. Vuetify’s default
+light overlay theme uses `rgba(0,0,0,0.4)`. Matching 6px thickness keeps the
+lane readable without a rim outline. Vuetify’s default
 `.v-slider-track__background--opacity` (0.38) is forced back to `1` in the player.
 Independent of chrome tint. Timeline hover/buffer/loading stripes and status
 progress fills follow the same primary accent.

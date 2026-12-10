@@ -8,7 +8,7 @@ Audio is checked separately with the playback browser's `canPlayType()`. An unsu
 
 ## Native player (mpv)
 
-On macOS and Windows the **separate player window** always uses mpv: it opens the original directly, decodes any container, and never remuxes or transcodes, so *Transcode unsupported formats* has no effect there. The in-app player dialog always stays on HTML5 and still follows the transcoding rules above. A native playback error shows mpv's own reason instead of the browser-format advice. Previews and the audio player still use the browser.
+On macOS and Windows the **separate player window** always uses mpv: it opens the original directly, decodes any container, and never remuxes or transcodes, so *Transcode unsupported formats* has no effect there. New Electron libraries default to opening video in that window (`open_player_in_separate_window`). The in-app player dialog always stays on HTML5 and still follows the transcoding rules above. If HTML playback fails on a reachable file, the error offers opening the same item in the separate mpv window (and optionally remembering that preference). A native playback error shows mpv's own reason instead of the browser-format advice. Previews and the audio player still use the browser.
 
 ## Seeking
 

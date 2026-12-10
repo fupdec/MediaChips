@@ -1,5 +1,5 @@
 import {remoteMediaError, remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
-import {ref, computed, onMounted, onBeforeUnmount, watch, nextTick, type InjectionKey} from 'vue'
+import {ref, computed, onMounted, onBeforeUnmount, watch, nextTick, toRaw, type InjectionKey} from 'vue'
 import type { Handler } from 'mitt'
 import {useI18n} from 'vue-i18n'
 import { debounce } from '@/utils/debounce'
@@ -33,6 +33,9 @@ import {
 import {getTranscodePlayerStatus} from '@/utils/playerTranscodeStatus'
 import {setNotification} from '@/services/notificationService'
 import {openPath as openFilePath, openExternal} from '@/services/shellService'
+import {setOption} from '@/services/settingsService'
+import {canOpenSeparatePlayer, openSeparatePlayer} from '@/utils/playerWindow'
+import {canOfferSeparatePlayerFromHtmlError} from '@/utils/playerSeparateWindowOffer'
 import {isWebVideoPath} from '@shared/webVideo'
 import {isRemoteMediaPath, isNasMediaPath, parseNasMediaPath} from '@shared/remoteMedia'
 import {
@@ -155,12 +158,27 @@ export function usePlayerSession() {
     const ext = path.extname(parseNasMediaPath(video.value.path)?.relativePath || video.value.path)
     return ext ? ext.slice(1).toUpperCase() : ''
   })
+  const canOfferSeparatePlayer = computed(() => canOfferSeparatePlayerFromHtmlError({
+    canOpenSeparatePlayer: canOpenSeparatePlayer(),
+    isPlayerWindow: isPlayerWindow.value,
+    isAudioMode: isAudioMode.value,
+    fileExists: playerStore.is_file_exists,
+    playbackError: playerStore.playbackError,
+  }))
+
   const formatErrorMessage = computed(() => {
     // mpv plays any container and never transcodes, so the browser-oriented advice below does not apply.
     if (playerStore.nativeEngine && !playerStore.transcodeError) {
       const reason = String(playerStore.player?.error?.message || '').trim()
       return reason ? `${t('player.native_playback_failed')} (${reason})` : t('player.native_playback_failed')
     }
+
+    // Electron HTML dialog: explain that the separate mpv window can play this codec,
+    // even when the failure arrived via live transcoding or a remote source.
+    if (canOfferSeparatePlayer.value && !isAudioMode.value) {
+      return t('player.video_format_try_separate_window')
+    }
+
     if (isRemoteMediaPath(playerStore.media?.path)) {
       return playerStore.transcodeError || remoteSourceErrorMessage(remoteMediaError(playerStore.player?.error || null), t)
     }
@@ -268,6 +286,24 @@ export function usePlayerSession() {
 
     await clearLiveTranscodeHandlers()
     playerStore.currentTime = 0
+  }
+
+  const openInSeparateWindow = async (options?: {always?: boolean}) => {
+    if (!canOfferSeparatePlayer.value) return
+    const current = video.value
+    if (!current) return
+
+    if (options?.always) {
+      await setOption('1', 'open_player_in_separate_window')
+    }
+
+    const opened = openSeparatePlayer({
+      video: toRaw(current),
+      videos: playerStore.playlist.map((item) => toRaw(item)),
+      time: playerStore.currentTime,
+    })
+    if (!opened) return
+    await closePlayer()
   }
 
   const playerWrapperProps = computed(() => {
@@ -859,6 +895,8 @@ export function usePlayerSession() {
     fileExtension,
     formatErrorMessage,
     showPlaybackError,
+    canOfferSeparatePlayer,
+    openInSeparateWindow,
     closePlayer,
     reloadWebVideo,
     changeLiveTranscodeMaxHeight,
