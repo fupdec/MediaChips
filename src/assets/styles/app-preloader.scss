@@ -131,9 +131,10 @@ html.v-overlay-scroll-blocked {
 }
 
 // Separate player window: keep the page clear so native mpv under Chromium is never covered.
+// Class on <html> from AppPreloader — do not use a page-wide :has() anchor (that restyles on every grid change).
 // HTML5 letterboxing uses .player / .player-standalone black fills in player styles instead.
-html:has(.player-window-app),
-html:has(.player-window-app) body,
+html.player-window,
+html.player-window body,
 .player-window-app.v-application,
 .player-window-app .v-application__wrap {
   background: transparent !important;

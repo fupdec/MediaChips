@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-10
+
+### Fixed
+
+- Closing the Add media picker no longer stops an in-flight Cloud / Drive / NAS import (the host stays mounted while the remote import runs).
+
+- Separate player window transparency uses a root `player-window` class instead of a page-wide `:has()` selector that forced style recalculation on every grid change.
+
+- Responsive media grids take their first width from ResizeObserver only (no forced `clientWidth` layout on mount).
+
 ### Added
 
 - When the in-app HTML player cannot decode a reachable video, Electron shows a prompt to open it in the separate mpv window, with an option to always use that window and close the HTML player.

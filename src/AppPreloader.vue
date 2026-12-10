@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, defineAsyncComponent, ref, watch} from 'vue'
+import {computed, defineAsyncComponent, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute} from 'vue-router'
 import {useNavigationLayout} from '@/composable/useNavigationLayout'
@@ -201,6 +201,12 @@ const {isElectron, isMac} = platform
 const platformClassList = platformClasses(platform)
 const winElectronUi = isWinElectronUi()
 const isPlayerWindow = computed(() => isStandalonePlayerRoute(route))
+
+// Root class for the separate player window (avoid page-wide :has() anchors that restyle on grid inserts).
+watch(isPlayerWindow, (active) => {
+  document.documentElement.classList.toggle('player-window', active)
+}, {immediate: true})
+onBeforeUnmount(() => document.documentElement.classList.remove('player-window'))
 
 // Fetch the window chrome chunks now, in parallel with settings/locale loading, instead of
 // one after another once the shell is revealed: the header and sidebar then render at once.

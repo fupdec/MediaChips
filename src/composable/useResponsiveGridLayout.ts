@@ -42,7 +42,9 @@ export function useResponsiveGridLayout(
 
   const commitWidth = (width: number) => {
     if (containerWidth.value !== width) containerWidth.value = width
-    publishSettled(width)
+    // First measured width settles immediately so layout-key is ready without reading clientWidth.
+    if (settledContainerWidth.value === 0) settledContainerWidth.value = width
+    else publishSettled(width)
   }
 
   // While the window is being dragged, keep the last card width so the grid does
@@ -76,11 +78,8 @@ export function useResponsiveGridLayout(
       return
     }
 
-    // First paint: set both live and settled immediately so layout-key is ready.
-    const initial = el.clientWidth || 0
-    containerWidth.value = initial
-    settledContainerWidth.value = initial
-
+    // Do not read clientWidth here: that forces layout on mount. ResizeObserver
+    // delivers the first width before paint; until then cards stay visibility:hidden.
     resizeObserver = new ResizeObserver((entries) => {
       const entry = entries.find(entry => entry.target === el)
       if (entry) applyWidth(entry.contentRect.width)

@@ -38,8 +38,10 @@
       @open-player-docs="openPlayerHotkeyDocs"
     />
 
+    <!-- Keep the host mounted while a remote import runs: closing the picker must not
+         unmount Cloud/Drive/NAS sources (that stops the in-flight import via onBeforeUnmount). -->
     <DialogMediaAdding
-      v-if="addMediaDialogOpen"
+      v-if="addMediaDialogOpen || keepMediaAddingHost"
       v-model="addMediaDialogOpen"
       hide-activator
       :initial-paths="addMediaInitialPaths"
@@ -487,6 +489,9 @@ useItemsSelectionHotkeys({
 const addMediaDialogOpen = ref(false)
 const addMediaInitialPaths = ref('')
 const addMediaInitialBrowsePath = ref('')
+const keepMediaAddingHost = computed(() =>
+  Boolean(tasksStore.mediaAdding.active && tasksStore.mediaAdding.remoteImport),
+)
 
 function openAddMediaDialog(options?: {paths?: string; browsePath?: string}) {
   if (tasksStore.mediaAdding.active) {

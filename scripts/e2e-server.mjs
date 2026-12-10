@@ -61,6 +61,12 @@ function ensureE2eConfig(profile) {
     onboardingCompleted: '1',
     onboardingPaused: '0',
     onboardingStep: '0',
+    // Settled Pro + active trial so cloud/Drive/NAS imports are not blocked by paywall races
+    // while bootstrap settles access on a fresh empty profile.
+    proAccessSettled: '1',
+    proFeaturesGrandfathered: '0',
+    proTrialStartedAt: new Date().toISOString(),
+    freeLibraryCapSettled: '1',
   }, null, 2))
 }
 

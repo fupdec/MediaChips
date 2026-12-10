@@ -1,4 +1,4 @@
-import {and, asc, desc, eq, inArray, like, notInArray, sql, type SQL} from 'drizzle-orm'
+import {and, asc, desc, eq, inArray, notInArray, sql, type SQL} from 'drizzle-orm'
 import type {Gallery, GalleryKind, GalleryListItem, GallerySort} from '../../../shared/galleries'
 import type {DrizzleClient} from '../client'
 import {galleries, galleryImages, tagsInGalleries} from '../schema/galleries'

@@ -33,6 +33,7 @@ for (const provider of ['gdrive', 'onedrive', 'dropbox']) {
     await page.goto('/media?mediaTypeId=1'); await waitForAppShell(page); await dismissOnboardingIfVisible(page)
     await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
     const dialog = page.locator('.media-adding-dialog')
+    await expect(dialog).toBeVisible()
     await dialog.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
     await dialog.getByRole('radio', {name: /^(Cloud|Облако)$/}).click()
     await dialog.getByRole('combobox', {name: /Cloud account|Облачный аккаунт/}).press('ArrowDown')

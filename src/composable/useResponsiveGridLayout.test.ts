@@ -42,6 +42,10 @@ describe('useResponsiveGridLayout', () => {
 
     layoutRef.value = el
     await nextTick()
+    resizeCallback?.([{
+      target: el,
+      contentRect: {width: 800} as DOMRectReadOnly,
+    } as ResizeObserverEntry], {} as ResizeObserver)
     expect(layout.containerWidth.value).toBe(800)
     expect(layout.settledContainerWidth.value).toBe(800)
 
@@ -85,6 +89,11 @@ describe('useResponsiveGridLayout', () => {
 
     layoutRef.value = el
     await nextTick()
+    resizeCallback?.([{
+      target: el,
+      contentRect: {width: 800} as DOMRectReadOnly,
+    } as ResizeObserverEntry], {} as ResizeObserver)
+    expect(layout.containerWidth.value).toBe(800)
 
     window.dispatchEvent(new Event('resize'))
     resizeCallback?.([{

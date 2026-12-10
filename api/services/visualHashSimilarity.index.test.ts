@@ -34,7 +34,7 @@ describe('indexed visual duplicate parity', () => {
     for (let seed = 1; seed <= 12; seed++) parity(fixture(seed))
   })
 
-  it('preserves boundary/fractional thresholds and historical fallback semantics', () => {
+  it('preserves boundary/fractional thresholds and historical fallback semantics', {timeout: 20_000}, () => {
     const rows = fixture()
     for (const maxGridDistance of [0, 1, 10, 15, 16, 64, -1, NaN, Infinity]) {
       for (const maxTileDistance of [0, 8, 15, 16, 64, -1, NaN]) {

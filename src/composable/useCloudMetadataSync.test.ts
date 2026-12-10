@@ -8,7 +8,7 @@ const hold = vi.hoisted(() => vi.fn(async () => ({})))
 const refreshThumb = vi.hoisted(() => vi.fn())
 vi.mock('@/services/fileService', () => ({buildLocalFileUrl: (file: string, _outside: boolean, version: number) => `/api/get-file?url=${encodeURIComponent(file)}&_t=${version}`}))
 let app: {dbPath: string; localhost: string; mediaPath: string; mediaTypes: Array<{id: number; type: string}>}
-let items: {itemsOnPage: MediaItem[]; entities: MediaItem[]; navigationItems: MediaItem[]; refreshThumb: typeof refreshThumb}
+let items: {itemsOnPage: MediaItem[]; entities: MediaItem[]; navigationItems: MediaItem[]; refreshThumb: typeof refreshThumb; bumpCardRevision: ReturnType<typeof vi.fn>}
 let dialogs: {mediaEditing: {show: boolean; media: MediaItem | null}}
 let home: MediaItem[]
 vi.mock('@/stores/app', () => ({useAppStore: () => app}))
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.useFakeTimers(); load.mockReset(); hold.mockClear(); refreshThumb.mockClear(); enabled.value = true
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   app = reactive({dbPath: '/library-a', localhost: 'http://server-a', mediaPath: '/library-a/media', mediaTypes: [{id: 1, type: 'video'}, {id: 2, type: 'image'}, {id: 3, type: 'audio'}]})
-  items = reactive({itemsOnPage: [], entities: [], navigationItems: [], refreshThumb})
+  items = reactive({itemsOnPage: [], entities: [], navigationItems: [], refreshThumb, bumpCardRevision: vi.fn()})
   dialogs = reactive({mediaEditing: {show: false, media: null}})
   home = reactive([])
   load.mockImplementation(async (ids: number[]) => ({data: {items: ids.map(id => metadata(cloud(id)))}}))
