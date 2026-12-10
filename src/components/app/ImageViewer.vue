@@ -8,7 +8,6 @@
     content-class="dialog-image-viewer"
     :width="viewer.fullscreen ? undefined : 'min(1800px, calc(100vw - 48px))'"
     max-width="100%"
-    no-click-animation
     scroll-strategy="none"
   >
     <div

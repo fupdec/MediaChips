@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Persistent player and image-viewer dialogs show Vuetify’s outside-click shake again (scrim still does not close them while blocked).
+
 - System menu Sidebar item shows the dock-left icon again (`mdi-view-sidebar-outline` is not in the bundled MDI set).
 
 - In the Windows separate player window (native OS title bar) the status chip top inset matches its left inset; the macOS in-app title-bar offset is no longer applied there.

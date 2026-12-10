@@ -282,10 +282,10 @@ export function usePlayerSession() {
       modelValue: isActive.value,
       // Keep the dialog while playing or fullscreen so a scrim/Escape click does not
       // abort playback; paused + windowed still allows closing via the overlay.
+      // Leave click animation on: Vuetify shakes the content on a blocked scrim click.
       persistent: !playerStore.paused || playerStore.fullscreen,
       contentClass: playerDialogClass.value,
       width: 2000,
-      noClickAnimation: true,
       eager: true,
       // Root overflow is already locked; Vuetify's default `block` scroll strategy would
       // set `html { position: fixed }` and collapse the vibrancy sidebar under the dark scrim.
