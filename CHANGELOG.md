@@ -23,7 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Windows caption buttons (minimize / maximize / close) stay visually above the page scrollbar when the list is scrolled to the top in sidebar chrome.
+- System menu Sidebar item shows the dock-left icon again (`mdi-view-sidebar-outline` is not in the bundled MDI set).
+
+- In the Windows separate player window (native OS title bar) the status chip top inset matches its left inset; the macOS in-app title-bar offset is no longer applied there.
+
+- Windows caption buttons (minimize / maximize / close) use the same soft header-glass pills as AppBar actions (no opaque strip beside them) and stay above the page scrollbar at scrollTop 0.
 
 - Hide history comparison rows when both previous and new values are empty, including empty chip values.
 

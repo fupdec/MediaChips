@@ -3358,6 +3358,12 @@ html:not(.mpv-native-embedded) {
 }
 
 // Windows native player window: the OS frame is the window, so the page itself stays square.
+// No in-app title bar — drop the macOS system-bar offset so the status chip's top inset
+// matches its left inset (both 8px + margin 8px from the client edge).
 html.native-frame .player {
   border-radius: 0;
+
+  &.player--window {
+    --player-system-bar-height: 0px;
+  }
 }

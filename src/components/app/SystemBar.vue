@@ -335,19 +335,66 @@ onUnmounted(() => {
     height: 48px;
     /* Above Vuetify dialog overlays (~2000–2400), below menus (2800): stay clickable in fullscreen dialogs. */
     z-index: 2600;
-    /* Sidebar chrome scrolls under a transparent header; without a fill the main-scroll
-       thumb paints through the caption corner when scrollTop is 0. Match page background. */
-    background: rgb(var(--v-theme-background));
+    background: transparent;
   }
 
+  /* Invisible drag strip in the gap before the caption buttons — no opaque fill.
+     122px ≈ 3×34px pills + gaps + horizontal padding on .window-controls. */
   .windows-caption-drag {
-    right: 138px;
+    right: 122px;
     width: 32px;
     -webkit-app-region: drag;
   }
 
+  /* Soft header-glass pills (same language as AppBar content-actions), not a solid white slab.
+     Nearly-opaque surface still masks the main-scroll thumb under each glyph. */
   .window-controls {
+    --caption-glass-bg: rgba(var(--v-theme-surface), 0.95);
+    --caption-glass-edge: rgba(var(--v-theme-on-surface), 0.1);
+    --caption-glass-hover: rgba(var(--v-theme-on-surface), 0.06);
     right: 0;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 4px 8px;
+    box-sizing: border-box;
+
+    .window-control-btn {
+      width: 34px;
+      min-width: 34px;
+      height: 34px;
+      min-height: 34px;
+      border-radius: var(--sb-radius, 10px);
+      background-color: var(--caption-glass-bg);
+      box-shadow: inset 0 0 0 1px var(--caption-glass-edge);
+    }
+
+    &.windows-style .window-control-btn:hover {
+      background-color: var(--caption-glass-bg);
+      background-image: linear-gradient(var(--caption-glass-hover), var(--caption-glass-hover));
+    }
+
+    &.windows-style .window-control-btn:active {
+      background-color: var(--caption-glass-bg);
+      background-image: linear-gradient(
+        rgba(var(--v-theme-on-surface), 0.1),
+        rgba(var(--v-theme-on-surface), 0.1)
+      );
+    }
+
+    /* Keep the familiar red close affordance on hover/press. */
+    &.windows-style .close-app-btn:hover {
+      background-color: #c42b1c;
+      background-image: none;
+      box-shadow: none;
+      color: #fff;
+    }
+
+    &.windows-style .close-app-btn:active {
+      background-color: rgba(196, 43, 28, 0.9);
+      background-image: none;
+      box-shadow: none;
+      color: #fff;
+    }
   }
 }
 </style>

@@ -214,7 +214,7 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
       },
       {
         action: 'toggleSidebar',
-        icon: 'mdi-view-sidebar-outline',
+        icon: 'mdi-dock-left',
         labelKey: 'systemBar.show_sidebar',
         checkable: true,
         hotkey: 'B',
