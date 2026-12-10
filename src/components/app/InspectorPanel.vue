@@ -17,7 +17,9 @@
         <span class="inspector-panel__title">{{ t('browser_layout.inspector') }}</span>
 
         <div class="inspector-panel__header-actions">
-          <Notifications class="inspector-panel__notifications"/>
+          <!-- The drawer stays mounted while collapsed and the app bar then hosts its own bell;
+               both menus share notificationsStore.show, so only one instance may exist at a time. -->
+          <Notifications v-if="!collapsed" class="inspector-panel__notifications"/>
 
           <v-btn
             class="inspector-panel__toggle"
