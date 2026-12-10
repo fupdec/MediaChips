@@ -274,6 +274,7 @@ import {registerAppShellHandler} from '@/composable/appShell'
 import {useChooseLibraryFolderDialog} from '@/composable/useChooseLibraryFolder'
 import {useWatchFolderRiskGateState} from '@/composable/useWatchFolderRiskGate'
 import {eventBus} from '@/utils/eventBus'
+import {shouldKeepMediaAddingHost} from '@/utils/mediaAddingHost'
 import {stashOpenTagsAdd} from '@/utils/tagsAddShell'
 import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import type {OpenTagsAddWithNamesEvent} from '@shared/api/responses'
@@ -489,9 +490,7 @@ useItemsSelectionHotkeys({
 const addMediaDialogOpen = ref(false)
 const addMediaInitialPaths = ref('')
 const addMediaInitialBrowsePath = ref('')
-const keepMediaAddingHost = computed(() =>
-  Boolean(tasksStore.mediaAdding.active && tasksStore.mediaAdding.remoteImport),
-)
+const keepMediaAddingHost = computed(() => shouldKeepMediaAddingHost(tasksStore.mediaAdding))
 
 function openAddMediaDialog(options?: {paths?: string; browsePath?: string}) {
   if (tasksStore.mediaAdding.active) {

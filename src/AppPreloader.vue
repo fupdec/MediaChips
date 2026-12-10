@@ -144,6 +144,7 @@ import {useBrowserLayout as useBrowserLayoutMode} from '@/composable/useBrowserL
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {useImageViewerStore} from '@/stores/imageViewer'
+import {shouldMountImageViewer} from '@/utils/imageViewerShellState'
 import {useReviewModeStore} from '@/stores/reviewMode'
 import {platformClasses, useAppPlatform} from '@/composable/useAppPlatform'
 import {useMacWindowChrome} from '@/composable/useMacWindowChrome'
@@ -274,7 +275,8 @@ const mountPlayer = computed(() => (
   isPlayerWindow.value || shouldMountPlayer.value
 ))
 const mountImageViewer = computed(() => (
-  !isPlayerWindow.value && (imageViewerEverOpened.value || imageViewerStore.active)
+  !isPlayerWindow.value
+  && (shouldMountImageViewer.value || imageViewerEverOpened.value || imageViewerStore.active)
 ))
 const mountReviewMode = computed(() => (
   !isPlayerWindow.value

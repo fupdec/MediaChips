@@ -1,15 +1,10 @@
 import {test, expect, type Page} from '@playwright/test'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, forceAppLocale, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 
 async function open(page: Page, url: string, locale = 'en') {
-  await disableFeatureHints(page)
+  await disableFeatureHints(page, {locale})
   await isolateHeavyTaskLocks(page)
-  await page.route('**/api/Setting', async route => {
-    const response = await route.fetch()
-    const rows = await response.json() as Array<{option:string;value:string}>
-    await route.fulfill({response,json:[...rows.filter(row=>row.option !== 'locale'),{option:'locale',value:locale}]})
-  })
-  await page.addInitScript(locale => sessionStorage.setItem('mediachips.locale',locale),locale)
+  await forceAppLocale(page, locale)
   await page.goto(url)
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
@@ -44,7 +39,7 @@ test('ten core sections, legacy links, and directly available tagging tools', as
   await page.goto('/settings?tab=database&section=backups')
   await waitForAppShell(page)
   await expect(page.locator('#settings-doc-tab-database')).toHaveClass(/v-list-item--active/, {timeout: 30_000})
-  const backups = page.locator('.databases-card--active .databases-card__backups')
+  const backups = page.locator('.databases__toolbar').getByRole('button', {name: /^(Manage backups|Управление резервными копиями)$/})
   await expect(backups).toBeVisible({timeout:30_000})
   await expect(backups).not.toHaveAttribute('tabindex', '-1')
   await backups.click()

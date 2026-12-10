@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
 import ffmpegPath from 'ffmpeg-static'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, openMediaAddingDialog} from './helpers'
 
 for (const source of ['local', 'drive', 'nas'] as const) {
   test(`${source}: plays new and indexed files without library reads or writes`, async ({page}) => {
@@ -62,8 +62,7 @@ for (const source of ['local', 'drive', 'nas'] as const) {
       await page.goto('/media?mediaTypeId=1')
       await waitForAppShell(page)
       await dismissOnboardingIfVisible(page)
-      await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-      const dialog = page.locator('.media-adding-dialog')
+      const dialog = await openMediaAddingDialog(page)
       if (source !== 'local') await dialog.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
       if (source === 'nas') await dialog.getByRole('radio', {name: 'Network', exact: true}).click()
       const browser = dialog.locator(source === 'drive' ? '.google-drive-source' : source === 'nas' ? '.nas-sources' : '.media-adding-dialog__local')

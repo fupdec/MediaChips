@@ -1,5 +1,6 @@
 import mitt, { type Handler } from 'mitt'
 import type { EventBusEvent, EventBusMap } from '@shared/events/map'
+import {stashViewImage} from '@/utils/imageViewerShellState'
 
 const emitter = mitt<EventBusMap>()
 
@@ -15,6 +16,10 @@ export const eventBus = {
   },
 
   $emit<K extends EventBusEvent>(event: K, payload?: EventBusMap[K]) {
+    // Lazy-mount ImageViewer before the first open (same idea as stashPlayVideo).
+    if (event === 'viewImage' && payload !== undefined) {
+      stashViewImage(payload)
+    }
     emitter.emit(event, payload as EventBusMap[K])
   },
 

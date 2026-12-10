@@ -456,6 +456,7 @@ import {useItemsStore} from '@/stores/items'
 import {useSettingsStore} from '@/stores/settings'
 import {useImageViewerStore, type ImageViewerSource} from '@/stores/imageViewer'
 import {useEventBus} from '@/utils/eventBus'
+import {clearStashedViewImage, takeStashedViewImage} from '@/utils/imageViewerShellState'
 import {useImageViewerFullscreen} from '@/composable/useImageViewerFullscreen'
 import {
   loadThumbDisplayUrl,
@@ -2200,13 +2201,18 @@ const openFromEvent = (payload: unknown) => {
   void loadCurrentImage()
 }
 
-const viewImageHandler = (payload: unknown) => openFromEvent(payload)
+const viewImageHandler = (payload: unknown) => {
+  clearStashedViewImage()
+  openFromEvent(payload)
+}
 
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   document.addEventListener('fullscreenchange', syncFullscreenFromDocument)
   document.addEventListener('webkitfullscreenchange', syncFullscreenFromDocument)
   eventBus.on('viewImage', viewImageHandler)
+  const stashed = takeStashedViewImage()
+  if (stashed) openFromEvent(stashed)
 })
 
 onBeforeUnmount(() => {

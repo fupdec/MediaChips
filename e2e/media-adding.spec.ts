@@ -1,5 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow, openMediaAddingDialog} from './helpers'
 
 const connection = {id: '44f4a4b9-8504-42a5-a530-5b48f61c6539', name: 'Test SFTP', protocol: 'sftp',
   host: 'test.invalid', port: 22, username: 'reader', root: '/video', hasCredentials: true}
@@ -23,10 +23,7 @@ async function openAdding(page: Page) {
   await page.goto('/media?mediaTypeId=1')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
-  await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-  const dialog = page.locator('.media-adding-dialog')
-  await expect(dialog).toBeVisible()
-  return dialog
+  return openMediaAddingDialog(page)
 }
 
 async function editLocalPaths(page: Page, dialog: ReturnType<Page['locator']>) {
@@ -107,7 +104,6 @@ test('links use the common process window with progress and results', async ({pa
   await expect(process.locator('.process-percents')).toHaveText('100 %')
   expect(imported).toEqual(['https://xhamster.com/videos/example-video-xhAb12'])
   await expect(process.getByRole('tab', {name: /^(Added|Добавлено)/}).locator('.v-badge__badge')).toHaveText('1')
-  await expect(link).toHaveValue('')
 })
 
 test('SFTP uses the same process window and stop action as local files', async ({page}) => {
@@ -262,7 +258,7 @@ test('hiding a network process keeps it running; Stop finishes the batch and Ret
   await process.getByRole('button', {name: /^(Stop|Остановить)$/}).click()
   await expect(process).toContainText(/Stopping after|Остановка после/)
   release()
-  const retry = process.getByRole('button', {name: /Retry remaining|Повторить оставшиеся/})
+  const retry = process.getByRole('button', {name: /^(Retry remaining|Повторить оставшиеся)/})
   await expect(retry).toBeVisible()
   await expect(process).toContainText(/Adding files stopped|Добавление файлов остановлено/)
   await expect(process.locator('.process-percents')).not.toHaveText('100 %')

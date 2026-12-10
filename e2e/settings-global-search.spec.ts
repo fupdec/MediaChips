@@ -1,15 +1,13 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, forceAppLocale, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+
+// Locale cases share no page state, but keep them serial so config route races stay out of CI flakes.
+test.describe.configure({mode: 'serial'})
 
 for (const locale of ['en','ru']) {
   test(`global search opens a highlighted setting with Enter (${locale})`, async ({page}) => {
-    await disableFeatureHints(page)
-    await page.route('**/api/Setting', async route => {
-      const response=await route.fetch()
-      const rows=await response.json() as Array<{option:string;value:string}>
-      await route.fulfill({response,json:[...rows.filter(row=>row.option!=='locale'),{option:'locale',value:locale}]})
-    })
-    await page.addInitScript(locale=>sessionStorage.setItem('mediachips.locale',locale),locale)
+    await disableFeatureHints(page, {locale})
+    await forceAppLocale(page, locale)
     await page.route('**/api/home/search',route=>route.fulfill({json:{media:[],tags:[]}}))
     const semantic:string[]=[]
     page.on('request',request=>{if(request.method()==='POST' && request.url().includes('/Media/semanticSearch'))semantic.push(request.url())})

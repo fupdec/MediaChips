@@ -4,12 +4,68 @@ import path from 'path'
 import {expect, type APIRequestContext, type Page} from '@playwright/test'
 import {FEATURE_HINTS} from '../src/services/featureHints'
 
-/** Keep unrelated delayed coachmarks from covering an import dialog. */
-export async function disableFeatureHints(page: Page) {
+/**
+ * Feature hints are marked seen in global-setup. When a locale is supplied, override
+ * /api/config per page: locale lives in global app config now, so Setting mocks alone
+ * no longer switch the UI language. Fetch the upstream body with Node `fetch` so the
+ * request does not re-enter Playwright routes (page.request / route.fetch can settle
+ * the interception and throw "Route is already handled" in Playwright 1.61).
+ */
+export async function disableFeatureHints(page: Page, options: {locale?: string} = {}) {
+  if (!options.locale) return
+  await page.addInitScript(code => {
+    try { sessionStorage.setItem('mediachips.locale', code) } catch { /* ignore */ }
+  }, options.locale)
+  const locale = options.locale
+  const seenFeatureHints = FEATURE_HINTS.map(hint => hint.id).join(',')
   await page.route(/\/(?:config\.json|api\/config)(?:\?|$)/, async route => {
-    const response = await route.fetch()
-    const config = await response.json()
-    await route.fulfill({response, json: {...config, seenFeatureHints: FEATURE_HINTS.map(hint => hint.id).join(',')}})
+    if (route.request().method() !== 'GET') {
+      await route.fallback()
+      return
+    }
+    try {
+      const upstream = await fetch(route.request().url())
+      const config = await upstream.json() as Record<string, unknown>
+      await route.fulfill({
+        status: upstream.status,
+        contentType: 'application/json',
+        body: JSON.stringify({...config, seenFeatureHints, locale}),
+      })
+    } catch {
+      await route.fallback()
+    }
+  })
+}
+
+/** Force settings hydrate onto one locale. Pair with disableFeatureHints({locale}). */
+export async function forceAppLocale(page: Page, locale: string) {
+  await page.addInitScript(code => {
+    try { sessionStorage.setItem('mediachips.locale', code) } catch { /* ignore */ }
+  }, locale)
+  await page.route('**/api/Setting', async route => {
+    // Only the collection endpoint — `/api/Setting/foo` must reach the real server.
+    if (new URL(route.request().url()).pathname !== '/api/Setting') {
+      await route.fallback()
+      return
+    }
+    if (route.request().method() !== 'GET') {
+      await route.fallback()
+      return
+    }
+    try {
+      const upstream = await fetch(route.request().url())
+      const rows = await upstream.json() as Array<{option: string; value: string}>
+      await route.fulfill({
+        status: upstream.status,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          ...rows.filter(row => row.option !== 'locale'),
+          {option: 'locale', value: locale},
+        ]),
+      })
+    } catch {
+      await route.fallback()
+    }
   })
 }
 
@@ -28,10 +84,38 @@ export async function isolateHeavyTaskLocks(page: Page) {
     return route.fulfill({status: 204})
   })
   await page.route(/\/api\/background-tasks(?:\?|$)/, async route => {
-    const response = await route.fetch()
-    const body = await response.json()
-    await route.fulfill({response, json: {...body, heavy: []}})
+    try {
+      const upstream = await fetch(route.request().url(), {
+        method: route.request().method(),
+        headers: route.request().headers(),
+      })
+      const body = await upstream.json() as Record<string, unknown>
+      await route.fulfill({
+        status: upstream.status,
+        contentType: 'application/json',
+        body: JSON.stringify({...body, heavy: []}),
+      })
+    } catch {
+      await route.fallback()
+    }
   })
+}
+
+/**
+ * AppBar can paint before Dialogs registers showAddMediaDialog; a single click is then a no-op.
+ * Retry until the picker is mounted and visible.
+ */
+export async function openMediaAddingDialog(page: Page) {
+  const dialog = page.locator('.media-adding-dialog')
+  const addButton = page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first()
+  await expect(addButton).toBeVisible({timeout: 30_000})
+  await expect(async () => {
+    if (!await dialog.isVisible().catch(() => false)) {
+      await addButton.click({trial: false})
+    }
+    await expect(dialog).toBeVisible({timeout: 2_000})
+  }).toPass({timeout: 30_000})
+  return dialog
 }
 
 const TINY_JPEG =Buffer.from([0xff, 0xd8, 0xff, 0xd9])

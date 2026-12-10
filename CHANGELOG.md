@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Closing the Add media picker no longer stops an in-flight Cloud / Drive / NAS import (the host stays mounted while the remote import runs).
+- Closing the Add media picker no longer stops an in-flight Cloud / Drive / NAS import (the host stays mounted while the remote import runs, and while Retry remaining is still available after the run finishes).
+
+- The lazy-mounted image viewer still shows the first image when opened from a `viewImage` event (the payload is stashed until the shell mounts).
 
 - Separate player window transparency uses a root `player-window` class instead of a page-wide `:has()` selector that forced style recalculation on every grid change.
 

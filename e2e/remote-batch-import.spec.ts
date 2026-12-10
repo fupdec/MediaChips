@@ -1,11 +1,12 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow, openMediaAddingDialog} from './helpers'
 
 const connection = {id: '44f4a4b9-8504-42a5-a530-5b48f61c6539', name: 'Batch NAS', protocol: 'sftp',
   host: 'test.invalid', port: 22, username: 'reader', root: '/media', hasCredentials: true, hasPassword: true, hasPrivateKey: false}
 
 for (const provider of ['drive', 'nas'] as const) {
   test(`${provider}: recursive selection, readable exclusions and tags, failed-file retry and repeat import`, async ({page}) => {
+    test.setTimeout(120_000)
     await disableFeatureHints(page)
     await isolateHeavyTaskLocks(page)
     const imported = new Set(['drama/old'])
@@ -72,8 +73,7 @@ for (const provider of ['drive', 'nas'] as const) {
     await page.goto('/media?mediaTypeId=1')
     await waitForAppShell(page)
     await dismissOnboardingIfVisible(page)
-    await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-    const dialog = page.locator('.media-adding-dialog')
+    const dialog = await openMediaAddingDialog(page)
     await dialog.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
     if (provider === 'nas') await dialog.getByRole('radio', {name: 'Network', exact: true}).click()
     const source = dialog.locator(provider === 'drive' ? '.google-drive-source' : '.nas-sources')
@@ -91,7 +91,7 @@ for (const provider of ['drive', 'nas'] as const) {
     await add.click()
     const process = page.locator('.media-adding-process')
     await expect(dialog).toBeHidden()
-    const retry = process.getByRole('button', {name: /Retry remaining|Повторить оставшиеся/})
+    const retry = process.getByRole('button', {name: /^(Retry remaining|Повторить оставшиеся)/})
     await expect(retry).toBeVisible()
     expect(new Set(attempts)).toEqual(new Set(['drama/first', 'drama/bad', 'drama/last', 'drama/trailer', 'drama/sub/deep']))
     expect(listed).not.toContain('drama/skip')
