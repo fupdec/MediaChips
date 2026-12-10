@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Resolution badges on video cards keep a colored frame around the bottom height block (quality label and value text unchanged).
+
+- Portrait (`Vert`) resolution badges use the same SD/HD/FHD/UHD colors as landscape, based on height tier (720p / 1080p / 4K).
+
 - Compact window header shows its soft frost fade under the content actions by default, not only after the page scrolls under it.
 
 - Settings page top spacing matches Home and control-deck pages.

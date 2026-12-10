@@ -119,15 +119,19 @@ export function getReadableBitrate(value: number): string {
   return Math.round(value) + ' bps'
 }
 
+/** Color / tier key (sd|hd|fhd|uhd) from effective height — landscape and portrait. */
+export function getVideoQualityTone(width: number, height: number): 'sd' | 'hd' | 'fhd' | 'uhd' {
+  const effective = getEffectiveVideoHeight(width, height) ?? (Math.min(width, height) || height)
+  if (effective < 720) return 'sd'
+  if (effective < 1080) return 'hd'
+  if (effective < 1800) return 'fhd'
+  return 'uhd'
+}
+
+/** Badge label: landscape SD/HD/FHD/UHD, portrait always Vert (tone still follows height). */
 export function getReadableVideoQuality(width: number, height: number): string {
-  if (width > height) {
-    const effective = getEffectiveVideoHeight(width, height) ?? height
-    if (effective < 720) return 'SD'
-    if (effective < 1080) return 'HD'
-    if (effective < 1800) return 'FHD'
-    return 'UHD'
-  }
-  return 'Vert'
+  if (width <= height) return 'Vert'
+  return getVideoQualityTone(width, height).toUpperCase()
 }
 
 /** Short label like "1080p" / "4K", using the same tiers as resolution grouping. */

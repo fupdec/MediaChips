@@ -901,6 +901,10 @@
     user-select: none;
   }
   .resolution {
+    // Thin rim; keep bottom a touch stronger so rounded corners still read.
+    --res-frame: 0.12em;
+    --res-frame-bottom: 0.16em;
+    --res-color: rgb(236, 197, 22);
     position: absolute;
     left: 1px;
     top: 1px;
@@ -909,42 +913,42 @@
     user-select: none;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
     text-align: center;
     border-radius: 14px 3px 3px;
     overflow: hidden;
     opacity: 0.7;
     line-height: 1;
+    box-sizing: border-box;
+    &[data-quality='sd'] { --res-color: #db8e6b; }
+    &[data-quality='hd'] { --res-color: #e2e2e2; }
+    &[data-quality='fhd'] { --res-color: #ffee00; }
+    &[data-quality='uhd'] { --res-color: #00ffff; }
+    // Full badge only: plate color + padding frame around `.value`.
+    // Compact `.resolution--dot` must stay clear so just the muted dot shows.
+    &:not(.resolution--dot) {
+      padding: 0 var(--res-frame) var(--res-frame-bottom);
+      background-color: var(--res-color);
+    }
     .text {
       font-size: 0.55em;
       font-weight: 600;
-      width: 100%;
-      background-color: rgb(236, 197, 22);
+      width: auto;
+      margin: 0 calc(var(--res-frame) * -1);
+      background-color: transparent;
       color: #000;
-      padding: 0 0.5em;
-      &.sd {
-        background-color: #db8e6b;
-      }
-      &.hd {
-        background-color: #e2e2e2;
-      }
-      &.fhd {
-        background-color: #ffee00;
-      }
-      &.uhd {
-        background-color: #00ffff;
-      }
-      &.vert {
-        background-color: #e674b6;
-      }
+      padding: 0.18em 0.5em 0.1em;
     }
     .value {
       font-size: 0.6em;
+      box-sizing: border-box;
       width: 100%;
+      margin: 0;
       background-color: #000;
       color: #ffffff;
-      padding: 0.1em 0.5em;
+      padding: 0.18em 0.5em 0.12em;
+      border-radius: 0.18em;
     }
   }
   .theme--light.v-text-field > .v-input__control > .v-input__slot:before {
@@ -1526,7 +1530,6 @@
         &.hd { background-color: #e2e2e2; }
         &.fhd { background-color: #ffee00; }
         &.uhd { background-color: #00ffff; }
-        &.vert { background-color: #e674b6; }
       }
 
       &__height {
@@ -5308,21 +5311,43 @@ body > .video-preview-container.video-preview-container--expanded {
   }
 
   // Resolution: two-tone badge (quality tag over exact height), top-left.
+  // Plate color + padding frame around `.value` (padding keeps the rim
+  // visible through the rounded bottom corners). Idle `.resolution--dot`
+  // stays clear — only the muted dot chip shows until hover.
   .resolution {
+    --res-color: rgb(236, 197, 22);
+    // Thin plate rim; slightly stronger bottom + milder radius so corners stay visible.
+    --res-frame: 0.14em;
+    --res-frame-bottom: 0.18em;
+    --res-radius: 0.5em;
     left: var(--chip-gap);
     top: var(--chip-gap);
     font-size: var(--chip-font);
-    border-radius: 0.65em;
+    border-radius: var(--res-radius);
     opacity: 0.9;
     border: none;
 
+    &[data-quality='sd'] { --res-color: #db8e6b; }
+    &[data-quality='hd'] { --res-color: #e2e2e2; }
+    &[data-quality='fhd'] { --res-color: #ffee00; }
+    &[data-quality='uhd'] { --res-color: #00ffff; }
+
+    &:not(.resolution--dot) {
+      background: var(--res-color);
+      padding: 0 var(--res-frame) var(--res-frame-bottom);
+    }
+
     .text {
-      filter: saturate(0.55) brightness(0.9);
       font-size: 0.72em;
       font-weight: 800;
       letter-spacing: 0.05em;
-      padding: 0.12em 0.35em;
+      // Extra top padding: uppercase glyphs sit high in the em box.
+      padding: 0.26em 0.35em 0.14em;
       text-transform: uppercase;
+      background-color: transparent;
+      color: #111;
+      width: auto;
+      margin: 0 calc(var(--res-frame) * -1);
     }
 
     .value {
@@ -5330,8 +5355,12 @@ body > .video-preview-container.video-preview-container--expanded {
       font-weight: 500;
       letter-spacing: 0.02em;
       font-variant-numeric: tabular-nums;
-      padding: 0.12em 0.35em 0.3em;
-      background: rgba(20, 22, 30, 0.5);
+      padding: 0.22em 0.35em 0.28em;
+      background: rgba(20, 22, 30, 0.92);
+      width: 100%;
+      margin: 0;
+      // Concentric to the plate so the colored rim stays even at the corners.
+      border-radius: calc(var(--res-radius) - var(--res-frame-bottom));
     }
   }
 }
@@ -5340,14 +5369,6 @@ body > .video-preview-container.video-preview-container--expanded {
 // two-tone badge (quality tag + height) appears on hover. Touch devices have
 // no hover, so they keep the compact dot.
 .item-media .resolution--dot {
-  --res-color: rgb(236, 197, 22);
-
-  &[data-quality='sd'] { --res-color: #db8e6b; }
-  &[data-quality='hd'] { --res-color: #e2e2e2; }
-  &[data-quality='fhd'] { --res-color: #ffee00; }
-  &[data-quality='uhd'] { --res-color: #00ffff; }
-  &[data-quality='vert'] { --res-color: #e674b6; }
-
   .resolution__dot {
     display: block;
     width: calc(var(--chip-font) * 0.85);
@@ -5370,6 +5391,8 @@ body > .video-preview-container.video-preview-container--expanded {
     justify-content: center;
     border-radius: 50%;
     opacity: 1;
+    background: transparent;
+    padding: 0;
 
     .text,
     .value {
@@ -5388,8 +5411,11 @@ body > .video-preview-container.video-preview-container--expanded {
   margin: 0;
   width: auto;
   height: auto;
-  border-radius: 0.65em;
+  border-radius: var(--res-radius, 0.65em);
   opacity: 0.9;
+  background: var(--res-color);
+  padding: 0 var(--res-frame) var(--res-frame-bottom);
+  align-items: stretch;
 
   .resolution__dot {
     display: none;

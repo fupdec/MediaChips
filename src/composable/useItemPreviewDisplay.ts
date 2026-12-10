@@ -9,6 +9,7 @@ import {
   getReadableDuration,
   getReadableVideoHeight,
   getReadableVideoQuality,
+  getVideoQualityTone,
 } from '@/services/formatUtils'
 import {getMediaAspectRatio} from '@/utils/gridLayout'
 
@@ -132,6 +133,11 @@ export function useItemPreviewDisplay(options: ItemPreviewDisplayOptions) {
 
   const quality = computed(() =>
     getReadableVideoQuality(toValue(options.mediaWidth), toValue(options.mediaHeight)),
+  )
+
+  /** sd|hd|fhd|uhd for badge colors — including Vert clips by their height tier. */
+  const qualityTone = computed(() =>
+    getVideoQualityTone(toValue(options.mediaWidth), toValue(options.mediaHeight)),
   )
 
   const height = computed(() =>
@@ -262,6 +268,7 @@ export function useItemPreviewDisplay(options: ItemPreviewDisplayOptions) {
     muted,
     bigPreviewSize,
     quality,
+    qualityTone,
     height,
     duration,
     mediaAspectRatio,

@@ -93,11 +93,13 @@
       <div
         v-if="!isCompactHost && !isImageOnlyView && hasResolution && settingsStore.show_thumb_resolution === '1'"
         class="resolution resolution--dot"
-        :data-quality="quality.toLowerCase()"
+        :data-quality="qualityTone"
       >
         <span class="resolution__dot" aria-hidden="true" />
-        <div :class="quality.toLowerCase()"
-          class="text">
+        <div
+          :class="qualityTone"
+          class="text"
+        >
           {{ quality }}
         </div>
         <div class="value">
@@ -159,7 +161,7 @@
           <div v-if="hasResolution" class="big-preview-chrome__meta">
             <span
               class="big-preview-chrome__quality"
-              :class="quality.toLowerCase()"
+              :class="qualityTone"
             >{{ quality }}</span>
             <span class="big-preview-chrome__height">{{ height }}</span>
           </div>
@@ -304,9 +306,12 @@
           <div
             v-if="hasResolution && settingsStore.show_thumb_resolution === '1'"
             class="resolution"
+            :data-quality="qualityTone"
           >
-            <div :class="quality.toLowerCase()"
-              class="text">
+            <div
+              :class="qualityTone"
+              class="text"
+            >
               {{ quality }}
             </div>
             <div class="value">{{ height }}</div>
@@ -689,6 +694,7 @@ const {
   muted,
   bigPreviewSize,
   quality,
+  qualityTone,
   height,
   duration,
   mediaAspectRatio,

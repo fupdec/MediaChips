@@ -14,6 +14,7 @@ import {
   getReadableBitrate,
   appIntlLocale,
   getReadableVideoQuality,
+  getVideoQualityTone,
 } from '@/services/formatUtils'
 
 describe('formatUtils', () => {
@@ -94,17 +95,21 @@ describe('formatUtils', () => {
 
 describe('video resolution labels', () => {
   it.each([
-    [3840, 2160, 'UHD', '4K'],
-    [3840, 1600, 'UHD', '4K'],
-    [2560, 1440, 'FHD', '1440p'],
-    [1920, 1080, 'FHD', '1080p'],
-    [1920, 800, 'FHD', '1080p'],
-    [1440, 1080, 'FHD', '1080p'],
-    [1280, 720, 'HD', '720p'],
-    [854, 480, 'SD', '480p'],
-    [1080, 1920, 'Vert', '1080p'],
-  ])('%ix%i -> %s / %s', (width, height, quality, label) => {
+    [3840, 2160, 'UHD', 'uhd', '4K'],
+    [3840, 1600, 'UHD', 'uhd', '4K'],
+    [2560, 1440, 'FHD', 'fhd', '1440p'],
+    [1920, 1080, 'FHD', 'fhd', '1080p'],
+    [1920, 800, 'FHD', 'fhd', '1080p'],
+    [1440, 1080, 'FHD', 'fhd', '1080p'],
+    [1280, 720, 'HD', 'hd', '720p'],
+    [854, 480, 'SD', 'sd', '480p'],
+    [1080, 1920, 'Vert', 'fhd', '1080p'],
+    [720, 1280, 'Vert', 'hd', '720p'],
+    [2160, 3840, 'Vert', 'uhd', '4K'],
+    [480, 854, 'Vert', 'sd', '480p'],
+  ])('%ix%i -> %s / %s / %s', (width, height, quality, tone, label) => {
     expect(getReadableVideoQuality(width, height)).toBe(quality)
+    expect(getVideoQualityTone(width, height)).toBe(tone)
     expect(getReadableVideoHeight(width, height)).toBe(label)
   })
 })
