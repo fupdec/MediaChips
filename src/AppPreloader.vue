@@ -49,7 +49,6 @@
         v-if="isAppReady"
         class="main-scroll"
         :class="{'main-scroll--settings': isSettingsPage}"
-        @scroll.capture.passive="onMainScroll"
       >
         <FloatingBottomDock v-if="!store.isLocked"/>
         <SessionFocusBar v-if="!store.isLocked"/>
@@ -234,20 +233,8 @@ watch(
   },
 )
 
-// The content header shows its scroll edge once the page slides under it.
-const contentScrolled = ref(false)
-// Captured: pages that scroll in their own column (settings) mark it with data-page-scroll,
-// and scroll events do not bubble. Other nested scrollers (strips, lists) are ignored.
-function onMainScroll(event: Event) {
-  const target = event.target as HTMLElement
-  if (target !== event.currentTarget && !target.hasAttribute?.('data-page-scroll')) return
-  contentScrolled.value = target.scrollTop > 1
-}
-watch(() => route.fullPath, () => { contentScrolled.value = false })
-
 const sidebarChromeClasses = computed(() => ({
   'sidebar-chrome-layout': useSidebarChrome.value,
-  'content-scrolled': useSidebarChrome.value && contentScrolled.value,
 }))
 
 const mainLayoutClasses = computed(() => ({

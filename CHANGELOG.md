@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Compact window header shows its soft frost fade under the content actions by default, not only after the page scrolls under it.
+
+- Settings page top spacing matches Home and control-deck pages.
+
 - History chips use field icons; tag additions and removals are distinguished by plus/minus tag icons and colors in Activity and the operation header.
 
 - Tag assignment history shows “Tag added” or “Tag removed” with the tag chip instead of a boolean before/after comparison.

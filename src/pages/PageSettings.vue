@@ -622,8 +622,8 @@ watch(() => route.fullPath, applyRouteSettings)
   flex: 0 0 248px;
   min-height: 0;
   overflow-y: auto;
-  /* Scrolls under the floating content header like the main page; starts just below it. */
-  padding-top: calc(var(--content-header-h, 0px) + 8px);
+  /* Match home / control-deck pages: content-header clearance + 16px top gap. */
+  padding-top: calc(var(--content-header-h, 0px) + 16px);
 }
 
 .settings-page-layout__content {
@@ -662,7 +662,7 @@ watch(() => route.fullPath, applyRouteSettings)
 .settings-page-layout__container {
   width: 100%;
   padding-inline: 0;
-  padding-block: calc(var(--content-header-h, 0px) + 4px) calc(24px + var(--floating-nav-clearance, 0px));
+  padding-block: calc(var(--content-header-h, 0px) + 16px) calc(24px + var(--floating-nav-clearance, 0px));
 }
 
 @media (max-width: 959px) {

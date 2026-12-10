@@ -50,6 +50,8 @@ html.window-inactive {
 }
 
 .app-main-layout.sidebar-chrome-layout > .content-actions-preview {
+  /* Always-on scroll-edge frost (was gated on content-scrolled). Soft fade under the
+     floating header so controls stay readable even before the page slides under it. */
   &::before {
     content: '';
     position: absolute;
@@ -63,12 +65,5 @@ html.window-inactive {
     backdrop-filter: blur(10px);
     mask-image: linear-gradient(#000 55%, transparent);
     pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    will-change: opacity;
   }
-}
-
-.app-main-layout.sidebar-chrome-layout.content-scrolled > .content-actions-preview::before {
-  opacity: 1;
 }
