@@ -1,0 +1,63 @@
+# Minimal CEF (Chromium) spike — no Electron, no WKWebView.
+# Source adapted from tauri-apps/cef-rs examples/cefsimple (Apache-2.0 OR MIT).
+#
+# Standalone crate (not part of the MediaChips Cargo workspace).
+[workspace]
+
+[package]
+name = "cefsimple"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0 OR MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "cefsimple"
+
+[[bin]]
+name = "cefsimple_helper"
+
+[[bin]]
+name = "bundle_app"
+path = "src/bin/bundle_app.rs"
+
+[features]
+default = ["sandbox"]
+sandbox = ["cef/sandbox"]
+linux-x11 = ["x11-dl"]
+
+[package.metadata.cef.bundle]
+helper_name = "cefsimple_helper"
+resources_path = "resources"
+
+[dependencies]
+anyhow = "1"
+cef = { version = "158.1.0", default-features = true, features = ["build-util"] }
+semver = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.3"
+objc2-foundation = "0.3.2"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "NSApplication",
+  "NSEvent",
+  "NSResponder",
+  "NSUserInterfaceValidation",
+  "NSView",
+  "NSWindow",
+] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winres = "0.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11-dl = { version = "2", optional = true }

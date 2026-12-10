@@ -7,6 +7,7 @@
 @use "./item.scss";
 @use "./control-deck.scss";
 @use "./screen.scss";
+@use "./webkit-perf.scss";
 
 html {
   -webkit-font-smoothing: subpixel-antialiased !important;

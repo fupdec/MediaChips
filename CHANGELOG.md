@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The macOS WebKit build (WKWebView) drops `backdrop-filter` and the heavy expanded-preview blur, which it renders very slowly, so scrolling and the player stay smooth; Chromium (Electron) and the Windows/Linux WebViews keep the glass blur, and the SFW thumbnail blur is unaffected.
+
 - macOS sidebar chrome: the drawer stays fully transparent so the system sidebar material shows through (not a tinted overlay), the scroll column is isolated for smoother grid scrolling, and Tauri coalesces traffic-light sync after vibrancy.
 
 - Experimental Rust backend: SFTP/WebDAV connections share an idle pool (about 60 s, up to 4) for browse, playable prepare and range streams, and background probe/hash work; after two network connect failures in a row an unreachable NAS fails fast for 30 s (same cool-down as Node). Editing or disconnecting clears the pool and the cool-down.

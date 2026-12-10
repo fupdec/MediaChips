@@ -1,0 +1,34 @@
+// macOS WebKit performance tuning.
+//
+// On macOS the Tauri / PWA / plain-browser build renders through WKWebView, which is
+// very slow at `backdrop-filter`: it re-samples the backdrop on every scroll and
+// animation frame. With dozens of glass panels — media-grid cards, dialogs and the
+// player overlays — that makes scrolling and the player stutter badly. Chromium (the
+// Electron shell) and the Windows/Linux WebViews handle it fine, so the blur is dropped
+// only on the macOS WebKit renderer, matched by `.os-mac:not(.env-electron)` (the
+// `os-*` / `env-*` classes platformClasses() puts on the app root).
+//
+// Panels keep their tinted, semi-transparent backgrounds; they just lose the blur
+// behind them. The SFW thumbnail blur (sfw.scss) is a privacy feature and is left
+// untouched on purpose. Only the standard `backdrop-filter` is written here — the CSS
+// minifier adds the `-webkit-` prefix itself (see backdropFilter.test.ts).
+
+.os-mac:not(.env-electron) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+  }
+
+  // The expanded "big preview" ambient wash animates a 56px blur over a large plate —
+  // the one heavy `filter: blur` worth dropping on WebKit. Neutralise both the resting
+  // value (through its custom property) and the blur-in animation.
+  .video-preview-container--expanded {
+    --big-preview-thumb-filter: none;
+
+    .thumb {
+      animation-name: none !important;
+      filter: none !important;
+    }
+  }
+}
