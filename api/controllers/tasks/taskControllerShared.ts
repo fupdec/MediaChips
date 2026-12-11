@@ -23,6 +23,9 @@ import { VIDEO_THUMB_HEIGHT, VIDEO_THUMB_JPEG_QUALITY } from '../../../shared/vi
 import { formatMarkTimestamp } from '../../../shared/markTimestamp'
 import {parseBooleanSetting} from '../../utils/parseBooleanSetting'
 import { createStreamAbortSignal } from './ndjsonStreamRunner'
+import type {IPicture} from 'music-metadata'
+import {readEmbeddedAudioCover} from '../../services/audioFileMetadata'
+import {writeImageBufferThumbTo} from '../../services/folderThumb'
 
 function lazyService<T = AnyRecord>(modulePath: string) {
   let cached: T | undefined
@@ -115,6 +118,16 @@ export default function createTaskControllerShared(db: ApiDb) {
     const thumbsDir = path.join(getDbPath(), 'media/audios/thumbs')
     fs.mkdirSync(thumbsDir, {recursive: true})
     const outputPath = path.join(thumbsDir, `${id}.jpg`)
+    // Embedded cover read in-process first; ffmpeg stays the fallback (no picture tag, unreadable format or image).
+    try {
+      const cover = await withTimeout(readEmbeddedAudioCover(pathToFile), 60000, 'audio cover') as IPicture | null
+      if (cover) {
+        await withTimeout(writeImageBufferThumbTo(cover.data, outputPath), 60000, 'audio cover thumb')
+        return true
+      }
+    } catch {
+      // Fall through to ffmpeg.
+    }
     try {
       await withTimeout(
         extractAudioCoverArt({
