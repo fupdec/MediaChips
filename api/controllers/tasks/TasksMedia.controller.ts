@@ -19,6 +19,8 @@ import { createMediaPostProcessor } from '../../services/mediaPostProcess'
 import path from 'path'
 import { stat } from 'fs/promises'
 import {parseAudioId3Tags} from '../../services/audioId3Tags'
+import {readAudioFileMetadata} from '../../services/audioFileMetadata'
+import type {AudioMetadataResult} from '../../types/mediaPostProcess'
 import { tokenizeFilePath } from '../../services/pathTokenizer'
 import {
   fileExists,
@@ -302,6 +304,19 @@ export default function createTasksMediaController(shared: TaskControllerShared)
   const getVideoMetadata = (pathToFile: string) => probeVideoMetadata(pathToFile)
 
   const getAudioMetadata = async (pathToFile: string) => {
+    // Read in-process first, without starting an ffprobe process per file.
+    // ffprobe stays the fallback for files music-metadata cannot read or gives no duration for.
+    try {
+      const metadata = await withTimeout(
+        readAudioFileMetadata(pathToFile),
+        60000,
+        'audio metadata',
+      ) as AudioMetadataResult | null
+      if (metadata) return metadata
+    } catch {
+      // Fall through to ffprobe.
+    }
+
     try {
       const info = await withTimeout(ffprobe(pathToFile), 60000, 'ffprobe') as FfprobeInfo
       const resolvedDuration = await withTimeout(
