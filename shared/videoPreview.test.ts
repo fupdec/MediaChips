@@ -59,6 +59,16 @@ describe('videoPreview', () => {
     })
   })
 
+  it('uses even tile dimensions for DCI 4K and other aspect ratios', () => {
+    expect(getGridTileDimensions(4096 / 2160)).toEqual({tileWidth: 480, tileHeight: 254})
+    for (const ratio of [4096 / 2160, 2160 / 4096, 2.39, 1 / 1000, 1000]) {
+      const {tileWidth, tileHeight} = getGridTileDimensions(ratio)
+      expect(tileWidth % 2).toBe(0)
+      expect(tileHeight % 2).toBe(0)
+      expect(Math.min(tileWidth, tileHeight)).toBeGreaterThanOrEqual(2)
+    }
+  })
+
   it('builds grid task params', () => {
     expect(buildVideoGridTaskParams('/in.mp4', '1.jpg')).toEqual({
       input: '/in.mp4',

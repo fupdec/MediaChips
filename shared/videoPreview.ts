@@ -53,17 +53,20 @@ export function getGridTileDimensions(
     ? aspectRatio
     : referenceAspectRatio
   const referenceTileHeight = referenceTileWidth / referenceAspectRatio
+  // Chroma-subsampled frames need even sizes: pad rounds odd dimensions down,
+  // which can make its canvas smaller than the scaled input (e.g. DCI 4K).
+  const evenSize = (size: number) => Math.max(2, Math.round(size / 2) * 2)
 
   if (normalizedAspectRatio >= referenceAspectRatio) {
     return {
-      tileWidth: referenceTileWidth,
-      tileHeight: Math.round(referenceTileWidth / normalizedAspectRatio),
+      tileWidth: evenSize(referenceTileWidth),
+      tileHeight: evenSize(referenceTileWidth / normalizedAspectRatio),
     }
   }
 
   return {
-    tileWidth: Math.round(referenceTileHeight * normalizedAspectRatio),
-    tileHeight: Math.round(referenceTileHeight),
+    tileWidth: evenSize(referenceTileHeight * normalizedAspectRatio),
+    tileHeight: evenSize(referenceTileHeight),
   }
 }
 
