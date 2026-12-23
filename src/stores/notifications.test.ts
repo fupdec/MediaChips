@@ -24,6 +24,15 @@ describe('notifications store', () => {
     expect(store.notifications.some(n => n.id === id && !n.hidden)).toBe(true)
   })
 
+  it('captures readable object context alongside existing details', () => {
+    setActivePinia(createPinia())
+    const store = useNotificationsStore()
+    const context = ['Actor', 'Avatar']
+    const id = store.setNotification({title: 'Image deleted', text: 'photo.jpg', context})
+    context[0] = 'Changed later'
+    expect(store.notifications.find(n => n.id === id)?.text).toBe('photo.jpg\nActor · Avatar')
+  })
+
   it('adds a related database file path to notification text', () => {
     setActivePinia(createPinia())
     const store = useNotificationsStore()

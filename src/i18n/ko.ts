@@ -1111,6 +1111,7 @@ const ko = {
     photos_add_url: 'URL로 추가',
     photos_url_label: '이미지 URL',
     photos_empty: '아직 사진이 없습니다. 파일을 추가하거나 여기로 끌어다 놓거나 이미지 URL을 붙여넣으세요.',
+    photos_cover_saved: '태그 이미지를 업데이트했습니다',
     photos_set_main_done: '이 사진이 대표 이미지가 되었습니다.',
     photos_set_main_failed: '대표 이미지를 설정할 수 없습니다.',
     photos_move_first: '맨 앞으로 이동',

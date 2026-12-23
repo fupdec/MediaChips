@@ -520,7 +520,7 @@ function notifyError(error: unknown, fallback: string) {
   const text = data?.code === 'duplicate'
     ? t('tags.photos_duplicate')
     : data?.message ?? (error instanceof Error ? error.message : '')
-  setNotification({type: 'error', title: t('common.error'), text: text || fallback})
+  setNotification({context: [props.tagName || `#${props.tagId}`], type: 'error', title: t('common.error'), text: text || fallback})
 }
 
 function setPhotos(next: TagPhoto[]) {
@@ -585,10 +585,10 @@ async function addFromLibrary(mediaIds: number[]) {
     const {added, skipped, limitReached} = res.data
     if (added.length) setPhotos([...photos.value, ...added])
     if (added.length) {
-      setNotification({type: 'success', text: t('tags.photos_from_library_done', {count: added.length}, added.length)})
+      setNotification({context: [props.tagName || `#${props.tagId}`], type: 'success', text: t('tags.photos_from_library_done', {count: added.length}, added.length)})
     }
-    if (limitReached) setNotification({type: 'info', text: t('tags.photos_limit_reached')})
-    else if (skipped) setNotification({type: 'info', text: t('tags.photos_from_library_skipped', {count: skipped}, skipped)})
+    if (limitReached) setNotification({context: [props.tagName || `#${props.tagId}`], type: 'info', text: t('tags.photos_limit_reached')})
+    else if (skipped) setNotification({context: [props.tagName || `#${props.tagId}`], type: 'info', text: t('tags.photos_from_library_skipped', {count: skipped}, skipped)})
   } catch (error) {
     notifyError(error, t('tags.photos_add_failed'))
   } finally {

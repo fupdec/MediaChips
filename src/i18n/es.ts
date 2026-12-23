@@ -1856,6 +1856,7 @@ const es = {
     photos_add_url: 'Añadir desde URL',
     photos_url_label: 'URL de la imagen',
     photos_empty: 'Aún no hay fotos. Añade archivos, arrástralos aquí o pega una URL de imagen.',
+    photos_cover_saved: 'Imagen de etiqueta actualizada',
     photos_set_main_done: 'La foto es ahora la imagen principal.',
     photos_set_main_failed: 'No se pudo establecer la imagen principal.',
     photos_move_first: 'Mover al principio',

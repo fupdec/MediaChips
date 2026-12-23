@@ -415,6 +415,10 @@ const save = async () => {
     await typedApi.applyBulkMeta({
       itemType: items_type,
       itemIds: selected_items_ids,
+  const notificationDetails = [
+    ...selected_items_ids.slice(0, 2).map(id => itemsStore.getItemById(id)?.name || `#${id}`),
+    editableFields.value.filter(field => (edits.value[field.key] || 0) > 0).map(field => field.name).join(', '),
+  ]
       changes,
       presetChanges,
     })
@@ -448,6 +452,7 @@ const save = async () => {
 
     close()
 
+      context: notificationDetails,
     const reloadList = shouldReloadListAfterBulkAction(selected_items_ids)
     listSync.getItemsFromDb(reloadList
       ? {type: items_type}
@@ -471,6 +476,7 @@ const save = async () => {
         || (error instanceof Error ? error.message : String(error)),
     })
   } finally {
+      context: notificationDetails,
     saving.value = false
   }
 }

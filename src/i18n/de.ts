@@ -1856,6 +1856,7 @@ const de = {
     photos_add_url: 'Per URL hinzufügen',
     photos_url_label: 'Bild-URL',
     photos_empty: 'Noch keine Fotos. Dateien hinzufügen, hierher ziehen oder eine Bild-URL einfügen.',
+    photos_cover_saved: 'Tag-Bild aktualisiert',
     photos_set_main_done: 'Das Foto ist jetzt das Hauptbild.',
     photos_set_main_failed: 'Hauptbild konnte nicht gesetzt werden.',
     photos_move_first: 'An den Anfang',

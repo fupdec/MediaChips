@@ -472,6 +472,7 @@ import LayoutItems from "@/layouts/LayoutItems.vue";
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import {sortByMenuMediaTypeOrder} from '@/utils/mediaType'
 import {getUrlParam} from '@/services/routeService'
+import type {TagImageSlot} from '@shared/tagCover'
 import {setNotification} from '@/services/notificationService'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {
@@ -569,6 +570,7 @@ function getErrorText(error: unknown): string {
 function notifyLoadError(error: unknown): void {
   const text = getErrorText(error)
   setNotification({
+    context: [tag.value.name, meta.value.name],
     type: 'error',
     title: t('common.error'),
     text: text || t('common.unknown'),
@@ -804,6 +806,7 @@ const playClips = async (sort: 'time' | 'shuffle' = 'time') => {
 
     if (loaded.empty || !loaded.first) {
       setNotification({
+        context: [tag.value.name, meta.value.name],
         type: 'warning',
         title: t('tags.play_clips_empty_title'),
         text: t('tags.play_clips_empty_text'),
@@ -964,11 +967,11 @@ const onPhotoCountChanged = (count: number) => {
 }
 
 /** The main image, avatar or header was just made from a photo: show the new file. */
-const onCoverChanged = async () => {
+const onCoverChanged = async (slot: TagImageSlot) => {
   if (!appStore.dbPath || !meta.value.id || !tag.value.id) return
   refreshTagThumbDisplay(itemsStore, appStore.dbPath, meta.value.id, tag.value.id)
   await getImages({cacheBust: true})
-  setNotification({type: 'success', title: t('tags.photos_set_main_done')})
+  setNotification({type: 'success', title: t('tags.photos_cover_saved'), context: [tag.value.name, t(`tags.photos_slot_${slot}`)]})
 }
 
 const getPinnedMedia = async () => {

@@ -1856,6 +1856,7 @@ const cn = {
     photos_add_url: '通过链接添加',
     photos_url_label: '图片链接',
     photos_empty: '还没有照片。添加文件、拖放到此处或粘贴图片链接。',
+    photos_cover_saved: '标签图片已更新',
     photos_set_main_done: '该照片已设为主图。',
     photos_set_main_failed: '无法设置主图。',
     photos_move_first: '移到最前',

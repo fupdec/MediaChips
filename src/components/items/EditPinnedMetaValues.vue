@@ -2027,10 +2027,11 @@ async function addScrapedPhotos(): Promise<number> {
     }
   }
   if (added) {
-    setNotification({type: 'success', text: t('scraper.photos_import_done', {count: added}, added)})
+    setNotification({context: [props.tag?.name, props.meta?.name], type: 'success', text: t('scraper.photos_import_done', {count: added}, added)})
   }
   if (added < urls.length) {
     setNotification({
+      context: [props.tag?.name, props.meta?.name],
       type: added ? 'warning' : 'error',
       title: t('scraper.error'),
       text: t('scraper.photos_import_partial', {failed: urls.length - added, total: urls.length}),
@@ -2071,6 +2072,7 @@ const transferScrapedInfo = async () => {
 
     if (failedCount > 0) {
       setNotification({
+        context: [props.tag?.name, props.meta?.name],
         type: failedCount === images.length ? 'error' : 'warning',
         title: t('scraper.error'),
         text: t('scraper.images_import_partial', {

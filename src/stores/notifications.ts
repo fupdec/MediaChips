@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import {notificationContext} from '@/utils/notificationContext'
 import type { NotificationInput } from '@/services/notificationService'
 import { maybeShowOsNotification, scheduleDesktopChromeSync } from '@/services/desktopChrome'
 import { normalizeMdiIconName } from '@/utils/mdiIcon'
@@ -64,13 +65,13 @@ export const useNotificationsStore = defineStore('notifications', {
       const notificationText = typeof notification.text === 'string'
         ? notification.text
         : ''
+      const context = notificationContext(notification.context ?? [])
+      const text = [notificationText, context, filePath].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join('\n')
       const newNotification: Notification = {
         ...this.options,
         ...typeSettings,
         ...notification,
-        ...(filePath
-          ? {text: notificationText ? `${notificationText}\n${filePath}` : filePath}
-          : {}),
+        ...(text ? {text} : {}),
         id: nextNotificationId(),
         timestamp: Date.now(),
       }

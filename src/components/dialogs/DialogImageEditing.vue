@@ -427,6 +427,7 @@ const handleFileError = (error: unknown) => {
   console.error('File upload error:', error)
 
   notificationsStore.setNotification({
+    context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
     type: 'error',
     title: t('image.upload_error'),
     text: t('image.upload_failed')
@@ -435,6 +436,7 @@ const handleFileError = (error: unknown) => {
 
 const rejectNotImage = () => {
   notificationsStore.setNotification({
+    context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
     type: 'error',
     title: t('image.upload_error'),
     text: t('image.not_an_image'),
@@ -529,6 +531,7 @@ const deleteFile = async () => {
     emit('edited')
 
     notificationsStore.setNotification({
+      context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
       type: 'success',
       text: t('image.deleted')
     })
@@ -536,6 +539,7 @@ const deleteFile = async () => {
   } catch (error) {
     console.error('Error deleting file:', error)
     notificationsStore.setNotification({
+      context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
       type: 'error',
       text: t('image.delete_failed')
     })
@@ -545,6 +549,7 @@ const deleteFile = async () => {
 const crop = async () => {
   if (!cropper.value) {
     notificationsStore.setNotification({
+      context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
       type: 'error',
       text: t('image.cropper_not_initialized')
     })
@@ -579,6 +584,7 @@ const crop = async () => {
 
     if (!saved) {
       notificationsStore.setNotification({
+        context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
         type: 'error',
         title: t('image.generation'),
         text: t('image.cannot_crop')
@@ -587,6 +593,7 @@ const crop = async () => {
     }
 
     notificationsStore.setNotification({
+      context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
       type: 'success',
       text: t('image.cropped_saved')
     })
@@ -603,6 +610,7 @@ const crop = async () => {
     console.error('Error cropping image:', error)
     const message = error instanceof Error ? error.message : String(error)
     notificationsStore.setNotification({
+      context: [props.suggestQuery, props.tagSlot ? t(`tags.photos_slot_${props.tagSlot.slot}`) : props.imagePath.split(/[\\/]/).pop()],
       type: 'error',
       text: t('image.crop_failed', {message})
     })

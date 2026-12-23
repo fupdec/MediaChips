@@ -14,6 +14,8 @@ export interface NotificationInput {
   click?: (() => void) | null
   /** File path related to this notification; rendered in the notification text. */
   filePath?: string
+  /** Brief object names or operation details, captured before state changes. */
+  context?: readonly (string | null | undefined)[]
   /** Absolute path revealed when the OS toast is clicked (Electron). */
   revealPath?: string
   /**

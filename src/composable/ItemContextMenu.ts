@@ -30,6 +30,7 @@ import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
 import {isInAppTextPreviewPath} from '@/utils/textPreview'
 import {setNotification} from '@/services/notificationService'
+import {notificationContext} from '@/utils/notificationContext'
 import {refreshMediaFileInfoMany} from '@/services/mediaFileInfoService'
 import {runFaceDetectionForMediaIds} from '@/composable/useFaceDetectionTask'
 import {checkFileExists} from '@/services/fileService'
@@ -1032,6 +1033,7 @@ export default function useItemContextMenu(
     setNotification({
       type: added.length > 0 ? 'success' : 'info',
       title: translate('notifications_text.parsing_completed', {}, locale),
+      context: videos.slice(0, 3).map(video => video.name || video.path),
       text: translate('notifications_text.tags_added_count', {count: added.length}, locale),
       icon: 'text-box-search',
     })
@@ -1069,6 +1071,7 @@ export default function useItemContextMenu(
       if (available.length < ids.length) {
         await setNotification({
           type: 'warning',
+          context: media.filter(entry => !available.includes(entry)).slice(0, 3).map(entry => entry.name || entry.path),
           text: translate('context_menu.available_files', {available: available.length, total: ids.length}, locale),
         })
       }
@@ -1098,6 +1101,7 @@ export default function useItemContextMenu(
     await setNotification({
       type: updated.length > 0 ? 'success' : 'info',
       title: translate('notifications_text.update_complete', {}, locale),
+      context: ids.slice(0, 3).map(id => itemsStore.getItemById(id)?.name || (id === item.id ? item.name : null) || `#${id}`),
       text: translate('notifications_text.media_updated_count', {count: updated.length}, locale),
       icon: 'file-sync-outline',
     })
@@ -1217,6 +1221,7 @@ export default function useItemContextMenu(
         setNotification({
           type: 'info',
           title: tr('context_menu.apply_tags_from_similar'),
+          context: ids.slice(0, 3).map(id => itemsStore.getItemById(id)?.name || (id === item.id ? item.name : null) || `#${id}`),
           text: tr('context_menu.apply_tags_from_similar_empty'),
           icon: 'tag-plus-outline',
         })
@@ -1226,6 +1231,7 @@ export default function useItemContextMenu(
       setNotification({
         type: applied > 0 ? 'success' : 'info',
         title: tr('context_menu.apply_tags_from_similar'),
+        context: ids.slice(0, 3).map(id => itemsStore.getItemById(id)?.name || (id === item.id ? item.name : null) || `#${id}`),
         text: tr('context_menu.apply_tags_from_similar_done', {applied, suggested}),
         icon: 'tag-plus-outline',
       })
@@ -1234,6 +1240,7 @@ export default function useItemContextMenu(
       setNotification({
         type: 'error',
         title: tr('context_menu.apply_tags_from_similar'),
+        context: ids.slice(0, 3).map(id => itemsStore.getItemById(id)?.name || (id === item.id ? item.name : null) || `#${id}`),
         text: tr('context_menu.apply_tags_from_similar_failed'),
         icon: 'tag-plus-outline',
       })
@@ -1482,6 +1489,8 @@ export default function useItemContextMenu(
       permanent: boolean
     }): Promise<void> => {
       const total = ids.length
+      const namesById = new Map(previewCandidates.map(entry => [entry.id, entry.name]))
+      const deleteContext = (selected: number[]) => selected.slice(0, 3).map(id => namesById.get(id) || `#${id}`)
       let jobId: string | null = null
       let cancelled = false
 
@@ -1573,6 +1582,7 @@ export default function useItemContextMenu(
             type: 'warning',
             title: translate('notifications_text.items_delete_stopped', {}, locale),
             text: translate('notifications_text.items_delete_stopped_count', {done: doneIds.length, total}, locale),
+            context: deleteContext(doneIds),
             timeout: 0,
             actions: resumeAction,
           })
@@ -1581,6 +1591,7 @@ export default function useItemContextMenu(
             type: 'warning',
             title: translate('notifications_text.items_delete_failed', {}, locale),
             text: translate('notifications_text.items_delete_failed_count', {count: failedIds.length}, locale),
+            context: deleteContext(failedIds),
             timeout: 0,
             actions: resumeAction,
           })
@@ -1591,6 +1602,7 @@ export default function useItemContextMenu(
               ? translate('notifications_text.items_moved_to_trash', {}, locale)
               : translate('notifications_text.items_deleted', {}, locale),
             text: translate('notifications_text.items_delete_summary', {count: doneIds.length}, locale),
+            context: deleteContext(doneIds),
           })
         }
 
@@ -1693,7 +1705,7 @@ export default function useItemContextMenu(
               : translate('notifications_text.items_deleted', {}, locale),
           text: remainingIds.length
             ? translate('notifications_text.items_delete_failed_count', {count: remainingIds.length}, locale)
-            : deleted_items_names.join(', '),
+            : notificationContext(deleted_items_names),
         })
       }
 

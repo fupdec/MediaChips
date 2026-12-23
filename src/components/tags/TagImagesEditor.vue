@@ -289,7 +289,7 @@ const photoSrc = (photo: TagPhoto) => resolveTagPhotoUrl(appStore.dbPath, photo.
 function notifyError(error: unknown, fallback: string) {
   const data = (error as {response?: {data?: {message?: string; code?: string}}})?.response?.data
   const text = data?.code === 'duplicate' ? t('tags.photos_duplicate') : data?.message || fallback
-  setNotification({type: 'error', title: t('common.error'), text})
+  setNotification({context: [props.suggestQuery || `#${props.tagId}`], type: 'error', title: t('common.error'), text})
 }
 
 function openViewer(index: number) {
@@ -317,7 +317,7 @@ async function load() {
 /** The main image, avatar or header was made from a photo; the parent reloads the files. */
 async function onCoverSaved(slot: TagImageSlot) {
   slotInfos.value = (await typedApi.listTagImageSlots(props.tagId)).data.slots ?? []
-  setNotification({type: 'success', title: t('tags.photos_set_main_done')})
+  setNotification({context: [props.suggestQuery || `#${props.tagId}`], type: 'success', title: t('tags.photos_cover_saved'), text: slotLabel(slot)})
   emit('edited')
   const index = props.images.findIndex((image) => image.type === slot)
   if (index >= 0) emit('update:currentIndex', index)
@@ -330,7 +330,7 @@ async function deleteSlot() {
   busy.value = true
   try {
     if (isTagImageSlot(target.type)) await typedApi.clearTagImageSlot(props.tagId, target.type)
-    setNotification({type: 'success', text: t('image.deleted')})
+    setNotification({context: [props.suggestQuery || `#${props.tagId}`], type: 'success', title: t('image.deleted'), text: slotLabel(target.type)})
     emit('edited')
   } catch (error) {
     notifyError(error, t('image.delete_failed'))

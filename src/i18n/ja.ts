@@ -1856,6 +1856,7 @@ const ja = {
     photos_add_url: 'URLから追加',
     photos_url_label: '画像のURL',
     photos_empty: '写真はまだありません。ファイルを追加するか、ここにドロップするか、画像のURLを貼り付けてください。',
+    photos_cover_saved: 'タグ画像を更新しました',
     photos_set_main_done: 'この写真をメイン画像にしました。',
     photos_set_main_failed: 'メイン画像を設定できませんでした。',
     photos_move_first: '先頭へ移動',

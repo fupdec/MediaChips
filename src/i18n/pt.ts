@@ -1856,6 +1856,7 @@ const pt = {
     photos_add_url: 'Adicionar por URL',
     photos_url_label: 'URL da imagem',
     photos_empty: 'Ainda não há fotos. Adicione arquivos, solte-os aqui ou cole uma URL de imagem.',
+    photos_cover_saved: 'Imagem da tag atualizada',
     photos_set_main_done: 'A foto agora é a imagem principal.',
     photos_set_main_failed: 'Não foi possível definir a imagem principal.',
     photos_move_first: 'Mover para o início',

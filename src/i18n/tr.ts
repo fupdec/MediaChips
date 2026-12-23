@@ -1111,6 +1111,7 @@ const tr = {
     photos_add_url: 'URL’den ekle',
     photos_url_label: 'Görsel URL’si',
     photos_empty: 'Henüz fotoğraf yok. Dosya ekleyin, buraya bırakın veya bir görsel URL’si yapıştırın.',
+    photos_cover_saved: 'Etiket görseli güncellendi',
     photos_set_main_done: 'Fotoğraf artık ana görsel.',
     photos_set_main_failed: 'Ana görsel ayarlanamadı.',
     photos_move_first: 'Başa taşı',

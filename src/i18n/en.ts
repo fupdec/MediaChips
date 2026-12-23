@@ -2514,6 +2514,7 @@ const en = {
     photos_add_url: 'Add from URL',
     photos_url_label: 'Image URL',
     photos_empty: 'No photos yet. Add files, drop them here or paste an image URL.',
+    photos_cover_saved: 'Tag image updated',
     photos_set_main_done: 'The photo is now the main image.',
     photos_set_main_failed: 'Could not set the main image.',
     photos_move_first: 'Move to start',

@@ -1856,6 +1856,7 @@ const fr = {
     photos_add_url: 'Ajouter depuis une URL',
     photos_url_label: 'URL de l’image',
     photos_empty: 'Pas encore de photos. Ajoutez des fichiers, déposez-les ici ou collez une URL d’image.',
+    photos_cover_saved: 'Image du tag mise à jour',
     photos_set_main_done: 'La photo est maintenant l’image principale.',
     photos_set_main_failed: 'Impossible de définir l’image principale.',
     photos_move_first: 'Placer au début',

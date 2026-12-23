@@ -399,6 +399,7 @@ const deleteTag = async () => {
     forceClose()
 
     notificationsStore.setNotification({
+      context: [tag.value?.name, meta.value?.name],
       type: 'info',
       title: t('meta.dialogs.tag_deleted'),
       text: deletedTagName,
@@ -517,6 +518,7 @@ const autoScrape = async () => {
 
     if (result.success) {
       notificationsStore.setNotification({
+        context: [tag.value?.name, meta.value?.name],
         type: 'success',
         title: t('scraper.auto_scrape_done'),
         text: result.performerName || tag.value.name || '',
@@ -549,6 +551,7 @@ const autoScrapeStudio = async () => {
 
     if (result.success) {
       notificationsStore.setNotification({
+        context: [tag.value?.name, meta.value?.name],
         type: 'success',
         title: t('scraper.auto_scrape_done'),
         text: result.siteName || tag.value.name || '',
@@ -581,6 +584,7 @@ const autoScrapeTmdbPerson = async () => {
 
     if (result.success) {
       notificationsStore.setNotification({
+        context: [tag.value?.name, meta.value?.name],
         type: result.error === 'image_failed' ? 'warning' : 'success',
         title: result.error === 'image_failed'
           ? t('tmdb.auto_scrape_image_failed')
@@ -590,6 +594,7 @@ const autoScrapeTmdbPerson = async () => {
       await refreshTagAfterScrape()
     } else {
       notificationsStore.setNotification({
+        context: [tag.value?.name, meta.value?.name],
         type: result.error === 'not_found' ? 'warning' : 'error',
         title: t('tmdb.auto_scrape_failed'),
         text: tag.value.name || '',

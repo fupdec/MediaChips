@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Opening global search or the command palette closes the notifications panel so it cannot cover the dialog.
 
+- Notifications for tag images and bulk edits/deletions retain concise object names and image roles so their history remains understandable.
+
 ## [3.4.1] - 2026-12-10
 
 ### Fixed

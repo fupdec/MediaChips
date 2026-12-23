@@ -1111,6 +1111,7 @@ const it = {
     photos_add_url: 'Aggiungi da URL',
     photos_url_label: 'URL dell’immagine',
     photos_empty: 'Ancora nessuna foto. Aggiungi file, trascinali qui o incolla un URL di immagine.',
+    photos_cover_saved: 'Immagine del tag aggiornata',
     photos_set_main_done: 'La foto è ora l’immagine principale.',
     photos_set_main_failed: 'Impossibile impostare l’immagine principale.',
     photos_move_first: 'Sposta all’inizio',

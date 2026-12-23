@@ -68,6 +68,16 @@ describe('deletion of a selection', () => {
     errorLog.mockRestore()
   })
 
+  it('keeps deleted media names in the completion notification', async () => {
+    const first = {id: 1, path: '/first.mp4', name: 'first.mp4'} as MediaItem
+    const second = {id: 2, path: '/second.mp4', name: 'second.mp4'} as MediaItem
+    mocks.items.entities = [first, second]
+    mocks.startJob.mockResolvedValue({data: {id: 'j', status: 'completed', total: 2, processed: 2, doneIds: [1, 2], failedIds: [], doneCount: 2, failedCount: 0, remaining: 0}})
+    useItemContextMenu(first, 'media', null, true, null).deleteItem()
+    await mocks.dialogs.confirm.action()
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({context: ['first.mp4', 'second.mp4']}))
+  })
+
   it('uses the confirmed ID snapshot and preserves failures from a media job', async () => {
     const first = {id: 1, path: '/first.mp4', name: 'first'} as MediaItem
     mocks.items.entities = [first]

@@ -1111,6 +1111,7 @@ const tw = {
     photos_add_url: '透過連結新增',
     photos_url_label: '圖片連結',
     photos_empty: '還沒有照片。新增檔案、拖放到此處或貼上圖片連結。',
+    photos_cover_saved: '標籤圖片已更新',
     photos_set_main_done: '該照片已設為主圖。',
     photos_set_main_failed: '無法設定主圖。',
     photos_move_first: '移到最前',

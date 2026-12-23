@@ -1111,6 +1111,7 @@ const pl = {
     photos_add_url: 'Dodaj z adresu URL',
     photos_url_label: 'Adres URL obrazu',
     photos_empty: 'Brak zdjęć. Dodaj pliki, upuść je tutaj lub wklej adres URL obrazu.',
+    photos_cover_saved: 'Zaktualizowano obraz tagu',
     photos_set_main_done: 'Zdjęcie jest teraz obrazem głównym.',
     photos_set_main_failed: 'Nie udało się ustawić obrazu głównego.',
     photos_move_first: 'Przenieś na początek',
