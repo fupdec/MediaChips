@@ -160,6 +160,9 @@ test('Google connection settings open in a dialog, discard cancelled edits and p
   await id.fill('cancelled-client')
   await secret.fill('cancelled-secret')
   await cancel.click()
+  // Typed credentials are dropped only after a question.
+  await page.getByRole('button', {name: /^(Don’t save|Не сохранять)$/}).click()
+  await expect(editor).toBeHidden()
   await setup.click()
   await expect(id).toHaveValue('')
   await expect(secret).toHaveValue('')
