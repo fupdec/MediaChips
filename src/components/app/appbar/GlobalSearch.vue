@@ -365,6 +365,8 @@ const canRunSemanticOnEnter = computed(() =>
 )
 
 function openInMode(mode: 'search' | 'commands') {
+  // The notifications menu has a higher CSS layer than dialogs and must yield focus.
+  useNotificationsStore().show = false
   const switching = dialog.value && paletteMode.value !== mode
   paletteMode.value = mode
   dialog.value = true

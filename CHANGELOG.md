@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Desktop builds include bundled chip recipes so applying a profile works when the online catalog is unavailable.
 
+- Opening global search or the command palette closes the notifications panel so it cannot cover the dialog.
+
 ## [3.4.1] - 2026-12-10
 
 ### Fixed
