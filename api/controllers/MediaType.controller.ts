@@ -1,5 +1,5 @@
 import type { ApiDb } from '../types/db'
-import { sendControllerError, sendCreated, sendOk } from '../types/errors'
+import { HttpError, sendControllerError, sendCreated, sendOk } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
 import { getRequestBody } from '../types/http'
 import type { MediaTypeWritePayload } from '@shared/api/payloads'
@@ -58,7 +58,12 @@ export default function (db: ApiDb) {
 
   const deleteOne = function (req: ApiRequest, res: ApiResponse) {
     try {
-      mediaTypesRepo.deleteById(Number(req.params.id))
+      const result = mediaTypesRepo.deleteUnusedCustom(Number(req.params.id))
+      if (result.reason === 'not_found') throw new HttpError(404, 'Media type not found')
+      if (result.reason === 'built_in') throw new HttpError(403, 'Built-in media types cannot be deleted')
+      if (result.reason === 'in_use') {
+        throw new HttpError(409, 'Media type still has media', {code: 'media_type_in_use', mediaCount: result.mediaCount})
+      }
       sendOk(res)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')

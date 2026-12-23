@@ -2741,7 +2741,9 @@ const ko = {
       add_extension: '추가',
       hide_in_navbar: '탐색 바에서 숨기기',
       pinned_meta_files: '미디어 파일의 고정된 메타데이터 필드',
-      delete_confirm: '미디어 유형이 추가된 모든 미디어와 함께 제거됩니다.',
+      delete_confirm: '미디어 유형과 해당 설정이 제거됩니다. 미디어가 남아 있는 유형은 삭제할 수 없습니다.',
+      delete_in_use_title: '미디어 유형이 사용 중입니다',
+      delete_in_use: '휴지통을 포함한 이 유형의 미디어: {count}. 먼저 영구 삭제한 다음 유형을 삭제하세요.',
     },
     detach_copies: {
       all_menu: "모든 사본 연결 해제",

@@ -2741,7 +2741,9 @@ const tr = {
       add_extension: 'Ekle',
       hide_in_navbar: 'Gezinti çubuğunda gizle',
       pinned_meta_files: 'Medya dosyalarında sabitlenmiş meta veri alanları',
-      delete_confirm: 'Medya türü, eklenen tüm medyayla birlikte kaldırılacak.',
+      delete_confirm: 'Medya türü ve ayarları kaldırılacak. Hâlâ medya içeren bir tür silinemez.',
+      delete_in_use_title: 'Medya türü kullanılıyor',
+      delete_in_use: 'Çöp Kutusu dahil bu türdeki medya: {count}. Önce bunları kalıcı olarak silin, ardından türü silin.',
     },
     detach_copies: {
       all_menu: "Tüm kopyaları ayır",

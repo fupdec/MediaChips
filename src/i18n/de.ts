@@ -3733,7 +3733,9 @@ const de = {
       add_extension: 'Hinzufügen',
       hide_in_navbar: 'In der Navigationsleiste ausblenden',
       pinned_meta_files: 'Angeheftete Metadatenfelder in Mediendateien',
-      delete_confirm: 'Der Medientyp wird mit allen hinzugefügten Medien entfernt.',
+      delete_confirm: 'Der Medientyp und seine Einstellungen werden entfernt. Ein Typ, der noch Medien enthält, kann nicht gelöscht werden.',
+      delete_in_use_title: 'Der Medientyp wird verwendet',
+      delete_in_use: 'Medien dieses Typs, einschließlich Papierkorb: {count}. Lösche sie zuerst endgültig und dann den Typ.',
     },
     file_path: {
       operations: 'Dateioperationen',

@@ -1,6 +1,11 @@
-import { eq } from 'drizzle-orm'
+import { and, count, eq, isNotNull, isNull } from 'drizzle-orm'
 import type { DrizzleClient } from '../client'
+import { media } from '../schema/media'
 import { mediaTypes } from '../schema/mediaTypes'
+import { metaInMediaTypes } from '../schema/metaInMediaTypes'
+import { pageSettings } from '../schema/pageSettings'
+import { savedFilters } from '../schema/savedFilters'
+import { tabs } from '../schema/tabs'
 import { mediaTypesInWatchedFolders } from '../schema/watchedFolders'
 import { nowIso } from '../utils/timestamps'
 
@@ -49,12 +54,31 @@ export function createMediaTypesRepository(db: DrizzleClient) {
         .run()
     },
 
-    deleteById(id: number): void {
-      db.transaction((tx) => {
+    /**
+     * Removes an unused custom type together with its settings. Cards keep only the type id, so a type that still
+     * has cards (Trash included, they can be restored) stays: without it they would vanish from every page.
+     */
+    deleteUnusedCustom(id: number): {deleted: boolean; reason?: 'not_found' | 'built_in' | 'in_use'; mediaCount?: number} {
+      return db.transaction((tx) => {
+        const row = tx.select().from(mediaTypes).where(eq(mediaTypes.id, id)).get()
+        if (!row) return {deleted: false, reason: 'not_found' as const}
+        if (!row.custom) return {deleted: false, reason: 'built_in' as const}
+        const mediaCount = tx.select({value: count()}).from(media).where(eq(media.mediaTypeId, id)).get()?.value ?? 0
+        if (mediaCount > 0) return {deleted: false, reason: 'in_use' as const, mediaCount}
+
+        const now = nowIso()
+        tx.update(savedFilters)
+          .set({deletedAt: now, updatedAt: now})
+          .where(and(eq(savedFilters.mediaTypeId, id), isNull(savedFilters.deletedAt), isNotNull(savedFilters.name)))
+          .run()
+        tx.delete(metaInMediaTypes).where(eq(metaInMediaTypes.mediaTypeId, id)).run()
+        tx.delete(pageSettings).where(eq(pageSettings.mediaTypeId, id)).run()
+        tx.delete(tabs).where(eq(tabs.mediaTypeId, id)).run()
         tx.delete(mediaTypesInWatchedFolders)
           .where(eq(mediaTypesInWatchedFolders.mediaTypeId, id))
           .run()
         tx.delete(mediaTypes).where(eq(mediaTypes.id, id)).run()
+        return {deleted: true}
       })
     },
   }

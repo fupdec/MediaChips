@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deleting a custom media type now really deletes it; a type that still has media is kept, with a message saying how many cards use it.
 - Esc closes every dialog whose close button promises it; dialogs that are busy no longer show the hint.
 - Confirmation buttons name the action instead of Yes/No, and merging tags, organizing files or pushing to Jellyfin/Stash no longer shows a red “Delete” button.
 - Editing a video from the player keeps the dialog open when saving fails.

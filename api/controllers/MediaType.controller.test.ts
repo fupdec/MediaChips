@@ -1,0 +1,66 @@
+/** @vitest-environment node */
+import {afterEach, beforeEach, expect, it, vi} from 'vitest'
+import {closeTestDb, createTestDb, type TestDb} from '../db/testUtils/createTestDb'
+import {createMediaTypesRepository} from '../db/repositories/mediaTypes'
+import type {ApiDb} from '../types/db'
+import type {ApiRequest, ApiResponse} from '../types/http'
+import createMediaTypeController from './MediaType.controller'
+
+let fixture: TestDb
+let typeId: number
+const at = "'2026', '2026'"
+const count = (table: string, where: string) =>
+  (fixture.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where}`).get() as {n: number}).n
+
+function remove(id: number) {
+  const res = {statusCode: 200, body: undefined as unknown,
+    status(code: number) { res.statusCode = code; return res },
+    send(body: unknown) { res.body = body; return res },
+    sendStatus(code: number) { res.statusCode = code; return res }}
+  createMediaTypeController({...fixture, path: fixture.dbPath} as unknown as ApiDb)
+    .deleteOne({params: {id: String(id)}} as unknown as ApiRequest, res as unknown as ApiResponse)
+  return res
+}
+
+beforeEach(() => {
+  fixture = createTestDb('media-type-delete')
+  typeId = createMediaTypesRepository(fixture.drizzle).create({name: 'Comics', extensions: 'cbz'}).id
+})
+afterEach(() => { closeTestDb(fixture); vi.restoreAllMocks() })
+
+it('deletes an unused custom type with its settings and moves its saved views to Trash', () => {
+  const other = typeId + 1000
+  for (const id of [typeId, other]) {
+    fixture.sqlite.exec(`
+      INSERT INTO pageSettings (mediaTypeId) VALUES (${id});
+      INSERT INTO tabs (name, mediaTypeId, createdAt, updatedAt) VALUES ('Tab', ${id}, ${at});
+      INSERT INTO savedFilters (name, mediaTypeId, createdAt, updatedAt) VALUES ('View', ${id}, ${at});
+    `)
+  }
+  expect(remove(typeId).statusCode).toBeLessThan(300)
+  expect(count('mediaTypes', `id = ${typeId}`)).toBe(0)
+  for (const table of ['pageSettings', 'tabs']) {
+    expect(count(table, `mediaTypeId = ${typeId}`)).toBe(0)
+    expect(count(table, `mediaTypeId = ${other}`)).toBe(1)
+  }
+  expect(count('savedFilters', `mediaTypeId = ${typeId} AND deletedAt IS NOT NULL`)).toBe(1)
+  expect(count('savedFilters', `mediaTypeId = ${other} AND deletedAt IS NULL`)).toBe(1)
+})
+
+it.each([['active', 'NULL'], ['trashed', "'2026'"]])('keeps a type that still has %s media', (_name, deletedAt) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  fixture.sqlite.exec(`INSERT INTO media (path, mediaTypeId, deletedAt, createdAt, updatedAt) VALUES ('/a.cbz', ${typeId}, ${deletedAt}, ${at})`)
+  const res = remove(typeId)
+  expect(res.statusCode).toBe(409)
+  expect(res.body).toMatchObject({code: 'media_type_in_use', mediaCount: 1})
+  expect(count('mediaTypes', `id = ${typeId}`)).toBe(1)
+  expect(count('media', `mediaTypeId = ${typeId}`)).toBe(1)
+})
+
+it('refuses built-in and unknown types', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const builtIn = createMediaTypesRepository(fixture.drizzle).create({name: 'Video', type: 'video', custom: false}).id
+  expect(remove(builtIn).statusCode).toBe(403)
+  expect(count('mediaTypes', `id = ${builtIn}`)).toBe(1)
+  expect(remove(99999).statusCode).toBe(404)
+})

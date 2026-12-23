@@ -100,7 +100,7 @@ describe('mediaTypes repository watched-folder links', () => {
     const folder = foldersRepo.findOrCreateByPath('/media', 'Media').folder
     foldersRepo.replaceMediaTypes(folder.id, [video.id])
 
-    typesRepo.deleteById(video.id)
+    expect(typesRepo.deleteUnusedCustom(video.id)).toEqual({deleted: true})
 
     expect(
       db.select().from(mediaTypesInWatchedFolders).where(eq(mediaTypesInWatchedFolders.folderId, folder.id)).all(),

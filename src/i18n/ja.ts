@@ -3733,7 +3733,9 @@ const ja = {
       add_extension: '追加',
       hide_in_navbar: 'ナビゲーションバーに隠す',
       pinned_meta_files: 'メディア ファイル内のピン留めされたメタデータ フィールド',
-      delete_confirm: 'メディア タイプは、追加されたすべてのメディアとともに削除されます。',
+      delete_confirm: 'メディアタイプとその設定が削除されます。メディアが残っているタイプは削除できません。',
+      delete_in_use_title: 'メディアタイプは使用中です',
+      delete_in_use: 'このタイプのメディア（ゴミ箱を含む）：{count}。先に完全に削除してから、タイプを削除してください。',
     },
     file_path: {
       operations: 'ファイル操作',

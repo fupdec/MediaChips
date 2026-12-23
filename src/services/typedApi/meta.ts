@@ -533,6 +533,10 @@ export const metaApi = {
     }))
   },
 
+  deleteMediaType(id: number) {
+    return apiClient.delete(apiMediaType(id))
+  },
+
   updateMediaType(id: number, data: MediaTypeWritePayload) {
     return apiClient.put(apiMediaType(id), data)
   },

@@ -3733,7 +3733,9 @@ const es = {
       add_extension: 'Agregar',
       hide_in_navbar: 'Ocultar en la navegación',
       pinned_meta_files: 'Campos de metadatos fijados en archivos multimedia',
-      delete_confirm: 'El tipo de medio se eliminará con todos los medios agregados.',
+      delete_confirm: 'Se eliminarán el tipo de medio y sus ajustes. No se puede eliminar un tipo que aún tenga medios.',
+      delete_in_use_title: 'El tipo de medio está en uso',
+      delete_in_use: 'Medios de este tipo, incluida la papelera: {count}. Elimínalos definitivamente primero y luego elimina el tipo.',
     },
     file_path: {
       operations: 'Operaciones de archivo',

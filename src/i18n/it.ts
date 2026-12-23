@@ -2741,7 +2741,9 @@ const it = {
       add_extension: 'Aggiungi',
       hide_in_navbar: 'Nascondi nella barra di navigazione',
       pinned_meta_files: 'Campi di metadati fissati nei file multimediali',
-      delete_confirm: 'Il tipo di media verrà rimosso insieme a tutti i media aggiunti.',
+      delete_confirm: 'Il tipo di media e le sue impostazioni verranno rimossi. Un tipo che contiene ancora media non può essere eliminato.',
+      delete_in_use_title: 'Il tipo di media è in uso',
+      delete_in_use: 'Media di questo tipo, cestino incluso: {count}. Eliminali prima definitivamente, poi elimina il tipo.',
     },
     detach_copies: {
       all_menu: "Scollega tutte le copie",

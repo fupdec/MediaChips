@@ -2741,7 +2741,9 @@ const tw = {
       add_extension: '新增',
       hide_in_navbar: '在導覽列隱藏',
       pinned_meta_files: '媒體檔案中已釘選的中繼資料欄位',
-      delete_confirm: '媒體類型將連同所有已新增的媒體一併移除。',
+      delete_confirm: '將刪除此媒體類型及其設定。仍包含媒體的類型無法刪除。',
+      delete_in_use_title: '媒體類型正在使用中',
+      delete_in_use: '此類型的媒體（包括垃圾桶）：{count}。請先永久刪除它們，再刪除此類型。',
     },
     detach_copies: {
       all_menu: "解除所有副本",

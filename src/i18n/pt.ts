@@ -3733,7 +3733,9 @@ const pt = {
       add_extension: 'Adicionar',
       hide_in_navbar: 'Ocultar na barra de navegação',
       pinned_meta_files: 'Campos de metadados fixados em arquivos de mídia',
-      delete_confirm: 'O tipo de mídia será removido com todas as mídias adicionadas.',
+      delete_confirm: 'O tipo de mídia e suas configurações serão removidos. Um tipo que ainda tem mídias não pode ser excluído.',
+      delete_in_use_title: 'O tipo de mídia está em uso',
+      delete_in_use: 'Mídias deste tipo, incluindo a Lixeira: {count}. Exclua-as permanentemente primeiro e depois exclua o tipo.',
     },
     file_path: {
       operations: 'Operações de arquivo',

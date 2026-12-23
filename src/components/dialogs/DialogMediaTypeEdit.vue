@@ -157,7 +157,7 @@
       :dialog="dialogDeleteMediaType"
       :text="textDialogDelete"
       @close="dialogDeleteMediaType = false"
-      @delete="deleteMeta"
+      @delete="deleteMediaType"
     />
   </div>
 </template>
@@ -166,11 +166,15 @@
 import {ref, computed, watch, onMounted, nextTick, defineAsyncComponent} from 'vue'
 import type {PropType} from 'vue'
 import type {VFormInstance} from '@/types/vue'
+import {getErrorResponseData} from '@/types/vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
+import {setNotification} from '@/services/notificationService'
+import {notifyRequestError} from '@/services/requestErrorNotice'
+import {reloadTabsCatalog} from '@/composable/appCatalogs'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
@@ -362,8 +366,28 @@ function addExt() {
   search.value = ''
 }
 
-function deleteMeta() {
+async function deleteMediaType() {
   dialogDeleteMediaType.value = false
+  if (!props.media) return
+
+  try {
+    await typedApi.deleteMediaType(props.media.id)
+  } catch (error) {
+    console.error('Error deleting media type:', error)
+    const data = getErrorResponseData<{code?: string; mediaCount?: number}>(error)
+    if (data?.code === 'media_type_in_use') {
+      setNotification({
+        type: 'warning',
+        title: translate('media.type.delete_in_use_title'),
+        text: translate('media.type.delete_in_use', {count: Number(data.mediaCount) || 0}),
+      })
+    } else {
+      void notifyRequestError(error)
+    }
+    return
+  }
+
+  void reloadTabsCatalog()
   emit('update')
   close()
 }

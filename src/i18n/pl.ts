@@ -2741,7 +2741,9 @@ const pl = {
       add_extension: 'Dodaj',
       hide_in_navbar: 'Ukryj na pasku nawigacji',
       pinned_meta_files: 'Przypięte pola metadanych w plikach multimedialnych',
-      delete_confirm: 'Typ multimediów zostanie usunięty razem ze wszystkimi dodanymi multimediami.',
+      delete_confirm: 'Typ mediów i jego ustawienia zostaną usunięte. Nie można usunąć typu, który nadal zawiera media.',
+      delete_in_use_title: 'Typ mediów jest używany',
+      delete_in_use: 'Media tego typu, łącznie z Koszem: {count}. Najpierw usuń je trwale, a potem usuń typ.',
     },
     detach_copies: {
       all_menu: "Odłącz wszystkie kopie",

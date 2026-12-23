@@ -4391,7 +4391,9 @@ const en = {
       add_extension: 'Add',
       hide_in_navbar: 'Hide in navbar',
       pinned_meta_files: 'Pinned metadata fields in media files',
-      delete_confirm: 'The media type will be removed with all added media.',
+      delete_confirm: 'The media type and its settings will be removed. A type that still has media cannot be deleted.',
+      delete_in_use_title: 'The media type is in use',
+      delete_in_use: 'Media that belong to this type, including Trash: {count}. Delete them permanently first, then delete the type.',
     },
     detach_copies: {
       all_menu: "Detach all copies",

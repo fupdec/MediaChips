@@ -3733,7 +3733,9 @@ const fr = {
       add_extension: 'Ajouter',
       hide_in_navbar: 'Cacher dans la barre de navigation',
       pinned_meta_files: 'Champs de métadonnées épinglés dans les fichiers multimédias',
-      delete_confirm: 'Le type de média sera supprimé avec tous les médias ajoutés.',
+      delete_confirm: 'Le type de média et ses paramètres seront supprimés. Un type contenant encore des médias ne peut pas être supprimé.',
+      delete_in_use_title: 'Le type de média est utilisé',
+      delete_in_use: 'Médias de ce type, corbeille comprise : {count}. Supprimez-les d’abord définitivement, puis supprimez le type.',
     },
     file_path: {
       operations: 'Opérations sur les fichiers',

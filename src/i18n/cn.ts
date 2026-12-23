@@ -3733,7 +3733,9 @@ const cn = {
       add_extension: '添加',
       hide_in_navbar: '在导航中隐藏',
       pinned_meta_files: '媒体文件中的固定元数据字段',
-      delete_confirm: '媒体类型将连同所有已添加媒体一起删除。',
+      delete_confirm: '将删除该媒体类型及其设置。仍包含媒体的类型无法删除。',
+      delete_in_use_title: '媒体类型正在使用中',
+      delete_in_use: '此类型的媒体（包括回收站）：{count}。请先永久删除它们，再删除该类型。',
     },
     file_path: {
       operations: '文件操作',
