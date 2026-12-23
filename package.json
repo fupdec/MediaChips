@@ -194,6 +194,8 @@
       "main.js",
       "dist/**/*",
       "api/db/migrations-drizzle/**/*",
+      "chip-recipes/index.json",
+      "chip-recipes/recipes/*.chiprecipe.json",
       "!databases",
       "!app_storage",
       "!src",

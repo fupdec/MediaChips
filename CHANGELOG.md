@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Native mpv on macOS initializes layer-backed video rendering before its OpenGL context so the video does not cover the HTML controls.
 
+- Desktop builds include bundled chip recipes so applying a profile works when the online catalog is unavailable.
+
 ## [3.4.1] - 2026-12-10
 
 ### Fixed

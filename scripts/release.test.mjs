@@ -152,3 +152,13 @@ test('every new headline feature in the changelog has a What\'s new card or an e
   const missing = bolds(current).filter(title => ![...covered, ...skipped].includes(title))
   assert.deepEqual(missing, [], 'add a card to WHATS_NEW_HIGHLIGHTS (changelogTitle) or list the title in WHATS_NEW_SKIPPED_CHANGELOG_TITLES')
 })
+
+test('desktop builds include the bundled chip recipe catalog and every recipe', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+  assert.ok(pkg.build.files.includes('chip-recipes/index.json'))
+  assert.ok(pkg.build.files.includes('chip-recipes/recipes/*.chiprecipe.json'))
+  const catalog = JSON.parse(readFileSync('chip-recipes/index.json', 'utf8'))
+  for (const recipe of catalog.recipes) {
+    assert.doesNotThrow(() => JSON.parse(readFileSync(path.join('chip-recipes', recipe.path), 'utf8')))
+  }
+})
