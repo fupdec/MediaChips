@@ -1,15 +1,26 @@
 <template>
-  <v-dialog
-    v-model="isDialogVisible"
+  <!-- Aligned to the top: the height differs between tabs, and a centered window would jump. -->
+  <AppDialog
+    :model-value="isDialogVisible"
     class="align-start media-adding-overlay"
     :style="{top: `${appLayoutRect.top}px`}"
-    :fullscreen="xs"
-    scrollable
+    :title="t('media.adding.title')"
+    :subtitle="selectionCount ? t('media.adding.browser_selected_count', {count: selectionCount}) : t('media.adding.select_source_hint')"
+    icon="plus-box-multiple-outline"
+    size="lg"
     :eager="keepSourcesMounted"
     :persistent="sourceBusy"
-    width="880"
+    :close-disabled="sourceBusy"
+    :buttons="headerButtons"
+    card-class="media-adding-dialog"
+    @open="isDialogVisible = true"
+    @close="requestClose"
+    @dragenter="onDragOver"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop.prevent="onDrop"
   >
-    <template v-if="!hideActivator" v-slot:activator="{ props: activatorProps }">
+    <template v-if="!hideActivator" #activator="{ props: activatorProps }">
       <AppBarButton
         v-bind="activatorProps"
         :action="()=>isDialogVisible=true"
@@ -20,103 +31,110 @@
         icon="plus"
       />
     </template>
-    <template #default>
-      <v-card
-        rounded="xl"
-        class="media-adding-dialog"
-        @dragenter="onDragOver"
-        @dragover="onDragOver"
-        @dragleave="onDragLeave"
-        @drop.prevent="onDrop"
-      >
-        <!-- Заголовок диалога с кнопками действий -->
-        <DialogHeader
-          icon="plus-box-multiple-outline"
-          @close="closeDialog"
-          :header="dialogHeader"
-          :subheader="selectionCount ? t('media.adding.browser_selected_count', {count: selectionCount}) : t('media.adding.select_source_hint')"
-          :buttons="headerButtons"
-          :closable="!sourceBusy"
-        />
 
-        <div class="media-adding-dialog__navigation" :class="{'media-adding-dialog__navigation--sources': activeSource === 'sources'}">
-          <v-tabs v-model="activeSource" color="primary" grow class="media-adding-dialog__tabs" :aria-label="t('media.adding.source')">
-            <v-tab v-for="source in sources" :key="source.id" :value="source.id" :disabled="sourceBusy" :prepend-icon="source.icon">
-              {{ source.title }}
-            </v-tab>
-          </v-tabs>
-          <div v-show="activeSource === 'sources'" ref="providerTabsTarget" class="media-adding-dialog__providers" />
-        </div>
-
-        <!-- Основное содержимое диалога -->
-        <v-card-text class="pa-2 pa-sm-4 pt-0 pt-sm-0">
-          <WebVideoImport v-model:import-options="importOptions" v-if="webVideoAvailable" v-show="activeSource === 'links'" ref="webVideoSource" @started="onRemoteImportStarted" embedded />
-          <SourcesPanel :provider-tabs-target="providerTabsTarget" v-model:import-options="importOptions" :extensions="browserExtensions" v-show="activeSource === 'sources'" ref="remoteSources" @started="onRemoteImportStarted" embedded>
-            <template #browser-footer>
-              <MediaImportTypes v-model="selectedMediaTypeIds" :disabled="sourceBusy"/>
-            </template>
-          </SourcesPanel>
-          <div v-show="activeSource === 'local'" class="media-adding-dialog__local">
-            <MediaFolderBrowser
-              :base-url="appStore.localhost || ''"
-              :path="browsePath"
-              :extensions="browserExtensions"
-              :selected-paths="selectedBrowserPaths"
-              :places="browsePlaces"
-              :active-place-id="activePlaceId"
-              :selection-hint="pathsHint"
-              :disabled="sourceBusy"
-              @update:path="browsePath = $event"
-              @update:selected-paths="onBrowserSelection"
-              @select-place="openBrowsePlace"
-            >
-              <template #footerActions>
-                <MediaImportTypes v-model="selectedMediaTypeIds" :disabled="sourceBusy"/>
-              </template>
-              <template #importSettings>
-                <MediaImportOptions v-model="importOptions" :disabled="sourceBusy"
-                                    :parse-disabled="mediaAddingState.is_fast_import"
-                                    :folder-browser="{baseUrl: appStore.localhost || '', path: browsePath, places: browsePlaces}">
-                  <template #before>
-                    <div class="import-option import-option--fast">
-                      <v-checkbox v-model="mediaAddingState.is_fast_import"
-                                  :disabled="sourceBusy || mediaAddingState.fast_import_locked"
-                                  :label="t('media.adding.fast_import')" color="primary"
-                                  hide-details class="mt-0" density="compact" @update:model-value="onFastImportToggle" />
-                      <p class="import-option__hint">{{ t('media.adding.fast_import_hint') }}</p>
-                    </div>
-                    <div v-if="isImageAdding" class="import-option__note">
-                      <v-icon icon="mdi-check-circle-outline" size="16" />
-                      <span>{{ t('media.adding.images_skip_by_path_hint') }}</span>
-                    </div>
-                  </template>
-                </MediaImportOptions>
-              </template>
-              <template #entryActions="{entry, loading}">
-                <FilePreviewButton :file="entry" :disabled="sourceBusy || loading" />
-              </template>
-            </MediaFolderBrowser>
-
-            <v-alert
-              v-if="browsePlacesLoaded && !browsePlaces.length && !browsePath"
-              type="info"
-              variant="tonal"
-              density="compact"
-              rounded="xl"
-              class="mt-4 text-caption"
-            >
-              {{ t('media.adding.mounted_roots_empty') }}
-            </v-alert>
-          </div>
-        </v-card-text>
-
-        <div v-if="dragActive" class="media-adding-drop-overlay" aria-hidden="true">
-          <v-icon size="64" class="mb-3">mdi-tray-arrow-up</v-icon>
-          <div class="text-h6">{{ t('media.adding.drop_release') }}</div>
-        </div>
-      </v-card>
+    <template #toolbar>
+      <div class="media-adding-dialog__navigation" :class="{'media-adding-dialog__navigation--sources': activeSource === 'sources'}">
+        <v-tabs v-model="activeSource" color="primary" grow class="media-adding-dialog__tabs" :aria-label="t('media.adding.source')">
+          <v-tab v-for="source in sources" :key="source.id" :value="source.id" :disabled="sourceBusy" :prepend-icon="source.icon">
+            {{ source.title }}
+          </v-tab>
+        </v-tabs>
+        <div v-show="activeSource === 'sources'" ref="providerTabsTarget" class="media-adding-dialog__providers" />
+      </div>
     </template>
-  </v-dialog>
+
+    <WebVideoImport v-model:import-options="importOptions" v-if="webVideoAvailable" v-show="activeSource === 'links'" ref="webVideoSource" @started="onRemoteImportStarted" embedded />
+    <SourcesPanel :provider-tabs-target="providerTabsTarget" v-model:import-options="importOptions" :extensions="browserExtensions" v-show="activeSource === 'sources'" ref="remoteSources" @started="onRemoteImportStarted" embedded>
+      <template #browser-footer>
+        <MediaImportTypes v-model="selectedMediaTypeIds" :disabled="sourceBusy"/>
+      </template>
+    </SourcesPanel>
+    <div v-show="activeSource === 'local'" class="media-adding-dialog__local">
+      <div class="media-adding-dialog__actions">
+        <template v-if="isElectron">
+          <v-btn variant="tonal" color="primary" rounded="lg" size="small" prepend-icon="mdi-file-outline"
+                 :disabled="sourceBusy" @click="selectMultipleFiles">
+            {{ t('media.adding.select_files') }}
+          </v-btn>
+          <v-btn variant="tonal" color="primary" rounded="lg" size="small" prepend-icon="mdi-folder-open-outline"
+                 :disabled="sourceBusy" @click="selectMultipleDirectories">
+            {{ t('media.adding.select_folders') }}
+          </v-btn>
+        </template>
+        <v-btn class="media-adding-dialog__scan" variant="text" rounded="lg" size="small" prepend-icon="mdi-content-copy"
+               :disabled="!canSubmit || sourceBusy || heavyBlocked" @click="scanDuplicates">
+          {{ t('media.adding.scan_duplicates') }}
+        </v-btn>
+      </div>
+      <MediaFolderBrowser
+        :base-url="appStore.localhost || ''"
+        :path="browsePath"
+        :extensions="browserExtensions"
+        :selected-paths="selectedBrowserPaths"
+        :places="browsePlaces"
+        :active-place-id="activePlaceId"
+        :selection-hint="pathsHint"
+        show-selected-paths
+        :disabled="sourceBusy"
+        @update:path="browsePath = $event"
+        @update:selected-paths="onBrowserSelection"
+        @select-place="openBrowsePlace"
+      >
+        <template #footerActions>
+          <MediaImportTypes v-model="selectedMediaTypeIds" :disabled="sourceBusy"/>
+        </template>
+        <template #importSettings>
+          <MediaImportOptions v-model="importOptions" :disabled="sourceBusy"
+                              :parse-disabled="mediaAddingState.is_fast_import"
+                              :folder-browser="{baseUrl: appStore.localhost || '', path: browsePath, places: browsePlaces}">
+            <template #before>
+              <div class="import-option import-option--fast">
+                <v-checkbox v-model="mediaAddingState.is_fast_import"
+                            :disabled="sourceBusy || mediaAddingState.fast_import_locked"
+                            :label="t('media.adding.fast_import')" color="primary"
+                            hide-details class="mt-0" density="compact" @update:model-value="onFastImportToggle" />
+                <p class="import-option__hint">{{ t('media.adding.fast_import_hint') }}</p>
+              </div>
+              <div v-if="isImageAdding" class="import-option__note">
+                <v-icon icon="mdi-check-circle-outline" size="16" />
+                <span>{{ t('media.adding.images_skip_by_path_hint') }}</span>
+              </div>
+            </template>
+          </MediaImportOptions>
+        </template>
+        <template #entryActions="{entry, loading}">
+          <FilePreviewButton :file="entry" :disabled="sourceBusy || loading" />
+        </template>
+      </MediaFolderBrowser>
+
+      <v-alert
+        v-if="browsePlacesLoaded && !browsePlaces.length && !browsePath"
+        type="info"
+        variant="tonal"
+        density="compact"
+        rounded="xl"
+        class="mt-4 text-caption"
+      >
+        {{ t('media.adding.mounted_roots_empty') }}
+      </v-alert>
+    </div>
+
+    <div v-if="dragActive" class="media-adding-drop-overlay" aria-hidden="true">
+      <v-icon size="64" class="mb-3">mdi-tray-arrow-up</v-icon>
+      <div class="text-h6">{{ t('media.adding.drop_release') }}</div>
+    </div>
+  </AppDialog>
+
+  <DialogConfirm
+    v-if="closeConfirmOpen"
+    :dialog="closeConfirmOpen"
+    variant="warning"
+    :text="t('media.adding.close_with_selection', {count: unsavedSelectionCount})"
+    :cancel-text="t('media.adding.keep_choosing')"
+    :confirm-text="t('common.close')"
+    @confirm="isDialogVisible = false"
+    @close="closeConfirmOpen = false"
+  />
 </template>
 
 <script setup lang="ts">
@@ -126,7 +144,7 @@ import WebVideoImport from '@/components/dialogs/WebVideoImport.vue'
 import SourcesPanel from '@/components/dialogs/SourcesPanel.vue'
 import {useRememberedTab} from '@/composable/useRememberedTab'
 import type {PropType} from 'vue'
-import {useDisplay, useLayout} from 'vuetify'
+import {useLayout} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useTasksStore} from '@/stores/tasks'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
@@ -137,7 +155,8 @@ import MediaImportOptions from './MediaImportOptions.vue'
 import type {RemoteImportOptions} from '@/services/remoteImportOptions'
 
 // Компоненты
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
+import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import AppBarButton from "@/components/app/appbar/AppBarButton.vue"
 import {useMediaAdding} from '@/composable/AddingMedia'
 import {normalizePastedFilePathsText} from '@/utils/filePathInput'
@@ -152,7 +171,6 @@ import {transformTextToArray} from '@/services/formatUtils'
 
 // Хуки
 const {t} = useI18n()
-const {xs} = useDisplay()
 const {mainRect: appLayoutRect} = useLayout()
 const webVideoAvailable = !isSfwBuild()
 
@@ -241,8 +259,18 @@ async function scanDuplicates() {
   try { await startDuplicateScanProcess() }
   finally { submitting.value = false }
 }
-function closeDialog() {
-  if (!sourceBusy.value) isDialogVisible.value = false
+const closeConfirmOpen = ref(false)
+/** Everything picked on any tab since opening; paths the window was opened with are not the user's work here. */
+const unsavedSelectionCount = computed(() => {
+  const initial = new Set(transformTextToArray(props.initialPaths || ''))
+  const local = new Set(transformTextToArray(tasksStore.mediaAdding.paths || ''))
+  const added = [...local].filter(path => !initial.has(path)).length
+  return added + (remoteSources.value?.totalSelectionCount || 0) + (webVideoSource.value?.selectionCount || 0)
+})
+function requestClose() {
+  if (sourceBusy.value) return
+  if (unsavedSelectionCount.value) closeConfirmOpen.value = true
+  else isDialogVisible.value = false
 }
 async function submitActiveSource() {
   if (tasksStore.mediaAdding.active || sourceBusy.value || !canSubmit.value) return
@@ -288,14 +316,6 @@ const mediaAddingState = computed(() => tasksStore.mediaAdding)
 // Links and remote sources run through the remote import process; local paths through media adding.
 const {blocked: heavyBlocked} = useHeavyTaskLock(() => activeSource.value === 'local' ? 'mediaAdding' : 'remoteImport')
 const headerButtons = computed(() => [
-  ...(activeSource.value === 'local' ? [
-    ...(isElectron.value ? [
-      {text: t('media.adding.select_files'), icon: 'file-outline', outlined: true, disabled: sourceBusy.value, action: selectMultipleFiles},
-      {text: t('media.adding.select_folders'), icon: 'folder-open-outline', outlined: true, disabled: sourceBusy.value, action: selectMultipleDirectories},
-    ] : []),
-    {text: t('media.adding.scan_duplicates'), icon: 'content-copy', outlined: true,
-      disabled: !canSubmit.value || sourceBusy.value || heavyBlocked.value, action: scanDuplicates},
-  ] : []),
   {text: t('common.add'), icon: 'plus', color: 'primary', loading: sourceBusy.value,
     disabled: !canSubmit.value || sourceBusy.value || tasksStore.mediaAdding.active || heavyBlocked.value, action: submitActiveSource},
 ])
@@ -323,8 +343,6 @@ const pathsHint = computed(() => {
   if (isContainerRuntime.value) return t('media.adding.paths_hint_docker')
   return t('media.adding.paths_hint')
 })
-
-const dialogHeader = computed(() => t('media.adding.title'))
 
 const onPathsInput = (value: string) => {
   const normalized = String(normalizePastedFilePathsText(value) ?? '')
@@ -428,6 +446,7 @@ const handleScanDuplicates = async () => {
  * Обрабатывает изменения пропса dialog для синхронизации с локальным состоянием
  */
 watch(isDialogVisible, (newValue) => {
+  closeConfirmOpen.value = false
   if (newValue) {
     if (tasksStore.mediaAdding.active) {
       isDialogVisible.value = false
@@ -542,10 +561,6 @@ const onDrop = (event: DragEvent) => {
 </script>
 
 <style scoped>
-.media-adding-dialog {
-  position: relative;
-}
-
 .media-adding-drop-overlay {
   position: absolute;
   inset: 0;
@@ -555,7 +570,7 @@ const onDrop = (event: DragEvent) => {
   align-items: center;
   justify-content: center;
   border: 3px dashed rgb(var(--v-theme-primary));
-  border-radius: inherit;
+  border-radius: 16px;
   background: rgba(var(--v-theme-surface), 0.92);
   color: rgb(var(--v-theme-primary));
   pointer-events: none;
@@ -566,8 +581,16 @@ const onDrop = (event: DragEvent) => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin: 12px 16px;
 }
+
+.media-adding-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.media-adding-dialog__scan { margin-inline-start: auto; }
 .media-adding-dialog__tabs, .media-adding-dialog__providers { min-width: 0; max-width: 100%; }
 .media-adding-dialog__navigation > .media-adding-dialog__tabs { margin-block: 0; }
 .media-adding-dialog__providers { margin-inline-start: auto; }

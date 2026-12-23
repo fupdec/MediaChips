@@ -565,12 +565,9 @@
           </v-list>
         </template>
       </div>
-      <div v-if="showSelectedPaths && selectedPaths.size" class="media-folder-browser__selection-bar flex-wrap">
-        <v-chip v-for="path in selectedPaths" :key="path" size="small" closable :disabled="disabled || loading"
-                @click:close="emitSelection(new Set(props.selectedPaths.filter(selected => selected !== path)))">
-          {{ pathTitles?.[path] || path }}
-        </v-chip>
-      </div>
+      <MediaSelectedPaths v-if="showSelectedPaths && selectedPaths.size" :paths="props.selectedPaths" :titles="pathTitles"
+                          :disabled="disabled || loading"
+                          @remove="path => emitSelection(new Set(props.selectedPaths.filter(selected => selected !== path)))" />
       <div v-if="showSelection || $slots.footerActions || $slots.importSettings" class="media-folder-browser__selection-bar"
            :class="{'media-folder-browser__selection-bar--with-extra': $slots.footerActions}">
         <span v-if="showSelection" class="media-folder-browser__selected-count" aria-live="polite">
@@ -742,6 +739,7 @@ import {setNotification} from '@/services/notificationService'
 import FolderTagsMenu from '@/components/dialogs/FolderTagsMenu.vue'
 import DialogFolderTagsManager from '@/components/dialogs/DialogFolderTagsManager.vue'
 import DialogSelectedPaths from '@/components/dialogs/DialogSelectedPaths.vue'
+import MediaSelectedPaths from './MediaSelectedPaths.vue'
 import {
   canGoFolderHistoryBack,
   canGoFolderHistoryForward,
@@ -774,6 +772,7 @@ const props = withDefaults(defineProps<{
   fileExtensions?: string[]
   /** Show row checkboxes and selection toolbar actions. */
   showSelection?: boolean
+  /** List the whole selection, including other folders, with a way to remove each entry. */
   showSelectedPaths?: boolean
   /** Optional provider-specific path instructions in the selection dialog. */
   selectionHint?: string

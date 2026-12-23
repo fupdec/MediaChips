@@ -83,7 +83,7 @@
       <DialogOriginalOperations v-model="originalsOpen" :media-ids="[]" :scope="{connectionId: 'google-drive', key: driveFileIdFromPath(folder)}" :scope-writable="status.capabilities?.move === true" @changed="browser?.refresh()" />
       <SourceCatalogControls v-model="catalogOpen" connection-id="google-drive" :root-key="driveFileIdFromPath(folder)" :name="pathTitles[folder] || t('drive.title')"
                              @updated="browser?.refresh(); sync.getItemsFromDb({ids: [], type: 'media'}); events.emit('library:nav-counts-changed')" />
-      <MediaFolderBrowser ref="browser" v-model:path="folder" v-model:selected-paths="selectedPaths"
+      <MediaFolderBrowser ref="browser" show-selected-paths v-model:path="folder" v-model:selected-paths="selectedPaths"
                           :extensions="extensions" :base-url="app.localhost || ''" :directory-loader="directoryLoader" :path-titles="pathTitles"
                           :favorites-scope="browserPrefsScope() + ':gdrive'" :error-message="apiError"
                           :disabled="busy" :enable-folder-tags="false" select-addable-only

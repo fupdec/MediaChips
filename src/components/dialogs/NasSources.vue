@@ -76,6 +76,7 @@
         :disabled="busy"
         :enable-folder-tags="false"
         select-addable-only
+        show-selected-paths
         @loading="browserLoading = $event"
         @visible-entries="onVisibleEntries"
         @show-hidden="showHidden = $event"

@@ -165,6 +165,8 @@ const active = computed(() => provider.value === 'nas' ? nas.value : driveSelect
 const activeImport = computed(() => provider.value === 'media-servers' ? mediaServers.value : active.value)
 const busy = computed(() => !!cloud.value?.busy || !!drive.value?.busy || !!nas.value?.busy || !!mediaServers.value?.busy)
 defineExpose({busy, canSubmit: computed(() => !!activeImport.value?.canSubmit), selectionCount: computed(() => provider.value === 'media-servers' ? 0 : active.value?.selectionCount || 0),
+  /** Every source together: switching between them keeps the choice, closing the window drops it. */
+  totalSelectionCount: computed(() => [cloud.value, drive.value, nas.value].reduce((sum, source) => sum + (source?.selectionCount || 0), 0)),
   submit: () => activeImport.value?.submit(), canStop: computed(() => !!active.value?.canStop), stopping: computed(() => !!active.value?.stopping), stop: () => active.value?.stop(),
   refresh: async () => {
     restoreProviderTab()

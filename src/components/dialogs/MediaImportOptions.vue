@@ -7,10 +7,9 @@
     </div>
     <v-dialog v-else v-model="settingsOpen" max-width="600" scrollable>
       <template #activator="{props: activatorProps}">
-        <v-btn v-bind="activatorProps" :disabled="disabled" icon
-               :aria-label="t('media.adding.import_options')" v-tooltip:top="t('media.adding.import_options')"
+        <v-btn v-bind="activatorProps" :disabled="disabled" prepend-icon="mdi-tune-variant"
                variant="text" rounded="lg" size="small">
-          <v-icon size="18" icon="mdi-tune-variant" />
+          {{ t('media.adding.import_options') }}
         </v-btn>
       </template>
 
@@ -29,12 +28,13 @@
 
     <v-dialog v-if="folderBrowser" v-model="exclusionsOpen" width="880" max-width="calc(100% - 32px)" scrollable>
       <template #activator="{props: activatorProps}">
-        <v-btn v-bind="activatorProps" :disabled="disabled" icon
-               :aria-label="t('media.adding.ignored_folders')" v-tooltip:top="t('media.adding.ignored_folders')"
-               variant="text" rounded="lg" size="small">
-          <v-badge :model-value="excludedPaths.length > 0" color="primary" dot floating>
-            <v-icon size="18" icon="mdi-folder-remove-outline" />
-          </v-badge>
+        <v-btn v-bind="activatorProps" :disabled="disabled" variant="text" rounded="lg" size="small">
+          <template #prepend>
+            <v-badge :model-value="excludedPaths.length > 0" color="primary" dot floating aria-hidden="true">
+              <v-icon size="18" icon="mdi-folder-remove-outline" />
+            </v-badge>
+          </template>
+          {{ t('media.adding.ignored_folders') }}
         </v-btn>
       </template>
 
@@ -93,7 +93,7 @@ const {t} = useI18n()
 </script>
 
 <style scoped>
-.media-import-options__actions { display: flex; align-items: center; gap: 2px; }
+.media-import-options__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .media-import-options__row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .media-import-options__row > .v-checkbox { flex: 0 1 auto; min-width: 0; }
 .media-import-options :deep(.v-label) { font-size: .75rem; line-height: 1.45; opacity: 1; white-space: normal; }

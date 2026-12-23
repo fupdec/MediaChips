@@ -120,7 +120,7 @@
       <v-btn size="small" variant="flat" color="primary" rounded="lg" prepend-icon="mdi-login" :disabled="busy" @click="connect()">{{ t('sources.connect_account') }}</v-btn>
     </div>
     <template v-if="account?.authenticated">
-      <MediaFolderBrowser ref="browser" v-model:path="browserPath" v-model:selected-paths="selectedPaths"
+      <MediaFolderBrowser ref="browser" show-selected-paths v-model:path="browserPath" v-model:selected-paths="selectedPaths"
                           :extensions="extensions" :base-url="app.localhost || ''" :directory-loader="loadDirectory"
                           :path-titles="exclusionBrowser.pathTitles" :favorites-scope="exclusionBrowser.favoritesScope"
                           :error-message="exclusionBrowser.errorMessage" :disabled="busy"
