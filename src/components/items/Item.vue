@@ -35,7 +35,7 @@
       class="item_wrapper"
       :color="card_color"
       variant="flat"
-      :hover="true"
+      :hover="!itemsStore.isSelect"
     >
       <div class="item_preview">
         <ItemPreviewVideo

@@ -207,7 +207,7 @@
     display: flex;
     flex-direction: column;
   }
-  &:hover {
+  &:not(.item--selecting):hover {
     .rating,
     .bookmark {
       opacity: 0.9;
@@ -2517,7 +2517,7 @@ body > .video-preview-container.video-preview-container--expanded {
     opacity: 1;
   }
 
-  &:hover .item-menu-btn {
+  &:not(.item--selecting):hover .item-menu-btn {
     opacity: 1;
   }
 
@@ -2635,10 +2635,10 @@ body > .video-preview-container.video-preview-container--expanded {
     content-visibility: visible;
   }
 
-  &:hover .masonry-meta-overlay,
-  &:focus-within .masonry-meta-overlay,
-  .item_wrapper:hover .masonry-meta-overlay,
-  .item_wrapper:focus-within .masonry-meta-overlay {
+  &:not(.item--selecting):hover .masonry-meta-overlay,
+  &:not(.item--selecting):focus-within .masonry-meta-overlay,
+  &:not(.item--selecting) .item_wrapper:hover .masonry-meta-overlay,
+  &:not(.item--selecting) .item_wrapper:focus-within .masonry-meta-overlay {
     opacity: 1;
     pointer-events: auto;
   }
@@ -5016,8 +5016,8 @@ body > .video-preview-container.video-preview-container--expanded {
     opacity: 0;
   }
 
-  &:hover,
-  &:focus-within {
+  &:not(.item--selecting):hover,
+  &:not(.item--selecting):focus-within {
     .item_preview > .rating {
       opacity: 0.95;
     }
@@ -5262,7 +5262,8 @@ body > .video-preview-container.video-preview-container--expanded {
   // pink dot sits where the heart is. On hover/focus it becomes the usual
   // heart again, so the favorite can still be toggled. XS cards keep the heart
   // itself — the pink dot is too easy to miss on a tiny poster.
-  &:not(.big-preview):not(.item__size-1):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on {
+  &:not(.big-preview):not(.item__size-1):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on,
+  &.item--selecting:not(.big-preview):not(.item__size-1) .item_preview > .fav-btn.item-favorite-native--on {
     opacity: 1;
     background: transparent;
     backdrop-filter: none;
@@ -5289,7 +5290,8 @@ body > .video-preview-container.video-preview-container--expanded {
     }
   }
 
-  &.item__size-1:not(.item-view-5):not(.big-preview):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on {
+  &.item__size-1:not(.item-view-5):not(.big-preview):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on,
+  &.item--selecting.item__size-1:not(.item-view-5):not(.big-preview) .item_preview > .fav-btn.item-favorite-native--on {
     opacity: 1;
   }
 }
