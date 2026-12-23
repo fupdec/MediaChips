@@ -58,9 +58,8 @@
       :text="dialogsStore.process.text ?? undefined"
     />
 
-    <DialogMediaAddingProcess
-      v-if="tasksStore.mediaAdding.dialogProcess"
-    />
+    <!-- Stays mounted once opened: enhancement and face detection go on while it is closed. -->
+    <DialogMediaAddingProcess v-if="mediaAddingProcessEverOpened" />
 
     <TagsAdd v-if="!itemsStore.type && tagsAddEverNeeded" :button="false" />
 
@@ -517,6 +516,11 @@ watch(addMediaDialogOpen, (open) => {
 
 let unregisterShowAddMediaDialog: (() => void) | null = null
 let unregisterOpenTagsAddBridge: (() => void) | null = null
+
+const mediaAddingProcessEverOpened = ref(false)
+watch(() => tasksStore.mediaAdding.dialogProcess, (open) => {
+  if (open) mediaAddingProcessEverOpened.value = true
+}, {immediate: true})
 
 /** Home/settings host TagsAdd only after the first open request. */
 const tagsAddEverNeeded = ref(false)

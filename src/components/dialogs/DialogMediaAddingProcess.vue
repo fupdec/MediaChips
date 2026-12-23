@@ -1,60 +1,42 @@
 <template>
-  <v-dialog
-    v-model="tasksStore.mediaAdding.dialogProcess"
-    :fullscreen="xs"
-    scrollable
-    width="800"
+  <AppDialog
+    :model-value="task.dialogProcess"
+    :title="t('media.adding.title')"
+    :subtitle="t('media.adding.process_source', {source: task.remoteImport?.source || t('media.adding.source_local')})"
+    icon="progress-upload"
+    size="lg"
     persistent
+    :buttons="buttons"
+    card-class="media-adding-process"
+    @close="closeProcessDialog"
   >
-    <v-card rounded="xl" class="media-adding-process">
-      <DialogHeader
-        icon="progress-upload"
-        @close="closeProcessDialog"
-        :esc-closes="false"
-        :header="t('media.adding.title')"
-        :subheader="t('media.adding.process_source', {source: task.remoteImport?.source || t('media.adding.source_local')})"
-        :buttons="buttons"
-        closable
-      />
+    <template #toolbar>
+      <v-progress-linear
+        :model-value="task.progress"
+        :indeterminate="progressIndeterminate"
+        :striped="task.active && !task.stopped"
+        height="22"
+        :color="task.finished ? outcomeColor : 'primary'"
+        rounded
+      >
+        <template #default="{ value }">
+          <strong class="process-percents">{{ progressIndeterminate ? t('common.loading') : `${Math.ceil(value)} %` }}</strong>
+        </template>
+      </v-progress-linear>
 
-      <v-card-actions class="pa-4">
-        <v-progress-linear
-          :model-value="task.progress"
-          :indeterminate="progressIndeterminate"
-          :striped="task.active && !task.stopped"
-          height="26"
-          color="primary"
-          rounded
-        >
-          <template v-slot:default="{ value }">
-            <strong class="process-percents">{{ progressIndeterminate ? t('common.loading') : `${Math.ceil(value)} %` }}</strong>
-          </template>
-        </v-progress-linear>
-      </v-card-actions>
-
-      <div class="d-flex justify-space-between ga-3 px-4" role="status" aria-live="polite">
+      <div class="media-adding-process__state" role="status" aria-live="polite">
         <div class="media-adding-process__status">{{ task.status }}</div>
-        <div class="text-medium-emphasis text-caption text-end flex-shrink-0">
-          <v-progress-linear
-            v-if="task.active && !task.stopped"
-            height="3"
-            color="primary"
-            rounded
-            indeterminate
-            reverse
-            class="mb-1"
-          />
-          {{ task.processed }}
-        </div>
+        <div v-if="task.finished && resultSummary" class="media-adding-process__summary">{{ resultSummary }}</div>
+        <div v-else-if="!task.finished" class="text-medium-emphasis text-caption">{{ task.processed }}</div>
       </div>
 
-      <!-- Side padding lives on a wrapper: the global tab style caps width at 100%, which ignores inline margins. -->
-      <div class="px-4 mt-3">
       <v-tabs
         v-model="activeResult"
+        @click="keepPickedResult"
         color="primary"
         show-arrows
         :aria-label="t('media.adding.title')"
+        class="media-adding-process__tabs"
       >
         <v-tab value="added" prepend-icon="mdi-plus">
           {{ t('common.added') }}
@@ -73,679 +55,619 @@
           <v-badge v-if="task.errors.length > 0" inline color="primary" class="ms-2" :content="task.errors.length" />
         </v-tab>
       </v-tabs>
-      </div>
+    </template>
 
-      <v-card-text class="px-4 pb-4 pt-0 process-dialog-body">
-        <v-tabs-window v-model="activeResult">
-          <v-tabs-window-item value="added">
-            <v-card v-if="task.added.length" variant="outlined" class="pa-0">
-              <v-virtual-scroll
-                :height="Math.min(task.added.length, 10) * 20"
-                :items="task.added"
-                class="virtual-scroller"
-                item-height="20"
-              >
-                <template v-slot:default="{ item, index }">
-                  <div class="text-caption selectable px-2" :class="{'process-file-row--striped': index % 2 === 1}">{{ item }}</div>
-                </template>
-              </v-virtual-scroll>
-              <div
-                v-if="addedListCapped"
-                class="text-caption text-medium-emphasis pa-2"
-              >
-                {{ t('media.adding.added_list_capped', {
-                  shown: task.added.length,
-                  total: addedTotal,
-                }) }}
+    <div class="process-dialog-body">
+      <v-tabs-window v-model="activeResult">
+        <v-tabs-window-item value="added">
+          <MediaAddingFileList v-if="task.added.length" :items="task.added">
+            <template v-if="addedListCapped" #footer>
+              <div class="text-caption text-medium-emphasis pa-3">
+                {{ t('media.adding.added_list_capped', {shown: task.added.length, total: addedTotal}) }}
               </div>
-            </v-card>
-            <div v-else class="text-body-2 text-medium-emphasis">{{ t('common.no_results') }}</div>
-          </v-tabs-window-item>
+            </template>
+          </MediaAddingFileList>
+          <div v-else class="text-body-2 text-medium-emphasis">{{ t('common.no_results') }}</div>
+        </v-tabs-window-item>
 
-          <v-tabs-window-item value="existing">
-            <section class="process-dialog-section process-dialog-section--lists">
-              <div
-                v-if="existingTotal === 0"
-                class="text-body-2 text-medium-emphasis"
-              >
-                {{ t('common.no_results') }}
-              </div>
-              <!-- Existing files (by path) -->
-              <div v-if="duplicates_by_path.length" class="process-list-item">
-                <v-card variant="outlined" class="pa-2">
-                  <v-virtual-scroll
-                    :height="duplicates_by_path.length > 10 ? 150 : duplicates_by_path.length * 22"
-                    :items="duplicates_by_path"
-                    class="virtual-scroller"
-                    item-height="22"
-                  >
-                    <template v-slot:default="{ item, index }">
-                      <DuplicatePathRow
-                        :class="{'process-file-row--striped': index % 2 === 1}"
-                        :icon="duplicateMarkers.inLibrary.icon"
-                        :color="duplicateMarkers.inLibrary.color"
-                        :label="t('media.adding.duplicate_file_in_library')"
-                        :path="item"
-                      />
-                    </template>
-                  </v-virtual-scroll>
-                </v-card>
-              </div>
-
-              <!-- Moved files (same content, old path missing) -->
-              <div v-if="moved_files.length" class="process-list-item">
-                <div class="process-list-row">
-                  <v-chip
-                    @click="is_show_moved_files = !is_show_moved_files"
-                    :text="t('media.adding.moved_files_count', {count: moved_files.length})"
-                    :prepend-icon="duplicateMarkers.moved.icon"
-                    color="secondary"
-                    size="small"
-                  />
-                  <div class="process-list-row__actions">
-                    <v-btn
-                      @click="relinkMovedFiles"
-                      :disabled="task.active"
-                      color="primary"
-                      variant="flat"
-                      rounded
-                      size="small"
-                    >
-                      <v-icon icon="mdi-folder-move" start/>
-                      {{ t('media.adding.relink_moved_files') }}
-                    </v-btn>
-                  </div>
-                </div>
-                <v-card v-if="is_show_moved_files" variant="outlined" class="pa-2 mt-2">
-                  <v-virtual-scroll
-                    :height="moved_files.length > 10 ? 150 : moved_files.length * 44"
-                    :items="moved_files"
-                    class="virtual-scroller"
-                    item-height="44"
-                  >
-                    <template v-slot:default="{ item, index }">
-                      <div class="duplicate-entry selectable" :class="{'process-file-row--striped': index % 2 === 1}">
-                        <DuplicatePathRow
-                          :icon="duplicateMarkers.incoming.icon"
-                          :color="duplicateMarkers.incoming.color"
-                          :label="t('media.adding.duplicate_file_incoming')"
-                          :path="item.path"
-                        />
-                        <DuplicatePathRow
-                          :icon="duplicateMarkers.movedOld.icon"
-                          :color="duplicateMarkers.movedOld.color"
-                          :label="t('media.adding.duplicate_file_old_path')"
-                          :path="item.duplicate?.path"
-                        />
-                      </div>
-                    </template>
-                  </v-virtual-scroll>
-                </v-card>
-              </div>
-
-              <!-- Duplicates by content hash -->
-              <div v-if="duplicates_by_content_hash.length" class="process-list-item">
-                <div class="process-list-row">
-                  <v-chip
-                    @click="is_show_duplicates_by_content_hash = !is_show_duplicates_by_content_hash"
-                    :text="t('media.adding.duplicates_by_content_count', {count: duplicates_by_content_hash.length})"
-                    :prepend-icon="duplicateMarkers.contentDuplicate.icon"
-                    color="warning"
-                    size="small"
-                  />
-                  <div class="process-list-row__actions">
-                    <v-btn
-                      @click="deleteDuplicates('incoming')"
-                      :disabled="task.active || deletingDuplicates || !incomingDeletions.length"
-                      color="error"
-                      variant="flat"
-                      rounded
-                      size="small"
-                    >
-                      <v-icon :icon="duplicateMarkers.incomingDelete.icon" start/>
-                      {{ t('media.adding.delete_incoming_files') }}
-                    </v-btn>
-                    <v-btn
-                      @click="deleteDuplicates('existing')"
-                      :disabled="task.active || deletingDuplicates || !existingDeletions.length"
-                      color="error"
-                      variant="flat"
-                      rounded
-                      size="small"
-                    >
-                      <v-icon :icon="duplicateMarkers.inLibraryDelete.icon" start/>
-                      {{ t('media.adding.delete_existing_files') }}
-                    </v-btn>
-                  </div>
-                </div>
-                <div
-                  v-if="!incomingDeletions.length && !existingDeletions.length"
-                  class="text-caption text-medium-emphasis mt-1"
-                >
-                  {{ t('media.adding.duplicates_only_in_library') }}
-                </div>
-                <v-card v-if="is_show_duplicates_by_content_hash" variant="outlined" class="pa-2 mt-2">
-                  <v-virtual-scroll
-                    :height="duplicates_by_content_hash.length > 10 ? 150 : duplicates_by_content_hash.length * 44"
-                    :items="duplicates_by_content_hash"
-                    class="virtual-scroller"
-                    item-height="44"
-                  >
-                    <template v-slot:default="{ item, index }">
-                      <div class="duplicate-entry selectable" :class="{'process-file-row--striped': index % 2 === 1}">
-                        <DuplicatePathRow
-                          v-if="pathsLookSame(item.path, item.duplicate?.path)"
-                          :icon="duplicateMarkers.inLibrary.icon"
-                          :color="duplicateMarkers.inLibrary.color"
-                          :label="t('media.adding.duplicate_file_in_library')"
-                          :path="item.path"
-                        />
-                        <template v-else>
-                          <DuplicatePathRow
-                            :icon="duplicateMarkers.incoming.icon"
-                            :color="duplicateMarkers.incoming.color"
-                            :label="t('media.adding.duplicate_file_incoming')"
-                            :path="item.path"
-                          />
-                          <DuplicatePathRow
-                            :icon="item.duplicate?.id ? duplicateMarkers.inLibrary.icon : duplicateMarkers.incoming.icon"
-                            :color="item.duplicate?.id ? duplicateMarkers.inLibrary.color : duplicateMarkers.incoming.color"
-                            :label="item.duplicate?.id ? t('media.adding.duplicate_file_in_library') : t('media.adding.duplicate_file_incoming')"
-                            :path="item.duplicate?.path"
-                          />
-                        </template>
-                      </div>
-                    </template>
-                  </v-virtual-scroll>
-                </v-card>
-              </div>
-            </section>
-          </v-tabs-window-item>
-
-          <v-tabs-window-item v-if="task.remoteImport" value="skipped">
-            <div class="text-body-2 text-medium-emphasis mb-2">
-              {{ task.remoteImport.skipped ? t('media.adding.skipped_count', {count: task.remoteImport.skipped}) : t('common.no_results') }}
-            </div>
-            <v-card v-if="task.remoteImport.skippedPaths.length" variant="outlined" class="pa-2">
-              <v-virtual-scroll
-                :height="Math.min(task.remoteImport.skippedPaths.length, 10) * 20"
-                :items="task.remoteImport.skippedPaths"
-                class="virtual-scroller"
-                item-height="20"
-              >
-                <template v-slot:default="{ item, index }">
-                  <div class="text-caption selectable px-2" :class="{'process-file-row--striped': index % 2 === 1}">{{ item }}</div>
-                </template>
-              </v-virtual-scroll>
-            </v-card>
-          </v-tabs-window-item>
-
-          <v-tabs-window-item value="errors">
-            <v-card v-if="task.errors.length" variant="outlined" class="pa-2">
-              <v-virtual-scroll
-                :height="Math.min(task.errors.length, 10) * 20"
-                :items="task.errors"
-                class="virtual-scroller"
-                item-height="20"
-              >
-                <template v-slot:default="{ item, index }">
-                  <div class="text-caption selectable px-2" :class="{'process-file-row--striped': index % 2 === 1}">{{ item }}</div>
-                </template>
-              </v-virtual-scroll>
-            </v-card>
-            <div v-else class="text-body-2 text-medium-emphasis">{{ t('common.no_results') }}</div>
-          </v-tabs-window-item>
-        </v-tabs-window>
-
-        <section
-          v-if="task.finished && task.remoteImport?.retry && task.remoteImport.remaining"
-          class="process-dialog-section"
-        >
-          <v-btn color="primary" variant="tonal" rounded="lg" @click="task.remoteImport.retry()">
-            {{ t('media.adding.retry_remaining', {count: task.remoteImport.remaining}) }}
-          </v-btn>
-          <div class="text-caption text-medium-emphasis mt-2">{{ t('media.adding.retry_remaining_hint') }}</div>
-        </section>
-
-        <!-- Process added files -->
-        <section
-          v-if="activeResult === 'added' && task.added.length > 0 && canMakeLibrarySmart"
-          class="mt-4 process-dialog-section"
-        >
-          <v-card
-            variant="tonal"
-            color="primary"
-            class="smart-wizard-section pa-3"
-          >
-            <div class="smart-wizard-section__title text-body-2 font-weight-medium mb-1">
-              {{ t('media.adding.make_library_smart') }}
-            </div>
-            <div class="text-caption text-medium-emphasis mb-3 smart-wizard-section__hint">
-              {{ smartEnhanceHint }}
-            </div>
-
-            <v-btn
-              class="mb-1"
-              @click="runSafeEnhance"
-              :loading="smartWizardRunning"
-              :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
-              color="primary"
-              rounded
-              variant="flat"
-              size="small"
-            >
-              <v-icon icon="mdi-flash" start size="18"/>
-              {{ t('media.adding.make_library_smart_safe') }}
-            </v-btn>
-            <div class="text-caption text-medium-emphasis mb-2 smart-wizard-section__hint">
-              {{ smartEnhanceSafeHint }}
-            </div>
-
+        <v-tabs-window-item value="existing">
+          <section class="process-dialog-section process-dialog-section--lists">
             <div
-              v-if="smartWizardSummaryLines.length"
-              class="text-caption mb-2 smart-wizard-summary"
+              v-if="existingTotal === 0"
+              class="text-body-2 text-medium-emphasis"
             >
-              <div
-                v-for="(line, index) in smartWizardSummaryLines"
-                :key="`smart-summary-${index}`"
-              >
-                {{ line }}
-              </div>
-              <div
-                v-if="smartWizardSummary?.clipIndexed"
-                class="mt-2"
-              >
-                <div class="text-caption text-medium-emphasis mb-1">
-                  {{ t('media.adding.make_library_smart_find_scene_tip') }}
-                </div>
-                <v-btn
-                  @click="openFindSceneFromEnhance"
-                  color="primary"
-                  rounded
-                  variant="tonal"
+              {{ t('common.no_results') }}
+            </div>
+            <!-- Existing files (by path) -->
+            <div v-if="duplicates_by_path.length" class="process-list-item">
+              <MediaAddingFileList :items="duplicates_by_path">
+                <template #default="{ item }">
+                  <DuplicatePathRow
+                    :icon="duplicateMarkers.inLibrary.icon"
+                    :color="duplicateMarkers.inLibrary.color"
+                    :label="t('media.adding.duplicate_file_in_library')"
+                    :path="item"
+                  />
+                </template>
+              </MediaAddingFileList>
+            </div>
+
+            <!-- Moved files (same content, old path missing) -->
+            <div v-if="moved_files.length" class="process-list-item">
+              <div class="process-list-row">
+                <v-chip
+                  @click="is_show_moved_files = !is_show_moved_files"
+                  :text="t('media.adding.moved_files_count', {count: moved_files.length})"
+                  :prepend-icon="duplicateMarkers.moved.icon"
+                  color="secondary"
                   size="small"
-                >
-                  <v-icon icon="mdi-movie-search-outline" start size="18"/>
-                  {{ t('media.adding.make_library_smart_find_scene_cta') }}
-                </v-btn>
+                />
+                <div class="process-list-row__actions">
+                  <v-btn
+                    @click="relinkMovedFiles"
+                    :disabled="task.active"
+                    color="primary"
+                    variant="flat"
+                    rounded
+                    size="small"
+                  >
+                    <v-icon icon="mdi-folder-move" start/>
+                    {{ t('media.adding.relink_moved_files') }}
+                  </v-btn>
+                </div>
               </div>
-            </div>
-            <div
-              v-else-if="pathAutoTagSummary"
-              class="text-caption mb-2"
-            >
-              {{ pathAutoTagSummary }}
-            </div>
-
-            <div v-if="smartWizardRunning || smartWizardProgress > 0" class="mb-2">
-              <v-progress-linear
-                v-model="smartWizardProgress"
-                color="primary"
-                height="14"
-                rounded
-                :striped="smartWizardRunning"
-              >
-                <template #default="{ value }">
-                  <strong class="process-percents">{{ Math.ceil(value) }} %</strong>
+              <MediaAddingFileList v-if="is_show_moved_files" :items="moved_files" class="mt-2">
+                <template #default="{ item }">
+                  <DuplicatePathRow
+                    :icon="duplicateMarkers.incoming.icon"
+                    :color="duplicateMarkers.incoming.color"
+                    :label="t('media.adding.duplicate_file_incoming')"
+                    :path="item.path"
+                  />
+                  <DuplicatePathRow
+                    :icon="duplicateMarkers.movedOld.icon"
+                    :color="duplicateMarkers.movedOld.color"
+                    :label="t('media.adding.duplicate_file_old_path')"
+                    :path="item.duplicate?.path"
+                  />
                 </template>
-              </v-progress-linear>
-              <div class="text-caption text-medium-emphasis mt-1">
-                {{ smartWizardStatus }}
-              </div>
+              </MediaAddingFileList>
             </div>
 
-            <v-expansion-panels
-              v-model="smartAdvancedOpen"
-              variant="accordion"
-              class="smart-wizard-advanced"
-            >
-              <v-expansion-panel>
-                <v-expansion-panel-title class="text-caption px-2">
-                  {{ t('media.adding.make_library_smart_advanced') }}
-                </v-expansion-panel-title>
-                <v-expansion-panel-text class="px-0">
-                  <div class="text-caption text-medium-emphasis text-uppercase mb-0 smart-wizard-section__group">
-                    {{ t('media.adding.make_library_smart_group_tags') }}
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.pathTags"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning"
-                      :label="t('media.adding.make_library_smart_path_tags')"
-                    />
-                    <ButtonDocumentation id="media.parser" dense/>
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.neighborTags"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo"
-                      :label="t('media.adding.make_library_smart_neighbor_tags')"
-                    />
-                    <ButtonDocumentation id="media.adding.neighbor_tags" dense/>
-                  </div>
-
-                  <div class="text-caption text-medium-emphasis text-uppercase mt-2 mb-0 smart-wizard-section__group">
-                    {{ t('media.adding.make_library_smart_group_enrich') }}
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.grids"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo"
-                      :label="t('media.adding.make_library_smart_grids')"
-                    />
-                    <ButtonDocumentation id="settings.files.generated_previews" dense/>
-                  </div>
-                  <div class="text-caption text-medium-emphasis smart-wizard-nested__hint">
-                    {{ t('media.adding.make_library_smart_grids_hint') }}
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.faces"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo"
-                      :label="t('media.adding.make_library_smart_faces')"
-                    />
-                    <ButtonDocumentation id="media.face_recognition" dense/>
-                  </div>
-                  <div
-                    v-if="smartWizard.faces"
-                    class="smart-wizard-nested"
+            <!-- Duplicates by content hash -->
+            <div v-if="duplicates_by_content_hash.length" class="process-list-item">
+              <div class="process-list-row">
+                <v-chip
+                  @click="is_show_duplicates_by_content_hash = !is_show_duplicates_by_content_hash"
+                  :text="t('media.adding.duplicates_by_content_count', {count: duplicates_by_content_hash.length})"
+                  :prepend-icon="duplicateMarkers.contentDuplicate.icon"
+                  color="warning"
+                  size="small"
+                />
+                <div class="process-list-row__actions">
+                  <v-btn
+                    @click="deleteDuplicates('incoming')"
+                    :disabled="task.active || deletingDuplicates || !incomingDeletions.length"
+                    color="error"
+                    variant="flat"
+                    rounded
+                    size="small"
                   >
-                    <div class="smart-wizard-option">
-                      <v-checkbox
-                        v-model="smartWizard.blindFaceTags"
-                        density="compact"
-                        hide-details
-                        color="primary"
-                        :disabled="smartWizardRunning || !isAddedVideo || !hasFacePeopleCategory"
-                        :label="t('media.adding.make_library_smart_blind_faces')"
-                      />
-                      <ButtonDocumentation id="media.adding.blind_faces" dense/>
-                    </div>
-                    <div class="text-caption text-medium-emphasis smart-wizard-nested__hint">
-                      {{
-                        hasFacePeopleCategory
-                          ? t('media.adding.make_library_smart_blind_faces_hint')
-                          : t('media.adding.make_library_smart_blind_faces_need_category')
-                      }}
-                    </div>
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.clip"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo"
-                      :label="t('media.adding.make_library_smart_clip')"
-                    />
-                    <ButtonDocumentation id="media.adding.visual_search" dense/>
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.chapters"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo"
-                      :label="t('media.adding.make_library_smart_chapters')"
-                    />
-                    <ButtonDocumentation id="media.adding.chapters" dense/>
-                  </div>
-
-                  <div class="text-caption text-medium-emphasis text-uppercase mt-2 mb-0 smart-wizard-section__group">
-                    {{ t('media.adding.make_library_smart_group_more') }}
-                  </div>
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.organize"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning"
-                      :label="t('media.adding.make_library_smart_organize')"
-                    />
-                    <ButtonDocumentation id="media.adding.organize" dense/>
-                  </div>
-                  <div
-                    v-if="sceneScrapeAvailable"
-                    class="smart-wizard-option"
+                    <v-icon :icon="duplicateMarkers.incomingDelete.icon" start/>
+                    {{ t('media.adding.delete_incoming_files') }}
+                  </v-btn>
+                  <v-btn
+                    @click="deleteDuplicates('existing')"
+                    :disabled="task.active || deletingDuplicates || !existingDeletions.length"
+                    color="error"
+                    variant="flat"
+                    rounded
+                    size="small"
                   >
-                    <v-checkbox
-                      v-model="smartWizard.scrape"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo"
-                      :label="t('media.adding.make_library_smart_scrape')"
+                    <v-icon :icon="duplicateMarkers.inLibraryDelete.icon" start/>
+                    {{ t('media.adding.delete_existing_files') }}
+                  </v-btn>
+                </div>
+              </div>
+              <div
+                v-if="!incomingDeletions.length && !existingDeletions.length"
+                class="text-caption text-medium-emphasis mt-1"
+              >
+                {{ t('media.adding.duplicates_only_in_library') }}
+              </div>
+              <MediaAddingFileList v-if="is_show_duplicates_by_content_hash" :items="duplicates_by_content_hash" class="mt-2">
+                <template #default="{ item }">
+                  <DuplicatePathRow
+                    v-if="pathsLookSame(item.path, item.duplicate?.path)"
+                    :icon="duplicateMarkers.inLibrary.icon"
+                    :color="duplicateMarkers.inLibrary.color"
+                    :label="t('media.adding.duplicate_file_in_library')"
+                    :path="item.path"
+                  />
+                  <template v-else>
+                    <DuplicatePathRow
+                      :icon="duplicateMarkers.incoming.icon"
+                      :color="duplicateMarkers.incoming.color"
+                      :label="t('media.adding.duplicate_file_incoming')"
+                      :path="item.path"
                     />
-                    <ButtonDocumentation id="data_scraper" dense/>
-                  </div>
+                    <DuplicatePathRow
+                      :icon="item.duplicate?.id ? duplicateMarkers.inLibrary.icon : duplicateMarkers.incoming.icon"
+                      :color="item.duplicate?.id ? duplicateMarkers.inLibrary.color : duplicateMarkers.incoming.color"
+                      :label="item.duplicate?.id ? t('media.adding.duplicate_file_in_library') : t('media.adding.duplicate_file_incoming')"
+                      :path="item.duplicate?.path"
+                    />
+                  </template>
+                </template>
+              </MediaAddingFileList>
+            </div>
+          </section>
+        </v-tabs-window-item>
 
-                  <div
-                    v-if="smartWizard.faces && faceModelNeedsDownload"
-                    class="text-caption text-medium-emphasis mt-2"
-                  >
-                    {{ t('media.adding.download_face_model_hint') }}
-                  </div>
-                  <div
-                    v-if="smartWizard.clip && clipModelNeedsDownload"
-                    class="text-caption text-medium-emphasis mt-2"
-                  >
-                    {{ t('media.adding.download_video_recognition_model_hint') }}
-                  </div>
+        <v-tabs-window-item v-if="task.remoteImport" value="skipped">
+          <div class="text-body-2 text-medium-emphasis mb-2">
+            {{ task.remoteImport.skipped ? t('media.adding.skipped_count', {count: task.remoteImport.skipped}) : t('common.no_results') }}
+          </div>
+          <MediaAddingFileList v-if="task.remoteImport.skippedPaths.length" :items="task.remoteImport.skippedPaths" />
+        </v-tabs-window-item>
 
-                  <div class="d-flex flex-wrap ga-2 mt-2">
-                    <v-btn
-                      v-if="smartWizard.faces && faceModelNeedsDownload"
-                      @click="downloadFaceModel"
-                      :loading="faceModelDownloading"
-                      :disabled="faceModelDownloading || smartWizardRunning"
-                      color="secondary"
-                      rounded
-                      variant="outlined"
-                      size="small"
-                    >
-                      <v-icon icon="mdi-download" start/>
-                      {{ t('media.adding.download_face_model') }}
-                    </v-btn>
-                    <v-btn
-                      v-if="smartWizard.clip && clipModelNeedsDownload"
-                      @click="downloadClipModel"
-                      :loading="clipModelDownloading"
-                      :disabled="clipModelDownloading || smartWizardRunning"
-                      color="secondary"
-                      rounded
-                      variant="outlined"
-                      size="small"
-                    >
-                      <v-icon icon="mdi-download" start/>
-                      {{ t('media.adding.download_video_recognition_model') }}
-                    </v-btn>
-                    <v-btn
-                      @click="runSmartLibraryWizard"
-                      :loading="smartWizardRunning"
-                      :disabled="!canRunSmartWizard || smartWizardRunning || smartWizardBlocked"
-                      color="primary"
-                      rounded
-                      variant="tonal"
-                      size="small"
-                    >
-                      <v-icon icon="mdi-playlist-check" start/>
-                      {{ t('media.adding.make_library_smart_run') }}
-                    </v-btn>
-                    <v-btn
-                      @click="runEverythingPossible"
-                      :loading="smartWizardRunning"
-                      :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
-                      color="primary"
-                      rounded
-                      variant="text"
-                      size="small"
-                    >
-                      <v-icon icon="mdi-auto-fix" start size="18"/>
-                      {{ t('media.adding.make_library_smart_magic') }}
-                    </v-btn>
-                  </div>
-                  <div class="text-caption text-medium-emphasis mt-1">
-                    {{ t('media.adding.make_library_smart_magic_hint') }}
-                  </div>
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-            </v-expansion-panels>
-          </v-card>
-        </section>
+        <v-tabs-window-item value="errors">
+          <MediaAddingFileList v-if="task.errors.length" :items="task.errors" />
+          <div v-else class="text-body-2 text-medium-emphasis">{{ t('common.no_results') }}</div>
+        </v-tabs-window-item>
+      </v-tabs-window>
 
-        <!-- Suggested tags -->
-        <section
-          v-if="activeResult === 'added' && task.added.length > 0 && task.finished && pendingReviewTagCount"
-          class="process-dialog-section process-dialog-section--panel process-dialog-section--review"
+      <section
+        v-if="task.finished && task.remoteImport?.retry && task.remoteImport.remaining"
+        class="process-dialog-section"
+      >
+        <v-btn color="primary" variant="tonal" rounded="lg" @click="task.remoteImport.retry()">
+          {{ t('media.adding.retry_remaining', {count: task.remoteImport.remaining}) }}
+        </v-btn>
+        <div class="text-caption text-medium-emphasis mt-2">{{ t('media.adding.retry_remaining_hint') }}</div>
+      </section>
+
+      <!-- Process added files -->
+      <section
+        v-if="activeResult === 'added' && task.added.length > 0 && canMakeLibrarySmart"
+        class="mt-4 process-dialog-section"
+      >
+        <v-card
+          variant="tonal"
+          color="primary"
+          class="smart-wizard-section pa-3"
         >
-          <div class="text-body-2 font-weight-medium mb-1">
-            {{ t('media.adding.suggested_tags_actions') }}
+          <div class="smart-wizard-section__title text-body-2 font-weight-medium mb-1">
+            {{ t('media.adding.make_library_smart') }}
           </div>
-          <div class="text-caption text-medium-emphasis mb-2">
-            {{ t('media.adding.make_library_smart_review_cta') }}
+          <div class="text-caption text-medium-emphasis mb-3 smart-wizard-section__hint">
+            {{ smartEnhanceHint }}
           </div>
-          <div class="d-flex flex-wrap ga-2">
-            <v-btn
-              v-if="pendingReviewTagCount"
-              @click="acceptAllSuggestedTags"
-              :loading="acceptingSuggestedTags"
-              :disabled="acceptingSuggestedTags"
-              color="primary"
-              rounded
-              size="small"
-              variant="flat"
-            >
-              <v-icon icon="mdi-tag-check-outline" start/>
-              {{ t('media.adding.accept_all_suggested_tags_count', {
-                count: pendingReviewTagCount,
-              }) }}
-            </v-btn>
 
-            <v-btn
-              v-if="pathReviewTagNames.length"
-              @click="openSuggestedTags"
-              color="primary"
-              rounded
-              size="small"
-              variant="outlined"
-            >
-              <v-icon icon="mdi-tag-plus-outline" start/>
-              {{ t('media.adding.review_suggested_tags_count', {
-                count: pathReviewTagNames.length,
-              }) }}
-            </v-btn>
-          </div>
-        </section>
-
-        <!-- Other actions -->
-        <section
-          v-if="activeResult === 'added' && task.added.length > 0 && task.finished && (canReparseTags || canDetectFaces)"
-          class="process-dialog-section process-dialog-section--panel"
-        >
-          <div class="text-caption text-medium-emphasis text-uppercase mb-2">
-            {{ t('media.adding.ai_actions') }}
-          </div>
-          <div class="d-flex flex-wrap ga-2 align-center">
-            <v-btn
-              v-if="canReparseTags"
-              @click="reparseTags"
-              :loading="task.parsingTags"
-              :disabled="task.parsingTags"
-              color="primary"
-              rounded
-              size="small"
-              variant="outlined"
-            >
-              <v-icon icon="mdi-text-box-search-outline" start/>
-              {{ t('media.adding.reparse_tags') }}
-            </v-btn>
-            <ButtonDocumentation
-              v-if="canReparseTags"
-              id="media.parser"
-              dense
-            />
-
-            <v-btn
-              v-if="canDetectFaces && faceModelNeedsDownload"
-              @click="downloadFaceModel"
-              :loading="faceModelDownloading"
-              :disabled="faceModelDownloading || task.detectingFaces"
-              color="secondary"
-              rounded
-              size="small"
-              variant="outlined"
-            >
-              <v-icon icon="mdi-download" start/>
-              {{ t('media.adding.download_face_model') }}
-            </v-btn>
-
-            <v-btn
-              v-if="canDetectFaces && faceModelReady"
-              @click="detectFacesInAddedVideos"
-              :loading="task.detectingFaces"
-              :disabled="task.detectingFaces || faceDetectionBlocked"
-              color="secondary"
-              rounded
-              size="small"
-              variant="flat"
-            >
-              <v-icon icon="mdi-face-recognition" start/>
-              {{ t('media.adding.detect_faces') }}
-            </v-btn>
+          <v-btn
+            class="mb-1"
+            @click="runSafeEnhance"
+            :loading="smartWizardRunning"
+            :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
+            color="primary"
+            rounded
+            variant="flat"
+            size="small"
+          >
+            <v-icon icon="mdi-flash" start size="18"/>
+            {{ t('media.adding.make_library_smart_safe') }}
+          </v-btn>
+          <div class="text-caption text-medium-emphasis mb-2 smart-wizard-section__hint">
+            {{ smartEnhanceSafeHint }}
           </div>
 
           <div
-            v-if="canDetectFaces && faceModelNeedsDownload"
-            class="text-caption text-medium-emphasis mt-2"
+            v-if="smartWizardSummaryLines.length"
+            class="text-caption mb-2 smart-wizard-summary"
           >
-            {{ t('media.adding.download_face_model_hint') }}
+            <div
+              v-for="(line, index) in smartWizardSummaryLines"
+              :key="`smart-summary-${index}`"
+            >
+              {{ line }}
+            </div>
+            <div
+              v-if="smartWizardSummary?.clipIndexed"
+              class="mt-2"
+            >
+              <div class="text-caption text-medium-emphasis mb-1">
+                {{ t('media.adding.make_library_smart_find_scene_tip') }}
+              </div>
+              <v-btn
+                @click="openFindSceneFromEnhance"
+                color="primary"
+                rounded
+                variant="tonal"
+                size="small"
+              >
+                <v-icon icon="mdi-movie-search-outline" start size="18"/>
+                {{ t('media.adding.make_library_smart_find_scene_cta') }}
+              </v-btn>
+            </div>
+          </div>
+          <div
+            v-else-if="pathAutoTagSummary"
+            class="text-caption mb-2"
+          >
+            {{ pathAutoTagSummary }}
           </div>
 
-          <div v-if="task.detectingFaces || task.faceDetectionTotal > 0" class="mt-3">
+          <div v-if="smartWizardRunning || smartWizardProgress > 0" class="mb-2">
             <v-progress-linear
-              v-model="task.faceDetectionProgress"
-              color="secondary"
-              height="18"
+              v-model="smartWizardProgress"
+              color="primary"
+              height="14"
               rounded
-              :striped="task.detectingFaces"
+              :striped="smartWizardRunning"
             >
               <template #default="{ value }">
                 <strong class="process-percents">{{ Math.ceil(value) }} %</strong>
               </template>
             </v-progress-linear>
             <div class="text-caption text-medium-emphasis mt-1">
-              {{ t('media.adding.face_detection_progress', {
-                processed: task.faceDetectionProcessed,
-                total: task.faceDetectionTotal,
-                remaining: task.faceDetectionRemaining,
-              }) }}
+              {{ smartWizardStatus }}
             </div>
           </div>
-        </section>
-      </v-card-text>
-    </v-card>
-  </v-dialog>
+
+          <v-expansion-panels
+            v-model="smartAdvancedOpen"
+            variant="accordion"
+            class="smart-wizard-advanced"
+          >
+            <v-expansion-panel>
+              <v-expansion-panel-title class="text-caption px-2">
+                {{ t('media.adding.make_library_smart_advanced') }}
+              </v-expansion-panel-title>
+              <v-expansion-panel-text class="px-0">
+                <div class="text-caption text-medium-emphasis text-uppercase mb-0 smart-wizard-section__group">
+                  {{ t('media.adding.make_library_smart_group_tags') }}
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.pathTags"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning"
+                    :label="t('media.adding.make_library_smart_path_tags')"
+                  />
+                  <ButtonDocumentation id="media.parser" dense/>
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.neighborTags"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning || !isAddedVideo"
+                    :label="t('media.adding.make_library_smart_neighbor_tags')"
+                  />
+                  <ButtonDocumentation id="media.adding.neighbor_tags" dense/>
+                </div>
+
+                <div class="text-caption text-medium-emphasis text-uppercase mt-2 mb-0 smart-wizard-section__group">
+                  {{ t('media.adding.make_library_smart_group_enrich') }}
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.grids"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning || !isAddedVideo"
+                    :label="t('media.adding.make_library_smart_grids')"
+                  />
+                  <ButtonDocumentation id="settings.files.generated_previews" dense/>
+                </div>
+                <div class="text-caption text-medium-emphasis smart-wizard-nested__hint">
+                  {{ t('media.adding.make_library_smart_grids_hint') }}
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.faces"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning || !isAddedVideo"
+                    :label="t('media.adding.make_library_smart_faces')"
+                  />
+                  <ButtonDocumentation id="media.face_recognition" dense/>
+                </div>
+                <div
+                  v-if="smartWizard.faces"
+                  class="smart-wizard-nested"
+                >
+                  <div class="smart-wizard-option">
+                    <v-checkbox
+                      v-model="smartWizard.blindFaceTags"
+                      density="compact"
+                      hide-details
+                      color="primary"
+                      :disabled="smartWizardRunning || !isAddedVideo || !hasFacePeopleCategory"
+                      :label="t('media.adding.make_library_smart_blind_faces')"
+                    />
+                    <ButtonDocumentation id="media.adding.blind_faces" dense/>
+                  </div>
+                  <div class="text-caption text-medium-emphasis smart-wizard-nested__hint">
+                    {{
+                      hasFacePeopleCategory
+                        ? t('media.adding.make_library_smart_blind_faces_hint')
+                        : t('media.adding.make_library_smart_blind_faces_need_category')
+                    }}
+                  </div>
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.clip"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning || !isAddedVideo"
+                    :label="t('media.adding.make_library_smart_clip')"
+                  />
+                  <ButtonDocumentation id="media.adding.visual_search" dense/>
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.chapters"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning || !isAddedVideo"
+                    :label="t('media.adding.make_library_smart_chapters')"
+                  />
+                  <ButtonDocumentation id="media.adding.chapters" dense/>
+                </div>
+
+                <div class="text-caption text-medium-emphasis text-uppercase mt-2 mb-0 smart-wizard-section__group">
+                  {{ t('media.adding.make_library_smart_group_more') }}
+                </div>
+                <div class="smart-wizard-option">
+                  <v-checkbox
+                    v-model="smartWizard.organize"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning"
+                    :label="t('media.adding.make_library_smart_organize')"
+                  />
+                  <ButtonDocumentation id="media.adding.organize" dense/>
+                </div>
+                <div
+                  v-if="sceneScrapeAvailable"
+                  class="smart-wizard-option"
+                >
+                  <v-checkbox
+                    v-model="smartWizard.scrape"
+                    density="compact"
+                    hide-details
+                    color="primary"
+                    :disabled="smartWizardRunning || !isAddedVideo"
+                    :label="t('media.adding.make_library_smart_scrape')"
+                  />
+                  <ButtonDocumentation id="data_scraper" dense/>
+                </div>
+
+                <div
+                  v-if="smartWizard.faces && faceModelNeedsDownload"
+                  class="text-caption text-medium-emphasis mt-2"
+                >
+                  {{ t('media.adding.download_face_model_hint') }}
+                </div>
+                <div
+                  v-if="smartWizard.clip && clipModelNeedsDownload"
+                  class="text-caption text-medium-emphasis mt-2"
+                >
+                  {{ t('media.adding.download_video_recognition_model_hint') }}
+                </div>
+
+                <div class="d-flex flex-wrap ga-2 mt-2">
+                  <v-btn
+                    v-if="smartWizard.faces && faceModelNeedsDownload"
+                    @click="downloadFaceModel"
+                    :loading="faceModelDownloading"
+                    :disabled="faceModelDownloading || smartWizardRunning"
+                    color="secondary"
+                    rounded
+                    variant="outlined"
+                    size="small"
+                  >
+                    <v-icon icon="mdi-download" start/>
+                    {{ t('media.adding.download_face_model') }}
+                  </v-btn>
+                  <v-btn
+                    v-if="smartWizard.clip && clipModelNeedsDownload"
+                    @click="downloadClipModel"
+                    :loading="clipModelDownloading"
+                    :disabled="clipModelDownloading || smartWizardRunning"
+                    color="secondary"
+                    rounded
+                    variant="outlined"
+                    size="small"
+                  >
+                    <v-icon icon="mdi-download" start/>
+                    {{ t('media.adding.download_video_recognition_model') }}
+                  </v-btn>
+                  <v-btn
+                    @click="runSmartLibraryWizard"
+                    :loading="smartWizardRunning"
+                    :disabled="!canRunSmartWizard || smartWizardRunning || smartWizardBlocked"
+                    color="primary"
+                    rounded
+                    variant="tonal"
+                    size="small"
+                  >
+                    <v-icon icon="mdi-playlist-check" start/>
+                    {{ t('media.adding.make_library_smart_run') }}
+                  </v-btn>
+                  <v-btn
+                    @click="runEverythingPossible"
+                    :loading="smartWizardRunning"
+                    :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
+                    color="primary"
+                    rounded
+                    variant="text"
+                    size="small"
+                  >
+                    <v-icon icon="mdi-auto-fix" start size="18"/>
+                    {{ t('media.adding.make_library_smart_magic') }}
+                  </v-btn>
+                </div>
+                <div class="text-caption text-medium-emphasis mt-1">
+                  {{ t('media.adding.make_library_smart_magic_hint') }}
+                </div>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+        </v-card>
+      </section>
+
+      <!-- Suggested tags -->
+      <section
+        v-if="activeResult === 'added' && task.added.length > 0 && task.finished && pendingReviewTagCount"
+        class="process-dialog-section process-dialog-section--panel process-dialog-section--review"
+      >
+        <div class="text-body-2 font-weight-medium mb-1">
+          {{ t('media.adding.suggested_tags_actions') }}
+        </div>
+        <div class="text-caption text-medium-emphasis mb-2">
+          {{ t('media.adding.make_library_smart_review_cta') }}
+        </div>
+        <div class="d-flex flex-wrap ga-2">
+          <v-btn
+            v-if="pendingReviewTagCount"
+            @click="acceptAllSuggestedTags"
+            :loading="acceptingSuggestedTags"
+            :disabled="acceptingSuggestedTags"
+            color="primary"
+            rounded
+            size="small"
+            variant="flat"
+          >
+            <v-icon icon="mdi-tag-check-outline" start/>
+            {{ t('media.adding.accept_all_suggested_tags_count', {
+              count: pendingReviewTagCount,
+            }) }}
+          </v-btn>
+
+          <v-btn
+            v-if="pathReviewTagNames.length"
+            @click="openSuggestedTags"
+            color="primary"
+            rounded
+            size="small"
+            variant="outlined"
+          >
+            <v-icon icon="mdi-tag-plus-outline" start/>
+            {{ t('media.adding.review_suggested_tags_count', {
+              count: pathReviewTagNames.length,
+            }) }}
+          </v-btn>
+        </div>
+      </section>
+
+      <!-- Other actions -->
+      <section
+        v-if="activeResult === 'added' && task.added.length > 0 && task.finished && (canReparseTags || canDetectFaces)"
+        class="process-dialog-section process-dialog-section--panel"
+      >
+        <div class="text-caption text-medium-emphasis text-uppercase mb-2">
+          {{ t('media.adding.ai_actions') }}
+        </div>
+        <div class="d-flex flex-wrap ga-2 align-center">
+          <v-btn
+            v-if="canReparseTags"
+            @click="reparseTags"
+            :loading="task.parsingTags"
+            :disabled="task.parsingTags"
+            color="primary"
+            rounded
+            size="small"
+            variant="outlined"
+          >
+            <v-icon icon="mdi-text-box-search-outline" start/>
+            {{ t('media.adding.reparse_tags') }}
+          </v-btn>
+          <ButtonDocumentation
+            v-if="canReparseTags"
+            id="media.parser"
+            dense
+          />
+
+          <v-btn
+            v-if="canDetectFaces && faceModelNeedsDownload"
+            @click="downloadFaceModel"
+            :loading="faceModelDownloading"
+            :disabled="faceModelDownloading || task.detectingFaces"
+            color="secondary"
+            rounded
+            size="small"
+            variant="outlined"
+          >
+            <v-icon icon="mdi-download" start/>
+            {{ t('media.adding.download_face_model') }}
+          </v-btn>
+
+          <v-btn
+            v-if="canDetectFaces && faceModelReady"
+            @click="detectFacesInAddedVideos"
+            :loading="task.detectingFaces"
+            :disabled="task.detectingFaces || faceDetectionBlocked"
+            color="secondary"
+            rounded
+            size="small"
+            variant="flat"
+          >
+            <v-icon icon="mdi-face-recognition" start/>
+            {{ t('media.adding.detect_faces') }}
+          </v-btn>
+        </div>
+
+        <div
+          v-if="canDetectFaces && faceModelNeedsDownload"
+          class="text-caption text-medium-emphasis mt-2"
+        >
+          {{ t('media.adding.download_face_model_hint') }}
+        </div>
+
+        <div v-if="task.detectingFaces || task.faceDetectionTotal > 0" class="mt-3">
+          <v-progress-linear
+            v-model="task.faceDetectionProgress"
+            color="secondary"
+            height="18"
+            rounded
+            :striped="task.detectingFaces"
+          >
+            <template #default="{ value }">
+              <strong class="process-percents">{{ Math.ceil(value) }} %</strong>
+            </template>
+          </v-progress-linear>
+          <div class="text-caption text-medium-emphasis mt-1">
+            {{ t('media.adding.face_detection_progress', {
+              processed: task.faceDetectionProcessed,
+              total: task.faceDetectionTotal,
+              remaining: task.faceDetectionRemaining,
+            }) }}
+          </div>
+        </div>
+      </section>
+    </div>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import {ref, computed, nextTick, onMounted, onUnmounted, watch} from 'vue'
-import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
-import DialogHeader from "@/components/elements/DialogHeader.vue"
+import AppDialog from '@/components/elements/AppDialog.vue'
+import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
+import MediaAddingFileList from '@/components/dialogs/MediaAddingFileList.vue'
+import {mediaAddingOutcome} from '@/services/mediaAddingRun'
+import {mediaAddingResultSummary, mediaAddingResultTab, type MediaAddingResultTab} from '@/utils/mediaAddingResult'
 import ButtonDocumentation from "@/components/ui/ButtonDocumentation.vue"
 import DuplicatePathRow from "@/components/dialogs/DuplicatePathRow.vue"
 import {typedApi} from '@/services/typedApi'
@@ -802,14 +724,6 @@ import {buildVideoGridTaskParams} from '@shared/videoPreview'
 import {MEDIA_BULK_LITE_ADDED_CAP} from '@shared/mediaBulkImport'
 import {useAutoSceneScrapeBatch} from '@mediachips/plugin-adult/composables/useAutoSceneScrapeBatch'
 
-interface DialogHeaderButton {
-  icon?: string
-  text?: string
-  color?: string
-  variant?: string
-  action?: () => void
-}
-
 interface MediaDuplicateDetails {
   id?: number
   path?: string
@@ -837,13 +751,10 @@ const getErrorMessage = (error: unknown) =>
   getErrorResponseData<{ message?: string }>(error)?.message
   || (error instanceof Error ? error.message : String(error))
 
-// Props - dialog state is controlled via tasksStore.mediaAdding.dialogProcess
-
-// Emits
-const emit = defineEmits(['close'])
+// Shown while tasksStore.mediaAdding.dialogProcess is set. Stays mounted afterwards (see Dialogs.vue),
+// so enhancement and face detection go on while the dialog is closed.
 
 // Stores and composables
-const {xs} = useDisplay()
 const {t} = useI18n()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
@@ -863,9 +774,12 @@ const {deletingDuplicates, deleteDuplicates: deletePlannedDuplicates} = useDupli
 
 // Reactive state
 const buttons = ref<DialogHeaderButton[]>([])
-const activeResult = ref('added')
-const is_show_duplicates_by_content_hash = ref(false)
-const is_show_moved_files = ref(false)
+const activeResult = ref<MediaAddingResultTab>('added')
+let resultPicked = false
+/** Grows with every new adding run; background jobs compare it to leave the results of a newer run alone. */
+let runId = 0
+const is_show_duplicates_by_content_hash = ref(true)
+const is_show_moved_files = ref(true)
 const {
   clipModelStatus,
   clipModelDownloading,
@@ -910,7 +824,6 @@ const smartWizardRunning = ref(false)
 const smartWizardProgress = ref(0)
 const smartWizardStatus = ref('')
 let smartWizardAbort: AbortController | null = null
-let smartWizardTaskId: string | null = null
 
 const hasFacePeopleCategory = computed(() => {
   const metaId = Number(settingsStore['faceMatch.performerMetaId'] || 0)
@@ -918,41 +831,25 @@ const hasFacePeopleCategory = computed(() => {
 })
 
 let faceDetectionAbort: AbortController | null = null
-let faceDetectionTaskId: string | null = null
 
-const stopBackgroundJobs = () => {
-  if (faceDetectionAbort) {
-    faceDetectionAbort.abort()
-    faceDetectionAbort = null
-  }
-  if (faceDetectionTaskId) {
-    tasksStore.removeTask(faceDetectionTaskId)
-    faceDetectionTaskId = null
-  }
-  if (smartWizardAbort) {
-    smartWizardAbort.abort()
-    smartWizardAbort = null
-  }
-  if (smartWizardTaskId) {
-    tasksStore.removeTask(smartWizardTaskId)
-    smartWizardTaskId = null
-  }
-  smartWizardRunning.value = false
-  task.value.detectingFaces = false
+/** Hides the dialog. Adding, enhancement and face detection go on and can be stopped from the task list. */
+const closeProcessDialog = () => {
+  tasksStore.mediaAdding.dialogProcess = false
 }
 
-const closeProcessDialog = () => {
-  stopBackgroundJobs()
-  // When adding is idle, dismiss the related notification/task with the dialog.
-  if (!task.value.active) {
-    const notificationTaskId = task.value.notificationTaskId
-    if (notificationTaskId) {
-      tasksStore.removeTask(notificationTaskId)
-      task.value.notificationTaskId = null
-    }
-  }
-  tasksStore.mediaAdding.dialogProcess = false
-  emit('close')
+/** Media ids of another library must not be used once it is switched. */
+const stopBackgroundJobs = () => {
+  faceDetectionAbort?.abort()
+  smartWizardAbort?.abort()
+}
+
+const resetRunResults = () => {
+  pathAutoTagSummary.value = ''
+  smartWizardSummary.value = null
+  neighborReviewSuggestions.value = []
+  smartWizardProgress.value = 0
+  smartWizardStatus.value = ''
+  smartAdvancedOpen.value = undefined
 }
 
 const duplicateMarkers = {
@@ -997,6 +894,20 @@ const existingTotal = computed(() =>
   Math.max(duplicates_by_path.value.length, task.value.remoteImport?.inLibrary || 0)
   + moved_files.value.length + duplicates_by_content_hash.value.length,
 )
+const resultCounts = computed(() => ({
+  added: addedTotal.value,
+  existing: existingTotal.value,
+  skipped: task.value.remoteImport?.skipped || 0,
+  errors: task.value.errors.length,
+}))
+const resultSummary = computed(() => mediaAddingResultSummary(resultCounts.value)
+  .map(({tab, count}) => `${t(tab === 'skipped' ? 'media.adding.skipped' : `common.${tab}`)}: ${count}`)
+  .join(' · '))
+const outcomeColor = computed(() => mediaAddingOutcome(task.value).color)
+const keepPickedResult = () => { resultPicked = true }
+const showRelevantResult = () => {
+  if (!resultPicked) activeResult.value = task.value.finished ? mediaAddingResultTab(resultCounts.value) : 'added'
+}
 const addedListCapped = computed(() =>
   addedTotal.value > task.value.added.length
   && task.value.added.length >= MEDIA_BULK_LITE_ADDED_CAP,
@@ -1298,7 +1209,6 @@ const initButtons = () => {
     icon: "stop",
     text: t("common.stop"),
     color: "error",
-    variant: "flat",
     action: stop,
   }]
 }
@@ -1504,6 +1414,9 @@ const detectFacesInAddedVideos = async () => {
   const heavyToken = await tasksStore.acquireHeavyTask('faceDetection')
   if (!heavyToken) return
 
+  const run = runId
+  // Adding files may start meanwhile and replaces these values.
+  const paths = [...task.value.added]
   task.value.detectingFaces = true
   task.value.faceDetectionProgress = 0
   task.value.faceDetectionProcessed = 0
@@ -1531,14 +1444,23 @@ const detectFacesInAddedVideos = async () => {
       controller.abort()
     },
   })
-  faceDetectionTaskId = detectionTaskId
+
+  let facesFound = 0
+  const showProgress = (state: {processed: number, total: number, remaining: number, progress: number}) => {
+    if (run !== runId) return
+    task.value.faceDetectionProcessed = state.processed
+    task.value.faceDetectionTotal = state.total
+    task.value.faceDetectionRemaining = state.remaining
+    task.value.faceDetectionProgress = state.progress
+    task.value.facesFound = facesFound
+  }
 
   try {
     const refreshedMediaIds = new Set<number>()
 
     await typedApi.streamFaceDetection(
       {
-        paths: task.value.added,
+        paths,
         force: false,
       },
       {signal: controller.signal},
@@ -1560,33 +1482,24 @@ const detectFacesInAddedVideos = async () => {
         if (event.type === 'progress') {
           const mediaId = Number(event.mediaId)
           if (Number.isFinite(mediaId) && mediaId > 0) refreshedMediaIds.add(mediaId)
-          task.value.faceDetectionProcessed = Number(event.processed || 0)
-          task.value.faceDetectionTotal = Number(event.total || task.value.faceDetectionTotal || 0)
-          task.value.faceDetectionRemaining = Number(
-            event.remaining ?? Math.max(task.value.faceDetectionTotal - task.value.faceDetectionProcessed, 0),
-          )
-          task.value.facesFound = Number(event.faces || 0)
-          task.value.faceDetectionProgress = task.value.faceDetectionTotal
-            ? Math.min((task.value.faceDetectionProcessed / task.value.faceDetectionTotal) * 100, 100)
-            : 0
+          const processed = Number(event.processed || 0)
+          const total = Number(event.total || paths.length)
+          const remaining = Number(event.remaining ?? Math.max(total - processed, 0))
+          const progress = total ? Math.min((processed / total) * 100, 100) : 0
+          facesFound = Number(event.faces || 0)
+          showProgress({processed, total, remaining, progress})
           tasksStore.updateTask(detectionTaskId, {
-            subtitle: t('media.adding.face_detection_progress', {
-              processed: task.value.faceDetectionProcessed,
-              total: task.value.faceDetectionTotal,
-              remaining: task.value.faceDetectionRemaining,
-            }),
-            progress: task.value.faceDetectionProgress,
+            subtitle: t('media.adding.face_detection_progress', {processed, total, remaining}),
+            progress,
           })
         }
 
         if (event.type === 'complete') {
-          task.value.faceDetectionProcessed = Number(event.processed || task.value.faceDetectionTotal)
-          task.value.faceDetectionTotal = Number(event.total || task.value.faceDetectionTotal)
-          task.value.faceDetectionRemaining = 0
-          task.value.faceDetectionProgress = 100
-          task.value.facesFound = Number(event.faces || 0)
+          const total = Number(event.total || paths.length)
+          facesFound = Number(event.faces || 0)
+          showProgress({processed: Number(event.processed || total), total, remaining: 0, progress: 100})
           tasksStore.updateTask(detectionTaskId, {
-            subtitle: t('media.adding.faces_found', {count: task.value.facesFound}),
+            subtitle: t('media.adding.faces_found', {count: facesFound}),
             progress: 100,
             color: 'success',
             done: true,
@@ -1607,11 +1520,11 @@ const detectFacesInAddedVideos = async () => {
       })
     }
 
-    if (task.value.facesFound > 0) {
+    if (facesFound > 0) {
       setNotification({
         type: 'success',
         title: t('media.adding.face_detection_complete'),
-        text: t('media.adding.faces_found', {count: task.value.facesFound}),
+        text: t('media.adding.faces_found', {count: facesFound}),
         actions: [openProcessAction()],
       })
     } else {
@@ -1626,9 +1539,7 @@ const detectFacesInAddedVideos = async () => {
     console.error('Error detecting faces:', error)
     const isAbortError = error instanceof Error && error.name === 'AbortError'
     if (isAbortError) {
-      if (faceDetectionTaskId === detectionTaskId) {
-        tasksStore.removeTask(detectionTaskId)
-      }
+      tasksStore.removeTask(detectionTaskId)
     } else {
       tasksStore.updateTask(detectionTaskId, {
         subtitle: t('media.adding.face_detection_failed'),
@@ -1645,8 +1556,10 @@ const detectFacesInAddedVideos = async () => {
   } finally {
     tasksStore.releaseHeavyTask(heavyToken)
     if (faceDetectionAbort === controller) faceDetectionAbort = null
-    task.value.status = previousStatus
-    task.value.detectingFaces = false
+    if (run === runId) {
+      task.value.status = previousStatus
+      task.value.detectingFaces = false
+    }
   }
 }
 
@@ -1666,6 +1579,7 @@ const runSmartLibraryWizard = async () => {
   const heavyToken = await tasksStore.acquireHeavyTask('smartLibraryWizard')
   if (!heavyToken) return
 
+  const run = runId
   smartWizardRunning.value = true
   smartWizardProgress.value = 0
   pathAutoTagSummary.value = ''
@@ -1686,7 +1600,6 @@ const runSmartLibraryWizard = async () => {
       controller.abort()
     },
   })
-  smartWizardTaskId = trayTaskId
 
   const mediaEntries = task.value.addedMedia || []
   const mediaIds = addedMediaIds()
@@ -1918,6 +1831,7 @@ const runSmartLibraryWizard = async () => {
           neighborLimit: 24,
           minCount: 1,
         })
+        if (controller.signal.aborted) break
         const flat = flattenNeighborSuggestions(response.items)
         const {high, low} = splitNeighborSuggestionsByCount(flat)
         if (high.length) {
@@ -1979,7 +1893,7 @@ const runSmartLibraryWizard = async () => {
               operationsStore.create_folder_move_media.dialog = true
             } else {
               const runOrganize = await confirmSmartWizardOrganize(prefs.root)
-              if (runOrganize) {
+              if (runOrganize && !controller.signal.aborted) {
                 const mediaById = new Map(
                   (itemsStore.entities || []).map((item) => [Number(item.id), item]),
                 )
@@ -2085,8 +1999,8 @@ const runSmartLibraryWizard = async () => {
   } finally {
     tasksStore.releaseHeavyTask(heavyToken)
     if (smartWizardAbort === controller) smartWizardAbort = null
-    if (smartWizardTaskId === trayTaskId) smartWizardTaskId = null
     smartWizardRunning.value = false
+    if (run !== runId) resetRunResults()
   }
 }
 
@@ -2111,13 +2025,11 @@ const onSuggestedTagsReviewed = (payload: {
 onMounted(() => {
   syncStopButton()
   eventBus.on('tagsAdd:completed', onSuggestedTagsReviewed)
-  if (task.value && !task.value.finished) {
-    task.value.active = true
-  }
 })
 
 onUnmounted(() => {
   eventBus.off('tagsAdd:completed', onSuggestedTagsReviewed)
+  stopBackgroundJobs()
 })
 
 // Watchers
@@ -2126,18 +2038,31 @@ watch(() => Boolean(task.value.remoteImport), (remote) => {
 })
 
 watch(() => tasksStore.mediaAdding.dialogProcess, (open, wasOpen) => {
-  if (open && !wasOpen) activeResult.value = 'added'
-  if (wasOpen && !open) {
-    stopBackgroundJobs()
-    if (!task.value.active) {
-      const notificationTaskId = task.value.notificationTaskId
-      if (notificationTaskId) {
-        tasksStore.removeTask(notificationTaskId)
-        task.value.notificationTaskId = null
-      }
+  if (open) {
+    if (!task.value.finished) task.value.active = true
+    resultPicked = false
+    showRelevantResult()
+  }
+  // When adding is idle, dismiss the related notification/task with the dialog.
+  if (wasOpen && !open && !task.value.active) {
+    const notificationTaskId = task.value.notificationTaskId
+    if (notificationTaskId) {
+      tasksStore.removeTask(notificationTaskId)
+      task.value.notificationTaskId = null
     }
   }
-})
+}, {immediate: true})
+
+// Sync: a job that ends in the same tick must already see that its run is over.
+watch(() => task.value.finished, (finished, wasFinished) => {
+  if (finished || !wasFinished) return
+  runId++
+  resultPicked = false
+  activeResult.value = 'added'
+  if (!smartWizardRunning.value) resetRunResults()
+}, {flush: 'sync'})
+
+watch([() => appStore.dbPath, () => appStore.localhost], stopBackgroundJobs, {flush: 'sync'})
 
 watch(
   () => [task.value?.active, task.value?.finished, task.value?.stopped, task.value.remoteImport?.stopping] as const,
@@ -2148,6 +2073,7 @@ watch(
 
 watch(() => task.value?.finished, (finished) => {
   if (finished) {
+    showRelevantResult()
     clearStopButton()
     if (task.value && !task.value.stopped) {
       task.value.progress = 100
@@ -2183,31 +2109,6 @@ watch(canDetectFaces, (enabled) => {
   padding: 1px 4px 1px;
   border-radius: 10px;
   line-height: 1;
-}
-
-.selectable {
-  user-select: text;
-  cursor: text;
-}
-
-.virtual-scroller {
-  :deep(.v-virtual-scroll__item) {
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.05);
-    }
-  }
-}
-
-.process-file-row--striped {
-  background-color: rgba(var(--v-theme-on-surface), 0.04);
-}
-
-.duplicate-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  justify-content: center;
-  min-height: 40px;
 }
 
 .process-dialog-section {
@@ -2329,9 +2230,28 @@ watch(canDetectFaces, (enabled) => {
   max-width: 36rem;
   font-size: 0.75rem;
 }
+
+.media-adding-process__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin-top: 10px;
+}
+
 /* Long file paths in the status must wrap instead of widening the dialog on phones. */
 .media-adding-process__status {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.media-adding-process__summary {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-adding-process__tabs {
+  margin-top: 8px;
 }
 </style>

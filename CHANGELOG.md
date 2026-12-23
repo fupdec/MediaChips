@@ -28,11 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The window of the adding process sums up the result in one line, opens the tab that explains it (errors or existing files when nothing was added) and shows files in larger rows that wrap long paths.
+- Closing that window no longer cancels enhancement and face detection: they go on in the background and can be stopped from the task list.
 - Dialogs for playlists, tabs, media types, tag categories and fields, saved filters, watched folders, NAS and cloud connections, and the icon, folder, gallery, tag photo and marker category pickers share one layout: standard widths, full screen on phones and every action in the header. Saving a playlist closes its dialog.
 - Icons in the icon picker can be chosen from the keyboard, and the current icon is highlighted.
 
 ### Fixed
 
+- Scanning a folder for duplicates no longer shows files added by the previous run.
 - Deleting duplicates after adding media or scanning a folder can no longer remove every copy of a file: each file is compared in full with the copy that stays, files used by a card are kept, and the confirmation and summary show how many files are deleted, kept and why.
 - Renaming a saved filter keeps the dialog open and shows the reason when saving fails, instead of closing without a message.
 - Closing the marker tag category picker or the quick rename of a saved filter asks before dropping changes.

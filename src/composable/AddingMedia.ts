@@ -1054,13 +1054,8 @@ export const useMediaAdding = () => {
       return
     }
 
-    task.value.remoteImport = null
+    resetMediaAddingRun(task.value)
     task.value.status = t('media.adding.scanning_files')
-    task.value.progress = 0
-    task.value.duplicates = []
-    task.value.errors = []
-    task.value.finished = false
-    task.value.stopped = false
 
     const abortController = new AbortController()
     // Respect the process dialog stop flag via polling abort
