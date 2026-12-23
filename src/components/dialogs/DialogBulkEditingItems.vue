@@ -325,6 +325,12 @@ const editModes = computed((): BulkEditMode[] => [
     color: 'success',
     label: t('bulk_editing.mode_add_short'),
   },
+  {
+    type: 4,
+    icon: 'mdi-minus-circle-outline',
+    color: 'deep-orange',
+    label: t('bulk_editing.mode_remove_short'),
+  },
 ])
 
 const {build: buildButtons} = useEditDialogButtons()
@@ -409,16 +415,16 @@ const save = async () => {
     return
   }
 
+  const notificationDetails = [
+    ...selected_items_ids.slice(0, 2).map(id => itemsStore.getItemById(id)?.name || `#${id}`),
+    editableFields.value.filter(field => (edits.value[field.key] || 0) > 0).map(field => field.name).join(', '),
+  ]
   saving.value = true
 
   try {
     await typedApi.applyBulkMeta({
       itemType: items_type,
       itemIds: selected_items_ids,
-  const notificationDetails = [
-    ...selected_items_ids.slice(0, 2).map(id => itemsStore.getItemById(id)?.name || `#${id}`),
-    editableFields.value.filter(field => (edits.value[field.key] || 0) > 0).map(field => field.name).join(', '),
-  ]
       changes,
       presetChanges,
     })
@@ -446,13 +452,13 @@ const save = async () => {
     }
 
     setNotification({
+      context: notificationDetails,
       type: 'success',
       title: t('bulk_editing.save_success', {count: selected_items_ids.length}),
     })
 
     close()
 
-      context: notificationDetails,
     const reloadList = shouldReloadListAfterBulkAction(selected_items_ids)
     listSync.getItemsFromDb(reloadList
       ? {type: items_type}
@@ -470,13 +476,13 @@ const save = async () => {
     console.error('Error saving bulk edits:', error)
 
     setNotification({
+      context: notificationDetails,
       type: 'error',
       title: t('bulk_editing.save_error'),
       text: getErrorResponseData<{ message?: string }>(error)?.message
         || (error instanceof Error ? error.message : String(error)),
     })
   } finally {
-      context: notificationDetails,
     saving.value = false
   }
 }

@@ -148,5 +148,17 @@ export function createTagsInMediaRepository(db: DrizzleClient) {
         ))
         .run()
     },
+
+    deleteByMediaIdsMetaAndTagIds(mediaIds: number[], metaId: number, tagIds: number[]): void {
+      if (!mediaIds.length || !tagIds.length) return
+
+      db.delete(tagsInMedia)
+        .where(and(
+          inArray(tagsInMedia.mediaId, mediaIds),
+          eq(tagsInMedia.metaId, metaId),
+          inArray(tagsInMedia.tagId, tagIds),
+        ))
+        .run()
+    },
   }
 }

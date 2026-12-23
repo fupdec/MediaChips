@@ -70,4 +70,20 @@ describe('applyBulkTagChanges', () => {
       {tagId: 4, metaId: 30},
     ])
   })
+
+  it('removes selected tags without clearing the rest of the meta', () => {
+    const tags = [
+      {tagId: 1, metaId: 10},
+      {tagId: 2, metaId: 10},
+      {tagId: 3, metaId: 10},
+      {tagId: 4, metaId: 20},
+    ]
+    expect(applyBulkTagChanges(tags, [
+      {metaId: 10, editType: 4, metaType: 'array', value: [2, 99, 2]},
+    ])).toEqual([
+      {tagId: 1, metaId: 10},
+      {tagId: 3, metaId: 10},
+      {tagId: 4, metaId: 20},
+    ])
+  })
 })

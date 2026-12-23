@@ -125,5 +125,17 @@ export function createTagsInTagRepository(db: DrizzleClient) {
         ))
         .run()
     },
+
+    deleteByParentTagIdsMetaAndTagIds(parentTagIds: number[], metaId: number, tagIds: number[]): void {
+      if (!parentTagIds.length || !tagIds.length) return
+
+      db.delete(tagsInTags)
+        .where(and(
+          inArray(tagsInTags.parentTagId, parentTagIds),
+          eq(tagsInTags.metaId, metaId),
+          inArray(tagsInTags.tagId, tagIds),
+        ))
+        .run()
+    },
   }
 }

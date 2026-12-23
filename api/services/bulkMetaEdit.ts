@@ -142,6 +142,20 @@ function applyBulkMetaEditSync(db: ApiDb, options: BulkMetaEditOptions): BulkMet
           }
         }
       }
+    } else if (editType === 4 && metaType === 'array') {
+      const tagIds = Array.isArray(value)
+        ? value.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+        : []
+
+      if (tagIds.length) {
+        for (const batch of chunkArray(uniqueItemIds)) {
+          if (itemType === 'media') {
+            tagsInMediaRepo.deleteByMediaIdsMetaAndTagIds(batch, metaId, tagIds)
+          } else {
+            tagsInTagRepo.deleteByParentTagIdsMetaAndTagIds(batch, metaId, tagIds)
+          }
+        }
+      }
     }
 
     appliedChanges += 1

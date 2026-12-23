@@ -97,6 +97,13 @@ export function applyBulkTagChanges(
         seen.add(tagId)
         next.push({tagId, metaId})
       }
+      continue
+    }
+    if (editType === 4) {
+      const remove = new Set(tagIds)
+      next = next.filter((entry) =>
+        !(Number(entry.metaId) === metaId && remove.has(Number(entry.tagId)))
+      )
     }
   }
   return next

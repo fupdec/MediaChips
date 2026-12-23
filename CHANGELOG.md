@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Optional automatic system-player playback for unsupported local videos; the built-in player starts transcoding when the browser reports an unsupported video codec or container.
 
+- Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
+
 ### Fixed
 
 - Timeline hover previews no longer fail for 4096×2160 videos and other aspect ratios that produced odd preview tile dimensions.

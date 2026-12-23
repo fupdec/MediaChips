@@ -234,10 +234,11 @@ const onSetMode = (mode: unknown) => {
   if (typeof mode === 'number') emit('set-mode', mode)
 }
 
-// Arrays (tags) can also be appended to; every other field is either replaced or cleared.
+// Arrays (tags) can also be appended to or have selected tags removed;
+// every other field is either replaced or cleared.
 const modes = computed(() => {
   const byType = (type: number) => props.allModes.find((mode) => mode.type === type)
-  const order = props.field.type === 'array' ? [0, 3, 2, 1] : [0, 2, 1]
+  const order = props.field.type === 'array' ? [0, 3, 4, 2, 1] : [0, 2, 1]
   return order.map(byType).filter((mode): mode is BulkEditMode => !!mode)
 })
 
@@ -246,9 +247,12 @@ const fieldCardClass = computed(() => ({
   'bulk-row--delete': props.editType === 1,
   'bulk-row--replace': props.editType === 2,
   'bulk-row--add': props.editType === 3,
+  'bulk-row--remove': props.editType === 4,
 }))
 
-const showValueInput = computed(() => props.editType === 2 || props.editType === 3)
+const showValueInput = computed(() =>
+  props.editType === 2 || props.editType === 3 || props.editType === 4
+)
 
 const fieldMeta = computed(() => props.field.meta || {})
 </script>
@@ -266,6 +270,10 @@ const fieldMeta = computed(() => props.field.meta || {})
 
 .bulk-row--add {
   box-shadow: inset 3px 0 0 rgb(var(--v-theme-success)) !important;
+}
+
+.bulk-row--remove {
+  box-shadow: inset 3px 0 0 #ff5722 !important;
 }
 
 .bulk-row__label {
