@@ -5158,7 +5158,6 @@ const pl = {
       select_icon: 'Wybierz ikonę',
       icon_selection: 'Wybór ikony',
       search_icons: 'Szukaj ikon...',
-      apply_icon: 'Zastosuj ikonę',
       no_additional_settings: 'Brak dodatkowych ustawień dla tego typu pola',
     },
     sorting: {

@@ -5158,7 +5158,6 @@ const tr = {
       select_icon: 'Simge seç',
       icon_selection: 'Simge seçimi',
       search_icons: 'Simge ara...',
-      apply_icon: 'Simgeyi uygula',
       no_additional_settings: 'Bu alan türü için ek ayar yok',
     },
     sorting: {

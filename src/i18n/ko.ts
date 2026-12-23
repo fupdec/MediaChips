@@ -5158,7 +5158,6 @@ const ko = {
       select_icon: '아이콘 선택',
       icon_selection: '아이콘 선택',
       search_icons: '아이콘 검색...',
-      apply_icon: '아이콘 적용',
       no_additional_settings: '이 필드 유형에는 추가 설정이 없습니다',
     },
     sorting: {

@@ -1,83 +1,66 @@
 <template>
-  <div>
-    <v-dialog
-      v-if="dialog"
-      :model-value="dialog"
-      @update:model-value="onToggle"
-      scrollable
-      width="520"
+  <AppDialog
+    v-if="dialog"
+    :model-value="dialog"
+    :title="t('media.type.adding_media_type')"
+    icon="shape-plus-outline"
+    :buttons="buttons"
+    :guard="guard"
+  >
+    <v-form
+      v-model="valid"
+      ref="form"
+      @submit.prevent="addMeta"
     >
-      <v-card rounded="xl">
-        <DialogHeader
-          icon="shape-plus-outline"
-          :header="t('media.type.adding_media_type')"
-          :buttons="buttons"
-          closable
-          :dirty="dirty"
-          @close="requestClose"
-        />
+      <!-- Browsers submit a form with several fields on Enter only if it has a submit button. -->
+      <button type="submit" hidden />
+      <v-text-field
+        v-model="name"
+        autofocus
+        :rules="[nameRules]"
+        :label="t('common.name')"
+        variant="outlined"
+        density="comfortable"
+        rounded="lg"
+        class="mb-3"
+        hide-details="auto"
+      />
 
-        <v-card-text class="pa-4 pa-sm-6">
-          <v-form
-            v-model="valid"
-            ref="form"
-            class="flex-grow-1"
-            @submit.prevent="addMeta"
-          >
-            <!-- Browsers submit a form with several fields on Enter only if it has a submit button. -->
-            <button type="submit" hidden />
-            <v-text-field
-              v-model="name"
-              autofocus
-              :rules="[nameRules]"
-              :label="t('common.name')"
-              variant="outlined"
-              density="comfortable"
-              rounded="lg"
-              class="mb-3"
-              hide-details="auto"
-            />
+      <v-combobox
+        v-model="extensions"
+        :hide-no-data="!search"
+        :items="[]"
+        :rules="[v => v.length > 0 || t('validation.extension_required')]"
+        v-model:search="search"
+        hide-selected
+        :label="t('media.type.extensions')"
+        :hint="t('media.type.file_extensions_hint')"
+        multiple
+        chips
+        closable-chips
+        variant="outlined"
+        density="comfortable"
+        rounded="lg"
+        class="mb-3"
+        hide-details="auto"
+        persistent-hint
+      >
+        <template #no-data>
+          <v-list-item @click="addExt">
+            <span class="mr-2 text-subtitle-2">{{ t('common.add') }}</span>
+            <v-chip size="small">
+              {{ search }}
+            </v-chip>
+          </v-list-item>
+        </template>
+      </v-combobox>
 
-            <v-combobox
-              v-model="extensions"
-              :hide-no-data="!search"
-              :items="[]"
-              :rules="[v => v.length > 0 || t('validation.extension_required')]"
-              v-model:search="search"
-              hide-selected
-              :label="t('media.type.extensions')"
-              :hint="t('media.type.file_extensions_hint')"
-              multiple
-              chips
-              closable-chips
-              variant="outlined"
-              density="comfortable"
-              rounded="lg"
-              class="mb-3"
-              hide-details="auto"
-              persistent-hint
-            >
-              <template #no-data>
-                <v-list-item @click="addExt">
-                  <span class="mr-2 text-subtitle-2">{{ t('common.add') }}</span>
-                  <v-chip size="small">
-                    {{ search }}
-                  </v-chip>
-                </v-list-item>
-              </template>
-            </v-combobox>
-
-            <DialogIcons
-              :icon="icon"
-              @apply="changeIcon"
-            />
-          </v-form>
-        </v-card-text>
-      </v-card>
-
-      <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
-    </v-dialog>
-  </div>
+      <DialogIcons
+        :icon="icon"
+        @apply="changeIcon"
+      />
+    </v-form>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
@@ -87,8 +70,7 @@ import type {VFormInstance} from '@/types/vue'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
-import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
@@ -175,7 +157,7 @@ function close() {
   emit('close')
 }
 
-const {dirty, confirmOpen: unsavedConfirm, requestClose, discard, onToggle} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => ({name: name.value || '', extensions: extensions.value || [], icon: icon.value}),
   close,
   busy: () => saving.value,

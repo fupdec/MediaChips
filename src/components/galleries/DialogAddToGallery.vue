@@ -1,68 +1,63 @@
 <template>
-  <v-dialog model-value :fullscreen="smAndDown" scrollable width="600" @update:model-value="emit('close')">
-    <v-card rounded="xl">
-      <DialogHeader
-        icon="image-album"
-        :header="t('galleries.add_to_gallery')"
-        :subheader="t('galleries.selected_count', {count: mediaIds.length}, mediaIds.length)"
-        :buttons="buttons"
-        closable
-        @close="emit('close')"
-      />
-      <v-card-text class="pa-4">
-        <v-text-field
-          v-model="newTitle"
-          :placeholder="t('galleries.new')"
-          prepend-inner-icon="mdi-plus"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          class="mb-4"
-          @keydown.enter="createAndAdd"
-        />
+  <AppDialog
+    model-value
+    :title="t('galleries.add_to_gallery')"
+    :subtitle="t('galleries.selected_count', {count: mediaIds.length}, mediaIds.length)"
+    icon="image-album"
+    :buttons="buttons"
+    :close-disabled="busy"
+    @close="emit('close')"
+  >
+    <v-text-field
+      v-model="newTitle"
+      :label="t('galleries.new')"
+      prepend-inner-icon="mdi-plus"
+      variant="outlined"
+      density="comfortable"
+      rounded="lg"
+      hide-details
+      class="mb-4"
+      @keydown.enter="createAndAdd"
+    />
 
-        <v-text-field
-          v-model="query"
-          :placeholder="t('galleries.search')"
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          clearable
-          class="mb-2"
-        />
-        <div v-if="loaded && !items.length" class="text-medium-emphasis pa-4 text-center">
-          {{ t('galleries.no_manual') }}
-        </div>
-        <v-list density="compact" class="bg-transparent">
-          <v-list-item
-            v-for="item in items"
-            :key="item.id"
-            :title="item.title"
-            :subtitle="t('galleries.image_count', {count: item.imageCount}, item.imageCount)"
-            :disabled="busy"
-            @click="addTo(item)"
-          >
-            <template #prepend>
-              <v-avatar rounded="lg" size="44" class="me-3">
-                <v-img :src="coverSrc(item)" cover />
-              </v-avatar>
-            </template>
-          </v-list-item>
-        </v-list>
-      </v-card-text>
-    </v-card>
-  </v-dialog>
+    <v-text-field
+      v-model="query"
+      :label="t('galleries.search')"
+      prepend-inner-icon="mdi-magnify"
+      variant="outlined"
+      density="comfortable"
+      rounded="lg"
+      hide-details
+      clearable
+      class="mb-2"
+    />
+    <div v-if="loaded && !items.length" class="text-medium-emphasis pa-4 text-center">
+      {{ t('galleries.no_manual') }}
+    </div>
+    <v-list density="compact" class="bg-transparent">
+      <v-list-item
+        v-for="item in items"
+        :key="item.id"
+        :title="item.title"
+        :subtitle="t('galleries.image_count', {count: item.imageCount}, item.imageCount)"
+        :disabled="busy"
+        @click="addTo(item)"
+      >
+        <template #prepend>
+          <v-avatar rounded="lg" size="44" class="me-3">
+            <v-img :src="coverSrc(item)" cover />
+          </v-avatar>
+        </template>
+      </v-list-item>
+    </v-list>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useDisplay} from 'vuetify'
 import {useAppStore} from '@/stores/app'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
@@ -79,7 +74,6 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const appStore = useAppStore()
-const {smAndDown} = useDisplay()
 
 const items = ref<GalleryListItem[]>([])
 const query = ref('')
@@ -91,7 +85,7 @@ const buttons = computed(() => [{
   icon: 'plus',
   text: t('galleries.create'),
   color: 'success',
-  variant: 'flat',
+  shortcut: 'mod+s',
   disabled: !newTitle.value.trim(),
   loading: busy.value,
   action: createAndAdd,

@@ -1,83 +1,83 @@
 <template>
-  <v-dialog v-model="open" :attach="attach" max-width="540" :z-index="4100" scrollable @keydown.enter.stop>
-    <v-card rounded="xl" class="marker-categories-dialog">
-      <DialogHeader icon="filter-cog-outline" :header="t('player.mark_dialog.tag_categories')" closable @close="open = false"/>
-      <v-card-text class="marker-categories-dialog__content">
-        <p class="marker-categories-dialog__hint">{{ t('player.mark_dialog.tag_categories_hint') }}</p>
+  <AppDialog
+    :model-value="open"
+    :title="t('player.mark_dialog.tag_categories')"
+    :subtitle="`${selectedCount} / ${categories.length}`"
+    icon="filter-cog-outline"
+    :attach="attach"
+    :z-index="4100"
+    :buttons="buttons"
+    :guard="guard"
+    @keydown.enter.stop
+  >
+    <p class="marker-categories-dialog__hint">{{ t('player.mark_dialog.tag_categories_hint') }}</p>
 
-        <div class="marker-categories-dialog__all" :class="{'is-active': all}">
-          <span class="marker-categories-dialog__all-icon" aria-hidden="true">
-            <v-icon icon="mdi-tag-multiple-outline" size="22"/>
-          </span>
-          <v-switch
-            v-model="all"
-            :label="t('player.mark_dialog.all_tag_categories')"
-            :disabled="saving"
-            color="primary"
-            density="compact"
-            hide-details
-            inset
-          />
-        </div>
+    <div class="marker-categories-dialog__all" :class="{'is-active': all}">
+      <span class="marker-categories-dialog__all-icon" aria-hidden="true">
+        <v-icon icon="mdi-tag-multiple-outline" size="22"/>
+      </span>
+      <v-switch
+        v-model="all"
+        :label="t('player.mark_dialog.all_tag_categories')"
+        :disabled="saving"
+        color="primary"
+        density="compact"
+        hide-details
+        inset
+      />
+    </div>
 
-        <v-text-field
-          v-model="search"
-          :placeholder="t('all_tags.search_categories')"
-          :aria-label="t('all_tags.search_categories')"
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          density="compact"
-          rounded="lg"
-          hide-details
-          clearable
-          class="marker-categories-dialog__search"
+    <v-text-field
+      v-model="search"
+      :placeholder="t('all_tags.search_categories')"
+      :aria-label="t('all_tags.search_categories')"
+      prepend-inner-icon="mdi-magnify"
+      variant="outlined"
+      density="compact"
+      rounded="lg"
+      hide-details
+      clearable
+      class="marker-categories-dialog__search"
+    />
+
+    <div class="marker-categories-dialog__list">
+      <label
+        v-for="category in filteredCategories"
+        :key="category.id"
+        class="marker-categories-dialog__category"
+        :class="{'is-selected': all || selected.includes(category.id), 'is-disabled': all || saving}"
+      >
+        <span class="marker-categories-dialog__category-icon" aria-hidden="true">
+          <v-icon :icon="`mdi-${String(category.icon || 'tag-outline').replace(/^mdi-/, '')}`" size="20"/>
+        </span>
+        <span class="marker-categories-dialog__category-name">{{ category.name }}</span>
+        <input
+          v-model="selected"
+          type="checkbox"
+          :value="category.id"
+          :disabled="all || saving"
+          :aria-label="category.name"
+        >
+        <v-icon
+          :icon="all || selected.includes(category.id) ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'"
+          size="22"
+          class="marker-categories-dialog__check"
+          aria-hidden="true"
         />
-
-        <div class="marker-categories-dialog__list">
-          <label
-            v-for="category in filteredCategories"
-            :key="category.id"
-            class="marker-categories-dialog__category"
-            :class="{'is-selected': all || selected.includes(category.id), 'is-disabled': all || saving}"
-          >
-            <span class="marker-categories-dialog__category-icon" aria-hidden="true">
-              <v-icon :icon="`mdi-${String(category.icon || 'tag-outline').replace(/^mdi-/, '')}`" size="20"/>
-            </span>
-            <span class="marker-categories-dialog__category-name">{{ category.name }}</span>
-            <input
-              v-model="selected"
-              type="checkbox"
-              :value="category.id"
-              :disabled="all || saving"
-              :aria-label="category.name"
-            >
-            <v-icon
-              :icon="all || selected.includes(category.id) ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'"
-              size="22"
-              class="marker-categories-dialog__check"
-              aria-hidden="true"
-            />
-          </label>
-          <div v-if="!filteredCategories.length" class="marker-categories-dialog__empty">
-            <v-icon icon="mdi-tag-search-outline" size="32" class="mb-2"/>
-            <span>{{ t(categories.length ? 'all_tags.no_categories_filtered' : 'all_tags.no_categories') }}</span>
-          </div>
-        </div>
-      </v-card-text>
-      <v-card-actions class="marker-categories-dialog__actions">
-        <span class="marker-categories-dialog__count">{{ selectedCount }} / {{ categories.length }}</span>
-        <v-spacer/>
-        <v-btn :text="t('common.cancel')" :disabled="saving" rounded="lg" @click="open = false"/>
-        <v-btn :text="t('common.apply')" :loading="saving" color="primary" variant="flat" rounded="lg" prepend-icon="mdi-check" @click="save"/>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+      </label>
+      <div v-if="!filteredCategories.length" class="marker-categories-dialog__empty">
+        <v-icon icon="mdi-tag-search-outline" size="32" class="mb-2"/>
+        <span>{{ t(categories.length ? 'all_tags.no_categories_filtered' : 'all_tags.no_categories') }}</span>
+      </div>
+    </div>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {typedApi} from '@/services/typedApi'
@@ -100,14 +100,29 @@ const filteredCategories = computed(() => {
 })
 const selectedCount = computed(() => all.value ? categories.value.length
   : categories.value.filter((category) => selected.value.includes(category.id)).length)
+const guard = useUnsavedGuard({
+  snapshot: () => all.value ? null : [...selected.value].sort((a, b) => a - b),
+  close: () => { open.value = false },
+  busy: () => saving.value,
+})
+const buttons = computed(() => [{
+  icon: 'content-save',
+  text: t('common.save'),
+  color: 'success',
+  shortcut: 'mod+s',
+  loading: saving.value,
+  action: save,
+}])
 watch(open, (value) => {
   if (!value) return
   search.value = ''
   const ids = parseMarkerCategories(settings.marker_tag_categories)
   all.value = ids === null
   selected.value = ids ?? categories.value.map((meta) => meta.id)
+  guard.markClean()
 })
 async function save() {
+  if (saving.value) return
   saving.value = true
   const value = JSON.stringify(all.value ? null : selected.value)
   try {
@@ -123,10 +138,6 @@ async function save() {
 </script>
 
 <style scoped>
-.marker-categories-dialog__content {
-  padding: 20px 24px 12px !important;
-}
-
 .marker-categories-dialog__hint {
   margin: 0 0 18px;
   color: rgba(var(--v-theme-on-surface), 0.65);
@@ -251,17 +262,5 @@ async function save() {
   text-align: center;
   color: rgba(var(--v-theme-on-surface), 0.55);
   font-size: 0.875rem;
-}
-
-.marker-categories-dialog__actions {
-  padding: 16px 24px;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  gap: 8px;
-}
-
-.marker-categories-dialog__count {
-  color: rgba(var(--v-theme-on-surface), 0.55);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -3973,7 +3973,6 @@ const fr = {
       select_icon: 'Sélectionner l\'icône',
       icon_selection: 'Sélection d\'icônes',
       search_icons: 'Icônes de recherche...',
-      apply_icon: 'Icône Appliquer',
       no_additional_settings: 'Aucun paramètre supplémentaire disponible pour ce type de champ',
     },
     sorting: {

@@ -3973,7 +3973,6 @@ const de = {
       select_icon: 'Symbol auswählen',
       icon_selection: 'Symbolauswahl',
       search_icons: 'Suchsymbole...',
-      apply_icon: 'Symbol anwenden',
       no_additional_settings: 'Für diesen Feldtyp sind keine weiteren Einstellungen verfügbar',
     },
     sorting: {

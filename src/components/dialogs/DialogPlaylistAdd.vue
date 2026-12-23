@@ -1,43 +1,28 @@
 <template>
-  <v-dialog
+  <AppDialog
     v-if="dialog"
-    :model-value="dialogLocal"
-    @update:model-value="onToggle"
-    :fullscreen="smAndDown"
-    scrollable
-    width="600"
+    :model-value="dialog"
+    :title="t('playlists.new_playlist')"
+    icon="playlist-plus"
+    :buttons="buttons"
+    :guard="guard"
   >
-    <v-card rounded="xl">
-      <DialogHeader
-        icon="playlist-plus"
-        :dirty="dirty"
-        @close="requestClose"
-        :header="t('playlists.new_playlist')"
-        :buttons="buttons"
-        closable
+    <v-form
+      v-model="valid"
+      ref="form"
+      @submit.prevent="addPlaylist"
+    >
+      <v-text-field
+        v-model="name"
+        :rules="[nameRules]"
+        :label="t('playlists.playlist_name')"
+        variant="outlined"
+        density="comfortable"
+        rounded="lg"
+        autofocus
       />
-
-      <v-form
-        v-model="valid"
-        ref="form"
-        @submit.prevent="addPlaylist"
-      >
-        <v-card-text class="pa-4">
-          <v-text-field
-            v-model="name"
-            :rules="[nameRules]"
-            :placeholder="t('playlists.playlist_name')"
-            variant="outlined"
-            density="comfortable"
-            rounded="lg"
-            autofocus
-          ></v-text-field>
-        </v-card-text>
-      </v-form>
-    </v-card>
-
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
-  </v-dialog>
+    </v-form>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
@@ -45,14 +30,12 @@ import {ref, computed, watch} from 'vue';
 import type {PropType} from 'vue';
 import type {VFormInstance} from '@/types/vue';
 import {useI18n} from 'vue-i18n';
-import {useDisplay} from 'vuetify';
 import {addMediaToPlaylist, notifyPlaylistAdd} from '@/services/playlistAddMedia'
 import {typedApi} from '@/services/typedApi';
 import {validateName} from '@/services/formatUtils';
 import {setNotification} from '@/services/notificationService';
 import {notifyRequestError} from '@/services/requestErrorNotice';
-import DialogHeader from '@/components/elements/DialogHeader.vue';
-import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue';
+import AppDialog from '@/components/elements/AppDialog.vue';
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard';
 import {useItemsStore} from '@/stores/items';
 import {reloadPlaylistsCatalog} from '@/composable/appCatalogs';
@@ -67,11 +50,9 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'add']);
 
-const {smAndDown} = useDisplay()
 const itemsStore = useItemsStore()
 const {t} = useI18n()
 
-const dialogLocal = ref(props.dialog);
 const name = ref('');
 const valid = ref(false);
 const saving = ref(false);
@@ -81,7 +62,6 @@ const buttons = computed(() => [{
   icon: "plus",
   text: t('common.add'),
   color: "success",
-  variant: "flat",
   shortcut: "mod+s",
   loading: saving.value,
   action: () => {
@@ -89,17 +69,8 @@ const buttons = computed(() => [{
   },
 }]);
 
-// Следим за изменением props.dialog и синхронизируем с локальной переменной
 watch(() => props.dialog, (newVal) => {
-  dialogLocal.value = newVal;
   if (newVal) name.value = '';
-});
-
-// Следим за изменением dialogLocal и эмитим событие при закрытии
-watch(dialogLocal, (newVal) => {
-  if (!newVal) {
-    close();
-  }
 });
 
 const addPlaylist = async () => {
@@ -159,7 +130,7 @@ const close = () => {
   emit("close");
 };
 
-const {dirty, confirmOpen: unsavedConfirm, requestClose, discard, onToggle} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => name.value || '',
   close,
   busy: () => saving.value,

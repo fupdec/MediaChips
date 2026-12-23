@@ -3973,7 +3973,6 @@ const cn = {
       select_icon: '选择图标',
       icon_selection: '图标选择',
       search_icons: '搜索图标...',
-      apply_icon: '应用图标',
       no_additional_settings: '此字段类型没有其他设置',
     },
     sorting: {

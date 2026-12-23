@@ -1,39 +1,34 @@
 <template>
-  <v-dialog model-value :fullscreen="smAndDown" scrollable width="520" @update:model-value="emit('close')">
-    <v-card rounded="xl">
-      <DialogHeader
-        icon="account-box-outline"
-        :header="t('tags.photos_add_to_tag')"
-        :subheader="t('galleries.selected_count', {count: mediaIds.length}, mediaIds.length)"
-        :buttons="buttons"
-        closable
-        @close="emit('close')"
-      />
-      <v-card-text class="pa-4">
-        <div class="text-body-2 text-medium-emphasis mb-3">{{ t('tags.photos_add_to_tag_hint') }}</div>
-        <v-autocomplete
-          v-model="tagId"
-          :items="performerOptions"
-          item-title="name"
-          item-value="id"
-          :label="t('tags.photos_choose_tag')"
-          variant="outlined"
-          density="comfortable"
-          rounded="lg"
-          hide-details
-          autofocus
-        />
-      </v-card-text>
-    </v-card>
-  </v-dialog>
+  <AppDialog
+    model-value
+    :title="t('tags.photos_add_to_tag')"
+    :subtitle="t('galleries.selected_count', {count: mediaIds.length}, mediaIds.length)"
+    icon="account-box-outline"
+    :buttons="buttons"
+    :close-disabled="busy"
+    @close="emit('close')"
+  >
+    <div class="text-body-2 text-medium-emphasis mb-3">{{ t('tags.photos_add_to_tag_hint') }}</div>
+    <v-autocomplete
+      v-model="tagId"
+      :items="performerOptions"
+      item-title="name"
+      item-value="id"
+      :label="t('tags.photos_choose_tag')"
+      variant="outlined"
+      density="comfortable"
+      rounded="lg"
+      hide-details
+      autofocus
+    />
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useDisplay} from 'vuetify'
 import {useAppStore} from '@/stores/app'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 
@@ -47,7 +42,6 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const appStore = useAppStore()
-const {smAndDown} = useDisplay()
 
 const tagId = ref<number | null>(null)
 const busy = ref(false)
@@ -55,7 +49,7 @@ const buttons = computed(() => [{
   icon: 'plus',
   text: t('common.add'),
   color: 'success',
-  variant: 'flat',
+  shortcut: 'mod+s',
   disabled: tagId.value == null,
   loading: busy.value,
   action: add,

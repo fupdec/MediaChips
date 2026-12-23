@@ -3973,7 +3973,6 @@ const ja = {
       select_icon: 'アイコンを選択',
       icon_selection: 'アイコンの選択',
       search_icons: '検索アイコン...',
-      apply_icon: '適用アイコン',
       no_additional_settings: 'このフィールドタイプには追加の設定はありません',
     },
     sorting: {

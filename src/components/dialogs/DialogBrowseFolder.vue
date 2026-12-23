@@ -1,126 +1,107 @@
 <template>
-  <v-dialog
-    v-model="dialogLocal"
-    :fullscreen="smAndDown"
-    scrollable
-    width="880"
+  <AppDialog
+    :model-value="dialogLocal"
+    :title="header || t('settings_labels.database.select_folder')"
+    icon="folder-open-outline"
+    size="lg"
+    :buttons="buttons"
     :z-index="overlayZIndex"
     :transition="false"
     :persistent="persistent"
-    :retain-focus="true"
+    @close="dialogLocal = false"
   >
-    <v-card rounded="xl">
-      <DialogHeader
-        icon="folder-open-outline"
-        @close="dialogLocal = false"
-        :header="header || t('settings_labels.database.select_folder')"
-        closable
-        :buttons="[
-          {
-            icon: 'check',
-            text: confirmText || t('common.select'),
-            color: 'success',
-            disabled: !canConfirm,
-            function: confirm,
-          },
-        ]"
+    <v-alert
+      v-if="pathInput && folderPath.trim() && isFolderExists === false"
+      type="error"
+      density="compact"
+      variant="outlined"
+      class="mb-3"
+    >
+      {{ t('settings_labels.database.folder_missing') }}
+    </v-alert>
+
+    <div
+      v-if="pathInput && showNativePicker && isElectron"
+      class="d-flex flex-wrap ga-2 mb-3"
+    >
+      <v-btn
+        color="primary"
+        rounded="lg"
+        variant="flat"
+        @click="chooseDirNative"
+      >
+        <v-icon start>mdi-folder-open</v-icon>
+        {{ t('settings_labels.database.select_folder') }}
+      </v-btn>
+    </div>
+
+    <MediaFolderBrowser
+      v-if="browsePath || places.length || (pathInput && folderPath.trim())"
+      :base-url="appStore.localhost || ''"
+      :path="browsePath"
+      :directory-loader="directoryLoader"
+      :path-titles="pathTitles"
+      :hide-favorites="libraryChooser || !!directoryLoader"
+      :enable-folder-tags="!libraryChooser"
+      :allow-file-operations="libraryChooser ? false : undefined"
+      :chooser-mode="libraryChooser"
+      :selected-paths="pathInput ? [] : selectedPaths"
+      :places="places"
+      :active-place-id="activePlaceId"
+      :folders-only="!fileExtensions.length"
+      :file-extensions="fileExtensions"
+      :show-selection="!pathInput && (multiple || fileExtensions.length > 0)"
+      @update:path="onBrowsePath"
+      @update:selected-paths="onSelectedPaths"
+      @select-place="onBrowsePath"
+    />
+
+    <v-alert
+      v-else-if="placesLoaded && !places.length"
+      type="info"
+      variant="tonal"
+      density="compact"
+      rounded="xl"
+      class="text-caption mb-3"
+    >
+      {{ t('media.adding.mounted_roots_empty') }}
+    </v-alert>
+
+    <v-form
+      v-if="pathInput"
+      ref="form"
+      v-model="valid"
+      class="mt-3"
+      @submit.prevent="confirm"
+    >
+      <v-text-field
+        v-model="folderPathModel"
+        :label="t('settings_labels.database.path_to_folder')"
+        :rules="[(v) => !!v || t('validation.write_path')]"
+        variant="outlined"
+        rounded="lg"
+        density="comfortable"
+        hide-details="auto"
+        @blur="validateFolderPath"
       />
+    </v-form>
 
-      <v-card-text class="pa-2 pa-sm-4">
-        <v-alert
-          v-if="pathInput && folderPath.trim() && isFolderExists === false"
-          type="error"
-          density="compact"
-          variant="outlined"
-          class="mb-3"
-        >
-          {{ t('settings_labels.database.folder_missing') }}
-        </v-alert>
-
-        <div
-          v-if="pathInput && showNativePicker && isElectron"
-          class="d-flex flex-wrap ga-2 mb-3"
-        >
-          <v-btn
-            color="primary"
-            rounded="lg"
-            variant="flat"
-            @click="chooseDirNative"
-          >
-            <v-icon start>mdi-folder-open</v-icon>
-            {{ t('settings_labels.database.select_folder') }}
-          </v-btn>
-        </div>
-
-        <MediaFolderBrowser
-          v-if="browsePath || places.length || (pathInput && folderPath.trim())"
-          :base-url="appStore.localhost || ''"
-          :path="browsePath"
-          :directory-loader="directoryLoader"
-          :path-titles="pathTitles"
-          :hide-favorites="libraryChooser || !!directoryLoader"
-          :enable-folder-tags="!libraryChooser"
-          :allow-file-operations="libraryChooser ? false : undefined"
-          :chooser-mode="libraryChooser"
-          :selected-paths="pathInput ? [] : selectedPaths"
-          :places="places"
-          :active-place-id="activePlaceId"
-          :folders-only="!fileExtensions.length"
-          :file-extensions="fileExtensions"
-          :show-selection="!pathInput && (multiple || fileExtensions.length > 0)"
-          @update:path="onBrowsePath"
-          @update:selected-paths="onSelectedPaths"
-          @select-place="onBrowsePath"
-        />
-
-        <v-alert
-          v-else-if="placesLoaded && !places.length"
-          type="info"
-          variant="tonal"
-          density="compact"
-          rounded="xl"
-          class="text-caption mb-3"
-        >
-          {{ t('media.adding.mounted_roots_empty') }}
-        </v-alert>
-
-        <v-form
-          v-if="pathInput"
-          ref="form"
-          v-model="valid"
-          class="mt-3"
-        >
-          <v-text-field
-            v-model="folderPathModel"
-            :label="t('settings_labels.database.path_to_folder')"
-            :rules="[(v) => !!v || t('validation.write_path')]"
-            variant="outlined"
-            rounded="lg"
-            density="comfortable"
-            hide-details="auto"
-            @blur="validateFolderPath"
-          />
-        </v-form>
-
-        <div
-          v-else-if="multiple && selectedPaths.length"
-          class="text-caption text-medium-emphasis mt-3"
-        >
-          {{ t('media.adding.browser_selected_count', {count: selectedPaths.length}) }}
-        </div>
-      </v-card-text>
-    </v-card>
-  </v-dialog>
+    <div
+      v-else-if="multiple && selectedPaths.length"
+      class="text-caption text-medium-emphasis mt-3"
+    >
+      {{ t('media.adding.browser_selected_count', {count: selectedPaths.length}) }}
+    </div>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import type {VFormInstance} from '@/types/vue'
-import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {storeToRefs} from 'pinia'
 import {useAppStore} from '@/stores/app'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import MediaFolderBrowser from '@/components/dialogs/MediaFolderBrowser.vue'
 import {checkFileExists} from '@/services/fileService'
 import {normalizePastedFilePath} from '@/utils/filePathInput'
@@ -172,7 +153,6 @@ const emit = defineEmits<{
   select: [path: string]
 }>()
 
-const {smAndDown} = useDisplay()
 const {t} = useI18n()
 const appStore = useAppStore()
 const {isElectron} = storeToRefs(appStore)
@@ -230,6 +210,14 @@ const canConfirm = computed(() => {
   if (props.multiple) return selectedPaths.value.length > 0
   return Boolean(browsePath.value.trim())
 })
+
+const buttons = computed(() => [{
+  icon: 'check',
+  text: props.confirmText || t('common.select'),
+  color: 'success',
+  disabled: !canConfirm.value,
+  action: () => { void confirm() },
+}])
 
 function defaultBrowsePath(list: BrowsePlace[]): string {
   return list.find((place) => place.id === 'home')?.path

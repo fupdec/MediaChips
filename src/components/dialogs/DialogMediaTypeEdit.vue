@@ -1,153 +1,139 @@
 <template>
   <div>
-    <v-dialog
+    <AppDialog
       :model-value="dialogModel"
-      @update:model-value="onToggle"
-      :fullscreen="xs"
-      scrollable
-      width="830"
+      :title="translate('media.type.media_header', {name: getMediaTypeName(media, translate)})"
+      icon="shape-outline"
+      size="lg"
+      :buttons="buttons"
+      :guard="guard"
       content-class="dialog-position-start meta-manager-dialog"
     >
-      <v-card rounded="xl">
-        <DialogHeader
-          icon="shape-outline"
-          @close="requestClose"
-          :dirty="dirty"
-          :header="translate('media.type.media_header', {name: getMediaTypeName(media, translate)})"
-          :buttons="buttons"
-          closable
-        />
+      <div
+        class="meta-manager-tabs-layout"
+        :class="{'meta-manager-tabs-layout--vertical': mdAndUp}"
+      >
+        <v-tabs
+          v-model="editTab"
+          :direction="mdAndUp ? 'vertical' : undefined"
+          density="compact"
+          class="meta-manager-tabs"
+          :class="mdAndUp ? '' : 'mb-4'"
+          color="primary"
+          :grow="!mdAndUp"
+        >
+          <v-tab value="basics" prepend-icon="mdi-cog-outline">
+            {{ translate('meta.dialogs.tab_basics') }}
+          </v-tab>
+          <v-tab value="where" prepend-icon="mdi-pin-outline">
+            {{ translate('meta.dialogs.tab_where') }}
+          </v-tab>
+        </v-tabs>
 
-        <v-card-text class="px-4 pb-6 pt-4 meta-manager-dialog-content">
-          <div
-            class="meta-manager-tabs-layout"
-            :class="{'meta-manager-tabs-layout--vertical': mdAndUp}"
-          >
-            <v-tabs
-              v-model="editTab"
-              :direction="mdAndUp ? 'vertical' : undefined"
-              density="compact"
-              class="meta-manager-tabs"
-              :class="mdAndUp ? '' : 'mb-4'"
-              color="primary"
-              :grow="!mdAndUp"
-            >
-              <v-tab value="basics" prepend-icon="mdi-cog-outline">
-                {{ translate('meta.dialogs.tab_basics') }}
-              </v-tab>
-              <v-tab value="where" prepend-icon="mdi-pin-outline">
-                {{ translate('meta.dialogs.tab_where') }}
-              </v-tab>
-            </v-tabs>
-
-            <div class="dialog-settings-stack">
-              <template v-if="editTab === 'basics'">
-                <SettingsSection padded>
-                  <v-form
-                    v-model="valid"
-                    ref="form"
-                    @submit.prevent="apply"
-                  >
-                    <button type="submit" hidden />
-                    <v-text-field
-                      v-model="name"
-                      :rules="[v => validateName(v)]"
-                      :label="translate('common.name')"
-                      class="mb-3"
-                      density="comfortable"
-                    />
-                    <v-autocomplete
-                      v-model="extensions"
-                      :hide-no-data="!search"
-                      :items="extensionItems"
-                      :rules="[
-                        (v) => v.length > 0 || translate('validation.extension_required'),
-                      ]"
-                      :label="translate('media.type.extensions')"
-                      :hint="translate('media.type.file_extensions_hint')"
-                      multiple
-                      chips
-                      closable-chips
-                      clearable
-                      class="mb-3"
-                      density="comfortable"
-                      @update:search="search = $event"
-                    >
-                      <template v-slot:no-data>
-                        <v-list-item @click="addExt">
-                          <span class="mr-2 text-subtitle-2">{{ translate('common.add') }}</span>
-                          <v-chip size="small">
-                            {{ search }}
-                          </v-chip>
-                        </v-list-item>
-                      </template>
-                    </v-autocomplete>
-
-                    <DialogIcons
-                      :icon="icon"
-                      @apply="changeIcon"
-                    />
-                  </v-form>
-                </SettingsSection>
-
-                <button
-                  v-if="isVideoMediaType(media)"
-                  type="button"
-                  class="marker-categories-setting"
-                  @click="showTagCategories = true"
+        <div class="dialog-settings-stack">
+          <template v-if="editTab === 'basics'">
+            <SettingsSection padded>
+              <v-form
+                v-model="valid"
+                ref="form"
+                @submit.prevent="apply"
+              >
+                <button type="submit" hidden />
+                <v-text-field
+                  v-model="name"
+                  :rules="[nameRules]"
+                  :label="translate('common.name')"
+                  class="mb-3"
+                  density="comfortable"
+                />
+                <v-autocomplete
+                  v-model="extensions"
+                  :hide-no-data="!search"
+                  :items="extensionItems"
+                  :rules="[
+                    (v) => v.length > 0 || translate('validation.extension_required'),
+                  ]"
+                  :label="translate('media.type.extensions')"
+                  :hint="translate('media.type.file_extensions_hint')"
+                  multiple
+                  chips
+                  closable-chips
+                  clearable
+                  class="mb-3"
+                  density="comfortable"
+                  @update:search="search = $event"
                 >
-                  <span class="marker-categories-setting__icon" aria-hidden="true">
-                    <v-icon icon="mdi-filter-cog-outline" size="24"/>
-                  </span>
-                  <span class="marker-categories-setting__body">
-                    <span class="marker-categories-setting__title">
-                      {{ translate('player.mark_dialog.tag_categories') }}
-                    </span>
-                    <span class="marker-categories-setting__hint">
-                      {{ translate('player.mark_dialog.tag_categories_hint') }}
-                    </span>
-                    <span class="marker-categories-setting__value">{{ markerCategoriesSummary }}</span>
-                  </span>
-                  <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis"/>
-                </button>
+                  <template v-slot:no-data>
+                    <v-list-item @click="addExt">
+                      <span class="mr-2 text-subtitle-2">{{ translate('common.add') }}</span>
+                      <v-chip size="small">
+                        {{ search }}
+                      </v-chip>
+                    </v-list-item>
+                  </template>
+                </v-autocomplete>
 
-                <SettingsSection padded>
-                  <v-switch
-                    v-model="hidden"
-                    :false-value="0"
-                    :true-value="1"
-                    :label="translate('media.type.hide_in_navbar')"
-                    hide-details
-                    inset
-                  />
-                </SettingsSection>
-              </template>
-
-              <SettingsSection v-if="editTab === 'where' && previewMediaType?.id" padded>
-                <settings-category-divider
-                  icon="pin-outline"
-                  compact
-                  :title="translate('meta.settings.assigned_fields')"
+                <DialogIcons
+                  :icon="icon"
+                  @apply="changeIcon"
                 />
-                <div class="text-caption text-medium-emphasis mb-3">
-                  {{ translate('meta.settings.media_card_pinned_fields_layout') }}
-                </div>
+              </v-form>
+            </SettingsSection>
 
-                <MetaAssignmentPanel
-                  :key="`media-type-pins_${previewMediaType.id}`"
-                  mode="from-media-type"
-                  :media-type="previewMediaType"
-                  :show-warning="false"
-                  :show-anchor="false"
-                />
-              </SettingsSection>
+            <button
+              v-if="isVideoMediaType(media)"
+              type="button"
+              class="marker-categories-setting"
+              @click="showTagCategories = true"
+            >
+              <span class="marker-categories-setting__icon" aria-hidden="true">
+                <v-icon icon="mdi-filter-cog-outline" size="24"/>
+              </span>
+              <span class="marker-categories-setting__body">
+                <span class="marker-categories-setting__title">
+                  {{ translate('player.mark_dialog.tag_categories') }}
+                </span>
+                <span class="marker-categories-setting__hint">
+                  {{ translate('player.mark_dialog.tag_categories_hint') }}
+                </span>
+                <span class="marker-categories-setting__value">{{ markerCategoriesSummary }}</span>
+              </span>
+              <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis"/>
+            </button>
+
+            <SettingsSection padded>
+              <v-switch
+                v-model="hidden"
+                :false-value="0"
+                :true-value="1"
+                :label="translate('media.type.hide_in_navbar')"
+                hide-details
+                inset
+              />
+            </SettingsSection>
+          </template>
+
+          <SettingsSection v-if="editTab === 'where' && previewMediaType?.id" padded>
+            <settings-category-divider
+              icon="pin-outline"
+              compact
+              :title="translate('meta.settings.assigned_fields')"
+            />
+            <div class="text-caption text-medium-emphasis mb-3">
+              {{ translate('meta.settings.media_card_pinned_fields_layout') }}
             </div>
-          </div>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
 
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+            <MetaAssignmentPanel
+              :key="`media-type-pins_${previewMediaType.id}`"
+              mode="from-media-type"
+              :media-type="previewMediaType"
+              :show-warning="false"
+              :show-anchor="false"
+            />
+          </SettingsSection>
+        </div>
+      </div>
+    </AppDialog>
 
     <DialogMarkerTagCategories v-model="showTagCategories"/>
 
@@ -175,10 +161,10 @@ import {validateName} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {reloadTabsCatalog} from '@/composable/appCatalogs'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
+import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
-import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import MetaAssignmentPanel from '@/components/meta/assignment/MetaAssignmentPanel.vue'
@@ -196,15 +182,6 @@ interface EditableMediaType extends MediaType {
   custom?: boolean
 }
 
-interface DialogHeaderButton {
-  icon?: string
-  text?: string
-  color?: string
-  variant?: string
-  shortcut?: string
-  function?: () => void | Promise<void>
-}
-
 const props = defineProps({
   dialog: Boolean,
   media: {
@@ -219,7 +196,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update', 'close', 'update:dialog'])
 
-const {xs, mdAndUp} = useDisplay()
+const {mdAndUp} = useDisplay()
 const {t: translate} = useI18n()
 const form = ref<VFormInstance>(null)
 
@@ -239,14 +216,31 @@ const markerCategoriesSummary = computed(() => {
 const showTagCategories = ref(false)
 const dialogDeleteMediaType = ref(false)
 const valid = ref(false)
+const saving = ref(false)
 const name = ref('')
 const icon = ref('shape')
 const extensions = ref<string[]>([])
 const extensionItems: string[] = []
 const search = ref('')
 const hidden = ref(0)
-const buttons = ref<DialogHeaderButton[]>([])
 const editTab = ref<EditTab>('basics')
+
+const buttons = computed((): DialogHeaderButton[] => [
+  ...(props.media?.custom ? [{
+    icon: 'delete',
+    text: translate('common.delete'),
+    color: 'error',
+    action: () => { dialogDeleteMediaType.value = true },
+  }] : []),
+  {
+    icon: 'content-save',
+    text: translate('common.save'),
+    color: 'success',
+    shortcut: 'mod+s',
+    loading: saving.value,
+    action: apply,
+  },
+])
 
 const textDialogDelete = computed(() => {
   return `${translate('media.type.delete_confirm')}\n${translate('common.are_you_sure')}`
@@ -262,7 +256,7 @@ const previewMediaType = computed(() => {
   }
 })
 
-const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => ({
     name: name.value || '',
     icon: icon.value,
@@ -270,10 +264,10 @@ const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onT
     hidden: Number(hidden.value),
   }),
   close,
+  busy: () => saving.value,
 })
 
 onMounted(() => {
-  initButtons()
   initMediaType()
   editTab.value = props.initialTab === 'where' ? 'where' : 'basics'
 })
@@ -288,31 +282,6 @@ watch(() => props.initialTab, (tab) => {
   editTab.value = tab === 'where' ? 'where' : 'basics'
 })
 
-function initButtons() {
-  buttons.value = []
-
-  if (props.media?.custom) {
-    buttons.value.push({
-      icon: 'delete',
-      text: translate('common.delete'),
-      color: 'error',
-      variant: 'flat',
-      function: () => {
-        dialogDeleteMediaType.value = true
-      }
-    })
-  }
-
-  buttons.value.push({
-    icon: 'check',
-    text: translate('common.apply'),
-    color: 'success',
-    variant: 'flat',
-    shortcut: 'mod+s',
-    function: apply
-  })
-}
-
 function initMediaType() {
   const media = props.media
   if (!media) return
@@ -321,7 +290,12 @@ function initMediaType() {
   icon.value = media.icon || 'shape'
   extensions.value = media.extensions?.split(',') || []
   hidden.value = media.hidden ? 1 : 0
-  markClean()
+  guard.markClean()
+}
+
+function nameRules(value: string) {
+  const result = validateName(value)
+  return result === true ? true : translate(result)
 }
 
 function changeIcon(newIcon: string) {
@@ -343,8 +317,9 @@ async function apply() {
     if (!valid.value) return
   }
 
-  if (!props.media) return
+  if (!props.media || saving.value) return
 
+  saving.value = true
   try {
     await typedApi.updateMediaType(props.media.id, {
       name: name.value,
@@ -352,10 +327,13 @@ async function apply() {
       extensions: extensions.value.sort().join(','),
       hidden: hidden.value
     })
-    markClean()
+    guard.markClean()
     emit('update')
   } catch (e) {
     console.error(e)
+    void notifyRequestError(e)
+  } finally {
+    saving.value = false
   }
 }
 

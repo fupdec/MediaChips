@@ -5158,7 +5158,6 @@ const it = {
       select_icon: "Seleziona l'icona",
       icon_selection: "Selezione dell'icona",
       search_icons: 'Cerca icone...',
-      apply_icon: "Applica l'icona",
       no_additional_settings: 'Nessuna impostazione aggiuntiva disponibile per questo tipo di campo',
     },
     sorting: {

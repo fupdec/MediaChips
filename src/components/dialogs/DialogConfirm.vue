@@ -2,8 +2,9 @@
   <v-dialog
     v-model="model"
     :persistent="isPersistent"
-    width="420"
+    :width="DIALOG_WIDTHS.sm"
     scrollable
+    :aria-labelledby="textId"
   >
     <v-card
       class="confirm-dialog"
@@ -28,6 +29,7 @@
         </div>
 
         <div
+          :id="textId"
           class="confirm-dialog__text text-body-1"
           :class="variant === 'delete' ? 'error-text' : undefined"
         >
@@ -140,10 +142,11 @@
 
 <script setup lang="ts">
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
-import {computed, ref, watch} from 'vue'
+import {computed, ref, useId, watch} from 'vue'
 import type {ComponentPublicInstance} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
+import {DIALOG_WIDTHS} from '@/utils/dialogSizes'
 
 const {t} = useI18n()
 
@@ -201,6 +204,7 @@ const props = withDefaults(defineProps<{
   autoClose: true,
 })
 
+const textId = useId()
 const typedPhrase = ref('')
 
 watch(() => props.dialog, (open) => {

@@ -1,10 +1,12 @@
 <template>
-  <v-dialog
-    v-model="internalDialog"
+  <AppDialog
+    :model-value="internalDialog"
+    :title="t('meta.fields.icon_selection')"
+    icon="emoticon-outline"
     :attach="attach"
-    width="640"
-    scrollable
     :z-index="zIndex"
+    @open="internalDialog = true"
+    @close="closeDialog"
     @after-leave="resetDialog"
   >
     <template
@@ -21,97 +23,86 @@
       </div>
     </template>
 
-    <template v-slot:default>
-      <v-card rounded="xl">
-        <DialogHeader
-          icon="emoticon-outline"
-          @close="closeDialog"
-          :header="t('meta.fields.icon_selection')"
-          :buttons="headerButtons"
-          closable
-        />
+    <div v-if="!iconsLoaded" class="d-flex justify-center py-6">
+      <v-progress-circular indeterminate color="primary" size="28" width="3" />
+    </div>
 
-        <v-card-text class="icon-picker__body pt-2 pb-3 px-3">
-          <div v-if="!iconsLoaded" class="d-flex justify-center py-6">
-            <v-progress-circular indeterminate color="primary" size="28" width="3" />
+    <v-data-iterator
+      v-else
+      :items="filteredIcons"
+      :items-per-page="itemsPerPage"
+      :page="page"
+      @update:page="page = $event"
+      :search="search"
+    >
+      <template v-slot:header="{ page, pageCount, prevPage, nextPage }">
+        <div class="d-flex justify-space-between align-center pb-2">
+          <v-text-field
+            v-model="search"
+            clearable
+            density="compact"
+            rounded
+            variant="outlined"
+            prepend-inner-icon="mdi-magnify"
+            :label="t('meta.fields.search_icons')"
+            max-width="320"
+            color="primary"
+            autofocus
+            hide-details
+          />
+          <div class="d-flex justify-space-between align-center">
+            <v-btn
+              icon
+              size="small"
+              :disabled="page === 1"
+              @click="prevPage"
+              variant="text"
+            >
+              <v-icon size="20">mdi-chevron-left</v-icon>
+            </v-btn>
+
+            <span class="mx-1 text-caption">
+          {{ t('common.page_of', {page, total: pageCount}) }}
+          </span>
+
+            <v-btn
+              icon
+              size="small"
+              :disabled="page >= pageCount"
+              @click="nextPage"
+              variant="text"
+            >
+              <v-icon size="20">mdi-chevron-right</v-icon>
+            </v-btn>
           </div>
+        </div>
+      </template>
 
-          <v-data-iterator
-            v-else
-            :items="filteredIcons"
-            :items-per-page="itemsPerPage"
-            :page="page"
-            @update:page="page = $event"
-            :search="search"
+      <template v-slot:default="slotProps">
+        <div class="icon-picker__grid">
+          <button
+            v-for="item in slotProps.items"
+            :key="item.raw.id"
+            class="icon-container"
+            :class="{ 'icon-selected': selectedIcon === item.raw.name }"
+            :title="item.raw.name"
+            type="button"
+            :aria-label="item.raw.name"
+            :aria-pressed="selectedIcon === item.raw.name"
+            @click="applyIcon(item.raw.name)"
           >
-            <template v-slot:header="{ page, pageCount, prevPage, nextPage }">
-              <div class="d-flex justify-space-between align-center pb-2">
-                <v-text-field
-                  v-model="search"
-                  clearable
-                  density="compact"
-                  rounded
-                  variant="outlined"
-                  prepend-inner-icon="mdi-magnify"
-                  :label="t('meta.fields.search_icons')"
-                  max-width="320"
-                  color="primary"
-                  autofocus
-                  hide-details
-                />
-                <div class="d-flex justify-space-between align-center">
-                  <v-btn
-                    icon
-                    size="small"
-                    :disabled="page === 1"
-                    @click="prevPage"
-                    variant="text"
-                  >
-                    <v-icon size="20">mdi-chevron-left</v-icon>
-                  </v-btn>
-
-                  <span class="mx-1 text-caption">
-                {{ t('common.page_of', {page, total: pageCount}) }}
-                </span>
-
-                  <v-btn
-                    icon
-                    size="small"
-                    :disabled="page >= pageCount"
-                    @click="nextPage"
-                    variant="text"
-                  >
-                    <v-icon size="20">mdi-chevron-right</v-icon>
-                  </v-btn>
-                </div>
-              </div>
-            </template>
-
-            <template v-slot:default="slotProps">
-              <div class="icon-picker__grid">
-                <div
-                  v-for="item in slotProps.items"
-                  :key="item.raw.id"
-                  class="icon-container"
-                  :class="{ 'icon-selected': selectedIcon === item.raw.name }"
-                  :title="item.raw.name"
-                  @click="applyIcon(item.raw.name)"
-                >
-                  <v-icon size="28">mdi-{{ item.raw.name }}</v-icon>
-                </div>
-              </div>
-            </template>
-          </v-data-iterator>
-        </v-card-text>
-      </v-card>
-    </template>
-  </v-dialog>
+            <v-icon size="28">mdi-{{ item.raw.name }}</v-icon>
+          </button>
+        </div>
+      </template>
+    </v-data-iterator>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import {ref, computed, onMounted, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 
 interface MaterialIcon {
   id?: string
@@ -174,14 +165,6 @@ const filteredIcons = computed(() => {
   )
 })
 
-const headerButtons = computed(() => [{
-  icon: 'check',
-  text: t('meta.fields.apply_icon'),
-  color: 'primary',
-  disabled: !selectedIcon.value,
-  action: () => applyIcon(selectedIcon.value),
-}])
-
 const applyIcon = (iconName: string) => {
   selectedIcon.value = iconName
   emit('apply', iconName)
@@ -206,18 +189,15 @@ onMounted(() => {
 
 watch(() => props.modelValue, (newVal) => {
   internalDialog.value = newVal
-
-  if (newVal) {
-    resetDialog()
-    selectedIcon.value = String(props.icon || '').replace(/^mdi-/, '')
-    void loadIcons()
-  }
 })
 
 watch(internalDialog, (newVal) => {
   emit('update:modelValue', newVal)
   emit('update:model-value', newVal)
-  if (newVal) void loadIcons()
+  if (!newVal) return
+  resetDialog()
+  selectedIcon.value = String(props.icon || '').replace(/^mdi-/, '')
+  void loadIcons()
 })
 
 defineExpose({
@@ -242,6 +222,7 @@ defineExpose({
   width: 50px;
   height: 50px;
   border-radius: 8px;
+  color: inherit;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.15s ease;
   background-color: transparent;
@@ -250,6 +231,11 @@ defineExpose({
 .icon-container:hover {
   background-color: rgba(var(--v-theme-primary), 0.1);
   transform: translateY(-1px);
+}
+
+.icon-container:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
 }
 
 .icon-selected {

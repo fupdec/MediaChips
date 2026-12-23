@@ -1,87 +1,59 @@
 <template>
   <div>
-    <v-dialog
+    <AppDialog
       v-if="dialog"
-      :model-value="dialogLocal"
-      @update:model-value="onToggle"
-      :fullscreen="smAndDown"
-      scrollable
-      width="900"
+      :model-value="dialog"
+      :title="t('playlists.editing_smart_playlist')"
+      icon="playlist-star"
+      size="lg"
+      :buttons="buttons"
+      :guard="guard"
     >
-      <v-card rounded="xl">
-        <DialogHeader
-          icon="playlist-star"
-          @close="requestClose"
-          :dirty="dirty"
-          :save-action="applyName"
-          :header="t('playlists.editing_smart_playlist')"
-          :buttons="buttons"
-          closable
+      <v-form
+        v-model="valid"
+        ref="formRef"
+        class="mb-4"
+        @submit.prevent="applyName"
+      >
+        <v-text-field
+          v-model="name"
+          :rules="[nameRules]"
+          :label="t('playlists.playlist_name')"
+          autofocus
+          variant="outlined"
+          density="comfortable"
+          rounded="lg"
         />
+      </v-form>
 
-        <v-card-actions class="px-4 pt-6">
-          <v-form
-            v-model="valid"
-            ref="formRef"
-            class="flex-grow-1"
-            @submit.prevent="applyName"
-          >
-            <v-text-field
-              v-model="name"
-              :rules="[nameRules]"
-              :placeholder="t('playlists.playlist_name')"
-              min-width="200"
-              max-width="500"
-              autofocus
-              variant="outlined"
-              density="comfortable"
-              rounded="lg"
-            >
-              <template #append>
-                <v-btn
-                  @click="applyName"
-                  :disabled="!valid"
-                  icon="mdi-content-save"
-                  :title="t('playlists.update_name')"
-                />
-              </template>
-            </v-text-field>
-          </v-form>
-        </v-card-actions>
+      <div class="text-subtitle-1 font-weight-medium mb-2">
+        {{ t('playlists.smart_playlist_filters') }}
+      </div>
+      <div class="text-body-2 text-medium-emphasis mb-4">
+        {{ t('playlists.smart_playlist_filters_hint') }}
+      </div>
 
-        <v-card-text class="px-4 pt-0 pb-6">
-          <div class="text-subtitle-1 font-weight-medium mb-2">
-            {{ t('playlists.smart_playlist_filters') }}
-          </div>
-          <div class="text-body-2 text-medium-emphasis mb-4">
-            {{ t('playlists.smart_playlist_filters_hint') }}
-          </div>
+      <v-progress-linear
+        v-if="loading"
+        indeterminate
+        color="primary"
+        class="mb-4"
+      />
 
-          <v-progress-linear
-            v-if="loading"
-            indeterminate
-            color="primary"
-            class="mb-4"
-          />
+      <FiltersChips
+        v-else-if="filterRows.length"
+        :filters="filterRows"
+        readonly
+        is-tooltip
+      />
 
-          <FiltersChips
-            v-else-if="filterRows.length"
-            :filters="filterRows"
-            readonly
-            is-tooltip
-          />
-
-          <div
-            v-else
-            class="text-body-2 text-medium-emphasis"
-          >
-            {{ t('filters.no_saved_filters') }}
-          </div>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
-
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+      <div
+        v-else
+        class="text-body-2 text-medium-emphasis"
+      >
+        {{ t('filters.no_saved_filters') }}
+      </div>
+    </AppDialog>
 
     <DialogConfirm
       v-if="dialogDelete"
@@ -100,14 +72,12 @@ import type {PropType} from 'vue'
 import type {VFormInstance} from '@/types/vue'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
-import {useDisplay} from 'vuetify'
 import {typedApi} from '@/services/typedApi'
 import {getFilters} from '@/services/filterService'
 import {validateName} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
-import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import FiltersChips from '@/components/elements/FiltersChips.vue'
 import {buildM3uPlaylist, downloadTextFile, playlistExportFilename} from '@/utils/playlistExport'
@@ -130,16 +100,15 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'updatePlaylist', 'delete'])
 
-const {smAndDown} = useDisplay()
 const {t} = useI18n()
 
-const dialogLocal = ref(props.dialog)
 const dialogDelete = ref(false)
 const valid = ref(false)
 const name = ref('')
 const filterRows = ref<FilterObject[]>([])
 const loading = ref(false)
 const exporting = ref(false)
+const saving = ref(false)
 const formRef = ref<VFormInstance>(null)
 
 const buttons = computed(() => [
@@ -153,37 +122,38 @@ const buttons = computed(() => [
     icon: 'delete',
     text: t('common.delete'),
     color: 'error',
-    variant: 'flat',
     action: () => {
       dialogDelete.value = true
     },
   },
+  {
+    icon: 'content-save',
+    text: t('common.save'),
+    color: 'success',
+    shortcut: 'mod+s',
+    loading: saving.value,
+    action: applyName,
+  },
 ])
 
-const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => name.value || '',
   close: () => emit('close'),
+  busy: () => saving.value,
 })
 
 watch(() => props.dialog, (newVal) => {
-  dialogLocal.value = newVal
   if (newVal && props.playlist) {
     name.value = props.playlist.name || ''
-    markClean()
+    guard.markClean()
     loadFilterRows()
   }
-})
-
-watch(dialogLocal, (newVal) => {
-  if (!newVal) close()
 })
 
 const nameRules = (value: string) => {
   const result = validateName(value)
   return result === true ? true : t(result)
 }
-
-const close = () => emit('close')
 
 const loadFilterRows = async () => {
   if (!props.playlist?.id) return
@@ -201,18 +171,22 @@ const loadFilterRows = async () => {
 }
 
 const applyName = async () => {
+  if (saving.value) return
   await formRef.value?.validate()
-  if (!valid.value || !props.playlist?.id) return
+  if (!valid.value || saving.value || !props.playlist?.id) return
 
+  saving.value = true
   try {
     await typedApi.updateSavedFilter(props.playlist.id, {
       name: name.value,
     })
-    markClean()
     emit('updatePlaylist')
+    emit('close')
   } catch (error) {
     console.error(error)
     void notifyRequestError(error)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -285,7 +259,7 @@ const exportPlaylist = async () => {
 onMounted(() => {
   if (props.dialog && props.playlist) {
     name.value = props.playlist.name || ''
-    markClean()
+    guard.markClean()
     loadFilterRows()
   }
 })

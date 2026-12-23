@@ -44,6 +44,7 @@
           class="headline__text"
         >
           <div
+            :id="titleId"
             class="headline__title"
             :title="header"
           >
@@ -88,6 +89,7 @@
 
         <span
           v-else
+          :id="titleId"
           class="headline__title"
           :title="header"
         >
@@ -174,7 +176,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, watch} from 'vue'
 import type { ComponentInternalInstance, PropType } from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
@@ -187,28 +189,7 @@ import {
 import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {isMacOS} from '@/utils/playerWheel'
-
-type DialogHeaderButtonKind = 'primary' | 'tonal' | 'quiet'
-type DialogHeaderTone = 'primary' | 'error' | 'warning' | 'success' | 'info'
-
-interface DialogHeaderButton {
-  /** Visual weight. Auto when omitted: see kindOf(). */
-  kind?: DialogHeaderButtonKind
-  /** Hint badge. 'mod+s' also makes the header run this button on Ctrl/⌘+S. */
-  shortcut?: string
-  icon?: string
-  text?: string
-  title?: string
-  color?: string
-  outlined?: boolean
-  disabled?: boolean
-  loading?: boolean
-  order?: number
-  /** Consecutive buttons with the same group are joined into one segmented control. */
-  group?: string
-  action?: () => void
-  function?: () => void
-}
+import type {DialogHeaderButton, DialogHeaderButtonKind, DialogHeaderTone} from './dialogHeaderTypes'
 
 const emit = defineEmits(['close'])
 
@@ -425,6 +406,14 @@ const closeTitle = computed(() => {
   const label = props.closeLabel || t('common.close')
   const escWorks = dialog && !props.closeDisabled && (props.escCloses || !isPersistent.value)
   return escWorks ? `${label} (Esc)` : label
+})
+
+/* Screen readers announce the dialog by its title unless the dialog names itself. */
+const titleId = useId()
+onMounted(() => {
+  const root = headerEl.value?.closest('[role="dialog"]')
+  if (!root || root.hasAttribute('aria-label') || root.hasAttribute('aria-labelledby')) return
+  root.setAttribute('aria-labelledby', titleId)
 })
 
 useDialogHotkeys({

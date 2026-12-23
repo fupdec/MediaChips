@@ -4,6 +4,7 @@
     width="420"
     scrollable
     persistent
+    :aria-labelledby="textId"
   >
     <v-card
       class="error-dialog"
@@ -29,6 +30,7 @@
           class="text-body-2 text-left"
         >
           <div
+            :id="textId"
             class="error-dialog__text"
             v-html="sanitizeInlineHtml(dialogsStore.error.text)"
           />
@@ -56,7 +58,7 @@
 
 <script setup lang="ts">
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
-import {ref} from 'vue'
+import {ref, useId} from 'vue'
 import type {ComponentPublicInstance} from 'vue'
 import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
 import {useDialogsStore} from '@/stores/dialogs'
@@ -65,6 +67,7 @@ import {useI18n} from 'vue-i18n'
 const dialogsStore = useDialogsStore()
 const {t} = useI18n()
 
+const textId = useId()
 const body = ref<ComponentPublicInstance | null>(null)
 useDialogHotkeys({
   element: () => body.value?.$el,

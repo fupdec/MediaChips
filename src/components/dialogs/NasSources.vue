@@ -103,63 +103,57 @@
 
     </div>
 
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
-    <v-dialog v-model="editing" max-width="560" persistent scrollable>
-      <v-card class="nas-source-editor" rounded="xl">
-        <DialogHeader :header="t(editId ? 'nas.credentials' : 'nas.add_connection')" icon="server-network-outline"
-                      :buttons="editorButtons" compact closable
-                      :close-disabled="saving" :close-label="t('nas.cancel')" :dirty="dirty" @close="requestClose" />
-        <v-card-text class="nas-source-editor__body">
-          <v-defaults-provider :defaults="{VTextField: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}, VSelect: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}, VTextarea: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
-            <div class="nas-source-editor__fields">
-              <div class="nas-source-editor__pair">
-                <v-text-field v-model="draft.name" :label="t('nas.name')" :disabled="saving" variant="outlined" />
-                <v-select v-model="draft.protocol" :items="[{title: 'SFTP', value: 'sftp'}, {title: 'FTPS', value: 'ftps'}, {title: 'FTP', value: 'ftp'}, {title: 'WebDAV HTTPS', value: 'webdav'}]" :label="t('nas.protocol')" :disabled="saving || !!editId" variant="outlined" />
-              </div>
-              <div class="nas-source-editor__pair nas-source-editor__pair--address">
-                <v-text-field v-model="draft.host" :label="t('nas.host')" :disabled="saving || !!editId" variant="outlined" />
-                <v-text-field v-model.number="draft.port" :label="t('nas.port')" type="number" :disabled="saving || !!editId" variant="outlined" />
-              </div>
-              <v-text-field v-model="draft.root" :label="t('nas.root')" :disabled="saving || !!editId" :hint="t(draft.protocol === 'webdav' ? 'nas.webdav_hint' : 'nas.root_hint')" persistent-hint variant="outlined" />
-              <v-alert v-if="editId" type="info" variant="tonal" density="compact" rounded="lg" class="text-caption">{{ t('nas.identity_hint') }}</v-alert>
-              <v-select v-if="draft.protocol === 'sftp'" v-model="authMode" :items="authModes" :label="t('nas.auth')" :disabled="saving" variant="outlined" />
-              <div class="nas-source-editor__credentials">
-                <v-text-field v-model="draft.username" :label="t('nas.username')" :disabled="saving || !!editId" autocomplete="off" variant="outlined" />
-                <v-text-field v-if="authMode === 'password' || draft.protocol !== 'sftp'" v-model="draft.password" :type="showPassword ? 'text' : 'password'"
-                              :label="t('nas.password')" :disabled="saving" autocomplete="new-password" variant="outlined"
-                              :placeholder="savedPassword ? t('nas.password_saved') : undefined"
-                              :hint="savedPassword ? t('nas.password_keep_hint') : undefined" :persistent-hint="savedPassword">
-                  <template #append-inner>
-                    <v-btn size="small" variant="text" icon :disabled="saving || !draft.password"
-                           :aria-label="t(showPassword ? 'nas.hide_password' : 'nas.show_password')"
-                           :aria-pressed="showPassword" @click="showPassword = !showPassword">
-                      <v-icon size="18" :icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" />
-                    </v-btn>
-                  </template>
-                </v-text-field>
-              </div>
-              <template v-if="authMode === 'key' && draft.protocol === 'sftp'">
-                <v-textarea v-model="draft.privateKey" :label="t('nas.private_key')" :disabled="saving" rows="3" variant="outlined"
-                            :hint="savedPrivateKey ? t('nas.private_key_keep_hint') : undefined" :persistent-hint="savedPrivateKey" />
-                <v-text-field v-model="draft.passphrase" type="password" :label="t('nas.passphrase')" :disabled="saving" autocomplete="new-password" variant="outlined" />
+    <AppDialog :model-value="editing"
+               :title="t(editId ? 'nas.credentials' : 'nas.add_connection')"
+               icon="server-network-outline" card-class="nas-source-editor"
+               :buttons="editorButtons" :close-label="t('nas.cancel')" :guard="guard" persistent>
+      <v-defaults-provider :defaults="{VTextField: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}, VSelect: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}, VTextarea: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
+        <div class="nas-source-editor__fields">
+          <div class="nas-source-editor__pair">
+            <v-text-field v-model="draft.name" :label="t('nas.name')" :disabled="saving" variant="outlined" />
+            <v-select v-model="draft.protocol" :items="[{title: 'SFTP', value: 'sftp'}, {title: 'FTPS', value: 'ftps'}, {title: 'FTP', value: 'ftp'}, {title: 'WebDAV HTTPS', value: 'webdav'}]" :label="t('nas.protocol')" :disabled="saving || !!editId" variant="outlined" />
+          </div>
+          <div class="nas-source-editor__pair nas-source-editor__pair--address">
+            <v-text-field v-model="draft.host" :label="t('nas.host')" :disabled="saving || !!editId" variant="outlined" />
+            <v-text-field v-model.number="draft.port" :label="t('nas.port')" type="number" :disabled="saving || !!editId" variant="outlined" />
+          </div>
+          <v-text-field v-model="draft.root" :label="t('nas.root')" :disabled="saving || !!editId" :hint="t(draft.protocol === 'webdav' ? 'nas.webdav_hint' : 'nas.root_hint')" persistent-hint variant="outlined" />
+          <v-alert v-if="editId" type="info" variant="tonal" density="compact" rounded="lg" class="text-caption">{{ t('nas.identity_hint') }}</v-alert>
+          <v-select v-if="draft.protocol === 'sftp'" v-model="authMode" :items="authModes" :label="t('nas.auth')" :disabled="saving" variant="outlined" />
+          <div class="nas-source-editor__credentials">
+            <v-text-field v-model="draft.username" :label="t('nas.username')" :disabled="saving || !!editId" autocomplete="off" variant="outlined" />
+            <v-text-field v-if="authMode === 'password' || draft.protocol !== 'sftp'" v-model="draft.password" :type="showPassword ? 'text' : 'password'"
+                          :label="t('nas.password')" :disabled="saving" autocomplete="new-password" variant="outlined"
+                          :placeholder="savedPassword ? t('nas.password_saved') : undefined"
+                          :hint="savedPassword ? t('nas.password_keep_hint') : undefined" :persistent-hint="savedPassword">
+              <template #append-inner>
+                <v-btn size="small" variant="text" icon :disabled="saving || !draft.password"
+                       :aria-label="t(showPassword ? 'nas.hide_password' : 'nas.show_password')"
+                       :aria-pressed="showPassword" @click="showPassword = !showPassword">
+                  <v-icon size="18" :icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" />
+                </v-btn>
               </template>
-              <v-alert v-if="draft.protocol === 'ftp'" type="info" variant="tonal" density="compact" rounded="lg">{{ t('nas.ftp_hint') }}</v-alert>
-              <v-alert v-if="formError" type="error" variant="tonal" density="compact" rounded="lg">{{ formError }}</v-alert>
-              <v-alert v-if="fingerprint" type="info" variant="tonal" density="compact" rounded="lg">
-                <div>{{ t('nas.trust_hint') }}</div>
-                <code style="overflow-wrap: anywhere">{{ fingerprint }}</code>
-              </v-alert>
-            </div>
-          </v-defaults-provider>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+            </v-text-field>
+          </div>
+          <template v-if="authMode === 'key' && draft.protocol === 'sftp'">
+            <v-textarea v-model="draft.privateKey" :label="t('nas.private_key')" :disabled="saving" rows="3" variant="outlined"
+                        :hint="savedPrivateKey ? t('nas.private_key_keep_hint') : undefined" :persistent-hint="savedPrivateKey" />
+            <v-text-field v-model="draft.passphrase" type="password" :label="t('nas.passphrase')" :disabled="saving" autocomplete="new-password" variant="outlined" />
+          </template>
+          <v-alert v-if="draft.protocol === 'ftp'" type="info" variant="tonal" density="compact" rounded="lg">{{ t('nas.ftp_hint') }}</v-alert>
+          <v-alert v-if="formError" type="error" variant="tonal" density="compact" rounded="lg">{{ formError }}</v-alert>
+          <v-alert v-if="fingerprint" type="info" variant="tonal" density="compact" rounded="lg">
+            <div>{{ t('nas.trust_hint') }}</div>
+            <code style="overflow-wrap: anywhere">{{ fingerprint }}</code>
+          </v-alert>
+        </div>
+      </v-defaults-provider>
+    </AppDialog>
   </MediaImportSection>
 </template>
 
 <script setup lang="ts">
 import DialogConfirm from './DialogConfirm.vue'
-import DialogUnsaved from './DialogUnsaved.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {sourceRateLimited, sourceFailure, type SourceFailure} from '@shared/sourceErrors'
 import SourceCatalogControls from './SourceCatalogControls.vue'
@@ -174,7 +168,7 @@ import {parseAndAssignImportPathTags} from '@/services/importPathAutoTag'
 import {NasConnectionSchema, type NasConnection, type NasConnectionInput, type NasImportResult} from '@shared/nas'
 import MediaFolderBrowser from './MediaFolderBrowser.vue'
 import FilePreviewButton from './FilePreviewButton.vue'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import type {BrowseDirectoryEntry, BrowseDirectoryLoader} from '@/services/typedApi/browse'
 import {listNasDirectory, nasBrowserPath, nasRelativePath} from '@/services/nasBrowse'
 import {runRemoteImportQueue} from '@/services/remoteImportQueue'
@@ -311,20 +305,20 @@ async function loadConnections() {
 function newConnection() {
   if (!proGate.requirePro('nas_sources')) return
   showPassword.value = false; savedPassword.value = false; savedPrivateKey.value = false
-  draft.value = initialDraft(); editId.value = undefined; authMode.value = 'password'; formError.value = ''; fingerprint.value = ''; markClean(); editing.value = true
+  draft.value = initialDraft(); editId.value = undefined; authMode.value = 'password'; formError.value = ''; fingerprint.value = ''; guard.markClean(); editing.value = true
 }
 function editConnection() {
   if (!selected.value) return
   const {id, hasCredentials: _hasCredentials, hasPassword, hasPrivateKey, capabilities: _capabilities, ...config} = selected.value
   showPassword.value = false; savedPassword.value = hasPassword; savedPrivateKey.value = hasPrivateKey
   draft.value = {...config, password: '', privateKey: '', passphrase: ''}; editId.value = id
-  authMode.value = hasPrivateKey && !hasPassword ? 'key' : 'password'; formError.value = ''; fingerprint.value = ''; markClean(); editing.value = true
+  authMode.value = hasPrivateKey && !hasPassword ? 'key' : 'password'; formError.value = ''; fingerprint.value = ''; guard.markClean(); editing.value = true
 }
 function closeEditor() {
   editing.value = false; draft.value = initialDraft(); fingerprint.value = ''; formError.value = ''
   showPassword.value = false; savedPassword.value = false; savedPrivateKey.value = false
 }
-const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => draft.value, close: closeEditor, busy: () => saving.value,
 })
 async function trustAndSave() { draft.value.hostFingerprint = fingerprint.value; fingerprint.value = ''; await saveConnection() }
@@ -606,10 +600,6 @@ defineExpose({refreshConnections: loadConnections, canSubmit, busy: computed(() 
   justify-content: flex-end;
 }
 
-.nas-source-editor__body {
-  padding: 12px 20px 16px !important;
-}
-
 .nas-source-editor__fields {
   display: flex;
   flex-direction: column;
@@ -641,10 +631,6 @@ defineExpose({refreshConnections: loadConnections, canSubmit, busy: computed(() 
 
   .nas-sources__import-actions {
     flex-basis: 100%;
-  }
-
-  .nas-source-editor__body {
-    padding-inline: 14px !important;
   }
 
   .nas-source-editor__credentials {

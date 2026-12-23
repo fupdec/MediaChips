@@ -3973,7 +3973,6 @@ const pt = {
       select_icon: 'Selecione o ícone',
       icon_selection: 'Seleção de ícone',
       search_icons: 'Pesquisar ícones...',
-      apply_icon: 'Aplicar ícone',
       no_additional_settings: 'Nenhuma configuração adicional disponível para este tipo de campo',
     },
     sorting: {

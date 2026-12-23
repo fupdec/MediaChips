@@ -5158,7 +5158,6 @@ const tw = {
       select_icon: '選擇圖示',
       icon_selection: '圖示選擇',
       search_icons: '搜尋圖示...',
-      apply_icon: '套用圖示',
       no_additional_settings: '此欄位類型沒有其他可用的設定',
     },
     sorting: {

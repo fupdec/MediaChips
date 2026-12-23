@@ -2,7 +2,8 @@ import {computed, ref} from 'vue'
 
 /**
  * Asks before a form dialog drops unsaved input. Close buttons, Esc and outside clicks go through requestClose();
- * code that has just saved closes the dialog directly. Pair with <DialogUnsaved v-model="confirmOpen" @discard="discard">.
+ * code that has just saved closes the dialog directly. Pass the result to <AppDialog :guard>, or pair it with
+ * <DialogUnsaved v-model="confirmOpen" @discard="discard"> in a dialog with its own frame.
  */
 export function useUnsavedGuard(opts: {
   /** Plain data of the form; compared as JSON with the state at the last markClean(). */
@@ -14,6 +15,7 @@ export function useUnsavedGuard(opts: {
   const serialize = () => JSON.stringify(opts.snapshot())
   const baseline = ref(serialize())
   const confirmOpen = ref(false)
+  const busy = computed(() => opts.busy?.() ?? false)
   const dirty = computed(() => serialize() !== baseline.value)
 
   /** Call after the form is filled for editing and after a save that keeps the dialog open. */
@@ -23,7 +25,7 @@ export function useUnsavedGuard(opts: {
   }
 
   function requestClose() {
-    if (opts.busy?.()) return
+    if (busy.value) return
     if (dirty.value) {
       confirmOpen.value = true
       return
@@ -41,5 +43,7 @@ export function useUnsavedGuard(opts: {
     if (!open) requestClose()
   }
 
-  return {dirty, confirmOpen, markClean, requestClose, discard, onToggle}
+  return {dirty, confirmOpen, busy, markClean, requestClose, discard, onToggle}
 }
+
+export type UnsavedGuard = ReturnType<typeof useUnsavedGuard>

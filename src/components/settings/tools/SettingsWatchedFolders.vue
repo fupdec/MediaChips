@@ -160,180 +160,165 @@
       </div>
     </div>
 
-    <v-dialog
-      v-model="showFolderDialog"
-      :fullscreen="$vuetify.display.xs"
-      scrollable
-      width="640"
+    <AppDialog
+      :model-value="showFolderDialog"
+      :title="isEditMode
+        ? t('settings_labels.tools.editing_folder')
+        : t('settings_labels.tools.adding_folder')"
+      icon="folder-eye-outline"
+      :buttons="dialogButtons"
+      :guard="folderGuard"
       :z-index="2400"
       :transition="false"
       :retain-focus="false"
       persistent
     >
-      <v-card rounded="xl">
-        <DialogHeader
-          icon="folder-eye-outline"
-          :header="isEditMode
-            ? t('settings_labels.tools.editing_folder')
-            : t('settings_labels.tools.adding_folder')"
-          :buttons="dialogButtons"
-          closable
-          :dirty="folderDirty"
-          :close-disabled="folderSaving"
-          @close="requestFolderClose"
+      <v-form ref="folderForm" v-model="formValid" @submit.prevent="submitFolder">
+        <button type="submit" hidden />
+        <div class="d-flex flex-wrap ga-2 mb-4">
+          <v-btn
+            v-if="isElectron"
+            color="primary"
+            rounded="pill"
+            variant="flat"
+            @click.stop="chooseDirectoryNative"
+          >
+            <v-icon start>mdi-folder-open</v-icon>
+            {{ t('settings_labels.database.select_folder') }}
+          </v-btn>
+          <v-btn
+            color="primary"
+            rounded="pill"
+            :variant="isElectron ? 'tonal' : 'flat'"
+            @click.stop="openRootBrowse"
+          >
+            <v-icon start>mdi-folder-search-outline</v-icon>
+            {{ t('media.adding.browse_folders') }}
+          </v-btn>
+        </div>
+
+        <v-text-field
+          v-model="folderData.path"
+          :rules="[(v) => !!v || t('validation.path_required')]"
+          :label="t('settings_labels.tools.path_to_folder')"
+          required
+          autofocus
+          variant="outlined"
+          density="comfortable"
+          rounded="lg"
+          class="mb-4"
+          @update:model-value="onFolderPathInput"
         />
 
-        <v-card-text class="pa-sm-4 pa-2">
-          <v-form ref="folderForm" v-model="formValid" @submit.prevent="submitFolder">
-            <button type="submit" hidden />
-            <div class="d-flex flex-wrap ga-2 mb-4">
-              <v-btn
-                v-if="isElectron"
-                color="primary"
-                rounded="pill"
-                variant="flat"
-                @click.stop="chooseDirectoryNative"
-              >
-                <v-icon start>mdi-folder-open</v-icon>
-                {{ t('settings_labels.database.select_folder') }}
-              </v-btn>
-              <v-btn
-                color="primary"
-                rounded="pill"
-                :variant="isElectron ? 'tonal' : 'flat'"
-                @click.stop="openRootBrowse"
-              >
-                <v-icon start>mdi-folder-search-outline</v-icon>
-                {{ t('media.adding.browse_folders') }}
-              </v-btn>
-            </div>
+        <v-text-field
+          v-model="folderData.name"
+          :label="t('settings_labels.tools.folder_name_optional')"
+          variant="outlined"
+          density="comfortable"
+          rounded="lg"
+          class="mb-4"
+        />
 
-            <v-text-field
-              v-model="folderData.path"
-              :rules="[(v) => !!v || t('validation.path_required')]"
-              :label="t('settings_labels.tools.path_to_folder')"
-              required
-              autofocus
-              variant="outlined"
-              density="compact"
+        <div class="text-caption mt-2 mb-1">{{ t('meta.fields.icon') }}</div>
+        <div class="d-flex align-center ga-3 mb-2">
+          <v-avatar
+            size="42"
+            rounded="lg"
+            color="primary"
+            variant="tonal"
+          >
+            <v-icon size="22" :icon="folderIconMdi(folderData.icon)"/>
+          </v-avatar>
+          <v-btn
+            color="primary"
+            rounded="pill"
+            variant="flat"
+            @click.stop="showIconPicker = true"
+          >
+            {{ t('meta.fields.select_icon') }}
+          </v-btn>
+        </div>
+
+        <div class="watched-folders-excludes mt-6">
+          <div class="text-subtitle-2 mb-1">
+            {{ t('settings_labels.tools.excluded_paths') }}
+          </div>
+          <p class="text-caption text-medium-emphasis mb-3">
+            {{ t('settings_labels.tools.excluded_paths_hint') }}
+          </p>
+
+          <div class="d-flex flex-wrap ga-2 mb-3">
+            <v-btn
+              :disabled="!folderData.path"
+              color="primary"
               rounded="pill"
-              class="mb-4"
-              @update:model-value="onFolderPathInput"
-            />
+              variant="tonal"
+              size="small"
+              @click.stop="openExcludeBrowse"
+            >
+              <v-icon start size="18">mdi-folder-plus-outline</v-icon>
+              {{ t('settings_labels.tools.add_excluded_path') }}
+            </v-btn>
+          </div>
 
-            <v-text-field
-              v-model="folderData.name"
-              :label="t('settings_labels.tools.folder_name_optional')"
-              variant="outlined"
-              density="compact"
+          <v-textarea
+            v-model="excludeDraft"
+            :disabled="!folderData.path"
+            :label="t('settings_labels.tools.excluded_path_paste')"
+            :hint="t('settings_labels.tools.excluded_paths_paste_hint')"
+            :error-messages="excludeError ? [excludeError] : []"
+            variant="outlined"
+            density="comfortable"
+            rounded="lg"
+            rows="3"
+            auto-grow
+            persistent-hint
+            class="mb-3"
+          />
+          <div class="d-flex mb-3">
+            <v-btn
+              :disabled="!excludeDraft.trim() || !folderData.path"
+              color="primary"
               rounded="pill"
-              class="mb-4"
-            />
+              variant="flat"
+              size="small"
+              @click="addExcludeFromDraft"
+            >
+              <v-icon start size="18">mdi-plus</v-icon>
+              {{ t('settings_labels.tools.add_excluded_paths') }}
+            </v-btn>
+          </div>
 
-            <div class="text-caption mt-2 mb-1">{{ t('meta.fields.icon') }}</div>
-            <div class="d-flex align-center ga-3 mb-2">
-              <v-avatar
-                size="42"
-                rounded="lg"
-                color="primary"
-                variant="tonal"
-              >
-                <v-icon size="22" :icon="folderIconMdi(folderData.icon)"/>
-              </v-avatar>
-              <v-btn
-                color="primary"
-                rounded="pill"
-                variant="flat"
-                @click.stop="showIconPicker = true"
-              >
-                {{ t('meta.fields.select_icon') }}
-              </v-btn>
+          <div
+            v-if="folderData.excludedPaths.length"
+            class="d-flex flex-wrap ga-2"
+          >
+            <v-chip
+              v-for="path in folderData.excludedPaths"
+              :key="path"
+              closable
+              variant="tonal"
+              color="warning"
+              class="watched-folders-excludes__chip"
+              @click:close="removeExclude(path)"
+            >
+              <v-icon start size="16">mdi-folder-cancel-outline</v-icon>
+              <span class="watched-folders-excludes__chip-text" :title="path">
+                {{ path }}
+              </span>
+            </v-chip>
+          </div>
+          <div
+            v-else
+            class="settings-empty settings-empty--compact text-center py-6 px-3"
+          >
+            <div class="text-caption text-medium-emphasis">
+              {{ t('settings_labels.tools.excluded_paths_empty') }}
             </div>
-
-            <div class="watched-folders-excludes mt-6">
-              <div class="text-subtitle-2 mb-1">
-                {{ t('settings_labels.tools.excluded_paths') }}
-              </div>
-              <p class="text-caption text-medium-emphasis mb-3">
-                {{ t('settings_labels.tools.excluded_paths_hint') }}
-              </p>
-
-              <div class="d-flex flex-wrap ga-2 mb-3">
-                <v-btn
-                  :disabled="!folderData.path"
-                  color="primary"
-                  rounded="pill"
-                  variant="tonal"
-                  size="small"
-                  @click.stop="openExcludeBrowse"
-                >
-                  <v-icon start size="18">mdi-folder-plus-outline</v-icon>
-                  {{ t('settings_labels.tools.add_excluded_path') }}
-                </v-btn>
-              </div>
-
-              <v-textarea
-                v-model="excludeDraft"
-                :disabled="!folderData.path"
-                :label="t('settings_labels.tools.excluded_path_paste')"
-                :hint="t('settings_labels.tools.excluded_paths_paste_hint')"
-                :error-messages="excludeError ? [excludeError] : []"
-                variant="outlined"
-                density="compact"
-                rounded="lg"
-                rows="3"
-                auto-grow
-                persistent-hint
-                class="mb-3"
-              />
-              <div class="d-flex mb-3">
-                <v-btn
-                  :disabled="!excludeDraft.trim() || !folderData.path"
-                  color="primary"
-                  rounded="pill"
-                  variant="flat"
-                  size="small"
-                  @click="addExcludeFromDraft"
-                >
-                  <v-icon start size="18">mdi-plus</v-icon>
-                  {{ t('settings_labels.tools.add_excluded_paths') }}
-                </v-btn>
-              </div>
-
-              <div
-                v-if="folderData.excludedPaths.length"
-                class="d-flex flex-wrap ga-2"
-              >
-                <v-chip
-                  v-for="path in folderData.excludedPaths"
-                  :key="path"
-                  closable
-                  variant="tonal"
-                  color="warning"
-                  class="watched-folders-excludes__chip"
-                  @click:close="removeExclude(path)"
-                >
-                  <v-icon start size="16">mdi-folder-cancel-outline</v-icon>
-                  <span class="watched-folders-excludes__chip-text" :title="path">
-                    {{ path }}
-                  </span>
-                </v-chip>
-              </div>
-              <div
-                v-else
-                class="settings-empty settings-empty--compact text-center py-6 px-3"
-              >
-                <div class="text-caption text-medium-emphasis">
-                  {{ t('settings_labels.tools.excluded_paths_empty') }}
-                </div>
-              </div>
-            </div>
-          </v-form>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
-
-    <DialogUnsaved v-model="folderUnsavedConfirm" @discard="discardFolder" />
+          </div>
+        </div>
+      </v-form>
+    </AppDialog>
 
     <DialogConfirm
       v-if="showDeleteDialog"
@@ -378,8 +363,7 @@ import {useWatcherStore} from '@/stores/watcher'
 import {useSettingsStore} from '@/stores/settings'
 import {useEventBus} from '@/utils/eventBus'
 
-import DialogHeader from '@/components/elements/DialogHeader.vue'
-import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
@@ -478,7 +462,6 @@ const dialogButtons = computed(() => [{
   icon: isEditMode.value ? 'content-save' : 'plus',
   text: isEditMode.value ? t('common.save') : t('common.add'),
   color: 'success',
-  variant: 'flat',
   shortcut: 'mod+s',
   loading: folderSaving.value,
   action: submitFolder,
@@ -632,13 +615,7 @@ const submitFolder = async () => {
   }
 }
 
-const {
-  dirty: folderDirty,
-  confirmOpen: folderUnsavedConfirm,
-  markClean: markFolderClean,
-  requestClose: requestFolderClose,
-  discard: discardFolder,
-} = useUnsavedGuard({
+const folderGuard = useUnsavedGuard({
   snapshot: () => [folderData.value, excludeDraft.value],
   close: () => closeFolderDialog(),
   busy: () => folderSaving.value,
@@ -646,7 +623,7 @@ const {
 
 const openAddFolderDialog = () => {
   resetFolderData()
-  markFolderClean()
+  folderGuard.markClean()
   isEditMode.value = false
   showFolderDialog.value = true
   nextTick(() => {
@@ -726,7 +703,7 @@ const editFolder = (folder: WatchedFolderEntry) => {
   excludeDraft.value = ''
   excludeError.value = ''
   isEditMode.value = true
-  markFolderClean()
+  folderGuard.markClean()
   showFolderDialog.value = true
 }
 

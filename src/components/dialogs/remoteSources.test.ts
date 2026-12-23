@@ -38,7 +38,7 @@ vi.mock('./MediaImportOptions.vue', () => ({default: {}}))
 vi.mock('./MediaImportSection.vue', () => ({default: {}}))
 vi.mock('./SourceCatalogControls.vue', () => ({default: {}}))
 vi.mock('./DialogOriginalOperations.vue', () => ({default: {}}))
-vi.mock('@/components/elements/DialogHeader.vue', () => ({default: {}}))
+vi.mock('@/components/elements/AppDialog.vue', () => ({default: {}}))
 vi.mock('@/components/ui/SettingsCategoryDivider.vue', () => ({default: {}}))
 // Vuetify's template auto-imports include CSS; these tests only run source actions.
 vi.mock('vuetify/lib/components/VCheckbox/index.mjs', () => ({VCheckbox: {}}))

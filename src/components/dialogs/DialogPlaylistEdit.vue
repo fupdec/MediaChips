@@ -1,24 +1,16 @@
 <template>
   <div>
-    <v-dialog
+    <AppDialog
       v-if="dialog"
-      :model-value="dialogLocal"
-      @update:model-value="onToggle"
-      :fullscreen="smAndDown"
-      scrollable
-      width="1600"
+      :model-value="dialog"
+      :title="t('playlists.editing_playlist')"
+      icon="playlist-edit"
+      size="xl"
+      flush
+      :buttons="buttons"
+      :guard="guard"
     >
-      <v-card rounded="xl">
-        <DialogHeader
-          icon="playlist-edit"
-          @close="requestClose"
-          :dirty="dirty"
-          :save-action="apply"
-          :header="t('playlists.editing_playlist')"
-          :buttons="buttons"
-          closable
-        />
-
+      <template #toolbar>
         <div class="playlist-edit-toolbar">
           <v-form
             v-model="valid"
@@ -26,39 +18,16 @@
             class="playlist-name-form"
             @submit.prevent="apply"
           >
-            <label class="playlist-name-label" for="playlist-edit-name">
-              {{ t('playlists.playlist_name') }}
-            </label>
             <v-text-field
-              id="playlist-edit-name"
-              class="playlist-name-input"
               v-model="name"
               :rules="[nameRules]"
-              :placeholder="t('playlists.playlist_name')"
+              :label="t('playlists.playlist_name')"
               hide-details="auto"
               autofocus
-              variant="solo"
-              flat
-              density="compact"
+              variant="outlined"
+              density="comfortable"
               rounded="lg"
-            >
-              <template #prepend-inner>
-                <v-icon class="playlist-name-icon" size="20">mdi-playlist-music-outline</v-icon>
-              </template>
-              <template #append-inner>
-                <v-btn
-                  @click="apply"
-                  :disabled="!valid"
-                  class="playlist-name-save"
-                  prepend-icon="mdi-check"
-                  size="small"
-                  rounded="lg"
-                  color="primary"
-                  variant="tonal"
-                  :title="t('playlists.update_name')"
-                >{{ t('common.save') }}</v-btn>
-              </template>
-            </v-text-field>
+            />
           </v-form>
 
           <v-switch
@@ -68,92 +37,91 @@
             color="primary"
             hide-details
             density="compact"
-          ></v-switch>
+          />
         </div>
-        <v-card-text class="playlist-edit-content">
-          <v-alert v-if="videos.length == 0"
-            type="info"
-            variant="text"> {{ t('playlists.no_videos_added') }}
-          </v-alert>
+      </template>
 
-          <draggable
-            v-model="videos"
-            v-bind="dragOptions"
-            :disabled="reordering"
-            @start="drag=true"
-            @end="reorderVideos"
-            item-key="mediaId"
-            :class="{'videos-grid': !listView, 'videos-list': listView}"
-          >
-            <template #item="{element, index}">
-              <v-card rounded="lg"
-                elevation="0"
-                class="playlist-edit-item">
-                <span class="position">{{ index + 1 }}</span>
+      <div class="playlist-edit-content">
+        <v-alert v-if="videos.length == 0"
+          type="info"
+          variant="text"> {{ t('playlists.no_videos_added') }}
+        </v-alert>
 
-                <v-img
-                  v-if="is_thumbs_loaded"
-                  :src="element.thumb"
-                  :aspect-ratio="16/9"
-                  class="playlist-item-thumb"
-                  draggable="false"
-                  @dragstart.prevent
-                  cover
-                ></v-img>
+        <draggable
+          v-model="videos"
+          v-bind="dragOptions"
+          :disabled="reordering"
+          @start="drag=true"
+          @end="reorderVideos"
+          item-key="mediaId"
+          :class="{'videos-grid': !listView, 'videos-list': listView}"
+        >
+          <template #item="{element, index}">
+            <v-card rounded="lg"
+              elevation="0"
+              class="playlist-edit-item">
+              <span class="position">{{ index + 1 }}</span>
 
-                <div class="playlist-item-name" :title="playlistMediaName(element)">
-                  {{ playlistMediaName(element) }}
-                </div>
+              <v-img
+                v-if="is_thumbs_loaded"
+                :src="element.thumb"
+                :aspect-ratio="16/9"
+                class="playlist-item-thumb"
+                draggable="false"
+                @dragstart.prevent
+                cover
+              ></v-img>
 
-                <v-card-actions>
-                  <v-btn @click="removeVideo(element)"
-                    :disabled="reordering"
-                    class="playlist-remove"
-                    variant="text"
-                    color="error"
-                    size="x-small"
-                    icon="mdi-close"
-                    :title="t('common.remove')"
-                    :aria-label="t('common.remove')"
-                  />
+              <div class="playlist-item-name" :title="playlistMediaName(element)">
+                {{ playlistMediaName(element) }}
+              </div>
 
-                  <v-spacer></v-spacer>
+              <v-card-actions>
+                <v-btn @click="removeVideo(element)"
+                  :disabled="reordering"
+                  class="playlist-remove"
+                  variant="text"
+                  color="error"
+                  size="x-small"
+                  icon="mdi-close"
+                  :title="t('common.remove')"
+                  :aria-label="t('common.remove')"
+                />
 
-                  <v-btn
-                    @click="moveVideo(index, 'first')"
-                    :disabled="reordering || index === 0"
-                    icon="mdi-arrow-collapse-up"
-                    size="x-small"
-                    variant="text"
-                    :title="t('playlists.move_first')"
-                    :aria-label="t('playlists.move_first')"
-                  />
-                  <v-btn
-                    @click="moveVideo(index, 'last')"
-                    :disabled="reordering || index === videos.length - 1"
-                    icon="mdi-arrow-collapse-down"
-                    size="x-small"
-                    variant="text"
-                    :title="t('playlists.move_last')"
-                    :aria-label="t('playlists.move_last')"
-                  />
+                <v-spacer></v-spacer>
 
-                  <v-btn class="btn-draggable"
-                    size="x-small"
-                    :aria-label="t('navigation.reorder_library_item')"
-                    :title="t('navigation.reorder_library_item')"
-                    icon>
-                    <v-icon>mdi-drag</v-icon>
-                  </v-btn>
-                </v-card-actions>
-              </v-card>
-            </template>
-          </draggable>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+                <v-btn
+                  @click="moveVideo(index, 'first')"
+                  :disabled="reordering || index === 0"
+                  icon="mdi-arrow-collapse-up"
+                  size="x-small"
+                  variant="text"
+                  :title="t('playlists.move_first')"
+                  :aria-label="t('playlists.move_first')"
+                />
+                <v-btn
+                  @click="moveVideo(index, 'last')"
+                  :disabled="reordering || index === videos.length - 1"
+                  icon="mdi-arrow-collapse-down"
+                  size="x-small"
+                  variant="text"
+                  :title="t('playlists.move_last')"
+                  :aria-label="t('playlists.move_last')"
+                />
 
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+                <v-btn class="btn-draggable"
+                  size="x-small"
+                  :aria-label="t('navigation.reorder_library_item')"
+                  :title="t('navigation.reorder_library_item')"
+                  icon>
+                  <v-icon>mdi-drag</v-icon>
+                </v-btn>
+              </v-card-actions>
+            </v-card>
+          </template>
+        </draggable>
+      </div>
+    </AppDialog>
 
     <DialogConfirm
       v-if="dialogDeletePlaylist"
@@ -172,7 +140,6 @@ import type {PropType} from 'vue'
 import type {VFormInstance} from '@/types/vue'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
-import {useDisplay} from 'vuetify';
 import {storeToRefs} from 'pinia';
 import draggable from 'vuedraggable';
 import {typedApi} from '@/services/typedApi';
@@ -182,23 +149,14 @@ import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import {validateName} from '@/services/formatUtils';
 import {setNotification} from '@/services/notificationService';
 import {useAppStore} from '@/stores/app';
-import DialogHeader from '@/components/elements/DialogHeader.vue';
+import AppDialog from '@/components/elements/AppDialog.vue';
+import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes';
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue';
-import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue';
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard';
 import sortBy from 'lodash/sortBy';
 import {buildM3uPlaylist, downloadTextFile, playlistExportFilename} from '@/utils/playlistExport';
 import type {Playlist} from '@/types/stores'
 import type {PlaylistMediaLink} from '@shared/entities/playlist'
-
-interface DialogHeaderButton {
-  icon?: string
-  text?: string
-  color?: string
-  variant?: string
-  disabled?: boolean
-  action?: () => void | Promise<void>
-}
 
 interface SaveFileResult {
   canceled?: boolean
@@ -215,13 +173,11 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'updatePlaylist', 'delete']);
 
-const {smAndDown} = useDisplay();
 const appStore = useAppStore();
 const {mediaPath} = storeToRefs(appStore);
 const {t} = useI18n()
 
 const listView = ref(false);
-const dialogLocal = ref(props.dialog);
 const dialogDeletePlaylist = ref(false);
 const valid = ref(false);
 const name = ref('');
@@ -232,9 +188,11 @@ const reordering = ref(false)
 const form = ref<VFormInstance>(null);
 
 // Only the name waits for saving: order and removals are stored right away.
-const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+const saving = ref(false)
+const guard = useUnsavedGuard({
   snapshot: () => name.value || '',
   close: () => emit('close'),
+  busy: () => saving.value,
 })
 
 const buttons = computed((): DialogHeaderButton[] => [
@@ -248,10 +206,17 @@ const buttons = computed((): DialogHeaderButton[] => [
     icon: "delete",
     text: t('common.delete'),
     color: "error",
-    variant: "flat",
     action: () => {
       dialogDeletePlaylist.value = true;
     },
+  },
+  {
+    icon: "content-save",
+    text: t('common.save'),
+    color: "success",
+    shortcut: "mod+s",
+    loading: saving.value,
+    action: apply,
   },
 ]);
 
@@ -265,23 +230,15 @@ const dragOptions = {
 
 // Следим за изменением props.dialog
 watch(() => props.dialog, (newVal) => {
-  dialogLocal.value = newVal;
   if (newVal && props.playlist) {
     initButtons();
     getVideos();
   }
 });
 
-// Следим за изменением dialogLocal и эмитим событие при закрытии
-watch(dialogLocal, (newVal) => {
-  if (!newVal) {
-    close();
-  }
-});
-
 const initButtons = () => {
   name.value = String(props.playlist?.name ?? '');
-  markClean();
+  guard.markClean();
 };
 
 const nameRules = (value: string) => {
@@ -290,24 +247,23 @@ const nameRules = (value: string) => {
 };
 
 const apply = async () => {
-  if (!form.value || !props.playlist) return
+  if (!form.value || !props.playlist || saving.value) return
   await form.value.validate();
-  if (!valid.value) return;
+  if (!valid.value || saving.value) return;
 
+  saving.value = true
   try {
     await typedApi.updatePlaylist(props.playlist.id, {
       name: name.value,
     });
-    markClean();
     emit("updatePlaylist");
+    emit("close");
   } catch (e) {
     console.error(e);
     void notifyRequestError(e)
+  } finally {
+    saving.value = false
   }
-};
-
-const close = () => {
-  emit("close");
 };
 
 const deletePlaylist = () => {
@@ -443,10 +399,7 @@ onMounted(() => {
 .playlist-edit-toolbar {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
   gap: 20px;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
 }
 
 .playlist-name-form {
@@ -455,63 +408,14 @@ onMounted(() => {
   min-width: 0;
 }
 
-.playlist-name-label {
-  display: block;
-  margin: 0 0 6px 2px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.playlist-name-input :deep(.v-field) {
-  padding-inline: 12px 6px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  background: rgba(var(--v-theme-on-surface), 0.035);
-  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
-}
-
-.playlist-name-input :deep(.v-field--focused) {
-  border-color: rgba(var(--v-theme-primary), 0.5);
-  background: rgb(var(--v-theme-surface));
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.08);
-}
-
-.playlist-name-input :deep(.v-field--error) {
-  border-color: rgb(var(--v-theme-error));
-}
-
-.playlist-name-input :deep(.v-field__input) {
-  min-height: 44px;
-  padding-block: 10px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.playlist-name-icon {
-  margin-right: 6px;
-  color: rgb(var(--v-theme-primary));
-}
-
-.playlist-name-save {
-  // The global button truncation rule otherwise constrains this intrinsic grid slot.
-  max-width: none !important;
-  width: max-content;
-  flex: 0 0 auto;
-  height: 30px;
-  padding-inline: 10px;
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 .playlist-edit-toolbar :deep(.v-switch) {
   flex: 0 0 auto;
   margin-left: auto;
 }
 
 .playlist-edit-content {
-  padding: 12px 20px 20px !important;
+  min-height: 100%;
+  padding: 12px 20px 20px;
   background: rgba(var(--v-theme-on-surface), 0.025);
 }
 
@@ -617,9 +521,9 @@ onMounted(() => {
 }
 
 @media (max-width: 600px) {
-  .playlist-edit-toolbar { flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .playlist-edit-toolbar { flex-wrap: wrap; gap: 8px; }
   .playlist-name-form { flex-basis: 100%; }
-  .playlist-edit-content { padding: 12px !important; }
+  .playlist-edit-content { padding: 12px; }
   .videos-list {
     .playlist-edit-item { gap: 8px; padding: 6px; }
     .position { display: none; }

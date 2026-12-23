@@ -26,8 +26,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
+### Changed
+
+- Dialogs for playlists, tabs, media types, tag categories and fields, saved filters, watched folders, NAS and cloud connections, and the icon, folder, gallery, tag photo and marker category pickers share one layout: standard widths, full screen on phones and every action in the header. Saving a playlist closes its dialog.
+- Icons in the icon picker can be chosen from the keyboard, and the current icon is highlighted.
+
 ### Fixed
 
+- Renaming a saved filter keeps the dialog open and shows the reason when saving fails, instead of closing without a message.
+- Closing the marker tag category picker or the quick rename of a saved filter asks before dropping changes.
+- Screen readers announce dialogs by their title.
+- Media type settings show why saving failed, and an invalid name is explained in words instead of an internal key.
 - Deleting a custom media type now really deletes it; a type that still has media is kept, with a message saying how many cards use it.
 - Esc closes every dialog whose close button promises it; dialogs that are busy no longer show the hint.
 - Confirmation buttons name the action instead of Yes/No, and merging tags, organizing files or pushing to Jellyfin/Stash no longer shows a red “Delete” button.

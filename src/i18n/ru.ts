@@ -4631,7 +4631,6 @@ const ru = {
       select_icon: 'Выбрать иконку',
       icon_selection: 'Выбор иконки',
       search_icons: 'Поиск иконок...',
-      apply_icon: 'Применить иконку',
       no_additional_settings: 'Для этого типа поля нет дополнительных настроек',
     },
     sorting: {

@@ -100,56 +100,51 @@
       </MediaFolderBrowser>
 
     </div>
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
-    <v-dialog v-model="editing" max-width="560" persistent scrollable>
-      <v-card class="google-drive-source-editor" rounded="xl">
-        <DialogHeader :header="t('drive.oauth_settings')" icon="google-drive" :buttons="editorButtons" compact closable
-                      :close-disabled="saving" :close-label="t('common.cancel')" :dirty="dirty" @close="requestClose" />
-        <v-card-text class="google-drive-source-editor__body">
-          <ol class="google-drive-source-editor__steps">
-            <li>{{ t('drive.quick_step_project') }}
-              <a href="#" @click.prevent="openLink(GOOGLE_LINKS.enableApi)">{{ t('drive.quick_link_api') }}</a></li>
-            <li>{{ t('drive.quick_step_client') }}
-              <a href="#" @click.prevent="openLink(GOOGLE_LINKS.createClient)">{{ t('drive.quick_link_client') }}</a></li>
-            <li>{{ t('drive.quick_step_users') }}
-              <a href="#" @click.prevent="openLink(GOOGLE_LINKS.testUsers)">{{ t('drive.quick_link_users') }}</a></li>
-            <li>{{ t('drive.quick_step_json') }}</li>
-          </ol>
-          <div class="google-drive-source-editor__drop" :class="{'google-drive-source-editor__drop--active': dragging}"
-               @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
-            <v-icon icon="mdi-file-key-outline" size="22" />
-            <span>{{ t('drive.json_drop') }}</span>
-            <v-btn size="small" variant="tonal" color="primary" rounded="lg" :disabled="saving" @click="jsonInput?.click()">{{ t('drive.json_choose') }}</v-btn>
-            <input ref="jsonInput" type="file" accept=".json,application/json" hidden @change="onJsonFile">
-          </div>
-          <v-alert v-if="jsonNotice" :type="jsonNotice.type" variant="tonal" density="compact" rounded="lg" class="mb-3" role="status">
-            {{ jsonNotice.text }}
-            <code v-if="jsonNotice.uri" class="google-drive-source__callback-url">{{ jsonNotice.uri }}</code>
-          </v-alert>
-          <v-defaults-provider :defaults="{VTextField: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
-            <div class="google-drive-source-editor__fields">
-              <v-text-field v-model="draft.clientId" label="OAuth Client ID" :disabled="saving" variant="outlined" @update:model-value="maybeJson" />
-              <v-text-field v-model="draft.clientSecret" label="OAuth Client Secret" type="password" autocomplete="new-password" :disabled="saving"
-                            :placeholder="status?.configured ? t('drive.secret_saved') : undefined" variant="outlined" />
-              <details class="google-drive-source-editor__full-width google-drive-source-editor__advanced" :open="!draft.autoRedirect">
-                <summary>{{ t('sources.advanced_oauth') }}</summary>
-                <v-switch v-model="draft.autoRedirect" :label="t('drive.redirect_auto')" color="primary" density="compact" hide-details inset :disabled="saving" />
-                <v-text-field v-if="!draft.autoRedirect" v-model="draft.redirectUri" :label="t('drive.redirect_uri')" :disabled="saving" variant="outlined" />
-                <p class="google-drive-source-editor__hint">{{ t(draft.autoRedirect ? 'drive.redirect_auto_hint' : 'drive.redirect_web_hint') }}</p>
-                <code class="google-drive-source__callback-url">{{ draft.autoRedirect ? currentCallback : draft.redirectUri }}</code>
-              </details>
-              <v-alert v-if="formError" type="error" variant="tonal" density="compact" rounded="lg" class="google-drive-source-editor__full-width" role="status">{{ formError }}</v-alert>
-            </div>
-          </v-defaults-provider>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+    <AppDialog :model-value="editing"
+               :title="t('drive.oauth_settings')"
+               icon="google-drive" card-class="google-drive-source-editor"
+               :buttons="editorButtons" :close-label="t('common.cancel')" :guard="guard" persistent>
+      <ol class="google-drive-source-editor__steps">
+        <li>{{ t('drive.quick_step_project') }}
+          <a href="#" @click.prevent="openLink(GOOGLE_LINKS.enableApi)">{{ t('drive.quick_link_api') }}</a></li>
+        <li>{{ t('drive.quick_step_client') }}
+          <a href="#" @click.prevent="openLink(GOOGLE_LINKS.createClient)">{{ t('drive.quick_link_client') }}</a></li>
+        <li>{{ t('drive.quick_step_users') }}
+          <a href="#" @click.prevent="openLink(GOOGLE_LINKS.testUsers)">{{ t('drive.quick_link_users') }}</a></li>
+        <li>{{ t('drive.quick_step_json') }}</li>
+      </ol>
+      <div class="google-drive-source-editor__drop" :class="{'google-drive-source-editor__drop--active': dragging}"
+           @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
+        <v-icon icon="mdi-file-key-outline" size="22" />
+        <span>{{ t('drive.json_drop') }}</span>
+        <v-btn size="small" variant="tonal" color="primary" rounded="lg" :disabled="saving" @click="jsonInput?.click()">{{ t('drive.json_choose') }}</v-btn>
+        <input ref="jsonInput" type="file" accept=".json,application/json" hidden @change="onJsonFile">
+      </div>
+      <v-alert v-if="jsonNotice" :type="jsonNotice.type" variant="tonal" density="compact" rounded="lg" class="mb-3" role="status">
+        {{ jsonNotice.text }}
+        <code v-if="jsonNotice.uri" class="google-drive-source__callback-url">{{ jsonNotice.uri }}</code>
+      </v-alert>
+      <v-defaults-provider :defaults="{VTextField: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
+        <div class="google-drive-source-editor__fields">
+          <v-text-field v-model="draft.clientId" label="OAuth Client ID" :disabled="saving" variant="outlined" @update:model-value="maybeJson" />
+          <v-text-field v-model="draft.clientSecret" label="OAuth Client Secret" type="password" autocomplete="new-password" :disabled="saving"
+                        :placeholder="status?.configured ? t('drive.secret_saved') : undefined" variant="outlined" />
+          <details class="google-drive-source-editor__full-width google-drive-source-editor__advanced" :open="!draft.autoRedirect">
+            <summary>{{ t('sources.advanced_oauth') }}</summary>
+            <v-switch v-model="draft.autoRedirect" :label="t('drive.redirect_auto')" color="primary" density="compact" hide-details inset :disabled="saving" />
+            <v-text-field v-if="!draft.autoRedirect" v-model="draft.redirectUri" :label="t('drive.redirect_uri')" :disabled="saving" variant="outlined" />
+            <p class="google-drive-source-editor__hint">{{ t(draft.autoRedirect ? 'drive.redirect_auto_hint' : 'drive.redirect_web_hint') }}</p>
+            <code class="google-drive-source__callback-url">{{ draft.autoRedirect ? currentCallback : draft.redirectUri }}</code>
+          </details>
+          <v-alert v-if="formError" type="error" variant="tonal" density="compact" rounded="lg" class="google-drive-source-editor__full-width" role="status">{{ formError }}</v-alert>
+        </div>
+      </v-defaults-provider>
+    </AppDialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import DialogConfirm from './DialogConfirm.vue'
-import DialogUnsaved from './DialogUnsaved.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {sourceRateLimited, sourceFailure, type SourceFailure} from '@shared/sourceErrors'
 import SourceCatalogControls from './SourceCatalogControls.vue'
@@ -177,7 +172,7 @@ import {useRemoteMediaAddingProcess} from '@/composable/useRemoteMediaAddingProc
 import type {BrowseDirectoryEntry, BrowseDirectoryLoader} from '@/services/typedApi/browse'
 import MediaFolderBrowser from './MediaFolderBrowser.vue'
 import FilePreviewButton from './FilePreviewButton.vue'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import MediaImportOptions from './MediaImportOptions.vue'
 import {defaultRemoteImportOptions, remotePathExcluder, importExtensionMatcher, type RemoteImportOptions} from '@/services/remoteImportOptions'
 import {parseAndAssignImportPathTags} from '@/services/importPathAutoTag'
@@ -385,7 +380,7 @@ function openConfiguration() {
   const auto = status.value.automaticRedirectUri !== false || !!status.value.redirectUriMismatch
   draft.value = {clientId: status.value.clientId || '', clientSecret: '', autoRedirect: auto,
     redirectUri: auto ? currentCallback.value : status.value.redirectUri}
-  formError.value = ''; jsonNotice.value = undefined; markClean(); editing.value = true
+  formError.value = ''; jsonNotice.value = undefined; guard.markClean(); editing.value = true
 }
 /** redirect_uri_mismatch fix: stop the failed sign-in and open settings prefilled from the new client JSON. */
 async function fixWithJson(file: File) {
@@ -397,7 +392,7 @@ function closeConfiguration() {
   if (saving.value) return
   editing.value = false; draft.value.clientSecret = ''; formError.value = ''
 }
-const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => draft.value, close: closeConfiguration, busy: () => saving.value,
 })
 async function saveConfiguration(signIn = false) {
@@ -620,7 +615,6 @@ defineExpose({status, refresh, busy: computed(() => busy.value || waiting.value 
   background: currentColor;
 }
 .google-drive-source__status--ready .google-drive-source__status-dot { background: rgb(var(--v-theme-success)); }
-.google-drive-source-editor__body { padding: 12px 20px 16px !important; }
 .google-drive-source-editor__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .google-drive-source-editor__full-width { grid-column: 1 / -1; }
 .google-drive-source-editor__steps { margin: 0 0 12px; padding-inline-start: 20px; font-size: .8125rem; line-height: 1.6; }
@@ -633,7 +627,6 @@ defineExpose({status, refresh, busy: computed(() => busy.value || waiting.value 
 .google-drive-source-editor__hint { margin: 0; font-size: .75rem; opacity: .7; }
 @media (max-width: 480px) {
   .google-drive-source__status-label { display: none; }
-  .google-drive-source-editor__body { padding-inline: 14px !important; }
   .google-drive-source-editor__fields { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

@@ -24,99 +24,96 @@
     <DialogConfirm v-model:dialog="confirmRemoval" variant="delete" @confirm="deleteAccount">
       {{ t('sources.remove_connection_confirm', {name: account?.name || ''}) }}
     </DialogConfirm>
-    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
-    <v-dialog v-model="editing" max-width="580" persistent scrollable>
-      <v-card rounded="xl" class="account-dialog">
-        <DialogHeader :header="editingId ? t('remote_sources_ui.account_settings') : t('remote_sources_ui.new_cloud_account')"
-                      :icon="providerStyle(form.provider).icon.replace('mdi-', '')" :buttons="editorButtons" compact closable
-                      :close-disabled="busy" :close-label="t('remote_sources_ui.cancel_dialog')" :dirty="dirty" @close="requestClose" />
-        <v-card-text class="account-editor">
-          <v-alert v-if="error" type="error" variant="tonal" density="compact" rounded="lg" class="mb-4">{{ error }}</v-alert>
+    <AppDialog :model-value="editing"
+               :title="editingId ? t('remote_sources_ui.account_settings') : t('remote_sources_ui.new_cloud_account')"
+               :icon="providerStyle(form.provider).icon.replace('mdi-', '')" card-class="account-dialog"
+               :buttons="editorButtons" :close-label="t('remote_sources_ui.cancel_dialog')" :guard="guard" persistent>
+      <div class="account-editor">
+        <v-alert v-if="error" type="error" variant="tonal" density="compact" rounded="lg" class="mb-4">{{ error }}</v-alert>
 
-          <section v-if="!editingId && !props.provider" class="account-editor__section">
-            <h3 class="account-editor__label">{{ t('remote_sources_ui.service') }}</h3>
-            <div class="account-editor__providers" role="radiogroup" :aria-label="t('remote_sources_ui.service')">
-              <button v-for="item in providers" :key="item.value" type="button" role="radio" :aria-checked="form.provider === item.value"
-                      class="account-editor__provider" :class="{'account-editor__provider--active': form.provider === item.value}"
-                      :style="{'--provider-color': providerStyle(item.value).color}" :disabled="busy" @click="selectProvider(item.value)">
-                <span class="account-editor__provider-icon"><v-icon :icon="providerStyle(item.value).icon" size="26" /></span>
-                <span class="account-editor__provider-name">{{ item.title }}</span>
-                <span v-if="item.beta" class="account-editor__provider-beta"
-                      :title="t('remote_sources_ui.covered_by_tests_live_acceptance_on')">beta</span>
-                <v-icon v-if="form.provider === item.value" icon="mdi-check-circle" size="16" class="account-editor__provider-check" />
-              </button>
+        <section v-if="!editingId && !props.provider" class="account-editor__section">
+          <h3 class="account-editor__label">{{ t('remote_sources_ui.service') }}</h3>
+          <div class="account-editor__providers" role="radiogroup" :aria-label="t('remote_sources_ui.service')">
+            <button v-for="item in providers" :key="item.value" type="button" role="radio" :aria-checked="form.provider === item.value"
+                    class="account-editor__provider" :class="{'account-editor__provider--active': form.provider === item.value}"
+                    :style="{'--provider-color': providerStyle(item.value).color}" :disabled="busy" @click="selectProvider(item.value)">
+              <span class="account-editor__provider-icon"><v-icon :icon="providerStyle(item.value).icon" size="26" /></span>
+              <span class="account-editor__provider-name">{{ item.title }}</span>
+              <span v-if="item.beta" class="account-editor__provider-beta"
+                    :title="t('remote_sources_ui.covered_by_tests_live_acceptance_on')">beta</span>
+              <v-icon v-if="form.provider === item.value" icon="mdi-check-circle" size="16" class="account-editor__provider-check" />
+            </button>
+          </div>
+        </section>
+
+        <section class="account-editor__section">
+          <v-text-field v-model="form.name" :disabled="busy" :label="t('remote_sources_ui.name')" :placeholder="providerName(form.provider)"
+                        variant="outlined" density="compact" rounded="lg" hide-details="auto" maxlength="120" prepend-inner-icon="mdi-label-outline" />
+        </section>
+
+        <section v-if="quickConnect" class="account-editor__managed">
+          <v-icon :icon="sharedGoogle ? 'mdi-key-chain-variant' : 'mdi-lightning-bolt-outline'" size="20" />
+          <div>
+            <strong>{{ sharedGoogle ? t('remote_sources_ui.keys_are_already_set_up') : t('remote_sources_ui.quick_connect') }}</strong>
+            <p>{{ sharedGoogle
+              ? t('remote_sources_ui.uses_the_oauth_client_of_the')
+              : t('remote_sources_ui.click_connect_to_open_the_sign') }}</p>
+          </div>
+        </section>
+
+        <component :is="quickConnect ? 'details' : 'section'" class="account-editor__oauth" :class="{'account-editor__oauth--collapsible': quickConnect}">
+          <summary v-if="quickConnect">{{ sharedGoogle ? t('remote_sources_ui.use_a_different_oauth_client') : t('sources.advanced_oauth') }}</summary>
+          <header class="account-editor__oauth-head">
+            <h3 class="account-editor__label">{{ t('remote_sources_ui.your_own_oauth_app') }}</h3>
+            <span class="account-editor__local"><v-icon icon="mdi-lock-outline" size="13" />{{ t('remote_sources_ui.keys_stay_on_this_computer') }}</span>
+          </header>
+
+          <ol class="account-editor__steps">
+            <li v-for="(step, index) in setupSteps" :key="index">
+              <span class="account-editor__step-index">{{ index + 1 }}</span>
+              <span class="account-editor__step-text">{{ step.text }}
+                <a v-if="step.link" href="#" @click.prevent="openLink(step.link)">{{ step.linkText }}<v-icon icon="mdi-open-in-new" size="12" /></a>
+              </span>
+            </li>
+          </ol>
+
+          <div v-if="form.provider !== 'gdrive' || !googleDesktop" class="account-editor__callback">
+            <span class="account-editor__callback-label">{{ t('remote_sources_ui.redirect_uri') }}</span>
+            <div class="account-editor__callback-row">
+              <code>{{ form.redirectUri || callbackUri }}</code>
+              <v-btn size="x-small" variant="text" rounded="lg" :icon="copied ? 'mdi-check' : 'mdi-content-copy'" :color="copied ? 'success' : undefined"
+                     :aria-label="t('remote_sources_ui.copy')" v-tooltip:top="t('remote_sources_ui.copy')" @click="copyCallback" />
             </div>
-          </section>
+          </div>
 
-          <section class="account-editor__section">
-            <v-text-field v-model="form.name" :disabled="busy" :label="t('remote_sources_ui.name')" :placeholder="providerName(form.provider)"
-                          variant="outlined" density="compact" rounded="lg" hide-details="auto" maxlength="120" prepend-inner-icon="mdi-label-outline" />
-          </section>
+          <div v-if="form.provider === 'gdrive'" class="account-editor__drop" :class="{'account-editor__drop--active': dragging}"
+               @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onGoogleDrop">
+            <v-icon icon="mdi-file-key-outline" size="22" />
+            <span>{{ googleJsonNotice || t('remote_sources_ui.drop_the_client_json_from_google') }}</span>
+            <v-btn size="small" variant="tonal" color="primary" rounded="lg" :disabled="busy" @click="googleJson?.click()">{{ t('drive.json_choose') }}</v-btn>
+            <input ref="googleJson" type="file" accept=".json,application/json" hidden @change="onGoogleJson">
+          </div>
 
-          <section v-if="quickConnect" class="account-editor__managed">
-            <v-icon :icon="sharedGoogle ? 'mdi-key-chain-variant' : 'mdi-lightning-bolt-outline'" size="20" />
-            <div>
-              <strong>{{ sharedGoogle ? t('remote_sources_ui.keys_are_already_set_up') : t('remote_sources_ui.quick_connect') }}</strong>
-              <p>{{ sharedGoogle
-                ? t('remote_sources_ui.uses_the_oauth_client_of_the')
-                : t('remote_sources_ui.click_connect_to_open_the_sign') }}</p>
-            </div>
-          </section>
-
-          <component :is="quickConnect ? 'details' : 'section'" class="account-editor__oauth" :class="{'account-editor__oauth--collapsible': quickConnect}">
-            <summary v-if="quickConnect">{{ sharedGoogle ? t('remote_sources_ui.use_a_different_oauth_client') : t('sources.advanced_oauth') }}</summary>
-            <header class="account-editor__oauth-head">
-              <h3 class="account-editor__label">{{ t('remote_sources_ui.your_own_oauth_app') }}</h3>
-              <span class="account-editor__local"><v-icon icon="mdi-lock-outline" size="13" />{{ t('remote_sources_ui.keys_stay_on_this_computer') }}</span>
-            </header>
-
-            <ol class="account-editor__steps">
-              <li v-for="(step, index) in setupSteps" :key="index">
-                <span class="account-editor__step-index">{{ index + 1 }}</span>
-                <span class="account-editor__step-text">{{ step.text }}
-                  <a v-if="step.link" href="#" @click.prevent="openLink(step.link)">{{ step.linkText }}<v-icon icon="mdi-open-in-new" size="12" /></a>
-                </span>
-              </li>
-            </ol>
-
-            <div v-if="form.provider !== 'gdrive' || !googleDesktop" class="account-editor__callback">
-              <span class="account-editor__callback-label">{{ t('remote_sources_ui.redirect_uri') }}</span>
-              <div class="account-editor__callback-row">
-                <code>{{ form.redirectUri || callbackUri }}</code>
-                <v-btn size="x-small" variant="text" rounded="lg" :icon="copied ? 'mdi-check' : 'mdi-content-copy'" :color="copied ? 'success' : undefined"
-                       :aria-label="t('remote_sources_ui.copy')" v-tooltip:top="t('remote_sources_ui.copy')" @click="copyCallback" />
+          <v-form @submit.prevent="create()">
+            <v-defaults-provider :defaults="{VTextField: {variant: 'outlined', density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
+              <div class="account-editor__fields">
+                <v-text-field v-model="form.clientId" :disabled="busy" :label="form.provider === 'dropbox' ? 'App key' : 'Client ID'" required />
+                <v-text-field v-model="form.clientSecret" :disabled="busy" type="password" autocomplete="new-password"
+                              :label="form.provider === 'dropbox' ? 'App secret' : 'Client secret'"
+                              :placeholder="editingId ? t('remote_sources_ui.unchanged') : undefined" />
               </div>
-            </div>
+              <details class="account-editor__advanced">
+                <summary>{{ t('remote_sources_ui.change_redirect_uri') }}</summary>
+                <v-text-field v-model="form.redirectUri" class="account-editor__redirect mt-2" :disabled="busy" label="Redirect URI" required />
+              </details>
+            </v-defaults-provider>
+            <button type="submit" hidden />
+          </v-form>
+        </component>
 
-            <div v-if="form.provider === 'gdrive'" class="account-editor__drop" :class="{'account-editor__drop--active': dragging}"
-                 @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onGoogleDrop">
-              <v-icon icon="mdi-file-key-outline" size="22" />
-              <span>{{ googleJsonNotice || t('remote_sources_ui.drop_the_client_json_from_google') }}</span>
-              <v-btn size="small" variant="tonal" color="primary" rounded="lg" :disabled="busy" @click="googleJson?.click()">{{ t('drive.json_choose') }}</v-btn>
-              <input ref="googleJson" type="file" accept=".json,application/json" hidden @change="onGoogleJson">
-            </div>
-
-            <v-form @submit.prevent="create()">
-              <v-defaults-provider :defaults="{VTextField: {variant: 'outlined', density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
-                <div class="account-editor__fields">
-                  <v-text-field v-model="form.clientId" :disabled="busy" :label="form.provider === 'dropbox' ? 'App key' : 'Client ID'" required />
-                  <v-text-field v-model="form.clientSecret" :disabled="busy" type="password" autocomplete="new-password"
-                                :label="form.provider === 'dropbox' ? 'App secret' : 'Client secret'"
-                                :placeholder="editingId ? t('remote_sources_ui.unchanged') : undefined" />
-                </div>
-                <details class="account-editor__advanced">
-                  <summary>{{ t('remote_sources_ui.change_redirect_uri') }}</summary>
-                  <v-text-field v-model="form.redirectUri" class="account-editor__redirect mt-2" :disabled="busy" label="Redirect URI" required />
-                </details>
-              </v-defaults-provider>
-              <button type="submit" hidden />
-            </v-form>
-          </component>
-
-          <p v-if="!editingId && !quickConnect" class="account-editor__footnote">{{ t('sources.managed_oauth_unavailable') }}</p>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+        <p v-if="!editingId && !quickConnect" class="account-editor__footnote">{{ t('sources.managed_oauth_unavailable') }}</p>
+      </div>
+    </AppDialog>
     <div v-if="account && !account.authenticated && !authAttempt" class="cloud-accounts-source__empty">
       <v-icon :icon="providerStyle(account.provider).icon" size="20" />
       <span>{{ t('remote_sources_ui.connect_the_account_to_browse_files') }}</span>
@@ -148,7 +145,6 @@
 </template>
 <script setup lang="ts">
 import DialogConfirm from './DialogConfirm.vue'
-import DialogUnsaved from './DialogUnsaved.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
 import {computed, onMounted, onBeforeUnmount, ref, watch} from 'vue'
@@ -174,7 +170,7 @@ import RemoteProcessingPanel from './RemoteProcessingPanel.vue'
 import OAuthPasteField from './OAuthPasteField.vue'
 import GoogleMismatchHelp from './GoogleMismatchHelp.vue'
 import {openOAuthUrl, prepareOAuthWindow, type OAuthLaunchMode} from '@/services/oauthWindow'
-import DialogHeader from '@/components/elements/DialogHeader.vue'
+import AppDialog from '@/components/elements/AppDialog.vue'
 import MediaFolderBrowser from './MediaFolderBrowser.vue'
 const props = defineProps<{extensions?: string; importOptions?: RemoteImportOptions; provider?: CloudAccountInput['provider']; unified?: boolean}>()
 const sync = useItemsListSync(), events = useEventBus()
@@ -271,7 +267,7 @@ async function refresh() {
   if (account.value?.authenticated) browser.value?.refresh()
 }
 function closeEditor() { editing.value = false; form.value.clientSecret = '' }
-const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard} = useUnsavedGuard({
+const guard = useUnsavedGuard({
   snapshot: () => [form.value.name, form.value.clientId, form.value.clientSecret, form.value.redirectUri], close: closeEditor, busy: () => busy.value,
 })
 const managedAvailable = computed(() => managedProviders.value.includes(form.value.provider))
@@ -293,8 +289,8 @@ const editorButtons = computed(() => {
   ]
   return [{text: t('sources.save_and_connect'), icon: 'login', color: 'primary', loading: busy.value, disabled: !canSaveManual.value, action: () => create()}]
 })
-function addAccount() { if (!proGate.requirePro('cloud_sources')) return; error.value = ''; editingId.value = ''; editing.value = true; googleJsonNotice.value = ''; googleDesktop.value = false; form.value = {provider: props.provider || 'gdrive', name: '', clientId: '', clientSecret: '', redirectUri: callbackUri.value}; markClean() }
-function editAccount() { if (!account.value) return; googleJsonNotice.value = ''; googleDesktop.value = false; editingId.value = account.value.id; editing.value = true; form.value = {provider: account.value.provider, name: account.value.name, clientId: '', clientSecret: '', redirectUri: account.value.redirectUri || callbackUri.value}; markClean() }
+function addAccount() { if (!proGate.requirePro('cloud_sources')) return; error.value = ''; editingId.value = ''; editing.value = true; googleJsonNotice.value = ''; googleDesktop.value = false; form.value = {provider: props.provider || 'gdrive', name: '', clientId: '', clientSecret: '', redirectUri: callbackUri.value}; guard.markClean() }
+function editAccount() { if (!account.value) return; googleJsonNotice.value = ''; googleDesktop.value = false; editingId.value = account.value.id; editing.value = true; form.value = {provider: account.value.provider, name: account.value.name, clientId: '', clientSecret: '', redirectUri: account.value.redirectUri || callbackUri.value}; guard.markClean() }
 async function create(signIn = true, managed = false) {
   if (busy.value) return
   if (!proGate.requirePro('cloud_sources')) return
@@ -531,7 +527,7 @@ defineExpose({account, editAccount, connect, logout, removeAccount, accounts, ac
 .cloud-accounts-source__waiting-status .v-progress-circular { flex-shrink: 0; }
 .cloud-accounts-source__empty { border: 1px dashed rgba(var(--v-theme-on-surface), .18); color: rgba(var(--v-theme-on-surface), .75); }
 .cloud-accounts-source__empty > span { flex: 1; min-width: 0; }
-.account-editor { display: grid; gap: 16px; padding: 14px 20px 20px !important; }
+.account-editor { display: grid; gap: 16px; }
 .account-editor > .v-alert { margin: 0 !important; }
 .account-editor__section { display: grid; gap: 8px; }
 .account-editor__label { margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: rgba(var(--v-theme-on-surface), .6); }
@@ -602,7 +598,6 @@ defineExpose({account, editAccount, connect, logout, removeAccount, accounts, ac
 .account-editor__footnote { margin: 0; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .55); }
 .account-toolbar :deep(.v-btn) { box-shadow: none; font-size: 12px; }
 @media (max-width: 480px) {
-  .account-editor { padding-inline: 14px !important; }
   .account-editor__fields { grid-template-columns: minmax(0, 1fr); }
   .account-editor__provider { padding: 12px 4px 10px; }
   .account-editor__drop { flex-wrap: wrap; }

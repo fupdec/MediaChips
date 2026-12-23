@@ -4631,7 +4631,6 @@ const en = {
       select_icon: 'Select icon',
       icon_selection: 'Icon selection',
       search_icons: 'Search icons...',
-      apply_icon: 'Apply Icon',
       no_additional_settings: 'No additional settings available for this field type',
     },
     sorting: {
