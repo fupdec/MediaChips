@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Timeline hover previews no longer fail for 4096×2160 videos and other aspect ratios that produced odd preview tile dimensions.
 
+- Native mpv on macOS initializes layer-backed video rendering before its OpenGL context so the video does not cover the HTML controls.
+
 ## [3.4.1] - 2026-12-10
 
 ### Fixed

@@ -84,6 +84,10 @@ static void* GLProcAddress(void*, const char* name) {
   NSOpenGLPixelFormat* format = [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
   self = [super initWithFrame:frame pixelFormat:format];
   if (self) {
+    // Choose layer-backed rendering before asking AppKit for the OpenGL context. Otherwise
+    // attaching to the layer-backed clip view later switches rendering modes after context
+    // creation, and the legacy OpenGL surface can cover Chromium's HTML overlays.
+    self.wantsLayer = YES;
     self.wantsBestResolutionOpenGLSurface = YES;
     GLint swap = 1;
     [self.openGLContext setValues:&swap forParameter:NSOpenGLContextParameterSwapInterval];
