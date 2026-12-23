@@ -4257,6 +4257,8 @@ const en = {
       moved_files_count: 'Moved files ({count})',
       relink_moved_files: 'Update paths',
       paths_relinked: '{count} file path(s) updated',
+      paths_relinked_partial: 'Updated {count} path(s); {failed} file(s) could not be relinked.',
+      relink_moved_files_confirm: 'Update paths for {count} moved file(s)? Some were matched by fingerprint or by name and size, which does not prove they are the same files. Confirm only if these are your moved originals: their chips and time markers will be kept.',
       errors_count: 'Errors ({count})',
       add_suggested_tags: 'Add Suggested Tags',
       accept_all_suggested_tags: 'Accept all suggested tags',

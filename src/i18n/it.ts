@@ -2590,6 +2590,8 @@ const it = {
       moved_files_count: 'File spostati ({count})',
       relink_moved_files: 'Aggiorna i percorsi',
       paths_relinked: '{count} percorsi di file aggiornati',
+      paths_relinked_partial: '{count} percorsi aggiornati; non è stato possibile ricollegare {failed} file.',
+      relink_moved_files_confirm: 'Aggiornare i percorsi di {count} file spostati? Alcuni sono stati riconosciuti tramite impronta o per nome e dimensione, il che non prova che siano gli stessi file. Conferma solo se sono i tuoi originali spostati: chip e marcatori temporali verranno conservati.',
       errors_count: 'Errori ({count})',
       add_suggested_tags: 'Aggiungi i tag suggeriti',
       accept_all_suggested_tags: 'Accetta tutti i tag suggeriti',

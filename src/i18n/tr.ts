@@ -2590,6 +2590,8 @@ const tr = {
       moved_files_count: 'Taşınan dosyalar ({count})',
       relink_moved_files: 'Yolları güncelle',
       paths_relinked: '{count} dosya yolu güncellendi',
+      paths_relinked_partial: '{count} yol güncellendi; {failed} dosya yeniden bağlanamadı.',
+      relink_moved_files_confirm: 'Taşınan {count} dosyanın yolları güncellensin mi? Bazıları parmak izi veya ad ve boyutla eşleşti; bu, aynı dosyalar olduklarını kanıtlamaz. Yalnızca taşınmış orijinal dosyalarınızsa onaylayın: çipleri ve zaman işaretçileri korunur.',
       errors_count: 'Hatalar ({count})',
       add_suggested_tags: 'Önerilen etiketleri ekle',
       accept_all_suggested_tags: 'Önerilen tüm etiketleri kabul et',

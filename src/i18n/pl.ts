@@ -2590,6 +2590,8 @@ const pl = {
       moved_files_count: 'Przeniesione pliki ({count})',
       relink_moved_files: 'Aktualizuj ścieżki',
       paths_relinked: 'Zaktualizowano ścieżek plików: {count}',
+      paths_relinked_partial: 'Zaktualizowano ścieżek: {count}; nie udało się ponownie powiązać plików: {failed}.',
+      relink_moved_files_confirm: 'Zaktualizować ścieżki przeniesionych plików ({count})? Część dopasowano po odcisku lub po nazwie i rozmiarze, co nie dowodzi, że to te same pliki. Potwierdź tylko, jeśli to Twoje przeniesione oryginały: ich chipy i znaczniki czasu zostaną zachowane.',
       errors_count: 'Błędy ({count})',
       add_suggested_tags: 'Dodaj sugerowane tagi',
       accept_all_suggested_tags: 'Zaakceptuj wszystkie sugerowane tagi',

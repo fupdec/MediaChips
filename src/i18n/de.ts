@@ -3568,6 +3568,8 @@ const de = {
       moved_files_count: 'Verschobene Dateien ({count})',
       relink_moved_files: 'Pfade aktualisieren',
       paths_relinked: '{count} Dateipfad(e) aktualisiert',
+      paths_relinked_partial: '{count} Pfad(e) aktualisiert; {failed} Datei(en) konnten nicht neu verknüpft werden.',
+      relink_moved_files_confirm: 'Pfade für {count} verschobene Datei(en) aktualisieren? Einige wurden per Fingerabdruck oder nach Name und Größe zugeordnet; das beweist nicht, dass es dieselben Dateien sind. Bestätigen Sie nur, wenn es Ihre verschobenen Originale sind: Chips und Zeitmarken bleiben erhalten.',
       errors_count: 'Fehler ({count})',
       add_suggested_tags: 'Fügen Sie vorgeschlagene Tags hinzu',
       accept_all_suggested_tags: 'Alle vorgeschlagenen Tags übernehmen',

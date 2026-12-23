@@ -3568,6 +3568,8 @@ const pt = {
       moved_files_count: 'Arquivos movidos ({count})',
       relink_moved_files: 'Atualizar caminhos',
       paths_relinked: '{count} caminho(s) de arquivo atualizado(s)',
+      paths_relinked_partial: '{count} caminho(s) atualizado(s); não foi possível vincular novamente {failed} arquivo(s).',
+      relink_moved_files_confirm: 'Atualizar os caminhos de {count} arquivo(s) movido(s)? Alguns foram identificados por impressão digital ou por nome e tamanho, o que não prova que sejam os mesmos arquivos. Confirme apenas se forem seus originais movidos: chips e marcadores de tempo serão mantidos.',
       errors_count: 'Erros ({count})',
       add_suggested_tags: 'Adicionar tags sugeridas',
       accept_all_suggested_tags: 'Aceitar todas as tags sugeridas',

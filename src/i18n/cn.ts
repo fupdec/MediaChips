@@ -3568,6 +3568,8 @@ const cn = {
       moved_files_count: '已移动文件（{count}）',
       relink_moved_files: '更新路径',
       paths_relinked: '已更新 {count} 个文件路径',
+      paths_relinked_partial: '已更新 {count} 个路径；{failed} 个文件无法重新链接。',
+      relink_moved_files_confirm: '要更新 {count} 个已移动文件的路径吗？其中部分文件是按指纹或按名称和大小匹配的，这不能证明它们是同一文件。仅当它们确实是您移动过的原始文件时才确认：其标签芯片和时间标记将被保留。',
       errors_count: '错误（{count}）',
       add_suggested_tags: '添加建议标签',
       accept_all_suggested_tags: '接受全部建议标签',

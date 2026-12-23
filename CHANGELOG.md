@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Notifications for tag images and bulk edits/deletions retain concise object names and image roles so their history remains understandable.
 
+- "Update paths" for moved files in the Add media dialog no longer fails with "Original file identity must be confirmed" for files matched by fingerprint or by name and size (common in libraries from 2.x): it now asks for confirmation once, and one failing file no longer stops the rest.
+
 ## [3.4.1] - 2026-12-10
 
 ### Fixed

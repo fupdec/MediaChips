@@ -2590,6 +2590,8 @@ const ko = {
       moved_files_count: '이동된 파일 ({count})',
       relink_moved_files: '경로 업데이트',
       paths_relinked: '파일 경로 {count}개 업데이트됨',
+      paths_relinked_partial: '경로 {count}개 업데이트됨; 파일 {failed}개는 다시 연결하지 못했습니다.',
+      relink_moved_files_confirm: '이동된 파일 {count}개의 경로를 업데이트할까요? 일부는 지문 또는 이름과 크기로 일치했으며, 이는 같은 파일임을 증명하지 않습니다. 이동한 원본이 맞는 경우에만 확인하세요. 칩과 타임 마커는 유지됩니다.',
       errors_count: '오류 ({count})',
       add_suggested_tags: '추천 태그 추가',
       accept_all_suggested_tags: '추천 태그 모두 수락',

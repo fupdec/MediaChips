@@ -3568,6 +3568,8 @@ const es = {
       moved_files_count: 'Archivos movidos ({count})',
       relink_moved_files: 'Actualizar rutas',
       paths_relinked: '{count} ruta(s) actualizada(s)',
+      paths_relinked_partial: '{count} ruta(s) actualizada(s); no se pudieron volver a vincular {failed} archivo(s).',
+      relink_moved_files_confirm: '¿Actualizar las rutas de {count} archivo(s) movido(s)? Algunos se identificaron por huella o por nombre y tamaño, lo que no demuestra que sean los mismos archivos. Confirme solo si son sus originales movidos: se conservarán sus chips y marcas de tiempo.',
       errors_count: 'Errores ({count})',
       add_suggested_tags: 'Agregar etiquetas sugeridas',
       accept_all_suggested_tags: 'Aceptar todas las etiquetas sugeridas',

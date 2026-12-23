@@ -316,6 +316,8 @@ export interface MediaPathUpdatePayload {
   ids?: number[]
   id?: number
   path?: string
+  /** The user checked that a weakly matched file is the same original (see applyMediaRelinks). */
+  confirmedOriginal?: boolean
   [key: string]: unknown
 }
 

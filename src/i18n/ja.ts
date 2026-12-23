@@ -3568,6 +3568,8 @@ const ja = {
       moved_files_count: '移動されたファイル ({count})',
       relink_moved_files: 'パスを更新する',
       paths_relinked: '{count} ファイル パスが更新されました',
+      paths_relinked_partial: '{count} 個のパスを更新しました。{failed} 個のファイルは再リンクできませんでした。',
+      relink_moved_files_confirm: '移動した {count} 個のファイルのパスを更新しますか？一部はフィンガープリントまたは名前とサイズで照合されており、同じファイルである証明にはなりません。移動したオリジナルである場合のみ確認してください。チップとタイムマーカーは保持されます。',
       errors_count: 'エラー ({count})',
       add_suggested_tags: '提案されたタグを追加する',
       accept_all_suggested_tags: '提案されたタグをすべて承認',

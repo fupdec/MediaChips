@@ -2590,6 +2590,8 @@ const tw = {
       moved_files_count: '已移動的檔案 ({count})',
       relink_moved_files: '更新路徑',
       paths_relinked: '已更新 {count} 個檔案路徑',
+      paths_relinked_partial: '已更新 {count} 個路徑；{failed} 個檔案無法重新連結。',
+      relink_moved_files_confirm: '要更新 {count} 個已移動檔案的路徑嗎？其中部分檔案是依指紋或名稱與大小比對的，這無法證明它們是同一檔案。僅在它們確實是您移動過的原始檔案時才確認：其標籤晶片與時間標記將會保留。',
       errors_count: '錯誤 ({count})',
       add_suggested_tags: '新增建議的標籤',
       accept_all_suggested_tags: '接受所有建議的標籤',

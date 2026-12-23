@@ -1392,45 +1392,53 @@ const deleteDuplicates = async (delete_type: DeleteDuplicateType) => {
   }
 }
 
-const relinkMovedFiles = async () => {
-  const dupes = moved_files.value
+const relinkMovedFiles = () => {
+  if (!moved_files.value.length) return
+  // Only a full content hash proves identity. Fingerprint and name+size matches (typical for older libraries)
+  // need the user's word, otherwise the server refuses them to protect time markers.
+  const needsConfirmation = moved_files.value.some(i => getDuplicateDetails(i.duplicate)?.parameter !== 'content_hash')
+  if (!needsConfirmation) return applyMovedFileRelinks(false)
+  dialogsStore.confirm.text = t('media.adding.relink_moved_files_confirm', {count: moved_files.value.length})
+  dialogsStore.confirm.variant = 'confirm'
+  dialogsStore.confirm.action = () => applyMovedFileRelinks(true)
+  dialogsStore.confirm.show = true
+}
 
-  if (!dupes.length) return
+const applyMovedFileRelinks = async (confirmedOriginal: boolean) => {
+  const relinkedIds: number[] = []
+  let failed = 0
+  let lastError: unknown = null
 
-  try {
-    for (const dupe of dupes) {
-      const duplicate = getDuplicateDetails(dupe.duplicate)
-      if (!duplicate?.id || !dupe.path) continue
-
-      await typedApi.updateMediaPath({
-        id: duplicate.id,
-        path: dupe.path,
-      })
+  // One file at a time, so a single changed or inaccessible file does not block the rest.
+  for (const dupe of moved_files.value) {
+    const duplicate = getDuplicateDetails(dupe.duplicate)
+    if (!duplicate?.id || !dupe.path) continue
+    try {
+      await typedApi.updateMediaPath({id: duplicate.id, path: dupe.path, confirmedOriginal})
+      relinkedIds.push(duplicate.id)
+    } catch (error) {
+      console.error('Error relinking moved file:', dupe.path, error)
+      failed++
+      lastError = error
     }
+  }
 
-    const ids = dupes.map(i => getDuplicateDetails(i.duplicate)?.id).filter(Boolean) as number[]
-
-    if (ids.length > 0) {
-      listSync.getItemsFromDb({
-        ids: ids,
-        type: 'media',
-      })
-    }
-
-    setNotification({
-      type: 'success',
-      title: t('media.adding.relink_moved_files'),
-      text: t('media.adding.paths_relinked', {count: dupes.length}),
-    })
-
+  if (relinkedIds.length) {
+    listSync.getItemsFromDb({ids: relinkedIds, type: 'media'})
     eventBus.emit('update:watcher')
-  } catch (error) {
-    console.error('Error relinking moved files:', error)
+  }
+
+  const title = t('media.adding.relink_moved_files')
+  if (!failed) {
+    setNotification({type: 'success', title, text: t('media.adding.paths_relinked', {count: relinkedIds.length})})
+  } else if (relinkedIds.length) {
     setNotification({
-      type: 'error',
-      title: t('media.adding.relink_moved_files'),
-      text: getErrorMessage(error),
+      type: 'warning',
+      title,
+      text: t('media.adding.paths_relinked_partial', {count: relinkedIds.length, failed}),
     })
+  } else {
+    setNotification({type: 'error', title, text: getErrorMessage(lastError)})
   }
 }
 

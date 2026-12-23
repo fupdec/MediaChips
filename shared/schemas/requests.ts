@@ -288,6 +288,7 @@ export const MediaPathUpdateRequestSchema = z.object({
   id: z.union([z.number(), z.string()]),
   path: z.string().min(1),
   ids: z.array(z.union([z.number(), z.string()])).optional(),
+  confirmedOriginal: z.boolean().optional(),
 }).passthrough()
 
 export const DeleteEntityOneRequestSchema = z.object({

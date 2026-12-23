@@ -3568,6 +3568,8 @@ const fr = {
       moved_files_count: 'Fichiers déplacés ({count})',
       relink_moved_files: 'Mettre à jour les chemins',
       paths_relinked: 'Chemin(s) du fichier {count} mis à jour',
+      paths_relinked_partial: '{count} chemin(s) mis à jour ; {failed} fichier(s) n\'ont pas pu être reliés.',
+      relink_moved_files_confirm: 'Mettre à jour les chemins de {count} fichier(s) déplacé(s) ? Certains ont été identifiés par empreinte ou par nom et taille, ce qui ne prouve pas qu\'il s\'agit des mêmes fichiers. Confirmez uniquement s\'il s\'agit de vos originaux déplacés : leurs chips et marqueurs temporels seront conservés.',
       errors_count: 'Erreurs ({count})',
       add_suggested_tags: 'Ajouter des balises suggérées',
       accept_all_suggested_tags: 'Accepter toutes les balises suggérées',
