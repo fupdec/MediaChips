@@ -1,6 +1,7 @@
 <template>
   <v-dialog
-    v-model="internalDialog"
+    :model-value="internalDialog"
+    @update:model-value="onToggle"
     :fullscreen="xs"
     scrollable
     :width="dialogWidth"
@@ -10,8 +11,9 @@
     <v-card rounded="xl">
       <DialogHeader
         :icon="isTagCategoryDialog ? 'shape-outline' : 'tag-text-outline'"
-        @close="closeDialog"
+        @close="requestClose"
         :header="dialogHeader"
+        :dirty="dirty"
         :buttons="buttons"
         closable
       />
@@ -68,8 +70,9 @@
                 v-model="valid"
                 ref="form"
                 class="flex-grow-1"
-                @submit.prevent
+                @submit.prevent="sendForm()"
               >
+                <button type="submit" hidden />
                 <div v-if="!editMode" class="mb-4">
                   <template v-if="showTypePicker">
                     <div class="text-caption text-medium-emphasis mb-2">
@@ -233,6 +236,18 @@
     </v-card>
   </v-dialog>
 
+  <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+
+  <DialogConfirm
+    v-if="unitConvertText"
+    variant="warning"
+    :dialog="Boolean(unitConvertText)"
+    :text="unitConvertText"
+    :confirm-text="t('meta.settings.measurement_unit_convert')"
+    @confirm="sendForm(true)"
+    @close="unitConvertText = ''"
+  />
+
   <DialogConfirm
     v-if="editMode && dialogDeleteMeta"
     variant="delete"
@@ -261,6 +276,7 @@ import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import DialogMetaNextSteps from '@/components/dialogs/DialogMetaNextSteps.vue'
 import MetaSettingsArray from '@/components/dialogs/meta/MetaSettingsArray.vue'
 import MetaSettingsRating from '@/components/dialogs/meta/MetaSettingsRating.vue'
@@ -270,6 +286,8 @@ import MetaWhereAppears from '@/components/dialogs/meta/MetaWhereAppears.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import MetaTypes from '@/assets/MetaTypes'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
+import {metaFormSnapshot} from '@/utils/metaFormSnapshot'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
@@ -287,6 +305,7 @@ interface DialogHeaderButton {
   text?: string
   color?: string
   variant?: string
+  shortcut?: string
   action?: () => void | Promise<void>
 }
 
@@ -362,6 +381,9 @@ const form = ref<VFormInstance>(null)
 const internalDialog = ref(false)
 const dialogIcons = ref(false)
 const dialogDeleteMeta = ref(false)
+const saving = ref(false)
+/** Question shown before existing numbers are recalculated for another unit. */
+const unitConvertText = ref('')
 const valid = ref(false)
 const editTab = ref<EditTab>('basics')
 const nextStepsDialog = ref(false)
@@ -534,7 +556,8 @@ const initButtons = () => {
         text: t('common.apply'),
         color: 'success',
         variant: 'flat',
-        action: sendForm
+        shortcut: 'mod+s',
+        action: () => sendForm()
       }
     ]
   } else {
@@ -544,7 +567,8 @@ const initButtons = () => {
         text: t('common.add'),
         color: 'success',
         variant: 'flat',
-        action: sendForm
+        shortcut: 'mod+s',
+        action: () => sendForm()
       }
     ]
   }
@@ -621,7 +645,8 @@ const buildMetaCreatePayload = (): MetaWritePayload => {
   return base
 }
 
-const sendForm = async () => {
+const sendForm = async (unitConvertConfirmed = false) => {
+  if (saving.value) return
   if (!form.value && showBasicsPanel.value) {
     // Form may be unmounted on non-basics tabs; skip name validation only when basics not visible
   }
@@ -641,7 +666,7 @@ const sendForm = async () => {
     return
   }
 
-  if (props.editMode && props.meta?.id && metaSettings.value.type === 'number') {
+  if (!unitConvertConfirmed && props.editMode && props.meta?.id && metaSettings.value.type === 'number') {
     const fromUnit = normalizeMeasurementUnit(props.meta.measurementUnit)
     const toUnit = normalizeMeasurementUnit(metaSettings.value.measurementUnit)
     if (
@@ -650,16 +675,17 @@ const sendForm = async () => {
       && fromUnit !== toUnit
       && canConvertMeasurementUnits(fromUnit, toUnit)
     ) {
-      const confirmed = window.confirm(
-        t('meta.settings.measurement_unit_convert_confirm', {
-          from: t(`meta.settings.measurement_units.${fromUnit}`),
-          to: t(`meta.settings.measurement_units.${toUnit}`),
-        }),
-      )
-      if (!confirmed) return
+      unitConvertText.value = t('meta.settings.measurement_unit_convert_confirm', {
+        from: t(`meta.settings.measurement_units.${fromUnit}`),
+        to: t(`meta.settings.measurement_units.${toUnit}`),
+      })
+      return
     }
   }
 
+  // Validation above is async: a second Enter may have started saving meanwhile.
+  if (saving.value) return
+  saving.value = true
   try {
     // Nesting is managed elsewhere (tag category board). Never send parentMetaId
     // from this dialog — a copied Meta row always has the key (often null), and
@@ -717,6 +743,8 @@ const sendForm = async () => {
       type: 'error',
       text: errorMessage
     })
+  } finally {
+    saving.value = false
   }
 }
 
@@ -731,6 +759,12 @@ const closeDialog = () => {
   internalDialog.value = false
   emit('close')
 }
+
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => metaFormSnapshot(metaSettings.value, metaSettingsDefault.value),
+  close: closeDialog,
+  busy: () => saving.value,
+})
 
 const resetDialogState = () => {
   metaSettings.value = buildCreateDefaults()
@@ -807,6 +841,8 @@ watch(() => props.dialog, (newVal) => {
       pathRegexReplace: props.meta.pathRegexReplace ?? '',
     }
   }
+
+  markClean()
 
   const requested = props.initialTab || 'basics'
   editTab.value = availableEditTabs.value.includes(requested) ? requested : 'basics'

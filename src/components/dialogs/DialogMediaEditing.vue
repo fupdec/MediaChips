@@ -196,10 +196,8 @@ const buttons = ref<EditDialogHeaderButton[]>([])
 const mediaPanelHidden = ref(false)
 const editingComponent = ref<EditComponentInstance | null>(null)
 const {formDirty, unsavedConfirm, forceClose, requestClose, onVisibilityChange: onDialogVisibilityChange} = useEditDialogGuard({
-  isOpen: () => dialogsStore.mediaEditing.show,
   setOpen: (show) => { dialogsStore.mediaEditing.show = show },
   editingComponent,
-  save: () => save(),
 })
 const cropperOps = ref({
   aspectRatio: 16 / 9,

@@ -102,14 +102,15 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="dialogEditing" max-width="600" scrollable>
+    <v-dialog :model-value="dialogEditing" @update:model-value="onToggle" max-width="600" scrollable>
       <v-card rounded="xl">
         <DialogHeader
           icon="form-textbox"
           :header="t('filters.editing_filter_name')"
           closable
           :buttons="editButtons"
-          @close="dialogEditing = false"
+          :dirty="dirty"
+          @close="requestClose"
         />
 
         <v-card-text class="text-left py-4 px-2 px-sm-4">
@@ -132,7 +133,7 @@
               ref="formRef"
               v-model="validName"
               class="saved-filter-edit__field"
-              @submit.prevent
+              @submit.prevent="updateFilterName"
             >
               <v-text-field
                 v-model="filterName"
@@ -156,6 +157,8 @@
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
 
     <DialogConfirm
       v-if="dialogDel"
@@ -182,6 +185,8 @@ import {validateName} from '@/services/formatUtils'
 
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import SavedFiltersList from '@/components/elements/SavedFiltersList.vue'
 
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
@@ -268,10 +273,16 @@ const deleteSavedFilter = async () => {
   deletePermanently.value = false
 }
 
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => ({name: filterName.value || '', icon: filterIcon.value}),
+  close: () => { dialogEditing.value = false },
+})
+
 const openDialogEditing = (filter: SavedFilter) => {
   selected.value = filter
   filterName.value = filter.name || ''
   filterIcon.value = String(filter.icon || '')
+  markClean()
   dialogEditing.value = true
 }
 const changeIcon = (newIcon: string) => {
@@ -305,6 +316,7 @@ const editButtons = computed(() => [
     icon: 'content-save',
     text: t('common.save'),
     color: 'success',
+    shortcut: 'mod+s',
     action: updateFilterName,
   },
 ])

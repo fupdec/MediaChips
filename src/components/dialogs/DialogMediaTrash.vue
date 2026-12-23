@@ -867,6 +867,7 @@ function restoreSelected() {
 
 function confirmPurgeItems(targets: TrashItem[]) {
   dialogsStore.confirm.variant = 'delete'
+  dialogsStore.confirm.confirmText = t('common.delete_count', {count: targets.length})
   dialogsStore.confirm.text = t('media_trash.purge_confirm_count', {count: targets.length})
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''
@@ -882,6 +883,7 @@ function confirmEmptyTrash() {
   dialogsStore.confirm.variant = 'delete'
   // "Empty trash" means the whole tab, not just what search or the batch filter shows.
   const targets = [...kindItems.value]
+  dialogsStore.confirm.confirmText = t('common.delete_count', {count: targets.length})
   dialogsStore.confirm.text = t('media_trash.purge_confirm_count', {count: targets.length})
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''

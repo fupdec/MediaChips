@@ -597,6 +597,9 @@ const de = {
     copy_path: 'Pfad kopieren',
     copied: 'In die Zwischenablage kopiert',
     more: 'Mehr',
+    continue: 'Fortfahren',
+    delete_count: 'Löschen ({count})',
+    move: 'Verschieben',
   },
   keyboard_shortcuts: {
     title: 'Tastaturkürzel',
@@ -1973,6 +1976,8 @@ const de = {
     discard_unsaved_confirm: 'Ungespeicherte Änderungen verwerfen?',
     show_media_panel: "Medienbereich anzeigen",
     hide_media_panel: "Medienbereich ausblenden",
+    keep_editing: 'Weiter bearbeiten',
+    dont_save: 'Nicht speichern',
   },
   login: {
     welcome: 'Willkommen!',
@@ -2932,6 +2937,7 @@ const de = {
       create_performer_meta_failed: 'Darsteller-Metadatenfelder konnten nicht erstellt werden',
       create_scene_meta: 'Videofelder erstellen',
       create_scene_meta_hint: 'Noch keine Videometadaten zugeordnet. Erstellen Sie Erscheinungsdatum, Studio, Darsteller und Tags und heften Sie sie an diese Bibliothek.',
+      create_tmdb_meta_confirm: 'Fehlende Felder ({fields}) erstellen und mit TMDB verknüpfen?',
       create_scene_meta_confirm: 'Videoscraper-Metadatenfelder erstellen und zuordnen? Vorhandene Felder mit gleichem Namen werden wiederverwendet.',
       create_scene_meta_done: 'Videofelder bereit',
       create_scene_meta_summary: 'Erstellt: {created}, zugeordnet: {mapped}',
@@ -3458,6 +3464,8 @@ const de = {
       restore_in_progress: "Die Bibliothek wird wiederhergestellt. Warten Sie auf den Abschluss, bevor Sie neue Vorgänge starten.",
       remote_oshash_background: "Datei-Fingerabdrücke automatisch erstellen",
       remote_oshash_background_hint: "Erstellt automatisch Datei-Fingerabdrücke für die Kopiensuche, auch für NAS- und Cloud-Dateien.",
+      compact_action: 'Komprimieren',
+      delete_database_confirm: 'Datenbank „{name}“ endgültig löschen? Dies kann nicht rückgängig gemacht werden.',
     },
     security: {
       title: 'Sicherheit',
@@ -4252,6 +4260,7 @@ const de = {
       preview_show_hidden: 'Ausgeblendete Felder anzeigen ({count})',
       preview_hide_hidden: 'Ausgeblendete Felder verbergen',
       media_card_preview_sample_name: 'Medientitel',
+      measurement_unit_convert: 'Werte umrechnen',
     },
   },
   watcher: {
@@ -5051,6 +5060,7 @@ const de = {
     free_library_at_cap_hint: 'Kostenloses Bibliothekslimit erreicht ({cap} Elemente). Registrieren Sie die App, um weitere Medien hinzuzufügen.',
     appbar_free_slots: '{count}/{cap} gratis',
     appbar_free_limit: 'Limit {cap}',
+    deactivate: 'Deaktivieren',
   },
   migration: {
     title: 'Migration',

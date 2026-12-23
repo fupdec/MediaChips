@@ -56,6 +56,7 @@ function confirmClear() {
   dialogsStore.confirm.notice = ''
   dialogsStore.confirm.noticeActionText = ''
   dialogsStore.confirm.noticeAction = null
+  dialogsStore.confirm.confirmText = t('change_history.clear')
   dialogsStore.confirm.text = t('change_history.clear_confirm', {count: storage.value.rows.toLocaleString(locale.value)})
   dialogsStore.confirm.action = () => { void clear() }
   dialogsStore.confirm.show = true

@@ -252,6 +252,9 @@ const it = {
     copy_path: 'Copia percorso',
     copied: 'Copiato negli appunti',
     more: 'Altro',
+    continue: 'Continua',
+    delete_count: 'Elimina ({count})',
+    move: 'Sposta',
   },
   media_inbox: {
     rescan_folders: 'Riscansiona le cartelle monitorate',
@@ -1223,6 +1226,8 @@ const it = {
     unsaved_changes: 'Modifiche non salvate',
     discard: 'Scarta',
     discard_unsaved_confirm: 'Scartare le modifiche non salvate?',
+    keep_editing: 'Continua a modificare',
+    dont_save: 'Non salvare',
   },
   login: {
     welcome: 'Benvenuto!',
@@ -1940,6 +1945,7 @@ const it = {
       create_performer_meta_failed: 'Impossibile creare i campi di metadati degli interpreti',
       create_scene_meta: 'Crea i campi video',
       create_scene_meta_hint: 'Nessun campo di metadati video ancora mappato. Può riutilizzare i tuoi Tag / Girls / Websites esistenti (e Release se è un campo data), oppure creare gli slot mancanti.',
+      create_tmdb_meta_confirm: 'Creare i campi mancanti ({fields}) e associarli a TMDB?',
       create_scene_meta_confirm: 'Mappare i campi dello scraper di scene per questa libreria video? I campi esistenti con nomi corrispondenti (Tag, Girls, Websites, …) verranno riutilizzati.',
       create_scene_meta_done: 'Campi video pronti',
       create_scene_meta_summary: 'Creati: {created}, mappati: {mapped}',
@@ -2466,6 +2472,8 @@ const it = {
       find_duplicates_media_type: 'Tipo di media',
       find_duplicates_mode: 'Abbina per',
       find_duplicates_open: 'Controlla i duplicati',
+      compact_action: 'Compatta',
+      delete_database_confirm: 'Eliminare definitivamente il database “{name}”? L’operazione non può essere annullata.',
     },
     security: {
       title: 'Sicurezza',
@@ -5437,6 +5445,7 @@ const it = {
       preview_show_hidden: 'Mostra i campi nascosti ({count})',
       preview_hide_hidden: 'Nascondi i campi nascosti',
       media_card_preview_sample_name: 'Titolo del media',
+      measurement_unit_convert: 'Converti valori',
     },
   },
   watcher: {
@@ -5756,6 +5765,7 @@ const it = {
     free_library_at_cap_hint: 'Limite della libreria gratuita raggiunto ({cap} elementi). Registrati per aggiungere altri media.',
     appbar_free_slots: '{count}/{cap} gratuiti',
     appbar_free_limit: 'Limite di {cap} raggiunto',
+    deactivate: 'Disattiva',
   },
   migration: {
     title: 'Migrazione',

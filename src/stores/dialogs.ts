@@ -117,8 +117,10 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       action: null as (() => unknown) | null,
       /** True while the confirm action is awaited; keeps the dialog open and disables buttons. */
       busy: false,
-      /** 'delete' = destructive (red Delete). 'warning' = caution Confirm. 'confirm' = Yes/No. */
+      /** 'delete' = destructive (red Delete). 'warning' = caution Confirm. 'confirm' = neutral Confirm. */
       variant: 'delete' as 'confirm' | 'delete' | 'warning',
+      /** What the confirm button does ("Merge", "Update paths"); cleared when the dialog closes. */
+      confirmText: '',
       checkBox: false,
       checkBoxText: '',
       checkBox2: false,

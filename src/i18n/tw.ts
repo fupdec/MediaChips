@@ -252,6 +252,9 @@ const tw = {
     copy_path: '複製路徑',
     copied: '已複製到剪貼簿',
     more: '更多',
+    continue: '繼續',
+    delete_count: '刪除 ({count})',
+    move: '移動',
   },
   media_inbox: {
     rescan_folders: '重新掃描監看資料夾',
@@ -1223,6 +1226,8 @@ const tw = {
     unsaved_changes: '未儲存的變更',
     discard: '捨棄',
     discard_unsaved_confirm: '要捨棄未儲存的變更嗎？',
+    keep_editing: '繼續編輯',
+    dont_save: '不儲存',
   },
   login: {
     welcome: '歡迎！',
@@ -1940,6 +1945,7 @@ const tw = {
       create_performer_meta_failed: '建立演員中繼資料欄位失敗',
       create_scene_meta: '建立影片欄位',
       create_scene_meta_hint: '尚未對應影片中繼資料欄位。這可以重複使用你現有的 Tags / Girls / Websites（若為日期欄位則包含 Release），或建立任何缺少的欄位。',
+      create_tmdb_meta_confirm: '要建立缺少的欄位（{fields}）並對應到 TMDB 嗎？',
       create_scene_meta_confirm: '要為此影片媒體庫對應場景爬取器欄位嗎？名稱相符的現有欄位（Tags、Girls、Websites 等）將會重複使用。',
       create_scene_meta_done: '影片欄位已就緒',
       create_scene_meta_summary: '已建立：{created}，已對應：{mapped}',
@@ -2466,6 +2472,8 @@ const tw = {
       find_duplicates_media_type: '媒體類型',
       find_duplicates_mode: '比對依據',
       find_duplicates_open: '檢視重複項目',
+      compact_action: '壓縮',
+      delete_database_confirm: '要永久刪除資料庫「{name}」嗎？此操作無法復原。',
     },
     security: {
       title: '安全性',
@@ -5437,6 +5445,7 @@ const tw = {
       preview_show_hidden: '顯示隱藏的欄位（{count}）',
       preview_hide_hidden: '隱藏已隱藏的欄位',
       media_card_preview_sample_name: '媒體標題',
+      measurement_unit_convert: '換算數值',
     },
   },
   watcher: {
@@ -5756,6 +5765,7 @@ const tw = {
     free_library_at_cap_hint: '已達免費媒體庫上限（{cap} 個項目）。註冊以新增更多媒體。',
     appbar_free_slots: '免費 {count}/{cap}',
     appbar_free_limit: '已達上限 {cap}',
+    deactivate: '停用',
   },
   migration: {
     title: '遷移',

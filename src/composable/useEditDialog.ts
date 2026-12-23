@@ -1,4 +1,4 @@
-import {onBeforeUnmount, onMounted, ref, type Ref} from 'vue'
+import {ref, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 /** Header button shape accepted by DialogHeader. */
@@ -9,7 +9,7 @@ export interface EditDialogHeaderButton {
   color?: string
   outlined?: boolean
   kind?: 'primary' | 'tonal' | 'quiet'
-  /** Hotkey hint badge, e.g. 'mod+s'. */
+  /** Hotkey hint badge; DialogHeader runs the 'mod+s' button on Ctrl/⌘+S. */
   shortcut?: string
   /** Legacy field kept by the tag dialog's original buttons; DialogHeader ignores it. */
   variant?: string
@@ -59,13 +59,11 @@ export function useEditDialogButtons() {
 }
 
 /**
- * Shared close / unsaved-changes / Ctrl+S behaviour for edit dialogs.
+ * Shared close / unsaved-changes behaviour for edit dialogs. Ctrl+S is handled by DialogHeader.
  */
 export function useEditDialogGuard(opts: {
-  isOpen: () => boolean
   setOpen: (show: boolean) => void
   editingComponent: Ref<EditComponentLike | null>
-  save: () => void | Promise<void>
 }) {
   const formDirty = ref(false)
   const unsavedConfirm = ref(false)
@@ -91,16 +89,6 @@ export function useEditDialogGuard(opts: {
     }
     requestClose()
   }
-
-  function onSaveHotkey(event: KeyboardEvent) {
-    if (!opts.isOpen()) return
-    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return
-    event.preventDefault()
-    void opts.save()
-  }
-
-  onMounted(() => window.addEventListener('keydown', onSaveHotkey))
-  onBeforeUnmount(() => window.removeEventListener('keydown', onSaveHotkey))
 
   return {formDirty, unsavedConfirm, forceClose, requestClose, onVisibilityChange}
 }

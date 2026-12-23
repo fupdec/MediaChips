@@ -178,11 +178,14 @@
             : t('settings_labels.tools.adding_folder')"
           :buttons="dialogButtons"
           closable
-          @close="closeFolderDialog"
+          :dirty="folderDirty"
+          :close-disabled="folderSaving"
+          @close="requestFolderClose"
         />
 
         <v-card-text class="pa-sm-4 pa-2">
-          <v-form ref="folderForm" v-model="formValid">
+          <v-form ref="folderForm" v-model="formValid" @submit.prevent="submitFolder">
+            <button type="submit" hidden />
             <div class="d-flex flex-wrap ga-2 mb-4">
               <v-btn
                 v-if="isElectron"
@@ -330,6 +333,8 @@
       </v-card>
     </v-dialog>
 
+    <DialogUnsaved v-model="folderUnsavedConfirm" @discard="discardFolder" />
+
     <DialogConfirm
       v-if="showDeleteDialog"
       variant="delete"
@@ -374,6 +379,8 @@ import {useSettingsStore} from '@/stores/settings'
 import {useEventBus} from '@/utils/eventBus'
 
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import DialogIcons from '@/components/dialogs/DialogIcons.vue'
@@ -472,7 +479,9 @@ const dialogButtons = computed(() => [{
   text: isEditMode.value ? t('common.save') : t('common.add'),
   color: 'success',
   variant: 'flat',
-  action: isEditMode.value ? saveFolder : addNewFolder,
+  shortcut: 'mod+s',
+  loading: folderSaving.value,
+  action: submitFolder,
 }])
 
 const getWatchedFolders = async () => {
@@ -612,8 +621,32 @@ const chooseDirectoryNative = async () => {
   }
 }
 
+const folderSaving = ref(false)
+const submitFolder = async () => {
+  if (folderSaving.value) return
+  folderSaving.value = true
+  try {
+    await (isEditMode.value ? saveFolder() : addNewFolder())
+  } finally {
+    folderSaving.value = false
+  }
+}
+
+const {
+  dirty: folderDirty,
+  confirmOpen: folderUnsavedConfirm,
+  markClean: markFolderClean,
+  requestClose: requestFolderClose,
+  discard: discardFolder,
+} = useUnsavedGuard({
+  snapshot: () => [folderData.value, excludeDraft.value],
+  close: () => closeFolderDialog(),
+  busy: () => folderSaving.value,
+})
+
 const openAddFolderDialog = () => {
   resetFolderData()
+  markFolderClean()
   isEditMode.value = false
   showFolderDialog.value = true
   nextTick(() => {
@@ -693,6 +726,7 @@ const editFolder = (folder: WatchedFolderEntry) => {
   excludeDraft.value = ''
   excludeError.value = ''
   isEditMode.value = true
+  markFolderClean()
   showFolderDialog.value = true
 }
 

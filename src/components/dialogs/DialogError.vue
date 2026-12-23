@@ -9,7 +9,7 @@
       class="error-dialog"
       rounded="xl"
     >
-      <v-card-text class="error-dialog__body text-center px-6 pt-8 pb-2">
+      <v-card-text ref="body" class="error-dialog__body text-center px-6 pt-8 pb-2">
         <div
           class="error-dialog__icon mb-4"
           aria-hidden="true"
@@ -56,11 +56,21 @@
 
 <script setup lang="ts">
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
+import {ref} from 'vue'
+import type {ComponentPublicInstance} from 'vue'
+import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useI18n} from 'vue-i18n'
 
 const dialogsStore = useDialogsStore()
 const {t} = useI18n()
+
+const body = ref<ComponentPublicInstance | null>(null)
+useDialogHotkeys({
+  element: () => body.value?.$el,
+  canEscape: () => true,
+  onEscape: () => { dialogsStore.error.show = false },
+})
 </script>
 
 <style scoped>

@@ -24,11 +24,12 @@
     <DialogConfirm v-model:dialog="confirmRemoval" variant="delete" @confirm="deleteAccount">
       {{ t('sources.remove_connection_confirm', {name: account?.name || ''}) }}
     </DialogConfirm>
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
     <v-dialog v-model="editing" max-width="580" persistent scrollable>
       <v-card rounded="xl" class="account-dialog">
         <DialogHeader :header="editingId ? t('remote_sources_ui.account_settings') : t('remote_sources_ui.new_cloud_account')"
                       :icon="providerStyle(form.provider).icon.replace('mdi-', '')" :buttons="editorButtons" compact closable
-                      :close-disabled="busy" :close-label="t('remote_sources_ui.cancel_dialog')" @close="closeEditor" />
+                      :close-disabled="busy" :close-label="t('remote_sources_ui.cancel_dialog')" :dirty="dirty" @close="requestClose" />
         <v-card-text class="account-editor">
           <v-alert v-if="error" type="error" variant="tonal" density="compact" rounded="lg" class="mb-4">{{ error }}</v-alert>
 
@@ -147,6 +148,8 @@
 </template>
 <script setup lang="ts">
 import DialogConfirm from './DialogConfirm.vue'
+import DialogUnsaved from './DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
 import {computed, onMounted, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -268,6 +271,9 @@ async function refresh() {
   if (account.value?.authenticated) browser.value?.refresh()
 }
 function closeEditor() { editing.value = false; form.value.clientSecret = '' }
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard} = useUnsavedGuard({
+  snapshot: () => [form.value.name, form.value.clientId, form.value.clientSecret, form.value.redirectUri], close: closeEditor, busy: () => busy.value,
+})
 const managedAvailable = computed(() => managedProviders.value.includes(form.value.provider))
 /** Extra Google accounts reuse the main Drive OAuth client: no keys to enter. */
 const sharedGoogle = computed(() => form.value.provider === 'gdrive' && googleClient.value)
@@ -287,8 +293,8 @@ const editorButtons = computed(() => {
   ]
   return [{text: t('sources.save_and_connect'), icon: 'login', color: 'primary', loading: busy.value, disabled: !canSaveManual.value, action: () => create()}]
 })
-function addAccount() { if (!proGate.requirePro('cloud_sources')) return; error.value = ''; editingId.value = ''; editing.value = true; googleJsonNotice.value = ''; googleDesktop.value = false; form.value = {provider: props.provider || 'gdrive', name: '', clientId: '', clientSecret: '', redirectUri: callbackUri.value} }
-function editAccount() { if (!account.value) return; googleJsonNotice.value = ''; googleDesktop.value = false; editingId.value = account.value.id; editing.value = true; form.value = {provider: account.value.provider, name: account.value.name, clientId: '', clientSecret: '', redirectUri: account.value.redirectUri || callbackUri.value} }
+function addAccount() { if (!proGate.requirePro('cloud_sources')) return; error.value = ''; editingId.value = ''; editing.value = true; googleJsonNotice.value = ''; googleDesktop.value = false; form.value = {provider: props.provider || 'gdrive', name: '', clientId: '', clientSecret: '', redirectUri: callbackUri.value}; markClean() }
+function editAccount() { if (!account.value) return; googleJsonNotice.value = ''; googleDesktop.value = false; editingId.value = account.value.id; editing.value = true; form.value = {provider: account.value.provider, name: account.value.name, clientId: '', clientSecret: '', redirectUri: account.value.redirectUri || callbackUri.value}; markClean() }
 async function create(signIn = true, managed = false) {
   if (busy.value) return
   if (!proGate.requirePro('cloud_sources')) return

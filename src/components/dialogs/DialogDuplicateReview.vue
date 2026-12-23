@@ -864,6 +864,7 @@ async function mergeSuggested(group: ReviewGroup) {
   dialogsStore.confirm.text = t('duplicateSimilarity.mergeConfirm', {count: group.items.length - 1})
     + (filesToDelete(group).length ? ' ' + t('duplicateSimilarity.deleteConfirm', {count: filesToDelete(group).length}) : ' ' + t('duplicateSimilarity.keepConfirm'))
   // Red "Delete" only when files are actually removed; a plain merge is a confirmation.
+  dialogsStore.confirm.confirmText = t('media.dialogs.duplicate_review_merge')
   dialogsStore.confirm.variant = filesToDelete(group).length ? 'delete' : 'warning'
   dialogsStore.confirm.checkBox = false
   dialogsStore.confirm.checkBoxText = ''
@@ -954,6 +955,7 @@ async function mergeAllSuggested(automatic = false) {
       ? t('duplicateSimilarity.deleteConfirm', {count: deleteCount})
       : t('duplicateSimilarity.keepConfirm'))
     // Red "Delete" only when files are actually removed; a plain merge is a confirmation.
+    dialogsStore.confirm.confirmText = t('media.dialogs.duplicate_review_merge')
     dialogsStore.confirm.variant = deleteCount ? 'delete' : 'warning'
     dialogsStore.confirm.action = run
     dialogsStore.confirm.show = true

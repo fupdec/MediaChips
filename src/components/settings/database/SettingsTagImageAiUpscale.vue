@@ -96,6 +96,7 @@
         @confirm="onConfirmStart"
         @close="confirmDialog = false"
         :text="t('settings_labels.database.tag_image_ai_upscale_confirm', {size: status.downloadSizeMb || 50})"
+        :confirm-text="t('common.continue')"
       />
     </div>
   </SettingsHealthTask>

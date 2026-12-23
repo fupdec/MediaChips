@@ -125,6 +125,7 @@
       :variant="dialogsStore.confirm.variant || 'delete'"
       :dialog="dialogsStore.confirm.show"
       :text="dialogsStore.confirm.text || ''"
+      :confirm-text="dialogsStore.confirm.confirmText"
       :check-box-text="dialogsStore.confirm.checkBoxText"
       :check-box="dialogsStore.confirm.checkBox"
       :check-box2-text="dialogsStore.confirm.checkBox2Text"
@@ -590,6 +591,7 @@ function closeConfirmDialog() {
   dialogsStore.confirm.checkBox2 = false
   dialogsStore.confirm.checkBox2RequiresPrimary = false
   dialogsStore.confirm.variant = 'delete'
+  dialogsStore.confirm.confirmText = ''
   dialogsStore.confirm.notice = ''
   dialogsStore.confirm.noticeActionText = ''
   dialogsStore.confirm.noticeAction = null

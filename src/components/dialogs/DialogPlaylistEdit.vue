@@ -2,7 +2,8 @@
   <div>
     <v-dialog
       v-if="dialog"
-      v-model="dialogLocal"
+      :model-value="dialogLocal"
+      @update:model-value="onToggle"
       :fullscreen="smAndDown"
       scrollable
       width="1600"
@@ -10,7 +11,9 @@
       <v-card rounded="xl">
         <DialogHeader
           icon="playlist-edit"
-          @close="close"
+          @close="requestClose"
+          :dirty="dirty"
+          :save-action="apply"
           :header="t('playlists.editing_playlist')"
           :buttons="buttons"
           closable
@@ -150,6 +153,8 @@
       </v-card>
     </v-dialog>
 
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+
     <DialogConfirm
       v-if="dialogDeletePlaylist"
       variant="delete"
@@ -179,6 +184,8 @@ import {setNotification} from '@/services/notificationService';
 import {useAppStore} from '@/stores/app';
 import DialogHeader from '@/components/elements/DialogHeader.vue';
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue';
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue';
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard';
 import sortBy from 'lodash/sortBy';
 import {buildM3uPlaylist, downloadTextFile, playlistExportFilename} from '@/utils/playlistExport';
 import type {Playlist} from '@/types/stores'
@@ -224,6 +231,12 @@ const drag = ref(false);
 const reordering = ref(false)
 const form = ref<VFormInstance>(null);
 
+// Only the name waits for saving: order and removals are stored right away.
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => name.value || '',
+  close: () => emit('close'),
+})
+
 const buttons = computed((): DialogHeaderButton[] => [
   {
     icon: "file-export",
@@ -268,6 +281,7 @@ watch(dialogLocal, (newVal) => {
 
 const initButtons = () => {
   name.value = String(props.playlist?.name ?? '');
+  markClean();
 };
 
 const nameRules = (value: string) => {
@@ -284,6 +298,7 @@ const apply = async () => {
     await typedApi.updatePlaylist(props.playlist.id, {
       name: name.value,
     });
+    markClean();
     emit("updatePlaylist");
   } catch (e) {
     console.error(e);

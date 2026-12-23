@@ -10,6 +10,7 @@
       <DialogHeader
         icon="progress-upload"
         @close="closeProcessDialog"
+        :esc-closes="false"
         :header="t('media.adding.title')"
         :subheader="t('media.adding.process_source', {source: task.remoteImport?.source || t('media.adding.source_local')})"
         :buttons="buttons"
@@ -1241,6 +1242,8 @@ function confirmSmartWizardOrganize(root: string): Promise<boolean> {
     dialogsStore.confirm.checkBox2RequiresPrimary = false
     dialogsStore.confirm.checkBoxText = ''
     dialogsStore.confirm.checkBox2Text = ''
+    dialogsStore.confirm.variant = 'warning'
+    dialogsStore.confirm.confirmText = t('common.move')
     dialogsStore.confirm.text = t('media.adding.make_library_smart_organize_confirm', {root})
     dialogsStore.confirm.action = () => finish(true)
     dialogsStore.confirm.show = true
@@ -1399,6 +1402,7 @@ const relinkMovedFiles = () => {
   // need the user's word, otherwise the server refuses them to protect time markers.
   const needsConfirmation = moved_files.value.some(i => getDuplicateDetails(i.duplicate)?.parameter !== 'content_hash')
   if (!needsConfirmation) return applyMovedFileRelinks(false)
+  dialogsStore.confirm.confirmText = t('media.adding.relink_moved_files')
   dialogsStore.confirm.text = t('media.adding.relink_moved_files_confirm', {count: moved_files.value.length})
   dialogsStore.confirm.variant = 'confirm'
   dialogsStore.confirm.action = () => applyMovedFileRelinks(true)

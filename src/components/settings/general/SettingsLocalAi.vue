@@ -191,13 +191,14 @@
         variant="confirm"
         :dialog="confirmDownload"
         :text="t('settings_labels.local_ai.download_confirm', {size: status.sizeMb || 1066})"
+        :confirm-text="t('common.download')"
         @confirm="onConfirmDownload"
         @close="confirmDownload = false"
       />
 
       <DialogConfirm
         v-if="confirmDelete"
-        variant="confirm"
+        variant="delete"
         :dialog="confirmDelete"
         :text="t('settings_labels.local_ai.delete_confirm')"
         @confirm="onConfirmDelete"

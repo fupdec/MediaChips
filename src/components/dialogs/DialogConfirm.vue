@@ -10,6 +10,7 @@
       rounded="xl"
     >
       <v-card-text
+        ref="body"
         class="confirm-dialog__body text-center px-6"
         :class="(variant === 'delete' || variant === 'warning') ? 'pt-6' : 'pt-8'"
       >
@@ -105,6 +106,7 @@
           @click="close"
         >
           <v-icon
+            v-if="!cancelText"
             icon="mdi-close"
             start
           />
@@ -123,7 +125,8 @@
           @click="confirm"
         >
           <v-icon
-            :icon="confirmIcon"
+            v-if="!confirmText"
+            icon="mdi-check"
             start
           />
           {{ confirmLabel }}
@@ -138,7 +141,9 @@
 <script setup lang="ts">
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {computed, ref, watch} from 'vue'
+import type {ComponentPublicInstance} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
 
 const {t} = useI18n()
 
@@ -159,6 +164,9 @@ const props = withDefaults(defineProps<{
   persistent?: boolean
   closable?: boolean
   variant?: 'confirm' | 'delete' | 'warning'
+  /** Name of the action on the confirm button, e.g. "Update paths"; the default is generic. */
+  confirmText?: string
+  cancelText?: string
   checkBoxText?: string
   checkBox?: boolean
   checkBox2Text?: string
@@ -180,6 +188,8 @@ const props = withDefaults(defineProps<{
   persistent: false,
   closable: true,
   variant: 'confirm',
+  confirmText: '',
+  cancelText: '',
   checkBoxText: '',
   checkBox: false,
   checkBox2Text: '',
@@ -207,14 +217,11 @@ const isPersistent = computed(() =>
   props.persistent || props.variant === 'delete' || props.variant === 'warning' || props.loading,
 )
 
-const cancelLabel = computed(() =>
-  props.variant === 'confirm' ? t('common.no') : t('common.cancel'),
-)
+const cancelLabel = computed(() => props.cancelText || t('common.cancel'))
 
 const confirmLabel = computed(() => {
-  if (props.variant === 'delete') return t('common.delete')
-  if (props.variant === 'warning') return t('common.confirm')
-  return t('common.yes')
+  if (props.confirmText) return props.confirmText
+  return props.variant === 'delete' ? t('common.delete') : t('common.confirm')
 })
 
 const confirmColor = computed(() => {
@@ -222,8 +229,6 @@ const confirmColor = computed(() => {
   if (props.variant === 'warning') return 'warning'
   return 'success'
 })
-
-const confirmIcon = computed(() => 'mdi-check')
 
 const model = computed({
   get: () => props.dialog,
@@ -252,6 +257,14 @@ function close() {
   if (props.loading) return
   model.value = false
 }
+
+// Risky confirms ignore outside clicks, but Esc still means "Cancel".
+const body = ref<ComponentPublicInstance | null>(null)
+useDialogHotkeys({
+  element: () => body.value?.$el,
+  canEscape: () => isPersistent.value && props.closable && !props.loading,
+  onEscape: close,
+})
 
 function confirm() {
   if (!phraseMatches.value || props.loading) return
@@ -307,6 +320,7 @@ pre {
 }
 
 .confirm-dialog__actions {
+  flex-wrap: wrap;
   gap: 8px;
 }
 </style>

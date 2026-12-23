@@ -3,7 +3,7 @@
     <v-dialog
       v-if="dialog"
       :model-value="dialog"
-      @update:model-value="close"
+      @update:model-value="onToggle"
       scrollable
       width="520"
     >
@@ -13,7 +13,8 @@
           :header="t('media.type.adding_media_type')"
           :buttons="buttons"
           closable
-          @close="close"
+          :dirty="dirty"
+          @close="requestClose"
         />
 
         <v-card-text class="pa-4 pa-sm-6">
@@ -21,10 +22,13 @@
             v-model="valid"
             ref="form"
             class="flex-grow-1"
-            @submit.prevent
+            @submit.prevent="addMeta"
           >
+            <!-- Browsers submit a form with several fields on Enter only if it has a submit button. -->
+            <button type="submit" hidden />
             <v-text-field
               v-model="name"
+              autofocus
               :rules="[nameRules]"
               :label="t('common.name')"
               variant="outlined"
@@ -70,6 +74,8 @@
           </v-form>
         </v-card-text>
       </v-card>
+
+      <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
     </v-dialog>
   </div>
 </template>
@@ -82,6 +88,8 @@ import {notifyRequestError} from '@/services/requestErrorNotice'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
 
@@ -95,6 +103,7 @@ const {t} = useI18n()
 const form = ref<VFormInstance>(null)
 
 const valid = ref(false)
+const saving = ref(false)
 const name = ref('')
 const extensions = ref<string[]>([])
 const search = ref('')
@@ -105,6 +114,8 @@ const buttons = computed(() => [
     icon: 'plus',
     text: t('common.add'),
     color: 'success',
+    shortcut: 'mod+s',
+    loading: saving.value,
     function: () => {
       void addMeta()
     },
@@ -128,11 +139,13 @@ function nameRules(string: string) {
 }
 
 async function addMeta() {
+  if (saving.value) return
   if (form.value) {
     const {valid: isValid} = await form.value.validate()
-    if (!isValid) return
+    if (!isValid || saving.value) return
   }
 
+  saving.value = true
   try {
     await typedApi.createMediaType({
       name: name.value,
@@ -145,6 +158,8 @@ async function addMeta() {
   } catch (error) {
     console.error('Error adding media type:', error)
     void notifyRequestError(error)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -159,4 +174,10 @@ function close() {
 
   emit('close')
 }
+
+const {dirty, confirmOpen: unsavedConfirm, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => ({name: name.value || '', extensions: extensions.value || [], icon: icon.value}),
+  close,
+  busy: () => saving.value,
+})
 </script>

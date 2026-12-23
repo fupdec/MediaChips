@@ -151,7 +151,7 @@
         :size="isCompact ? 'small' : undefined"
         :disabled="closeDisabled"
         :aria-label="closeLabel || t('common.close')"
-        :title="`${closeLabel || t('common.close')} (Esc)`"
+        :title="closeTitle"
         @click="emit('close')"
       >
         <v-icon
@@ -174,8 +174,8 @@
 </template>
 
 <script setup lang="ts">
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import type { PropType } from 'vue'
+import {computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import type { ComponentInternalInstance, PropType } from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 import sortBy from 'lodash/sortBy'
@@ -184,6 +184,7 @@ import {
   dialogHeaderNeedsWinCaptionInset,
   useWindowChromeInsets,
 } from '@/composable/useWindowChromeInsets'
+import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {isMacOS} from '@/utils/playerWheel'
 
@@ -193,7 +194,7 @@ type DialogHeaderTone = 'primary' | 'error' | 'warning' | 'success' | 'info'
 interface DialogHeaderButton {
   /** Visual weight. Auto when omitted: see kindOf(). */
   kind?: DialogHeaderButtonKind
-  /** Hint badge only (the dialog registers the hotkey itself), e.g. 'mod+s'. */
+  /** Hint badge. 'mod+s' also makes the header run this button on Ctrl/⌘+S. */
   shortcut?: string
   icon?: string
   text?: string
@@ -226,6 +227,13 @@ const props = defineProps({
   },
   closable: Boolean,
   closeDisabled: Boolean,
+  /** Esc acts like the close button in persistent dialogs too. Turn off where closing by accident costs work. */
+  escCloses: {
+    type: Boolean,
+    default: true,
+  },
+  /** Ctrl/⌘+S for dialogs whose save button is not in the header. */
+  saveAction: Function as PropType<() => unknown>,
   closeLabel: String,
   compact: Boolean,
   /** Accent for background tint and icon tile: error for destructive dialogs, warning for risky ones. */
@@ -403,6 +411,33 @@ onBeforeUnmount(() => {
 const stripe = computed(() => (
   props.tone !== 'primary' ? `rgb(var(--v-theme-${props.tone}))` : ''
 ))
+
+/* Vuetify closes only non-persistent dialogs on Esc; the header does it for the persistent ones. */
+function findDialog(): ComponentInternalInstance | null {
+  let parent = getCurrentInstance()?.parent ?? null
+  while (parent && (parent.type as {name?: string}).name !== 'VDialog') parent = parent.parent
+  return parent
+}
+const dialog = findDialog()
+const isPersistent = computed(() => Boolean(dialog?.props.persistent))
+
+const closeTitle = computed(() => {
+  const label = props.closeLabel || t('common.close')
+  const escWorks = dialog && !props.closeDisabled && (props.escCloses || !isPersistent.value)
+  return escWorks ? `${label} (Esc)` : label
+})
+
+useDialogHotkeys({
+  element: () => headerEl.value,
+  canEscape: () => isPersistent.value && props.escCloses && props.closable && !props.closeDisabled,
+  onEscape: () => emit('close'),
+  save: () => {
+    if (props.saveAction) return () => { void props.saveAction?.() }
+    const button = props.buttons.find(btn => btn.shortcut === 'mod+s')
+    if (!button) return undefined
+    return () => { if (!button.disabled && !button.loading) run(button) }
+  },
+})
 
 const isMac = isMacOS()
 const formatShortcut = (shortcut: string) => shortcut

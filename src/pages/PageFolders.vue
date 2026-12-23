@@ -2283,6 +2283,7 @@ async function deleteFolderWithConfirm(folderPath: string) {
     dialogsStore.confirm.checkBoxText = t('actions.delete_permanently')
     dialogsStore.confirm.checkBox2Text = t('actions.also_delete_files')
     dialogsStore.confirm.checkBox2RequiresPrimary = true
+    dialogsStore.confirm.confirmText = t('common.delete_count', {count})
     dialogsStore.confirm.text = t('folders_browser.delete_folder_confirm', {count, path: folderPath})
     dialogsStore.confirm.action = async () => {
       const permanent = Boolean(dialogsStore.confirm.checkBox)

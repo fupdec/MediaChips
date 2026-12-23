@@ -2,7 +2,7 @@
   <div>
     <v-dialog
       :model-value="dialogModel"
-      @update:model-value="dialogModel = false"
+      @update:model-value="onToggle"
       :fullscreen="xs"
       scrollable
       width="830"
@@ -11,7 +11,8 @@
       <v-card rounded="xl">
         <DialogHeader
           icon="shape-outline"
-          @close="close"
+          @close="requestClose"
+          :dirty="dirty"
           :header="translate('media.type.media_header', {name: getMediaTypeName(media, translate)})"
           :buttons="buttons"
           closable
@@ -45,8 +46,9 @@
                   <v-form
                     v-model="valid"
                     ref="form"
-                    @submit.prevent
+                    @submit.prevent="apply"
                   >
+                    <button type="submit" hidden />
                     <v-text-field
                       v-model="name"
                       :rules="[v => validateName(v)]"
@@ -145,6 +147,8 @@
       </v-card>
     </v-dialog>
 
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+
     <DialogMarkerTagCategories v-model="showTagCategories"/>
 
     <DialogConfirm
@@ -164,11 +168,13 @@ import type {PropType} from 'vue'
 import type {VFormInstance} from '@/types/vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import MetaAssignmentPanel from '@/components/meta/assignment/MetaAssignmentPanel.vue'
@@ -191,6 +197,7 @@ interface DialogHeaderButton {
   text?: string
   color?: string
   variant?: string
+  shortcut?: string
   function?: () => void | Promise<void>
 }
 
@@ -251,6 +258,16 @@ const previewMediaType = computed(() => {
   }
 })
 
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => ({
+    name: name.value || '',
+    icon: icon.value,
+    extensions: [...(extensions.value || [])].sort(),
+    hidden: Number(hidden.value),
+  }),
+  close,
+})
+
 onMounted(() => {
   initButtons()
   initMediaType()
@@ -287,6 +304,7 @@ function initButtons() {
     text: translate('common.apply'),
     color: 'success',
     variant: 'flat',
+    shortcut: 'mod+s',
     function: apply
   })
 }
@@ -299,6 +317,7 @@ function initMediaType() {
   icon.value = media.icon || 'shape'
   extensions.value = media.extensions?.split(',') || []
   hidden.value = media.hidden ? 1 : 0
+  markClean()
 }
 
 function changeIcon(newIcon: string) {
@@ -329,6 +348,7 @@ async function apply() {
       extensions: extensions.value.sort().join(','),
       hidden: hidden.value
     })
+    markClean()
     emit('update')
   } catch (e) {
     console.error(e)

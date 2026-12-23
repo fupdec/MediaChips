@@ -252,6 +252,9 @@ const pl = {
     copy_path: 'Kopiuj ścieżkę',
     copied: 'Skopiowano do schowka',
     more: 'Więcej',
+    continue: 'Kontynuuj',
+    delete_count: 'Usuń ({count})',
+    move: 'Przenieś',
   },
   media_inbox: {
     rescan_folders: 'Przeskanuj obserwowane foldery',
@@ -1223,6 +1226,8 @@ const pl = {
     unsaved_changes: 'Niezapisane zmiany',
     discard: 'Odrzuć',
     discard_unsaved_confirm: 'Odrzucić niezapisane zmiany?',
+    keep_editing: 'Edytuj dalej',
+    dont_save: 'Nie zapisuj',
   },
   login: {
     welcome: 'Witaj!',
@@ -1940,6 +1945,7 @@ const pl = {
       create_performer_meta_failed: 'Nie udało się utworzyć pól metadanych aktorów',
       create_scene_meta: 'Utwórz pola wideo',
       create_scene_meta_hint: 'Nie zmapowano jeszcze pól metadanych wideo. Można użyć istniejących pól Tagi / Dziewczyny / Strony (oraz Premiera, jeśli to pole daty) lub utworzyć brakujące miejsca.',
+      create_tmdb_meta_confirm: 'Utworzyć brakujące pola ({fields}) i powiązać je z TMDB?',
       create_scene_meta_confirm: 'Zmapować pola scrapera scen dla tej biblioteki wideo? Istniejące pola o pasujących nazwach (Tagi, Dziewczyny, Strony, …) zostaną użyte ponownie.',
       create_scene_meta_done: 'Pola wideo gotowe',
       create_scene_meta_summary: 'Utworzono: {created}, zmapowano: {mapped}',
@@ -2466,6 +2472,8 @@ const pl = {
       find_duplicates_media_type: 'Typ multimediów',
       find_duplicates_mode: 'Dopasuj według',
       find_duplicates_open: 'Przejrzyj duplikaty',
+      compact_action: 'Kompaktuj',
+      delete_database_confirm: 'Trwale usunąć bazę danych „{name}”? Tej operacji nie można cofnąć.',
     },
     security: {
       title: 'Bezpieczeństwo',
@@ -5437,6 +5445,7 @@ const pl = {
       preview_show_hidden: 'Pokaż ukryte pola ({count})',
       preview_hide_hidden: 'Ukryj ukryte pola',
       media_card_preview_sample_name: 'Tytuł multimediów',
+      measurement_unit_convert: 'Przelicz wartości',
     },
   },
   watcher: {
@@ -5756,6 +5765,7 @@ const pl = {
     free_library_at_cap_hint: 'Osiągnięto limit darmowej biblioteki ({cap} elementów). Zarejestruj się, aby dodać więcej multimediów.',
     appbar_free_slots: '{count}/{cap} bezpłatnych',
     appbar_free_limit: 'Osiągnięto limit {cap}',
+    deactivate: 'Dezaktywuj',
   },
   migration: {
     title: 'Migracja',

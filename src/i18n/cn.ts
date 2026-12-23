@@ -597,6 +597,9 @@ const cn = {
     copy_path: '复制路径',
     copied: '已复制到剪贴板',
     more: '更多',
+    continue: '继续',
+    delete_count: '删除 ({count})',
+    move: '移动',
   },
   keyboard_shortcuts: {
     title: '键盘快捷键',
@@ -1973,6 +1976,8 @@ const cn = {
     discard_unsaved_confirm: '放弃未保存的更改？',
     show_media_panel: "显示媒体面板",
     hide_media_panel: "隐藏媒体面板",
+    keep_editing: '继续编辑',
+    dont_save: '不保存',
   },
   login: {
     welcome: '欢迎！',
@@ -2932,6 +2937,7 @@ const cn = {
       create_performer_meta_failed: '创建演员元数据字段失败',
       create_scene_meta: '创建视频字段',
       create_scene_meta_hint: '尚未映射视频元数据字段。可创建发行日期、工作室、演员和标签并固定到此媒体库。',
+      create_tmdb_meta_confirm: '创建缺少的字段（{fields}）并映射到 TMDB？',
       create_scene_meta_confirm: '创建并映射视频抓取器元数据字段？同名已有字段将复用。',
       create_scene_meta_done: '视频字段已就绪',
       create_scene_meta_summary: '已创建：{created}，已映射：{mapped}',
@@ -3458,6 +3464,8 @@ const cn = {
       backup_created: '备份已创建',
       backup_created_hint: '已创建“{name}”的备份。',
       creating_backup: '正在备份“{name}”…',
+      compact_action: '压缩',
+      delete_database_confirm: '永久删除数据库“{name}”？此操作无法撤销。',
     },
     security: {
       title: '安全',
@@ -4252,6 +4260,7 @@ const cn = {
       preview_show_hidden: '显示隐藏字段（{count}）',
       preview_hide_hidden: '收起隐藏字段',
       media_card_preview_sample_name: '媒体标题',
+      measurement_unit_convert: '换算数值',
     },
   },
   watcher: {
@@ -5051,6 +5060,7 @@ const cn = {
     free_library_at_cap_hint: '已达到免费媒体库上限（{cap}）。注册应用后可继续添加媒体。',
     appbar_free_slots: '{count}/{cap} 免费',
     appbar_free_limit: '已达上限 {cap}',
+    deactivate: '停用',
   },
   migration: {
     title: '迁移',

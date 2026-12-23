@@ -160,6 +160,7 @@ import {useI18n} from 'vue-i18n'
 import sortBy from 'lodash/sortBy'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import SceneScraperFields from '../assets/SceneScraperFields'
+import {confirmWithDialog} from '@/services/modelDownloadConsent'
 import {typedApi} from '@/services/typedApi'
 import {getIconDataType} from '@/services/metaTypeUtils'
 import {getMetaName} from '@/utils/metaI18n'
@@ -236,7 +237,7 @@ function getAppendIcon(item: AssignedMeta): string | undefined {
 }
 
 async function confirmCreateFields() {
-  const confirmed = window.confirm(t('settings_labels.tools.create_scene_meta_confirm'))
+  const confirmed = await confirmWithDialog(t('settings_labels.tools.create_scene_meta_confirm'), {confirmText: t('common.create')})
   if (!confirmed) return
 
   creatingFields.value = true

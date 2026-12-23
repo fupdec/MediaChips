@@ -252,6 +252,9 @@ const tr = {
     copy_path: 'Yolu kopyala',
     copied: 'Panoya kopyalandı',
     more: 'Daha fazla',
+    continue: 'Devam et',
+    delete_count: 'Sil ({count})',
+    move: 'Taşı',
   },
   media_inbox: {
     rescan_folders: 'İzlenen klasörleri yeniden tara',
@@ -1223,6 +1226,8 @@ const tr = {
     unsaved_changes: 'Kaydedilmemiş değişiklikler',
     discard: 'Vazgeç',
     discard_unsaved_confirm: 'Kaydedilmemiş değişikliklerden vazgeçilsin mi?',
+    keep_editing: 'Düzenlemeye devam et',
+    dont_save: 'Kaydetme',
   },
   login: {
     welcome: 'Hoş geldiniz!',
@@ -1940,6 +1945,7 @@ const tr = {
       create_performer_meta_failed: 'Oyuncu meta veri alanları oluşturulamadı',
       create_scene_meta: 'Video alanları oluştur',
       create_scene_meta_hint: 'Henüz eşlenmiş video meta veri alanı yok. Bu, mevcut Etiketler / Kızlar / Web siteleri (ve tarih alanıysa Yayın) alanlarınızı yeniden kullanabilir veya eksik yuvaları oluşturabilir.',
+      create_tmdb_meta_confirm: 'Eksik alanlar ({fields}) oluşturulup TMDB ile eşleştirilsin mi?',
       create_scene_meta_confirm: 'Bu video kütüphanesi için sahne kazıyıcı alanları eşlensin mi? Eşleşen adlara sahip mevcut alanlar (Etiketler, Kızlar, Web siteleri, …) yeniden kullanılır.',
       create_scene_meta_done: 'Video alanları hazır',
       create_scene_meta_summary: 'Oluşturulan: {created}, eşlenen: {mapped}',
@@ -2466,6 +2472,8 @@ const tr = {
       find_duplicates_media_type: 'Medya türü',
       find_duplicates_mode: 'Eşleştirme ölçütü',
       find_duplicates_open: 'Kopyaları incele',
+      compact_action: 'Sıkıştır',
+      delete_database_confirm: '“{name}” veritabanı kalıcı olarak silinsin mi? Bu işlem geri alınamaz.',
     },
     security: {
       title: 'Güvenlik',
@@ -5437,6 +5445,7 @@ const tr = {
       preview_show_hidden: 'Gizli alanları göster ({count})',
       preview_hide_hidden: 'Gizli alanları gizle',
       media_card_preview_sample_name: 'Medya başlığı',
+      measurement_unit_convert: 'Değerleri dönüştür',
     },
   },
   watcher: {
@@ -5756,6 +5765,7 @@ const tr = {
     free_library_at_cap_hint: 'Ücretsiz kütüphane sınırına ulaşıldı ({cap} öğe). Daha fazla medya eklemek için kaydolun.',
     appbar_free_slots: '{count}/{cap} ücretsiz',
     appbar_free_limit: '{cap} sınırına ulaşıldı',
+    deactivate: 'Devre dışı bırak',
   },
   migration: {
     title: 'Taşıma',

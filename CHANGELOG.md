@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Dialogs with a form ask before dropping unsaved input: tag category and field settings, media types, playlists, saved filters, tabs, watched folders, NAS and cloud connections, and editing from the player.
+- Enter saves simple dialogs, and Ctrl/⌘+S saves in every editing dialog, including non-Latin keyboard layouts.
+
 - Moving files can be stopped and continued; files that were not moved are listed with reasons, stay selected, and can be retried or saved under a different name.
 - Restoring and permanently deleting many Trash items shows a counter and can be stopped.
 - Deleting many tags, markers and playlists runs as one server job with progress, stop and retry.
@@ -25,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Esc closes every dialog whose close button promises it; dialogs that are busy no longer show the hint.
+- Confirmation buttons name the action instead of Yes/No, and merging tags, organizing files or pushing to Jellyfin/Stash no longer shows a red “Delete” button.
+- Editing a video from the player keeps the dialog open when saving fails.
+- The tab editing dialog and the database removal question are translated.
 - Moving more than 500 files at once no longer fails, and one problem file no longer stops the rest.
 - Deleting a folder’s media on the Folders page reports files that were not deleted instead of always showing success.
 - Adding a selection to a playlist keeps the selection order, reports files that were already there or not added, and no longer sends one request per file.

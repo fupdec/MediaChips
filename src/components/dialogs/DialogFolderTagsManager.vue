@@ -207,6 +207,7 @@ async function reload() {
 }
 
 function confirmClear(path: string) {
+  dialogsStore.confirm.confirmText = t('common.clear')
   dialogsStore.confirm.text = t('media.adding.folder_tags_manager_clear_confirm', {path})
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox = false

@@ -1,7 +1,8 @@
 <template>
   <v-dialog
     v-if="dialog"
-    v-model="dialogLocal"
+    :model-value="dialogLocal"
+    @update:model-value="onToggle"
     :fullscreen="smAndDown"
     scrollable
     width="600"
@@ -9,7 +10,8 @@
     <v-card rounded="xl">
       <DialogHeader
         icon="playlist-plus"
-        @close="close"
+        :dirty="dirty"
+        @close="requestClose"
         :header="t('playlists.new_playlist')"
         :buttons="buttons"
         closable
@@ -18,7 +20,7 @@
       <v-form
         v-model="valid"
         ref="form"
-        @submit.prevent
+        @submit.prevent="addPlaylist"
       >
         <v-card-text class="pa-4">
           <v-text-field
@@ -33,6 +35,8 @@
         </v-card-text>
       </v-form>
     </v-card>
+
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
   </v-dialog>
 </template>
 
@@ -46,7 +50,10 @@ import {addMediaToPlaylist, notifyPlaylistAdd} from '@/services/playlistAddMedia
 import {typedApi} from '@/services/typedApi';
 import {validateName} from '@/services/formatUtils';
 import {setNotification} from '@/services/notificationService';
+import {notifyRequestError} from '@/services/requestErrorNotice';
 import DialogHeader from '@/components/elements/DialogHeader.vue';
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue';
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard';
 import {useItemsStore} from '@/stores/items';
 import {reloadPlaylistsCatalog} from '@/composable/appCatalogs';
 
@@ -67,6 +74,7 @@ const {t} = useI18n()
 const dialogLocal = ref(props.dialog);
 const name = ref('');
 const valid = ref(false);
+const saving = ref(false);
 const form = ref<VFormInstance>(null);
 
 const buttons = computed(() => [{
@@ -74,6 +82,8 @@ const buttons = computed(() => [{
   text: t('common.add'),
   color: "success",
   variant: "flat",
+  shortcut: "mod+s",
+  loading: saving.value,
   action: () => {
     addPlaylist();
   },
@@ -93,9 +103,11 @@ watch(dialogLocal, (newVal) => {
 });
 
 const addPlaylist = async () => {
+  if (saving.value) return;
   await form.value?.validate();
-  if (!valid.value) return;
+  if (!valid.value || saving.value) return;
 
+  saving.value = true;
   try {
     const res = await typedApi.createPlaylist({
       name: name.value,
@@ -132,6 +144,9 @@ const addPlaylist = async () => {
     emit("add", playlistId);
   } catch (e) {
     console.log(e);
+    void notifyRequestError(e);
+  } finally {
+    saving.value = false;
   }
 };
 
@@ -143,4 +158,10 @@ const nameRules = (value: string) => {
 const close = () => {
   emit("close");
 };
+
+const {dirty, confirmOpen: unsavedConfirm, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => name.value || '',
+  close,
+  busy: () => saving.value,
+});
 </script>

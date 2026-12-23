@@ -37,7 +37,8 @@ import type { MediaItem } from '@/types/stores'
 import type { PlayerMark, PlayVideoSwitch } from '@/types/player'
 
 interface VideoEditComponentRef {
-  save?: () => Promise<void>
+  save?: () => Promise<boolean>
+  isDirty?: () => boolean
 }
 
 interface UsePlayerTransportOptions {
@@ -391,7 +392,8 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
   const updateVideoInfo = async () => {
     if (!editingComponent.value?.save) return
 
-    await editingComponent.value.save()
+    // Not saved: keep the dialog open with the user's edits.
+    if (!await editingComponent.value.save()) return
     const videoData = await getVideo()
 
     if (videoData) {

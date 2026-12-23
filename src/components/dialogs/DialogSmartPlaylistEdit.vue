@@ -2,7 +2,8 @@
   <div>
     <v-dialog
       v-if="dialog"
-      v-model="dialogLocal"
+      :model-value="dialogLocal"
+      @update:model-value="onToggle"
       :fullscreen="smAndDown"
       scrollable
       width="900"
@@ -10,7 +11,9 @@
       <v-card rounded="xl">
         <DialogHeader
           icon="playlist-star"
-          @close="close"
+          @close="requestClose"
+          :dirty="dirty"
+          :save-action="applyName"
           :header="t('playlists.editing_smart_playlist')"
           :buttons="buttons"
           closable
@@ -21,7 +24,7 @@
             v-model="valid"
             ref="formRef"
             class="flex-grow-1"
-            @submit.prevent
+            @submit.prevent="applyName"
           >
             <v-text-field
               v-model="name"
@@ -78,6 +81,8 @@
       </v-card>
     </v-dialog>
 
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
+
     <DialogConfirm
       v-if="dialogDelete"
       variant="delete"
@@ -102,6 +107,8 @@ import {validateName} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import FiltersChips from '@/components/elements/FiltersChips.vue'
 import {buildM3uPlaylist, downloadTextFile, playlistExportFilename} from '@/utils/playlistExport'
 import type {FilterObject} from '@/types/common'
@@ -153,10 +160,16 @@ const buttons = computed(() => [
   },
 ])
 
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => name.value || '',
+  close: () => emit('close'),
+})
+
 watch(() => props.dialog, (newVal) => {
   dialogLocal.value = newVal
   if (newVal && props.playlist) {
     name.value = props.playlist.name || ''
+    markClean()
     loadFilterRows()
   }
 })
@@ -195,6 +208,7 @@ const applyName = async () => {
     await typedApi.updateSavedFilter(props.playlist.id, {
       name: name.value,
     })
+    markClean()
     emit('updatePlaylist')
   } catch (error) {
     console.error(error)
@@ -271,6 +285,7 @@ const exportPlaylist = async () => {
 onMounted(() => {
   if (props.dialog && props.playlist) {
     name.value = props.playlist.name || ''
+    markClean()
     loadFilterRows()
   }
 })

@@ -26,7 +26,8 @@
           icon="backup-restore"
           :header="`${t('settings_labels.database.backups_management')} · ${selectedDatabase?.name || ''}`"
           closable
-          @close="!busy && !dialogsStore.process.show && (dialog = false)"
+          :close-disabled="busy || dialogsStore.process.show"
+          @close="dialog = false"
         />
 
         <div class="backups-dialog__controls pt-6 pb-0 px-4 px-sm-6">
@@ -264,7 +265,9 @@
     </v-dialog>
 
     <DialogConfirm
+      variant="warning"
       :dialog="dialogRestoreConfirm"
+      :confirm-text="t('common.restore')"
       :text="restoreConfirmText"
       @close="dialogRestoreConfirm = false"
       @confirm="restoreBackup"
@@ -273,6 +276,7 @@
     <DialogConfirm
       :dialog="dialogRestoreFinished"
       :closable="false"
+      :confirm-text="t('common.ok')"
       :text="restoreCompleteText"
       @close="dialogRestoreFinished = false"
       @confirm="closeRestoreFinished"

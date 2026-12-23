@@ -252,6 +252,9 @@ const ko = {
     copy_path: '경로 복사',
     copied: '클립보드에 복사됨',
     more: '더 보기',
+    continue: '계속',
+    delete_count: '삭제 ({count})',
+    move: '이동',
   },
   media_inbox: {
     rescan_folders: '감시 폴더 다시 스캔',
@@ -1223,6 +1226,8 @@ const ko = {
     unsaved_changes: '저장되지 않은 변경 사항',
     discard: '취소',
     discard_unsaved_confirm: '저장되지 않은 변경 사항을 취소하시겠습니까?',
+    keep_editing: '계속 편집',
+    dont_save: '저장 안 함',
   },
   login: {
     welcome: '환영합니다!',
@@ -1940,6 +1945,7 @@ const ko = {
       create_performer_meta_failed: '출연자 메타데이터 필드를 만들지 못했습니다',
       create_scene_meta: '동영상 필드 만들기',
       create_scene_meta_hint: '아직 매핑된 동영상 메타데이터 필드가 없습니다. 기존 태그 / Girls / Websites(날짜 필드인 경우 Release 포함)를 재사용하거나 누락된 슬롯을 만들 수 있습니다.',
+      create_tmdb_meta_confirm: '누락된 필드({fields})를 만들고 TMDB에 연결할까요?',
       create_scene_meta_confirm: '이 동영상 라이브러리의 장면 스크래퍼 필드를 매핑할까요? 이름이 일치하는 기존 필드(태그, Girls, Websites 등)는 재사용됩니다.',
       create_scene_meta_done: '동영상 필드 준비 완료',
       create_scene_meta_summary: '생성: {created}, 매핑: {mapped}',
@@ -2466,6 +2472,8 @@ const ko = {
       find_duplicates_media_type: '미디어 유형',
       find_duplicates_mode: '일치 기준',
       find_duplicates_open: '중복 검토',
+      compact_action: '압축',
+      delete_database_confirm: '데이터베이스 “{name}”을(를) 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.',
     },
     security: {
       title: '보안',
@@ -5437,6 +5445,7 @@ const ko = {
       preview_show_hidden: '숨겨진 필드 표시 ({count})',
       preview_hide_hidden: '숨겨진 필드 숨기기',
       media_card_preview_sample_name: '미디어 제목',
+      measurement_unit_convert: '값 변환',
     },
   },
   watcher: {
@@ -5756,6 +5765,7 @@ const ko = {
     free_library_at_cap_hint: '무료 라이브러리 한도({cap}개 항목)에 도달했습니다. 더 많은 미디어를 추가하려면 등록하세요.',
     appbar_free_slots: '무료 {count}/{cap}',
     appbar_free_limit: '한도 {cap} 도달',
+    deactivate: '비활성화',
   },
   migration: {
     title: '마이그레이션',

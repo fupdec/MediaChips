@@ -366,6 +366,7 @@ import ButtonDocumentation from "@/components/ui/ButtonDocumentation.vue"
 import SettingsCategoryDivider from "@/components/ui/SettingsCategoryDivider.vue"
 import SettingsSwitch from "@/components/ui/SettingsSwitch.vue"
 import {useSettingsStore} from "@/stores/settings"
+import {confirmWithDialog} from '@/services/modelDownloadConsent'
 import {setOption} from '@/services/settingsService'
 import {useScraperStore} from "../stores/scraper"
 import {useSceneScraperStore} from "../stores/sceneScraper"
@@ -513,8 +514,9 @@ function onMarkerMetaSelected(meta: Meta | null | undefined) {
 async function confirmScrapeAll() {
   if (!selected_meta.value || allTagsCount.value === 0) return
 
-  const confirmed = window.confirm(
+  const confirmed = await confirmWithDialog(
     t('settings_labels.tools.scrape_all_tags_confirm', { count: allTagsCount.value }),
+    {confirmText: t('common.start')},
   )
   if (!confirmed) return
 
@@ -524,8 +526,9 @@ async function confirmScrapeAll() {
 async function confirmScrapeAllScenes() {
   if (!selectedVideoMediaType.value || allVideosCount.value === 0) return
 
-  const confirmed = window.confirm(
+  const confirmed = await confirmWithDialog(
     t('settings_labels.tools.scrape_all_scenes_confirm', { count: allVideosCount.value }),
+    {confirmText: t('common.start')},
   )
   if (!confirmed) return
 
@@ -536,8 +539,9 @@ async function confirmScrapeAllScenes() {
 async function confirmIdentifyUnidentified() {
   if (!selectedVideoMediaType.value || unidentifiedCount.value === 0) return
 
-  const confirmed = window.confirm(
+  const confirmed = await confirmWithDialog(
     t('settings_labels.tools.identify_unidentified_confirm', { count: unidentifiedCount.value }),
+    {confirmText: t('common.start')},
   )
   if (!confirmed) return
 

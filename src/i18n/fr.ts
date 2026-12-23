@@ -597,6 +597,9 @@ const fr = {
     copy_path: 'Copier le chemin',
     copied: 'Copié dans le presse-papiers',
     more: 'Plus',
+    continue: 'Continuer',
+    delete_count: 'Supprimer ({count})',
+    move: 'Déplacer',
   },
   keyboard_shortcuts: {
     title: 'Raccourcis clavier',
@@ -1973,6 +1976,8 @@ const fr = {
     discard_unsaved_confirm: 'Abandonner les modifications non enregistrées ?',
     show_media_panel: "Afficher le panneau des médias",
     hide_media_panel: "Masquer le panneau des médias",
+    keep_editing: 'Continuer la modification',
+    dont_save: 'Ne pas enregistrer',
   },
   login: {
     welcome: 'Bienvenue !',
@@ -2932,6 +2937,7 @@ const fr = {
       create_performer_meta_failed: 'Échec de la création des champs de métadonnées des interprètes',
       create_scene_meta: 'Créer les champs vidéo',
       create_scene_meta_hint: 'Aucun champ vidéo n\'est encore associé. Créez la date de sortie, le studio, les interprètes et les tags et épinglez-les à cette bibliothèque.',
+      create_tmdb_meta_confirm: 'Créer les champs manquants ({fields}) et les associer à TMDB ?',
       create_scene_meta_confirm: 'Créer et associer les champs de métadonnées du scraper vidéo ? Les champs existants portant le même nom seront réutilisés.',
       create_scene_meta_done: 'Champs vidéo prêts',
       create_scene_meta_summary: 'Créés : {created}, associés : {mapped}',
@@ -3458,6 +3464,8 @@ const fr = {
       backup_created: 'Sauvegarde créée',
       backup_created_hint: 'Sauvegarde de « {name} » créée.',
       creating_backup: 'Sauvegarde de « {name} » en cours…',
+      compact_action: 'Compacter',
+      delete_database_confirm: 'Supprimer définitivement la base de données « {name} » ? Cette action est irréversible.',
     },
     security: {
       title: 'Sécurité',
@@ -4252,6 +4260,7 @@ const fr = {
       preview_show_hidden: 'Afficher les champs masqués ({count})',
       preview_hide_hidden: 'Retirer les champs masqués',
       media_card_preview_sample_name: 'Titre du média',
+      measurement_unit_convert: 'Convertir les valeurs',
     },
   },
   watcher: {
@@ -5051,6 +5060,7 @@ const fr = {
     free_library_at_cap_hint: 'Limite de bibliothèque gratuite atteinte ({cap} éléments). Enregistrez l’application pour ajouter plus de médias.',
     appbar_free_slots: '{count}/{cap} gratuits',
     appbar_free_limit: 'Limite {cap}',
+    deactivate: 'Désactiver',
   },
   migration: {
     title: 'Migrations',

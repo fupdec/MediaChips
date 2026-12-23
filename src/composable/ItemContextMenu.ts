@@ -1636,6 +1636,9 @@ export default function useItemContextMenu(
       ? `${previewNames.slice(0, 5).join(', ')}${previewCount > Math.min(previewNames.length, 5) ? '…' : ''}${previewCount > 1 ? ` (${previewCount})` : ''}`
       : bulkSelection ? String(previewCount) : ''
 
+    dialogsStore.confirm.confirmText = previewCount > 1 && !hasZipGallery
+      ? translate('common.delete_count', {count: previewCount}, locale)
+      : ''
     if (hasZipGallery) {
       dialogsStore.confirm.text = translate(
         'media.delete_zip_confirm',

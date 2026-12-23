@@ -1176,6 +1176,9 @@ const ru = {
     copy_path: 'Копировать путь',
     copied: 'Скопировано в буфер обмена',
     more: 'Ещё',
+    continue: 'Продолжить',
+    delete_count: 'Удалить ({count})',
+    move: 'Переместить',
   },
   keyboard_shortcuts: {
     title: 'Горячие клавиши',
@@ -2631,6 +2634,8 @@ const ru = {
     unsaved_changes: 'Есть несохранённые изменения',
     discard: 'Сбросить',
     discard_unsaved_confirm: 'Сбросить несохранённые изменения?',
+    keep_editing: 'Продолжить редактирование',
+    dont_save: 'Не сохранять',
   },
   login: {
     welcome: 'Добро пожаловать!',
@@ -3590,6 +3595,7 @@ const ru = {
       create_performer_meta_failed: 'Не удалось создать поля метаданных актёров',
       create_scene_meta: 'Создать поля видео',
       create_scene_meta_hint: 'Поля video scraper ещё не сопоставлены. Для авто-скрапа достаточно одного поля; можно переиспользовать Tags / Girls / Websites / Release или создать недостающие.',
+      create_tmdb_meta_confirm: 'Создать недостающие поля ({fields}) и связать их с TMDB?',
       create_scene_meta_confirm: 'Сопоставить поля скрапера видео для этой библиотеки? Существующие поля с подходящими именами (Tags, Girls, Websites и т.п.) будут переиспользованы.',
       create_scene_meta_done: 'Поля видео готовы',
       create_scene_meta_summary: 'Создано: {created}, сопоставлено: {mapped}',
@@ -4116,6 +4122,8 @@ const ru = {
       find_duplicates_media_type: 'Тип медиа',
       find_duplicates_mode: 'Сравнивать по',
       find_duplicates_open: 'Найти совпадения',
+      compact_action: 'Сжать',
+      delete_database_confirm: 'Удалить базу данных «{name}» навсегда? Это нельзя отменить.',
     },
     security: {
       title: 'Безопасность',
@@ -4910,6 +4918,7 @@ const ru = {
       preview_show_hidden: 'Показать скрытые поля ({count})',
       preview_hide_hidden: 'Убрать скрытые поля',
       media_card_preview_sample_name: 'Название медиа',
+      measurement_unit_convert: 'Пересчитать значения',
     },
   },
   watcher: {
@@ -5709,6 +5718,7 @@ const ru = {
     free_library_at_cap_hint: 'Достигнут лимит бесплатной библиотеки ({cap}). Зарегистрируйте приложение, чтобы добавлять медиа.',
     appbar_free_slots: '{count}/{cap} бесплатно',
     appbar_free_limit: 'Лимит {cap}',
+    deactivate: 'Деактивировать',
   },
   migration: {
     title: 'Миграция',

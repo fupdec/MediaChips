@@ -152,6 +152,7 @@ const is_copy_backups = ref(false)
 const importStatus = ref('')
 
 async function showDialogDeleteConfirmation() {
+  dialogsStore.confirm.confirmText = t('common.continue')
   dialogsStore.confirm.text = t('migration.data_lost_confirm')
   dialogsStore.confirm.action = async () => {
     await cleanLowDb()

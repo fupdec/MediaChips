@@ -173,6 +173,8 @@ export function useMoveTagsToCategory() {
     const conflicts = findMoveNameConflicts(tagsToMove, targetMetaId)
     if (conflicts.length) {
       const names = conflicts.map((tag) => String(tag.name ?? '')).filter(Boolean).join(', ')
+      dialogsStore.confirm.variant = 'warning'
+      dialogsStore.confirm.confirmText = t('meta.dialogs.merge_tags_confirm')
       dialogsStore.confirm.text = t('context_menu.move_to_tag_category_conflict', {
         names,
         category: targetName,

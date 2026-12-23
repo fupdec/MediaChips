@@ -293,6 +293,7 @@
     <DialogConfirm
       v-if="dialogActivateConfirm"
       :dialog="dialogActivateConfirm"
+      :confirm-text="t('actions.activate')"
       :text="activateConfirmText"
       @close="dialogActivateConfirm = false"
       @confirm="activateDb"
@@ -487,6 +488,7 @@ function confirmCompact(item: DatabaseEntry) {
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.checkBox2RequiresPrimary = false
+  dialogsStore.confirm.confirmText = t('settings_labels.database.compact_action')
   dialogsStore.confirm.text = t('settings_labels.database.compact_database_confirm', {
     name: item.name,
     size: getReadableFileSize(reclaimableOf(item.id)),
@@ -634,6 +636,7 @@ async function confirmImportIntoActive(item: DatabaseEntry) {
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.checkBox2RequiresPrimary = false
+  dialogsStore.confirm.confirmText = t('common.import')
   dialogsStore.confirm.text = t('settings_labels.database.import_library_confirm', {
     name: item.name,
   })
@@ -897,7 +900,7 @@ async function confirmRemoving(item: DatabaseEntry) {
   dialogsStore.confirm.checkBoxText = ''
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.checkBox2RequiresPrimary = false
-  dialogsStore.confirm.text = 'The database will be permanently deleted. \n Are you sure?'
+  dialogsStore.confirm.text = t('settings_labels.database.delete_database_confirm', {name: item.name})
   dialogsStore.confirm.show = true
   dialogsStore.confirm.action = async () => {
     await typedApi.deleteDb({

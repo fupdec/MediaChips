@@ -19,6 +19,7 @@
         :loading="loading"
         compact
         closable
+        :esc-closes="!persistent"
         @close="emit('request-close')"
       />
 
@@ -29,13 +30,10 @@
 
     <slot name="dialogs" />
 
-    <DialogConfirm
-      v-if="unsavedConfirm"
-      variant="confirm"
-      :dialog="unsavedConfirm"
-      :text="t('editing.discard_unsaved_confirm')"
-      @confirm="emit('discard')"
-      @close="emit('update:unsavedConfirm', false)"
+    <DialogUnsaved
+      :model-value="unsavedConfirm"
+      @update:model-value="emit('update:unsavedConfirm', $event)"
+      @discard="emit('discard')"
     />
   </v-dialog>
 </template>
@@ -44,7 +42,7 @@
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
-import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import type {EditDialogHeaderButton} from '@/composable/useEditDialog'
 
 /** Common frame for all edit dialogs: same size, header, body and unsaved-changes confirm. */

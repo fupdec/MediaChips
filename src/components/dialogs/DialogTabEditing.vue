@@ -1,9 +1,10 @@
 <template>
-  <v-dialog v-model="dialog.show" scrollable width="600">
+  <v-dialog :model-value="dialog.show" @update:model-value="onToggle" scrollable width="600">
     <v-card rounded="xl">
       <DialogHeader
-        @close="closeDialog"
-        header="Editing tab"
+        @close="requestClose"
+        :header="t('tabs.edit_tab')"
+        :dirty="dirty"
         :buttons="buttons"
         icon="tab"
         closable
@@ -14,7 +15,7 @@
           <v-text-field
             v-model="tabName"
             :rules="nameRules"
-            label="Name"
+            :label="t('common.name')"
             required
             autofocus
           />
@@ -26,6 +27,8 @@
         />
       </v-card-text>
     </v-card>
+
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
   </v-dialog>
 </template>
 
@@ -40,6 +43,8 @@ import {reloadTabsCatalog} from '@/composable/appCatalogs'
 import {validateName as validateNameFormat} from '@/services/formatUtils'
 
 import DialogHeader from "@/components/elements/DialogHeader.vue"
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 
 const DialogIcons = defineAsyncComponent(() => import("@/components/dialogs/DialogIcons.vue"))
 
@@ -58,9 +63,10 @@ const tabName = ref('')
 const icon = ref('')
 const form = ref<VFormInstance>(null)
 
-const buttons = ref([{
+const buttons = computed(() => [{
   icon: "content-save",
-  text: "Save",
+  text: t('common.save'),
+  shortcut: 'mod+s',
   color: "success",
   variant: "flat",
   action: () => {
@@ -126,14 +132,19 @@ const closeDialog = () => {
   icon.value = ''
 }
 
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard, onToggle} = useUnsavedGuard({
+  snapshot: () => ({name: tabName.value || '', icon: icon.value}),
+  close: closeDialog,
+})
+
 // Watchers
 watch(() => dialog.value.tab, (val) => {
   if (!val) return
 
   const tab = val as EditingTab
-  console.log('Editing tab:', tab)
   icon.value = tab.icon || ''
   tabName.value = tab.name || ''
+  markClean()
 }, {immediate: true})
 
 // Для очистки при закрытии диалога

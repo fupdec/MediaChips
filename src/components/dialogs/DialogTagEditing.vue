@@ -172,10 +172,8 @@ const currentIndex = shallowRef(0)
 const editReloadKey = ref(0)
 const mediaPanelHidden = ref(false)
 const {formDirty, unsavedConfirm, forceClose, requestClose, onVisibilityChange: onDialogVisibilityChange} = useEditDialogGuard({
-  isOpen: () => dialogsStore.tagEditing.show,
   setOpen: (show) => { dialogsStore.tagEditing.show = show },
   editingComponent,
-  save: () => save(),
 })
 
 const tag = computed(() => dialogsStore.tagEditing.tag)

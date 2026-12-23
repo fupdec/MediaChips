@@ -150,6 +150,7 @@ import {useI18n} from 'vue-i18n'
 import sortBy from 'lodash/sortBy'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import TmdbScraperFields from '../assets/TmdbScraperFields'
+import {confirmWithDialog} from '@/services/modelDownloadConsent'
 import {typedApi} from '@/services/typedApi'
 import {getIconDataType} from '@/services/metaTypeUtils'
 import {getMetaName} from '@/utils/metaI18n'
@@ -221,8 +222,9 @@ function getAppendIcon(item: AssignedMeta): string | undefined {
 }
 
 async function confirmCreateFields() {
-  const confirmed = window.confirm(
-    'Create missing Release date / Studio / Cast / Genres fields and map them to TMDB?',
+  const confirmed = await confirmWithDialog(
+    t('settings_labels.tools.create_tmdb_meta_confirm', {fields: 'Release date, Studio, Cast, Genres'}),
+    {confirmText: t('common.create')},
   )
   if (!confirmed) return
 

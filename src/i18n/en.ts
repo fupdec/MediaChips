@@ -1176,6 +1176,9 @@ const en = {
     copy_path: 'Copy path',
     copied: 'Copied to clipboard',
     more: 'More',
+    continue: 'Continue',
+    delete_count: 'Delete ({count})',
+    move: 'Move',
   },
   keyboard_shortcuts: {
     title: 'Keyboard shortcuts',
@@ -2631,6 +2634,8 @@ const en = {
     unsaved_changes: 'Unsaved changes',
     discard: 'Discard',
     discard_unsaved_confirm: 'Discard unsaved changes?',
+    keep_editing: 'Keep editing',
+    dont_save: 'Don’t save',
   },
   login: {
     welcome: 'Welcome!',
@@ -3590,6 +3595,7 @@ const en = {
       create_performer_meta_failed: 'Failed to create performer metadata fields',
       create_scene_meta: 'Create video fields',
       create_scene_meta_hint: 'No video scraper fields mapped yet. Auto-scrape works with at least one mapped field; this can reuse Tags / Girls / Websites / Release or create any missing slots.',
+      create_tmdb_meta_confirm: 'Create the missing fields ({fields}) and map them to TMDB?',
       create_scene_meta_confirm: 'Map scene scraper fields for this video library? Existing fields with matching names (Tags, Girls, Websites, …) will be reused.',
       create_scene_meta_done: 'Video fields ready',
       create_scene_meta_summary: 'Created: {created}, mapped: {mapped}',
@@ -4116,6 +4122,8 @@ const en = {
       find_duplicates_media_type: 'Media type',
       find_duplicates_mode: 'Match by',
       find_duplicates_open: 'Review duplicates',
+      compact_action: 'Compact',
+      delete_database_confirm: 'Permanently delete the database “{name}”? This cannot be undone.',
     },
     security: {
       title: 'Security',
@@ -4910,6 +4918,7 @@ const en = {
       preview_show_hidden: 'Show hidden fields ({count})',
       preview_hide_hidden: 'Hide hidden fields',
       media_card_preview_sample_name: 'Media title',
+      measurement_unit_convert: 'Convert values',
     },
   },
   watcher: {
@@ -5709,6 +5718,7 @@ const en = {
     free_library_at_cap_hint: 'Free library limit reached ({cap} items). Register to add more media.',
     appbar_free_slots: '{count}/{cap} free',
     appbar_free_limit: 'Limit {cap} reached',
+    deactivate: 'Deactivate',
   },
   migration: {
     title: 'Migration',

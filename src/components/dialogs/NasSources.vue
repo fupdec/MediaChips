@@ -103,11 +103,12 @@
 
     </div>
 
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
     <v-dialog v-model="editing" max-width="560" persistent scrollable>
       <v-card class="nas-source-editor" rounded="xl">
         <DialogHeader :header="t(editId ? 'nas.credentials' : 'nas.add_connection')" icon="server-network-outline"
                       :buttons="editorButtons" compact closable
-                      :close-disabled="saving" :close-label="t('nas.cancel')" @close="closeEditor" />
+                      :close-disabled="saving" :close-label="t('nas.cancel')" :dirty="dirty" @close="requestClose" />
         <v-card-text class="nas-source-editor__body">
           <v-defaults-provider :defaults="{VTextField: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}, VSelect: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}, VTextarea: {density: 'compact', rounded: 'lg', hideDetails: 'auto'}}">
             <div class="nas-source-editor__fields">
@@ -158,6 +159,8 @@
 
 <script setup lang="ts">
 import DialogConfirm from './DialogConfirm.vue'
+import DialogUnsaved from './DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {sourceRateLimited, sourceFailure, type SourceFailure} from '@shared/sourceErrors'
 import SourceCatalogControls from './SourceCatalogControls.vue'
 import DialogOriginalOperations from './DialogOriginalOperations.vue'
@@ -277,7 +280,7 @@ const initialDraft = (): NasConnectionInput => ({name: '', protocol: 'sftp', hos
 const draft = ref(initialDraft())
 const editorButtons = computed(() => [
   {text: t(fingerprint.value ? 'nas.trust_connect' : 'nas.connect'), icon: fingerprint.value ? 'shield-check-outline' : 'check',
-    color: 'primary', loading: saving.value, disabled: saving.value,
+    color: 'primary', loading: saving.value, disabled: saving.value, shortcut: 'mod+s',
     action: fingerprint.value ? trustAndSave : saveConnection},
 ])
 let generation = 0
@@ -308,19 +311,22 @@ async function loadConnections() {
 function newConnection() {
   if (!proGate.requirePro('nas_sources')) return
   showPassword.value = false; savedPassword.value = false; savedPrivateKey.value = false
-  draft.value = initialDraft(); editId.value = undefined; authMode.value = 'password'; formError.value = ''; fingerprint.value = ''; editing.value = true
+  draft.value = initialDraft(); editId.value = undefined; authMode.value = 'password'; formError.value = ''; fingerprint.value = ''; markClean(); editing.value = true
 }
 function editConnection() {
   if (!selected.value) return
   const {id, hasCredentials: _hasCredentials, hasPassword, hasPrivateKey, capabilities: _capabilities, ...config} = selected.value
   showPassword.value = false; savedPassword.value = hasPassword; savedPrivateKey.value = hasPrivateKey
   draft.value = {...config, password: '', privateKey: '', passphrase: ''}; editId.value = id
-  authMode.value = hasPrivateKey && !hasPassword ? 'key' : 'password'; formError.value = ''; fingerprint.value = ''; editing.value = true
+  authMode.value = hasPrivateKey && !hasPassword ? 'key' : 'password'; formError.value = ''; fingerprint.value = ''; markClean(); editing.value = true
 }
 function closeEditor() {
   editing.value = false; draft.value = initialDraft(); fingerprint.value = ''; formError.value = ''
   showPassword.value = false; savedPassword.value = false; savedPrivateKey.value = false
 }
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard} = useUnsavedGuard({
+  snapshot: () => draft.value, close: closeEditor, busy: () => saving.value,
+})
 async function trustAndSave() { draft.value.hostFingerprint = fingerprint.value; fingerprint.value = ''; await saveConnection() }
 async function saveConnection() {
   if (saving.value) return

@@ -597,6 +597,9 @@ const pt = {
     copy_path: 'Copiar caminho',
     copied: 'Copiado para a área de transferência',
     more: 'Mais',
+    continue: 'Continuar',
+    delete_count: 'Excluir ({count})',
+    move: 'Mover',
   },
   keyboard_shortcuts: {
     title: 'Atalhos de teclado',
@@ -1973,6 +1976,8 @@ const pt = {
     discard_unsaved_confirm: 'Descartar alterações não salvas?',
     show_media_panel: "Mostrar painel de mídia",
     hide_media_panel: "Ocultar painel de mídia",
+    keep_editing: 'Continuar editando',
+    dont_save: 'Não salvar',
   },
   login: {
     welcome: 'Bem-vindo!',
@@ -2932,6 +2937,7 @@ const pt = {
       create_performer_meta_failed: 'Falha ao criar campos de metadados de artistas',
       create_scene_meta: 'Criar campos de vídeo',
       create_scene_meta_hint: 'Ainda não há campos de metadados de vídeo mapeados. Crie data de lançamento, estúdio, artistas e tags e fixe-os nesta biblioteca.',
+      create_tmdb_meta_confirm: 'Criar os campos ausentes ({fields}) e associá-los ao TMDB?',
       create_scene_meta_confirm: 'Criar e mapear os campos de metadados do scraper de vídeo? Campos existentes com o mesmo nome serão reutilizados.',
       create_scene_meta_done: 'Campos de vídeo prontos',
       create_scene_meta_summary: 'Criados: {created}, mapeados: {mapped}',
@@ -3458,6 +3464,8 @@ const pt = {
       restore_in_progress: "A biblioteca está sendo restaurada. Aguarde a conclusão antes de iniciar outras operações.",
       remote_oshash_background: "Gerar impressões digitais de arquivos automaticamente",
       remote_oshash_background_hint: "Gera automaticamente impressões digitais para buscar cópias, incluindo arquivos de NAS e da nuvem.",
+      compact_action: 'Compactar',
+      delete_database_confirm: 'Excluir permanentemente o banco de dados “{name}”? Esta ação não pode ser desfeita.',
     },
     security: {
       title: 'Segurança',
@@ -4252,6 +4260,7 @@ const pt = {
       preview_show_hidden: 'Mostrar campos ocultos ({count})',
       preview_hide_hidden: 'Remover campos ocultos',
       media_card_preview_sample_name: 'Título da mídia',
+      measurement_unit_convert: 'Converter valores',
     },
   },
   watcher: {
@@ -5051,6 +5060,7 @@ const pt = {
     free_library_at_cap_hint: 'Limite da biblioteca gratuita atingido ({cap} itens). Registre o app para adicionar mais mídia.',
     appbar_free_slots: '{count}/{cap} grátis',
     appbar_free_limit: 'Limite {cap}',
+    deactivate: 'Desativar',
   },
   migration: {
     title: 'Migração',

@@ -67,7 +67,7 @@ for (const automatic of [false, true]) {
       await dialog.getByRole('button', {name: /^(Merge|Объединить)$/}).click()
       await expect(page.locator('.confirm-dialog')).toContainText(/cannot be undone|нельзя отменить/)
       expect(writes).toEqual([])
-      await page.locator('.confirm-dialog').getByRole('button', {name: /^(Confirm|Подтвердить|Yes|Да|Delete|Удалить)$/}).click()
+      await page.locator('.confirm-dialog').getByRole('button', {name: /^(Confirm|Подтвердить|Yes|Да|Delete|Удалить|Merge|Объединить)$/}).click()
     }
     await expect.poll(() => writes.length).toBe(1)
     expect(writes[0]).toMatchObject({similarity: true, survivorId: items[automatic ? 0 : 1].id,

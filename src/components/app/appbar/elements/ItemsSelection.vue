@@ -242,6 +242,7 @@ function openMarkDelete() {
   dialogsStore.confirm.checkBox2RequiresPrimary = false
   dialogsStore.confirm.checkBoxText = t('actions.delete_permanently')
   dialogsStore.confirm.checkBox2Text = ''
+  dialogsStore.confirm.confirmText = t('common.delete_count', {count})
   dialogsStore.confirm.text = t('markers.delete_selected_confirm', {count})
   dialogsStore.confirm.action = () => deleteSelection(ids, 'Mark', 'markers:reload')
   dialogsStore.confirm.show = true
@@ -255,6 +256,7 @@ function openPlaylistDelete() {
   dialogsStore.confirm.checkBox2RequiresPrimary = false
   dialogsStore.confirm.checkBoxText = t('actions.delete_permanently')
   dialogsStore.confirm.checkBox2Text = ''
+  dialogsStore.confirm.confirmText = t('common.delete_count', {count})
   dialogsStore.confirm.text = t('playlists.delete_selected_confirm', {count})
   dialogsStore.confirm.action = async () => {
     // Smart playlists are saved filters and carry negative ids in the selection.

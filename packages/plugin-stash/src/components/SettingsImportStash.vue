@@ -433,6 +433,8 @@ const startSync = () => runPull(false, 'sync')
 
 const startPush = () => {
   if (!canPush.value) return
+  dialogsStore.confirm.variant = 'warning'
+  dialogsStore.confirm.confirmText = t('settings_labels.database.sync_push_to_remote')
   dialogsStore.confirm.text = t('settings_labels.database.sync_push_confirm')
   dialogsStore.confirm.action = () => {
     void runPush()

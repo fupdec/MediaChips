@@ -26,7 +26,7 @@ export {isModelStatusReady}
 /** Promise wrapper around the global confirm dialog. */
 export function confirmWithDialog(
   text: string,
-  options: {variant?: 'confirm' | 'delete'} = {},
+  options: {variant?: 'confirm' | 'delete'; confirmText?: string} = {},
 ): Promise<boolean> {
   return new Promise((resolve) => {
     const dialogsStore = useDialogsStore()
@@ -42,6 +42,7 @@ export function confirmWithDialog(
     dialogsStore.confirm.checkBoxText = ''
     dialogsStore.confirm.checkBox2Text = ''
     dialogsStore.confirm.variant = options.variant || 'confirm'
+    dialogsStore.confirm.confirmText = options.confirmText || ''
     dialogsStore.confirm.text = text
     dialogsStore.confirm.action = () => finish(true)
     dialogsStore.confirm.show = true
@@ -123,7 +124,7 @@ export async function ensureModelsDownloaded(options: {
   if (!options.explicit) {
     const ok = await confirmWithDialog(
       formatModelDownloadConfirmText(pending, options.t),
-      {variant: 'confirm'},
+      {variant: 'confirm', confirmText: options.t('common.download')},
     )
     if (!ok) {
       setNotification({

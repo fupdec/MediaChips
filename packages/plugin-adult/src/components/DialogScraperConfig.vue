@@ -145,6 +145,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import type {PropType} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
+import {confirmWithDialog} from '@/services/modelDownloadConsent'
 import {typedApi} from '@/services/typedApi'
 import sortBy from 'lodash/sortBy'
 import {getIconDataType} from '@/services/metaTypeUtils'
@@ -226,7 +227,7 @@ function onDialogToggle(open: boolean) {
 }
 
 async function confirmCreateFields() {
-  const confirmed = window.confirm(t('settings_labels.tools.create_performer_meta_confirm'))
+  const confirmed = await confirmWithDialog(t('settings_labels.tools.create_performer_meta_confirm'), {confirmText: t('common.create')})
   if (!confirmed) return
 
   creatingFields.value = true

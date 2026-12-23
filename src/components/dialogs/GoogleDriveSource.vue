@@ -100,10 +100,11 @@
       </MediaFolderBrowser>
 
     </div>
+    <DialogUnsaved v-model="unsavedConfirm" @discard="discard" />
     <v-dialog v-model="editing" max-width="560" persistent scrollable>
       <v-card class="google-drive-source-editor" rounded="xl">
         <DialogHeader :header="t('drive.oauth_settings')" icon="google-drive" :buttons="editorButtons" compact closable
-                      :close-disabled="saving" :close-label="t('common.cancel')" @close="closeConfiguration" />
+                      :close-disabled="saving" :close-label="t('common.cancel')" :dirty="dirty" @close="requestClose" />
         <v-card-text class="google-drive-source-editor__body">
           <ol class="google-drive-source-editor__steps">
             <li>{{ t('drive.quick_step_project') }}
@@ -148,6 +149,8 @@
 
 <script setup lang="ts">
 import DialogConfirm from './DialogConfirm.vue'
+import DialogUnsaved from './DialogUnsaved.vue'
+import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 import {sourceRateLimited, sourceFailure, type SourceFailure} from '@shared/sourceErrors'
 import SourceCatalogControls from './SourceCatalogControls.vue'
 import DialogOriginalOperations from './DialogOriginalOperations.vue'
@@ -382,7 +385,7 @@ function openConfiguration() {
   const auto = status.value.automaticRedirectUri !== false || !!status.value.redirectUriMismatch
   draft.value = {clientId: status.value.clientId || '', clientSecret: '', autoRedirect: auto,
     redirectUri: auto ? currentCallback.value : status.value.redirectUri}
-  formError.value = ''; jsonNotice.value = undefined; editing.value = true
+  formError.value = ''; jsonNotice.value = undefined; markClean(); editing.value = true
 }
 /** redirect_uri_mismatch fix: stop the failed sign-in and open settings prefilled from the new client JSON. */
 async function fixWithJson(file: File) {
@@ -394,6 +397,9 @@ function closeConfiguration() {
   if (saving.value) return
   editing.value = false; draft.value.clientSecret = ''; formError.value = ''
 }
+const {dirty, confirmOpen: unsavedConfirm, markClean, requestClose, discard} = useUnsavedGuard({
+  snapshot: () => draft.value, close: closeConfiguration, busy: () => saving.value,
+})
 async function saveConfiguration(signIn = false) {
   if (busy.value || waiting.value) return
   const parsed = DriveConfigurationSchema.safeParse({clientId: draft.value.clientId, clientSecret: draft.value.clientSecret || undefined,

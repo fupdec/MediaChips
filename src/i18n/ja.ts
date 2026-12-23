@@ -597,6 +597,9 @@ const ja = {
     copy_path: 'パスをコピーする',
     copied: 'クリップボードにコピーされました',
     more: 'その他',
+    continue: '続行',
+    delete_count: '削除 ({count})',
+    move: '移動',
   },
   keyboard_shortcuts: {
     title: 'キーボードショートカット',
@@ -1973,6 +1976,8 @@ const ja = {
     discard_unsaved_confirm: '未保存の変更を破棄しますか？',
     show_media_panel: "メディアパネルを表示",
     hide_media_panel: "メディアパネルを非表示",
+    keep_editing: '編集を続ける',
+    dont_save: '保存しない',
   },
   login: {
     welcome: 'いらっしゃいませ！',
@@ -2932,6 +2937,7 @@ const ja = {
       create_performer_meta_failed: '出演者メタデータフィールドの作成に失敗しました',
       create_scene_meta: '動画フィールドを作成',
       create_scene_meta_hint: '動画のメタデータフィールドがまだ割り当てられていません。発売日・スタジオ・出演者・タグを作成し、このライブラリに固定できます。',
+      create_tmdb_meta_confirm: '不足しているフィールド（{fields}）を作成し、TMDB に対応付けますか？',
       create_scene_meta_confirm: '動画スクレイパーのメタデータフィールドを作成して割り当てますか？同名の既存フィールドは再利用されます。',
       create_scene_meta_done: '動画フィールドの準備完了',
       create_scene_meta_summary: '作成: {created} · マッピング: {mapped}',
@@ -3458,6 +3464,8 @@ const ja = {
       backup_created: 'バックアップ完了',
       backup_created_hint: '「{name}」のバックアップを作成しました。',
       creating_backup: '「{name}」をバックアップ中…',
+      compact_action: '最適化',
+      delete_database_confirm: 'データベース「{name}」を完全に削除しますか？この操作は元に戻せません。',
     },
     security: {
       title: '安全',
@@ -4252,6 +4260,7 @@ const ja = {
       preview_show_hidden: '非表示のフィールドを表示 ({count})',
       preview_hide_hidden: '非表示のフィールドを隠す',
       media_card_preview_sample_name: 'メディアのタイトル',
+      measurement_unit_convert: '値を変換',
     },
   },
   watcher: {
@@ -5051,6 +5060,7 @@ const ja = {
     free_library_at_cap_hint: '無料ライブラリ上限（{cap} 件）に達しました。さらに追加するにはアプリを登録してください。',
     appbar_free_slots: '{count}/{cap} 無料',
     appbar_free_limit: '上限 {cap}',
+    deactivate: '無効化',
   },
   migration: {
     title: '移行',

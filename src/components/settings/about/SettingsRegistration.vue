@@ -366,6 +366,7 @@
       @confirm="deactivateKey"
       :dialog="dialogDeactivateConfirm"
       :text="t('registration.deactivate_confirm')"
+      :confirm-text="t('registration.deactivate')"
     />
 
     <DialogConfirm
@@ -374,6 +375,7 @@
       @confirm="deactivateOtherDevices"
       :dialog="dialogDeactivateOthersConfirm"
       :text="t('registration.deactivate_other_devices_confirm')"
+      :confirm-text="t('registration.deactivate')"
     />
   </div>
 </template>

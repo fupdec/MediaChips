@@ -115,7 +115,8 @@
       >
     <v-card class="edit-dialog-card">
       <DialogHeader
-        @close="dialog_video_edit = false"
+        :dirty="formDirty"
+        @close="requestClose"
         :header="t('player.editing')"
         :subheader="video_editing.name"
         :buttons="[
@@ -124,6 +125,7 @@
             text: t('common.save'),
             color: 'success',
             outlined: false,
+            shortcut: 'mod+s',
             action: updateVideoInfo,
           },
         ]"
@@ -136,11 +138,18 @@
           v-if="video_editing"
           @close="dialogsStore.mediaEditing.show = false"
           :media="video_editing"
+          @dirty-change="formDirty = $event"
           ref="editingComponent"
         />
       </v-card-text>
     </v-card>
   </v-dialog>
+
+  <DialogUnsaved
+    v-model="unsavedConfirm"
+    :attach="player.fullscreen ? '.player' : false"
+    @discard="forceClose"
+  />
   </div>
 </template>
 
@@ -148,6 +157,8 @@
 import {inject, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
+import {useEditDialogGuard} from '@/composable/useEditDialog'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import {PLAYER_TRANSPORT_KEY} from '@/composable/playerTransportKey'
 
@@ -177,4 +188,9 @@ const {
   toggleTrimMode,
   toggleStudioMode,
 } = inject(PLAYER_TRANSPORT_KEY)!
+
+const {formDirty, unsavedConfirm, forceClose, requestClose} = useEditDialogGuard({
+  setOpen: (show) => { dialog_video_edit.value = show },
+  editingComponent,
+})
 </script>
