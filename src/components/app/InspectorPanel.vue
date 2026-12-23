@@ -95,6 +95,11 @@
         </div>
       </div>
 
+      <InspectorBulkEditor
+        v-else-if="isMultiSelect && supportsBulkEdit"
+        @open-full="openBulkEdit"
+      />
+
       <div
         v-else-if="isMultiSelect"
         class="inspector-panel__empty inspector-panel__empty--multi"
@@ -108,17 +113,6 @@
         <div class="text-body-2 text-medium-emphasis text-center">
           {{ t('originals.selected_count', {count: multiSelectCount}) }}
         </div>
-        <v-btn
-          v-if="supportsBulkEdit"
-          class="mt-4"
-          color="primary"
-          variant="tonal"
-          rounded="lg"
-          prepend-icon="mdi-pencil-plus-outline"
-          @click="openBulkEdit"
-        >
-          {{ t('context_menu.bulk_edit') }}
-        </v-btn>
       </div>
 
       <div
@@ -381,6 +375,7 @@ import {computed, defineAsyncComponent, onUnmounted, ref, watch} from 'vue'
 import path from 'path-browserify'
 import {useI18n} from 'vue-i18n'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
+import InspectorBulkEditor from '@/components/app/InspectorBulkEditor.vue'
 import MediaOriginalsButton from '@/components/items/MediaOriginalsButton.vue'
 import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import {useAppStore} from '@/stores/app'
@@ -471,7 +466,7 @@ const saving = ref(false)
 const tagAssignmentCounts = ref<{media: number; tags: number} | null>(null)
 const tagAssignmentLoadToken = ref(0)
 
-/** Several cards selected: show an explicit count instead of the first item's metadata. */
+/** Several cards selected: show the bulk editor (or a count) instead of the first item's metadata. */
 const isMultiSelect = computed(() =>
   itemsStore.isSelect && itemsStore.selection.length > 1,
 )

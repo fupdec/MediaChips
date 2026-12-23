@@ -2,18 +2,19 @@
   <div class="field bulk-field">
     <div
       class="editing-field-card prop-row"
-      :class="[fieldCardClass, {'prop-row--empty': editType === 0, 'prop-row--dirty': editType !== 0}]"
+      :class="[fieldCardClass, {'bulk-row--compact': compact, 'prop-row--empty': editType === 0, 'prop-row--dirty': editType !== 0}]"
     >
       <div class="prop-row__label bulk-row__label">
         <v-icon
           v-if="showIcons && field.icon"
           :icon="`mdi-${field.icon}`"
           size="18"
+          :color="labelIconColor"
           class="prop-row__icon"
         />
         <div class="bulk-row__text">
-          <span class="prop-row__name">{{ field.name }}</span>
-          <span v-if="field.hint" class="bulk-row__hint">{{ field.hint }}</span>
+          <span class="prop-row__name" :title="compact ? field.name : undefined">{{ field.name }}</span>
+          <span v-if="field.hint && !compact" class="bulk-row__hint">{{ field.hint }}</span>
         </div>
       </div>
 
@@ -32,11 +33,18 @@
           v-for="mode in modes"
           :key="mode.type"
           :value="mode.type"
-          :color="editType === mode.type ? mode.color : undefined"
-          :prepend-icon="mode.icon"
+          :color="editType === mode.type && mode.type !== 0 ? mode.color : undefined"
+          :aria-label="compact ? mode.label : undefined"
           size="small"
         >
-          {{ mode.label }}
+          <template v-if="!compact" #prepend>
+            <v-icon :icon="mode.icon" :color="mode.type ? mode.color : undefined" />
+          </template>
+          <template v-if="compact">
+            <v-icon size="16" :icon="mode.icon" :color="mode.type ? mode.color : undefined" />
+            <v-tooltip activator="parent" location="top">{{ mode.label }}</v-tooltip>
+          </template>
+          <template v-else>{{ mode.label }}</template>
         </v-btn>
       </v-btn-toggle>
 
@@ -151,6 +159,15 @@
       <div v-else-if="editType === 1" class="bulk-row__note bulk-row__note--delete">
         {{ t('bulk_editing.hint_delete') }}
       </div>
+
+      <BulkEditFieldPreview
+        v-if="previewItems"
+        :field="field"
+        :items="previewItems"
+        :total="selectedTotal"
+        :edit-type="editType"
+        :value="value"
+      />
     </div>
     </div>
   </div>
@@ -161,6 +178,8 @@ import {computed} from 'vue'
 import type {PropType} from 'vue'
 import {useI18n} from 'vue-i18n'
 import MetaInputArray from '@/components/meta/input/MetaInputArray.vue'
+import BulkEditFieldPreview from '@/components/dialogs/BulkEditFieldPreview.vue'
+import type {BulkPreviewItem} from '@/utils/bulkEditPreview'
 
 interface BulkEditFieldMeta {
   ratingMax?: number
@@ -173,6 +192,7 @@ interface BulkEditFieldMeta {
 
 interface BulkEditField {
   key: string | number
+  kind?: string
   type: string
   name: string
   icon?: string
@@ -207,7 +227,18 @@ const props = defineProps({
     default: null,
   },
   showIcons: Boolean,
+  /** Icon-only mode buttons for narrow places such as the inspector. */
+  compact: Boolean,
   disabled: Boolean,
+  /** Loaded selected items; when passed, the row shows current values and the result of the edit. */
+  previewItems: {
+    type: Array as PropType<BulkPreviewItem[]>,
+    default: undefined,
+  },
+  selectedTotal: {
+    type: Number,
+    default: 0,
+  },
   refreshKey: {
     type: [Number, String],
     default: 0,
@@ -254,6 +285,15 @@ const showValueInput = computed(() =>
   props.editType === 2 || props.editType === 3 || props.editType === 4
 )
 
+/** Changed rows take their mode color; otherwise fields with a well-known color keep it. */
+const labelIconColor = computed(() => {
+  if (props.editType) return props.allModes.find((mode) => mode.type === props.editType)?.color
+  if (props.field.type === 'preset-favorite') return 'pink'
+  if (props.field.type === 'preset-rating') return 'yellow-darken-3'
+  if (props.field.type === 'rating') return props.field.meta?.ratingColor
+  return props.field.key === 'views' ? 'info' : undefined
+})
+
 const fieldMeta = computed(() => props.field.meta || {})
 </script>
 
@@ -274,6 +314,27 @@ const fieldMeta = computed(() => props.field.meta || {})
 
 .bulk-row--remove {
   box-shadow: inset 3px 0 0 #ff5722 !important;
+}
+
+/* Changed rows get a light tint of their mode; the extra classes out-rank the shared transparent surface. */
+.editing-field-card.prop-row.prop-row--dirty.prop-row--dirty {
+  background: rgba(var(--bulk-accent), 0.07) !important;
+}
+
+.bulk-row--delete {
+  --bulk-accent: var(--v-theme-error);
+}
+
+.bulk-row--replace {
+  --bulk-accent: var(--v-theme-warning);
+}
+
+.bulk-row--add {
+  --bulk-accent: var(--v-theme-success);
+}
+
+.bulk-row--remove {
+  --bulk-accent: 255, 87, 34;
 }
 
 .bulk-row__label {
@@ -321,6 +382,21 @@ const fieldMeta = computed(() => props.field.meta || {})
 .bulk-row__modes :deep(.v-btn) {
   min-height: 0 !important;
   font-size: var(--v-btn-size) !important;
+}
+
+.bulk-row--compact .bulk-row__content {
+  padding-block: 2px;
+}
+
+.bulk-row--compact .bulk-row__modes {
+  height: 26px;
+}
+
+.bulk-row--compact .bulk-row__modes :deep(.v-btn) {
+  width: 30px;
+  min-width: 30px;
+  height: 100%;
+  padding: 0;
 }
 
 .bulk-row__body {

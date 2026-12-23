@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Optional automatic system-player playback for unsupported local videos; the built-in player starts transcoding when the browser reports an unsupported video codec or container.
 
+- The bulk editing dialog shows the current values of the selected items under each field, previews the result (what is added, removed or replaced and how many items change), and warns when a chosen mode has no value.
+
+- Selecting several cards opens a compact bulk editor right in the inspector; the selection stays after applying, so further edits can follow.
+
 - Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
 ### Fixed
