@@ -16,6 +16,7 @@ import {
   restoreTrashPlaylists,
   softDeletePlaylist,
 } from '../services/entityTrash'
+import {startEntityDeleteJob} from '../services/entityDeleteJob'
 
 export default function (db: ApiDb) {
   const playlistsRepo = createPlaylistsRepository(db.drizzle)
@@ -53,6 +54,21 @@ export default function (db: ApiDb) {
       sendOk(res)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while retrieving media.')
+    }
+  }
+
+  const startDeleteJob = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const body = getRequestBody<{ids?: unknown[]; permanent?: boolean}>(req)
+      sendOk(res, startEntityDeleteJob(db, {
+        kind: 'playlist',
+        ids: body.ids || [],
+        permanent: Boolean(body.permanent),
+        softDelete: softDeletePlaylist,
+        hardDelete: id => hardDeletePlaylistCascade(db, id),
+      }))
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while starting the delete job.')
     }
   }
 
@@ -136,6 +152,7 @@ export default function (db: ApiDb) {
     findSummary,
     update,
     deleteOne,
+    startDeleteJob,
     listTrash,
     restoreTrash,
     purgeTrash,

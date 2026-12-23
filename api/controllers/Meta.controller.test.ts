@@ -87,6 +87,7 @@ function createResponse() {
 describe('Meta.controller', () => {
   const controller = createMetaController({
     drizzle: {},
+    sqlite: {transaction: (run: () => unknown) => run},
     path: '/tmp/db',
   } as never)
 

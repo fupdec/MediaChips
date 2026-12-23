@@ -324,8 +324,8 @@ const organizeFiles = async () => {
       saveOrganizeByTagPrefs({root: root_folder.value, metaIds})
       operationsStore.moving.items = moveItems
       operationsStore.moving.ids = []
-      operationsStore.moving.callback = (movedId) => {
-        listSync.getItemsFromDb({ ids: [movedId], type: 'media' })
+      operationsStore.moving.callback = (movedIds) => {
+        listSync.getItemsFromDb({ids: movedIds, type: 'media'})
       }
       await operationsStore.moveFiles()
     }

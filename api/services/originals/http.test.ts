@@ -53,6 +53,15 @@ describe('original operations HTTP contract', () => {
     ]))
     expect(JSON.stringify(destinations)).not.toMatch(/private-/)
   })
+  it('looks up many sources at once and reports unknown files one by one', async () => {
+    const response = await post('/media/sources', {ids: [id, 99999]})
+    expect(response.status).toBe(200)
+    const {items} = await response.json()
+    expect(items[0]).toMatchObject({mediaId: id, info: {provider: 'local', name: 'old.mp4'}})
+    expect(items[1]).toMatchObject({mediaId: 99999, error: expect.any(String)})
+    expect(items[1].info).toBeUndefined()
+    expect((await post('/media/sources', {ids: Array.from({length: 501}, (_, i) => i + 1)})).status).toBe(400)
+  })
   it('runs a managed transfer as one request, keeping the source by default', async () => {
     const target = {key: path.join(directory, 'copy.mp4')}
     expect((await post('/jobs', {items: [{kind: 'transfer', mediaId: id, target, removeSource: true}]})).status).toBe(400)

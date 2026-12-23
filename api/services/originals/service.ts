@@ -48,6 +48,8 @@ const absent = (err: unknown) => {
   const error = err as {code?: string | number; status?: number}
   return error.code === 'ENOENT' || error.code === 2 || error.code === 'not_found' || error.status === 404
 }
+/** Problems of the destination, connection or library: the next file would fail the same way. */
+const BATCH_ERRORS = new Set(['no_space', 'auth_required', 'drive_write_authorization', 'network_error', 'library_changed', 'cancelled'])
 const errorCode = (err: unknown) => {
   if (sourceFailure(err)) return sourceFailure(err)!
   const code = (err as {code?: string}).code || ''
@@ -444,7 +446,9 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         try {
           await runItem(pinned.db, job, item, signal, assertCurrent)
           if (item.kind === 'upload' && terminal(item)) fs.rmSync(spool(pinned.db, item), {force: true})
-        } catch (err) { item.state = 'failed'; item.error = signal.aborted ? 'cancelled' : errorCode(err); persist(pinned.db, job); break }
+        } catch (err) { item.state = 'failed'; item.error = signal.aborted ? 'cancelled' : errorCode(err); persist(pinned.db, job)
+          if (!job.continueOnError || BATCH_ERRORS.has(item.error)) break
+        }
         if (signal.aborted) break
         try { pinned.assertCurrent() } catch { break }
       }
@@ -460,6 +464,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       const parsed = OriginalBatchSchema.parse(input)
       const {db} = pinSourceDb(publicDb); initialize(db)
       const job: OriginalJob = {id: randomUUID(), createdAt: new Date().toISOString(), state: parsed.items.some(item => item.kind === 'upload') ? 'awaiting_upload' : 'queued',
+        ...(parsed.continueOnError ? {continueOnError: true} : {}),
         items: parsed.items.map(item => ({...item, id: randomUUID(), state: 'pending', phase: 'pending', bytes: 0, total: item.uploadSize || 0}))}
       // Capture identity at submission; queued operations cannot silently act on a relinked card.
       if (job.items.some(item => item.target?.connectionId === 'google-drive')) ensureDriveConnection(db)

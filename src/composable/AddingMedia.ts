@@ -2,6 +2,7 @@ import {notifyMediaAdded} from './mediaAddedSync'
 import {computed, nextTick} from 'vue'
 import {resetMediaAddingRun, mediaAddingOutcome} from '@/services/mediaAddingRun'
 import {i18n} from '@/i18n/loadLocale'
+import {linkTagsInBatches} from '@/services/bulkTagLinks'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 import {scheduleDesktopChromeSync} from '@/services/desktopChrome'
@@ -937,34 +938,12 @@ export const useMediaAdding = () => {
         }))
       }
 
-      for (const valsChunk of chunkArray(vals, onlyNew ? 50 : 500)) {
-        if (!valsChunk.length) continue
-
-        if (onlyNew) {
-          let linkError: unknown = null
-          for (const item of valsChunk) {
-            try {
-              // createOne expects a flat {mediaId, tagId, metaId} body (not {data: item}).
-              const response = await typedApi.createTagsInMediaOne(item)
-              if (response.data?.[1]) parsedCount += 1
-            } catch (error) {
-              // One failed link must not abort the rest of the import's follow-up steps.
-              console.error('Error linking parsed path tag:', error)
-              linkError ??= error
-            }
-          }
-          if (linkError) {
-            task.value.errors.push(t('media.adding.error_link_tags', {message: getApiErrorMessage(linkError, t('common.error'))}))
-          }
-        } else {
-          try {
-            await typedApi.postTagsInMedia(valsChunk)
-            parsedCount += valsChunk.length
-          } catch (error) {
-            console.error('Error linking parsed path tags:', error)
-            task.value.errors.push(t('media.adding.error_link_tags', {message: getApiErrorMessage(error, t('common.error'))}))
-          }
-        }
+      const result = await linkTagsInBatches(vals, (links) => typedApi.postTagsInMedia(links))
+      parsedCount += onlyNew ? result.added.length : vals.length - result.failed.length
+      // Failed links must not abort the rest of the import's follow-up steps.
+      if (result.failed.length) {
+        console.error('Error linking parsed path tags:', result.error)
+        task.value.errors.push(t('media.adding.error_link_tags', {message: getApiErrorMessage(result.error, t('common.error'))}))
       }
     }
 

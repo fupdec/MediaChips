@@ -1,3 +1,4 @@
+import {requireHeavyTaskSlot} from '../middleware/heavyTaskSlot'
 import {mediaCopiesRouter} from './MediaCopies.routes'
 import type { ApiDb } from '../types/db'
 import type { Express } from 'express'
@@ -55,6 +56,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.post('/copies-bulk/detach/preview', validateBody(DetachCopiesQuerySchema), copiesBulk.preview)
   router.post('/copies-bulk/detach/apply', validateBody(DetachCopiesApplySchema), copiesBulk.apply)
   router.post('/relink/apply', validateBody(z.object({matches: z.array(relinkItem).min(1)})), relink.apply)
+  router.post('/relink/apply-stream', validateBody(z.object({matches: z.array(relinkItem).min(1)})), requireHeavyTaskSlot('findMissing'), relink.streamApply)
 
   router.get('/numberOfMediaWithTag', validateQuery(MediaTagCountQuerySchema), Media.numberOfMediaWithTag)
   router.post('/numberOfMediaWithTags', validateBody(MediaTagsCountPayloadSchema), Media.numberOfMediaWithTags)

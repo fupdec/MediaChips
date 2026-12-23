@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, max } from 'drizzle-orm'
 import type { DrizzleClient } from '../client'
 import { media } from '../schema/media'
 import { mediaInPlaylists } from '../schema/mediaInPlaylists'
@@ -91,6 +91,31 @@ export function createMediaInPlaylistsRepository(db: DrizzleClient) {
         .get()
 
       return {row, created: true}
+    },
+
+    /**
+     * Appends media to the end of a playlist in the given order, in one transaction.
+     * Media already in the playlist keep their place; unknown ids are reported, not inserted.
+     */
+    addMany(playlistId: number, mediaIds: number[]): {added: number; existing: number; missingIds: number[]} {
+      const ids = [...new Set(mediaIds)]
+      return db.transaction((tx) => {
+        const known = new Set(tx.select({id: media.id}).from(media).where(inArray(media.id, ids)).all().map(row => row.id))
+        const last = tx.select({value: max(mediaInPlaylists.order)})
+          .from(mediaInPlaylists)
+          .where(eq(mediaInPlaylists.playlistId, playlistId))
+          .get()?.value
+        let order = (last ?? -1) + 1
+        let added = 0
+        for (const mediaId of ids) {
+          if (!known.has(mediaId)) continue
+          const {changes} = tx.insert(mediaInPlaylists).values({mediaId, playlistId, order}).onConflictDoNothing().run()
+          if (!changes) continue
+          added += 1
+          order += 1
+        }
+        return {added, existing: known.size - added, missingIds: ids.filter(id => !known.has(id))}
+      })
     },
 
     updateByKeys(

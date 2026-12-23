@@ -88,6 +88,27 @@
                   </v-form>
                 </SettingsSection>
 
+                <button
+                  v-if="isVideoMediaType(media)"
+                  type="button"
+                  class="marker-categories-setting"
+                  @click="showTagCategories = true"
+                >
+                  <span class="marker-categories-setting__icon" aria-hidden="true">
+                    <v-icon icon="mdi-filter-cog-outline" size="24"/>
+                  </span>
+                  <span class="marker-categories-setting__body">
+                    <span class="marker-categories-setting__title">
+                      {{ translate('player.mark_dialog.tag_categories') }}
+                    </span>
+                    <span class="marker-categories-setting__hint">
+                      {{ translate('player.mark_dialog.tag_categories_hint') }}
+                    </span>
+                    <span class="marker-categories-setting__value">{{ markerCategoriesSummary }}</span>
+                  </span>
+                  <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis"/>
+                </button>
+
                 <SettingsSection padded>
                   <v-switch
                     v-model="hidden"
@@ -124,6 +145,8 @@
       </v-card>
     </v-dialog>
 
+    <DialogMarkerTagCategories v-model="showTagCategories"/>
+
     <DialogConfirm
       v-if="dialogDeleteMediaType"
       variant="delete"
@@ -149,6 +172,11 @@ import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import MetaAssignmentPanel from '@/components/meta/assignment/MetaAssignmentPanel.vue'
+import DialogMarkerTagCategories from '@/components/dialogs/DialogMarkerTagCategories.vue'
+import {useAppStore} from '@/stores/app'
+import {useSettingsStore} from '@/stores/settings'
+import {parseMarkerCategories} from '@/utils/markerTagCategories'
+import {isVideoMediaType} from '@/utils/mediaType'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import type {MediaType} from '@/types/media'
 
@@ -189,6 +217,15 @@ const dialogModel = computed({
   set: (value) => emit('update:dialog', value)
 })
 
+const appStore = useAppStore()
+const settingsStore = useSettingsStore()
+const markerCategoriesSummary = computed(() => {
+  const ids = parseMarkerCategories(settingsStore.marker_tag_categories)
+  if (ids === null) return translate('player.mark_dialog.all_tag_categories')
+  return appStore.meta.filter((meta) => meta.type === 'array' && ids.includes(meta.id))
+    .map((meta) => meta.name).join(', ') || translate('common.none')
+})
+const showTagCategories = ref(false)
 const dialogDeleteMediaType = ref(false)
 const valid = ref(false)
 const name = ref('')
@@ -316,3 +353,70 @@ function close() {
   dialogModel.value = false
 }
 </script>
+
+<style scoped>
+.marker-categories-setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.16);
+  border-radius: 16px;
+  background: rgba(var(--v-theme-primary), 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.marker-categories-setting:hover {
+  background: rgba(var(--v-theme-primary), 0.08);
+  border-color: rgba(var(--v-theme-primary), 0.35);
+}
+
+.marker-categories-setting:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 3px;
+}
+
+.marker-categories-setting__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.marker-categories-setting__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.marker-categories-setting__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.marker-categories-setting__hint {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.65);
+}
+
+.marker-categories-setting__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+</style>

@@ -36,11 +36,14 @@ export function createTagsInMediaRepository(db: DrizzleClient) {
         unique.set(`${item.mediaId}:${item.tagId}:${item.metaId}`, item)
       }
 
-      const inserted = mapChunks([...unique.values()], (chunk) => (
-        db.insert(tagsInMedia).values(chunk).onConflictDoNothing().returning().all()
-      ))
-      touchMediaUpdatedAt(db, inserted.map((row) => row.mediaId))
-      return inserted
+      // All or nothing: a caller that retries a rejected batch in parts must not find half of it saved.
+      return db.transaction((tx) => {
+        const inserted = mapChunks([...unique.values()], (chunk) => (
+          tx.insert(tagsInMedia).values(chunk).onConflictDoNothing().returning().all()
+        ))
+        touchMediaUpdatedAt(tx as unknown as DrizzleClient, inserted.map((row) => row.mediaId))
+        return inserted
+      })
     },
 
     findOrCreate(data: typeof tagsInMedia.$inferInsert) {

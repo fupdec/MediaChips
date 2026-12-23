@@ -5408,8 +5408,8 @@ body > .video-preview-container.video-preview-container--expanded {
   margin: calc(var(--chip-font) * -0.25) 0 0 calc(var(--chip-font) * -0.25);
 }
 
-.item-media:hover .resolution--dot,
-.item-media.item__size-1:not(.item-view-5):hover .resolution--dot:not(.resolution--full) {
+.item-media:not(.item--selecting):hover .resolution--dot,
+.item-media.item__size-1:not(.item-view-5):not(.item--selecting):hover .resolution--dot:not(.resolution--full) {
   margin: 0;
   width: auto;
   height: auto;

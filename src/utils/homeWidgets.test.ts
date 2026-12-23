@@ -6,6 +6,7 @@ import {
   parseHomeWidgetsConfig,
   serializeHomeWidgetsConfig,
   setHomeWidgetCollapsed,
+  updateHomeTopTagsConfig,
 } from './homeWidgets'
 
 describe('parseHomeWidgetsConfig', () => {
@@ -111,5 +112,22 @@ describe('serializeHomeWidgetsConfig / setHomeWidgetCollapsed', () => {
 
     const unchanged = setHomeWidgetCollapsed(next, 'unknownWidget', true)
     expect(unchanged).toBe(serializeHomeWidgetsConfig(parseHomeWidgetsConfig(next)))
+  })
+
+  it('merges and updates personalized topTags config', () => {
+    const next = updateHomeTopTagsConfig(null, (current) => ({
+      ...current,
+      defaultMode: 'recent',
+      modeByMetaId: {'3': 'favorites', '-1': 'views', '4': 'invalid' as never},
+      pinnedMetaIds: [5, 5, 2, -3],
+      hiddenMetaIds: [9, 0, 9],
+    }))
+    const parsed = parseHomeWidgetsConfig(next)
+    expect(parsed.topTags).toEqual({
+      defaultMode: 'recent',
+      modeByMetaId: {'3': 'favorites'},
+      pinnedMetaIds: [5, 2],
+      hiddenMetaIds: [9],
+    })
   })
 })

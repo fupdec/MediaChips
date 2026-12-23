@@ -1,7 +1,8 @@
+import {runNdjsonAsyncGenerator} from './tasks/ndjsonStreamRunner'
 import type {ApiDb} from '../types/db'
 import type {ApiRequest, ApiResponse} from '../types/http'
 import {sendControllerError, sendOk} from '../types/errors'
-import {applyMediaRelinks, inspectMediaRelink, previewMediaRootRelink} from '../services/mediaRelink'
+import {applyMediaRelinks, iterateMediaRelinks, inspectMediaRelink, previewMediaRootRelink} from '../services/mediaRelink'
 
 export function createMediaRelinkController(db: ApiDb) {
   return {
@@ -15,6 +16,12 @@ export function createMediaRelinkController(db: ApiDb) {
       } catch (error) {
         sendControllerError(res, error, 'Unable to preview file locations')
       }
+    },
+    async streamApply(req: ApiRequest, res: ApiResponse) {
+      await runNdjsonAsyncGenerator(req, res, {
+        iterate: (shouldStop) => iterateMediaRelinks(db, req.body.matches, shouldStop),
+        errorMessage: 'Unable to restore file locations',
+      })
     },
     async apply(req: ApiRequest, res: ApiResponse) {
       try {

@@ -9,6 +9,7 @@ import {
   DeleteEntityOneRequestSchema,
   DuplicateTagRequestSchema,
   EntityUpdateRequestSchema,
+  EntityDeleteJobRequestSchema,
   MediaTrashIdsRequestSchema,
   MediaTrashListQuerySchema,
   MergeTagsRequestSchema,
@@ -36,6 +37,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.post('/moveToCategory', validateBody(MoveTagsToCategoryRequestSchema), Tag.moveToCategory)
   router.post('/duplicate', validateBody(DuplicateTagRequestSchema), Tag.duplicate)
   router.get('/trash', validateQuery(MediaTrashListQuerySchema), Tag.listTrash)
+  router.post('/deleteJob/start', validateBody(EntityDeleteJobRequestSchema), Tag.startDeleteJob)
   router.post('/trash/restore', validateBody(MediaTrashIdsRequestSchema), Tag.restoreTrash)
   router.post('/trash/purge', validateBody(MediaTrashIdsRequestSchema), Tag.purgeTrash)
   router.post('/trash/purgeExpired', Tag.purgeExpiredTrash)

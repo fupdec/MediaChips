@@ -645,6 +645,8 @@ export default function (db: ApiDb) {
         kind: 'media-delete',
         ids: Array.isArray(body.ids) ? body.ids : [],
         options: {permanent, withFile},
+        // Permanent deletion touches files one by one: smaller batches keep the stop button responsive.
+        ...(permanent ? {batchSize: 25} : {}),
         runChunk: async (chunk) => {
           const result = await deleteMediaChunk(chunk, {permanent, withFile})
           return {done: [...result.deletedIds, ...result.missingIds], failed: result.failedIds}

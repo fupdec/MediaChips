@@ -742,6 +742,7 @@ import DialogHeader from "@/components/elements/DialogHeader.vue"
 import ButtonDocumentation from "@/components/ui/ButtonDocumentation.vue"
 import DuplicatePathRow from "@/components/dialogs/DuplicatePathRow.vue"
 import {typedApi} from '@/services/typedApi'
+import {suggestTagsForMany} from '@/services/suggestTagsBatch'
 import {useAppStore} from '@/stores/app'
 import {useTasksStore} from '@/stores/tasks'
 import {useItemsStore} from '@/stores/items'
@@ -1940,14 +1941,13 @@ const runSmartLibraryWizard = async () => {
           subtitle: t('media.adding.make_library_smart_neighbor_tags'),
           progress: base + span * 0.2,
         })
-        const response = await typedApi.suggestTagsFromSimilar({
-          mediaIds,
+        const response = await suggestTagsForMany(mediaIds, {
           apply: false,
           tagLimit: 12,
           neighborLimit: 24,
           minCount: 1,
         })
-        const flat = flattenNeighborSuggestions(response.data?.items || [])
+        const flat = flattenNeighborSuggestions(response.items)
         const {high, low} = splitNeighborSuggestionsByCount(flat)
         if (high.length) {
           const applied = await applyNeighborSuggestionsToMedia(high)
@@ -2031,8 +2031,8 @@ const runSmartLibraryWizard = async () => {
                 if (moveItems.length) {
                   operationsStore.moving.items = moveItems
                   operationsStore.moving.ids = []
-                  operationsStore.moving.callback = (movedId) => {
-                    listSync.getItemsFromDb({ids: [movedId], type: 'media'})
+                  operationsStore.moving.callback = (movedIds) => {
+                    listSync.getItemsFromDb({ids: movedIds, type: 'media'})
                   }
                   await operationsStore.moveFiles()
                   smartWizardSummary.value = {

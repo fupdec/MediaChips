@@ -272,6 +272,8 @@ export type SettingsState = {
   group_chips_in_card_description: string
   mute_card_tag_colors: string
   show_preset_metadata_in_card: string
+  /** JSON category IDs for video markers; null includes all categories. */
+  marker_tag_categories: string
   /** '1' shows the bookmark icon overlay on media cards. */
   show_bookmark_on_card: string
   /** '1' shows resolution badges on video/image thumbnails. */
@@ -458,6 +460,7 @@ export const defaultSettingsState = (): SettingsState => ({
   group_chips_in_card_description: '1',
   mute_card_tag_colors: '1',
   show_preset_metadata_in_card: '1',
+  marker_tag_categories: 'null',
   show_bookmark_on_card: '1',
   show_thumb_resolution: '1',
   count_number_of_views: '1',

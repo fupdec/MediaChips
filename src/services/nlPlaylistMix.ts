@@ -2,6 +2,7 @@ import cols from '../../app/configs/filter-cols'
 import {buildLocalFilterAssistSuggestion} from '@shared/localAiAssistFilterGoal'
 import type {FilterObject} from '@shared/entities/filter'
 import type {MediaItem} from '@/types/stores'
+import {addMediaToPlaylist} from '@/services/playlistAddMedia'
 import {typedApi} from '@/services/typedApi'
 import {getFilterObject} from '@/services/formatUtils'
 import {useAppStore} from '@/stores/app'
@@ -381,9 +382,8 @@ export async function saveNlPlaylistMix(
   const playlistId = Number(playlistRes.data?.id)
   if (!playlistId) throw new Error('Failed to create playlist')
 
-  for (const mediaId of mix.ids) {
-    await typedApi.addMediaToPlaylist({mediaId, playlistId})
-  }
+  const added = await addMediaToPlaylist(playlistId, mix.ids)
+  if (added.failedIds.length === mix.ids.length && mix.ids.length) throw new Error('Failed to fill playlist')
   void reloadPlaylistsCatalog()
 
   return {

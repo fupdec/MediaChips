@@ -257,7 +257,10 @@ function onBrowsePath(path: string) {
 
 async function chooseDirNative() {
   try {
-    const result = await window.electronAPI?.invoke?.('showOpenDialog', ['openDirectory']) as {
+    const result = await window.electronAPI?.invoke?.('showOpenDialog', {
+      properties: ['openDirectory'],
+      defaultPath: folderPath.value.trim() || browsePath.value || props.initialPath,
+    }) as {
       filePaths?: string[]
     } | undefined
     if (result?.filePaths?.length) {

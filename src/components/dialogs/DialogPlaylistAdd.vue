@@ -42,6 +42,7 @@ import type {PropType} from 'vue';
 import type {VFormInstance} from '@/types/vue';
 import {useI18n} from 'vue-i18n';
 import {useDisplay} from 'vuetify';
+import {addMediaToPlaylist, notifyPlaylistAdd} from '@/services/playlistAddMedia'
 import {typedApi} from '@/services/typedApi';
 import {validateName} from '@/services/formatUtils';
 import {setNotification} from '@/services/notificationService';
@@ -104,28 +105,29 @@ const addPlaylist = async () => {
     const playlistId = res.data?.id
 
     if (playlistId && props.mediaIds.length > 0) {
-      for (const mediaId of props.mediaIds) {
-        await typedApi.addMediaToPlaylist({
-          mediaId,
-          playlistId,
+      const mediaIds = [...props.mediaIds]
+      const result = await addMediaToPlaylist(playlistId, mediaIds)
+      if (result.failedIds.length) {
+        notifyPlaylistAdd(result, {
+          title: t('playlists.create_playlist'),
+          name: res.data?.name || playlistName,
+          t: (key, params) => t(key, params),
+        })
+      } else {
+        itemsStore.isSelect = false
+        setNotification({
+          type: 'success',
+          title: t('playlists.create_playlist'),
+          text: t('playlists.created_and_added', {
+            name: res.data?.name || playlistName,
+            count: result.added,
+          }),
         })
       }
-      itemsStore.isSelect = false
     }
 
     name.value = '';
     void reloadPlaylistsCatalog()
-
-    if (props.mediaIds.length > 0) {
-      setNotification({
-        type: 'success',
-        title: t('playlists.create_playlist'),
-        text: t('playlists.created_and_added', {
-          name: res.data?.name || playlistName,
-          count: props.mediaIds.length,
-        }),
-      })
-    }
 
     emit("add", playlistId);
   } catch (e) {

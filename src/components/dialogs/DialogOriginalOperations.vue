@@ -126,10 +126,10 @@ import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsListSync} from '@/composable/itemsListSync'
-import {mapWithConcurrency} from '@/utils/mapWithConcurrency'
+import {chunkIds} from '@/utils/trashBatches'
 import {getReadableFileSize} from '@/services/formatUtils'
-import {originalOperationsApi as api, type OriginalSourceInfo, type OriginalDestination} from '@/services/typedApi/originalOperations'
-import type {OriginalJob, OriginalOperation, OriginalTarget} from '@shared/originalOperations'
+import {originalOperationsApi as api, type OriginalSourceInfo, type OriginalSourceLookup, type OriginalDestination} from '@/services/typedApi/originalOperations'
+import {ORIGINAL_BATCH_MAX_ITEMS, type OriginalJob, type OriginalOperation, type OriginalTarget} from '@shared/originalOperations'
 const props = withDefaults(defineProps<{mediaIds: number[]; scope?: OriginalTarget; scopeWritable?: boolean}>(), {scopeWritable: true})
 const emit = defineEmits<{changed: []}>()
 const visible = defineModel<boolean>({default: false})
@@ -179,18 +179,31 @@ const errorText = (code?: string) => code && te('originals.errors.' + code) ? t(
 function join(folder: string, name: string) { return folder ? folder.replace(/[/\\]+$/, '') + (folder.includes('\\') ? '\\' : '/') + name : name }
 function basename(key: string) { return key.split(/[/\\]/).pop() || key }
 function parent(key: string) { const i = Math.max(key.lastIndexOf('/'), key.lastIndexOf('\\')); return i < 0 ? '' : key.slice(0, i) || '/' }
+/** Sources of all files, a few hundred per request; null when the dialog moved on meanwhile. */
+async function lookupSources(current: number) {
+  const rows: OriginalSourceLookup[] = []
+  for (const ids of chunkIds(props.mediaIds, ORIGINAL_BATCH_MAX_ITEMS)) {
+    const {data} = await api.sources(ids)
+    if (current !== generation) return null
+    rows.push(...data.items)
+  }
+  return rows
+}
 async function loadJobs(current: number) {
   const {data} = await api.jobs()
   if (current !== generation) return
   const previous = new Map(jobs.value.map(job => [job.id, job.state]))
-  jobs.value = data.filter(job => job.items.some(item => item.mediaId && props.mediaIds.includes(item.mediaId))
+  const indexById = new Map(props.mediaIds.map((id, index) => [id, index]))
+  jobs.value = data.filter(job => job.items.some(item => item.mediaId && indexById.has(item.mediaId))
     || job.items.some(item => !item.mediaId && item.target?.connectionId === (props.scope?.connectionId || source.value?.source.connectionId))).reverse()
   if (jobs.value.some(job => previous.has(job.id) && previous.get(job.id) !== job.state && (job.state === 'completed' || job.state === 'failed'))) {
-    for (const id of props.mediaIds) {
-      const {data: info} = await api.source(id)
-      if (current !== generation) return
+    const lookups = await lookupSources(current)
+    if (!lookups) return
+    for (const {mediaId: id, info} of lookups) {
+      // A file that was just deleted has no source any more.
+      if (!info) continue
       const patch = {path: info.path, basename: info.name, ext: info.ext || ''}
-      const index = props.mediaIds.indexOf(id)
+      const index = indexById.get(id) ?? -1
       if (index >= 0) sources.value[index] = info
       source.value = sources.value[0]
       itemsStore.updateItem({id, item: patch})
@@ -228,11 +241,19 @@ async function submit() {
         ...(drive ? {name: kind.value === 'rename' ? destination.value.trim() : row.name} : {})}
       items.push({kind: kind.value, mediaId: props.mediaIds[i], target, conflict: conflict.value, ...(kind.value === 'delete' ? {confirmDelete: true as const} : {}), ...(kind.value === 'transfer' ? {removeSource: removeSource.value, ...(removeSource.value ? {confirmDelete: true as const} : {})} : {})})
     }
-    const {data} = await api.create(items)
-    if (current !== generation) return
-    jobs.value = [data, ...jobs.value]
+    // One server job is limited in size; the files do not depend on each other, so one bad file must not hold back the rest.
+    const created: OriginalJob[] = []
+    for (const batch of chunkIds(items, ORIGINAL_BATCH_MAX_ITEMS)) {
+      const {data} = await api.create(batch, batch.length > 1 && kind.value !== 'upload' ? {continueOnError: true} : {})
+      if (current !== generation) return
+      created.push(data)
+      jobs.value = [data, ...jobs.value]
+    }
     await loadJobs(current)
-    if (kind.value === 'upload') for (let i = 0; i < files.value.length; i++) { if (current !== generation) return; await api.upload(data.id, data.items[i].id, files.value[i]) }
+    if (kind.value === 'upload') {
+      const targets = created.flatMap(job => job.items.map(item => ({jobId: job.id, itemId: item.id})))
+      for (let i = 0; i < files.value.length; i++) { if (current !== generation) return; await api.upload(targets[i].jobId, targets[i].itemId, files.value[i]) }
+    }
     confirmDelete.value = false
     await loadJobs(current)
   })
@@ -262,7 +283,6 @@ watch(kind, () => {
       .catch(() => { if (current === generation) error.value = errorText() })
   }
 })
-const SOURCE_LOOKUP_CONCURRENCY = 6
 
 watch([visible, () => props.mediaIds.join(','), () => JSON.stringify(props.scope), () => app.dbPath, () => app.localhost], async () => {
   const current = ++generation; clearTimeout(timer)
@@ -270,14 +290,12 @@ watch([visible, () => props.mediaIds.join(','), () => JSON.stringify(props.scope
   if (!visible.value) return
   try {
     await loadJobs(current)
-    // Bounded: a large selection must not fire thousands of requests at once; stale runs stop issuing new ones.
-    const data = await mapWithConcurrency(props.mediaIds, SOURCE_LOOKUP_CONCURRENCY, async id => {
-      if (current !== generation) return null
-      return api.source(id)
-    })
-    if (current !== generation) return
-    if (data.some(row => row === null)) return
-    sources.value = data.map(row => row!.data); source.value = sources.value[0]
+    const rows = await lookupSources(current)
+    if (!rows) return
+    const infos = new Map(rows.map(row => [row.mediaId, row.info]))
+    const failed = rows.find(row => !row.info)
+    if (failed) { error.value = errorText(failed.error); return }
+    sources.value = props.mediaIds.map(id => infos.get(id)!); source.value = sources.value[0]
     if (!props.mediaIds.length && props.scope) {
       source.value = {provider: props.scope.connectionId === 'google-drive' ? 'gdrive' : props.scope.connectionId ? 'nas' : 'local', source: props.scope,
         name: '', path: props.scope.key, parentKey: props.scope.key, writable: props.scopeWritable !== false}

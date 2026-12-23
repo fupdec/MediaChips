@@ -168,8 +168,9 @@ import {useNotificationsStore} from '@/stores/notifications'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {typedApi} from "@/services/typedApi"
+import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
-import {getMediaDeleteAssetFolder, isManagedMediaType} from '@/utils/mediaType'
+import {isManagedMediaType} from '@/utils/mediaType'
 import type {MediaType} from '@/types/media'
 import type { WatcherFileChangeGroup } from '@/types/watcher'
 
@@ -231,26 +232,19 @@ const removeFiles = async (
 
     watcherStore.dialogFolder = false
 
-    const data = {
-      metaId: null,
-      with_file: false,
-      type: getMediaDeleteAssetFolder(fileType),
-    }
-
-    const deletePromises = lost.map(async (item) => {
-      const deleteData = {...data, ...{id: item.id, path: item.path}}
-
-      return typedApi.deleteMediaOne(deleteData)
+    const names = new Map(lost.map((item) => [Number(item.id), String(item.path ?? '')]))
+    const ids = [...names.keys()]
+    await runBulkDeleteJob({
+      ids,
+      permanent: false,
+      start: () => typedApi.startMediaDeleteJob({ids, with_file: false, permanent: false}),
+      describe: (deleted) => deleted.slice(0, 3).map((id) => names.get(id) || `#${id}`),
+      onSettled: ({doneIds}) => {
+        if (!doneIds.length) return
+        listSync.removeEntitiesFromState({ids: doneIds, type: 'media'})
+        eventBus.emit("update:watcher")
+      },
     })
-
-    await Promise.all(deletePromises)
-
-    listSync.removeEntitiesFromState({
-      ids: lost.map((i) => i.id),
-      type: 'media',
-    })
-
-    eventBus.emit("update:watcher")
   }
 }
 </script>

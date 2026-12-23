@@ -142,7 +142,7 @@
       </div>
 
       <ul class="match-list">
-        <li v-for="item in matches" :key="item.id" class="match-row">
+        <li v-for="item in reviewMatches" :key="item.id" class="match-row">
           <v-checkbox
             :model-value="selectedIdSet.has(item.id)"
             :aria-label="item.oldPath"
@@ -181,6 +181,12 @@
         </li>
       </ul>
 
+      <div v-if="relinking" role="status" class="mt-3">
+        <v-progress-linear :model-value="relinkTotal ? relinkProcessed / relinkTotal * 100 : 0" />
+        <div>{{ relinkProcessed }} / {{ relinkTotal }}</div>
+        <div class="file-path text-caption">{{ relinkPath }}</div>
+        <v-btn variant="text" @click="stopRelinking">{{ t('common.stop') }}</v-btn>
+      </div>
       <div class="match-review__footer">
         <span class="text-body-2 text-medium-emphasis" role="status">
           {{ t('maintenanceView.selectedMatches', {count: selectedIds.length, total: matches.length}) }}
@@ -209,6 +215,8 @@
 </template>
 
 <script setup lang="ts">
+import {useMediaRelinking} from '@/composable/useMediaRelinking'
+import {prioritizeUnresolvedMatches} from '@shared/mediaRelink'
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -229,6 +237,7 @@ import type {
 } from '@/types/settings'
 
 const {t} = useI18n()
+const {relink: applyWithProgress, stop: stopRelinking, processed: relinkProcessed, total: relinkTotal, currentPath: relinkPath} = useMediaRelinking()
 const appStore = useAppStore()
 const tasksStore = useTasksStore()
 const {blocked: heavyBlocked} = useHeavyTaskLock('findMissing')
@@ -298,6 +307,8 @@ const selectFoldersNative = async () => {
   const nativePaths = String(paths).split('\n').map((p) => p.trim()).filter(Boolean)
   searchPaths.value = [...new Set([...existing, ...nativePaths])].join('\n')
 }
+
+const reviewMatches = computed(() => prioritizeUnresolvedMatches(matches.value))
 
 const bulkMatches = computed(() => {
   const pathCounts = new Map<string, number>()
@@ -472,7 +483,7 @@ const relinkSelected = async () => {
   relinking.value = true
 
   try {
-    const {data} = await typedApi.relinkMissingMedia({matches: selectedMatches.map((item) => ({...item, confirmedOriginal: true}))})
+    const data = await applyWithProgress(selectedMatches.map((item) => ({...item, id: Number(item.id), confirmedOriginal: true})))
     const relinkedIds = new Set(selectedMatches.map((item) => item.id))
     matches.value = matches.value.filter((item) => !relinkedIds.has(item.id))
     selectedIds.value = []

@@ -111,11 +111,15 @@ export function registerShellIpc(deps: {
 
     let dialogProperties: Array<'openFile' | 'openDirectory' | 'multiSelections' | 'showHiddenFiles'> = []
     let filters: Array<{name: string; extensions: string[]}> | undefined
+    let defaultPath: string | undefined
 
     if (properties && typeof properties === 'object' && !Array.isArray(properties) && 'properties' in (properties as object)) {
-      const options = properties as {properties?: unknown; filters?: unknown}
+      const options = properties as {properties?: unknown; filters?: unknown; defaultPath?: unknown}
       if (Array.isArray(options.properties)) {
         dialogProperties = options.properties as typeof dialogProperties
+      }
+      if (typeof options.defaultPath === 'string' && options.defaultPath.trim()) {
+        defaultPath = options.defaultPath.trim()
       }
       if (Array.isArray(options.filters)) {
         filters = options.filters as typeof filters
@@ -139,6 +143,7 @@ export function registerShellIpc(deps: {
       const dialogOptions = {
         properties: dialogProperties,
         ...(filters ? {filters} : {}),
+        ...(defaultPath ? {defaultPath} : {}),
       }
       if (win && !win.isDestroyed()) win.focus()
       const result = win && !win.isDestroyed()

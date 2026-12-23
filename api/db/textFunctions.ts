@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import {parseCountries} from '../utils/country'
+import {naturalSortKey} from '../../shared/naturalSort'
 
 const REGISTERED = new WeakSet<object>()
 const REGEX_CACHE_LIMIT = 64
@@ -64,6 +65,7 @@ function parsedCountries(stored: string): string[] {
 export function registerTextFunctions(sqlite: Database.Database): void {
   const key = sqlite as object
   if (REGISTERED.has(key)) return
+  sqlite.function('mc_natural_sort', {deterministic: true}, naturalSortKey)
   sqlite.function('mc_lower', {deterministic: true}, (value: unknown) => unicodeLower(value))
   sqlite.function('regexp', {deterministic: true}, (pattern: unknown, value: unknown) => (
     matchesFilterRegex(pattern, value) ? 1 : 0

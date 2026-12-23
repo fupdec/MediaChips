@@ -29,6 +29,16 @@ describe('bulk jobs', () => {
     await waitForBulkJobForTests(first.id)
   })
 
+  it('lets a stop request through while batches do only synchronous work', async () => {
+    const runChunk = vi.fn(async (ids: number[]) => ({done: ids}))
+    const job = startBulkJob({kind: 'delete', ids: Array.from({length: 1000}, (_, i) => i + 1), runChunk, batchSize: 1})
+    // A request handler runs in its own event loop turn, never as a microtask.
+    setTimeout(() => stopBulkJob(job.id), 0)
+    await waitForBulkJobForTests(job.id)
+    expect(getBulkJob(job.id)!.status).toBe('stopped')
+    expect(runChunk.mock.calls.length).toBeLessThan(1000)
+  })
+
   it('stops between batches and resumes the remainder', async () => {
     // eslint-disable-next-line prefer-const -- assigned after runChunk, which reads it lazily
     let job!: {id: string}

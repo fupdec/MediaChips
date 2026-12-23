@@ -1,3 +1,4 @@
+import {getSortExpression} from '../services/mediaFilterSql'
 import Database from 'better-sqlite3'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildStringComparison} from '../services/filterSqlCompare'
@@ -70,4 +71,24 @@ describe('textFunctions', () => {
     expect(count('')).toBe(0)
     expect(count(null)).toBe(0)
   })
+})
+
+it('naturally sorts file names in SQL before pagination, in both directions', () => {
+  const db = new Database(':memory:')
+  try {
+    registerTextFunctions(db)
+    db.exec('CREATE TABLE media (name TEXT, basename TEXT)')
+    for (const name of ['11.mp4', '2.mp4', '1.mp4', '20.mp4', '10.mp4']) {
+      db.prepare('INSERT INTO media VALUES (?, ?)').run(name, name)
+    }
+    for (const field of ['name', 'basename']) {
+      const expression = getSortExpression(field)
+      expect(db.prepare(`SELECT name FROM media ORDER BY ${expression} ASC LIMIT 3 OFFSET 1`).all())
+        .toEqual([{name: '2.mp4'}, {name: '10.mp4'}, {name: '11.mp4'}])
+      expect(db.prepare(`SELECT name FROM media ORDER BY ${expression} DESC LIMIT 2`).all())
+        .toEqual([{name: '20.mp4'}, {name: '11.mp4'}])
+    }
+  } finally {
+    db.close()
+  }
 })

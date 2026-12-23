@@ -28,8 +28,8 @@ export function findTrashBatchIds(
 }
 
 /** Splits ids into request-sized chunks so huge restores and purges stay within body limits. */
-export function chunkIds(ids: readonly number[], size = 500): number[][] {
-  const chunks: number[][] = []
+export function chunkIds<T = number>(ids: readonly T[], size = 500): T[][] {
+  const chunks: T[][] = []
   for (let index = 0; index < ids.length; index += size) chunks.push(ids.slice(index, index + size))
   return chunks
 }

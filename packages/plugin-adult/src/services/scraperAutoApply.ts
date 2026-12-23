@@ -231,7 +231,7 @@ async function applyTransferFields({
           valueName,
           metaId,
           allTags,
-          (payload) => typedApi.createTags(payload),
+          (payload, options) => typedApi.createTags(payload, options),
         )
         vals[metaId] = [tagId]
       }

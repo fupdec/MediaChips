@@ -1,3 +1,4 @@
+import {naturalSortKey} from '../../shared/naturalSort'
 import type { ParsedItem } from '../../app/types/items'
 
 export const SORTABLE_META_TYPES = new Set([
@@ -73,5 +74,8 @@ export function getItemSortIteratee(
     }
   }
 
+  if (sortBy === 'name' || sortBy === 'basename') {
+    return (item: ParsedItem) => naturalSortKey(item[sortBy]) ?? ''
+  }
   return sortBy
 }

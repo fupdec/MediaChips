@@ -945,6 +945,7 @@ import {typedApi} from '@/services/typedApi'
 import {isRemoteFolderPath, listRemoteDirectory, listRemotePlaces, resolveRemoteBreadcrumbs} from '@/services/foldersRemote'
 import {remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
 import {setNotification} from '@/services/notificationService'
+import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
 import {openPath} from '@/services/shellService'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {recalcChipBarOverflow} from '@/utils/chipBarOverflow'
@@ -2253,27 +2254,20 @@ async function deleteFolderWithConfirm(folderPath: string) {
       val: folderPath,
     }
 
-    const allIds: number[] = []
     const mediaTypesToCollect = mediaTypeId.value != null
       ? [mediaTypeId.value]
       : visibleMediaTypes.value.map((mt) => mt.id)
 
+    // A failed query ends the operation: the confirmation must state the real number of files.
+    const collected = new Set<number>()
     for (const mtId of mediaTypesToCollect) {
-      try {
-        const {data} = await typedApi.getMediaIds({
-          mediaTypeId: mtId,
-          filters: [filter],
-        })
-        for (const rawId of data.ids || []) {
-          const id = Number(rawId)
-          if (Number.isFinite(id) && id > 0 && !allIds.includes(id)) {
-            allIds.push(id)
-          }
-        }
-      } catch (error) {
-        console.error(`Failed to query media for type ${mtId}`, error)
+      const {data} = await typedApi.getMediaIds({mediaTypeId: mtId, filters: [filter]})
+      for (const rawId of data.ids || []) {
+        const id = Number(rawId)
+        if (Number.isFinite(id) && id > 0) collected.add(id)
       }
     }
+    const allIds = [...collected]
     if (!allIds.length) {
       setNotification({
         type: 'info',
@@ -2299,28 +2293,12 @@ async function deleteFolderWithConfirm(folderPath: string) {
           kind: 'delete',
           entryCount: allIds.length,
         },
-        async () => {
-          let deleted = 0
-          for (const id of allIds) {
-            try {
-              await typedApi.deleteEntityOne('media', {
-                id,
-                with_file: withFile,
-                permanent,
-              })
-              deleted += 1
-            } catch (error) {
-              console.error('Failed to delete media', id, error)
-            }
-          }
-          setNotification({
-            type: 'success',
-            title: permanent
-              ? t('folders_browser.delete_folder_done', {count: deleted})
-              : t('notifications_text.items_moved_to_trash'),
-          })
-          await loadBrowse()
-        },
+        () => runBulkDeleteJob({
+          ids: allIds,
+          permanent,
+          start: () => typedApi.startMediaDeleteJob({ids: allIds, with_file: withFile, permanent}),
+          onSettled: () => loadBrowse(),
+        }),
       )
     }
     dialogsStore.confirm.show = true

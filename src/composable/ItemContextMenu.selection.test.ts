@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   items: {} as any,
   app: {} as any,
   dialogs: {confirm: {} as any, openMediaMerge: vi.fn()},
-  update: vi.fn(), close: vi.fn(), remove: vi.fn(), notify: vi.fn(), deleteOne: vi.fn(), deleteMany: vi.fn(), startJob: vi.fn(), stopJob: vi.fn(), resumeJob: vi.fn(), basics: vi.fn(), stats: vi.fn(),
+  update: vi.fn(), close: vi.fn(), remove: vi.fn(), notify: vi.fn(), deleteOne: vi.fn(), startEntityJob: vi.fn(), postLinks: vi.fn(), parsePaths: vi.fn(), refresh: vi.fn(), tasks: {setTask: vi.fn(() => 'task'), updateTask: vi.fn(), removeTask: vi.fn()}, deleteMany: vi.fn(), startJob: vi.fn(), stopJob: vi.fn(), resumeJob: vi.fn(), basics: vi.fn(), stats: vi.fn(),
 }))
 vi.mock('@/stores/items', () => ({useItemsStore: () => mocks.items}))
 vi.mock('@/stores/app', () => ({useAppStore: () => mocks.app}))
@@ -14,10 +14,10 @@ vi.mock('@/stores/dialogs', () => ({useDialogsStore: () => mocks.dialogs}))
 vi.mock('@/stores/settings', () => ({useSettingsStore: () => ({locale: 'en'})}))
 vi.mock('@/stores/notifications', () => ({useNotificationsStore: () => ({setNotification: mocks.notify, updateNotification: mocks.update, closeNotification: mocks.close})}))
 vi.mock('@/stores/operations', () => ({useOperationsStore: () => ({moving: {active: false}})}))
-vi.mock('@/stores/tasks', () => ({useTasksStore: () => ({})}))
+vi.mock('@/stores/tasks', () => ({useTasksStore: () => mocks.tasks}))
 vi.mock('@/stores/sessionFocus', () => ({useSessionFocusStore: () => ({})}))
 vi.mock('@/utils/eventBus', () => ({useEventBus: () => ({emit: vi.fn()})}))
-vi.mock('@/composable/itemsListSync', () => ({useItemsListSync: () => ({removeEntitiesFromState: mocks.remove})}))
+vi.mock('@/composable/itemsListSync', () => ({useItemsListSync: () => ({removeEntitiesFromState: mocks.remove, getItemsFromDb: mocks.refresh})}))
 vi.mock('@/composable/appCatalogs', () => ({reloadTagsCatalog: vi.fn(), reloadTabsCatalog: vi.fn()}))
 vi.mock('@/composable/useMoveTagsToCategory', () => ({useMoveTagsToCategory: () => ({})}))
 vi.mock('@/utils/openMediaList', () => ({useOpenMediaList: () => ({})}))
@@ -28,7 +28,7 @@ vi.mock('@mediachips/plugin-adult/composables/useAutoScrapeBatch', () => ({useAu
 vi.mock('@mediachips/plugin-adult/composables/useAutoSceneScrapeBatch', () => ({useAutoSceneScrapeBatch: () => ({})}))
 vi.mock('@mediachips/plugin-tmdb/composables/useTmdbPersonAutoScrapeBatch', () => ({useTmdbPersonAutoScrapeBatch: () => ({})}))
 vi.mock('@/services/typedApi', () => ({typedApi: {
-  deleteEntityOne: mocks.deleteOne, deleteMediaMany: mocks.deleteMany, startMediaDeleteJob: mocks.startJob, stopMediaDeleteJob: mocks.stopJob, resumeMediaDeleteJob: mocks.resumeJob, getMediaDeleteJob: vi.fn(), getMediaBasics: mocks.basics, getMediaSelectionStats: mocks.stats,
+  deleteEntityOne: mocks.deleteOne, startEntityDeleteJob: mocks.startEntityJob, postTagsInMedia: mocks.postLinks, parsePathTags: mocks.parsePaths, deleteMediaMany: mocks.deleteMany, startMediaDeleteJob: mocks.startJob, stopMediaDeleteJob: mocks.stopJob, resumeMediaDeleteJob: mocks.resumeJob, getMediaDeleteJob: vi.fn(), getMediaBasics: mocks.basics, getMediaSelectionStats: mocks.stats,
 }}))
 
 beforeEach(() => {
@@ -44,11 +44,12 @@ describe('deletion of a selection', () => {
     const first = {id: 1, name: 'first', metaId: 5} as Tag
     mocks.items.entities = [first]
     mocks.app.tags = [first, {id: 2, name: 'off page', metaId: 5}]
-    mocks.deleteOne.mockResolvedValueOnce({data: {}}).mockRejectedValueOnce(new Error('offline'))
+    mocks.startEntityJob.mockResolvedValue({data: {id: 'j', status: 'completed', total: 2, processed: 2, doneIds: [1], failedIds: [2], doneCount: 1, failedCount: 1, remaining: 0}})
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
     useItemContextMenu(first, 'tag', null, true, null).deleteItem()
     await mocks.dialogs.confirm.action()
-    expect(mocks.deleteOne.mock.calls.map(([, body]) => body.id)).toEqual([1, 2])
+    expect(mocks.startEntityJob).toHaveBeenCalledTimes(1)
+    expect(mocks.startEntityJob).toHaveBeenCalledWith('Tag', expect.objectContaining({ids: [1, 2]}))
     expect(mocks.remove).toHaveBeenCalledWith({ids: [1], type: 'tag'})
     expect(mocks.items.selection).toEqual([2])
     expect(mocks.items.isSelect).toBe(true)
@@ -56,14 +57,14 @@ describe('deletion of a selection', () => {
     errorLog.mockRestore()
   })
 
-  it('does not remove anything when every request fails', async () => {
+  it('does not remove anything when the server cannot be reached', async () => {
     const first = {id: 1, name: 'first', metaId: 5} as Tag
     mocks.app.tags = [first, {id: 2, name: 'second', metaId: 5}]
-    mocks.deleteOne.mockRejectedValue(new Error('offline'))
+    mocks.startEntityJob.mockRejectedValue(new Error('offline'))
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
     useItemContextMenu(first, 'tag', null, true, null).deleteItem()
     await mocks.dialogs.confirm.action()
-    expect(mocks.remove).toHaveBeenCalledWith({ids: [], type: 'tag'})
+    expect(mocks.remove.mock.calls.flatMap(([call]) => call.ids)).toEqual([])
     expect(mocks.items.selection).toEqual([1, 2])
     errorLog.mockRestore()
   })
@@ -91,6 +92,24 @@ describe('deletion of a selection', () => {
   })
 })
 
+
+describe('reading tags from the paths of a selection', () => {
+  it('works in batches and counts only links that did not exist before', async () => {
+    const media = Array.from({length: 250}, (_, i) => ({id: i + 1, path: `/${i + 1}.mp4`, name: `${i + 1}`}) as MediaItem)
+    mocks.items.entities = media
+    mocks.items.selection = media.map(item => item.id)
+    mocks.parsePaths.mockImplementation(async ({paths}: any) => ({data: paths.map((entry: any) => ({mediaId: entry.mediaId, tagId: 7, metaId: 5}))}))
+    // The first file already had the tag.
+    mocks.postLinks.mockImplementation(async (links: any[]) => ({data: links.filter(link => link.mediaId !== 1)}))
+    const menu = useItemContextMenu(media[0], 'media', null, true, null).getContextMenu()
+    const find = (entries: any[]): any => entries.flatMap(entry => [entry, ...(entry.menu ?? entry.children ?? entry.items ?? [])]).find(entry => entry.icon === 'text-box-search')
+    await find(menu).action()
+    expect(mocks.parsePaths.mock.calls.map(([body]) => body.paths.length)).toEqual([100, 100, 50])
+    expect(mocks.postLinks).toHaveBeenCalledTimes(3)
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({type: 'success', text: expect.stringContaining('249')}))
+    expect(mocks.tasks.removeTask).toHaveBeenCalledWith('task')
+  })
+})
 
 describe('merging a selection across pages', () => {
   it('loads every selected media item before opening the merge dialog', async () => {

@@ -11,6 +11,8 @@ import {appendTagRef} from '@/utils/cardOptimisticPatch'
 import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
+import {linkTagsInBatches} from '@/services/bulkTagLinks'
+import {chunkIds} from '@/utils/trashBatches'
 import {setNotification} from '@/services/notificationService'
 import translate, {type Locale} from '@/utils/translate'
 import {useSettingsStore} from '@/stores/settings'
@@ -121,6 +123,26 @@ export function useSessionFocusActions() {
     return null
   }
 
+  function findLoadedItem(itemId: number) {
+    return itemsStore.getItemById(itemId)
+      ?? itemsStore.itemsOnPage.find((entry) => Number(entry.id) === itemId)
+      ?? itemsStore.entities.find((entry) => Number(entry.id) === itemId)
+  }
+
+  /** The tag may have moved to another category since it was put in the tray. */
+  function currentMetaId(tag: SessionFocusTag): number {
+    return Number(appStore.getTagById(tag.tagId)?.metaId ?? tag.metaId)
+  }
+
+  function notifyTrayFailure(itemIds: number[], error: unknown) {
+    console.error(error)
+    setNotification({
+      type: 'error',
+      title: t('session_focus.apply_title'),
+      text: t('session_focus.failed_text', {count: new Set(itemIds).size}),
+    })
+  }
+
   async function applyTrayToItems(
     itemIds: number[],
     type: SessionFocusItemType,
@@ -130,42 +152,25 @@ export function useSessionFocusActions() {
     const ids = [...new Set(itemIds.map(Number).filter((id) => Number.isFinite(id) && id > 0))]
     if (!ids.length) return 0
 
-    let applied = 0
-    const touched = new Set<number>()
-    for (const itemId of ids) {
-      const item = itemsStore.getItemById(itemId)
-        ?? itemsStore.itemsOnPage.find((entry) => Number(entry.id) === itemId)
-        ?? itemsStore.entities.find((entry) => Number(entry.id) === itemId)
-      for (const tag of tags) {
-        if (type === 'tag' && Number(tag.tagId) === itemId) continue
-        if (itemHasTag(item, tag.tagId)) continue
-        try {
-          if (type === 'media') {
-            const response = await typedApi.createTagsInMediaOne({
-              mediaId: itemId,
-              tagId: tag.tagId,
-              metaId: tag.metaId,
-            })
-            if (createdFromResponse(response.data)) {
-              applied += 1
-              touched.add(itemId)
-            }
-          } else {
-            const response = await typedApi.createTagsInTagOne({
-              parentTagId: itemId,
-              tagId: tag.tagId,
-              metaId: tag.metaId,
-            })
-            if (createdFromResponse(response.data)) {
-              applied += 1
-              touched.add(itemId)
-            }
-          }
-        } catch (error) {
-          console.error(error)
-        }
-      }
-    }
+    const links = ids.flatMap((itemId) => {
+      const item = findLoadedItem(itemId)
+      return tags
+        .filter((tag) => !(type === 'tag' && Number(tag.tagId) === itemId) && !itemHasTag(item, tag.tagId))
+        .map((tag) => ({itemId, tagId: tag.tagId, metaId: currentMetaId(tag)}))
+    })
+    const result = await linkTagsInBatches(links, async (batch) => {
+      const response = type === 'media'
+        ? await typedApi.postTagsInMedia(batch.map(({itemId, tagId, metaId}) => ({mediaId: itemId, tagId, metaId})))
+        : await typedApi.postTagsInTag(batch.map(({itemId, tagId, metaId}) => ({parentTagId: itemId, tagId, metaId})))
+      // The server answers with the links it really created.
+      const rows = Array.isArray(response.data)
+        ? response.data as Array<{mediaId?: number; parentTagId?: number; tagId: number; metaId: number}>
+        : []
+      return {data: rows.map((row) => ({itemId: Number(row.mediaId ?? row.parentTagId), tagId: row.tagId, metaId: row.metaId}))}
+    })
+    const applied = result.added.length
+    const touched = new Set(result.added.map((link) => link.itemId))
+    if (result.failed.length) notifyTrayFailure(result.failed.map((link) => link.itemId), result.error)
 
     if (touched.size > 0) {
       listSync.getItemsFromDb({ids: [...touched], type})
@@ -191,27 +196,40 @@ export function useSessionFocusActions() {
     const ids = [...new Set(itemIds.map(Number).filter((id) => Number.isFinite(id) && id > 0))]
     if (!ids.length) return 0
 
+    const targets = ids.filter((itemId) => {
+      const item = findLoadedItem(itemId)
+      return !item || tags.some((tag) => itemHasTag(item, tag.tagId))
+    })
+    const tagIdsByMeta = new Map<number, number[]>()
+    for (const tag of tags) {
+      const metaId = currentMetaId(tag)
+      tagIdsByMeta.set(metaId, [...(tagIdsByMeta.get(metaId) ?? []), Number(tag.tagId)])
+    }
+    const changes = [...tagIdsByMeta].map(([metaId, value]) => ({editType: 4, metaId, metaType: 'array', value}))
+
     let removed = 0
     const touched = new Set<number>()
-    for (const itemId of ids) {
-      const item = itemsStore.getItemById(itemId)
-        ?? itemsStore.itemsOnPage.find((entry) => Number(entry.id) === itemId)
-        ?? itemsStore.entities.find((entry) => Number(entry.id) === itemId)
-      for (const tag of tags) {
-        if (item && !itemHasTag(item, tag.tagId)) continue
-        try {
-          const body = type === 'media'
-            ? {mediaId: itemId, tagId: tag.tagId}
-            : {parentTagId: itemId, tagId: tag.tagId}
-          await typedApi.removeTagFromItem(type, body)
+    const failed: number[] = []
+    let firstError: unknown = null
+    for (const itemIds of chunkIds(targets)) {
+      try {
+        await typedApi.applyBulkMeta({itemType: type, itemIds, changes})
+      } catch (error) {
+        firstError ??= error
+        failed.push(...itemIds)
+        continue
+      }
+      for (const itemId of itemIds) {
+        const item = findLoadedItem(itemId)
+        for (const tag of tags) {
+          if (item && !itemHasTag(item, tag.tagId)) continue
           itemsStore.removeTagFromItem({itemId, tagId: tag.tagId})
           removed += 1
-          touched.add(itemId)
-        } catch (error) {
-          console.error(error)
         }
+        touched.add(itemId)
       }
     }
+    if (failed.length) notifyTrayFailure(failed, firstError)
 
     if (touched.size > 0) {
       listSync.getItemsFromDb({ids: [...touched], type})

@@ -116,6 +116,7 @@ export const API_ROUTES = {
   taskOpenPath: '/api/Task/openPath',
   taskOpenInExternalPlayer: '/api/Task/openInExternalPlayer',
   tagsInMedia: '/api/TagsInMedia',
+  tagsInTag: '/api/TagsInTag',
   valuesInMedia: '/api/ValuesInMedia',
   watchedFolder: '/api/WatchedFolder',
   watchedFolderAssess: '/api/WatchedFolder/assess',

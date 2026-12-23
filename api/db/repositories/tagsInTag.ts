@@ -18,9 +18,9 @@ export function createTagsInTagRepository(db: DrizzleClient) {
         unique.set(`${item.parentTagId}:${item.tagId}:${item.metaId}`, item)
       }
 
-      return mapChunks([...unique.values()], (chunk) => (
-        db.insert(tagsInTags).values(chunk).onConflictDoNothing().returning().all()
-      ))
+      return db.transaction((tx) => mapChunks([...unique.values()], (chunk) => (
+        tx.insert(tagsInTags).values(chunk).onConflictDoNothing().returning().all()
+      )))
     },
 
     findOrCreate(data: typeof tagsInTags.$inferInsert) {

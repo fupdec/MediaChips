@@ -25,6 +25,7 @@ import {
   restoreTrashSavedFilters,
   softDeleteSavedFilter,
 } from '../services/entityTrash'
+import {startEntityDeleteJob} from '../services/entityDeleteJob'
 
 export default function (db: ApiDb) {
   const savedFiltersRepo = createSavedFiltersRepository(db.drizzle)
@@ -85,6 +86,22 @@ export default function (db: ApiDb) {
       sendOk(res)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')
+    }
+  }
+
+  const startDeleteJob = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const body = getRequestBody<{ids?: unknown[]; permanent?: boolean}>(req)
+      sendOk(res, startEntityDeleteJob(db, {
+        kind: 'savedFilter',
+        ids: body.ids || [],
+        permanent: Boolean(body.permanent),
+        softDelete: softDeleteSavedFilter,
+        hardDelete: id => hardDeleteSavedFilterCascade(db, id),
+        afterBatch: invalidateMediaDerivedCaches,
+      }))
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while starting the delete job.')
     }
   }
 
@@ -249,6 +266,7 @@ export default function (db: ApiDb) {
     findOrCreateHydrated,
     update,
     deleteOne,
+    startDeleteJob,
     listTrash,
     restoreTrash,
     purgeTrash,

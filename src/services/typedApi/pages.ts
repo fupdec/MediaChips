@@ -253,6 +253,10 @@ export const pagesApi = {
     return apiClient.post(`${API_ROUTES.mediaInPlaylists}/`, body)
   },
 
+  addManyToPlaylist(body: {playlistId: number; mediaIds: number[]}) {
+    return apiClient.post<{added: number; existing: number; missingIds: number[]}>(`${API_ROUTES.mediaInPlaylists}/addMany`, body)
+  },
+
   getMediaInPlaylist(id: number) {
     return apiClient.get(apiMediaInPlaylists(id)).then((res) => ({
       ...res,

@@ -24,3 +24,17 @@ export function remapMediaRoot(filePath: string, oldRoot: string, newRoot: strin
   const remapped = destination + source.slice(root.length)
   return newRoot.includes('\\') ? remapped.replace(/\//g, '\\') : remapped
 }
+
+export type MediaRelinkEvent =
+  | {type: 'progress'; processed: number; total: number; path: string}
+  | {type: 'done'; updated: number}
+  | {type: 'error'; message: string}
+
+export function selectableRelinkIds(candidates: MediaRelinkCandidate[], confirmed: Record<number, boolean>): number[] {
+  return candidates.filter((item) => item.status === 'same' || (item.status === 'unknown' && confirmed[item.id])).map((item) => item.id)
+}
+
+/** Keep unresolved choices at the top without moving rows when a checkbox changes. */
+export function prioritizeUnresolvedMatches<T extends {ambiguous?: boolean; newPath?: string}>(matches: T[]): T[] {
+  return [...matches].sort((a, b) => Number(Boolean(b.ambiguous && !b.newPath)) - Number(Boolean(a.ambiguous && !a.newPath)))
+}

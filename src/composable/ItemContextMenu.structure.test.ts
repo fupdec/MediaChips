@@ -175,6 +175,19 @@ describe('media context menu structure', () => {
     expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({text: expect.stringContaining('1 of 2')}))
   })
 
+  it.each([
+    ['C:\\media\\to-be-sorted\\video.mp4', 'C:\\media\\to-be-sorted'],
+    ['C:\\video.mp4', 'C:\\'],
+    ['\\\\server\\media\\to-be-sorted\\video.mp4', '\\\\server\\media\\to-be-sorted'],
+    ['/media/to-be-sorted/video.mp4', '/media/to-be-sorted'],
+  ])('starts moving %s in its current folder', async (source, folder) => {
+    mocks.operations.moving.folderPath = '/previous/destination'
+    const menu = menuFor(media('video', source))
+    await menu.find(entry => entry.name === 'Move file to...')!.action!()
+    expect(mocks.operations.moving.folderPath).toBe(folder)
+    expect(mocks.operations.moving.dialog).toBe(true)
+  })
+
   it('does not open a move dialog when no selected originals are available', async () => {
     mocks.items.entities = [media('video'), {...media('video'), id: 2}]
     mocks.exists.mockResolvedValue(false)

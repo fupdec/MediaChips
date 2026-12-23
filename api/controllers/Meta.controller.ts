@@ -115,13 +115,17 @@ export default function (db: ApiDb) {
         })
         delete body.parentMetaId
       }
-      const conversion = Object.prototype.hasOwnProperty.call(body, 'measurementUnit')
-        ? applyMeasurementUnitChange(db.drizzle, metaId, body.measurementUnit)
-        : null
       const ratioBefore = Object.prototype.hasOwnProperty.call(body, 'imageAspectRatio')
         ? (db.sqlite.prepare('SELECT imageAspectRatio FROM meta WHERE id = ?').get(metaId) as {imageAspectRatio: number | null} | undefined)?.imageAspectRatio
         : undefined
-      metaRepo.updateById(metaId, body as Record<string, unknown>)
+      // The new unit and the converted values belong together: stopping halfway would mix units.
+      const conversion = db.sqlite.transaction(() => {
+        const result = Object.prototype.hasOwnProperty.call(body, 'measurementUnit')
+          ? applyMeasurementUnitChange(db.drizzle, metaId, body.measurementUnit)
+          : null
+        metaRepo.updateById(metaId, body as Record<string, unknown>)
+        return result
+      })()
       // Main images made from a photo are cut again for the new card shape; the others keep their file.
       if (ratioBefore !== undefined && Number(ratioBefore) !== Number(body.imageAspectRatio)) {
         void rerenderCategorySlots(db, metaId).catch(() => undefined)

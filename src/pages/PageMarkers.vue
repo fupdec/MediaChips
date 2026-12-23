@@ -472,6 +472,7 @@ import {pickerOption} from '@/utils/pagePickerField'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
+import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
 import {runMarkClipsExport} from '@/services/exportMarkClipsUi'
 import {loadMarkIdClipsForPlayback} from '@/services/tagClipsPlayback'
 import {getReadableDuration} from '@/services/formatUtils'
@@ -757,33 +758,18 @@ async function confirmDeleteSelected() {
   deletingSelected.value = true
   deleteConfirmOpen.value = false
   deletePermanently.value = false
-  let deleted = 0
   try {
-    for (const id of ids) {
-      try {
-        await typedApi.deleteMark(id, {permanent})
-        deleted += 1
-      } catch (error) {
-        console.warn('Failed deleting mark', id, error)
-      }
-    }
-    clearSelection()
-    await marksStore.reloadMarks()
-    if (deleted > 0) {
-      setNotification({
-        type: 'success',
-        title: permanent
-          ? t('markers.delete_selected_done', {count: deleted})
-          : t('notifications_text.items_moved_to_trash'),
-      })
-    }
-    if (deleted < ids.length) {
-      setNotification({
-        type: 'warning',
-        title: t('markers.delete_selected_failed'),
-        text: `${deleted}/${ids.length}`,
-      })
-    }
+    await runBulkDeleteJob({
+      ids,
+      permanent,
+      start: () => typedApi.startEntityDeleteJob('Mark', {ids, permanent}),
+      onSettled: async ({failedIds, remainingIds}) => {
+        const left = new Set([...failedIds, ...remainingIds])
+        if (left.size) selectedOrder.value = selectedOrder.value.filter(id => left.has(id))
+        else clearSelection()
+        await marksStore.reloadMarks()
+      },
+    })
   } finally {
     deletingSelected.value = false
   }

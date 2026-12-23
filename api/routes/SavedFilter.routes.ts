@@ -4,6 +4,7 @@ import express from 'express'
 import createSavedFilterController from '../controllers/SavedFilter.controller'
 import { validateBody, validateQuery } from '../middleware/validateBody'
 import {
+  EntityDeleteJobRequestSchema,
   MediaTrashIdsRequestSchema,
   MediaTrashListQuerySchema,
   SavedFilterWriteRequestSchema,
@@ -15,6 +16,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   router.post('/', validateBody(SavedFilterWriteRequestSchema), SavedFilter.create)
   router.get('/trash', validateQuery(MediaTrashListQuerySchema), SavedFilter.listTrash)
+  router.post('/deleteJob/start', validateBody(EntityDeleteJobRequestSchema), SavedFilter.startDeleteJob)
   router.post('/trash/restore', validateBody(MediaTrashIdsRequestSchema), SavedFilter.restoreTrash)
   router.post('/trash/purge', validateBody(MediaTrashIdsRequestSchema), SavedFilter.purgeTrash)
   router.post('/trash/purgeExpired', SavedFilter.purgeExpiredTrash)

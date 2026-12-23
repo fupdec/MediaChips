@@ -181,6 +181,11 @@ export const mediaApi = {
     return apiClient.post<BulkJobSnapshot>('/api/Media/deleteJob/start', body)
   },
 
+  /** Follow, stop and resume it with the media delete job calls below: job ids are shared. */
+  startEntityDeleteJob(type: 'Tag' | 'Mark' | 'Playlist' | 'SavedFilter', body: {ids: number[]; permanent: boolean}) {
+    return apiClient.post<BulkJobSnapshot>(`/api/${type}/deleteJob/start`, body)
+  },
+
   /** withIds: false returns counters only, without the done/failed id lists. */
   getMediaDeleteJob(id: string, opts: {withIds?: boolean} = {}) {
     return apiClient.post<BulkJobSnapshot>('/api/Media/deleteJob/status', {id, with_ids: opts.withIds})

@@ -238,6 +238,7 @@ async function saveConfig() {
     limits,
     collapsed: current.collapsed,
     tonal: current.tonal,
+    topTags: current.topTags,
   } as Partial<HomeWidgetsConfig>)
   settingsStore.home_widgets_config = serialized
   await setOption(serialized, 'home_widgets_config')

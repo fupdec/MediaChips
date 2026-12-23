@@ -16,27 +16,91 @@
               </v-icon>
 
               <div class="min-width-0">
-                <div class="text-h6 text-truncate">
-                  {{ getMetaName(category.meta, t) }}
+                <div class="d-flex align-center ga-1 min-width-0">
+                  <div class="text-h6 text-truncate">
+                    {{ getMetaName(category.meta, t) }}
+                  </div>
+                  <v-icon
+                    v-if="isCategoryPinned(category.meta.id)"
+                    size="16"
+                    color="primary"
+                    class="flex-shrink-0"
+                  >
+                    mdi-pin
+                  </v-icon>
                 </div>
                 <div class="text-caption text-medium-emphasis">
-                  {{ t(categorySubtitleKey(category), {count: category.tags.length}) }}
+                  {{ categorySubtitle(category) }}
                 </div>
               </div>
             </div>
 
-            <v-btn
-              v-tooltip:top="t('all_tags.open_category')"
-              icon
-              size="small"
-              variant="text"
-              color="primary"
-              class="flex-shrink-0"
-              :aria-label="t('all_tags.open_category')"
-              @click="openCategoryPage(category.meta)"
-            >
-              <v-icon size="20">mdi-open-in-new</v-icon>
-            </v-btn>
+            <div class="d-flex align-center ga-1 flex-shrink-0">
+              <v-menu location="bottom end">
+                <template #activator="{props: menuProps}">
+                  <v-btn
+                    v-bind="menuProps"
+                    size="small"
+                    variant="tonal"
+                    rounded="pill"
+                    color="primary"
+                    class="widget-top-tags__mode-btn"
+                    :prepend-icon="presetIcon(getCategoryPreset(category.meta.id))"
+                  >
+                    <span class="d-none d-sm-inline">{{ presetLabel(getCategoryPreset(category.meta.id)) }}</span>
+                  </v-btn>
+                </template>
+                <v-list density="compact" min-width="200">
+                  <v-list-item
+                    v-for="preset in TOP_TAGS_SORT_PRESETS"
+                    :key="preset"
+                    :active="getCategoryPreset(category.meta.id) === preset"
+                    color="primary"
+                    @click="setCategoryPreset(category.meta.id, preset)"
+                  >
+                    <template #prepend>
+                      <v-icon size="18">{{ presetIcon(preset) }}</v-icon>
+                    </template>
+                    <v-list-item-title>{{ presetLabel(preset) }}</v-list-item-title>
+                  </v-list-item>
+                </v-list>
+              </v-menu>
+
+              <v-btn
+                v-tooltip:top="isCategoryPinned(category.meta.id) ? t('widgets.top_tags.unpin_category') : t('widgets.top_tags.pin_category')"
+                icon
+                size="small"
+                variant="text"
+                :color="isCategoryPinned(category.meta.id) ? 'primary' : undefined"
+                :aria-label="isCategoryPinned(category.meta.id) ? t('widgets.top_tags.unpin_category') : t('widgets.top_tags.pin_category')"
+                @click="togglePinCategory(category.meta.id)"
+              >
+                <v-icon size="18">{{ isCategoryPinned(category.meta.id) ? 'mdi-pin' : 'mdi-pin-outline' }}</v-icon>
+              </v-btn>
+
+              <v-btn
+                v-tooltip:top="t('widgets.top_tags.hide_category')"
+                icon
+                size="small"
+                variant="text"
+                :aria-label="t('widgets.top_tags.hide_category')"
+                @click="hideCategory(category.meta.id)"
+              >
+                <v-icon size="18">mdi-eye-off-outline</v-icon>
+              </v-btn>
+
+              <v-btn
+                v-tooltip:top="t('all_tags.open_category')"
+                icon
+                size="small"
+                variant="text"
+                color="primary"
+                :aria-label="t('all_tags.open_category')"
+                @click="openCategoryPage(category.meta)"
+              >
+                <v-icon size="20">mdi-open-in-new</v-icon>
+              </v-btn>
+            </div>
           </div>
 
           <div class="widget-top-tags__scroll">
@@ -69,15 +133,23 @@
                   @error="onTagImageError(category.meta.id, tag)"
                 />
 
+                <span
+                  v-if="tag.favorite"
+                  class="widget-top-tags__fav"
+                  aria-hidden="true"
+                >
+                  <v-icon size="13" color="pink-accent-2">mdi-heart</v-icon>
+                </span>
+
                 <v-chip
-                  v-if="tag.views && sortMode === META_SORT_MODES.popularity"
+                  v-if="tagBadge(category.meta.id, tag)"
                   class="widget-top-tags__badge"
                   color="primary"
                   size="x-small"
                   variant="flat"
                 >
-                  <v-icon start size="12">mdi-eye</v-icon>
-                  {{ tag.views }}
+                  <v-icon start size="12">{{ tagBadge(category.meta.id, tag)!.icon }}</v-icon>
+                  {{ tagBadge(category.meta.id, tag)!.text }}
                 </v-chip>
               </div>
 
@@ -133,6 +205,34 @@
         />
       </div>
     </section>
+
+    <div
+      v-if="hiddenMetas.length"
+      class="widget-top-tags__hidden d-flex align-center flex-wrap ga-2 mb-6"
+    >
+      <span class="text-caption text-medium-emphasis">
+        {{ t('widgets.top_tags.hidden_categories') }}:
+      </span>
+      <v-chip
+        v-for="meta in hiddenMetas"
+        :key="meta.id"
+        size="small"
+        variant="tonal"
+        prepend-icon="mdi-plus"
+        @click="unhideCategory(meta.id)"
+      >
+        {{ getMetaName(meta, t) }}
+      </v-chip>
+      <v-btn
+        v-if="hiddenMetas.length > 1"
+        size="x-small"
+        variant="text"
+        color="primary"
+        @click="unhideAllCategories"
+      >
+        {{ t('widgets.top_tags.show_all_categories') }}
+      </v-btn>
+    </div>
   </div>
 </template>
 
@@ -147,6 +247,7 @@ import {useI18n} from 'vue-i18n'
 import groupBy from 'lodash/groupBy'
 import {typedApi} from '@/services/typedApi'
 import {checkFileExists} from '@/services/fileService'
+import {setOption} from '@/services/settingsService'
 import WidgetLazyMount from '@/components/widgets/WidgetLazyMount.vue'
 import HomeCardSkeleton from '@/components/widgets/HomeCardSkeleton.vue'
 import {getTagInitials} from '@/utils/tagInitials'
@@ -161,12 +262,22 @@ import {getMetaName} from '@/utils/metaI18n'
 import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import {metaPath} from '@/composable/useLibraryNavItems'
 import {
-  sortMetaItems,
-  sortTagItems,
   getTopTagsSubtitleKey,
   META_SORT_MODES,
   type MetaSortMode,
 } from '@/utils/metaSort'
+import {
+  TOP_TAGS_SORT_PRESETS,
+  parseHomeWidgetsConfig,
+  updateHomeTopTagsConfig,
+  type TopTagsSortPreset,
+  type TopTagsWidgetConfig,
+} from '@/utils/homeWidgets'
+import {
+  getTagMediaCount,
+  orderTopTagCategories,
+  sortTagsByPreset,
+} from '@/utils/topTagsPersonal'
 import {openItemContextMenu} from '@/composable/openItemContextMenu'
 import type {TopTagsCategory, TopTagItem} from '@/types/widgets'
 import type {Meta} from '@/types/stores'
@@ -197,7 +308,110 @@ const metas = computed(() => store.meta)
 const sortMode = computed((): MetaSortMode =>
   (settingsStore.meta_sort_mode as MetaSortMode) || META_SORT_MODES.menu,
 )
+const topTagsConfig = computed<TopTagsWidgetConfig>(() =>
+  parseHomeWidgetsConfig(settingsStore.home_widgets_config).topTags,
+)
 const visibleCategories = computed(() => tagsTop.value)
+
+const allEligibleMetas = computed(() => {
+  const withTags = new Set(tags.value.map((tag) => String(tag.metaId)))
+  return metas.value.filter(
+    (meta) => meta.type === 'array' && !meta.hidden && withTags.has(String(meta.id)),
+  )
+})
+
+const hiddenMetas = computed(() => {
+  const hiddenSet = new Set(topTagsConfig.value.hiddenMetaIds.map((id) => Number(id)))
+  return allEligibleMetas.value.filter((meta) => hiddenSet.has(Number(meta.id)))
+})
+
+function getCategoryPreset(metaId: number | string): TopTagsSortPreset {
+  return topTagsConfig.value.modeByMetaId[String(metaId)] ?? topTagsConfig.value.defaultMode
+}
+
+function isCategoryPinned(metaId: number | string): boolean {
+  return topTagsConfig.value.pinnedMetaIds.includes(Number(metaId))
+}
+
+function presetIcon(preset: TopTagsSortPreset): string {
+  switch (preset) {
+    case 'personal':
+      return 'mdi-creation-outline'
+    case 'favorites':
+      return 'mdi-heart-outline'
+    case 'recent':
+      return 'mdi-history'
+    case 'views':
+      return 'mdi-eye-outline'
+    case 'mediaCount':
+      return 'mdi-multimedia'
+    case 'category':
+    default:
+      return 'mdi-sort'
+  }
+}
+
+function presetLabel(preset: TopTagsSortPreset): string {
+  return t(`widgets.top_tags.mode_${preset}`)
+}
+
+async function saveTopTagsConfig(
+  updater: (current: TopTagsWidgetConfig) => TopTagsWidgetConfig,
+) {
+  const serialized = updateHomeTopTagsConfig(settingsStore.home_widgets_config, updater)
+  settingsStore.home_widgets_config = serialized
+  await setOption(serialized, 'home_widgets_config')
+}
+
+async function setCategoryPreset(metaId: number | string, preset: TopTagsSortPreset) {
+  const key = String(metaId)
+  await saveTopTagsConfig((current) => ({
+    ...current,
+    modeByMetaId: {
+      ...current.modeByMetaId,
+      [key]: preset,
+    },
+  }))
+}
+
+async function togglePinCategory(metaId: number | string) {
+  const id = Number(metaId)
+  await saveTopTagsConfig((current) => {
+    const exists = current.pinnedMetaIds.includes(id)
+    return {
+      ...current,
+      pinnedMetaIds: exists
+        ? current.pinnedMetaIds.filter((item) => item !== id)
+        : [id, ...current.pinnedMetaIds],
+    }
+  })
+}
+
+async function hideCategory(metaId: number | string) {
+  const id = Number(metaId)
+  await saveTopTagsConfig((current) => ({
+    ...current,
+    pinnedMetaIds: current.pinnedMetaIds.filter((item) => item !== id),
+    hiddenMetaIds: current.hiddenMetaIds.includes(id)
+      ? current.hiddenMetaIds
+      : [...current.hiddenMetaIds, id],
+  }))
+}
+
+async function unhideCategory(metaId: number | string) {
+  const id = Number(metaId)
+  await saveTopTagsConfig((current) => ({
+    ...current,
+    hiddenMetaIds: current.hiddenMetaIds.filter((item) => item !== id),
+  }))
+}
+
+async function unhideAllCategories() {
+  await saveTopTagsConfig((current) => ({
+    ...current,
+    hiddenMetaIds: [],
+  }))
+}
 
 function resolveCategorySort(meta: Meta): {sortBy: string; sortDir: string} {
   const pageSort = pageSortByMetaId.value[Number(meta.id)]
@@ -211,12 +425,52 @@ function resolveCategorySort(meta: Meta): {sortBy: string; sortDir: string} {
   return {sortBy, sortDir}
 }
 
-function categorySubtitleKey(category: TopTagsCategory): string {
-  const {sortBy} = resolveCategorySort(category.meta)
-  return getTopTagsSubtitleKey(
-    sortMode.value,
-    sortMode.value === META_SORT_MODES.menu ? sortBy : null,
-  )
+function categorySubtitle(category: TopTagsCategory): string {
+  const preset = getCategoryPreset(category.meta.id)
+  const count = category.tags.length
+  switch (preset) {
+    case 'personal':
+      return t('widgets.top_tags.top_personal', {count})
+    case 'favorites':
+      return t('widgets.top_tags.top_by_favorite', {count})
+    case 'recent':
+      return t('widgets.top_tags.top_by_recent', {count})
+    case 'views':
+      return t('widgets.top_tags.top_by_views', {count})
+    case 'mediaCount':
+      return t('widgets.top_tags.top_by_media_count', {count})
+    case 'category':
+    default: {
+      const {sortBy} = resolveCategorySort(category.meta)
+      return t(
+        getTopTagsSubtitleKey(
+          sortMode.value,
+          sortMode.value === META_SORT_MODES.menu ? sortBy : null,
+        ),
+        {count},
+      )
+    }
+  }
+}
+
+function tagBadge(metaId: number | string, tag: TopTagItem): {icon: string; text: string | number} | null {
+  const preset = getCategoryPreset(metaId)
+  if (preset === 'mediaCount') {
+    const count = getTagMediaCount(tag)
+    return count > 0 ? {icon: 'mdi-multimedia', text: count} : null
+  }
+  if (preset === 'favorites') {
+    const rating = Number(tag.rating) || 0
+    if (rating > 0) return {icon: 'mdi-star', text: rating}
+  }
+  const views = Number(tag.views) || 0
+  if (views > 0 && (preset === 'views' || preset === 'personal' || preset === 'recent' || preset === 'favorites')) {
+    return {icon: 'mdi-eye', text: views}
+  }
+  if (views > 0 && preset === 'category' && sortMode.value === META_SORT_MODES.popularity) {
+    return {icon: 'mdi-eye', text: views}
+  }
+  return null
 }
 
 /** Preview height the default 3:4 card had at 104px width. */
@@ -304,9 +558,27 @@ async function fetchTagsForCategory(
   catalogTags: TopTagItem[],
   limit: number,
   pageSort: {sortBy: string; sortDir: string},
+  preset: TopTagsSortPreset,
 ): Promise<TopTagItem[]> {
+  if (preset === 'mediaCount') {
+    try {
+      const res = await typedApi.postTagItems({
+        metaId: Number(meta.id),
+        page: 1,
+        limit,
+        skipTotals: true,
+        sortBy: 'mediaCount',
+        direction: 'desc',
+      })
+      const items = (res.data?.items || []) as TopTagItem[]
+      if (items.length) return items
+    } catch {
+      // Fall through to catalog sort.
+    }
+  }
+
   // Match category page SQL order (mediaCount, dates, etc.).
-  if (sortMode.value === META_SORT_MODES.menu) {
+  if (preset === 'category' && sortMode.value === META_SORT_MODES.menu) {
     try {
       const res = await typedApi.postTagItems({
         metaId: Number(meta.id),
@@ -323,10 +595,10 @@ async function fetchTagsForCategory(
     }
   }
 
-  return sortTagItems(catalogTags, sortMode.value, pageSort).slice(0, limit) as TopTagItem[]
+  return sortTagsByPreset(catalogTags, preset, pageSort).slice(0, limit) as TopTagItem[]
 }
 
-/** Categories (with tags) in menu order; data is loaded lazily from the top. */
+/** Categories (with tags) ordered by pins + personal affinity; data is loaded lazily from the top. */
 let candidateMetas: Meta[] = []
 let buildSeq = 0
 let loadingMore = false
@@ -340,7 +612,8 @@ async function buildCategory(
   if (!catalogTags?.length) return null
 
   const pageSort = resolveCategorySort(meta)
-  const sorted = await fetchTagsForCategory(meta, catalogTags, limit, pageSort)
+  const preset = getCategoryPreset(meta.id)
+  const sorted = await fetchTagsForCategory(meta, catalogTags, limit, pageSort, preset)
   if (!sorted.length) return null
 
   const tagsWithImages = await Promise.all(sorted.map(async (tag) => ({
@@ -392,12 +665,12 @@ async function getTagsTop(activeGroup: TopTagsCategory | null = null) {
   pageSortByMetaId.value = {}
 
   try {
-    const withTags = new Set(tags.value.map((tag) => String(tag.metaId)))
-    // Category order always matches the navigation menu.
-    candidateMetas = sortMetaItems(
-      metas.value.filter((meta) => meta.type === 'array' && !meta.hidden),
-      META_SORT_MODES.menu,
-    ).filter((meta) => withTags.has(String(meta.id)))
+    const tagsByMetaId = groupBy(tags.value, 'metaId')
+    candidateMetas = orderTopTagCategories(
+      allEligibleMetas.value,
+      tagsByMetaId,
+      topTagsConfig.value,
+    )
 
     // Only the first screenful is fetched; the rest loads on scroll.
     const groups = await buildCategories(candidateMetas.slice(0, visibleCategoryCount.value))
@@ -462,6 +735,13 @@ watch(sortMode, () => {
   visibleCategoryCount.value = INITIAL_VISIBLE_CATEGORIES
   refreshTagsTop()
 })
+watch(
+  topTagsConfig,
+  () => {
+    refreshTagsTop()
+  },
+  {deep: true},
+)
 
 onBeforeUnmount(() => {
   if (refreshTimer) clearTimeout(refreshTimer)
@@ -475,6 +755,11 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .widget-top-tags {
+  &__mode-btn {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
   &__scroll {
     display: flex;
     align-items: stretch;
@@ -544,6 +829,20 @@ onMounted(() => {
     }
   }
 
+  &__fav {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
   &__badge {
     position: absolute;
     right: 6px;
@@ -578,6 +877,12 @@ onMounted(() => {
       background: rgba(var(--v-theme-primary), 0.08);
       border-color: rgba(var(--v-theme-primary), 0.7);
     }
+  }
+
+  &__hidden {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px dashed rgba(var(--v-theme-on-surface), 0.16);
   }
 
   &__skel-avatar {

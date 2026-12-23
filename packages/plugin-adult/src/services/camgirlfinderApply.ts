@@ -170,7 +170,7 @@ export async function applyCamGirlFinderPerformer({
         name,
         meta.id,
         workingTags,
-        (payload) => typedApi.createTags(payload),
+        (payload, options) => typedApi.createTags(payload, options),
       )
       createdTag = !existed
       await reloadTagsCatalog()

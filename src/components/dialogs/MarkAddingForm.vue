@@ -79,7 +79,7 @@
         </v-form>
         <MetaInputMixedTags
           v-else-if="is_tag"
-          :meta-ids="arrayMetaIds"
+          :meta-ids="filteredMetaIds"
           :model-value="mixedTagKeys"
           placeholder=""
           label=""
@@ -94,11 +94,23 @@
           class="mark-menu__mixed-tags"
           @update:model-value="onMixedTagsUpdate"
         />
-        <p v-else class="mark-menu__identity-hint">
+        <v-btn
+          v-if="is_tag"
+          :aria-label="t('player.mark_dialog.tag_categories')"
+          :title="t('player.mark_dialog.tag_categories')"
+          icon="mdi-filter-cog-outline"
+          class="ml-2"
+          variant="text"
+          size="small"
+          @click="showTagCategories = true"
+        />
+        <p v-if="!isNoteType && !is_tag" class="mark-menu__identity-hint">
           <v-icon size="16" class="mark-menu__field-icon">mdi-{{ markIcon }}</v-icon>
           {{ t('player.mark_dialog.at_position', {time: formatTime(markAdding.time ?? 0)}) }}
         </p>
       </div>
+
+      <DialogMarkerTagCategories v-model="showTagCategories" :attach="overlayAttach"/>
 
       <section class="mark-menu__timing" :class="{'is-range': markAdding.is_end_time_active}">
         <div class="mark-menu__cue">
@@ -272,6 +284,9 @@
 
 <script setup lang="ts">
 import {ref, computed, watch} from 'vue'
+import DialogMarkerTagCategories from '@/components/dialogs/DialogMarkerTagCategories.vue'
+import {useSettingsStore} from '@/stores/settings'
+import {filterMarkerCategories} from '@/utils/markerTagCategories'
 import type {VFormInstance} from '@/types/vue'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
@@ -365,6 +380,12 @@ const arrayMetaIds = computed(() => {
 
   return [...assignedIds, ...rest]
 })
+
+const settingsStore = useSettingsStore()
+const showTagCategories = ref(false)
+const filteredMetaIds = computed(() => filterMarkerCategories(
+  arrayMetaIds.value, settingsStore.marker_tag_categories,
+))
 
 const overlayAttach = PLAYER_OVERLAY_ATTACH
 const formTooltip = (text: string) => playerTooltip(text)
@@ -855,6 +876,8 @@ watch(
 .mark-menu__identity-field,
 .mark-menu__mixed-tags {
   width: 100%;
+  min-width: 0;
+  flex: 1 1 0;
 }
 
 .mark-menu__field-icon {

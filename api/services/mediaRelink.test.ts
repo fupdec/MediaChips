@@ -1,14 +1,20 @@
 // @vitest-environment node
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {mkdtemp, mkdir, rename, rm, writeFile} from 'node:fs/promises'
 import os from 'node:os'
+import {createReadStream} from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {createTestDb, closeTestDb, type TestDb} from '../db/testUtils/createTestDb'
 import {createMediaRepository} from '../db/repositories/media'
 import {computeOshashForPath} from './oshash'
-import {applyMediaRelinks, inspectMediaRelink, previewMediaRootRelink} from './mediaRelink'
+import {applyMediaRelinks, iterateMediaRelinks, inspectMediaRelink, previewMediaRootRelink} from './mediaRelink'
 import {iterateMissingMediaSearch} from './missingMediaFinder'
+
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>()
+  return {...fs, createReadStream: vi.fn(fs.createReadStream)}
+})
 
 let db: TestDb
 let folder: string
@@ -187,4 +193,65 @@ describe('restoring original media links', () => {
       matches: [{...input, ambiguous: false}],
     })
   })
+})
+
+it('hashes a legacy target once during apply and retains its full baseline', async () => {
+  const input = await addOriginal('legacy.mp4', false)
+  await writeFile(input.newPath, bytes)
+  vi.mocked(createReadStream).mockClear()
+  await applyMediaRelinks(db, [input])
+  expect(vi.mocked(createReadStream).mock.calls.filter(([file]) => file === input.newPath)).toHaveLength(1)
+  expect(createMediaRepository(db.drizzle).findById(input.id)?.contentHash)
+    .toBe(createHash('sha256').update(bytes).digest('hex'))
+})
+
+it('reports validation progress and cancels without committing any paths', async () => {
+  const first = await addOriginal('first.mp4')
+  const second = await addOriginal('second.mp4')
+  await rename(first.oldPath, first.newPath)
+  await rename(second.oldPath, second.newPath)
+  let stop = false
+  const events = iterateMediaRelinks(db, [first, second], () => stop)
+  expect((await events.next()).value).toMatchObject({type: 'progress', processed: 0, total: 2})
+  expect((await events.next()).value).toMatchObject({type: 'progress', processed: 1, total: 2})
+  stop = true
+  await expect(events.next()).rejects.toThrow('stopped')
+  for (const input of [first, second]) {
+    expect(createMediaRepository(db.drizzle).findById(input.id)?.path).toBe(input.oldPath)
+  }
+})
+
+it('cancels while reading a full hash and leaves the catalog untouched', async () => {
+  const input = await addOriginal()
+  await rename(input.oldPath, input.newPath)
+  let checks = 0
+  const events = iterateMediaRelinks(db, [input], () => ++checks >= 3)
+  await events.next()
+  await expect(events.next()).rejects.toThrow('stopped')
+  expect(createMediaRepository(db.drizzle).findById(input.id)?.path).toBe(input.oldPath)
+})
+
+it('can stop after the last validation, before committing the batch', async () => {
+  const input = await addOriginal()
+  await rename(input.oldPath, input.newPath)
+  let stopped = false
+  const events = iterateMediaRelinks(db, [input], () => stopped)
+  await events.next()
+  expect((await events.next()).value).toMatchObject({processed: 1})
+  stopped = true
+  await expect(events.next()).rejects.toThrow('stopped')
+  expect(createMediaRepository(db.drizzle).findById(input.id)?.path).toBe(input.oldPath)
+})
+
+it('emits a completed result only after the paths have been committed', async () => {
+  const input = await addOriginal()
+  await rename(input.oldPath, input.newPath)
+  const events = []
+  for await (const event of iterateMediaRelinks(db, [input])) {
+    events.push(event)
+    if (event.type === 'done') {
+      expect(createMediaRepository(db.drizzle).findById(input.id)?.path).toBe(input.newPath)
+    }
+  }
+  expect(events[events.length - 1]).toEqual({type: 'done', updated: 1})
 })

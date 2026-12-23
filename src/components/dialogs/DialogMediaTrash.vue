@@ -118,6 +118,21 @@
             </v-menu>
           </div>
           <div class="media-trash__bulk">
+            <!-- One chunk is 500 items: smaller actions finish before a counter would help. -->
+            <template v-if="progress && progress.total > 500">
+              <span class="text-body-2 text-medium-emphasis" aria-live="polite">{{ progress.done }} / {{ progress.total }}</span>
+              <v-btn
+                variant="text"
+                rounded="lg"
+                height="36"
+                class="media-trash__btn"
+                prepend-icon="mdi-stop"
+                :disabled="stopRequested"
+                @click="stopRequested = true"
+              >
+                {{ t('common.stop') }}
+              </v-btn>
+            </template>
             <v-btn
               color="primary"
               variant="flat"
@@ -345,7 +360,8 @@ import TrashBatchHeader from '@/components/dialogs/TrashBatchHeader.vue'
 import {getMediaDeleteAssetFolder} from '@/utils/mediaType'
 import {resolveMediaThumbDisplayUrl, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {getMarkImagePath} from '@/utils/markThumb'
-import {chunkIds, groupTrashBatches, loadAllTrashPages, matchesTrashSearch, rangeBetween, trashDisplayPath, trashPathParts, type TrashPathSource} from '@/utils/trashBatches'
+import {runTrashChunks} from '@/utils/trashChunks'
+import {groupTrashBatches, loadAllTrashPages, matchesTrashSearch, rangeBetween, trashDisplayPath, trashPathParts, type TrashPathSource} from '@/utils/trashBatches'
 import {recapIntlLocale} from '@/utils/yearRecap'
 import {getReadableFileSize} from '@/services/formatUtils'
 
@@ -379,6 +395,8 @@ const error = ref('')
 const selected = ref(new Set<string>())
 const activeKind = ref<TrashKind>('media')
 const busyAction = ref<'restore' | 'purge' | null>(null)
+const progress = ref<{done: number; total: number} | null>(null)
+const stopRequested = ref(false)
 const search = ref<string | null>('')
 const batchKey = ref<string>('all')
 /** Shift+click range anchor. */
@@ -780,46 +798,54 @@ async function refresh() {
   }
 }
 
-async function restoreItems(targets: TrashItem[]) {
-  if (!targets.length) return
-  busy.value = true
-  busyAction.value = 'restore'
-  error.value = ''
-  try {
-    const byKind = groupByKind(targets)
-    // Chunked and sequential: thousands of ids (an accidental bulk delete) in one body are too much.
-    for (const ids of chunkIds(byKind.media)) await typedApi.restoreMediaTrash({ids})
-    for (const ids of chunkIds(byKind.tag)) await typedApi.restoreTagTrash({ids})
-    for (const ids of chunkIds(byKind.mark)) await typedApi.restoreMarkTrash({ids})
-    for (const ids of chunkIds(byKind.playlist)) await typedApi.restorePlaylistTrash({ids})
-    for (const ids of chunkIds(byKind.savedFilter)) await typedApi.restoreSavedFilterTrash({ids})
-    await refresh()
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    busy.value = false
-    busyAction.value = null
-  }
+function restoreItems(targets: TrashItem[]) {
+  return processItems(targets, 'restore', {
+    media: body => typedApi.restoreMediaTrash(body),
+    tag: body => typedApi.restoreTagTrash(body),
+    mark: body => typedApi.restoreMarkTrash(body),
+    playlist: body => typedApi.restorePlaylistTrash(body),
+    savedFilter: body => typedApi.restoreSavedFilterTrash(body),
+  })
 }
 
-async function purgeItems(targets: TrashItem[]) {
-  if (!targets.length) return
+function purgeItems(targets: TrashItem[]) {
+  return processItems(targets, 'purge', {
+    media: body => typedApi.purgeMediaTrash(body),
+    tag: body => typedApi.purgeTagTrash(body),
+    mark: body => typedApi.purgeMarkTrash(body),
+    playlist: body => typedApi.purgePlaylistTrash(body),
+    savedFilter: body => typedApi.purgeSavedFilterTrash(body),
+  })
+}
+
+async function processItems(
+  targets: TrashItem[],
+  action: 'restore' | 'purge',
+  actions: Record<TrashKind, (body: {ids: number[]}) => Promise<unknown>>,
+) {
+  if (!targets.length || busy.value) return
   busy.value = true
-  busyAction.value = 'purge'
+  busyAction.value = action
+  stopRequested.value = false
+  progress.value = {done: 0, total: targets.length}
   error.value = ''
   try {
-    const byKind = groupByKind(targets)
-    for (const ids of chunkIds(byKind.media)) await typedApi.purgeMediaTrash({ids})
-    for (const ids of chunkIds(byKind.tag)) await typedApi.purgeTagTrash({ids})
-    for (const ids of chunkIds(byKind.mark)) await typedApi.purgeMarkTrash({ids})
-    for (const ids of chunkIds(byKind.playlist)) await typedApi.purgePlaylistTrash({ids})
-    for (const ids of chunkIds(byKind.savedFilter)) await typedApi.purgeSavedFilterTrash({ids})
+    const result = await runTrashChunks(groupByKind(targets), actions, {
+      onProgress: done => { progress.value = {done, total: targets.length} },
+      shouldStop: () => stopRequested.value,
+    })
+    // Refresh in every case: the chunks before a failure or a stop did go through.
     await refresh()
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    if (result.failed.length) {
+      const failedKeys = new Set(result.failed.map(item => itemKey(item)))
+      selected.value = new Set(items.value.map(itemKey).filter(key => failedKeys.has(key)))
+      const reason = result.error instanceof Error ? result.error.message : String(result.error)
+      error.value = `${t('media_trash.partial', {count: result.failed.length})} ${reason}`
+    }
   } finally {
     busy.value = false
     busyAction.value = null
+    progress.value = null
   }
 }
 

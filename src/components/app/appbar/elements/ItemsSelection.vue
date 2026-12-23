@@ -78,7 +78,7 @@ import useItemContextMenu from '@/composable/ItemContextMenu'
 import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {typedApi} from '@/services/typedApi'
-import {setNotification} from '@/services/notificationService'
+import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
 import {useEventBus} from '@/utils/eventBus'
 import type {ContextMenuEntry, MediaItem, Tag} from '@/types/stores'
 
@@ -209,6 +209,31 @@ function openDelete() {
   deleteItem()
 }
 
+async function deleteSelection(
+  selected: number[],
+  type: 'Mark' | 'Playlist' | 'SavedFilter',
+  reloadEvent: 'markers:reload' | 'playlists:reload',
+) {
+  if (!selected.length) return
+  const sign = type === 'SavedFilter' ? -1 : 1
+  const ids = selected.map(id => id * sign)
+  const permanent = Boolean(dialogsStore.confirm.checkBox)
+  const own = new Set(selected)
+  await runBulkDeleteJob({
+    ids,
+    permanent,
+    start: () => typedApi.startEntityDeleteJob(type, {ids, permanent}),
+    onSettled: ({failedIds, remainingIds}) => {
+      // Only what was not deleted stays selected.
+      const left = [...failedIds, ...remainingIds].map(id => id * sign)
+      itemsStore.selection = [...itemsStore.selection.filter(id => !own.has(id)), ...left]
+      if (!itemsStore.selection.length) itemsStore.clearSelection()
+      else itemsStore.isSelect = true
+      eventBus.emit(reloadEvent)
+    },
+  })
+}
+
 function openMarkDelete() {
   const ids = [...itemsStore.selection]
   const count = ids.length
@@ -218,35 +243,7 @@ function openMarkDelete() {
   dialogsStore.confirm.checkBoxText = t('actions.delete_permanently')
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.text = t('markers.delete_selected_confirm', {count})
-  dialogsStore.confirm.action = async () => {
-    const permanent = Boolean(dialogsStore.confirm.checkBox)
-    let deleted = 0
-    for (const id of ids) {
-      try {
-        await typedApi.deleteMark(id, {permanent})
-        deleted += 1
-      } catch (error) {
-        console.warn('Failed deleting mark', id, error)
-      }
-    }
-    itemsStore.clearSelection()
-    eventBus.emit('markers:reload')
-    if (deleted > 0) {
-      setNotification({
-        type: 'success',
-        title: permanent
-          ? t('markers.delete_selected_done', {count: deleted})
-          : t('notifications_text.items_moved_to_trash'),
-      })
-    }
-    if (deleted < ids.length) {
-      setNotification({
-        type: 'warning',
-        title: t('markers.delete_selected_failed'),
-        text: `${deleted}/${ids.length}`,
-      })
-    }
-  }
+  dialogsStore.confirm.action = () => deleteSelection(ids, 'Mark', 'markers:reload')
   dialogsStore.confirm.show = true
 }
 
@@ -260,38 +257,9 @@ function openPlaylistDelete() {
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.text = t('playlists.delete_selected_confirm', {count})
   dialogsStore.confirm.action = async () => {
-    const permanent = Boolean(dialogsStore.confirm.checkBox)
-    let deleted = 0
-    for (const id of ids) {
-      try {
-        if (id < 0) {
-          const savedFilterId = Math.abs(id)
-          await typedApi.deleteSavedFilter(savedFilterId, {permanent})
-        } else {
-          await typedApi.deletePlaylist(id, {permanent})
-        }
-        deleted += 1
-      } catch (error) {
-        console.warn('Failed deleting playlist', id, error)
-      }
-    }
-    itemsStore.clearSelection()
-    eventBus.emit('playlists:reload')
-    if (deleted > 0) {
-      setNotification({
-        type: 'success',
-        title: permanent
-          ? t('playlists.delete_selected_done', {count: deleted})
-          : t('notifications_text.items_moved_to_trash'),
-      })
-    }
-    if (deleted < ids.length) {
-      setNotification({
-        type: 'warning',
-        title: t('playlists.delete_selected_failed'),
-        text: `${deleted}/${ids.length}`,
-      })
-    }
+    // Smart playlists are saved filters and carry negative ids in the selection.
+    await deleteSelection(ids.filter(id => id > 0), 'Playlist', 'playlists:reload')
+    await deleteSelection(ids.filter(id => id < 0), 'SavedFilter', 'playlists:reload')
   }
   dialogsStore.confirm.show = true
 }

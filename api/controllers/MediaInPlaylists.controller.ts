@@ -24,12 +24,24 @@ export default function (db: ApiDb) {
     }
   }
 
+  const addMany = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const {playlistId, mediaIds} = req.body as {playlistId: number; mediaIds: number[]}
+      sendOk(res, mediaInPlaylistsRepo.addMany(playlistId, mediaIds))
+    } catch (err: unknown) {
+      sendControllerError(res, err, 'Some error occurred while adding media to the playlist.')
+    }
+  }
+
   const update = function (req: ApiRequest, res: ApiResponse) {
     try {
       const data = req.body
-      for (const item of data) {
-        mediaInPlaylistsRepo.updateByKeys(Number(item.mediaId), Number(item.playlistId), item)
-      }
+      // One transaction: a half-applied reorder would leave duplicate positions.
+      db.sqlite.transaction(() => {
+        for (const item of data) {
+          mediaInPlaylistsRepo.updateByKeys(Number(item.mediaId), Number(item.playlistId), item)
+        }
+      })()
       sendOk(res)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')
@@ -48,6 +60,7 @@ export default function (db: ApiDb) {
   return {
     findAll,
     create,
+    addMany,
     update,
     deleteOne,
   }

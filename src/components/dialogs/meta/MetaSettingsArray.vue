@@ -435,6 +435,7 @@
 </template>
 
 <script setup lang="ts">
+import {aspectRatioPresets, type AspectRatioPreset} from '@/utils/tagAspectRatioPresets'
 import {ref, computed, onMounted, watch, nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -458,14 +459,7 @@ import type {MediaType} from '@/types/media'
 export type MetaArraySection = 'basics' | 'capabilities' | 'appearance' | 'from-path'
 
 type ChipVariant = 'flat' | 'tonal' | 'outlined' | 'text'
-type AspectPresetId = '1:1' | '5:8' | '2:3' | '16:9' | 'custom'
-
-interface AspectRatioPreset {
-  id: Exclude<AspectPresetId, 'custom'>
-  label: string
-  value: number
-  icon: string
-}
+type AspectPresetId = AspectRatioPreset['id'] | 'custom'
 
 interface MetaSettings {
   hidden: boolean
@@ -495,12 +489,7 @@ interface MetaSettings {
 const ASPECT_RATIO_EPSILON = 0.001
 const SAMPLE_MAX_SIZE = 36
 
-const aspectRatioPresets: AspectRatioPreset[] = [
-  {id: '1:1', label: '1:1', value: 1, icon: 'mdi-image-filter-hdr'},
-  {id: '5:8', label: '5:8', value: 5 / 8, icon: 'mdi-account'},
-  {id: '2:3', label: '2:3', value: 43 / 61, icon: 'mdi-account'},
-  {id: '16:9', label: '16:9', value: 16 / 9, icon: 'mdi-image-filter-hdr'},
-]
+
 
 const toMediaType = (mediaType: MediaType | string | undefined): MediaType | undefined =>
   typeof mediaType === 'string' ? undefined : mediaType

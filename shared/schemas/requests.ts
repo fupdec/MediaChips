@@ -331,6 +331,12 @@ export const MediaDeleteJobRequestSchema = z.object({
   permanent: z.boolean().optional(),
 }).passthrough()
 
+/** Same for tags, markers, playlists and saved filters. */
+export const EntityDeleteJobRequestSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(MEDIA_DELETE_JOB_MAX_IDS),
+  permanent: z.boolean().optional(),
+}).strict()
+
 export const BulkJobIdRequestSchema = z.object({id: z.string().min(1)})
 /** with_ids: false skips the (possibly huge) done/failed id lists, for pollers that only need counters. */
 export const BulkJobStatusRequestSchema = BulkJobIdRequestSchema.extend({with_ids: z.boolean().optional()})
@@ -569,7 +575,7 @@ export const TrimVideoDeleteOriginalRequestSchema = z.object({
 })
 
 export const ConvertVideosRequestSchema = z.object({
-  items: z.array(ConversionItemRequestSchema).min(1).max(500),
+  items: z.array(ConversionItemRequestSchema).min(1).max(5000),
   options: ConversionOptionsRequestSchema,
 })
 
@@ -873,6 +879,13 @@ export const MediaInPlaylistCreateRequestSchema = z.object({
   playlistId: coercedId,
   order: optionalNullableCoercedNumberSchema,
 }).passthrough()
+
+/** Upper bound of one request; the client sends bigger selections in several batches. */
+export const PLAYLIST_ADD_MANY_MAX_IDS = 5000
+export const MediaInPlaylistAddManyRequestSchema = z.object({
+  playlistId: z.number().int().positive(),
+  mediaIds: z.array(z.number().int().positive()).min(1).max(PLAYLIST_ADD_MANY_MAX_IDS),
+}).strict()
 
 export const MediaInPlaylistsUpdateRequestSchema = z.array(z.object({
   mediaId: coercedId,

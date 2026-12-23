@@ -7,6 +7,7 @@ import {
   ItemsListRequestSchema,
   MarkClipsRequestSchema,
   MarkCreateRequestSchema,
+  EntityDeleteJobRequestSchema,
   MediaTrashIdsRequestSchema,
   MediaTrashListQuerySchema,
   PathPayloadSchema,
@@ -22,6 +23,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   router.get('/video/:id', Mark.findAllForVideo)
   router.post('/by-path', validateBody(PathPayloadSchema), Mark.findChaptersByPath)
   router.get('/trash', validateQuery(MediaTrashListQuerySchema), Mark.listTrash)
+  router.post('/deleteJob/start', validateBody(EntityDeleteJobRequestSchema), Mark.startDeleteJob)
   router.post('/trash/restore', validateBody(MediaTrashIdsRequestSchema), Mark.restoreTrash)
   router.post('/trash/purge', validateBody(MediaTrashIdsRequestSchema), Mark.purgeTrash)
   router.post('/trash/purgeExpired', Mark.purgeExpiredTrash)

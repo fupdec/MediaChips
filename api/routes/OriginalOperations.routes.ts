@@ -5,7 +5,7 @@ import {createOriginalOperationsService} from '../services/originals/service'
 import {resolveMediaLocation} from '../services/mediaSources/locations'
 import {getCloudDriveService} from '../services/cloudDrive'
 import path from 'path'
-import {OriginalBatchSchema} from '../../shared/originalOperations'
+import {ORIGINAL_BATCH_MAX_ITEMS, OriginalBatchSchema} from '../../shared/originalOperations'
 import {sourceConnections} from '../db/schema/mediaSources'
 
 export default function registerOriginalOperations(app: Express, db: ApiDb, service = createOriginalOperationsService(db)) {
@@ -28,8 +28,8 @@ export default function registerOriginalOperations(app: Express, db: ApiDb, serv
     if (drive.authenticated) destinations.push({id: 'google-drive', provider: 'gdrive', name: '', writable: drive.capabilities.move})
     res.json(destinations)
   }))
-  router.get('/media/:id', handle(async (req, res) => {
-    const resolved = resolveMediaLocation(db, z.coerce.number().int().positive().parse(req.params.id))
+  const sourceInfo = async (mediaId: number) => {
+    const resolved = resolveMediaLocation(db, mediaId)
     let parentKey: string | undefined
     let name = resolved.provider === 'local' ? path.basename(resolved.card.path) : resolved.provider === 'nas' ? path.posix.basename(resolved.location.resourceKey) : resolved.card.basename || resolved.card.name || ''
     let writable = resolved.provider === 'nas' || (resolved.provider === 'local' && !resolved.card.path.includes('://') && !resolved.card.path.includes('!/'))
@@ -38,9 +38,29 @@ export default function registerOriginalOperations(app: Express, db: ApiDb, serv
       writable = drive.status().capabilities.move
       try { const file = await drive.transport.getFileMeta(resolved.location.resourceKey); parentKey = file.parents?.[0] || 'root'; name = file.name } catch { writable = false }
     }
-    res.json({provider: resolved.provider, path: resolved.card.path, name, ext: resolved.card.ext, parentKey,
+    return {provider: resolved.provider, path: resolved.card.path, name, ext: resolved.card.ext, parentKey,
       source: resolved.provider === 'local' ? {key: resolved.card.path} : {connectionId: resolved.location.connectionId, key: resolved.location.resourceKey},
-      writable})
+      writable}
+  }
+  router.get('/media/:id', handle(async (req, res) => {
+    res.json(await sourceInfo(z.coerce.number().int().positive().parse(req.params.id)))
+  }))
+  // One request for a whole selection; an unavailable card is reported on its own and does not fail the rest.
+  router.post('/media/sources', express.json(), handle(async (req, res) => {
+    const {ids} = z.object({ids: z.array(z.number().int().positive()).min(1).max(ORIGINAL_BATCH_MAX_ITEMS)}).strict().parse(req.body)
+    const items: unknown[] = new Array(ids.length)
+    let next = 0
+    // Google Drive cards need a network request each, so a few run side by side.
+    await Promise.all(Array.from({length: Math.min(5, ids.length)}, async () => {
+      while (next < ids.length) {
+        const index = next++
+        const mediaId = ids[index]
+        try { items[index] = {mediaId, info: await sourceInfo(mediaId)} } catch (err) {
+          items[index] = {mediaId, error: (err as {code?: string}).code || 'operation_failed'}
+        }
+      }
+    }))
+    res.json({items})
   }))
   router.get('/jobs', handle((_req, res) => res.json(service.jobs())))
   router.get('/jobs/:id', handle((req, res) => res.json(service.job(id(req.params.id)))))

@@ -29,7 +29,7 @@ export async function applySceneScrapedTagNames({
       name,
       metaId,
       allTags,
-      (payload) => typedApi.createTags(payload),
+      (payload, options) => typedApi.createTags(payload, options),
     )
 
     if (!nextIds.includes(tagId)) {

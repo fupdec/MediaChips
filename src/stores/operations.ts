@@ -10,6 +10,12 @@ import type { MoveErrorMessage, MoveWsMessage } from '@/types/stores'
 import type { Locale } from '@/utils/translate'
 import type {OriginalOperation} from '@shared/originalOperations'
 import {originalOperationsApi} from '@/services/typedApi/originalOperations'
+import {createBulkMove, groupMoveErrors, runBulkMove, type BulkMoveResult, type BulkMoveState} from '@/services/bulkMove'
+
+/** Codes with their own text under `originals.errors`. */
+const KNOWN_MOVE_ERRORS = new Set(['network_error', 'drive_write_authorization', 'conflict', 'not_found', 'no_space',
+  'permission_denied', 'auth_required', 'read_only', 'source_changed', 'card_changed', 'size_mismatch', 'library_changed',
+  'invalid_path', 'invalid_file'])
 
 interface MovingRunOptions {
   onMessage?: (msg: MoveWsMessage) => void
@@ -30,6 +36,8 @@ interface MovingRunResult {
   elapsedSeconds?: number
   totalBytes?: number
   reason?: string
+  /** Files left at their old place: failed or never started. */
+  notMovedIds?: number[]
 }
 
 export const useOperationsStore = defineStore('useOperationsStore', {
@@ -38,7 +46,8 @@ export const useOperationsStore = defineStore('useOperationsStore', {
       dialog: false,
       active: false,
       folderPath: '',
-      callback: (_id?: number) => {},
+      /** Receives the ids moved since the previous call. */
+      callback: (_ids: number[]) => {},
       ids: [] as number[],
       items: null as Array<{ id: number; folder: string }> | null,
     },
@@ -66,7 +75,8 @@ export const useOperationsStore = defineStore('useOperationsStore', {
           if (job.state === 'completed' || job.state === 'failed' || job.state === 'interrupted') {
             const moved = job.items.filter(item => item.state === 'completed' || item.state === 'skipped').length
             const failed = job.items.length - moved
-            for (const item of job.items) if (item.mediaId && item.state === 'completed') this.moving.callback(item.mediaId)
+            const movedIds = job.items.filter(item => item.mediaId && item.state === 'completed').map(item => item.mediaId!)
+            if (movedIds.length) this.moving.callback(movedIds)
             if (failed) useNotificationsStore().setNotification({type: 'error', title, text: this.t('originals.errors.' + (job.items.find(item => item.error)?.error || 'operation_failed'))})
             return {success: failed === 0 && moved > 0, moved, failed, total: job.items.length, totalBytes, elapsedSeconds: (Date.now() - started) / 1000}
           }
@@ -323,7 +333,7 @@ export const useOperationsStore = defineStore('useOperationsStore', {
             case 'success':
               moved += 1
               if (typeof this.moving.callback === 'function' && msg.id) {
-                this.moving.callback(msg.id)
+                this.moving.callback([Number(msg.id)])
               }
               break
 
@@ -391,7 +401,8 @@ export const useOperationsStore = defineStore('useOperationsStore', {
       )
     },
 
-    async moveFiles() {
+    /** Undefined when nothing was started. */
+    async moveFiles(): Promise<MovingRunResult | undefined> {
       const items = Array.isArray(this.moving.items) && this.moving.items.length
         ? this.moving.items
         : (this.moving.ids || []).map(id => ({ id, folder: this.moving.folderPath }))
@@ -403,35 +414,111 @@ export const useOperationsStore = defineStore('useOperationsStore', {
         this.moving.items = null
         return
       }
+      // Another selection may be prepared while this one waits in the queue.
+      const onMoved = this.moving.callback
+      this.moving.items = null
+      return this._runBulkMove(createBulkMove(items), onMoved)
+    },
 
+    async _runBulkMove(
+      state: BulkMoveState,
+      onMoved: (ids: number[]) => void,
+      conflict: OriginalOperation['conflict'] = 'fail',
+    ): Promise<MovingRunResult> {
+      const tasks = useTasksStore()
       // Lazy-import to avoid circular deps
       const {useFsOperationsQueue} = await import('@/stores/fsOperationsQueue')
-      const queue = useFsOperationsQueue()
+      const count = state.total - state.movedIds.size
 
-      return queue.enqueue(
-        {label: `Move ${items.length} item(s)`, kind: 'move', entryCount: items.length},
+      return useFsOperationsQueue().enqueue(
+        {label: `Move ${count} item(s)`, kind: 'move', entryCount: count},
         async (): Promise<MovingRunResult> => {
           // Something conflicting may have started while this move waited in the queue.
           const heavyToken = await tasks.acquireHeavyTask('moving', {ignoreSameKind: true})
-          if (!heavyToken) {
-            this.moving.items = null
-            return {success: false, aborted: true, reason: 'busy'}
-          }
+          if (!heavyToken) return {success: false, aborted: true, reason: 'busy'}
+
+          const started = Date.now()
+          let stopRequested = false
+          const taskId = tasks.setTask({
+            title: this.t('operations.moving.title'),
+            subtitle: this.t('operations.moving.preparing'),
+            icon: 'file-move',
+            progress: 0,
+            action: () => { stopRequested = true },
+          })
+          this.moving.active = true
           try {
-            const operations: OriginalOperation[] = []
-            for (const item of items) {
-              const {data: info} = await originalOperationsApi.source(item.id)
-              operations.push({kind: 'move', mediaId: item.id, conflict: 'fail', target: {connectionId: info.source.connectionId,
-                key: info.provider === 'gdrive' ? item.folder : item.folder.replace(/[/\\]+$/, '') + (item.folder.includes('\\') ? '\\' : '/') + info.name,
-                ...(info.provider === 'gdrive' ? {name: info.name} : {})}})
+            const result = await runBulkMove(state, {
+              api: originalOperationsApi,
+              conflict,
+              shouldStop: () => stopRequested,
+              onMoved,
+              onProgress: ({processed, total, percent, fileName}) => tasks.updateTask(taskId, {
+                progress: percent,
+                subtitle: this.t('operations.moving.progress', {current: processed, total, file: fileName}),
+              }),
+            })
+            const elapsedSeconds = (Date.now() - started) / 1000
+            this._notifyBulkMove(state, result, elapsedSeconds, onMoved)
+            return {
+              success: !result.failed.length && !result.remainingIds.length,
+              moved: result.movedIds.length,
+              failed: result.failed.length,
+              total: state.total,
+              totalBytes: result.totalBytes,
+              elapsedSeconds,
+              notMovedIds: [...result.failed.map(item => item.id), ...result.remainingIds],
+              ...(result.stopped || result.lost ? {aborted: true} : {}),
             }
-            return await this.runOriginalOperations(operations)
           } finally {
+            tasks.removeTask(taskId)
             tasks.releaseHeavyTask(heavyToken)
-            this.moving.items = null
+            this.moving.active = false
           }
         },
       )
+    },
+
+    _notifyBulkMove(state: BulkMoveState, result: BulkMoveResult, elapsedSeconds: number, onMoved: (ids: number[]) => void) {
+      const notifications = useNotificationsStore()
+      const moved = result.movedIds.length
+      const {failed, remainingIds} = result
+      if (!failed.length && !remainingIds.length) {
+        if (moved) {
+          notifications.setNotification({
+            type: 'success',
+            title: this.t('operations.moving.title'),
+            text: this.t('operations.moving.complete_success', {
+              count: moved, size: this.formatSize(result.totalBytes), time: this.formatEta(Math.max(1, Math.round(elapsedSeconds))),
+            }),
+          })
+        }
+        return
+      }
+
+      const reasons = groupMoveErrors(failed)
+      const lines = [
+        this.t('operations.moving.done', {moved, total: state.total}),
+        ...reasons.map(({error, count}) => `${count} × ${this.t(`originals.errors.${KNOWN_MOVE_ERRORS.has(error) ? error : 'operation_failed'}`)}`),
+        ...(remainingIds.length ? [this.t('operations.moving.result_not_started', {count: remainingIds.length})] : []),
+        ...(result.lost ? [this.t('originals.errors.network_error')] : []),
+      ]
+      const again = (id: string, text: string, conflict: OriginalOperation['conflict']) => ({
+        id, text, close: true, action: () => { void this._runBulkMove(state, onMoved, conflict) },
+      })
+      notifications.setNotification({
+        type: moved || result.stopped ? 'warning' : 'error',
+        title: this.t(result.stopped ? 'operations.moving.stopped' : 'operations.moving.incomplete'),
+        text: lines.join('\n'),
+        context: failed.slice(0, 5).map(item => item.name),
+        timeout: 0,
+        actions: [
+          again('move-retry', this.t(failed.length ? 'notifications_text.items_delete_retry' : 'notifications_text.items_delete_continue'), 'fail'),
+          ...(reasons.some(item => item.error === 'conflict')
+            ? [again('move-keep-both', this.t('originals.conflicts.keep-both'), 'keep-both')]
+            : []),
+        ],
+      })
     },
   },
 })

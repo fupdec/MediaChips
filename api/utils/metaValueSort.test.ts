@@ -49,3 +49,10 @@ describe('metaValueSort', () => {
     expect(getItemMetaSortValue(item, 9, 'boolean')).toBe(0)
   })
 })
+
+it('uses natural file order in the legacy loader too', () => {
+  const items = ['10', '2', '1'].map((name, id) => ({id, name, basename: name, tags: [], values: [], key: String(id)}))
+  for (const field of ['name', 'basename']) {
+    expect(orderBy(items, [getItemSortIteratee(field)], ['asc']).map(item => item.name)).toEqual(['1', '2', '10'])
+  }
+})

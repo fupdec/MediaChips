@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Moving files can be stopped and continued; files that were not moved are listed with reasons, stay selected, and can be retried or saved under a different name.
+- Restoring and permanently deleting many Trash items shows a counter and can be stopped.
+- Deleting many tags, markers and playlists runs as one server job with progress, stop and retry.
+
+- Configure visible video marker tag categories from Marker Studio or the Video media type settings.
+
 - Optional automatic system-player playback for unsupported local videos; the built-in player starts transcoding when the browser reports an unsupported video codec or container.
 
 - The bulk editing dialog shows the current values of the selected items under each field, previews the result (what is added, removed or replaced and how many items change), and warns when a chosen mode has no value.
@@ -18,6 +24,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
 ### Fixed
+
+- Moving more than 500 files at once no longer fails, and one problem file no longer stops the rest.
+- Deleting a folder’s media on the Folders page reports files that were not deleted instead of always showing success.
+- Adding a selection to a playlist keeps the selection order, reports files that were already there or not added, and no longer sends one request per file.
+- Stop works while many files are being moved to Trash.
+- Applying or removing the tag tray on many items, and reading tags from paths, work in batches; tray failures are now shown instead of being ignored.
+- Selections above the request limits no longer fail in “Apply tags from similar”, “Add to tag photos”, “Add to gallery”, video conversion and original file operations.
+- Removing missing files from the folder check window reports files that were not removed and can be retried.
+- An interrupted unit change, playlist reorder or restore from Trash no longer leaves half of the records updated.
+
+- Scene and performer scraping passes tag name conflict options through to the server, preventing save failures when a scraped tag name is in Trash.
+
+- File names sort naturally (1, 2, 10), and the portrait 2:3 card preset now uses the correct ratio.
+- Root-folder relinking supports selecting all confirmed matches; missing-file repair shows unresolved choices first.
+- Applying repaired file paths reports progress and supports stopping validation without partial path updates; legacy files are no longer fully read twice during the same validation.
+
+- Moving files starts in the original file’s folder on Windows, and the native folder picker opens at the current destination.
 
 - Timeline hover previews no longer fail for 4096×2160 videos and other aspect ratios that produced odd preview tile dimensions.
 

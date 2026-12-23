@@ -630,8 +630,13 @@ async function onMoveFolderConfirm(paths: string[]) {
   const path = paths[0]?.trim()
   if (!path) return
   operationsStore.moving.folderPath = path
-  await operationsStore.moveFiles()
-  itemsStore.selection = []
   operationsStore.moving.dialog = false
+  const revision = itemsStore.selectionRevision
+  const result = await operationsStore.moveFiles()
+  // Nothing was started, or the user has selected something else during a long move.
+  if (!result || result.reason === 'busy' || revision !== itemsStore.selectionRevision) return
+  // Files that stayed in place remain selected, so they can be checked or moved again.
+  itemsStore.selection = result.notMovedIds ?? []
+  itemsStore.isSelect = itemsStore.selection.length > 0
 }
 </script>

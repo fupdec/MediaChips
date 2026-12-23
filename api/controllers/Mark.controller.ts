@@ -17,6 +17,7 @@ import {
   restoreTrashMarks,
   softDeleteMark,
 } from '../services/entityTrash'
+import {startEntityDeleteJob} from '../services/entityDeleteJob'
 import { getRequestBody } from '../types/http'
 
 export default function (db: ApiDb) {
@@ -204,6 +205,24 @@ export default function (db: ApiDb) {
     }
   }
 
+  const startDeleteJob = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const body = getRequestBody<{ids?: unknown[]; permanent?: boolean}>(req)
+      sendOk(res, startEntityDeleteJob(db, {
+        kind: 'mark',
+        ids: body.ids || [],
+        permanent: Boolean(body.permanent),
+        softDelete: softDeleteMark,
+        hardDelete: (id) => {
+          deleteMarkGeneratedAsset(getDbPath(), id)
+          marksRepo.deleteById(id)
+        },
+      }))
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while starting the delete job.')
+    }
+  }
+
   const deleteOne = function (req: ApiRequest, res: ApiResponse) {
     const markId = Number(req.params.id)
     const permanent = String((req.query as {permanent?: string} | undefined)?.permanent || '') === '1'
@@ -291,6 +310,7 @@ export default function (db: ApiDb) {
     getItems,
     getFilterMetas,
     deleteOne,
+    startDeleteJob,
     listTrash,
     restoreTrash,
     purgeTrash,

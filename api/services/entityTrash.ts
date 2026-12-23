@@ -139,82 +139,104 @@ export function softDeleteTag(db: ApiDb, tagId: number): boolean {
   return true
 }
 
+/**
+ * Moves one batch to Trash in a single transaction. Ids that no longer exist count as handled:
+ * there is nothing left to delete.
+ */
+export function softDeleteBatch(
+  db: ApiDb,
+  ids: number[],
+  softDelete: (db: ApiDb, id: number) => boolean,
+): void {
+  db.sqlite.transaction((batch: number[]) => {
+    for (const id of batch) softDelete(db, id)
+  })(ids)
+}
+
 export function restoreTrashMarks(db: ApiDb, ids: number[]): number[] {
-  const restored: number[] = []
-  for (const rawId of ids) {
-    const id = Number(rawId)
-    if (!Number.isFinite(id) || id <= 0) continue
-    const row = queryGet<AnyRecord>(db, `SELECT id, deletedAt FROM marks WHERE id = :id LIMIT 1`, {id})
-    if (!row?.deletedAt) continue
-    db.sqlite.prepare(`UPDATE marks SET deletedAt = NULL WHERE id = ?`).run(id)
-    restored.push(id)
-  }
-  return restored
+  return db.sqlite.transaction(() => {
+    const restored: number[] = []
+    for (const rawId of ids) {
+      const id = Number(rawId)
+      if (!Number.isFinite(id) || id <= 0) continue
+      const row = queryGet<AnyRecord>(db, `SELECT id, deletedAt FROM marks WHERE id = :id LIMIT 1`, {id})
+      if (!row?.deletedAt) continue
+      db.sqlite.prepare(`UPDATE marks SET deletedAt = NULL WHERE id = ?`).run(id)
+      restored.push(id)
+    }
+    return restored
+  })()
 }
 
 export function restoreTrashPlaylists(db: ApiDb, ids: number[]): number[] {
-  const restored: number[] = []
-  const updatedAt = nowIso()
-  for (const rawId of ids) {
-    const id = Number(rawId)
-    if (!Number.isFinite(id) || id <= 0) continue
-    const row = queryGet<AnyRecord>(db, `SELECT id, deletedAt FROM playlists WHERE id = :id LIMIT 1`, {id})
-    if (!row?.deletedAt) continue
-    db.sqlite.prepare(`UPDATE playlists SET deletedAt = NULL, updatedAt = ? WHERE id = ?`).run(updatedAt, id)
-    restored.push(id)
-  }
-  return restored
+  return db.sqlite.transaction(() => {
+    const restored: number[] = []
+    const updatedAt = nowIso()
+    for (const rawId of ids) {
+      const id = Number(rawId)
+      if (!Number.isFinite(id) || id <= 0) continue
+      const row = queryGet<AnyRecord>(db, `SELECT id, deletedAt FROM playlists WHERE id = :id LIMIT 1`, {id})
+      if (!row?.deletedAt) continue
+      db.sqlite.prepare(`UPDATE playlists SET deletedAt = NULL, updatedAt = ? WHERE id = ?`).run(updatedAt, id)
+      restored.push(id)
+    }
+    return restored
+  })()
 }
 
 export function restoreTrashSavedFilters(db: ApiDb, ids: number[]): number[] {
-  const restored: number[] = []
-  const updatedAt = nowIso()
-  for (const rawId of ids) {
-    const id = Number(rawId)
-    if (!Number.isFinite(id) || id <= 0) continue
-    const row = queryGet<AnyRecord>(db, `SELECT id, deletedAt FROM savedFilters WHERE id = :id LIMIT 1`, {id})
-    if (!row?.deletedAt) continue
-    db.sqlite.prepare(`UPDATE savedFilters SET deletedAt = NULL, updatedAt = ? WHERE id = ?`).run(updatedAt, id)
-    restored.push(id)
-  }
-  return restored
+  return db.sqlite.transaction(() => {
+    const restored: number[] = []
+    const updatedAt = nowIso()
+    for (const rawId of ids) {
+      const id = Number(rawId)
+      if (!Number.isFinite(id) || id <= 0) continue
+      const row = queryGet<AnyRecord>(db, `SELECT id, deletedAt FROM savedFilters WHERE id = :id LIMIT 1`, {id})
+      if (!row?.deletedAt) continue
+      db.sqlite.prepare(`UPDATE savedFilters SET deletedAt = NULL, updatedAt = ? WHERE id = ?`).run(updatedAt, id)
+      restored.push(id)
+    }
+    return restored
+  })()
 }
 
 export function restoreTrashTags(db: ApiDb, ids: number[]): number[] {
-  const restored: number[] = []
-  for (const rawId of ids) {
-    const id = Number(rawId)
-    if (!Number.isFinite(id) || id <= 0) continue
-    const row = queryGet<AnyRecord>(db, `
-      SELECT id, deletedAt, trashOriginalName, name
-      FROM tags WHERE id = :id LIMIT 1
-    `, {id})
-    if (!row?.deletedAt) continue
+  return db.sqlite.transaction(() => {
+    const restored: number[] = []
+    for (const rawId of ids) {
+      const id = Number(rawId)
+      if (!Number.isFinite(id) || id <= 0) continue
+      const row = queryGet<AnyRecord>(db, `
+        SELECT id, deletedAt, trashOriginalName, name
+        FROM tags WHERE id = :id LIMIT 1
+      `, {id})
+      if (!row?.deletedAt) continue
 
-    const originalName = String(row.trashOriginalName || '').trim()
-    if (!originalName) continue
+      const originalName = String(row.trashOriginalName || '').trim()
+      if (!originalName) continue
 
-    const conflict = queryGet<{id?: number}>(db, `
-      SELECT id FROM tags
-      WHERE lower(trim(name)) = lower(trim(:name))
-        AND id != :id
-        AND (deletedAt IS NULL OR deletedAt = '')
-      LIMIT 1
-    `, {name: originalName, id})
-    if (conflict?.id) continue
+      const conflict = queryGet<{id?: number}>(db, `
+        SELECT id FROM tags
+        WHERE lower(trim(name)) = lower(trim(:name))
+          AND id != :id
+          AND (deletedAt IS NULL OR deletedAt = '')
+        LIMIT 1
+      `, {name: originalName, id})
+      if (conflict?.id) continue
 
-    const updatedAt = nowIso()
-    db.sqlite.prepare(`
-      UPDATE tags
-      SET name = ?,
-          deletedAt = NULL,
-          trashOriginalName = NULL,
-          updatedAt = ?
-      WHERE id = ?
-    `).run(originalName, updatedAt, id)
-    restored.push(id)
-  }
-  return restored
+      const updatedAt = nowIso()
+      db.sqlite.prepare(`
+        UPDATE tags
+        SET name = ?,
+            deletedAt = NULL,
+            trashOriginalName = NULL,
+            updatedAt = ?
+        WHERE id = ?
+      `).run(originalName, updatedAt, id)
+      restored.push(id)
+    }
+    return restored
+  })()
 }
 
 export function listTrashMarks(db: ApiDb, limit = 200, offset = 0): EntityTrashItem[] {

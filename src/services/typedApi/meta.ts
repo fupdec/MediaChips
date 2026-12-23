@@ -1,3 +1,4 @@
+import {chunkIds} from '@/utils/trashBatches'
 import { apiClient } from '../apiClient'
 import type {OpenverseImage, TagPhoto, TagPhotoSource} from '@shared/tagPhotos'
 import type {TagCrop, TagImageSlot, TagImageSlotInfo} from '@shared/tagCover'
@@ -359,6 +360,10 @@ export const metaApi = {
     return apiClient.post(API_ROUTES.tagsInMedia, body)
   },
 
+  postTagsInTag(body: CreateTagsInTagOnePayload[]) {
+    return apiClient.post(API_ROUTES.tagsInTag, body)
+  },
+
   createTags(body: CreateTagPayload[], options?: {onTrashNameConflict?: 'restore' | 'purge' | 'create'}) {
     return apiClient.post<Tag[]>(API_ROUTES.tag, body, {
       params: options?.onTrashNameConflict
@@ -558,8 +563,16 @@ export const metaApi = {
     return apiClient.post<{gallery: GalleryListItem}>(`${API_ROUTES.gallery}/from-tag`, {tagId, title})
   },
 
-  addGalleryImages(id: number, mediaIds: number[], applyTags = false) {
-    return apiClient.post<{added: number; tagged: number; gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}/images`, {mediaIds, applyTags})
+  /** Sent in parts: the server accepts up to 5000 ids per request. */
+  async addGalleryImages(id: number, mediaIds: number[], applyTags = false) {
+    const send = (ids: number[]) => apiClient.post<{added: number; tagged: number; gallery: GalleryListItem}>(`${API_ROUTES.gallery}/${id}/images`, {mediaIds: ids, applyTags})
+    const [first = [], ...rest] = chunkIds(mediaIds, 2000)
+    const response = await send(first)
+    for (const ids of rest) {
+      const {data} = await send(ids)
+      response.data = {added: response.data.added + data.added, tagged: response.data.tagged + data.tagged, gallery: data.gallery}
+    }
+    return response
   },
 
   reorderGalleryImages(id: number, mediaIds: number[]) {
@@ -637,11 +650,25 @@ export const metaApi = {
     return apiClient.post<{photo: TagPhoto}>(`${API_ROUTES.tag}/${tagId}/photos`, body)
   },
 
-  addTagPhotosFromLibrary(tagId: number, mediaIds: number[]) {
-    return apiClient.post<{added: TagPhoto[]; duplicates: number; skipped: number; limitReached: boolean}>(
+  /** Sent in parts: the server accepts up to 500 ids per request. */
+  async addTagPhotosFromLibrary(tagId: number, mediaIds: number[]) {
+    const send = (ids: number[]) => apiClient.post<{added: TagPhoto[]; duplicates: number; skipped: number; limitReached: boolean}>(
       `${API_ROUTES.tag}/${tagId}/photos/from-library`,
-      {mediaIds},
+      {mediaIds: ids},
     )
+    const [first = [], ...rest] = chunkIds(mediaIds)
+    const response = await send(first)
+    for (const ids of rest) {
+      if (response.data.limitReached) break
+      const {data} = await send(ids)
+      response.data = {
+        added: [...response.data.added, ...data.added],
+        duplicates: response.data.duplicates + data.duplicates,
+        skipped: response.data.skipped + data.skipped,
+        limitReached: data.limitReached,
+      }
+    }
+    return response
   },
 
   updateTagPhoto(tagId: number, photoId: number, body: {favorite?: boolean; caption?: string | null; year?: number | null}) {

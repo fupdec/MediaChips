@@ -1,7 +1,8 @@
 import {computed} from 'vue'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {typedApi} from '@/services/typedApi'
-import type {BulkJobSnapshot} from '@/services/typedApi/media'
+import {linkTagsInBatches} from '@/services/bulkTagLinks'
+import {suggestTagsForMany} from '@/services/suggestTagsBatch'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useSettingsStore} from '@/stores/settings'
@@ -17,6 +18,7 @@ import {openTagPhotosViewer} from '@/composable/openTagPhotos'
 import {useMoveTagsToCategory} from '@/composable/useMoveTagsToCategory'
 import {applyTagColorFromMainImage, canPickTagColorFromImage} from '@/composable/tagColorFromMainImage'
 import {flattenTagCategories} from '@/utils/tagCategoryTree'
+import {chunkIds} from '@/utils/trashBatches'
 import path from 'path-browserify'
 import {
   getCurrentMediaType,
@@ -67,6 +69,8 @@ import {
   zipArchiveBasename,
 } from '@shared/zipPath'
 import {notifyRequestError} from '@/services/requestErrorNotice'
+import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
+import {addMediaToPlaylist as addToPlaylist, notifyPlaylistAdd} from '@/services/playlistAddMedia'
 
 interface DeleteItemPayload extends DeleteEntityOnePayload {
   with_file: boolean
@@ -999,42 +1003,53 @@ export default function useItemContextMenu(
       videos.push(item)
     }
 
-    let vals: ParsePathTagEntry[] = []
-    let updated: number[] = []
-    try {
-      const parseResponse = await typedApi.parsePathTags({
-        paths: videos.map((entry) => ({path: entry.path, mediaId: entry.id})),
-      })
-      vals = parseResponse.data || []
-    } catch (e) {
-      console.error(e)
-      for (const video of videos) {
-        const parsed = parseFilePath(String(video.path ?? ''), video.id, {
-          tags: store.tags,
-          assigned: itemsStore.assigned,
-        })
-        vals = [...vals, ...parsed]
-      }
-    }
-
-    updated = [...new Set(vals.map((entry) => Number(entry.mediaId)).filter(Boolean))]
-
-    const added: number[] = []
-    for (const val of vals) {
-      await typedApi.createTagsInMediaOne(val)
-        .then(() => {
-          added.push(1)
-        })
-        .catch((e) => {
-          console.log(e)
-        })
-    }
     const locale = settingsStore.locale as Locale
+    const chunks = chunkIds(videos, 100)
+    let stopped = false
+    const taskId = chunks.length > 1 ? tasksStore.setTask({
+      title: translate('context_menu.parse_tags_in_path', {}, locale),
+      icon: 'text-box-search',
+      progress: 0,
+      action: () => { stopped = true },
+    }) : null
+
+    const updatedIds = new Set<number>()
+    let addedCount = 0
+    let failedCount = 0
+    try {
+      for (const [index, chunk] of chunks.entries()) {
+        if (stopped) break
+        let vals: ParsePathTagEntry[] = []
+        try {
+          const parseResponse = await typedApi.parsePathTags({
+            paths: chunk.map((entry) => ({path: entry.path, mediaId: entry.id})),
+          })
+          vals = parseResponse.data || []
+        } catch (e) {
+          console.error(e)
+          vals = chunk.flatMap((video) => parseFilePath(String(video.path ?? ''), video.id, {
+            tags: store.tags,
+            assigned: itemsStore.assigned,
+          }))
+        }
+
+        const result = await linkTagsInBatches(vals, (links) => typedApi.postTagsInMedia(links))
+        if (result.failed.length) console.error('Error linking parsed path tags:', result.error)
+        addedCount += result.added.length
+        failedCount += result.failed.length
+        for (const val of vals) if (Number(val.mediaId)) updatedIds.add(Number(val.mediaId))
+        if (taskId !== null) tasksStore.updateTask(taskId, {progress: (index + 1) / chunks.length * 100})
+      }
+    } finally {
+      if (taskId !== null) tasksStore.removeTask(taskId)
+    }
+
+    const updated = [...updatedIds]
     setNotification({
-      type: added.length > 0 ? 'success' : 'info',
+      type: failedCount > 0 ? 'warning' : addedCount > 0 ? 'success' : 'info',
       title: translate('notifications_text.parsing_completed', {}, locale),
       context: videos.slice(0, 3).map(video => video.name || video.path),
-      text: translate('notifications_text.tags_added_count', {count: added.length}, locale),
+      text: translate('notifications_text.tags_added_count', {count: addedCount}, locale),
       icon: 'text-box-search',
     })
 
@@ -1209,14 +1224,14 @@ export default function useItemContextMenu(
     if (!ids.length || !isMediaPageItem(item, type)) return
 
     try {
-      const response = await typedApi.suggestTagsFromSimilar({
-        mediaIds: ids,
+      const {applied, suggested} = await suggestTagsForMany(ids, {
         apply: true,
         tagLimit: 12,
         neighborLimit: 24,
+      }, {
+        title: tr('context_menu.apply_tags_from_similar'),
+        icon: 'tag-plus-outline',
       })
-      const applied = Number(response.data?.applied || 0)
-      const suggested = Number(response.data?.suggested || 0)
       if (!applied && !suggested) {
         setNotification({
           type: 'info',
@@ -1387,19 +1402,23 @@ export default function useItemContextMenu(
     const ids = media.map(entry => entry.id)
     if (!ids.length) return
 
-    const cb = (id?: number): void => {
-      if (id == null) return
+    const cb = (movedIds: number[]): void => {
       listSync.getItemsFromDb({
-        ids: [id],
+        ids: movedIds,
         type: 'media',
       })
     }
 
-    operationsStore.moving.dialog = true
     operationsStore.moving.ids = ids
     operationsStore.moving.items = null
-    operationsStore.moving.folderPath = path.dirname(media[0].path || '')
+    // path-browserify uses POSIX separators, including when the server runs on Windows.
+    const sourcePath = media[0].path || ''
+    let folder = path.dirname(sourcePath.replace(/\\/g, '/'))
+    // Preserve the drive root: C: is relative to the drive's working directory.
+    if (/^[a-z]:$/i.test(folder)) folder += '/'
+    operationsStore.moving.folderPath = sourcePath.includes('\\') ? folder.replace(/\//g, '\\') : folder
     operationsStore.moving.callback = cb
+    operationsStore.moving.dialog = true
   }
 
   const organizeFolderByTag = async (): Promise<void> => {
@@ -1411,32 +1430,17 @@ export default function useItemContextMenu(
   }
 
   const addMediaToPlaylist = async (mediaId: number, playlistId: number): Promise<void> => {
-    const arr: Array<{ mediaId: number; playlistId: number }> = []
-    if (isSelectMode()) {
-      arr.push(...itemsStore.selection.map((id) => ({
-        mediaId: id,
-        playlistId,
-      })))
-    } else {
-      arr.push({
-        mediaId,
-        playlistId,
-      })
-    }
-
-    for (const data of arr) {
-      try {
-        await typedApi.addMediaToPlaylist(data)
-      } catch (e) {
-        console.error(e)
-      }
-    }
-
-    itemsStore.isSelect = false
-    listSync.getItemsFromDb({
-      ids: itemsStore.selection,
-      type: 'media',
+    const locale = settingsStore.locale as Locale
+    const ids = isSelectMode() ? [...itemsStore.selection] : [mediaId]
+    const result = await addToPlaylist(playlistId, ids)
+    notifyPlaylistAdd(result, {
+      title: translate('playlists.add_to_playlist', {}, locale),
+      name: String(store.playlists?.find((playlist: Playlist) => playlist.id === playlistId)?.name ?? ''),
+      t: (key, params) => translate(key, params, locale),
     })
+    // Keep the selection when something was not added, so the user can try again.
+    if (!result.failedIds.length) itemsStore.isSelect = false
+    listSync.getItemsFromDb({ids, type: 'media'})
   }
 
   const resolveSelectedMedia = resolveSelectedMediaItems
@@ -1475,141 +1479,40 @@ export default function useItemContextMenu(
     const hasZipGallery = zipArchiveNames.length > 0
 
     /**
-     * Select-all style deletes can cover 100k+ media. One request per item is far too slow
-     * and gives no feedback, so ids go to the server in batches (one transaction each),
-     * the list shrinks as batches finish and a progress notification can be stopped.
+     * Select-all style deletes can cover 100k+ items, so a selection goes to one server job:
+     * progress can be stopped, and only confirmed ids leave the list.
      */
-    const runMediaBatchDelete = async ({
-      ids,
+    const runSelectionDelete = async ({
       withFile,
       permanent,
     }: {
-      ids: number[]
       withFile: boolean
       permanent: boolean
     }): Promise<void> => {
-      const total = ids.length
+      const ids = [...selectedIds]
       const namesById = new Map(previewCandidates.map(entry => [entry.id, entry.name]))
-      const deleteContext = (selected: number[]) => selected.slice(0, 3).map(id => namesById.get(id) || `#${id}`)
-      let jobId: string | null = null
-      let cancelled = false
 
       // Clear selection up front so the same ids cannot be submitted twice while this runs.
       itemsStore.selection = []
       itemsStore.selected_last = null
       itemsStore.isSelect = false
 
-      /** Follows one server job (new or resumed) to its end and reports the outcome. */
-      const follow = async (begin: () => Promise<BulkJobSnapshot>): Promise<void> => {
-        cancelled = false
-        const progressId = total > 500
-          ? notificationsStore.setNotification({
-            type: 'info',
-            icon: 'delete-outline',
-            title: translate(
-              permanent ? 'notifications_text.items_delete_progress' : 'notifications_text.items_trash_progress',
-              {},
-              locale,
-            ),
-            text: `0 / ${total}`,
-            timeout: 0,
-            progressPercent: 0,
-            actions: [
-              {
-                id: 'delete-stop',
-                text: translate('notifications_text.items_delete_stop', {}, locale),
-                close: true,
-                action: () => {
-                  cancelled = true
-                  if (jobId) void typedApi.stopMediaDeleteJob(jobId).catch(error => console.error(error))
-                },
-              },
-            ],
-          })
-          : null
-
-        let job: BulkJobSnapshot | null = null
-        try {
-          job = await begin()
-          jobId = job.id
-          if (cancelled) void typedApi.stopMediaDeleteJob(job.id).catch(error => console.error(error))
-          while (job.status === 'running' || job.status === 'stopping') {
-            await new Promise(resolve => setTimeout(resolve, 400))
-            job = (await typedApi.getMediaDeleteJob(job.id)).data
-            if (progressId != null) {
-              notificationsStore.updateNotification(progressId, {
-                text: `${job.processed} / ${job.total}`,
-                progressPercent: Math.round((job.processed / Math.max(1, job.total)) * 100),
-              })
-            }
-          }
-        } catch (e) {
-          // Lost contact with the server: keep everything that was not confirmed deleted.
-          console.error(e)
-          job = null
-        }
-        if (progressId != null) notificationsStore.closeNotification(progressId)
-
-        const doneIds = job?.doneIds ?? []
-        const failedIds = job?.failedIds ?? ids
-        const doneSet = new Set(doneIds)
-        const failedSet = new Set(failedIds)
-        const remainingIds = ids.filter(id => !doneSet.has(id) && !failedSet.has(id))
-        if (doneIds.length) listSync.removeEntitiesFromState({ids: doneIds, type})
-        itemsStore.selection = [...new Set([...failedIds.filter(id => !doneSet.has(id)), ...remainingIds])]
-        itemsStore.selectionAnchor = null
-        itemsStore.isSelect = itemsStore.selection.length > 0
-
-        // Continue what was not reached and retry only what failed, on the same server job.
-        const resumeAction = job && (job.status === 'stopped' || job.failedCount > 0)
-          ? [{
-            id: 'delete-resume',
-            text: translate(
-              job.status === 'stopped' ? 'notifications_text.items_delete_continue' : 'notifications_text.items_delete_retry',
-              {},
-              locale,
-            ),
-            close: true,
-            action: () => {
-              const id = job!.id
-              void follow(async () => (await typedApi.resumeMediaDeleteJob(id)).data)
-            },
-          }]
-          : undefined
-
-        if (cancelled || job?.status === 'stopped') {
-          notificationsStore.setNotification({
-            type: 'warning',
-            title: translate('notifications_text.items_delete_stopped', {}, locale),
-            text: translate('notifications_text.items_delete_stopped_count', {done: doneIds.length, total}, locale),
-            context: deleteContext(doneIds),
-            timeout: 0,
-            actions: resumeAction,
-          })
-        } else if (failedIds.length) {
-          notificationsStore.setNotification({
-            type: 'warning',
-            title: translate('notifications_text.items_delete_failed', {}, locale),
-            text: translate('notifications_text.items_delete_failed_count', {count: failedIds.length}, locale),
-            context: deleteContext(failedIds),
-            timeout: 0,
-            actions: resumeAction,
-          })
-        } else {
-          notificationsStore.setNotification({
-            type: 'info',
-            title: !permanent
-              ? translate('notifications_text.items_moved_to_trash', {}, locale)
-              : translate('notifications_text.items_deleted', {}, locale),
-            text: translate('notifications_text.items_delete_summary', {count: doneIds.length}, locale),
-            context: deleteContext(doneIds),
-          })
-        }
-
-        eventBus.emit('update:watcher')
-      }
-
-      await follow(async () => (await typedApi.startMediaDeleteJob({ids, with_file: withFile, permanent})).data)
+      await runBulkDeleteJob({
+        ids,
+        permanent,
+        describe: selected => selected.slice(0, 3).map(id => namesById.get(id) || `#${id}`),
+        start: () => type === 'tag'
+          ? typedApi.startEntityDeleteJob('Tag', {ids, permanent})
+          : typedApi.startMediaDeleteJob({ids, with_file: withFile, permanent}),
+        onSettled: async ({doneIds, failedIds, remainingIds}) => {
+          if (doneIds.length) listSync.removeEntitiesFromState({ids: doneIds, type})
+          itemsStore.selection = [...failedIds, ...remainingIds]
+          itemsStore.selectionAnchor = null
+          itemsStore.isSelect = itemsStore.selection.length > 0
+          if (type === 'tag') await reloadTagsCatalog()
+          else eventBus.emit('update:watcher')
+        },
+      })
     }
 
     const runDelete = async ({
@@ -1625,8 +1528,8 @@ export default function useItemContextMenu(
     }): Promise<void> => {
       const ids = selectedIds
 
-      if (type === 'media' && bulkSelection && !deleteZipGallery) {
-        await runMediaBatchDelete({ids: [...ids], withFile, permanent})
+      if (bulkSelection && (type === 'tag' || (type === 'media' && !deleteZipGallery))) {
+        await runSelectionDelete({withFile, permanent})
         return
       }
 

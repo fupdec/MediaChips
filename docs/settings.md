@@ -141,3 +141,5 @@ in place. Infinite scrolling fetches pages incrementally and retains appended
 cards, including tags, so scrolling back does not lose real-height rows; this change does not introduce hidden range spacers or pretend that its DOM
 stays bounded over an arbitrarily long scroll. Distant scrollbar jumps are only
 available in the fixed-height virtual modes.
+
+Video media type settings include a marker tag category dialog, also available beside the tag picker in Marker Studio. The library preference defaults to all categories and can be restricted to a chosen set, including an empty set. Existing markers are preserved.

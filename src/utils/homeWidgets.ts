@@ -35,6 +35,24 @@ export const HOME_WIDGETS_WITH_LIMIT = [
 
 export type HomeWidgetWithLimit = typeof HOME_WIDGETS_WITH_LIMIT[number]
 
+export const TOP_TAGS_SORT_PRESETS = [
+  'personal',
+  'favorites',
+  'recent',
+  'views',
+  'mediaCount',
+  'category',
+] as const
+
+export type TopTagsSortPreset = typeof TOP_TAGS_SORT_PRESETS[number]
+
+export interface TopTagsWidgetConfig {
+  defaultMode: TopTagsSortPreset
+  modeByMetaId: Record<string, TopTagsSortPreset>
+  pinnedMetaIds: number[]
+  hiddenMetaIds: number[]
+}
+
 export interface HomeWidgetsConfig {
   order: HomeWidgetId[]
   enabled: Record<HomeWidgetId, boolean>
@@ -42,6 +60,14 @@ export interface HomeWidgetsConfig {
   collapsed: Record<string, boolean>
   /** Tints the widget cards with the primary colour (Vuetify's "tonal" look). */
   tonal: boolean
+  topTags: TopTagsWidgetConfig
+}
+
+export const DEFAULT_TOP_TAGS_WIDGET_CONFIG: TopTagsWidgetConfig = {
+  defaultMode: 'personal',
+  modeByMetaId: {},
+  pinnedMetaIds: [],
+  hiddenMetaIds: [],
 }
 
 export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
@@ -103,6 +129,12 @@ export const DEFAULT_HOME_WIDGETS_CONFIG: HomeWidgetsConfig = {
     extendedStats: false,
   },
   tonal: true,
+  topTags: {
+    defaultMode: DEFAULT_TOP_TAGS_WIDGET_CONFIG.defaultMode,
+    modeByMetaId: {},
+    pinnedMetaIds: [],
+    hiddenMetaIds: [],
+  },
 }
 
 function cloneDefaultConfig(): HomeWidgetsConfig {
@@ -112,6 +144,55 @@ function cloneDefaultConfig(): HomeWidgetsConfig {
     limits: { ...DEFAULT_HOME_WIDGETS_CONFIG.limits },
     collapsed: { ...DEFAULT_HOME_WIDGETS_CONFIG.collapsed },
     tonal: DEFAULT_HOME_WIDGETS_CONFIG.tonal,
+    topTags: {
+      defaultMode: DEFAULT_TOP_TAGS_WIDGET_CONFIG.defaultMode,
+      modeByMetaId: {},
+      pinnedMetaIds: [],
+      hiddenMetaIds: [],
+    },
+  }
+}
+
+const VALID_TOP_TAGS_PRESETS = new Set<string>(TOP_TAGS_SORT_PRESETS)
+
+function isTopTagsPreset(value: unknown): value is TopTagsSortPreset {
+  return typeof value === 'string' && VALID_TOP_TAGS_PRESETS.has(value)
+}
+
+function normalizePositiveIds(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<number>()
+  const out: number[] = []
+  for (const item of raw) {
+    const id = Number(item)
+    if (Number.isInteger(id) && id > 0 && !seen.has(id)) {
+      seen.add(id)
+      out.push(id)
+    }
+  }
+  return out
+}
+
+function mergeTopTagsConfig(raw: Partial<TopTagsWidgetConfig> | undefined): TopTagsWidgetConfig {
+  const defaultMode = isTopTagsPreset(raw?.defaultMode)
+    ? raw.defaultMode
+    : DEFAULT_TOP_TAGS_WIDGET_CONFIG.defaultMode
+
+  const modeByMetaId: Record<string, TopTagsSortPreset> = {}
+  if (raw?.modeByMetaId && typeof raw.modeByMetaId === 'object') {
+    for (const [key, value] of Object.entries(raw.modeByMetaId)) {
+      const id = Number(key)
+      if (Number.isInteger(id) && id > 0 && isTopTagsPreset(value)) {
+        modeByMetaId[String(id)] = value
+      }
+    }
+  }
+
+  return {
+    defaultMode,
+    modeByMetaId,
+    pinnedMetaIds: normalizePositiveIds(raw?.pinnedMetaIds),
+    hiddenMetaIds: normalizePositiveIds(raw?.hiddenMetaIds),
   }
 }
 
@@ -167,8 +248,9 @@ export function mergeHomeWidgetsConfig(parsed: Partial<HomeWidgetsConfig> = {}):
   }
 
   const tonal = typeof parsed.tonal === 'boolean' ? parsed.tonal : base.tonal
+  const topTags = mergeTopTagsConfig(parsed.topTags)
 
-  return { order, enabled, limits, collapsed, tonal }
+  return { order, enabled, limits, collapsed, tonal, topTags }
 }
 
 export function serializeHomeWidgetsConfig(config: Partial<HomeWidgetsConfig>): string {
@@ -184,5 +266,14 @@ export function setHomeWidgetCollapsed(
   if (config.collapsed[widgetId] !== undefined) {
     config.collapsed[widgetId] = isCollapsed
   }
+  return serializeHomeWidgetsConfig(config)
+}
+
+export function updateHomeTopTagsConfig(
+  rawConfig: string | HomeWidgetsConfig | null | undefined,
+  updater: (current: TopTagsWidgetConfig) => TopTagsWidgetConfig,
+): string {
+  const config = mergeHomeWidgetsConfig(parseHomeWidgetsConfig(rawConfig))
+  config.topTags = mergeTopTagsConfig(updater(config.topTags))
   return serializeHomeWidgetsConfig(config)
 }

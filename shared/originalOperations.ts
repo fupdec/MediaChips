@@ -22,7 +22,13 @@ export const OriginalOperationSchema = z.object({
   if (item.removeSource && item.kind !== 'transfer') ctx.addIssue({code: 'custom', message: 'removeSource is only valid for transfers'})
   if (item.removeSource && !item.confirmDelete) ctx.addIssue({code: 'custom', message: 'Explicit source deletion confirmation required'})
 })
-export const OriginalBatchSchema = z.object({items: z.array(OriginalOperationSchema).min(1).max(500)}).strict()
+/** Upper bound of one server job; bigger selections are sent as several jobs. */
+export const ORIGINAL_BATCH_MAX_ITEMS = 500
+export const OriginalBatchSchema = z.object({
+  items: z.array(OriginalOperationSchema).min(1).max(ORIGINAL_BATCH_MAX_ITEMS),
+  /** Items do not depend on each other: a problem with one file does not hold back the rest. */
+  continueOnError: z.boolean().optional(),
+}).strict()
 export type OriginalOperation = z.infer<typeof OriginalOperationSchema>
 export type OriginalTarget = z.infer<typeof OriginalTargetSchema>
 export type OriginalItem = OriginalOperation & {
@@ -49,5 +55,6 @@ export type OriginalJob = {
   state: 'queued' | 'awaiting_upload' | 'running' | 'failed' | 'completed' | 'interrupted'
   createdAt: string
   items: OriginalItem[]
+  continueOnError?: boolean
   connectionVersions?: Record<string, string>
 }

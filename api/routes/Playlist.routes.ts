@@ -4,6 +4,7 @@ import express from 'express'
 import createPlaylistController from '../controllers/Playlist.controller'
 import { validateBody, validateQuery } from '../middleware/validateBody'
 import {
+  EntityDeleteJobRequestSchema,
   MediaTrashIdsRequestSchema,
   MediaTrashListQuerySchema,
   PlaylistWriteRequestSchema,
@@ -15,6 +16,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   router.post('/', validateBody(PlaylistWriteRequestSchema), Playlist.create)
   router.get('/trash', validateQuery(MediaTrashListQuerySchema), Playlist.listTrash)
+  router.post('/deleteJob/start', validateBody(EntityDeleteJobRequestSchema), Playlist.startDeleteJob)
   router.post('/trash/restore', validateBody(MediaTrashIdsRequestSchema), Playlist.restoreTrash)
   router.post('/trash/purge', validateBody(MediaTrashIdsRequestSchema), Playlist.purgeTrash)
   router.post('/trash/purgeExpired', Playlist.purgeExpiredTrash)

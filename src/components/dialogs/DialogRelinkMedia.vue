@@ -29,8 +29,18 @@
             </template>
           </v-text-field>
         </div>
+        <div v-if="saving" role="status" class="mt-3">
+          <v-progress-linear :model-value="relinkTotal ? relinkProcessed / relinkTotal * 100 : 0" />
+          <div>{{ relinkProcessed }} / {{ relinkTotal }}</div>
+          <div class="text-caption relink-path">{{ relinkPath }}</div>
+          <v-btn variant="text" @click="stopRelinking">{{ t('common.stop') }}</v-btn>
+        </div>
         <v-alert v-if="error" type="error" variant="tonal" class="mt-4">{{ error }}</v-alert>
         <div v-if="checked && !candidates.length" class="mt-4">{{ t('media.relink.no_matches') }}</div>
+        <v-checkbox v-if="candidates.length" :model-value="allSelected"
+          :indeterminate="someSelected && !allSelected" :label="t('media.relink.select_all')"
+          :disabled="busy || !selectableIds.length" hide-details
+          @update:model-value="toggleAll" />
         <v-list v-if="candidates.length" class="mt-4 relink-dialog__results" lines="three">
           <v-list-item v-for="item in candidates" :key="item.id" class="relink-dialog__result">
             <template #prepend>
@@ -59,12 +69,14 @@
 </template>
 
 <script setup lang="ts">
+import {useMediaRelinking} from '@/composable/useMediaRelinking'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
 import {normalizePastedFilePath} from '@/utils/filePathInput'
 import {setNotification} from '@/services/notificationService'
 import {parseMediaFilePath} from '@shared/mediaPath'
+import {selectableRelinkIds} from '@shared/mediaRelink'
 import type {MediaRelinkCandidate} from '@shared/mediaRelink'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DialogBrowseFolder from './DialogBrowseFolder.vue'
@@ -79,6 +91,7 @@ const emit = defineEmits<{
   applied: [matches: MediaRelinkCandidate[]]
 }>()
 const {t} = useI18n()
+const {relink: applyWithProgress, stop: stopRelinking, processed: relinkProcessed, total: relinkTotal, currentPath: relinkPath} = useMediaRelinking()
 const dialog = computed({get: () => props.modelValue, set: (value) => emit('update:modelValue', value)})
 const oldRoot = ref('')
 const destination = ref('')
@@ -118,6 +131,12 @@ const headerButtons = computed(() => [
   },
 ])
 const selectable = (item: MediaRelinkCandidate) => item.status === 'same' || (item.status === 'unknown' && confirmed.value[item.id])
+const selectableIds = computed(() => selectableRelinkIds(candidates.value, confirmed.value))
+const allSelected = computed(() => selectableIds.value.length > 0 && selectableIds.value.every((id) => selected.value.includes(id)))
+const someSelected = computed(() => selectableIds.value.some((id) => selected.value.includes(id)))
+function toggleAll(value: boolean | null) {
+  selected.value = value ? [...selectableIds.value] : []
+}
 const normalizeDestination = (value: string) => { destination.value = String(normalizePastedFilePath(value) || '') }
 const onBrowse = (paths: string[]) => { if (paths[0]) destination.value = paths[0] }
 const onBrowseOld = (paths: string[]) => { if (paths[0]) oldRoot.value = paths[0] }
@@ -165,7 +184,7 @@ async function apply() {
   saving.value = true
   error.value = ''
   try {
-    await typedApi.applyMediaRelinks(matches.map((item) => ({...item, confirmedOriginal: confirmed.value[item.id] === true})))
+    await applyWithProgress(matches.map((item) => ({...item, confirmedOriginal: confirmed.value[item.id] === true})))
     emit('applied', matches)
     setNotification({type: 'success', text: t('media.relink.done', {count: matches.length})})
     dialog.value = false

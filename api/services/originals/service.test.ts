@@ -85,6 +85,22 @@ describe('durable original operations', () => {
     expect(job.state).toBe('failed'); expect(job.items[1].state).toBe('pending')
     expect(fs.readFileSync(original, 'utf8')).toBe('original bytes')
   })
+  it('moves the independent files of a batch even when one of them fails', async () => {
+    const extra = ['b.mp4', 'c.mp4'].map(name => {
+      fs.writeFileSync(target(name).key, name)
+      return createMediaRepository(db.drizzle).create({path: target(name).key, basename: name, name}).id
+    })
+    fs.mkdirSync(target('to').key); fs.writeFileSync(target('to/b.mp4').key, 'keep existing')
+    const items = [[id, 'old.mp4'], [extra[0], 'b.mp4'], [extra[1], 'c.mp4']]
+      .map(([mediaId, name]) => ({kind: 'move', mediaId, target: target(`to/${name}`), conflict: 'fail'}) as OriginalOperation)
+    const job = await finish(service.create({items, continueOnError: true}))
+    expect(job.state).toBe('failed')
+    expect(job.items.map(item => item.state)).toEqual(['completed', 'failed', 'completed'])
+    expect(fs.readFileSync(target('to/b.mp4').key, 'utf8')).toBe('keep existing')
+    expect(fs.readFileSync(target('b.mp4').key, 'utf8')).toBe('b.mp4')
+    expect((await finish(service.retry(job.id, 'keep-both'))).state).toBe('completed')
+    expect(fs.existsSync(target('b.mp4').key)).toBe(false)
+  })
   it('preserves inherited folder chips when moving the existing card', async () => {
     const folderId = fixture.sqlite.prepare("INSERT INTO folderPaths (path, createdAt, updatedAt) VALUES (?, '2026', '2026')").run(directory).lastInsertRowid
     fixture.sqlite.prepare('INSERT INTO tagsInFolders (folderId,tagId,metaId) VALUES (?,10,20)').run(folderId)

@@ -96,6 +96,9 @@ function drive(job: Job) {
         for (const id of chunk) job.failed.add(id)
       }
       job.processed += chunk.length
+      // SQLite batches are synchronous: without this pause a job would hold the event loop until its
+      // very end, and neither progress nor a stop request could get through.
+      if (job.queue.length) await new Promise<void>(resolve => setImmediate(resolve))
     }
     job.status = job.queue.length ? 'stopped' : 'completed'
     job.finishedAt = Date.now()

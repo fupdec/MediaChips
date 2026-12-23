@@ -26,6 +26,7 @@ import {
   restoreTrashTags,
   softDeleteTag,
 } from '../services/entityTrash'
+import {startEntityDeleteJob} from '../services/entityDeleteJob'
 import { findDefaultTagCategoryId } from '../services/defaultTagCategory'
 import { mergeTagsInCategory } from '../services/tagMerge'
 import {snapshotBeforeRisk} from '../services/librarySnapshots'
@@ -358,6 +359,37 @@ export default function (db: ApiDb) {
     }
   }
 
+  const hardDeleteTag = async (tag: NonNullable<ReturnType<typeof tagsRepo.findById>>, assetMetaId: number | string) => {
+    const id = Number(tag.id)
+    const displayName = typeof tag.trashOriginalName === 'string' && tag.trashOriginalName.trim()
+      ? tag.trashOriginalName.trim()
+      : (typeof tag.name === 'string' ? tag.name.trim() : '')
+    marksRepo.convertMetaMarksToBookmarksByTagId(id, displayName)
+    await deleteTagGeneratedAssets(getDbPath(), assetMetaId, id)
+    removeTagPhotoFiles(db, id)
+    tagsRepo.deleteById(id)
+  }
+
+  const startDeleteJob = function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const body = getRequestBody<{ids?: unknown[]; permanent?: boolean}>(req)
+      sendOk(res, startEntityDeleteJob(db, {
+        kind: 'tag',
+        ids: body.ids || [],
+        permanent: Boolean(body.permanent),
+        softDelete: softDeleteTag,
+        hardDelete: async (id) => {
+          const tag = tagsRepo.findById(id)
+          if (!tag) return
+          if (!tag.metaId) throw new Error('Tag has no category')
+          await hardDeleteTag(tag, tag.metaId)
+        },
+      }))
+    } catch (err) {
+      sendControllerError(res, err, 'Some error occurred while starting the delete job.')
+    }
+  }
+
   const deleteOne = async function (req: ApiRequest, res: ApiResponse) {
     const body = getRequestBody<DeleteEntityOnePayload>(req)
     const id = Number(body.id)
@@ -380,15 +412,7 @@ export default function (db: ApiDb) {
         return sendBadRequest(res, 'metaId is required to delete tag assets.')
       }
 
-      const displayName = typeof tag.trashOriginalName === 'string' && tag.trashOriginalName.trim()
-        ? tag.trashOriginalName.trim()
-        : (typeof tag.name === 'string' ? tag.name.trim() : '')
-      marksRepo.convertMetaMarksToBookmarksByTagId(id, displayName)
-
-      await deleteTagGeneratedAssets(getDbPath(), assetMetaId, id)
-
-      removeTagPhotoFiles(db, id)
-      tagsRepo.deleteById(id)
+      await hardDeleteTag(tag, assetMetaId)
       sendOk(res, {deletedIds: [id], softDeleted: false})
     } catch (err) {
       sendControllerError(res, err, 'Some error occurred while performing query.')
@@ -644,6 +668,7 @@ export default function (db: ApiDb) {
     moveToCategory,
     duplicate,
     deleteOne,
+    startDeleteJob,
     listTrash,
     restoreTrash,
     purgeTrash,
