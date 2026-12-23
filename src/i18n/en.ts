@@ -3448,6 +3448,8 @@ const en = {
       transcode_unsupported: 'Transcode unsupported formats',
       transcode_unsupported_hint: 'Try the original first. Use live transcoding if playback fails or the browser cannot decode the audio. Uses significant CPU while active.',
       transcode_unsupported_native_hint: 'Not used in the separate player window (mpv): it plays the original directly.',
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: 'Native player (mpv)',
       native_player_hint: 'Plays any video format, including old WMV, AVI and TS files, with hardware decoding in the separate player window. The in-app player stays on HTML5. macOS and Windows. Restart the app to apply. Zoom, filters and the equalizer run through mpv; picture-in-picture is unavailable.',
       native_player_restart_hint: 'Restart MediaChips to switch the player.',

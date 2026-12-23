@@ -134,6 +134,10 @@ const Settings = [
     "value": 2
   },
   {
+    "option": "openUnsupportedVideoInSystemPlayer",
+    "value": 0
+  },
+  {
     "option": "isPlayVideoInSystemPlayer",
     "value": 0
   },

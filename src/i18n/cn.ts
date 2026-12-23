@@ -2790,6 +2790,8 @@ const cn = {
       transcode_unsupported: '转码不支持的格式',
       transcode_unsupported_hint: '在播放器中通过 FFmpeg 实时转码播放浏览器不兼容的格式（MKV、AVI、HEVC 等）。观看时会显著占用 CPU。',
       transcode_unsupported_native_hint: '原生播放器 (mpv) 运行时不使用：它直接播放原始文件。',
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: '原生播放器 (mpv)',
       native_player_hint: '使用硬件解码播放任何视频格式，包括旧的 WMV、AVI 和 TS 文件。适用于 macOS 和 Windows。重启应用后生效。缩放、滤镜和均衡器由 mpv 处理，不支持画中画。',
       native_player_restart_hint: '重启 MediaChips 以切换播放器。',

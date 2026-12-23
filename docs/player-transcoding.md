@@ -1,6 +1,8 @@
 # Original playback and transcoding
 
-The built-in player tries the original file first. The server's codec list is advisory: it does not reject HEVC, MKV, MOV or another container before the playback browser has a chance to open it. Native support depends on the browser, OS and installed decoders. Disabling **Settings → Viewing → Video Player → Transcode unsupported formats** keeps this original playback attempt and disables automatic conversion.
+Settings → Viewing → Video Player offers automatic system-player playback for local videos whose codecs or container the browser cannot play. This option is off by default and explicit built-in playback takes priority. Remote sources continue using the built-in player.
+
+The built-in player checks known video/audio codecs and containers with browser capabilities and starts transcoding immediately when unsupported and conversion is enabled. Otherwise it tries the original file first. The server's codec list is advisory: it does not reject HEVC, MKV, MOV or another container before the playback browser has a chance to open it. Native support depends on the browser, OS and installed decoders. Disabling **Settings → Viewing → Video Player → Transcode unsupported formats** keeps this original playback attempt and disables automatic conversion.
 
 With transcoding enabled, the player falls back to FFmpeg after a decoding/unsupported-source error. A file flagged as potentially incompatible also has a 12-second startup/seek watchdog; it only falls back if playback has made no progress. Ordinary buffering in a compatible file does not start transcoding. Network errors alone do not start it either.
 

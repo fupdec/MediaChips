@@ -1803,6 +1803,8 @@ const it = {
       transcode_unsupported: 'Transcodifica i formati non supportati',
       transcode_unsupported_hint: "Prova prima l'originale. Usa la transcodifica in tempo reale se la riproduzione fallisce o il browser non riesce a decodificare l'audio. Usa molta CPU mentre è attiva.",
       transcode_unsupported_native_hint: "Non usata mentre è in esecuzione il lettore nativo (mpv): riproduce direttamente l'originale.",
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: 'Lettore nativo (mpv)',
       native_player_hint: "Riproduce qualsiasi formato video, inclusi i vecchi file WMV, AVI e TS, con decodifica hardware. macOS e Windows. Riavvia l'app per applicare. Zoom, filtri ed equalizzatore passano da mpv; il picture-in-picture non è disponibile.",
       native_player_restart_hint: 'Riavvia MediaChips per cambiare lettore.',

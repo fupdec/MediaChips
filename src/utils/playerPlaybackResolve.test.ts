@@ -358,6 +358,17 @@ describe('direct seek stall / fallback gates', () => {
 })
 
 describe('resolveVideoSourcePlan', () => {
+  it.each(['videoUnsupported', 'containerUnsupported'] as const)('transcodes browser-unsupported %s and respects disabled conversion', (capability) => {
+    const input = {
+      playableMode: 'direct', transcodeRequired: false, startTime: 12,
+      forceDirectPlayback: false, liveTranscodeDisabled: false,
+      transcodeUnsupportedFormatsEnabled: true, [capability]: true,
+    }
+    expect(resolveVideoSourcePlan(input)).toMatchObject({kind: 'live', streamStart: 12, copyCompatible: false})
+    expect(resolveVideoSourcePlan({...input, transcodeUnsupportedFormatsEnabled: false})).toMatchObject({kind: 'direct'})
+    expect(resolveVideoSourcePlan({...input, forceDirectPlayback: true})).toMatchObject({kind: 'direct'})
+  })
+
   it('rejects missing files', () => {
     expect(resolveVideoSourcePlan({
       playableMode: 'missing',

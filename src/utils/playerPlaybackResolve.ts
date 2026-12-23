@@ -89,11 +89,13 @@ export function shouldPreferDirectPlayback(input: {
   /** Whether automatic conversion is allowed by settings. */
   transcodeEnabled?: boolean
   audioUnsupported?: boolean
+  videoUnsupported?: boolean
+  containerUnsupported?: boolean
   /** Browser cannot open the container but the server says codecs are native: remux right away. */
   containerRemux?: boolean
 }): boolean {
   if (input.forceDirectPlayback || input.liveTranscodeDisabled || !input.transcodeEnabled) return true
-  if (input.containerRemux) return false
+  if (input.containerRemux || input.videoUnsupported || input.containerUnsupported) return false
   // Missing audio often does not raise a media error, so handle a confirmed
   // unsupported audio track before silently starting the video without sound.
   return !input.audioUnsupported
@@ -380,6 +382,7 @@ export function resolveVideoSourcePlan(input: {
   liveTranscodeDisabled: boolean
   transcodeUnsupportedFormatsEnabled: boolean
   audioUnsupported?: boolean
+  videoUnsupported?: boolean
   /** Browser cannot open the container (checked via canPlayType before loading). */
   containerUnsupported?: boolean
 }): VideoSourcePlan {
@@ -407,6 +410,8 @@ export function resolveVideoSourcePlan(input: {
     needsRemux: input.needsRemux,
     transcodeEnabled: input.transcodeUnsupportedFormatsEnabled,
     audioUnsupported: input.audioUnsupported,
+    videoUnsupported: input.videoUnsupported,
+    containerUnsupported: input.containerUnsupported,
     containerRemux,
   })) {
     const lockForcedDirect = input.forceDirectPlayback || input.liveTranscodeDisabled
@@ -421,7 +426,7 @@ export function resolveVideoSourcePlan(input: {
   return {
     kind: 'live',
     streamStart,
-    copyCompatible: !input.audioUnsupported && resolveLiveStreamCopyCompatible({
+    copyCompatible: !input.audioUnsupported && !input.videoUnsupported && resolveLiveStreamCopyCompatible({
       remuxCopy: input.remuxCopy,
       reason: input.reason,
       streamStart,

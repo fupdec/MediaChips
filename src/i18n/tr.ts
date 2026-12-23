@@ -1803,6 +1803,8 @@ const tr = {
       transcode_unsupported: 'Desteklenmeyen biçimleri dönüştür',
       transcode_unsupported_hint: 'Önce özgün dosyayı deneyin. Oynatma başarısız olursa veya tarayıcı sesin kodunu çözemezse canlı dönüştürmeyi kullanın. Etkinken önemli ölçüde CPU kullanır.',
       transcode_unsupported_native_hint: 'Yerel oynatıcı (mpv) çalışırken kullanılmaz: özgün dosyayı doğrudan oynatır.',
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: 'Yerel oynatıcı (mpv)',
       native_player_hint: 'Eski WMV, AVI ve TS dosyaları dahil her video biçimini donanım kod çözmeyle oynatır. macOS ve Windows. Uygulamak için uygulamayı yeniden başlatın. Yakınlaştırma, filtreler ve ekolayzır mpv üzerinden çalışır; pencere içinde pencere kullanılamaz.',
       native_player_restart_hint: "Oynatıcıyı değiştirmek için MediaChips'i yeniden başlatın.",

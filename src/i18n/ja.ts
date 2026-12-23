@@ -2790,6 +2790,8 @@ const ja = {
       transcode_unsupported: 'サポートされていない形式をトランスコードする',
       transcode_unsupported_hint: 'プレーヤーのライブ FFmpeg トランスコーディングを介して、ブラウザーと互換性のない形式 (MKV、AVI、HEVC など) を再生します。視聴中に重要な CPU を使用します。',
       transcode_unsupported_native_hint: 'ネイティブプレーヤー (mpv) の実行中は使用されません。元ファイルを直接再生します。',
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: 'ネイティブプレーヤー（mpv）',
       native_player_hint: '古い WMV、AVI、TS を含むあらゆる動画形式を、ハードウェアデコードで再生します。macOS と Windows に対応。反映するにはアプリを再起動してください。拡大縮小、フィルター、イコライザーは mpv で処理され、ピクチャ・イン・ピクチャは利用できません。',
       native_player_restart_hint: 'プレーヤーを切り替えるには MediaChips を再起動してください。',

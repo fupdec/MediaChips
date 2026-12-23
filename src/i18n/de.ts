@@ -2790,6 +2790,8 @@ const de = {
       transcode_unsupported: 'Nicht unterstützte Formate transkodieren',
       transcode_unsupported_hint: 'Spielen Sie browserinkompatible Formate (MKV, AVI, HEVC usw.) über Live-FFmpeg-Transkodierung im Player ab. Verbraucht beim Ansehen viel CPU.',
       transcode_unsupported_native_hint: 'Wird nicht verwendet, solange der native Player (mpv) läuft: Er spielt das Original direkt ab.',
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: 'Nativer Player (mpv)',
       native_player_hint: 'Spielt jedes Videoformat ab, auch alte WMV-, AVI- und TS-Dateien, mit Hardware-Decodierung. macOS und Windows. Zum Anwenden die App neu starten. Zoom, Filter und Equalizer laufen über mpv; Bild-in-Bild ist nicht verfügbar.',
       native_player_restart_hint: 'Starte MediaChips neu, um den Player zu wechseln.',

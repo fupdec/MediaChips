@@ -47,3 +47,22 @@ export function hasUnsupportedBrowserContainer(
   const match = CONTAINER_MIME_TYPES.find(([token]) => tokens.includes(token))
   return Boolean(match && !media.canPlayType(match[1]))
 }
+
+/** Ask the playback browser about known video codecs; incomplete probes stay advisory. */
+export function hasUnsupportedBrowserVideo(
+  media: Pick<HTMLMediaElement, 'canPlayType'>,
+  codec: string | null | undefined,
+): boolean {
+  const types: Record<string, string[]> = {
+    h264: ['video/mp4; codecs="avc1.42E01E"'],
+    hevc: ['video/mp4; codecs="hvc1.1.6.L93.B0"', 'video/mp4; codecs="hev1.1.6.L93.B0"'],
+    vp8: ['video/webm; codecs="vp8"'],
+    vp9: ['video/webm; codecs="vp9"'],
+    av1: ['video/mp4; codecs="av01.0.04M.08"'],
+    mpeg4: ['video/mp4; codecs="mp4v.20.9"'],
+    mpeg2video: ['video/mpeg; codecs="mp2v"'],
+    wmv3: ['video/x-ms-wmv'],
+  }
+  const candidates = codec ? types[codec] : undefined
+  return Boolean(candidates?.length && candidates.every(type => !media.canPlayType(type)))
+}

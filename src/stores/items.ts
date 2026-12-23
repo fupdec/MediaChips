@@ -17,6 +17,8 @@ import {isMediaFileAvailable, hasUsableMediaCopy} from '@/services/mediaCopyAvai
 import {getDateForDB} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import {translateLazy} from '@/services/lazyTranslate'
+import {fetchPlayableInfo} from '@/services/transcodeService'
+import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserVideo} from '@/utils/browserPlaybackSupport'
 import {openPath} from '@/services/shellService'
 import type { FilterObject } from '@/types/common'
 import type { EntityUpdatePayload } from '@shared/api/responses'
@@ -377,6 +379,16 @@ export const useItemsStore = defineStore('items', {
         ?? (in_system === true ? 'system' : in_system === false ? 'builtin' : 'default')
       let useSystemPlayer = !isRemoteMediaPath(targetVideo.path) && (resolvedPlayer === 'system'
         || (resolvedPlayer === 'default' && settingsStore.isPlayVideoInSystemPlayer === '1'))
+      if (!useSystemPlayer && resolvedPlayer === 'default'
+        && settingsStore.openUnsupportedVideoInSystemPlayer === '1'
+        && targetVideo.id > 0 && targetVideo.path && !isRemoteMediaPath(targetVideo.path)) {
+        const info = await fetchPlayableInfo(targetVideo.id).catch(() => null)
+        const media = document.createElement('video')
+        const probe = info?.playability as {videoCodec?: string | null; audioCodec?: string | null; container?: string | null} | undefined
+        useSystemPlayer = hasUnsupportedBrowserVideo(media, probe?.videoCodec)
+          || hasUnsupportedBrowserAudio(media, probe?.audioCodec)
+          || hasUnsupportedBrowserContainer(media, probe?.container)
+      }
       // System player needs a real local path; with only a copy left, use the built-in player.
       if (useSystemPlayer && targetVideo.hasCopies && targetVideo.path && !(await checkFileExists(targetVideo.path))) {
         useSystemPlayer = false

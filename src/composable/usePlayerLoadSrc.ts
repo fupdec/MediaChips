@@ -19,7 +19,7 @@ import {buildLocalFileUrl, checkFileExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
 import {ensureMarkThumb, getMarkImagePath} from '@/utils/markThumb'
 import {isIgnorablePlaybackError} from '@/utils/playerBuffer'
-import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer} from '@/utils/browserPlaybackSupport'
+import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserVideo} from '@/utils/browserPlaybackSupport'
 import {
   buildLiveStreamUrl,
   buildVideoStreamUrl,
@@ -189,7 +189,7 @@ export function createPlayerLoadSrc({
       return buildVideoStreamUrl(buildApiUrl, mediaId, 'direct')
     }
     const playable = await fetchPlayableInfo(mediaId).catch(() => ({mode: 'direct'} as Awaited<ReturnType<typeof fetchPlayableInfo>>))
-    const playability = playable.playability as {playable?: boolean; needsRemux?: boolean; audioCodec?: string | null; container?: string | null} | undefined
+    const playability = playable.playability as {playable?: boolean; needsRemux?: boolean; videoCodec?: string | null; audioCodec?: string | null; container?: string | null} | undefined
     state.directPlaybackFallbackCandidate = playability?.playable === false
       || playable.reason === 'container_layout' || playability?.needsRemux === true
     const plan = resolveVideoSourcePlan({
@@ -203,6 +203,7 @@ export function createPlayerLoadSrc({
       liveTranscodeDisabled: playerStore.liveTranscodeDisabled,
       transcodeUnsupportedFormatsEnabled: settingsStore.transcodeUnsupportedFormats === '1',
       audioUnsupported: Boolean(playerStore.player && hasUnsupportedBrowserAudio(playerStore.player, playability?.audioCodec)),
+      videoUnsupported: Boolean(playerStore.player && hasUnsupportedBrowserVideo(playerStore.player, playability?.videoCodec)),
       containerUnsupported: Boolean(playerStore.player && hasUnsupportedBrowserContainer(playerStore.player, playability?.container)),
     })
     if (plan.kind === 'unsupported') throw new UnsupportedPlaybackError()

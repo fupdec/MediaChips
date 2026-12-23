@@ -181,6 +181,7 @@ export type SettingsState = {
   imageSlideshowLoop: string
   /** Virtualized media card grids: '0' off, '1' always on, '2' auto (large result sets only). */
   virtualImageGrid: string
+  openUnsupportedVideoInSystemPlayer: string
   isPlayVideoInSystemPlayer: string
   typingFiltersDefault: string
   watchFolders: string
@@ -378,6 +379,7 @@ export const defaultSettingsState = (): SettingsState => ({
   imageSlideshowInterval: '4',
   imageSlideshowLoop: '0',
   virtualImageGrid: '2',
+  openUnsupportedVideoInSystemPlayer: '0',
   isPlayVideoInSystemPlayer: '0',
   typingFiltersDefault: '0',
   watchFolders: '0',

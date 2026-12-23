@@ -1803,6 +1803,8 @@ const pl = {
       transcode_unsupported: 'Transkoduj nieobsługiwane formaty',
       transcode_unsupported_hint: 'Najpierw spróbuj oryginału. Użyj transkodowania na żywo, jeśli odtwarzanie się nie powiedzie lub przeglądarka nie może zdekodować dźwięku. Podczas działania mocno obciąża procesor.',
       transcode_unsupported_native_hint: 'Nieużywane, gdy działa odtwarzacz natywny (mpv): odtwarza on oryginał bezpośrednio.',
+      open_unsupported_system: 'Open unsupported videos in the system player',
+      open_unsupported_system_hint: 'Use the system player for local videos with a format or codec the browser cannot play. Explicitly choosing the built-in player still takes priority.',
       native_player: 'Odtwarzacz natywny (mpv)',
       native_player_hint: 'Odtwarza dowolny format wideo, w tym stare pliki WMV, AVI i TS, ze sprzętowym dekodowaniem. macOS i Windows. Uruchom ponownie aplikację, aby zastosować. Powiększenie, filtry i korektor działają przez mpv; obraz w obrazie jest niedostępny.',
       native_player_restart_hint: 'Uruchom ponownie MediaChips, aby przełączyć odtwarzacz.',

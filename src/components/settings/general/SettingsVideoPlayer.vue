@@ -84,6 +84,13 @@ onMounted(async () => {
     />
 
     <settings-switch
+      option="openUnsupportedVideoInSystemPlayer"
+      :title="$t('settings_labels.video_player.open_unsupported_system')"
+      :hint="$t('settings_labels.video_player.open_unsupported_system_hint')"
+      :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
+    />
+
+    <settings-switch
       v-if="appStore.isElectron"
       option="open_player_in_separate_window"
       :title="$t('settings_labels.video_player.open_separate_window')"

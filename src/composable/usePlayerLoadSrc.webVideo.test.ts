@@ -84,6 +84,7 @@ describe('web video quality changes and recovery', () => {
     ['/tmp/hevc.mkv', 'unsupported', '0'], ['/tmp/hevc.mov', 'stream', '1'],
   ])('tries original %s despite server mode %s (transcode setting %s)', async (path, mode, setting) => {
     mocks.settings.transcodeUnsupportedFormats = setting
+    vi.mocked(video.canPlayType).mockReturnValue('probably')
     vi.mocked(fetchPlayableInfo).mockResolvedValue({mode, transcodeRequired: mode === 'stream',
       playability: {playable: false, videoCodec: 'hevc', audioCodec: 'aac'}})
     const media = {...item, path}
@@ -106,6 +107,18 @@ describe('web video quality changes and recovery', () => {
     expect(video.play).toHaveBeenCalledOnce()
     expect(player.playbackError).toBe(false)
     expect(buildLiveStreamUrl).not.toHaveBeenCalled()
+  })
+
+  it.each(['1', '0'])('handles unsupported video with transcode setting %s', async setting => {
+    mocks.settings.transcodeUnsupportedFormats = setting
+    vi.mocked(fetchPlayableInfo).mockResolvedValue({mode: 'direct',
+      playability: {playable: false, videoCodec: 'hevc', audioCodec: 'aac'}})
+    const media = {...item, path: '/tmp/unsupported.mp4'}
+    player.playlist = [{...media, key: '17'} as PlayerPlaylistItem]
+    await loader.loadSrc(media)
+    expect(player.usesLiveTranscode).toBe(setting === '1')
+    if (setting === '1') expect(buildLiveStreamUrl).toHaveBeenCalledOnce()
+    else expect(buildVideoStreamUrl).toHaveBeenCalledWith(expect.any(Function), 17, 'direct')
   })
 
   it.each(['1', '0'])('handles unsupported audio with transcode setting %s', async setting => {

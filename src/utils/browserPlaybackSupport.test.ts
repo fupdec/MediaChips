@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer} from './browserPlaybackSupport'
+import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserVideo} from './browserPlaybackSupport'
 
 describe('browser audio compatibility', () => {
   it('detects unsupported AC3 even when the video/container can play', () => {
@@ -38,5 +38,19 @@ describe('browser container compatibility', () => {
   it('never blocks unknown or missing containers', () => {
     expect(hasUnsupportedBrowserContainer(media([]), null)).toBe(false)
     expect(hasUnsupportedBrowserContainer(media([]), 'somethingnew')).toBe(false)
+  })
+})
+
+describe('browser video compatibility', () => {
+  it('detects missing decoders and leaves unknown codecs to original playback', () => {
+    const media = {canPlayType: vi.fn(() => '' as const)}
+    expect(hasUnsupportedBrowserVideo(media, 'hevc')).toBe(true)
+    expect(hasUnsupportedBrowserVideo(media, 'mpeg2video')).toBe(true)
+    expect(hasUnsupportedBrowserVideo(media, null)).toBe(false)
+    expect(hasUnsupportedBrowserVideo(media, 'unknown')).toBe(false)
+  })
+  it('accepts HEVC when either codec identifier is supported', () => {
+    const media = {canPlayType: vi.fn((type: string) => type.includes('hev1') ? 'probably' as const : '' as const)}
+    expect(hasUnsupportedBrowserVideo(media, 'hevc')).toBe(false)
   })
 })
