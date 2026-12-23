@@ -196,7 +196,7 @@
                   <div class="process-list-row__actions">
                     <v-btn
                       @click="deleteDuplicates('incoming')"
-                      :disabled="task.active"
+                      :disabled="task.active || deletingDuplicates || !incomingDeletions.length"
                       color="error"
                       variant="flat"
                       rounded
@@ -207,7 +207,7 @@
                     </v-btn>
                     <v-btn
                       @click="deleteDuplicates('existing')"
-                      :disabled="task.active"
+                      :disabled="task.active || deletingDuplicates || !existingDeletions.length"
                       color="error"
                       variant="flat"
                       rounded
@@ -217,6 +217,12 @@
                       {{ t('media.adding.delete_existing_files') }}
                     </v-btn>
                   </div>
+                </div>
+                <div
+                  v-if="!incomingDeletions.length && !existingDeletions.length"
+                  class="text-caption text-medium-emphasis mt-1"
+                >
+                  {{ t('media.adding.duplicates_only_in_library') }}
                 </div>
                 <v-card v-if="is_show_duplicates_by_content_hash" variant="outlined" class="pa-2 mt-2">
                   <v-virtual-scroll
@@ -242,9 +248,9 @@
                             :path="item.path"
                           />
                           <DuplicatePathRow
-                            :icon="duplicateMarkers.inLibrary.icon"
-                            :color="duplicateMarkers.inLibrary.color"
-                            :label="t('media.adding.duplicate_file_in_library')"
+                            :icon="item.duplicate?.id ? duplicateMarkers.inLibrary.icon : duplicateMarkers.incoming.icon"
+                            :color="item.duplicate?.id ? duplicateMarkers.inLibrary.color : duplicateMarkers.incoming.color"
+                            :label="item.duplicate?.id ? t('media.adding.duplicate_file_in_library') : t('media.adding.duplicate_file_incoming')"
                             :path="item.duplicate?.path"
                           />
                         </template>
@@ -753,7 +759,14 @@ import {useItemsListSync} from '@/composable/itemsListSync'
 import {useAppShell} from '@/composable/appShell'
 import {useMediaAdding} from '@/composable/AddingMedia'
 import {useMediaAddingModelStatus} from '@/composable/useMediaAddingModelStatus'
-import {deleteLocalFile} from '@/services/fileService'
+import {useDuplicateFileDeletion} from '@/composable/useDuplicateFileDeletion'
+import {
+  isContentDuplicate,
+  planDuplicateDeletions,
+  removeDeletedDuplicates,
+  type DuplicateSide,
+} from '@/utils/duplicateDeletionPlan'
+import type {DuplicateFileDeletion} from '@shared/duplicateFileDeletion'
 import {setNotification} from '@/services/notificationService'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {
@@ -817,8 +830,6 @@ interface NotificationAction {
   hide?: boolean
 }
 
-type DeleteDuplicateType = 'incoming' | 'existing'
-
 const getDuplicateDetails = (duplicate: unknown): MediaDuplicateDetails | undefined =>
   duplicate as MediaDuplicateDetails | undefined
 
@@ -848,6 +859,7 @@ const eventBus = useEventBus()
 const listSync = useItemsListSync()
 const appShell = useAppShell()
 const {reparseTagsForAddedMedia} = useMediaAdding()
+const {deletingDuplicates, deleteDuplicates: deletePlannedDuplicates} = useDuplicateFileDeletion()
 
 // Reactive state
 const buttons = ref<DialogHeaderButton[]>([])
@@ -1264,17 +1276,10 @@ const duplicates_by_path = computed((): string[] => {
     .map(i => i.path)
 })
 
-const duplicates_by_content_hash = computed((): MediaAddingDuplicateEntry[] => {
-  return (task.value.duplicates as MediaAddingDuplicateEntry[])
-    .filter(i => {
-      const duplicate = getDuplicateDetails(i.duplicate)
-      const parameter = duplicate?.parameter
-      return (
-        (parameter === 'content_hash' || parameter === 'oshash' || parameter === 'basename_filesize')
-        && duplicate?.reason === 'duplicate'
-      )
-    })
-})
+const duplicates_by_content_hash = computed((): MediaAddingDuplicateEntry[] =>
+  (task.value.duplicates as MediaAddingDuplicateEntry[]).filter(isContentDuplicate))
+const incomingDeletions = computed(() => planDuplicateDeletions(task.value.duplicates as MediaAddingDuplicateEntry[], 'incoming'))
+const existingDeletions = computed(() => planDuplicateDeletions(task.value.duplicates as MediaAddingDuplicateEntry[], 'existing'))
 
 const moved_files = computed((): MediaAddingDuplicateEntry[] => {
   return (task.value.duplicates as MediaAddingDuplicateEntry[]).filter(i => {
@@ -1338,62 +1343,24 @@ const pathsLookSame = (left: unknown, right: unknown) => {
   return left === right || String(left).toLowerCase() === String(right).toLowerCase()
 }
 
-const deleteDuplicates = async (delete_type: DeleteDuplicateType) => {
+const deleteDuplicates = (side: DuplicateSide) => {
+  const plan = side === 'incoming' ? incomingDeletions.value : existingDeletions.value
+  if (!plan.length || deletingDuplicates.value) return
+  dialogsStore.confirm.variant = 'delete'
+  dialogsStore.confirm.text = t(`media.adding.delete_${side}_files_confirm`, {count: plan.length})
+  dialogsStore.confirm.confirmText = t(`media.adding.delete_${side}_files`)
+  // Not awaited: comparing large files takes long, and the run has its own progress and stop button.
+  dialogsStore.confirm.action = () => { void runDuplicateDeletion(plan) }
   dialogsStore.confirm.show = true
-  dialogsStore.confirm.text = t('media.adding.delete_files_confirm')
-  dialogsStore.confirm.action = async () => {
-    try {
-      const dupes = (task.value.duplicates as MediaAddingDuplicateEntry[]).filter(i => {
-        const duplicate = getDuplicateDetails(i.duplicate)
-        const parameter = duplicate?.parameter
-        return (
-          (parameter === 'content_hash' || parameter === 'oshash' || parameter === 'basename_filesize')
-          && duplicate?.reason === 'duplicate'
-        )
-      })
+}
 
-      for (const dupe of dupes) {
-        const duplicate = getDuplicateDetails(dupe.duplicate)
-        const file_path = delete_type === 'incoming' ? dupe.path : duplicate?.path
-
-        if (!file_path) continue
-
-        // Verify and link before deleting the old original, while both can be compared.
-        if (delete_type === 'existing' && duplicate?.id) {
-          await typedApi.updateMediaPath({id: duplicate.id, path: dupe.path})
-        }
-        try {
-          await deleteLocalFile(file_path)
-        } catch (error) {
-          console.error('Error deleting local file:', error)
-        }
-      }
-
-      if (delete_type === "existing") {
-        const ids = dupes.map(i => getDuplicateDetails(i.duplicate)?.id).filter(Boolean) as number[]
-
-        if (ids.length > 0) {
-          listSync.getItemsFromDb({
-            ids: ids,
-            type: 'media',
-          })
-        }
-      }
-
-      emit('close')
-
-      setNotification({
-        type: 'success',
-        title: t('media.adding.deleting_files'),
-        text: t('media.adding.files_deleted')
-      })
-
-      eventBus.emit('update:watcher')
-
-    } catch (error) {
-      console.error('Error deleting duplicates:', error)
-    }
-  }
+const runDuplicateDeletion = async (plan: DuplicateFileDeletion[]) => {
+  const deleted = await deletePlannedDuplicates(plan)
+  if (!deleted.length) return
+  task.value.duplicates = removeDeletedDuplicates(task.value.duplicates as MediaAddingDuplicateEntry[], deleted) as typeof task.value.duplicates
+  const ids = deleted.flatMap((item) => item.mediaId ?? [])
+  if (ids.length) listSync.getItemsFromDb({ids, type: 'media'})
+  eventBus.emit('update:watcher')
 }
 
 const relinkMovedFiles = () => {

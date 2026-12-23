@@ -390,6 +390,12 @@ export const PathPayloadSchema = z.object({
   path: z.string().min(1),
 })
 
+export const DeleteDuplicateFileRequestSchema = z.object({
+  path: z.string().min(1),
+  keepPath: z.string().min(1),
+  mediaId: z.number().int().positive().optional(),
+})
+
 export const CheckFilesPayloadSchema = z.object({
   paths: z.array(z.string().min(1)).min(1).max(100),
 })

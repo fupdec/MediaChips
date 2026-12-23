@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deleting duplicates after adding media or scanning a folder can no longer remove every copy of a file: each file is compared in full with the copy that stays, files used by a card are kept, and the confirmation and summary show how many files are deleted, kept and why.
 - Renaming a saved filter keeps the dialog open and shows the reason when saving fails, instead of closing without a message.
 - Closing the marker tag category picker or the quick rename of a saved filter asks before dropping changes.
 - Screen readers announce dialogs by their title.

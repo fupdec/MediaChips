@@ -108,6 +108,7 @@ export const API_ROUTES = {
   taskCheckFilesExists: '/api/Task/checkFilesExists',
   taskCreateThumb: '/api/Task/createThumb',
   taskDeleteFile: '/api/Task/deleteFile',
+  taskDeleteDuplicateFile: '/api/Task/deleteDuplicateFile',
   taskCreateImage: '/api/Task/createImage',
   taskCreateMarkThumb: '/api/Task/createMarkThumbForMark',
   taskUpdateMediaInfo: '/api/Task/updateMediaInfo',

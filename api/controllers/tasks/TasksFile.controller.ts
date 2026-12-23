@@ -24,6 +24,7 @@ import { listMediaRoots } from '../../services/mediaRoots'
 import { evaluateFileServe } from '../../services/fileServePolicy'
 import { createMediaRepository } from '../../db/repositories/media'
 import { unlinkResolvedPath } from '../../services/localAssetCleanup'
+import { deleteDuplicateFile as deleteVerifiedDuplicate } from '../../services/duplicateFileDeletion'
 import {
   moveFile,
   prepareRename,
@@ -268,6 +269,17 @@ export default function createTasksFileController(shared: TaskControllerShared) 
     }
   }
 
+  /** Unlike deleteFile, proves first that an identical copy stays. */
+  const deleteDuplicateFile = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const {path: filePath, keepPath, mediaId} = req.body
+      await deleteVerifiedDuplicate(db, {path: filePath, keepPath, mediaId}, isDeletableLocalFile)
+      sendOk(res, {deleted: true})
+    } catch (err) {
+      sendControllerError(res, err, 'Failed to delete the duplicate file')
+    }
+  }
+
   return {
     checkFileExists,
     checkFilesExists,
@@ -276,5 +288,6 @@ export default function createTasksFileController(shared: TaskControllerShared) 
     openInExternalPlayer,
     getFileList,
     deleteFile,
+    deleteDuplicateFile,
   }
 }

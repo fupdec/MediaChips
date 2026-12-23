@@ -14,6 +14,7 @@ import { isSingleItemRequest, requireHeavyTaskSlot } from '../middleware/heavyTa
 import type { HeavyTaskKind } from '../../shared/heavyTaskConflict'
 import {
   PathPayloadSchema,
+  DeleteDuplicateFileRequestSchema,
   CheckFilesPayloadSchema,
   AddMediaRequestSchema,
   AddMediaBulkRequestSchema,
@@ -248,6 +249,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   register('post', '/createImage', 'createImage', validateBody(CreateImageRequestSchema))
   register('post', '/deleteFile', 'deleteFile', validateBody(PathPayloadSchema))
+  register('post', '/deleteDuplicateFile', 'deleteDuplicateFile', validateBody(DeleteDuplicateFileRequestSchema))
   register('post', '/deleteDb', 'deleteDb', validateBody(DeleteDbRequestSchema))
   register('post', '/duplicateDb', 'duplicateDb', validateBody(DuplicateDbRequestSchema))
   register('post', '/streamMergeLibrary', 'streamMergeLibrary', validateBody(MergeLibraryRequestSchema))

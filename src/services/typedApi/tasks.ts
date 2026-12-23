@@ -6,6 +6,7 @@ import {
   apiTab,
   apiWatchedFolder,
 } from '@shared/api/routes'
+import type {DuplicateFileDeletion} from '@shared/duplicateFileDeletion'
 import type {
   WatchedFolderCreatePayload,
   WatchedFolderUpdatePayload,
@@ -182,6 +183,11 @@ export const tasksApi = {
 
   deleteLocalFile(path: string) {
     return apiClient.post(API_ROUTES.taskDeleteFile, { path })
+  },
+
+  /** Deletes a file only while an identical copy exists at `keepPath`. */
+  deleteDuplicateFile(body: DuplicateFileDeletion) {
+    return apiClient.post<{deleted: boolean}>(API_ROUTES.taskDeleteDuplicateFile, body)
   },
 
   createImage(body: CreateImagePayload) {
