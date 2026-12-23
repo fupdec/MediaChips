@@ -64,16 +64,9 @@ export interface MediaAddingState {
   /** Total files added in this run (may exceed `added.length` when the list is capped). */
   addedTotal: number
   addedMedia: AddedMediaEntry[]
-  parsingTags: boolean
   suggestedTags: string[]
   addedMediaTypeId: number | null
   addedMediaType: string | null
-  detectingFaces: boolean
-  faceDetectionProgress: number
-  faceDetectionProcessed: number
-  faceDetectionTotal: number
-  faceDetectionRemaining: number
-  facesFound: number
   /** Task id in the notifications/tasks list for this add run. */
   notificationTaskId: string | null
   media_type_id: number | null
@@ -143,16 +136,9 @@ export const useTasksStore = defineStore('useTasksStore', {
       added: [],
       addedTotal: 0,
       addedMedia: [],
-      parsingTags: false,
       suggestedTags: [],
       addedMediaTypeId: null,
       addedMediaType: null,
-      detectingFaces: false,
-      faceDetectionProgress: 0,
-      faceDetectionProcessed: 0,
-      faceDetectionTotal: 0,
-      faceDetectionRemaining: 0,
-      facesFound: 0,
       notificationTaskId: null,
       media_type_id: null,
       media_type_ids: [],

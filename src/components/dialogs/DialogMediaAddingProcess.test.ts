@@ -4,6 +4,8 @@ import DialogMediaAddingProcess from './DialogMediaAddingProcess.vue'
 
 const mocks = vi.hoisted(() => ({
   streamFaceDetection: vi.fn(),
+  parseTagsForAddedMedia: vi.fn(),
+  applyImportPathAutoTags: vi.fn(),
   frame: {props: {} as Record<string, unknown>, close: () => {}},
   stores: {} as Record<string, never>,
 }))
@@ -38,7 +40,7 @@ vi.mock('@/components/elements/AppDialog.vue', async () => {
 })
 vi.mock('@/components/dialogs/MediaAddingFileList.vue', () => ({default: {render: () => null}}))
 vi.mock('@/components/dialogs/DuplicatePathRow.vue', () => ({default: {render: () => null}}))
-vi.mock('@/components/ui/ButtonDocumentation.vue', () => ({default: {render: () => null}}))
+vi.mock('@/components/dialogs/MediaAddingEnhance.vue', () => ({default: {render: () => null}}))
 vi.mock('@/services/typedApi', () => ({typedApi: {streamFaceDetection: mocks.streamFaceDetection}}))
 vi.mock('@/services/notificationService', () => ({setNotification: vi.fn()}))
 vi.mock('@/stores/app', () => ({useAppStore: () => mocks.stores.app}))
@@ -49,7 +51,7 @@ vi.mock('@/stores/settings', () => ({useSettingsStore: () => ({})}))
 vi.mock('@/stores/operations', () => ({useOperationsStore: () => ({})}))
 vi.mock('@/composable/itemsListSync', () => ({useItemsListSync: () => ({getItemsFromDb: vi.fn()})}))
 vi.mock('@/composable/appShell', () => ({useAppShell: () => ({})}))
-vi.mock('@/composable/AddingMedia', () => ({useMediaAdding: () => ({})}))
+vi.mock('@/composable/AddingMedia', () => ({useMediaAdding: () => ({parseTagsForAddedMedia: mocks.parseTagsForAddedMedia})}))
 vi.mock('@/composable/useDuplicateFileDeletion', async () => {
   const {ref} = await vi.importActual<typeof import('vue')>('vue')
   return {useDuplicateFileDeletion: () => ({deletingDuplicates: ref(false), deleteDuplicates: vi.fn()})}
@@ -61,15 +63,17 @@ vi.mock('@/composable/useHeavyTaskLock', async () => {
 vi.mock('@/composable/useMediaAddingModelStatus', async () => {
   const {ref} = await vi.importActual<typeof import('vue')>('vue')
   return {useMediaAddingModelStatus: () => ({
-    clipModelStatus: ref('loaded'), clipModelDownloading: ref(false), faceModelStatus: ref('loaded'),
-    faceModelDownloading: ref(false), clipModelNeedsDownload: ref(false), faceModelReady: ref(true),
-    faceModelNeedsDownload: ref(false), fetchClipModelStatus: vi.fn(), downloadClipModel: vi.fn(),
-    fetchFaceModelStatus: vi.fn(), downloadFaceModel: vi.fn(),
+    missingModels: ref({faceDetect: false, faceEmbed: false, clip: false}), refreshModels: vi.fn(),
   })}
 })
+vi.mock('@/services/importPathAutoTag', () => ({
+  applyImportPathAutoTags: mocks.applyImportPathAutoTags,
+  acceptSuggestedTagsAndAssign: vi.fn(),
+  applyNeighborSuggestionsToMedia: vi.fn(),
+}))
 vi.mock('@mediachips/plugin-adult/composables/useAutoSceneScrapeBatch', () => ({useAutoSceneScrapeBatch: () => ({})}))
 
-type Task = Record<string, unknown> & {detectingFaces: boolean, status: string, dialogProcess: boolean, finished: boolean}
+type Task = Record<string, unknown> & {status: string, dialogProcess: boolean, finished: boolean}
 let task: Task
 let app: ReturnType<typeof createApp>
 const removeTask = vi.fn()
@@ -78,11 +82,11 @@ function open(values: Record<string, unknown> = {}) {
   task = reactive({
     dialogProcess: true, active: false, finished: true, stopped: false, status: 'done', processed: '', progress: 100,
     added: [], addedTotal: 0, addedMedia: [], errors: [], duplicates: [], suggestedTags: [], remoteImport: null,
-    addedMediaType: 'video', detectingFaces: false, notificationTaskId: null, ...values,
+    addedMediaType: 'video', notificationTaskId: null, ...values,
   }) as Task
   mocks.stores.app = reactive({dbPath: '/one', localhost: ''}) as never
   mocks.stores.tasks = reactive({
-    mediaAdding: task, removeTask, updateTask: vi.fn(), setTask: () => 'faces',
+    mediaAdding: task, removeTask, updateTask: vi.fn(), setTask: () => 'enhance',
     acquireHeavyTask: async () => 'token', releaseHeavyTask: vi.fn(),
   }) as never
   app = createApp(DialogMediaAddingProcess)
@@ -101,7 +105,13 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-/** Starts face detection that runs until it is finished or aborted by the test. */
+const added = {added: ['/a.mp4'], addedMedia: [{path: '/a.mp4', mediaId: 1}]}
+const enhance = () => (state().runSmartLibraryWizard as () => Promise<void>)()
+const select = (values: Record<string, boolean>) => Object.assign(state().smartWizard as object, {
+  pathTags: false, grids: false, clip: false, ...values,
+})
+
+/** Starts an enhancement that looks for faces until it is finished or aborted by the test. */
 async function startFaces() {
   let finish = () => {}
   let signal: AbortSignal | undefined
@@ -110,7 +120,8 @@ async function startFaces() {
     finish = resolve
     signal.addEventListener('abort', () => reject(Object.assign(new Error('stop'), {name: 'AbortError'})))
   }))
-  void (state().detectFacesInAddedVideos as () => Promise<void>)()
+  select({faces: true})
+  void enhance()
   await flush()
   return {finish: () => finish(), aborted: () => signal!.aborted}
 }
@@ -138,34 +149,45 @@ it('chooses the tab when the run ends, unless the user has picked one', async ()
   expect(state().activeResult).toBe('added')
 })
 
-it('goes on with face detection after closing', async () => {
-  open({added: ['/a.mp4']})
+it('goes on with the enhancement after closing', async () => {
+  open(added)
   const faces = await startFaces()
   mocks.frame.close()
   await flush()
   expect(task.dialogProcess).toBe(false)
   expect(faces.aborted()).toBe(false)
-  expect(task.detectingFaces).toBe(true)
+  expect(state().smartWizardRunning).toBe(true)
   faces.finish()
   await flush()
-  expect(task.detectingFaces).toBe(false)
-  expect(task.status).toBe('done')
+  expect(state().smartWizardRunning).toBe(false)
 })
 
-it('leaves the results of a newer run alone', async () => {
-  open({added: ['/a.mp4']})
+it('does not carry the result over to a newer run', async () => {
+  open(added)
   const faces = await startFaces()
-  Object.assign(task, {finished: false, active: true, status: 'scanning'})
+  Object.assign(task, {finished: false, active: true})
   faces.finish()
   await flush()
-  expect(task.status).toBe('scanning')
+  expect(state().smartWizardSummary).toBeNull()
+  expect(state().smartWizard).toMatchObject({pathTags: true, faces: false})
+})
+
+it('tags remote files by their readable names even after a stopped import', async () => {
+  open({...added, stopped: true, remoteImport: {skipped: 0, skippedPaths: []}})
+  mocks.parseTagsForAddedMedia.mockResolvedValue(2)
+  await enhance()
+  expect(mocks.applyImportPathAutoTags).not.toHaveBeenCalled()
+  const [items, options] = mocks.parseTagsForAddedMedia.mock.calls[0]
+  expect(items).toEqual(added.addedMedia)
+  expect(options.shouldStop()).toBe(false)
+  expect(state().smartWizardSummaryLines).toEqual(['media.adding.reparse_tags_added'])
 })
 
 it('stops background work when the library is switched', async () => {
-  open({added: ['/a.mp4']})
+  open(added)
   const faces = await startFaces()
   ;(mocks.stores.app as {dbPath: string}).dbPath = '/two'
   expect(faces.aborted()).toBe(true)
   await flush()
-  expect(removeTask).toHaveBeenCalledWith('faces')
+  expect(removeTask).toHaveBeenCalledWith('enhance')
 })

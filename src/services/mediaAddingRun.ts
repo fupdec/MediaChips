@@ -6,10 +6,8 @@ export function resetMediaAddingRun(task: MediaAddingState) {
     remoteImport: null,
     active: true, stopped: false, finished: false, status: '', processed: '',
     progress: 0, current: 0, total: 0, errors: [], duplicates: [], added: [],
-    addedTotal: 0, addedMedia: [], parsingTags: false, suggestedTags: [],
-    addedMediaTypeId: null, addedMediaType: null, detectingFaces: false,
-    faceDetectionProgress: 0, faceDetectionProcessed: 0, faceDetectionTotal: 0,
-    faceDetectionRemaining: 0, facesFound: 0, notificationTaskId: null,
+    addedTotal: 0, addedMedia: [], suggestedTags: [],
+    addedMediaTypeId: null, addedMediaType: null, notificationTaskId: null,
   })
 }
 

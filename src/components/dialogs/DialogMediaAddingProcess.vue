@@ -227,310 +227,39 @@
         <div class="text-caption text-medium-emphasis mt-2">{{ t('media.adding.retry_remaining_hint') }}</div>
       </section>
 
-      <!-- Process added files -->
       <section
-        v-if="activeResult === 'added' && task.added.length > 0 && canMakeLibrarySmart"
-        class="mt-4 process-dialog-section"
+        v-if="activeResult === 'added' && canEnhance"
+        class="process-dialog-section"
       >
-        <v-card
-          variant="tonal"
-          color="primary"
-          class="smart-wizard-section pa-3"
+        <MediaAddingEnhance
+          v-model:selection="smartWizard"
+          :steps="enhanceSteps"
+          :downloads="enhanceDownloads(missingModels)"
+          :people-category="hasFacePeopleCategory"
+          :running="smartWizardRunning"
+          :blocked="smartWizardBlocked"
+          :progress="smartWizardProgress"
+          :status="smartWizardStatus"
+          :summary="smartWizardSummaryLines"
+          @run="runSmartLibraryWizard"
+          @stop="stopBackgroundJobs"
         >
-          <div class="smart-wizard-section__title text-body-2 font-weight-medium mb-1">
-            {{ t('media.adding.make_library_smart') }}
-          </div>
-          <div class="text-caption text-medium-emphasis mb-3 smart-wizard-section__hint">
-            {{ smartEnhanceHint }}
-          </div>
-
-          <v-btn
-            class="mb-1"
-            @click="runSafeEnhance"
-            :loading="smartWizardRunning"
-            :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
-            color="primary"
-            rounded
-            variant="flat"
-            size="small"
-          >
-            <v-icon icon="mdi-flash" start size="18"/>
-            {{ t('media.adding.make_library_smart_safe') }}
-          </v-btn>
-          <div class="text-caption text-medium-emphasis mb-2 smart-wizard-section__hint">
-            {{ smartEnhanceSafeHint }}
-          </div>
-
-          <div
-            v-if="smartWizardSummaryLines.length"
-            class="text-caption mb-2 smart-wizard-summary"
-          >
-            <div
-              v-for="(line, index) in smartWizardSummaryLines"
-              :key="`smart-summary-${index}`"
-            >
-              {{ line }}
+          <div v-if="smartWizardSummary?.clipIndexed" class="mt-2">
+            <div class="text-caption text-medium-emphasis mb-1">
+              {{ t('media.adding.make_library_smart_find_scene_tip') }}
             </div>
-            <div
-              v-if="smartWizardSummary?.clipIndexed"
-              class="mt-2"
-            >
-              <div class="text-caption text-medium-emphasis mb-1">
-                {{ t('media.adding.make_library_smart_find_scene_tip') }}
-              </div>
-              <v-btn
-                @click="openFindSceneFromEnhance"
-                color="primary"
-                rounded
-                variant="tonal"
-                size="small"
-              >
-                <v-icon icon="mdi-movie-search-outline" start size="18"/>
-                {{ t('media.adding.make_library_smart_find_scene_cta') }}
-              </v-btn>
-            </div>
+            <v-btn color="primary" rounded variant="tonal" size="small" @click="openFindSceneFromEnhance">
+              <v-icon icon="mdi-movie-search-outline" start size="18"/>
+              {{ t('media.adding.make_library_smart_find_scene_cta') }}
+            </v-btn>
           </div>
-          <div
-            v-else-if="pathAutoTagSummary"
-            class="text-caption mb-2"
-          >
-            {{ pathAutoTagSummary }}
-          </div>
-
-          <div v-if="smartWizardRunning || smartWizardProgress > 0" class="mb-2">
-            <v-progress-linear
-              v-model="smartWizardProgress"
-              color="primary"
-              height="14"
-              rounded
-              :striped="smartWizardRunning"
-            >
-              <template #default="{ value }">
-                <strong class="process-percents">{{ Math.ceil(value) }} %</strong>
-              </template>
-            </v-progress-linear>
-            <div class="text-caption text-medium-emphasis mt-1">
-              {{ smartWizardStatus }}
-            </div>
-          </div>
-
-          <v-expansion-panels
-            v-model="smartAdvancedOpen"
-            variant="accordion"
-            class="smart-wizard-advanced"
-          >
-            <v-expansion-panel>
-              <v-expansion-panel-title class="text-caption px-2">
-                {{ t('media.adding.make_library_smart_advanced') }}
-              </v-expansion-panel-title>
-              <v-expansion-panel-text class="px-0">
-                <div class="text-caption text-medium-emphasis text-uppercase mb-0 smart-wizard-section__group">
-                  {{ t('media.adding.make_library_smart_group_tags') }}
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.pathTags"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning"
-                    :label="t('media.adding.make_library_smart_path_tags')"
-                  />
-                  <ButtonDocumentation id="media.parser" dense/>
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.neighborTags"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning || !isAddedVideo"
-                    :label="t('media.adding.make_library_smart_neighbor_tags')"
-                  />
-                  <ButtonDocumentation id="media.adding.neighbor_tags" dense/>
-                </div>
-
-                <div class="text-caption text-medium-emphasis text-uppercase mt-2 mb-0 smart-wizard-section__group">
-                  {{ t('media.adding.make_library_smart_group_enrich') }}
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.grids"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning || !isAddedVideo"
-                    :label="t('media.adding.make_library_smart_grids')"
-                  />
-                  <ButtonDocumentation id="settings.files.generated_previews" dense/>
-                </div>
-                <div class="text-caption text-medium-emphasis smart-wizard-nested__hint">
-                  {{ t('media.adding.make_library_smart_grids_hint') }}
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.faces"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning || !isAddedVideo"
-                    :label="t('media.adding.make_library_smart_faces')"
-                  />
-                  <ButtonDocumentation id="media.face_recognition" dense/>
-                </div>
-                <div
-                  v-if="smartWizard.faces"
-                  class="smart-wizard-nested"
-                >
-                  <div class="smart-wizard-option">
-                    <v-checkbox
-                      v-model="smartWizard.blindFaceTags"
-                      density="compact"
-                      hide-details
-                      color="primary"
-                      :disabled="smartWizardRunning || !isAddedVideo || !hasFacePeopleCategory"
-                      :label="t('media.adding.make_library_smart_blind_faces')"
-                    />
-                    <ButtonDocumentation id="media.adding.blind_faces" dense/>
-                  </div>
-                  <div class="text-caption text-medium-emphasis smart-wizard-nested__hint">
-                    {{
-                      hasFacePeopleCategory
-                        ? t('media.adding.make_library_smart_blind_faces_hint')
-                        : t('media.adding.make_library_smart_blind_faces_need_category')
-                    }}
-                  </div>
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.clip"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning || !isAddedVideo"
-                    :label="t('media.adding.make_library_smart_clip')"
-                  />
-                  <ButtonDocumentation id="media.adding.visual_search" dense/>
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.chapters"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning || !isAddedVideo"
-                    :label="t('media.adding.make_library_smart_chapters')"
-                  />
-                  <ButtonDocumentation id="media.adding.chapters" dense/>
-                </div>
-
-                <div class="text-caption text-medium-emphasis text-uppercase mt-2 mb-0 smart-wizard-section__group">
-                  {{ t('media.adding.make_library_smart_group_more') }}
-                </div>
-                <div class="smart-wizard-option">
-                  <v-checkbox
-                    v-model="smartWizard.organize"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning"
-                    :label="t('media.adding.make_library_smart_organize')"
-                  />
-                  <ButtonDocumentation id="media.adding.organize" dense/>
-                </div>
-                <div
-                  v-if="sceneScrapeAvailable"
-                  class="smart-wizard-option"
-                >
-                  <v-checkbox
-                    v-model="smartWizard.scrape"
-                    density="compact"
-                    hide-details
-                    color="primary"
-                    :disabled="smartWizardRunning || !isAddedVideo"
-                    :label="t('media.adding.make_library_smart_scrape')"
-                  />
-                  <ButtonDocumentation id="data_scraper" dense/>
-                </div>
-
-                <div
-                  v-if="smartWizard.faces && faceModelNeedsDownload"
-                  class="text-caption text-medium-emphasis mt-2"
-                >
-                  {{ t('media.adding.download_face_model_hint') }}
-                </div>
-                <div
-                  v-if="smartWizard.clip && clipModelNeedsDownload"
-                  class="text-caption text-medium-emphasis mt-2"
-                >
-                  {{ t('media.adding.download_video_recognition_model_hint') }}
-                </div>
-
-                <div class="d-flex flex-wrap ga-2 mt-2">
-                  <v-btn
-                    v-if="smartWizard.faces && faceModelNeedsDownload"
-                    @click="downloadFaceModel"
-                    :loading="faceModelDownloading"
-                    :disabled="faceModelDownloading || smartWizardRunning"
-                    color="secondary"
-                    rounded
-                    variant="outlined"
-                    size="small"
-                  >
-                    <v-icon icon="mdi-download" start/>
-                    {{ t('media.adding.download_face_model') }}
-                  </v-btn>
-                  <v-btn
-                    v-if="smartWizard.clip && clipModelNeedsDownload"
-                    @click="downloadClipModel"
-                    :loading="clipModelDownloading"
-                    :disabled="clipModelDownloading || smartWizardRunning"
-                    color="secondary"
-                    rounded
-                    variant="outlined"
-                    size="small"
-                  >
-                    <v-icon icon="mdi-download" start/>
-                    {{ t('media.adding.download_video_recognition_model') }}
-                  </v-btn>
-                  <v-btn
-                    @click="runSmartLibraryWizard"
-                    :loading="smartWizardRunning"
-                    :disabled="!canRunSmartWizard || smartWizardRunning || smartWizardBlocked"
-                    color="primary"
-                    rounded
-                    variant="tonal"
-                    size="small"
-                  >
-                    <v-icon icon="mdi-playlist-check" start/>
-                    {{ t('media.adding.make_library_smart_run') }}
-                  </v-btn>
-                  <v-btn
-                    @click="runEverythingPossible"
-                    :loading="smartWizardRunning"
-                    :disabled="!canMakeLibrarySmart || smartWizardRunning || smartWizardBlocked"
-                    color="primary"
-                    rounded
-                    variant="text"
-                    size="small"
-                  >
-                    <v-icon icon="mdi-auto-fix" start size="18"/>
-                    {{ t('media.adding.make_library_smart_magic') }}
-                  </v-btn>
-                </div>
-                <div class="text-caption text-medium-emphasis mt-1">
-                  {{ t('media.adding.make_library_smart_magic_hint') }}
-                </div>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </v-card>
+        </MediaAddingEnhance>
       </section>
 
       <!-- Suggested tags -->
       <section
         v-if="activeResult === 'added' && task.added.length > 0 && task.finished && pendingReviewTagCount"
-        class="process-dialog-section process-dialog-section--panel process-dialog-section--review"
+        class="process-dialog-section process-dialog-section--review"
       >
         <div class="text-body-2 font-weight-medium mb-1">
           {{ t('media.adding.suggested_tags_actions') }}
@@ -570,92 +299,6 @@
           </v-btn>
         </div>
       </section>
-
-      <!-- Other actions -->
-      <section
-        v-if="activeResult === 'added' && task.added.length > 0 && task.finished && (canReparseTags || canDetectFaces)"
-        class="process-dialog-section process-dialog-section--panel"
-      >
-        <div class="text-caption text-medium-emphasis text-uppercase mb-2">
-          {{ t('media.adding.ai_actions') }}
-        </div>
-        <div class="d-flex flex-wrap ga-2 align-center">
-          <v-btn
-            v-if="canReparseTags"
-            @click="reparseTags"
-            :loading="task.parsingTags"
-            :disabled="task.parsingTags"
-            color="primary"
-            rounded
-            size="small"
-            variant="outlined"
-          >
-            <v-icon icon="mdi-text-box-search-outline" start/>
-            {{ t('media.adding.reparse_tags') }}
-          </v-btn>
-          <ButtonDocumentation
-            v-if="canReparseTags"
-            id="media.parser"
-            dense
-          />
-
-          <v-btn
-            v-if="canDetectFaces && faceModelNeedsDownload"
-            @click="downloadFaceModel"
-            :loading="faceModelDownloading"
-            :disabled="faceModelDownloading || task.detectingFaces"
-            color="secondary"
-            rounded
-            size="small"
-            variant="outlined"
-          >
-            <v-icon icon="mdi-download" start/>
-            {{ t('media.adding.download_face_model') }}
-          </v-btn>
-
-          <v-btn
-            v-if="canDetectFaces && faceModelReady"
-            @click="detectFacesInAddedVideos"
-            :loading="task.detectingFaces"
-            :disabled="task.detectingFaces || faceDetectionBlocked"
-            color="secondary"
-            rounded
-            size="small"
-            variant="flat"
-          >
-            <v-icon icon="mdi-face-recognition" start/>
-            {{ t('media.adding.detect_faces') }}
-          </v-btn>
-        </div>
-
-        <div
-          v-if="canDetectFaces && faceModelNeedsDownload"
-          class="text-caption text-medium-emphasis mt-2"
-        >
-          {{ t('media.adding.download_face_model_hint') }}
-        </div>
-
-        <div v-if="task.detectingFaces || task.faceDetectionTotal > 0" class="mt-3">
-          <v-progress-linear
-            v-model="task.faceDetectionProgress"
-            color="secondary"
-            height="18"
-            rounded
-            :striped="task.detectingFaces"
-          >
-            <template #default="{ value }">
-              <strong class="process-percents">{{ Math.ceil(value) }} %</strong>
-            </template>
-          </v-progress-linear>
-          <div class="text-caption text-medium-emphasis mt-1">
-            {{ t('media.adding.face_detection_progress', {
-              processed: task.faceDetectionProcessed,
-              total: task.faceDetectionTotal,
-              remaining: task.faceDetectionRemaining,
-            }) }}
-          </div>
-        </div>
-      </section>
     </div>
   </AppDialog>
 </template>
@@ -667,8 +310,11 @@ import AppDialog from '@/components/elements/AppDialog.vue'
 import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
 import MediaAddingFileList from '@/components/dialogs/MediaAddingFileList.vue'
 import {mediaAddingOutcome} from '@/services/mediaAddingRun'
+import {
+  availableEnhanceSteps, defaultEnhanceSelection, enhanceDownloads, selectedEnhanceSteps, type EnhanceStep,
+} from '@/utils/mediaAddingEnhance'
 import {mediaAddingResultSummary, mediaAddingResultTab, type MediaAddingResultTab} from '@/utils/mediaAddingResult'
-import ButtonDocumentation from "@/components/ui/ButtonDocumentation.vue"
+import MediaAddingEnhance from '@/components/dialogs/MediaAddingEnhance.vue'
 import DuplicatePathRow from "@/components/dialogs/DuplicatePathRow.vue"
 import {typedApi} from '@/services/typedApi'
 import {suggestTagsForMany} from '@/services/suggestTagsBatch'
@@ -693,7 +339,6 @@ import {setNotification} from '@/services/notificationService'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {
   ensureModelsDownloaded,
-  isModelStatusReady,
   MODEL_DOWNLOAD_SIZES_MB,
   type PendingModelDownload,
 } from '@/services/modelDownloadConsent'
@@ -752,7 +397,7 @@ const getErrorMessage = (error: unknown) =>
   || (error instanceof Error ? error.message : String(error))
 
 // Shown while tasksStore.mediaAdding.dialogProcess is set. Stays mounted afterwards (see Dialogs.vue),
-// so enhancement and face detection go on while the dialog is closed.
+// so enhancement goes on while the dialog is closed.
 
 // Stores and composables
 const {t} = useI18n()
@@ -760,7 +405,6 @@ const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const tasksStore = useTasksStore()
 const {blocked: smartWizardBlocked} = useHeavyTaskLock('smartLibraryWizard')
-const {blocked: faceDetectionBlocked} = useHeavyTaskLock('faceDetection')
 const itemsStore = useItemsStore()
 const operationsStore = useOperationsStore()
 const {runBatch: runSceneScrapeBatch} = useAutoSceneScrapeBatch()
@@ -769,7 +413,7 @@ const dialogsStore = useDialogsStore()
 const eventBus = useEventBus()
 const listSync = useItemsListSync()
 const appShell = useAppShell()
-const {reparseTagsForAddedMedia} = useMediaAdding()
+const {parseTagsForAddedMedia} = useMediaAdding()
 const {deletingDuplicates, deleteDuplicates: deletePlannedDuplicates} = useDuplicateFileDeletion()
 
 // Reactive state
@@ -780,21 +424,8 @@ let resultPicked = false
 let runId = 0
 const is_show_duplicates_by_content_hash = ref(true)
 const is_show_moved_files = ref(true)
-const {
-  clipModelStatus,
-  clipModelDownloading,
-  faceModelStatus,
-  faceModelDownloading,
-  clipModelNeedsDownload,
-  faceModelReady,
-  faceModelNeedsDownload,
-  fetchClipModelStatus,
-  downloadClipModel,
-  fetchFaceModelStatus,
-  downloadFaceModel,
-} = useMediaAddingModelStatus()
+const {missingModels, refreshModels} = useMediaAddingModelStatus()
 const acceptingSuggestedTags = ref(false)
-const pathAutoTagSummary = ref('')
 const neighborReviewSuggestions = ref<NeighborTagSuggestion[]>([])
 const smartWizardSummary = ref<{
   pathCreated?: number
@@ -806,20 +437,12 @@ const smartWizardSummary = ref<{
   clipIndexed?: boolean
   tagsAutoApplied?: number
   tagsPendingReview?: number
-  organize?: 'done' | 'opened' | 'needs_setup' | 'skipped'
+  organize?: 'done' | 'needs_setup' | 'skipped'
 } | null>(null)
-const smartWizard = ref({
-  pathTags: true,
-  grids: true,
-  faces: false,
-  blindFaceTags: parseMatchAutoBlindTagsForm(settingsStore['faceMatch.autoBlindTags'], false),
-  clip: true,
-  chapters: false,
-  organize: false,
-  neighborTags: false,
-  scrape: false,
-})
-const smartAdvancedOpen = ref<number | undefined>(undefined)
+const defaultSelection = () => defaultEnhanceSelection(
+  parseMatchAutoBlindTagsForm(settingsStore['faceMatch.autoBlindTags'], false),
+)
+const smartWizard = ref(defaultSelection())
 const smartWizardRunning = ref(false)
 const smartWizardProgress = ref(0)
 const smartWizardStatus = ref('')
@@ -830,26 +453,22 @@ const hasFacePeopleCategory = computed(() => {
   return Number.isFinite(metaId) && metaId > 0
 })
 
-let faceDetectionAbort: AbortController | null = null
-
-/** Hides the dialog. Adding, enhancement and face detection go on and can be stopped from the task list. */
+/** Hides the dialog. Adding and enhancement go on and can be stopped from the task list. */
 const closeProcessDialog = () => {
   tasksStore.mediaAdding.dialogProcess = false
 }
 
 /** Media ids of another library must not be used once it is switched. */
 const stopBackgroundJobs = () => {
-  faceDetectionAbort?.abort()
   smartWizardAbort?.abort()
 }
 
 const resetRunResults = () => {
-  pathAutoTagSummary.value = ''
+  smartWizard.value = defaultSelection()
   smartWizardSummary.value = null
   neighborReviewSuggestions.value = []
   smartWizardProgress.value = 0
   smartWizardStatus.value = ''
-  smartAdvancedOpen.value = undefined
 }
 
 const duplicateMarkers = {
@@ -915,19 +534,12 @@ const addedListCapped = computed(() =>
 const isAddedVideo = computed(() =>
   String(task.value.addedMediaType || '').toLowerCase() === 'video',
 )
-const canDetectFaces = computed(() => (
-  task.value.finished &&
-  task.value.added.length > 0 &&
-  isAddedVideo.value && !task.value.remoteImport
-))
-const canReparseTags = computed(() => (
-  task.value.finished &&
-  task.value.addedMedia.length > 0
-))
-const canMakeLibrarySmart = computed(() => (
-  !task.value.remoteImport && task.value.finished &&
-  task.value.addedMedia.length > 0
-))
+const canEnhance = computed(() => task.value.finished && task.value.addedMedia.length > 0)
+const enhanceSteps = computed(() => availableEnhanceSteps({
+  video: isAddedVideo.value,
+  remote: Boolean(task.value.remoteImport),
+  sceneScrape: sceneScrapeAvailable.value,
+}))
 
 const uniqueNames = (items: string[]) => {
   const seen = new Set<string>()
@@ -938,34 +550,6 @@ const uniqueNames = (items: string[]) => {
     return true
   })
 }
-
-const canRunSmartWizard = computed(() =>
-  canMakeLibrarySmart.value &&
-  (
-    smartWizard.value.pathTags
-    || smartWizard.value.organize
-    || (isAddedVideo.value && (
-      smartWizard.value.grids
-      || smartWizard.value.faces
-      || smartWizard.value.clip
-      || smartWizard.value.chapters
-      || smartWizard.value.neighborTags
-      || (sceneScrapeAvailable.value && smartWizard.value.scrape)
-    ))
-  )
-)
-
-const smartEnhanceHint = computed(() => (
-  isAddedVideo.value
-    ? t('media.adding.make_library_smart_hint')
-    : t('media.adding.make_library_smart_hint_images')
-))
-
-const smartEnhanceSafeHint = computed(() => (
-  isAddedVideo.value
-    ? t('media.adding.make_library_smart_safe_hint')
-    : t('media.adding.make_library_smart_safe_hint_images')
-))
 
 const pathReviewTagNames = computed(() => uniqueNames(task.value.suggestedTags || []))
 
@@ -979,11 +563,16 @@ const smartWizardSummaryLines = computed(() => {
   if (!summary) return [] as string[]
   const lines: string[] = []
   if (summary.pathApplied != null || summary.pathCreated != null) {
-    lines.push(t('media.adding.make_library_smart_path_tags_done', {
-      created: summary.pathCreated || 0,
-      applied: summary.pathApplied || 0,
-      media: summary.pathMedia || 0,
-    }))
+    // Remote files report only the number of links.
+    if (!summary.pathApplied) lines.push(t('media.adding.reparse_tags_none'))
+    else if (summary.pathCreated == null) lines.push(t('media.adding.reparse_tags_added', {count: summary.pathApplied}))
+    else {
+      lines.push(t('media.adding.make_library_smart_path_tags_done', {
+        created: summary.pathCreated,
+        applied: summary.pathApplied,
+        media: summary.pathMedia || 0,
+      }))
+    }
   }
   if (summary.grids != null) {
     lines.push(t('media.adding.make_library_smart_summary_grids', {
@@ -1014,8 +603,6 @@ const smartWizardSummaryLines = computed(() => {
   }
   if (summary.organize === 'done') {
     lines.push(t('media.adding.make_library_smart_summary_organize_done'))
-  } else if (summary.organize === 'opened') {
-    lines.push(t('media.adding.make_library_smart_summary_organize_opened'))
   } else if (summary.organize === 'needs_setup') {
     lines.push(t('media.adding.make_library_smart_summary_organize_needs_setup'))
   }
@@ -1028,96 +615,32 @@ function addedMediaIds(): number[] {
     .filter((id) => Number.isFinite(id) && id > 0)
 }
 
-function applySafeEnhancePreset() {
-  const video = isAddedVideo.value
-  smartWizard.value = {
-    pathTags: true,
-    grids: video,
-    faces: false,
-    blindFaceTags: false,
-    clip: video,
-    chapters: false,
-    organize: false,
-    neighborTags: false,
-    scrape: false,
-  }
-}
-
-function applyEverythingPossiblePreset() {
-  const video = isAddedVideo.value
-  smartWizard.value = {
-    pathTags: true,
-    grids: video,
-    faces: video,
-    blindFaceTags: video && hasFacePeopleCategory.value,
-    clip: video,
-    chapters: video,
-    // Disk moves stay opt-in in Advanced — never auto from Magic.
-    organize: false,
-    neighborTags: video,
-    scrape: video && sceneScrapeAvailable.value,
-  }
-}
-
-async function preflightSmartWizardModels(trayTaskId?: string | null) {
-  const setStatus = (text: string) => {
-    smartWizardStatus.value = text
-    if (trayTaskId) {
-      tasksStore.updateTask(trayTaskId, {subtitle: text, progress: 0})
-    }
-  }
-
+async function preflightSmartWizardModels(steps: EnhanceStep[], onProgress: (text: string) => void) {
   const pending: PendingModelDownload[] = []
-
-  if (smartWizard.value.faces && faceModelNeedsDownload.value) {
+  const add = (
+    kind: PendingModelDownload['kind'],
+    name: string,
+    download: (onProgress?: Parameters<PendingModelDownload['download']>[0]) => Promise<unknown>,
+  ) => {
+    if (!missingModels.value[kind]) return
     pending.push({
-      kind: 'faceDetect',
-      name: t('ai.models.face_detect'),
-      sizeMb: MODEL_DOWNLOAD_SIZES_MB.faceDetect,
-      download: async (onProgress) => {
-        const response = await typedApi.downloadFaceModel({}, onProgress)
-        faceModelStatus.value = response.data?.status || 'downloaded'
-      },
+      kind, name, sizeMb: MODEL_DOWNLOAD_SIZES_MB[kind], download: async (report) => { await download(report) },
     })
   }
 
-  if (smartWizard.value.faces) {
-    try {
-      const embedStatus = await typedApi.getFaceEmbedModelStatus()
-      if (!isModelStatusReady(embedStatus.data?.status)) {
-        pending.push({
-          kind: 'faceEmbed',
-          name: t('ai.models.face_embed'),
-          sizeMb: MODEL_DOWNLOAD_SIZES_MB.faceEmbed,
-          download: async (onProgress) => {
-            await typedApi.downloadFaceEmbedModel({}, onProgress)
-          },
-        })
-      }
-    } catch (error) {
-      console.error('Failed to check face embed model status:', error)
-    }
+  if (!steps.includes('faces') && !steps.includes('clip')) return
+  await refreshModels()
+  if (steps.includes('faces')) {
+    add('faceDetect', t('ai.models.face_detect'), (report) => typedApi.downloadFaceModel({}, report))
+    add('faceEmbed', t('ai.models.face_embed'), (report) => typedApi.downloadFaceEmbedModel({}, report))
   }
-
-  if (smartWizard.value.clip && clipModelNeedsDownload.value) {
-    pending.push({
-      kind: 'clip',
-      name: t('ai.models.clip'),
-      sizeMb: MODEL_DOWNLOAD_SIZES_MB.clip,
-      download: async (onProgress) => {
-        const response = await typedApi.downloadClipModel({}, onProgress)
-        clipModelStatus.value = response.data?.status || 'downloaded'
-      },
-    })
+  if (steps.includes('clip')) {
+    add('clip', t('ai.models.clip'), (report) => typedApi.downloadClipModel({}, report))
   }
-
   if (!pending.length) return
 
-  const consent = await ensureModelsDownloaded({
-    models: pending,
-    t,
-    onProgress: setStatus,
-  })
+  const consent = await ensureModelsDownloaded({models: pending, t, onProgress})
+  await refreshModels()
   if (consent === 'cancelled') {
     const error = new Error(t('ai.models.cancelled'))
     ;(error as Error & {code?: string}).code = 'MODEL_DOWNLOAD_CANCELLED'
@@ -1126,30 +649,11 @@ async function preflightSmartWizardModels(trayTaskId?: string | null) {
   if (consent === 'error') {
     throw new Error(t('media.adding.make_library_smart_failed'))
   }
-
-  if (smartWizard.value.faces && faceModelNeedsDownload.value) {
-    throw new Error(t('media.adding.download_face_model_hint'))
-  }
-  if (smartWizard.value.clip && clipModelNeedsDownload.value) {
-    throw new Error(t('media.adding.download_video_recognition_model_hint'))
-  }
 }
 
 function openFindSceneFromEnhance() {
   closeProcessDialog()
   appShell.showGlobalSearch()
-}
-
-async function runSafeEnhance() {
-  if (!canMakeLibrarySmart.value || smartWizardRunning.value) return
-  applySafeEnhancePreset()
-  await runSmartLibraryWizard()
-}
-
-async function runEverythingPossible() {
-  if (!canMakeLibrarySmart.value || smartWizardRunning.value) return
-  applyEverythingPossiblePreset()
-  await runSmartLibraryWizard()
 }
 
 function confirmSmartWizardOrganize(root: string): Promise<boolean> {
@@ -1242,10 +746,6 @@ const stop = () => {
       subtitle: t('common.stop'),
     })
   }
-}
-
-const reparseTags = async () => {
-  await reparseTagsForAddedMedia()
 }
 
 const pathsLookSame = (left: unknown, right: unknown) => {
@@ -1402,187 +902,24 @@ const openProcessAction = (): NotificationAction => ({
   hide: true,
 })
 
-const detectFacesInAddedVideos = async () => {
-  if (!faceModelReady.value) {
-    setNotification({
-      type: 'warning',
-      title: t('media.adding.detect_faces'),
-      text: t('media.adding.download_face_model_hint'),
-    })
-    return
-  }
-  const heavyToken = await tasksStore.acquireHeavyTask('faceDetection')
-  if (!heavyToken) return
+const runSmartLibraryWizard = async () => {
+  if (!canEnhance.value || smartWizardRunning.value) return
 
   const run = runId
-  // Adding files may start meanwhile and replaces these values.
-  const paths = [...task.value.added]
-  task.value.detectingFaces = true
-  task.value.faceDetectionProgress = 0
-  task.value.faceDetectionProcessed = 0
-  task.value.faceDetectionTotal = task.value.added.length
-  task.value.faceDetectionRemaining = task.value.added.length
-  task.value.facesFound = 0
-
-  const previousStatus = task.value.status
-  task.value.status = t('media.adding.detect_faces')
-  const controller = new AbortController()
-  faceDetectionAbort = controller
-  const detectionTaskId = tasksStore.setTask({
-    title: t('media.adding.detect_faces'),
-    subtitle: t('media.adding.face_detection_progress', {
-      processed: 0,
-      total: task.value.added.length,
-      remaining: task.value.added.length,
-    }),
-    icon: 'face-recognition',
-    progress: 0,
-    click: () => {
-      task.value.dialogProcess = true
-    },
-    action: () => {
-      controller.abort()
-    },
-  })
-
-  let facesFound = 0
-  const showProgress = (state: {processed: number, total: number, remaining: number, progress: number}) => {
-    if (run !== runId) return
-    task.value.faceDetectionProcessed = state.processed
-    task.value.faceDetectionTotal = state.total
-    task.value.faceDetectionRemaining = state.remaining
-    task.value.faceDetectionProgress = state.progress
-    task.value.facesFound = facesFound
-  }
-
-  try {
-    const refreshedMediaIds = new Set<number>()
-
-    await typedApi.streamFaceDetection(
-      {
-        paths,
-        force: false,
-      },
-      {signal: controller.signal},
-      (event: Record<string, unknown>) => {
-        if (applyFaceDetectStatusEvent(event, {
-          notify: ({type, textKey}) => {
-            setNotification({type, text: t(textKey)})
-          },
-          updateTask: ({subtitleKey, progress}) => {
-            tasksStore.updateTask(detectionTaskId, {
-              subtitle: t(subtitleKey),
-              ...(progress != null ? {progress} : {}),
-            })
-          },
-        })) {
-          return
-        }
-
-        if (event.type === 'progress') {
-          const mediaId = Number(event.mediaId)
-          if (Number.isFinite(mediaId) && mediaId > 0) refreshedMediaIds.add(mediaId)
-          const processed = Number(event.processed || 0)
-          const total = Number(event.total || paths.length)
-          const remaining = Number(event.remaining ?? Math.max(total - processed, 0))
-          const progress = total ? Math.min((processed / total) * 100, 100) : 0
-          facesFound = Number(event.faces || 0)
-          showProgress({processed, total, remaining, progress})
-          tasksStore.updateTask(detectionTaskId, {
-            subtitle: t('media.adding.face_detection_progress', {processed, total, remaining}),
-            progress,
-          })
-        }
-
-        if (event.type === 'complete') {
-          const total = Number(event.total || paths.length)
-          facesFound = Number(event.faces || 0)
-          showProgress({processed: Number(event.processed || total), total, remaining: 0, progress: 100})
-          tasksStore.updateTask(detectionTaskId, {
-            subtitle: t('media.adding.faces_found', {count: facesFound}),
-            progress: 100,
-            color: 'success',
-            done: true,
-            action: undefined,
-          })
-        }
-
-        if (event.type === 'error') {
-          throw new Error(String(event.message || 'Face detection failed'))
-        }
-      },
-    )
-
-    if (refreshedMediaIds.size) {
-      listSync.getItemsFromDb({
-        ids: [...refreshedMediaIds],
-        type: 'media',
-      })
-    }
-
-    if (facesFound > 0) {
-      setNotification({
-        type: 'success',
-        title: t('media.adding.face_detection_complete'),
-        text: t('media.adding.faces_found', {count: facesFound}),
-        actions: [openProcessAction()],
-      })
-    } else {
-      setNotification({
-        type: 'info',
-        title: t('media.adding.face_detection_complete'),
-        text: t('media.adding.faces_not_found'),
-        actions: [openProcessAction()],
-      })
-    }
-  } catch (error) {
-    console.error('Error detecting faces:', error)
-    const isAbortError = error instanceof Error && error.name === 'AbortError'
-    if (isAbortError) {
-      tasksStore.removeTask(detectionTaskId)
-    } else {
-      tasksStore.updateTask(detectionTaskId, {
-        subtitle: t('media.adding.face_detection_failed'),
-        color: 'error',
-        done: true,
-        action: undefined,
-      })
-      setNotification({
-        type: 'error',
-        title: t('media.adding.face_detection_failed'),
-        text: getErrorMessage(error),
-      })
-    }
-  } finally {
-    tasksStore.releaseHeavyTask(heavyToken)
-    if (faceDetectionAbort === controller) faceDetectionAbort = null
-    if (run === runId) {
-      task.value.status = previousStatus
-      task.value.detectingFaces = false
-    }
-  }
-}
-
-const runSmartLibraryWizard = async () => {
-  if (!canRunSmartWizard.value || smartWizardRunning.value) return
-
-  const steps: Array<'pathTags' | 'grids' | 'faces' | 'clip' | 'chapters' | 'neighborTags' | 'scrape' | 'organize'> = []
-  if (smartWizard.value.pathTags) steps.push('pathTags')
-  if (isAddedVideo.value && smartWizard.value.grids) steps.push('grids')
-  if (isAddedVideo.value && smartWizard.value.faces) steps.push('faces')
-  if (isAddedVideo.value && smartWizard.value.clip) steps.push('clip')
-  if (isAddedVideo.value && smartWizard.value.chapters) steps.push('chapters')
-  if (isAddedVideo.value && smartWizard.value.neighborTags) steps.push('neighborTags')
-  if (isAddedVideo.value && sceneScrapeAvailable.value && smartWizard.value.scrape) steps.push('scrape')
-  if (smartWizard.value.organize) steps.push('organize')
+  // Read once: the selection and the run may change while this works in the background.
+  const steps = selectedEnhanceSteps(smartWizard.value, enhanceSteps.value)
   if (!steps.length) return
+  const blindFaceTags = smartWizard.value.blindFaceTags && hasFacePeopleCategory.value
+  const remote = Boolean(task.value.remoteImport)
+  const mediaEntries = [...task.value.addedMedia]
+  const mediaIds = addedMediaIds()
+  const paths = [...task.value.added]
+  const mediaTypeId = task.value.addedMediaTypeId
   const heavyToken = await tasksStore.acquireHeavyTask('smartLibraryWizard')
   if (!heavyToken) return
 
-  const run = runId
   smartWizardRunning.value = true
   smartWizardProgress.value = 0
-  pathAutoTagSummary.value = ''
   smartWizardSummary.value = {}
   neighborReviewSuggestions.value = []
   smartWizardStatus.value = t('media.adding.make_library_smart')
@@ -1590,7 +927,7 @@ const runSmartLibraryWizard = async () => {
   smartWizardAbort = controller
   const trayTaskId = tasksStore.setTask({
     title: t('media.adding.make_library_smart'),
-    subtitle: smartEnhanceHint.value,
+    subtitle: '',
     icon: 'auto-fix',
     progress: 0,
     click: () => {
@@ -1601,18 +938,23 @@ const runSmartLibraryWizard = async () => {
     },
   })
 
-  const mediaEntries = task.value.addedMedia || []
-  const mediaIds = addedMediaIds()
+  /** The dialog and the task list always show the same step. */
+  const report = (text: string, progress = smartWizardProgress.value) => {
+    smartWizardStatus.value = text
+    smartWizardProgress.value = progress
+    tasksStore.updateTask(trayTaskId, {subtitle: text, progress})
+  }
   let tagsAutoApplied = 0
   let tagsPendingReview = 0
 
   try {
     try {
-      await preflightSmartWizardModels(trayTaskId)
+      await preflightSmartWizardModels(steps, report)
     } catch (error) {
       const cancelled = error instanceof Error
         && ((error as Error & {code?: string}).code === 'MODEL_DOWNLOAD_CANCELLED'
           || error.message === t('ai.models.cancelled'))
+      smartWizardSummary.value = null
       tasksStore.updateTask(trayTaskId, {
         subtitle: cancelled
           ? t('ai.models.cancelled')
@@ -1638,47 +980,37 @@ const runSmartLibraryWizard = async () => {
       const span = 100 / steps.length
 
       if (step === 'pathTags') {
-        smartWizardStatus.value = t('media.adding.make_library_smart_path_tags')
-        tasksStore.updateTask(trayTaskId, {
-          subtitle: t('media.adding.make_library_smart_path_tags'),
-          progress: base + span * 0.2,
-        })
-        const result = await applyImportPathAutoTags(mediaIds, {signal: controller.signal})
-        smartWizardSummary.value = {
-          ...smartWizardSummary.value,
-          pathCreated: result.createdTags,
-          pathApplied: result.applied,
-          pathMedia: result.mediaWithTags,
+        report(t('media.adding.make_library_smart_path_tags'), base)
+        if (remote) {
+          // The library keeps encoded addresses of remote files; readable names are only in this run.
+          const applied = await parseTagsForAddedMedia(mediaEntries, {
+            onlyNew: true, shouldStop: () => controller.signal.aborted,
+          })
+          smartWizardSummary.value = {...smartWizardSummary.value, pathApplied: applied}
+        } else {
+          const result = await applyImportPathAutoTags(mediaIds, {signal: controller.signal})
+          smartWizardSummary.value = {
+            ...smartWizardSummary.value,
+            pathCreated: result.createdTags,
+            pathApplied: result.applied,
+            pathMedia: result.mediaWithTags,
+          }
         }
-        pathAutoTagSummary.value = t('media.adding.make_library_smart_path_tags_done', {
-          created: result.createdTags,
-          applied: result.applied,
-          media: result.mediaWithTags,
-        })
         if (mediaIds.length) {
           listSync.getItemsFromDb({ids: mediaIds, type: 'media'})
         }
         smartWizardProgress.value = base + span
-        tasksStore.updateTask(trayTaskId, {
-          subtitle: pathAutoTagSummary.value,
-          progress: smartWizardProgress.value,
-        })
       }
 
       if (step === 'grids') {
-        smartWizardStatus.value = t('media.adding.make_library_smart_grids')
         let gridsCreated = 0
         for (let i = 0; i < mediaEntries.length; i++) {
           if (controller.signal.aborted) break
           const entry = mediaEntries[i]
-          smartWizardProgress.value = base + ((i + 1) / Math.max(mediaEntries.length, 1)) * span
-          tasksStore.updateTask(trayTaskId, {
-            subtitle: t('media.adding.make_library_smart_grids_progress', {
-              processed: i + 1,
-              total: mediaEntries.length,
-            }),
-            progress: smartWizardProgress.value,
-          })
+          report(t('media.adding.make_library_smart_grids_progress', {
+            processed: i + 1,
+            total: mediaEntries.length,
+          }), base + ((i + 1) / Math.max(mediaEntries.length, 1)) * span)
           try {
             await typedApi.taskCreateGrid(buildVideoGridTaskParams(entry.path, `${entry.mediaId}.jpg`))
             gridsCreated += 1
@@ -1696,46 +1028,38 @@ const runSmartLibraryWizard = async () => {
       }
 
       if (step === 'faces') {
-        smartWizardStatus.value = t('media.adding.detect_faces')
+        let foundFaces = 0
+        report(t('media.adding.make_library_smart_faces'), base)
         await typedApi.streamFaceDetection(
           {
             mediaIds,
-            paths: task.value.added,
+            paths,
             force: false,
-            autoBlindTags: smartWizard.value.blindFaceTags && hasFacePeopleCategory.value,
+            autoBlindTags: blindFaceTags,
           },
           {signal: controller.signal},
           (event: Record<string, unknown>) => {
+            if (applyFaceDetectStatusEvent(event, {
+              notify: ({type, textKey}) => setNotification({type, text: t(textKey)}),
+              updateTask: ({subtitleKey}) => report(t(subtitleKey), base),
+            })) return
             if (event.type === 'progress') {
               const processed = Number(event.processed || 0)
               const total = Number(event.total || mediaIds.length || 1)
-              smartWizardProgress.value = base + (processed / Math.max(total, 1)) * span
-              task.value.facesFound = Number(event.faces || 0)
-              tasksStore.updateTask(trayTaskId, {
-                subtitle: t('media.adding.face_detection_progress', {
-                  processed,
-                  total,
-                  remaining: Number(event.remaining ?? Math.max(total - processed, 0)),
-                }),
-                progress: smartWizardProgress.value,
-              })
+              foundFaces = Number(event.faces || 0)
+              report(t('media.adding.face_detection_progress', {
+                processed,
+                total,
+                remaining: Number(event.remaining ?? Math.max(total - processed, 0)),
+              }), base + (processed / Math.max(total, 1)) * span)
             }
             if (event.type === 'complete') {
               const blindTags = Number(event.blindTags || 0)
-              const faces = Number(event.faces || task.value.facesFound || 0)
+              const faces = Number(event.faces || foundFaces)
               smartWizardSummary.value = {
                 ...smartWizardSummary.value,
                 faces,
                 blindTags: blindTags || undefined,
-              }
-              if (blindTags > 0) {
-                setNotification({
-                  type: 'success',
-                  text: t('media.adding.make_library_smart_blind_faces_done', {
-                    tags: blindTags,
-                    faces,
-                  }),
-                })
               }
             }
             if (event.type === 'error') {
@@ -1749,7 +1073,7 @@ const runSmartLibraryWizard = async () => {
       }
 
       if (step === 'clip') {
-        smartWizardStatus.value = t('media.adding.make_library_smart_clip')
+        report(t('media.adding.make_library_smart_clip'), base)
         await typedApi.streamBackfill(
           'clipEmbedding',
           {mediaIds, signal: controller.signal},
@@ -1757,14 +1081,10 @@ const runSmartLibraryWizard = async () => {
             if (event.type === 'progress') {
               const processed = Number(event.processed || 0)
               const total = Number(event.total || mediaIds.length || 1)
-              smartWizardProgress.value = base + (processed / Math.max(total, 1)) * span
-              tasksStore.updateTask(trayTaskId, {
-                subtitle: t('media.adding.make_library_smart_clip_progress', {
-                  processed,
-                  total,
-                }),
-                progress: smartWizardProgress.value,
-              })
+              report(
+                t('media.adding.make_library_smart_clip_progress', {processed, total}),
+                base + (processed / Math.max(total, 1)) * span,
+              )
             }
             if (event.type === 'error') {
               throw new Error(String(event.message || 'CLIP embedding failed'))
@@ -1780,11 +1100,7 @@ const runSmartLibraryWizard = async () => {
       }
 
       if (step === 'chapters') {
-        smartWizardStatus.value = t('media.adding.make_library_smart_chapters')
-        tasksStore.updateTask(trayTaskId, {
-          subtitle: t('media.adding.make_library_smart_chapters'),
-          progress: base + span * 0.1,
-        })
+        report(t('media.adding.make_library_smart_chapters'), base)
         await typedApi.streamAutoChapterGeneration(
           {
             mediaIds,
@@ -1801,15 +1117,11 @@ const runSmartLibraryWizard = async () => {
               const itemProgress = Math.min(1, Math.max(0, Number(event.itemProgress) || 0))
               const effective = processed + (event.type === 'progress' ? itemProgress : 0)
               const percent = Math.min((effective / total) * 100, 100)
-              smartWizardProgress.value = base + (effective / total) * span
-              tasksStore.updateTask(trayTaskId, {
-                subtitle: t('media.adding.make_library_smart_chapters_progress', {
-                  processed,
-                  total,
-                  percent: Math.round(percent),
-                }),
-                progress: smartWizardProgress.value,
-              })
+              report(t('media.adding.make_library_smart_chapters_progress', {
+                processed,
+                total,
+                percent: Math.round(percent),
+              }), base + (effective / total) * span)
             }
             if (event.type === 'error') {
               throw new Error(String(event.message || 'Auto chapters failed'))
@@ -1820,11 +1132,7 @@ const runSmartLibraryWizard = async () => {
       }
 
       if (step === 'neighborTags') {
-        smartWizardStatus.value = t('media.adding.make_library_smart_neighbor_tags')
-        tasksStore.updateTask(trayTaskId, {
-          subtitle: t('media.adding.make_library_smart_neighbor_tags'),
-          progress: base + span * 0.2,
-        })
+        report(t('media.adding.make_library_smart_neighbor_tags'), base)
         const response = await suggestTagsForMany(mediaIds, {
           apply: false,
           tagLimit: 12,
@@ -1844,11 +1152,7 @@ const runSmartLibraryWizard = async () => {
       }
 
       if (step === 'scrape') {
-        smartWizardStatus.value = t('media.adding.make_library_smart_scrape')
-        tasksStore.updateTask(trayTaskId, {
-          subtitle: t('media.adding.make_library_smart_scrape'),
-          progress: base + span * 0.2,
-        })
+        report(t('media.adding.make_library_smart_scrape'), base)
         if (mediaIds.length) {
           listSync.getItemsFromDb({ids: mediaIds, type: 'media'})
         }
@@ -1858,11 +1162,11 @@ const runSmartLibraryWizard = async () => {
         const videoItems = mediaIds.map((id) => {
           const existing = byId.get(id)
           if (existing) return existing
-          const entry = (task.value.addedMedia || []).find((row) => Number(row.mediaId) === id)
+          const entry = mediaEntries.find((row) => Number(row.mediaId) === id)
           return {
             id,
             path: entry?.path,
-            mediaTypeId: task.value.addedMediaTypeId,
+            mediaTypeId,
           }
         })
         if (videoItems.length) {
@@ -1874,11 +1178,7 @@ const runSmartLibraryWizard = async () => {
       if (step === 'organize') {
         // Moving files takes its own slot, which would conflict with ours.
         tasksStore.releaseHeavyTask(heavyToken)
-        smartWizardStatus.value = t('media.adding.make_library_smart_organize')
-        tasksStore.updateTask(trayTaskId, {
-          subtitle: t('media.adding.make_library_smart_organize'),
-          progress: base + span * 0.5,
-        })
+        report(t('media.adding.make_library_smart_organize'), base)
         if (mediaIds.length) {
           listSync.getItemsFromDb({ids: mediaIds, type: 'media'})
           operationsStore.create_folder_move_media.ids = [...mediaIds]
@@ -1897,7 +1197,7 @@ const runSmartLibraryWizard = async () => {
                 const mediaById = new Map(
                   (itemsStore.entities || []).map((item) => [Number(item.id), item]),
                 )
-                for (const entry of task.value.addedMedia || []) {
+                for (const entry of mediaEntries) {
                   const id = Number(entry.mediaId)
                   if (!mediaById.has(id)) {
                     mediaById.set(id, {id, path: entry.path, tags: []})
@@ -1958,10 +1258,7 @@ const runSmartLibraryWizard = async () => {
       }
       smartWizardProgress.value = 100
       const summaryText = smartWizardSummaryLines.value.join(' · ')
-        || pathAutoTagSummary.value
         || t('media.adding.make_library_smart_done')
-      smartWizardStatus.value = summaryText
-      pathAutoTagSummary.value = summaryText
       tasksStore.updateTask(trayTaskId, {
         subtitle: summaryText,
         progress: 100,
@@ -2085,22 +1382,12 @@ watch(() => task.value?.finished, (finished) => {
         action: undefined,
       })
     }
-    if (
-      task.value.added.length > 0 &&
-      !task.value.remoteImport && String(task.value.addedMediaType || '').toLowerCase() === 'video'
-    ) {
-      fetchClipModelStatus()
-      fetchFaceModelStatus()
-    }
   }
 })
 
-watch(canDetectFaces, (enabled) => {
-  if (enabled) {
-    fetchClipModelStatus()
-    fetchFaceModelStatus()
-  }
-})
+watch(() => canEnhance.value && enhanceSteps.value.includes('faces'), (needsModels) => {
+  if (needsModels) void refreshModels()
+}, {immediate: true})
 </script>
 
 <style lang="scss" scoped>
@@ -2125,10 +1412,6 @@ watch(canDetectFaces, (enabled) => {
 .process-dialog-section:last-child {
   border-bottom: none;
   padding-bottom: 0;
-}
-
-.process-dialog-section--panel {
-  padding-top: 0;
 }
 
 .process-dialog-section--review {
@@ -2162,73 +1445,6 @@ watch(canDetectFaces, (enabled) => {
   align-items: center;
   gap: 8px;
   margin-left: auto;
-}
-
-.smart-wizard-advanced {
-  margin-top: 4px;
-}
-
-.smart-wizard-advanced :deep(.v-expansion-panel-title) {
-  min-height: 36px;
-  padding-inline: 8px;
-}
-
-.smart-wizard-advanced :deep(.v-expansion-panel-text__wrapper) {
-  padding: 0 4px 8px;
-}
-
-.smart-wizard-section {
-  font-size: 0.875rem;
-}
-
-.smart-wizard-section__title {
-  line-height: 1.3;
-}
-
-.smart-wizard-section__hint {
-  line-height: 1.35;
-  max-width: 36rem;
-}
-
-.smart-wizard-section__group {
-  letter-spacing: 0.04em;
-  font-size: 0.7rem;
-}
-
-.smart-wizard-option {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  margin-block: -2px;
-}
-
-.smart-wizard-option :deep(.v-checkbox) {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.smart-wizard-option :deep(.v-selection-control) {
-  min-height: 32px;
-}
-
-.smart-wizard-option :deep(.v-label) {
-  white-space: normal;
-  font-size: 0.8125rem;
-  line-height: 1.3;
-}
-
-.smart-wizard-nested {
-  margin: 0 0 2px 12px;
-  padding: 0 0 2px 10px;
-  border-left: 2px solid rgba(var(--v-theme-primary), 0.28);
-}
-
-.smart-wizard-nested__hint {
-  margin: -2px 0 4px 36px;
-  line-height: 1.3;
-  max-width: 36rem;
-  font-size: 0.75rem;
 }
 
 .media-adding-process__state {

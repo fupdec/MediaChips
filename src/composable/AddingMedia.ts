@@ -915,14 +915,14 @@ export const useMediaAdding = () => {
 
   const parseTagsForAddedMedia = async (
     items: AddedMediaEntry[],
-    {onlyNew = false}: {onlyNew?: boolean} = {},
+    {onlyNew = false, shouldStop = () => task.value.stopped}: {onlyNew?: boolean; shouldStop?: () => boolean} = {},
   ): Promise<number> => {
     if (!items?.length) return 0
 
     let parsedCount = 0
 
     for (const chunk of chunkArray(items, 100)) {
-      if (task.value.stopped) break
+      if (shouldStop()) break
 
       let vals: ParsePathTagEntry[] = []
       try {
@@ -948,41 +948,6 @@ export const useMediaAdding = () => {
     }
 
     return parsedCount
-  }
-
-  const reparseTagsForAddedMedia = async (): Promise<number> => {
-    const items = task.value.addedMedia || []
-    if (!items.length || task.value.parsingTags) return 0
-
-    task.value.parsingTags = true
-    const previousStatus = task.value.status
-
-    try {
-      task.value.status = t('media.adding.adding_metadata')
-      const parsedCount = await parseTagsForAddedMedia(items, {onlyNew: true})
-
-      const mediaIds = [...new Set(items.map((item) => item.mediaId))]
-      if (mediaIds.length > 0) {
-        listSync.getItemsFromDb({
-          ids: mediaIds,
-          type: 'media',
-        })
-      }
-
-      setNotification({
-        type: parsedCount > 0 ? 'success' : 'info',
-        title: t('media.adding.reparse_tags'),
-        text: parsedCount > 0
-          ? t('media.adding.reparse_tags_added', {count: parsedCount})
-          : t('media.adding.reparse_tags_none'),
-        icon: 'text-box-search',
-      })
-
-      return parsedCount
-    } finally {
-      task.value.parsingTags = false
-      task.value.status = previousStatus || t('media.adding.complete')
-    }
   }
 
   const uniqueNames = (items: string[]): string[] => {
@@ -1167,7 +1132,6 @@ export const useMediaAdding = () => {
     scanFolderDuplicates,
     handleAddMedia,
     parseTagsForAddedMedia,
-    reparseTagsForAddedMedia,
     setupEventListeners,
     cleanupEventListeners,
   }
