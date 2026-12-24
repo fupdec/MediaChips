@@ -913,6 +913,7 @@
 </template>
 
 <script setup lang="ts">
+import {confirmLeave} from '@/utils/leaveCheck'
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -1171,8 +1172,8 @@ function recordFolderHistory(path: string | null) {
   folderHistory.value = recordFolderNavPath(folderHistory.value, path)
 }
 
-function goHistoryBack() {
-  if (!canGoBack.value) return
+async function goHistoryBack() {
+  if (!canGoBack.value || !await confirmLeave()) return
   const stepped = stepFolderNavHistory(folderHistory.value, -1)
   if (!stepped) return
   suppressFolderHistory = true
@@ -1180,8 +1181,8 @@ function goHistoryBack() {
   navigateTo(stepped.path)
 }
 
-function goHistoryForward() {
-  if (!canGoForward.value) return
+async function goHistoryForward() {
+  if (!canGoForward.value || !await confirmLeave()) return
   const stepped = stepFolderNavHistory(folderHistory.value, 1)
   if (!stepped) return
   suppressFolderHistory = true
@@ -1428,7 +1429,8 @@ function mediaTypeTitle(mediaType: MediaType) {
   return getMediaTypeName(mediaType, t)
 }
 
-function navigateTo(path: string | null) {
+async function navigateTo(path: string | null) {
+  if (!await confirmLeave()) return
   writeFoldersPageState({path, libraryPath: path, filesystemPath: path || undefined})
   itemsStore.clearSelection()
   clearFocus()

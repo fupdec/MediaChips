@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { isDemoHiddenRoute } from '@/demo/demoMode'
+import { installLeaveCheck } from '@/utils/leaveCheck'
 import { installMainScrollRestoration } from '@/utils/mainScrollRestoration'
 
 const routes: RouteRecordRaw[] = [
@@ -63,6 +64,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => (isDemoHiddenRoute(to.path) ? {path: '/'} : true))
+installLeaveCheck(router)
 installMainScrollRestoration(router)
 
 export default router

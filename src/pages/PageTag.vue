@@ -438,6 +438,7 @@
 </template>
 
 <script setup lang="ts">
+import {confirmLeave} from '@/utils/leaveCheck'
 import {ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -1160,7 +1161,7 @@ const onBannerEdited = async () => {
 }
 
 const changeTab = async (tab_value: string | null) => {
-  if (!tab_value) return
+  if (!tab_value || !await confirmLeave()) return
   itemsStore.clearSelection()
   scrollMainTo({top: 0, behavior: 'auto'})
   // Photos are not an item list, so there is no filter context or page setting to save.

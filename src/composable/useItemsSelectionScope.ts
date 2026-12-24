@@ -4,10 +4,9 @@ import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {itemsSelectionScopeKey, selectionAnchorKey} from '@/utils/itemsSelectionScope'
+import {routeScopeKey} from '@/utils/leaveCheck'
 import {clearMixedGridAnchor} from '@/composable/useBrowserLayoutHotkeys'
 import {isSelectionDebugEnabled, logSelectionChange} from '@/composable/selectionDebug'
-
-const PRESENTATION_QUERY_KEYS = new Set(['page', 'limit', 'size', 'view', 'sortBy', 'sortDir', 'groupBy'])
 
 /** Mounted once in the app shell, so leaving a list also invalidates its selection. */
 export function useItemsSelectionScope() {
@@ -15,12 +14,9 @@ export function useItemsSelectionScope() {
   const app = useAppStore()
   const items = useItemsStore()
   const fs = useFsBrowseSelection()
-  watch(() => {
-    const route = router.currentRoute.value
-    const query = Object.keys(route.query).filter(key => !PRESENTATION_QUERY_KEYS.has(key)).sort()
-      .map(key => [key, route.query[key]])
-    return JSON.stringify([app.dbPath, route.path, query, itemsSelectionScopeKey(items)])
-  }, () => {
+  watch(() => JSON.stringify([
+    app.dbPath, routeScopeKey(router.currentRoute.value), itemsSelectionScopeKey(items),
+  ]), () => {
     items.clearSelection()
     fs.clearSelection()
     clearMixedGridAnchor()

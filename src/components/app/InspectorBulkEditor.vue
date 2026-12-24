@@ -126,6 +126,12 @@ const {
   save,
 } = useBulkMetaEdit({keepSelection: true})
 
+defineExpose({
+  hasUnsavedEdits: () => activeChangesCount.value > 0,
+  discard: resetAll,
+  isSaving: () => saving.value,
+})
+
 /** Space on a focused button must press it, not toggle the card under the selection cursor. */
 function onKeydown(event: KeyboardEvent) {
   if (event.code !== 'Space') return

@@ -1685,6 +1685,11 @@ const discard = () => {
 
 const getIsDirty = () => isDirty.value
 
+/** Item whose saved values are in the form. While the next one loads, `vals` and `old` belong to different items. */
+const loadedItemId = ref<number | null>(null)
+const hasUnsavedEdits = () =>
+  loadedItemId.value != null && loadedItemId.value === Number(currentItemId.value) && isDirty.value
+
 watch(isDirty, (dirty) => emit('dirty-change', dirty), {immediate: true})
 
 const applyMediaFileInfo = (fileInfo: Partial<MediaItem> | null) => {
@@ -1751,6 +1756,7 @@ const setMixedTagsRef = (el: unknown) => {
 const getMetaValues = async () => {
   try {
     if (!currentItemId.value) return
+    const loadingItemId = Number(currentItemId.value)
 
     let tags: TagInTagEntry[] = []
     let values: ValueInTagEntry[] = []
@@ -1824,6 +1830,7 @@ const getMetaValues = async () => {
     }
 
     old.value = cloneMetaValues(vals.value)
+    loadedItemId.value = loadingItemId
 
     if (isTag.value) {
       scraperStore.currentValues = vals.value
@@ -1838,6 +1845,7 @@ const getMetaValues = async () => {
 
 const loadEditingState = async () => {
   if (!currentItemId.value) return
+  loadedItemId.value = null
 
   if (isTag.value) {
     let tagSource = props.tag
@@ -2164,8 +2172,8 @@ onMounted(async () => {
 
 watch(currentItemId, async (itemId, previousItemId) => {
   if (!itemId || itemId === previousItemId) return
-  // InspectorPanel.flushEdits() already persists dirty inspector edits before the
-  // focused card changes; only reload the form for the next item here.
+  // InspectorPanel asks about unsaved edits before the focused card changes;
+  // only reload the form for the next item here.
   if (mediaOverride.value && Number(mediaOverride.value.id) !== Number(itemId)) {
     mediaOverride.value = null
   }
@@ -2225,6 +2233,7 @@ defineExpose({
   tryApplyAutoColorFromImage,
   discard,
   isDirty: getIsDirty,
+  hasUnsavedEdits,
 })
 </script>
 

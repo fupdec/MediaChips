@@ -97,6 +97,7 @@
 
       <InspectorBulkEditor
         v-else-if="isMultiSelect && supportsBulkEdit"
+        ref="bulkRef"
         @open-full="openBulkEdit"
       />
 
@@ -366,6 +367,11 @@
     </div>
   </v-navigation-drawer>
 
+  <DialogUnsaved
+    :model-value="askUnsaved"
+    @update:model-value="!$event && keepEditing()"
+    @discard="discardEdits"
+  />
 </template>
 
 <script setup lang="ts">
@@ -375,6 +381,7 @@ import {computed, defineAsyncComponent, onUnmounted, ref, watch} from 'vue'
 import path from 'path-browserify'
 import {useI18n} from 'vue-i18n'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
+import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import InspectorBulkEditor from '@/components/app/InspectorBulkEditor.vue'
 import MediaOriginalsButton from '@/components/items/MediaOriginalsButton.vue'
 import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
@@ -401,6 +408,7 @@ import {
 } from '@/utils/thumbSource'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
+import {useInspectorItemGuard} from '@/composable/useInspectorItemGuard'
 import {setNotification} from '@/services/notificationService'
 import type {MediaItem, Tag} from '@/types/stores'
 import {buildMediaFacts, buildTagAssignmentFacts, type ItemFact} from '@/utils/itemFacts'
@@ -418,7 +426,9 @@ type InspectorFact = ItemFact
 
 type EditComponentInstance = {
   save?: (options?: {itemId?: number}) => Promise<boolean>
+  discard?: () => void
   isDirty?: () => boolean
+  hasUnsavedEdits?: () => boolean
 }
 
 const {t} = useI18n()
@@ -461,15 +471,24 @@ const galleryImages = ref<Array<{type: TagGalleryType; src: string}>>([])
 const activeGalleryType = ref<TagGalleryType | null>(null)
 const galleryLoadToken = ref(0)
 const editingRef = ref<EditComponentInstance | null>(null)
+const bulkRef = ref<InstanceType<typeof InspectorBulkEditor> | null>(null)
 const formDirty = ref(false)
 const saving = ref(false)
 const tagAssignmentCounts = ref<{media: number; tags: number} | null>(null)
 const tagAssignmentLoadToken = ref(0)
 
+/** Lags behind the selection while unsaved edits wait for the user's answer. */
+const {shown: shownTarget, askOpen: askUnsaved, keepEditing, discard: discardEdits} = useInspectorItemGuard({
+  hasUnsavedEdits: () => bulkRef.value?.hasUnsavedEdits() || editingRef.value?.hasUnsavedEdits?.() || false,
+  discardEdits: () => {
+    bulkRef.value?.discard()
+    editingRef.value?.discard?.()
+  },
+  saving: () => saving.value || Boolean(bulkRef.value?.isSaving()),
+})
+
 /** Several cards selected: show the bulk editor (or a count) instead of the first item's metadata. */
-const isMultiSelect = computed(() =>
-  itemsStore.isSelect && itemsStore.selection.length > 1,
-)
+const isMultiSelect = computed(() => shownTarget.value.multi)
 
 const multiSelectCount = computed(() => itemsStore.selection.length)
 
@@ -483,15 +502,17 @@ function openBulkEdit(): void {
   itemsStore.isSelect = false
 }
 
-const focusedItem = computed(() => {
-  if (isMultiSelect.value) return null
-  const id = itemsStore.selection[0] ?? itemsStore.selected_last
+type FocusedItem = (typeof itemsStore.entities)[number] | null
+
+const focusedItem = computed((previous?: FocusedItem): FocusedItem => {
+  const {id} = shownTarget.value
   if (id == null) return null
   // Cards are rendered from itemsOnPage; use that same live object first so
   // inline card changes (rating/favorite) are reflected immediately here.
   return itemsStore.itemsOnPage.find((item) => item.id === id)
     ?? itemsStore.entities.find((item) => item.id === id)
-    ?? null
+    // A filter or page change can take the edited item out of the list; its form stays until the edits are settled.
+    ?? (previous?.id === id && editingRef.value?.hasUnsavedEdits?.() ? previous : null)
 })
 
 const pendingDraft = computed(() => (
@@ -758,15 +779,16 @@ async function loadTagAssignmentCounts(tag: Tag) {
   }
 }
 
-watch(focusedItem, (item) => {
+watch(focusedItem, (item, previous) => {
   // Do not autosave on card switch: saving the in-place form across items has
-  // been corrupting fields. Unsaved inspector edits are discarded; use Save.
+  // been corrupting fields. useInspectorItemGuard asks before edits are dropped.
   thumbFailed.value = false
   detectedWidth.value = 0
   detectedHeight.value = 0
   galleryImages.value = []
   activeGalleryType.value = null
-  formDirty.value = false
+  // A list refresh replaces the object of the same item, and its form keeps the edits.
+  if (item?.id !== previous?.id) formDirty.value = false
   tagAssignmentCounts.value = null
 
   if (isTag.value && item) {
