@@ -128,6 +128,8 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       checkBox2: false,
       checkBox2Text: '',
       checkBox2RequiresPrimary: false,
+      permanentText: '',
+      warnOriginalDeletion: false,
       /** Optional warning under the text with its own button; the button closes the dialog without confirming. */
       notice: '',
       noticeActionText: '',

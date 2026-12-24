@@ -1643,6 +1643,8 @@ export default function useItemContextMenu(
       ? `${previewNames.slice(0, 5).join(', ')}${previewCount > Math.min(previewNames.length, 5) ? '…' : ''}${previewCount > 1 ? ` (${previewCount})` : ''}`
       : bulkSelection ? String(previewCount) : ''
 
+    dialogsStore.confirm.permanentText = ''
+    dialogsStore.confirm.warnOriginalDeletion = false
     dialogsStore.confirm.confirmText = previewCount > 1 && !hasZipGallery
       ? translate('common.delete_count', {count: previewCount}, locale)
       : ''
@@ -1658,6 +1660,9 @@ export default function useItemContextMenu(
     } else if (type === 'media' || type === 'tag') {
       const base = translate('media.move_to_trash_confirm', {}, locale)
       dialogsStore.confirm.text = previewLabel ? `${base}\n${previewLabel}` : base
+      const permanentBase = translate('media.delete_permanently_confirm', {}, locale)
+      dialogsStore.confirm.permanentText = previewLabel ? `${permanentBase}\n${previewLabel}` : permanentBase
+      dialogsStore.confirm.warnOriginalDeletion = type === 'media'
       dialogsStore.confirm.checkBoxText = translate('actions.delete_permanently', {}, locale)
       dialogsStore.confirm.checkBox2Text = type === 'media'
         ? translate('actions.also_delete_files', {}, locale)
@@ -1701,11 +1706,13 @@ export default function useItemContextMenu(
       void request.then(data => {
         if (!dialogsStore.confirm.show || dialogsStore.confirm.text !== baseText) return
         if (showImpact) {
-          dialogsStore.confirm.text = `${baseText}\n${translate('media.delete_impact', {
+          const impact = translate('media.delete_impact', {
             count: data.count,
             size: getReadableFileSize(data.filesize),
             missing: data.missing,
-          }, locale)}`
+          }, locale)
+          dialogsStore.confirm.text = `${baseText}\n${impact}`
+          dialogsStore.confirm.permanentText += `\n${impact}`
         }
         const multiCopyCards = Number(data.multiCopyCards) || 0
         if (multiCopyCards > 0) {

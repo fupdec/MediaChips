@@ -59,3 +59,8 @@ describe('i18n locales keep the same {placeholders} as en', () => {
     expect(bad).toEqual([])
   })
 })
+
+it.each(Object.entries({en, ...fullLocales}))('%s shows line breaks, not a literal "\\n"', (_locale, messages) => {
+  const bad = Object.entries(flattenStrings(messages)).filter(([, text]) => text.includes('\\n')).map(([key]) => key)
+  expect(bad).toEqual([])
+})

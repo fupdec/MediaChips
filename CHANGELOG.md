@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.
+- Deleting a folder’s media says that library entries go to Trash and the files stay on disk, instead of announcing file deletion.
+- Confirmations for deleting markers and playlists mention Trash in every language, and the Italian, Korean, Polish, Turkish and Traditional Chinese playlist confirmation no longer shows a stray “\n”.
+
 - Tags can be added from the names of files that were imported before the import was stopped.
 - Scanning a folder for duplicates no longer shows files added by the previous run.
 - Deleting duplicates after adding media or scanning a folder can no longer remove every copy of a file: each file is compared in full with the copy that stays, files used by a card are kept, and the confirmation and summary show how many files are deleted, kept and why.

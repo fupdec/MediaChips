@@ -438,6 +438,7 @@
       :dialog="deleteConfirmOpen"
       variant="delete"
       :text="t('markers.delete_selected_confirm', {count: selectedOrder.length})"
+      :permanent-text="t('media.delete_permanently_confirm')"
       :confirm-text="t('common.delete_count', {count: selectedOrder.length})"
       :check-box-text="t('actions.delete_permanently')"
       :check-box="deletePermanently"

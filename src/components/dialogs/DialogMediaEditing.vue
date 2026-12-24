@@ -422,6 +422,8 @@ function deleteMedia() {
   dialogsStore.confirm.checkBoxText = t('actions.delete_permanently')
   dialogsStore.confirm.checkBox2Text = t('actions.also_delete_files')
   dialogsStore.confirm.text = t('media.move_to_trash_confirm')
+  dialogsStore.confirm.permanentText = t('media.delete_permanently_confirm')
+  dialogsStore.confirm.warnOriginalDeletion = true
   dialogsStore.confirm.show = true
   dialogsStore.confirm.action = async () => {
     const permanent = Boolean(dialogsStore.confirm.checkBox)

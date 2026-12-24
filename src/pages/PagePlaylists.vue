@@ -750,6 +750,7 @@ function confirmDeletePlaylist(playlist: PagePlaylist, kind: 'manual' | 'smart')
   dialogsStore.confirm.text = kind === 'smart'
     ? t('playlists.delete_smart_playlist_confirm')
     : t('playlists.delete_confirm')
+  dialogsStore.confirm.permanentText = t('playlists.delete_permanently_confirm')
   dialogsStore.confirm.action = async () => {
     const permanent = Boolean(dialogsStore.confirm.checkBox)
     try {

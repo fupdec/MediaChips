@@ -165,6 +165,8 @@
         variant="delete"
         :dialog="Boolean(pending)"
         :text="pending.text"
+        :permanent-text="`${t('media.delete_permanently_confirm')}\n${pending.text}`"
+        :warn-original-deletion="pending.withFile"
         :confirm-phrase="pending.phrase"
         :confirm-phrase-label="t('settings_labels.database.library_reset_type_to_confirm', {
           phrase: pending.phrase,

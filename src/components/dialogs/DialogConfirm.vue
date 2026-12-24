@@ -33,7 +33,7 @@
           class="confirm-dialog__text text-body-1"
           :class="variant === 'delete' ? 'error-text' : undefined"
         >
-          <slot><span v-html="sanitizeInlineHtml(text)" /></slot>
+          <slot><span v-html="sanitizeInlineHtml(checkBox && permanentText ? permanentText : text)" /></slot>
         </div>
 
         <v-alert
@@ -82,6 +82,16 @@
           class="mt-1 text-left"
           @update:model-value="onSecondaryCheck(Boolean($event))"
         />
+
+        <v-alert
+          v-if="warnOriginalDeletion && checkBox && checkBox2"
+          role="alert"
+          type="error"
+          variant="tonal"
+          class="mt-4 text-left"
+        >
+          {{ t('media.delete_originals_warning') }}
+        </v-alert>
 
         <v-text-field
           v-if="confirmPhrase"
@@ -164,6 +174,10 @@ const emit = defineEmits<{
 const props = withDefaults(defineProps<{
   dialog: boolean
   text?: string
+  /** Replaces the Trash explanation when permanent deletion is selected. */
+  permanentText?: string
+  /** Warn about deleting original media when both deletion options are selected. */
+  warnOriginalDeletion?: boolean
   persistent?: boolean
   closable?: boolean
   variant?: 'confirm' | 'delete' | 'warning'
@@ -188,6 +202,8 @@ const props = withDefaults(defineProps<{
   autoClose?: boolean
 }>(), {
   text: '',
+  permanentText: '',
+  warnOriginalDeletion: false,
   persistent: false,
   closable: true,
   variant: 'confirm',

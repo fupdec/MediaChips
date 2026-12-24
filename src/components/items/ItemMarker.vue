@@ -315,6 +315,7 @@ function deleteMark() {
   dialogsStore.confirm.checkBoxText = t('actions.delete_permanently')
   dialogsStore.confirm.checkBox2Text = ''
   dialogsStore.confirm.text = t('markers.delete_selected_confirm', {count: 1})
+  dialogsStore.confirm.permanentText = t('media.delete_permanently_confirm')
   dialogsStore.confirm.action = async () => {
     const permanent = Boolean(dialogsStore.confirm.checkBox)
     try {

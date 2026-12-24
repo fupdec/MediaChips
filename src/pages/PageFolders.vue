@@ -914,6 +914,7 @@
 
 <script setup lang="ts">
 import {confirmLeave} from '@/utils/leaveCheck'
+import {escapeHtml} from '@/utils/sanitizeHtml'
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -2286,7 +2287,11 @@ async function deleteFolderWithConfirm(folderPath: string) {
     dialogsStore.confirm.checkBox2Text = t('actions.also_delete_files')
     dialogsStore.confirm.checkBox2RequiresPrimary = true
     dialogsStore.confirm.confirmText = t('common.delete_count', {count})
-    dialogsStore.confirm.text = t('folders_browser.delete_folder_confirm', {count, path: folderPath})
+    // The confirmation renders inline HTML, and folder names may contain "<" or "&".
+    const safePath = escapeHtml(folderPath)
+    dialogsStore.confirm.text = t('folders_browser.delete_folder_confirm', {count, path: safePath})
+    dialogsStore.confirm.permanentText = `${t('media.delete_permanently_confirm')}\n${safePath} (${count})`
+    dialogsStore.confirm.warnOriginalDeletion = true
     dialogsStore.confirm.action = async () => {
       const permanent = Boolean(dialogsStore.confirm.checkBox)
       const withFile = Boolean(dialogsStore.confirm.checkBox2)

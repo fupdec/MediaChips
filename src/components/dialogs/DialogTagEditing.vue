@@ -73,6 +73,7 @@
         variant="delete"
         :dialog="is_show_dialog_delete_confirm"
         :text="t('media.move_to_trash_confirm')"
+        :permanent-text="t('media.delete_permanently_confirm')"
         :check-box-text="t('actions.delete_permanently')"
         :check-box="deletePermanently"
         @update:check-box="deletePermanently = $event"
