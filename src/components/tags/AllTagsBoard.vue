@@ -173,6 +173,7 @@
           </div>
           <div class="d-flex align-center ga-2">
             <v-btn
+              :aria-label="t('all_tags.open_category')"
               v-if="!isCategoryGroup(selectedCategory)"
               v-tooltip:top="t('all_tags.open_category')"
               icon
@@ -183,6 +184,7 @@
               <v-icon>mdi-open-in-new</v-icon>
             </v-btn>
             <v-btn
+              :aria-label="t('all_tags.edit_category')"
               v-tooltip:top="t('all_tags.edit_category')"
               icon
               size="small"

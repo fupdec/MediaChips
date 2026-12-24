@@ -29,6 +29,7 @@
         </div>
 
         <v-btn
+          :aria-label="t('common.delete')"
           v-if="isEditing && (!hideDisabledButtons || !markAdding.submitting)"
           v-tooltip="formTooltip(t('common.delete'))"
           color="error"
@@ -43,6 +44,7 @@
           <v-icon size="17">mdi-delete-outline</v-icon>
         </v-btn>
         <v-btn
+          :aria-label="t('common.close')"
           v-tooltip="formTooltip(t('common.close'))"
           variant="text"
           size="x-small"
@@ -127,6 +129,7 @@
           </div>
           <div class="mark-menu__cue-tools">
             <v-btn
+              :aria-label="t('player.mark_dialog.jump_to_time')"
               v-tooltip="formTooltip(t('player.mark_dialog.jump_to_time'))"
               size="x-small"
               variant="text"
@@ -137,6 +140,7 @@
               <v-icon size="14">mdi-play</v-icon>
             </v-btn>
             <v-btn
+              :aria-label="t('player.mark_dialog.sync_with_player')"
               v-tooltip="formTooltip(t('player.mark_dialog.sync_with_player'))"
               size="x-small"
               variant="text"
@@ -173,6 +177,7 @@
             </div>
             <div class="mark-menu__cue-tools">
               <v-btn
+                :aria-label="t('player.mark_dialog.jump_to_time')"
                 v-tooltip="formTooltip(t('player.mark_dialog.jump_to_time'))"
                 size="x-small"
                 variant="text"
@@ -183,6 +188,7 @@
                 <v-icon size="14">mdi-play</v-icon>
               </v-btn>
               <v-btn
+                :aria-label="t('player.mark_dialog.sync_with_player')"
                 v-tooltip="formTooltip(t('player.mark_dialog.sync_with_player'))"
                 size="x-small"
                 variant="text"
@@ -196,6 +202,7 @@
           </div>
 
           <v-btn
+            :aria-label="t('player.mark_dialog.clear_range')"
             v-tooltip="formTooltip(t('player.mark_dialog.clear_range'))"
             size="x-small"
             variant="text"
@@ -228,6 +235,7 @@
       <footer class="mark-menu__footer">
         <div v-if="isNoteType" class="mark-menu__icons" role="radiogroup">
           <button
+            :aria-label="preset.replaceAll('-', ' ')"
             v-for="preset in iconPresets"
             :key="preset"
             type="button"

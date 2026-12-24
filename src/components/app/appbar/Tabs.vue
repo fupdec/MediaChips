@@ -61,6 +61,7 @@
             <span class="tab-title">{{ element.name }}</span>
           </div>
           <v-btn
+            :aria-label="`${$t('tabs.close_tab')}: ${element.name}`"
             @click="closeTab($event, element.id)"
             :ripple="false"
             class="close-btn"

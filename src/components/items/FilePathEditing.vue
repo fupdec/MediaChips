@@ -28,6 +28,7 @@
             <v-icon size="18">mdi-file-link-outline</v-icon>
           </v-btn>
           <v-btn
+            :aria-label="t('media.file_path.edit_path')"
             @click="openDialogEdit"
             color="primary"
             variant="tonal"
@@ -38,6 +39,7 @@
             <v-icon size="18">mdi-folder-edit</v-icon>
           </v-btn>
           <v-btn
+            :aria-label="t('media.file_path.open_directory')"
             @click="openFolder"
             :disabled="!is_folder_exists"
             color="primary"
@@ -49,6 +51,7 @@
             <v-icon size="18">mdi-folder-open</v-icon>
           </v-btn>
           <v-btn
+            :aria-label="t('media.file_path.copy_path')"
             @click="copyPath"
             :disabled="!display_path"
             color="primary"

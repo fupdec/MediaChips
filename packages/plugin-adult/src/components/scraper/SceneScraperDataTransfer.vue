@@ -76,6 +76,8 @@
     <tr v-for="(item, index) in fields" :key="index">
       <td class="pl-12">
         <v-btn
+          v-tooltip:top="`${t('common.restore')}: ${getMetaName(item.meta, t)}`"
+          :aria-label="`${t('common.restore')}: ${getMetaName(item.meta, t)}`"
           @click="restore(item)"
           :disabled="!item.isTransfered"
           class="restore-btn"
@@ -95,6 +97,8 @@
       <td class="text-right pr-12">
         <span>{{ formatFieldValue(item.valueCurrent) }}</span>
         <v-btn
+          v-tooltip:top="`${t('common.transfer')}: ${getMetaName(item.meta, t)}`"
+          :aria-label="`${t('common.transfer')}: ${getMetaName(item.meta, t)}`"
           @click="transfer(item)"
           :disabled="item.isTransfered || item.isAlreadyContain"
           class="transfer-btn"

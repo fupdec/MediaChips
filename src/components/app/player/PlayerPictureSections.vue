@@ -110,9 +110,9 @@
     <template v-if="playerStore.subtitleTrackName != null">
       <div class="player-menu__subtitle-delay">
         <span class="player-menu__slider-label">{{ t('player.subtitles_delay') }}</span>
-        <button @click="shiftDelay(-SUBTITLE_DELAY_STEP)" type="button" class="player-menu__icon-btn"><v-icon size="18">mdi-minus</v-icon></button>
+        <button :aria-label="`${t('player.subtitles_delay')}: ${formatSubtitleDelay(-SUBTITLE_DELAY_STEP)}`" @click="shiftDelay(-SUBTITLE_DELAY_STEP)" type="button" class="player-menu__icon-btn"><v-icon size="18">mdi-minus</v-icon></button>
         <span class="player-menu__slider-value">{{ formatSubtitleDelay(playerStore.subtitleDelay) }}</span>
-        <button @click="shiftDelay(SUBTITLE_DELAY_STEP)" type="button" class="player-menu__icon-btn"><v-icon size="18">mdi-plus</v-icon></button>
+        <button :aria-label="`${t('player.subtitles_delay')}: ${formatSubtitleDelay(SUBTITLE_DELAY_STEP)}`" @click="shiftDelay(SUBTITLE_DELAY_STEP)" type="button" class="player-menu__icon-btn"><v-icon size="18">mdi-plus</v-icon></button>
         <button
           @click="playerStore.subtitleDelay = 0"
           :class="{'is-hidden': playerStore.subtitleDelay === 0}"

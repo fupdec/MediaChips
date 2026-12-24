@@ -1522,6 +1522,7 @@ function getNameHighlighted(text: string) {
           </v-btn>
 
           <v-btn
+            :aria-label="t('globalSearch.ai_tip')"
             v-if="isSearchMode && (localAiReady || aiBusy)"
             class="global-search__input-ai"
             icon
@@ -1541,6 +1542,7 @@ function getNameHighlighted(text: string) {
           </v-btn>
 
           <v-btn
+            :aria-label="t('globalSearch.play_mix')"
             v-if="isSearchMode && query.trim()"
             class="global-search__input-mix"
             icon
@@ -1560,6 +1562,7 @@ function getNameHighlighted(text: string) {
           </v-btn>
 
           <v-btn
+            :aria-label="t('browser_layout.clear_search')"
             v-if="query || pinnedTags.length"
             class="global-search__input-clear"
             icon

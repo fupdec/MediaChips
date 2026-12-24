@@ -27,7 +27,7 @@
           rounded="lg"
         >
           <template #append-inner>
-            <v-btn @click="showPassword = !showPassword" variant="text" icon>
+            <v-btn v-tooltip:top="showPassword ? t('nas.hide_password') : t('nas.show_password')" :aria-label="showPassword ? t('nas.hide_password') : t('nas.show_password')" @click="showPassword = !showPassword" variant="text" icon>
               <v-icon v-if="showPassword">mdi-eye</v-icon>
               <v-icon v-else>mdi-eye-off</v-icon>
             </v-btn>

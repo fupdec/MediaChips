@@ -1,5 +1,6 @@
 <template>
   <v-btn
+    :aria-label="t('common.restore')"
     class="editing-field-restore"
     :class="inline ? 'editing-field-restore--inline' : 'editing-field-restore--float'"
     v-tooltip:top="t('common.restore')"

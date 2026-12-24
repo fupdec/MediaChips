@@ -15,6 +15,7 @@
     >
       <template v-slot:activator="{ props }">
         <v-btn
+          :aria-label="t('items.scroll_to_top')"
           @click="scrollTop"
           v-bind="props"
           color="primary"
@@ -33,6 +34,7 @@
       <v-tooltip location="left">
         <template v-slot:activator="{ props }">
           <v-btn
+            :aria-label="t('appbar.buttons.filter')"
             @click="toggleFilters"
             v-bind="props"
             :color="filtersVisible ? 'primary' : ''"
@@ -50,6 +52,7 @@
       <v-tooltip location="left">
         <template v-slot:activator="{ props }">
           <v-btn
+            :aria-label="t('appbar.buttons.customize_appearance')"
             @click="toggleCustomizeToolbar"
             v-bind="props"
             :color="toolbarAppearanceShow ? 'primary' : ''"
@@ -67,6 +70,7 @@
       <v-tooltip location="left">
         <template v-slot:activator="{ props }">
           <v-btn
+            :aria-label="t('review_mode.open')"
             @click="openReview"
             v-bind="props"
             size="small"
@@ -84,6 +88,7 @@
       <v-tooltip location="left">
         <template v-slot:activator="{ props }">
           <v-btn
+            :aria-label="ITEMS.isSelect ? t('appbar.buttons.unselect') : t('appbar.buttons.select')"
             @click="toggleSelect"
             v-bind="props"
             size="small"
@@ -102,6 +107,7 @@
       <v-tooltip v-if="ITEMS.isSelect" location="left">
         <template v-slot:activator="{ props }">
           <v-btn
+            :aria-label="t('appbar.buttons.selectVisible')"
             @click="selectVisible"
             v-bind="props"
             size="small"
@@ -118,6 +124,7 @@
       <v-tooltip v-if="ITEMS.isSelect" location="left">
         <template v-slot:activator="{ props }">
           <v-btn
+            :aria-label="t('appbar.buttons.selectAll')"
             @click="selectAll"
             v-bind="props"
             size="small"

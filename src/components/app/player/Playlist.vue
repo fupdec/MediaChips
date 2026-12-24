@@ -12,6 +12,7 @@
         </div>
         <v-spacer/>
         <v-btn
+          :aria-label="t('common.close')"
           @click="player.playlistVisible = false"
           variant="text"
           icon
@@ -48,6 +49,7 @@
             variant="outlined"
           >
             <v-btn
+              :aria-label="t('player.playlist_modes.loop')"
               v-if="!similarRadioActive"
               value="loop"
               v-tooltip="playerTooltip(t('player.playlist_modes.loop'), 'bottom')"
@@ -56,6 +58,7 @@
               <v-icon size="small">mdi-sync</v-icon>
             </v-btn>
             <v-btn
+              :aria-label="t('player.playlist_modes.autoplay')"
               value="autoplay"
               v-tooltip="playerTooltip(t('player.playlist_modes.autoplay'), 'bottom')"
               size="small"
@@ -63,6 +66,7 @@
               <v-icon size="small">mdi-play-pause</v-icon>
             </v-btn>
             <v-btn
+              :aria-label="t('player.playlist_modes.shuffle')"
               v-if="!similarRadioActive"
               value="shuffle"
               v-tooltip="playerTooltip(t('player.playlist_modes.shuffle'), 'bottom')"

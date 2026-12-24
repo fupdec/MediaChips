@@ -288,9 +288,11 @@
         </v-chip-group>
 
         <v-btn
+          v-tooltip:top="t('meta.settings.random_color')"
+          :aria-label="t('meta.settings.random_color')"
           v-if="settings.color"
           @click="generateRandomColor"
-          color="settings.color"
+          :color="randomColor"
           icon
         >
           <v-icon>mdi-dice-5</v-icon>

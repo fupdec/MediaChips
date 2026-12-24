@@ -171,6 +171,7 @@
           >
             <template #activator="{props: menuProps}">
               <v-btn
+                :aria-label="t('media.adding.folder_tags_edit')"
                 v-bind="menuProps"
                 size="small"
                 variant="tonal"
@@ -185,6 +186,7 @@
             </template>
           </FolderTagsMenu>
           <v-btn
+            :aria-label="t('media.adding.folder_tags_manager_open')"
             size="small"
             variant="tonal"
             color="primary"
@@ -264,6 +266,7 @@
         >
           <template #activator="{props: menuProps}">
             <v-btn
+              :aria-label="t('media.adding.browser_view_options')"
               v-bind="menuProps"
               size="small"
               variant="tonal"

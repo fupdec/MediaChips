@@ -9,7 +9,8 @@
     :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden}]"
     :style="notificationSwipeStyle"
   >
-    <v-btn :color="notification.color" class="notification__icon" variant="tonal" icon>
+    <!-- Decoration that keeps the button look: not focusable and hidden from screen readers. -->
+    <v-btn :color="notification.color" class="notification__icon" variant="tonal" icon tag="div" readonly aria-hidden="true">
       <v-icon>mdi-{{ notification.icon }}</v-icon>
     </v-btn>
 
@@ -65,6 +66,8 @@
         <v-icon>mdi-close</v-icon>
       </v-btn>
       <v-btn
+        v-tooltip:top="$t('appbar.hideNotification')"
+        :aria-label="$t('appbar.hideNotification')"
         v-if="!notification.hidden"
         @click="hideNotification"
         class="notification__close-btn"

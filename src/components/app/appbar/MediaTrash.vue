@@ -5,6 +5,7 @@
   >
     <template #activator="{ props }">
       <v-btn
+        :aria-label="t('media_trash.title')"
         v-bind="props"
         icon
         @click="dialogsStore.openMediaTrash()"

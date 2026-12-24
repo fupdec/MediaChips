@@ -97,6 +97,7 @@
                 @edited="$emit('edited', $event)"
               />
               <v-btn
+                :aria-label="t('image.create_thumb_source_missing')"
                 v-if="!isFileExists"
                 size="small"
                 variant="tonal"
@@ -111,6 +112,7 @@
               </v-btn>
               <template v-else>
                 <v-btn
+                  :aria-label="t('image.create_thumb_random')"
                   size="small"
                   variant="tonal"
                   color="primary"
@@ -124,6 +126,7 @@
                   <v-icon size="18">mdi-dice-5-outline</v-icon>
                 </v-btn>
                 <v-btn
+                  :aria-label="t('image.create_thumb_default')"
                   size="small"
                   variant="tonal"
                   color="primary"

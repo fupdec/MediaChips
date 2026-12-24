@@ -21,6 +21,7 @@
           />
         </template>
         <v-btn
+          :aria-label="taskSummary ? `${t('appbar.notifications')}. ${taskSummary.tooltip}` : t('appbar.notifications')"
           icon
           variant="text"
         >

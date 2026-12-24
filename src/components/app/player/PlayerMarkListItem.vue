@@ -54,6 +54,7 @@
 
     <div v-if="!selectable" class="mark-item__actions">
       <v-btn
+        :aria-label="t('common.delete')"
         v-tooltip="playerTooltip(t('common.delete'))"
         @click.stop="remove(mark)"
         class="mark-item__delete"

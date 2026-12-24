@@ -543,6 +543,7 @@ defineExpose({
           <v-tooltip location="top" max-width="280" open-on-hover open-on-click>
             <template #activator="{props: tipProps}">
               <v-btn
+                :aria-label="t('regex_builder.helpers_tip')"
                 v-bind="tipProps"
                 icon="mdi-help-circle-outline"
                 size="x-small"
@@ -594,6 +595,7 @@ defineExpose({
           <v-tooltip location="top" max-width="280" open-on-hover open-on-click>
             <template #activator="{props: tipProps}">
               <v-btn
+                :aria-label="t('regex_builder.pattern_tip')"
                 v-bind="tipProps"
                 icon="mdi-help-circle-outline"
                 size="x-small"
@@ -671,6 +673,7 @@ defineExpose({
         <v-tooltip location="top" max-width="280" open-on-hover open-on-click>
           <template #activator="{props: tipProps}">
             <v-btn
+              :aria-label="sampleTip"
               v-bind="tipProps"
               icon="mdi-help-circle-outline"
               size="x-small"

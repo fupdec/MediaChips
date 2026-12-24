@@ -2,6 +2,7 @@
   <v-tooltip location="bottom">
     <template #activator="{ props }">
       <v-btn
+        :aria-label="t('appbar.feedback')"
         v-bind="props"
         icon
         @click="dialogsStore.feedback = true"

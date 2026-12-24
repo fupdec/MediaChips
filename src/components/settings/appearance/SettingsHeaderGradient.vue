@@ -38,6 +38,8 @@
                 <v-spacer/>
 
                 <v-btn
+                  v-tooltip:top="t(color.disabled ? 'settings_labels.appearance.unlock_color' : 'settings_labels.appearance.lock_color')"
+                  :aria-label="t(color.disabled ? 'settings_labels.appearance.unlock_color' : 'settings_labels.appearance.lock_color')"
                   @click="lockColor(index)"
                   size="x-small"
                   icon
@@ -58,6 +60,8 @@
         <!-- Gradient tools -->
         <div class="d-flex align-center ga-2 pa-3 pt-1">
           <v-btn
+            v-tooltip:top="t('settings_labels.appearance.add_color')"
+            :aria-label="t('settings_labels.appearance.add_color')"
             @click="addColor"
             icon
             size="small"

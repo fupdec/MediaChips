@@ -52,6 +52,7 @@
           />
           <div class="d-flex justify-space-between align-center">
             <v-btn
+              :aria-label="t('items.pagination_prev')"
               icon
               size="small"
               :disabled="page === 1"
@@ -66,6 +67,7 @@
           </span>
 
             <v-btn
+              :aria-label="t('items.pagination_next')"
               icon
               size="small"
               :disabled="page >= pageCount"

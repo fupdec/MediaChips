@@ -184,6 +184,7 @@
                   @edited="onThumbEdited"
                 />
                 <v-btn
+                  :aria-label="t('image.create_thumb_source_missing')"
                   v-if="!isFileExists"
                   size="x-small"
                   variant="flat"
@@ -199,6 +200,7 @@
                 </v-btn>
                 <template v-else>
                   <v-btn
+                    :aria-label="t('image.create_thumb_random')"
                     size="x-small"
                     variant="flat"
                     color="primary"
@@ -212,6 +214,7 @@
                     <v-icon size="16">mdi-dice-5-outline</v-icon>
                   </v-btn>
                   <v-btn
+                    :aria-label="t('image.create_thumb_default')"
                     size="x-small"
                     variant="flat"
                     color="primary"

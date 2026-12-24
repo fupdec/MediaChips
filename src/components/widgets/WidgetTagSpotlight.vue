@@ -125,6 +125,7 @@
         @contextmenu="showSpotlightTagContextMenu"
       >
         <button
+          :aria-label="t('home.widgets.tag_spotlight_open')"
           type="button"
           class="widget-tag-spotlight__thumb"
           :style="thumbStyle"

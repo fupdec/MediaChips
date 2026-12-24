@@ -147,7 +147,7 @@
           <v-tooltip v-if="showFreeLibraryLock"
             :location="sidebarTooltipLocation ?? 'bottom'">
             <template v-slot:activator="{ props: activatorProps }">
-              <v-btn v-bind="activatorProps"
+              <v-btn :aria-label="lockTooltip" v-bind="activatorProps"
                 @click="openRegistrationPaywall"
                 icon>
                 <v-icon>mdi-lock-question</v-icon>

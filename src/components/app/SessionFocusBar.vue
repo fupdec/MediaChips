@@ -102,6 +102,7 @@
           class="floating-bottom-dock-lane__actions"
         >
           <v-btn
+            :aria-label="`${t('session_focus.apply_all')} (T)`"
             size="x-small"
             variant="tonal"
             icon="mdi-tag-plus"
@@ -111,6 +112,7 @@
             @click="onApplyAll"
           />
           <v-btn
+            :aria-label="t('session_focus.browse_with')"
             size="x-small"
             variant="tonal"
             icon="mdi-filter-outline"
@@ -118,6 +120,7 @@
             @click="browseWithFocus()"
           />
           <v-btn
+            :aria-label="t('session_focus.browse_without')"
             size="x-small"
             variant="tonal"
             icon="mdi-filter-off-outline"
@@ -126,6 +129,7 @@
           />
           <div class="floating-bottom-dock-lane__divider"/>
           <v-btn
+            :aria-label="t('session_focus.clear')"
             size="x-small"
             variant="tonal"
             icon="mdi-close"

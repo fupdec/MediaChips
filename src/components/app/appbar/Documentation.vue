@@ -2,6 +2,7 @@
   <v-tooltip location="bottom">
     <template #activator="{ props }">
       <v-btn
+        :aria-label="t('appbar.buttons.help')"
         v-bind="props"
         icon
         @click="dialogsStore.documentation = true"

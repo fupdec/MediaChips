@@ -3,6 +3,7 @@
   <v-tooltip v-if="mdAndDown" location="bottom">
     <template #activator="{ props }">
       <v-btn
+        :aria-label="badge ? `${text} (${badge})` : text"
         v-bind="props"
         :data-feature-hint="featureHint"
         @click="onClick"

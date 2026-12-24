@@ -201,6 +201,7 @@
       <v-menu location="bottom end" content-class="rounded-lg" :close-on-content-click="false">
         <template #activator="{ props: menuProps }">
           <v-btn
+            :aria-label="t('meta.sorting.sort_tags_by')"
             v-bind="menuProps"
             class="meta-input-array__sort-btn"
             icon

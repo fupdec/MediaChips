@@ -222,7 +222,7 @@
         color="red"
       />
 
-      <v-btn @mouseup="showContextMenu"
+      <v-btn :aria-label="t('common.more')" @mouseup="showContextMenu"
              class="item-menu-btn"
              size="small"
              variant="text"

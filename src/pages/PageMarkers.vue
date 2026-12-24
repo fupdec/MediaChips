@@ -59,6 +59,7 @@
         </v-btn>
 
         <v-btn
+          :aria-label="activeFiltersCount ? `${t('appbar.buttons.filter')} (${activeFiltersCount})` : t('appbar.buttons.filter')"
           @click="showFiltersPanel = !showFiltersPanel"
           v-tooltip:top="t('appbar.buttons.filter')"
           color="primary"
@@ -106,6 +107,7 @@
               :rounded="smAndDown ? undefined : 'xl'"
               class="markers-control-deck__studio-action"
               v-tooltip:top="t('tags.play_clips_in_order')"
+              :aria-label="t('tags.play_clips_in_order')"
               @click="setReelOrderMode"
             >
               <v-icon size="18" :start="!smAndDown">mdi-sort-clock-ascending-outline</v-icon>
@@ -119,6 +121,7 @@
               :rounded="smAndDown ? undefined : 'xl'"
               class="markers-control-deck__studio-action"
               v-tooltip:top="t('tags.play_clips_shuffle')"
+              :aria-label="t('tags.play_clips_shuffle')"
               @click="shuffleReelOrder"
             >
               <v-icon size="18" :start="!smAndDown">mdi-shuffle-variant</v-icon>
@@ -134,6 +137,7 @@
               class="markers-control-deck__select-all"
               :disabled="!rangedIdsOnPage.length"
               v-tooltip:top="t('markers.select_all_clips', {count: rangedIdsOnPage.length})"
+              :aria-label="t('markers.select_all_clips', {count: rangedIdsOnPage.length})"
               @click="selectAllRangedOnPage"
             >
               <v-icon size="18" :start="!smAndDown">mdi-checkbox-multiple-marked-outline</v-icon>

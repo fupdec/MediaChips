@@ -1,5 +1,5 @@
 <template>
-  <v-btn @click="!player.webVideoLoading && togglePause()"
+  <v-btn :aria-label="player.paused ? t('player.controls.play') : t('player.controls.pause')" @click="!player.webVideoLoading && togglePause()"
       :disabled="player.webVideoLoading"
       icon
       variant="tonal"
@@ -47,7 +47,7 @@
         </Transition>
       </v-btn>
 
-      <v-btn @click="stop" icon>
+      <v-btn :aria-label="t('player.controls.stop')" @click="stop" icon>
         <v-icon>mdi-stop</v-icon>
         <div class="tip">
           <span class="mr-2" v-html="t('player.controls.stop')"/>

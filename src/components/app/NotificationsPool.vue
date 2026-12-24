@@ -10,7 +10,8 @@
         :style="swipeStyle"
         @pointerdown="onSwipePointerDown"
       >
-        <v-btn color="secondary" class="task-summary__icon" variant="tonal" icon>
+        <!-- Decoration that keeps the button look: not focusable and hidden from screen readers. -->
+        <v-btn color="secondary" class="task-summary__icon" variant="tonal" icon tag="div" readonly aria-hidden="true">
           <v-icon :icon="`mdi-${taskSummaryItem.icon}`"></v-icon>
         </v-btn>
 

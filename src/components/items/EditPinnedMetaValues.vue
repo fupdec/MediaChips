@@ -427,6 +427,7 @@
                   </template>
                   <template #append-inner>
                     <v-btn
+                      :aria-label="t('meta.settings.color_from_image')"
                       @click.stop="pickColorFromImage"
                       :disabled="!hasMainTagImage"
                       v-tooltip:top="t('meta.settings.color_from_image')"

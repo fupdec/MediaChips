@@ -33,6 +33,7 @@
 
       <div class="player-main">
         <v-btn
+          :aria-label="t('common.close')"
           v-if="!isPlayerWindow && !player.fullscreen"
           @click="closePlayer"
           class="player-close-btn"

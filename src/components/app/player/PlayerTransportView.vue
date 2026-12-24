@@ -4,7 +4,7 @@
       rounded="xl"
       style="overflow: visible"
       class="px-0 mr-2">
-      <v-btn @click="emit('toggleFullscreen')" icon>
+      <v-btn :aria-label="player.fullscreen ? t('player.controls.exit_fullscreen') : t('player.controls.fullscreen')" @click="emit('toggleFullscreen')" icon>
         <v-icon v-if="player.fullscreen">mdi-fullscreen-exit</v-icon>
         <v-icon v-else>mdi-fullscreen</v-icon>
         <div class="tip">
@@ -23,7 +23,7 @@
       rounded="xl"
       style="overflow: visible"
       class="volume px-0">
-      <v-btn @click="toggleMute" icon>
+      <v-btn :aria-label="t('player.controls.mute')" @click="toggleMute" icon>
         <v-icon>mdi-{{ volumeIcon }}</v-icon>
         <div class="tip">
           <span class="mr-2" v-html="t('player.controls.mute')"/>

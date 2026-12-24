@@ -16,6 +16,7 @@
 
       <template #controls>
         <v-btn
+          :aria-label="t('playlists.add_new_playlist')"
           v-if="smAndDown"
           color="success"
           variant="flat"
@@ -48,6 +49,7 @@
         </div>
         <div class="d-flex align-center flex-nowrap ga-2">
           <v-btn
+            :aria-label="t('playlists.smart_playlists_docs')"
             v-if="smAndDown"
             color="primary"
             variant="tonal"
@@ -70,6 +72,7 @@
             {{ t('playlists.smart_playlists_docs') }}
           </v-btn>
           <v-btn
+            :aria-label="t('playlists.create_smart_playlist')"
             v-if="smAndDown"
             color="success"
             variant="flat"

@@ -12,6 +12,7 @@
         </div>
         <v-spacer/>
         <v-btn
+          :aria-label="t('common.close')"
           @click="player.marksVisible = false"
           variant="text"
           icon
@@ -174,6 +175,7 @@
 
       <div v-if="clipMode && selectedClipMarkIds.length > 0" class="player-sidebar__clip-bar">
         <v-btn
+          :aria-label="t('player.clip_mode_on')"
           v-tooltip="playerTooltip(t('player.clip_mode_on'))"
           variant="text"
           icon

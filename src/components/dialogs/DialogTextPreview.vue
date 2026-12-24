@@ -42,6 +42,7 @@
             </span>
           </div>
           <v-btn
+            :aria-label="t('common.previous')"
             icon="mdi-chevron-up"
             variant="text"
             size="small"
@@ -49,6 +50,7 @@
             @click="goToPrevFind"
           />
           <v-btn
+            :aria-label="t('common.next')"
             icon="mdi-chevron-down"
             variant="text"
             size="small"
@@ -56,6 +58,7 @@
             @click="goToNextFind"
           />
           <v-btn
+            :aria-label="t('common.close')"
             icon="mdi-close"
             variant="text"
             size="small"

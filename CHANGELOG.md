@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Renaming a saved filter keeps the dialog open and shows the reason when saving fails, instead of closing without a message.
 - Closing the marker tag category picker or the quick rename of a saved filter asks before dropping changes.
 - Screen readers announce dialogs by their title.
+- Icon-only buttons have names for screen readers across the app, including folders, the player, markers and quick actions, and more of them show a tooltip.
+- The random color button in the tag category settings shows the current color.
 - Media type settings show why saving failed, and an invalid name is explained in words instead of an internal key.
 - Deleting a custom media type now really deletes it; a type that still has media is kept, with a message saying how many cards use it.
 - Esc closes every dialog whose close button promises it; dialogs that are busy no longer show the hint.

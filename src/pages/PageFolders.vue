@@ -24,6 +24,7 @@
         />
 
         <v-btn
+          :aria-label="t('appbar.buttons.customize_appearance')"
           @click="showAppearancePanel = !showAppearancePanel"
           v-tooltip:top="t('appbar.buttons.customize_appearance')"
           color="primary"
@@ -35,6 +36,7 @@
         </v-btn>
 
         <v-btn
+          :aria-label="activeFiltersCount ? `${t('appbar.buttons.filter')} (${activeFiltersCount})` : t('appbar.buttons.filter')"
           @click="showFiltersPanel = !showFiltersPanel"
           v-tooltip:top="t('appbar.buttons.filter')"
           color="primary"
@@ -227,6 +229,7 @@
                 v-tooltip:top="addablePendingCount
                   ? t('folders_browser.add_to_library')
                   : t('folders_browser.no_addable_files')"
+                :aria-label="mdAndDown ? t('folders_browser.add_to_library') : undefined"
                 @click="addCurrentFolder"
               >
                 <v-icon
@@ -243,6 +246,7 @@
                 </span>
               </v-btn>
               <v-btn
+                :aria-label="t('folders_browser.new_folder')"
                 size="small"
                 variant="tonal"
                 rounded="xl"
@@ -254,6 +258,7 @@
                 <v-icon size="18" icon="mdi-folder-plus-outline"/>
               </v-btn>
               <v-btn
+                :aria-label="t('folders_browser.new_file')"
                 size="small"
                 variant="tonal"
                 rounded="xl"
@@ -271,6 +276,7 @@
               >
                 <template #activator="{props: menuProps}">
                   <v-btn
+                    :aria-label="t('media.adding.folder_tags_edit')"
                     v-bind="menuProps"
                     size="small"
                     variant="tonal"
@@ -284,6 +290,7 @@
                 </template>
               </FolderTagsMenu>
               <v-btn
+                :aria-label="t('folders_browser.reveal')"
                 size="small"
                 variant="tonal"
                 color="primary"
@@ -295,6 +302,7 @@
                 <v-icon size="18" icon="mdi-folder-open-outline"/>
               </v-btn>
               <v-btn
+                :aria-label="t('folders_browser.play_all')"
                 size="small"
                 variant="tonal"
                 color="primary"
@@ -315,6 +323,7 @@
               rounded="xl"
               :icon="mdAndDown"
               v-tooltip:top="mdAndDown ? t('commandPalette.actions.add_media') : undefined"
+              :aria-label="mdAndDown ? t('commandPalette.actions.add_media') : undefined"
               @click="openAddMedia"
             >
               <v-icon
@@ -330,6 +339,7 @@
             >
               <template #activator="{props: menuProps}">
                 <v-btn
+                  :aria-label="t('common.more')"
                   v-bind="menuProps"
                   size="small"
                   :variant="showHidden ? 'tonal' : 'text'"
@@ -843,6 +853,7 @@
           </div>
           <div class="floating-bottom-dock-lane__actions">
             <v-btn
+              :aria-label="t('folders_browser.copy_names')"
               size="x-small"
               variant="tonal"
               icon="mdi-content-copy"
@@ -850,6 +861,7 @@
               @click="onCopyNames"
             />
             <v-btn
+              :aria-label="t('folders_browser.add_selected')"
               size="x-small"
               variant="tonal"
               icon="mdi-plus"
@@ -859,6 +871,7 @@
               @click="addSelectedToLibrary"
             />
             <v-btn
+              :aria-label="t('folders_browser.copy_selected')"
               size="x-small"
               variant="tonal"
               icon="mdi-content-copy"
@@ -867,6 +880,7 @@
               @click="onCopySelectedTo"
             />
             <v-btn
+              :aria-label="t('folders_browser.move_selected')"
               size="x-small"
               variant="tonal"
               icon="mdi-file-move-outline"
@@ -876,6 +890,7 @@
             />
             <div class="floating-bottom-dock-lane__divider"/>
             <v-btn
+              :aria-label="t('folders_browser.delete_selected')"
               size="x-small"
               variant="tonal"
               color="error"
@@ -884,6 +899,7 @@
               @click="onDeleteSelected"
             />
             <v-btn
+              :aria-label="t('folders_browser.clipboard_clear')"
               size="x-small"
               variant="tonal"
               icon="mdi-close"

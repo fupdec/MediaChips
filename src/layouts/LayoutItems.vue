@@ -43,6 +43,7 @@
         />
 
         <v-btn
+          :aria-label="t('appbar.buttons.customize_appearance')"
           @click="toggleCustomization"
           v-tooltip:top="t('appbar.buttons.customize_appearance')"
           color="primary"

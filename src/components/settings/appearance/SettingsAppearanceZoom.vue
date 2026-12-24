@@ -21,6 +21,7 @@ const zoomPercent = computed(() => Math.round(zoom.value * 100))
     <div class="app-zoom">
       <div class="d-flex align-center flex-wrap">
         <v-btn
+          :aria-label="t('image.viewer.zoom_out')"
           icon
           size="small"
           variant="text"
@@ -40,6 +41,7 @@ const zoomPercent = computed(() => Math.round(zoom.value * 100))
         />
 
         <v-btn
+          :aria-label="t('image.viewer.zoom_in')"
           icon
           size="small"
           variant="text"

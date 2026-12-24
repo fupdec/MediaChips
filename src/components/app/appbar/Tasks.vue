@@ -16,6 +16,7 @@
             offset-y="10"
           >
             <v-btn
+              :aria-label="badge ? `${t('appbar.tasks')} (${badge})` : t('appbar.tasks')"
               v-bind="mergeProps(activatorProps, tooltipProps)"
               :class="{ 'busy': badge > 0 }"
               class="cogs"

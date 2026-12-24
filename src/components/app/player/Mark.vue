@@ -36,6 +36,7 @@
 
         <div class="mark-actions">
           <v-btn
+            :aria-label="$t('common.edit')"
             @click.stop="edit"
             class="mark-action"
             size="x-small"
@@ -45,6 +46,7 @@
             <v-icon size="16">mdi-pencil</v-icon>
           </v-btn>
           <v-btn
+            :aria-label="$t('common.delete')"
             @click.stop="remove"
             class="mark-action mark-action--danger"
             size="x-small"

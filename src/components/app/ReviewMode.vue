@@ -42,6 +42,7 @@
         <v-spacer/>
         <div class="review-mode__chrome-actions">
           <v-btn
+            :aria-label="t('review_mode.play')"
             icon
             variant="text"
             color="white"
@@ -54,6 +55,7 @@
             </v-tooltip>
           </v-btn>
           <v-btn
+            :aria-label="t('review_mode.edit')"
             icon
             variant="text"
             color="white"
@@ -66,6 +68,7 @@
             </v-tooltip>
           </v-btn>
           <v-btn
+            :aria-label="t('common.close')"
             icon
             variant="text"
             color="white"
@@ -91,6 +94,7 @@
             color="primary"
           />
           <v-btn
+            :aria-label="t('common.previous')"
             class="review-mode__nav review-mode__nav--prev"
             icon
             variant="tonal"
@@ -181,6 +185,7 @@
             color="primary"
           />
           <v-btn
+            :aria-label="t('common.next')"
             class="review-mode__nav review-mode__nav--next"
             icon
             variant="tonal"
