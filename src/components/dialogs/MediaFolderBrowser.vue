@@ -574,10 +574,13 @@
           {{ t('media.adding.browser_selected_count', {count: selectedPaths.size}) }}
         </span>
         <div v-if="showSelection || $slots.footerActions || $slots.importSettings" class="media-folder-browser__selection-actions">
-          <slot name="footerActions"/>
-          <slot name="importSettings" />
+          <div v-if="$slots.footerActions || $slots.importSettings" class="media-folder-browser__selection-settings">
+            <slot name="footerActions"/>
+            <slot name="importSettings" />
+          </div>
           <div v-if="showSelection" class="media-folder-browser__selection-controls">
-            <v-divider v-if="$slots.footerActions || $slots.importSettings" vertical inset class="mx-2" />
+            <v-divider v-if="$slots.footerActions || $slots.importSettings" vertical inset
+                       class="media-folder-browser__selection-divider mx-2" />
             <v-btn v-if="!isFilePicker" size="small" variant="text" rounded="lg" icon
                    :disabled="loading || disabled || !currentPath"
                    :aria-label="t('media.adding.browser_select_folder')"
@@ -1762,6 +1765,14 @@ watch(showHidden, value => emit('showHidden', value))
   margin-left: auto;
 }
 
+.media-folder-browser__selection-settings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
 .media-folder-browser__selection-controls {
   display: flex;
   align-items: center;
@@ -2070,6 +2081,57 @@ watch(showHidden, value => emit('showHidden', value))
   }
 
   .media-folder-browser--entry-actions .media-folder-browser__col--status {
+    display: none;
+  }
+
+  /* Two rows on a phone: import settings as equal icon-over-label buttons, then the counter with selection controls. */
+  .media-folder-browser__selection-bar {
+    flex-wrap: wrap;
+  }
+
+  .media-folder-browser__selection-actions,
+  .media-folder-browser__selection-settings :deep(.media-import-options__actions) {
+    display: contents;
+  }
+
+  .media-folder-browser__selection-settings {
+    order: -1;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .media-folder-browser__selection-settings :deep(.v-btn) {
+    flex: 1 1 0;
+    grid-template: "prepend" auto "content" auto / minmax(0, 1fr);
+    align-content: start;
+    row-gap: 2px;
+    min-width: 0;
+    height: auto;
+    padding: 6px 4px;
+    font-size: .6875rem;
+  }
+
+  .media-folder-browser__selection-settings :deep(.v-btn .v-btn__prepend) {
+    justify-content: center;
+    margin-inline: 0;
+  }
+
+  .media-folder-browser__selection-settings :deep(.v-btn .v-btn__append) {
+    display: none;
+  }
+
+  .media-folder-browser__selection-settings :deep(.v-btn .v-btn__content) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
+  .media-folder-browser__selection-controls {
+    margin-left: auto;
+  }
+
+  .media-folder-browser__selection-divider {
     display: none;
   }
 }

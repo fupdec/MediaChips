@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The window for adding media has one main button and labelled import settings, lists everything you have selected with a way to remove each entry, and asks before closing would lose the selection.
+- The window for adding media has one main button and labelled import settings, lists everything you have selected with a way to remove each entry, and asks before closing would lose the selection. On a phone its bottom bar takes two compact rows.
 - The window of the adding process sums up the result in one line, opens the tab that explains it (errors or existing files when nothing was added) and shows files in larger rows that wrap long paths.
 - Enhancing added files takes one button: it says what will be done, and everything else is in a plain list under “Configure”, with a note about models to download. Tagging by names and face search are started only there.
 - Closing that window no longer cancels the enhancement: it goes on in the background and can be stopped from the task list.

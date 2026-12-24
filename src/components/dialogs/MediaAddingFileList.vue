@@ -1,5 +1,5 @@
 <template>
-  <v-card variant="outlined" rounded="lg">
+  <v-card class="media-adding-file-list" variant="outlined" rounded="lg">
     <!-- Rows measure themselves: long paths and messages wrap instead of being cut off. -->
     <v-virtual-scroll :items="items" max-height="320">
       <template #default="{item, index}">
@@ -18,6 +18,11 @@ defineSlots<{default?(props: {item: T}): unknown, footer?(): unknown}>()
 </script>
 
 <style scoped>
+/* The outlined variant draws its border in the full text colour. */
+.media-adding-file-list {
+  border-color: rgba(var(--v-theme-on-surface), .12);
+}
+
 .media-adding-file-row {
   display: flex;
   flex-direction: column;
