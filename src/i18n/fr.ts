@@ -33,6 +33,8 @@ const fr = {
 },
 
   copies: {
+    download: "Télécharger ce fichier",
+    operate: "Opérations sur ce fichier",
     originals: 'Originaux',
     add_local: "Ajouter une copie locale",
     help: "Comment ajouter des copies depuis un NAS ou le cloud",
@@ -53,6 +55,7 @@ const fr = {
     checking: "Comparaison de la taille, du début et de la fin du fichier avec oshash…",
     merge_hint: "Pour ajouter des copies depuis un NAS ou le cloud, sélectionnez leurs fiches et choisissez « Fusionner ». La taille et oshash sont comparés par défaut. La vérification complète par SHA-256 est disponible dans les paramètres de recherche de doublons.",
     errors: {
+      download_failed: "Impossible de télécharger cette copie. Vérifiez que sa source est connectée ou choisissez une autre copie.",
       copy_already_cataloged: "Ce fichier a déjà une fiche. Sélectionnez les deux fiches dans la bibliothèque et fusionnez-les.",
       copy_content_mismatch: "Les contenus diffèrent. Il s’agit de fichiers ou de montages différents. Conservez des fiches distinctes.",
       source_version_changed: "Un fichier a changé. Actualisez sa source et réessayez.",
@@ -5385,6 +5388,11 @@ const fr = {
     no_value: "Aucune valeur",
   },
   originals: {
+    choose_copy: "Fichier à utiliser",
+    choose_copy_hint: "La fiche contient plusieurs fichiers. L’opération ne concerne que celui sélectionné.",
+    main_file: "Fichier principal de la fiche",
+    download_server: "Enregistrer dans le dossier du serveur",
+    download_device: "Télécharger sur cet appareil",
     workspace_title: "Fichiers dans vos sources",
     workspace_hint: "Copiez entre les sources, téléchargez, renommez et déplacez les originaux. Suivez toutes les opérations au même endroit.",
     source: "Fichier ou dossier source",
@@ -5456,6 +5464,8 @@ const fr = {
       running: "En cours",
     },
     errors: {
+      copy_not_verified: "Comparez d’abord cette copie avec la fiche : fusionnez ou vérifiez les copies, puis transférez-la.",
+      copy_not_found: "Cette copie n’est plus liée à la fiche. Choisissez un autre fichier.",
       network_error: "Connexion interrompue. Vérifiez le réseau et réessayez les éléments inachevés.",
       drive_write_authorization: "Reconnect Google Drive sous Paramètres → Sources pour permettre la gestion des originaux. Google demandera l'accès par écriture Drive.",
       operation_failed: "L’opération a échoué. Vérifiez la connexion et la destination, puis réessayez les éléments inachevés.",

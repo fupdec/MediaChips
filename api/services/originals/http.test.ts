@@ -62,6 +62,18 @@ describe('original operations HTTP contract', () => {
     expect(items[1].info).toBeUndefined()
     expect((await post('/media/sources', {ids: Array.from({length: 501}, (_, i) => i + 1)})).status).toBe(400)
   })
+  it('lists the files of a card and describes the chosen one', async () => {
+    const other = path.join(directory, 'other.mkv'); fs.writeFileSync(other, 'other')
+    const insert = fixture.sqlite.prepare(`INSERT INTO verifiedMediaCopies (id,mediaId,path,version,sha256,size,contentType,verifiedAt) VALUES (?,?,?,'','',5,'video/mp4','2026')`)
+    insert.run('main', id, path.join(directory, 'old.mp4')); insert.run('other', id, other)
+    const lookup = async (copies?: Record<number, string>) => (await (await post('/media/sources', {ids: [id], copies})).json()).items[0]
+    const own = await lookup()
+    expect(own.info).toMatchObject({name: 'old.mp4'}); expect(own.info.copyId).toBeUndefined()
+    expect(own.copies).toMatchObject([{id: 'main', primary: true, name: 'old.mp4'}, {id: 'other', primary: false, name: 'other.mkv', size: 5}])
+    expect((await lookup({[id]: 'other'})).info).toMatchObject({name: 'other.mkv', ext: 'mkv', copyId: 'other', source: {key: other}, writable: true})
+    const missing = await lookup({[id]: 'gone'})
+    expect(missing).toMatchObject({error: 'copy_not_found'}); expect(missing.copies).toHaveLength(2)
+  })
   it('runs a managed transfer as one request, keeping the source by default', async () => {
     const target = {key: path.join(directory, 'copy.mp4')}
     expect((await post('/jobs', {items: [{kind: 'transfer', mediaId: id, target, removeSource: true}]})).status).toBe(400)

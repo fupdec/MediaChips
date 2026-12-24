@@ -3670,6 +3670,8 @@ const pl = {
     },
   },
   copies: {
+    download: "Pobierz ten plik",
+    operate: "Operacje na tym pliku",
     originals: 'Oryginały',
     add_local: 'Dodaj kopię lokalną',
     help: 'Jak dodawać kopie NAS lub w chmurze',
@@ -3690,6 +3692,7 @@ const pl = {
     checking: 'Porównywanie rozmiaru pliku, początku i końca za pomocą oshash…',
     merge_hint: 'Aby dodać kopie NAS lub w chmurze, zaznacz ich karty w bibliotece i wybierz Scal. Domyślnie porównywane są rozmiar i oshash. Pełna weryfikacja SHA-256 jest dostępna w ustawieniach wyszukiwania duplikatów.',
     errors: {
+      download_failed: "Nie udało się pobrać tej kopii. Sprawdź, czy jej źródło jest połączone, lub wybierz inną kopię.",
       copy_already_cataloged: 'Ten plik ma już kartę. Zaznacz obie karty w bibliotece i scal je.',
       copy_content_mismatch: 'Zawartość jest różna. To różne pliki lub edycje; zachowaj oddzielne karty.',
       source_version_changed: 'Plik uległ zmianie. Odśwież jego źródło i spróbuj ponownie.',
@@ -3775,6 +3778,11 @@ const pl = {
     },
   },
   originals: {
+    choose_copy: "Na którym pliku pracować",
+    choose_copy_hint: "Karta ma kilka plików. Operacja dotyczy tylko wybranego.",
+    main_file: "Główny plik karty",
+    download_server: "Zapisz w folderze na serwerze",
+    download_device: "Pobierz na to urządzenie",
     workspace_title: 'Pliki w Twoich źródłach',
     workspace_hint: 'Kopiuj między źródłami, pobieraj, zmieniaj nazwy i przenoś oryginały. Śledź każdą operację w jednym miejscu.',
     selected_count: 'Wybrano: {count}',
@@ -3848,6 +3856,8 @@ const pl = {
       skipped: 'Pominięto',
     },
     errors: {
+      copy_not_verified: "Najpierw porównaj tę kopię z kartą: scal lub zweryfikuj kopie, a potem ją przenieś.",
+      copy_not_found: "Ta kopia nie jest już powiązana z kartą. Wybierz inny plik.",
       network_error: 'Połączenie przerwane. Sprawdź sieć i ponów niedokończone elementy.',
       drive_write_authorization: 'Połącz ponownie Google Drive w Ustawienia → Źródła, aby umożliwić zarządzanie oryginałami. Google poprosi o dostęp do zapisu na Dysku.',
       operation_failed: 'Operacja nie powiodła się. Sprawdź połączenie i miejsce docelowe, a następnie ponów niedokończone elementy.',

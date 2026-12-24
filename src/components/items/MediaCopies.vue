@@ -48,6 +48,8 @@
                     </span>
                   </div>
                 </div>
+                <v-btn class="media-copies__action" icon="mdi-download-outline" variant="text" size="small" :title="t('copies.download')" :aria-label="t('copies.download') + ': ' + copy.path" :loading="downloading === copy.id" :disabled="!!downloading" @click="download(copy.id)" />
+                <v-btn class="media-copies__action" icon="mdi-file-cog-outline" variant="text" size="small" :title="t('copies.operate')" :aria-label="t('copies.operate') + ': ' + copy.path" @click="emit('operate', copy.id)" />
                 <v-btn v-if="copy.verified && data.copies.length > 1" class="media-copies__detach" icon="mdi-link-off" variant="text" size="small" :title="t('copies.detach')" :aria-label="t('copies.detach') + ': ' + copy.path" :disabled="pending || loading" @click="detach(copy.id)" />
               </li>
             </ul>
@@ -97,14 +99,16 @@ import MediaCopyDiscovery from './MediaCopyDiscovery.vue'
 import {useI18n} from 'vue-i18n'
 import {useSettingsStore} from '@/stores/settings'
 import {useAppStore} from '@/stores/app'
-import {mediaCopiesApi as api} from '@/services/typedApi/mediaCopies'
+import {mediaCopiesApi as api, downloadMediaCopy} from '@/services/typedApi/mediaCopies'
+import {COPY_PROVIDER_ICONS} from '@/services/originalCopyChoice'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import type {MediaCopy, MediaCopies} from '@shared/mediaCopies'
 const props = defineProps<{mediaId: number; initiallyExpanded?: boolean}>()
+const emit = defineEmits<{operate: [copyId: string]}>()
 const expandedPanel = ref<number | undefined>(props.initiallyExpanded ? 0 : undefined)
 const {t, te} = useI18n()
 const fileName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() || path
-const providerIcon = (provider: MediaCopy['provider']) => provider === 'local' ? 'mdi-harddisk' : provider === 'nas' ? 'mdi-server-network' : provider === 'gdrive' ? 'mdi-google-drive' : provider === 'dropbox' ? 'mdi-dropbox' : 'mdi-microsoft-onedrive'
+const providerIcon = (provider: MediaCopy['provider']) => COPY_PROVIDER_ICONS[provider]
 const providerLabel = (provider: MediaCopy['provider']) => provider === 'nas' ? 'NAS' : t(`sources.catalog.kinds.${provider}`)
 const availabilityColor = (availability: MediaCopy['availability']) => availability === 'available' ? 'success' : availability === 'unavailable' ? 'warning' : undefined
 const app = useAppStore()
@@ -162,6 +166,14 @@ async function action(run: () => ReturnType<typeof api.list>, refresh = false) {
 }
 const prefer = (id: string | null) => action(() => api.prefer(props.mediaId, id))
 const detach = (id: string) => action(() => api.detach(props.mediaId, id), true)
+const downloading = ref('')
+async function download(id: string) {
+  const current = generation
+  downloading.value = id; error.value = ''
+  try { await downloadMediaCopy(props.mediaId, id) }
+  catch { if (current === generation) error.value = t('copies.errors.download_failed') }
+  finally { if (current === generation) downloading.value = '' }
+}
 const attach = async () => {
   if (!localPath.value.trim() || pending.value) return
   checking.value = true
@@ -169,7 +181,7 @@ const attach = async () => {
 }
 onBeforeUnmount(() => { generation++ })
 watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
-  generation++; data.value = undefined; localPath.value = ''; pending.value = false; error.value = ''
+  generation++; data.value = undefined; localPath.value = ''; pending.value = false; downloading.value = ''; error.value = ''
   void load()
 }, {immediate: true})
 </script>
@@ -213,7 +225,8 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
   &__availability, &__verification { display: inline-flex; align-items: center; gap: 5px; }
   &__status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &__verification { color: rgba(var(--v-theme-on-surface), .6); }
-  &__detach { flex-shrink: 0; color: rgba(var(--v-theme-on-surface), .5); }
+  &__detach, &__action { flex-shrink: 0; color: rgba(var(--v-theme-on-surface), .5); }
+  &__action:hover { color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .07); }
   &__detach:hover { color: rgb(var(--v-theme-error)); background: rgba(var(--v-theme-error), .07); }
   &__add { margin-top: 8px; padding: 8px 10px; border: 1px dashed rgba(var(--v-theme-primary), .25); border-radius: 12px; }
   &__add-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .6875rem; font-weight: 600; }
@@ -230,7 +243,7 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
   &__search > summary .v-icon { margin-inline: 4px 6px; }
   &__search > summary:focus-visible { outline: none; }
   &__provider-icon .v-icon { font-size: 17px !important; }
-  &__detach { width: 28px; height: 28px; }
+  &__detach, &__action { width: 28px; height: 28px; }
   @media (max-width: 599px) {
     &__body { padding: 12px; }
     &__preference-row { align-items: stretch; flex-direction: column; gap: 8px; }
@@ -238,7 +251,9 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
     &__copy { padding: 12px; gap: 10px; }
     &__provider-icon { width: 30px; height: 34px; }
     &__add-fields { align-items: stretch; flex-direction: column; }
-    &__detach { width: 32px; height: 36px; }
+    &__copy { flex-wrap: wrap; }
+    &__copy-content { flex-basis: calc(100% - 40px); }
+    &__detach, &__action { width: 32px; height: 36px; }
   }
 }
 </style>

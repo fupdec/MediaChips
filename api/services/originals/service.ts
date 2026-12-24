@@ -5,13 +5,14 @@ import path from 'path'
 import {createHash, randomUUID} from 'crypto'
 import {Readable, Transform} from 'stream'
 import {pipeline} from 'stream/promises'
-import {eq, sql} from 'drizzle-orm'
+import {and, eq, sql} from 'drizzle-orm'
 import type {ApiDb} from '../../types/db'
 import {originalOperationJobs, mediaLocations, offlineCopies, sourceConnections} from '../../db/schema/mediaSources'
 import {media} from '../../db/schema/media'
 import {createMediaRepository} from '../../db/repositories/media'
 import {OriginalBatchSchema, type OriginalJob, type OriginalItem, type OriginalTarget} from '../../../shared/originalOperations'
 import {nasMediaPath, isRemoteMediaPath} from '../../../shared/remoteMedia'
+import {canonicalPath} from '../mediaSources/copies'
 import {resolveMediaLocation, nasVersionMatches, ensureDriveConnection} from '../mediaSources/locations'
 import {openSource, pinSourceDb, sourceError} from '../mediaSources/context'
 import {offlineDirectory} from '../mediaSources/offline'
@@ -25,6 +26,7 @@ import {sourceFailure} from '../../../shared/sourceErrors'
 import {DriveFileIdSchema} from '../../../shared/cloudDrive'
 import {runDriveOriginal} from './driveOperation'
 import {runOriginalTransfer} from './transfer'
+import {resolveCopySource} from './copySource'
 import {resumableCopy} from './resumableCopy'
 import {loadInheritedFolderTagsForMediaRows} from '../mediaInheritedFolderTags'
 import {tagsInMedia} from '../../db/schema/tagsInMedia'
@@ -60,7 +62,7 @@ const errorCode = (err: unknown) => {
   if (['EACCES', 'EPERM', 'permission_denied'].includes(code)) return 'permission_denied'
   if (absent(err)) return 'not_found'
   return ['invalid_path', 'invalid_file', 'source_changed', 'card_changed', 'size_mismatch', 'read_only', 'library_changed',
-    'cross_connection_move', 'ambiguous_result', 'upload_required', 'no_space', 'cancelled', 'auth_required', 'drive_write_authorization'].includes(code) ? code : 'operation_failed'
+    'cross_connection_move', 'ambiguous_result', 'upload_required', 'copy_not_verified', 'no_space', 'cancelled', 'auth_required', 'drive_write_authorization'].includes(code) ? code : 'operation_failed'
 }
 
 export function createOriginalOperationsService(publicDb: ApiDb, options: {
@@ -129,6 +131,12 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
   }
   const spool = (db: ApiDb, item: OriginalItem) => path.join(directoryFor(db), `${item.id}.upload`)
   function snapshot(db: ApiDb, item: OriginalItem) {
+    if (item.copyId) {
+      const chosen = resolveCopySource(db, item.mediaId!, item.copyId)
+      // Transferring registers the content as verified, so it must have been compared with the card before.
+      if (item.kind === 'transfer' && !chosen.primary && (!chosen.copy.verified || chosen.unread)) throw sourceError('copy_not_verified')
+      return {ref: chosen.ref, path: chosen.path, version: chosen.version}
+    }
     const resolved = resolveMediaLocation(db, item.mediaId!)
     if (resolved.provider === 'local') {
       if (isRemoteMediaPath(resolved.path)) throw sourceError('read_only')
@@ -146,8 +154,18 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       return digest.digest('hex')
     })
   }
+  /** An alternate file must stay the same non-primary copy of this card; the card's own path is not involved. */
+  function assertCopy(db: ApiDb, item: OriginalItem, paths: string[]) {
+    let chosen: ReturnType<typeof resolveCopySource>
+    try { chosen = resolveCopySource(db, item.mediaId!, item.copyId!) } catch { throw sourceError('card_changed') }
+    if (chosen.primary || !paths.some(value => canonicalPath(value) === canonicalPath(chosen.path))) throw sourceError('card_changed')
+  }
   function assertCard(db: ApiDb, item: OriginalItem, allowTarget = false) {
     if (!item.mediaId) return
+    if (item.copyId) {
+      const next = item.target && (item.target.connectionId ? nasMediaPath(item.target.connectionId, item.target.key) : item.target.key)
+      return assertCopy(db, item, allowTarget && next ? [item.sourcePath!, next] : [item.sourcePath!])
+    }
     const card = createMediaRepository(db.drizzle).findById(item.mediaId)
     const next = item.target && (item.target.connectionId ? nasMediaPath(item.target.connectionId, item.target.key) : item.target.key)
     if (!card || card.deletedAt || (card.path !== item.sourcePath && !(allowTarget && card.path === next))) throw sourceError('card_changed')
@@ -155,6 +173,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
   function assertLinkedCard(db: ApiDb, item: OriginalItem) {
     const card = createMediaRepository(db.drizzle).findById(item.mediaId!)
     const next = item.target!.connectionId ? nasMediaPath(item.target!.connectionId, item.target!.key) : item.target!.key
+    if (item.copyId) return assertCopy(db, item, [next])
     if (!card || card.deletedAt || card.path !== next) throw sourceError('card_changed')
   }
   async function linkCard(db: ApiDb, item: OriginalItem, object: SourceObject, guard: () => void) {
@@ -163,12 +182,16 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
     const target = item.target!
     const nextPath = target.connectionId ? nasMediaPath(target.connectionId, target.key) : target.key
     const basename = target.connectionId ? path.posix.basename(target.key) : path.basename(target.key)
-    const inherited = await loadInheritedFolderTagsForMediaRows(db, [{id: item.mediaId!, path: item.sourcePath!}])
+    // Folder chips are inherited through the card's own path only.
+    const inherited = item.copyId ? [] : await loadInheritedFolderTagsForMediaRows(db, [{id: item.mediaId!, path: item.sourcePath!}])
     guard(); assertCard(db, item, true)
     // Update every card referring to this physical original; titles and all relations stay intact.
     db.sqlite.transaction(() => {
       const linkedCards = db.drizzle.select({id: media.id}).from(media).where(eq(media.path, item.sourcePath!)).all()
-      for (const card of linkedCards) updateVerifiedCopyPath(db, card.id, item.sourcePath!, nextPath)
+      for (const cardId of new Set([item.mediaId!, ...linkedCards.map(card => card.id)])) updateVerifiedCopyPath(db, cardId, item.sourcePath!, nextPath)
+      // The moved bytes were compared in full, so a chosen copy keeps its verification under the new version.
+      if (item.copyId && item.digest) db.drizzle.update(verifiedMediaCopies).set({version: object.version, availability: 'available'})
+        .where(and(eq(verifiedMediaCopies.mediaId, item.mediaId!), eq(verifiedMediaCopies.id, item.copyId))).run()
       db.drizzle.update(media).set({path: nextPath, basename, ext: target.connectionId ? path.extname(basename).slice(1).toLowerCase() : path.extname(basename)})
         .where(eq(media.path, item.sourcePath!)).run()
       for (const tag of inherited) db.drizzle.insert(tagsInMedia).values(tag).onConflictDoNothing().run()
@@ -203,7 +226,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       if (item.source && item.target && ['rename', 'move'].includes(item.kind) && item.source.connectionId !== item.target.connectionId) throw sourceError('cross_connection_move')
       assertCard(db, item)
       if (item.target) item.target = cleanTarget(item.target)
-      const previous = job.items.slice(0, job.items.indexOf(item)).some(row => row.mediaId === item.mediaId && row.state === 'completed' && ['rename', 'move'].includes(row.kind))
+      const previous = job.items.slice(0, job.items.indexOf(item)).some(row => row.mediaId === item.mediaId && row.copyId === item.copyId && row.state === 'completed' && ['rename', 'move'].includes(row.kind))
       if (item.mediaId && previous && item.phase === 'pending') item.version = snapshot(db, item).version
       await using(db, item.source || item.target!, signal, async adapter => {
         if (!adapter.drive) throw sourceError('read_only')
@@ -217,7 +240,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       if (item.target) item.target = cleanTarget(item.target)
       if (item.mediaId) {
         const source = snapshot(db, item)
-        const precedingMove = job.items.slice(0, job.items.indexOf(item)).reverse().find(previous => previous.mediaId === item.mediaId
+        const precedingMove = job.items.slice(0, job.items.indexOf(item)).reverse().find(previous => previous.mediaId === item.mediaId && previous.copyId === item.copyId
           && previous.state === 'completed' && ['rename', 'move'].includes(previous.kind))
         const precedingPath = precedingMove?.target && (precedingMove.target.connectionId ? nasMediaPath(precedingMove.target.connectionId, precedingMove.target.key) : precedingMove.target.key)
         if (precedingPath === source.path) item.sourcePath = precedingPath
@@ -268,6 +291,8 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         if (['rename', 'move'].includes(item.kind)) {
           const next = target.connectionId ? nasMediaPath(target.connectionId, target.key) : target.key
           if (createMediaRepository(db.drizzle).findByPaths([next]).length) throw sourceError('conflict')
+          if (item.copyId && db.drizzle.select({id: verifiedMediaCopies.id}).from(verifiedMediaCopies)
+            .where(and(eq(verifiedMediaCopies.mediaId, item.mediaId!), eq(verifiedMediaCopies.path, next))).get()) throw sourceError('conflict')
         }
       }
       item.phase = 'prepared'; save()
@@ -294,7 +319,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         })
       }
       // Deleting bytes never trashes/purges the card.
-      const removedPath = item.source!.connectionId ? nasMediaPath(item.source!.connectionId, item.source!.key) : item.source!.key
+      const removedPath = item.copyId ? canonicalPath(item.sourcePath!) : item.source!.connectionId ? nasMediaPath(item.source!.connectionId, item.source!.key) : item.source!.key
       db.drizzle.update(verifiedMediaCopies).set({availability: 'unavailable'}).where(eq(verifiedMediaCopies.path, removedPath)).run()
       if (item.source!.connectionId) {
         const rows = db.drizzle.select().from(mediaLocations).where(eq(mediaLocations.connectionId, item.source!.connectionId)).all()
@@ -468,6 +493,8 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         items: parsed.items.map(item => ({...item, id: randomUUID(), state: 'pending', phase: 'pending', bytes: 0, total: item.uploadSize || 0}))}
       // Capture identity at submission; queued operations cannot silently act on a relinked card.
       if (job.items.some(item => item.target?.connectionId === 'google-drive')) ensureDriveConnection(db)
+      // The card's own file keeps the ordinary path, which also updates the card.
+      for (const item of job.items) if (item.copyId && resolveCopySource(db, item.mediaId!, item.copyId).primary) delete item.copyId
       for (const item of job.items) if (item.mediaId) { const initial = snapshot(db, item); item.sourcePath = initial.path; item.source = initial.ref; item.version = initial.version }
       job.connectionVersions = Object.fromEntries([...new Set(job.items.flatMap(item => [item.source?.connectionId, item.target?.connectionId]).filter((id): id is string => !!id))]
         .map(id => [id, connectionVersion(db, id)]))

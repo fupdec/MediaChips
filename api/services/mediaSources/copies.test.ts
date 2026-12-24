@@ -423,4 +423,28 @@ describe('verified file copies', () => {
       expect((await fetch(`${base}/api/Media/${a.id}/copies/stream?copyId=missing`)).status).toBe(404)
     } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
   })
+
+  it('downloads exactly the requested file with its name, and never another copy', async () => {
+    const a = local('main.mp4'), b = local("кино (1)'s.mp4")
+    await merge(a.id, b.id)
+    fs.writeFileSync(b.path, 'edited since')
+    const copy = copyCandidates(db, a.id).find(row => row.path === b.path)!
+    const app = express(); app.use('/media/:id/copies', mediaCopiesRouter(db))
+    const server = app.listen(0, '127.0.0.1')
+    await new Promise(resolve => server.once('listening', resolve))
+    try {
+      const url = `http://127.0.0.1:${(server.address() as {port: number}).port}/media/${a.id}/copies/download`
+      expect(await (await fetch(`${url}/info?copyId=${copy.id}`)).json()).toEqual({name: "кино (1)'s.mp4", size: 12})
+      const whole = await fetch(`${url}?copyId=${copy.id}`)
+      expect(whole.headers.get('content-disposition')).toBe(`attachment; filename*=UTF-8''${encodeURIComponent('кино ')}%281%29%27s.mp4`)
+      expect(await whole.text()).toBe('edited since')
+      const part = await fetch(`${url}?copyId=${copy.id}`, {headers: {Range: 'bytes=7-', 'If-Range': whole.headers.get('etag')!}})
+      expect(part.status).toBe(206); expect(await part.text()).toBe('since')
+      fs.rmSync(b.path)
+      expect((await fetch(`${url}/info?copyId=${copy.id}`)).ok).toBe(false)
+      expect((await fetch(`${url}?copyId=${copy.id}`)).ok).toBe(false)
+      expect((await fetch(`${url}?copyId=unknown`)).status).toBe(404)
+      expect((await fetch(url)).status).toBe(400)
+    } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) }
+  })
 })

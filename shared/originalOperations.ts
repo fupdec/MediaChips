@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import type {MediaCopy} from './mediaCopies'
 
 export const OriginalTargetSchema = z.object({
   connectionId: z.union([z.string().uuid(), z.literal('google-drive')]).optional(),
@@ -8,6 +9,8 @@ export const OriginalTargetSchema = z.object({
 export const OriginalOperationSchema = z.object({
   kind: z.enum(['download', 'transfer', 'rename', 'mkdir', 'upload', 'move', 'delete']),
   mediaId: z.number().int().positive().optional(),
+  /** File of the card to work with; the card's own file when omitted. */
+  copyId: z.string().min(1).max(200).optional(),
   target: OriginalTargetSchema.optional(),
   conflict: z.enum(['fail', 'skip', 'keep-both']).default('fail'),
   uploadSize: z.number().int().min(0).max(1024 ** 4).optional(),
@@ -15,6 +18,7 @@ export const OriginalOperationSchema = z.object({
   removeSource: z.boolean().optional(),
 }).strict().superRefine((item, ctx) => {
   if (!['mkdir', 'upload'].includes(item.kind) && !item.mediaId) ctx.addIssue({code: 'custom', message: 'mediaId required'})
+  if (item.copyId && !item.mediaId) ctx.addIssue({code: 'custom', message: 'copyId requires mediaId'})
   if (item.kind !== 'delete' && !item.target) ctx.addIssue({code: 'custom', message: 'target required'})
   if (item.kind === 'delete' && !item.confirmDelete) ctx.addIssue({code: 'custom', message: 'Explicit original deletion confirmation required'})
   if (item.kind === 'upload' && item.uploadSize === undefined) ctx.addIssue({code: 'custom', message: 'uploadSize required'})
@@ -31,6 +35,8 @@ export const OriginalBatchSchema = z.object({
 }).strict()
 export type OriginalOperation = z.infer<typeof OriginalOperationSchema>
 export type OriginalTarget = z.infer<typeof OriginalTargetSchema>
+/** A selectable file of a card. `primary` is the one the card itself points to. */
+export type OriginalCopy = MediaCopy & {primary: boolean; name?: string; size?: number}
 export type OriginalItem = OriginalOperation & {
   id: string
   state: 'pending' | 'running' | 'failed' | 'completed' | 'skipped'

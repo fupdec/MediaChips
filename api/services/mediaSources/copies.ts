@@ -19,7 +19,7 @@ import type {MediaCopy, MediaCopies} from '../../../shared/mediaCopies'
 import {createLocalOriginalAdapter, localOriginalKey} from './localAdapter'
 import {openSource, pinSourceDb, sourceError} from './context'
 import {nasVersionMatches} from './locations'
-import type {SourceReadAdapter, SourceObject} from './adapter'
+import type {SourceReadAdapter, SourceObject, SourceRead} from './adapter'
 import {offlinePlayback, getOfflineFile, sendOfflineFile} from './offline'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {playbackSourceInfo} from './playbackSourceInfo'
@@ -420,21 +420,64 @@ export async function streamMediaCopy(db: ApiDb, mediaId: number, req: Request, 
     const file = await adapter.stat(key, signal)
     validFile(file); pinned.assertCurrent(); signal.throwIfAborted()
     if (!version || file.version !== version || !matchesVersion(copy, file)) throw sourceError('source_version_changed')
-    const etag = `"${createHash('sha256').update(version).digest('hex')}"`
-    const range = req.headers['if-range'] && req.headers['if-range'] !== etag ? undefined : req.headers.range
+    const {etag, range} = conditionalRange(req, version)
     const read = await adapter.read(key, range, signal)
     body = read.body
     const after = await adapter.stat(key, signal)
     pinned.assertCurrent(); signal.throwIfAborted()
     if (after.version !== version || after.size !== file.size) throw sourceError('source_version_changed')
-    res.status(read.status)
-    for (const name of ['content-length', 'content-range', 'accept-ranges']) if (read.headers[name]) res.setHeader(name, read.headers[name]!)
-    res.setHeader('Content-Type', copy.stored?.contentType || mediaFileContentType(file.name) || file.contentType)
-    res.setHeader('ETag', etag)
-    res.setHeader('Cache-Control', 'no-store')
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    if (Buffer.isBuffer(read.body)) res.end(read.body)
-    else await pipeline(read.body, res, {signal})
+    await sendCopy(res, read, copy.stored?.contentType || mediaFileContentType(file.name) || file.contentType, etag, signal)
+  } finally { if (body && !Buffer.isBuffer(body)) body.destroy(); adapter.close() }
+}
+
+/** A resumed request gets the whole file again when the version it started from is gone. */
+function conditionalRange(req: Request, version: string) {
+  const etag = `"${createHash('sha256').update(version).digest('hex')}"`
+  return {etag, range: req.headers['if-range'] && req.headers['if-range'] !== etag ? undefined : req.headers.range}
+}
+
+async function sendCopy(res: Response, read: SourceRead, contentType: string, etag: string, signal: AbortSignal) {
+  res.status(read.status)
+  for (const name of ['content-length', 'content-range', 'accept-ranges']) if (read.headers[name]) res.setHeader(name, read.headers[name]!)
+  res.setHeader('Content-Type', contentType)
+  res.setHeader('ETag', etag)
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (Buffer.isBuffer(read.body)) res.end(read.body)
+  else await pipeline(read.body, res, {signal})
+}
+
+/** Opens exactly the file the user picked; unlike playback there is no fallback to another copy. */
+async function openDownload(db: ApiDb, mediaId: number, copyId: string, signal: AbortSignal, open: OpenCopySource) {
+  const copy = copyCandidates(db, mediaId).find(row => row.id === copyId)
+  if (!copy) throw sourceError('copy_not_found', 404)
+  const {adapter, key} = await open(db, copy.path, signal)
+  try {
+    const file = await adapter.stat(key, signal)
+    validFile(file)
+    return {copy, adapter, key, file}
+  } catch (err) { adapter.close(); throw err }
+}
+
+/** Checked before the browser starts a download: a failed browser download cannot explain itself. */
+export async function mediaCopyDownloadInfo(db: ApiDb, mediaId: number, copyId: string, signal: AbortSignal, open = openCopySource) {
+  const {adapter, file} = await openDownload(pinSourceDb(db).db, mediaId, copyId, signal, open)
+  adapter.close()
+  return {name: file.name, size: file.size}
+}
+
+export async function downloadMediaCopy(db: ApiDb, mediaId: number, copyId: string, req: Request, res: Response, signal: AbortSignal, open = openCopySource) {
+  const pinned = pinSourceDb(db)
+  const {copy, adapter, key, file} = await openDownload(pinned.db, mediaId, copyId, signal, open)
+  let body: Readable | Buffer | undefined
+  try {
+    pinned.assertCurrent(); signal.throwIfAborted()
+    const {etag, range} = conditionalRange(req, file.version)
+    const read = await adapter.read(key, range, signal)
+    body = read.body
+    pinned.assertCurrent(); signal.throwIfAborted()
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name).replace(/['()*]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase())}`)
+    await sendCopy(res, read, copy.stored?.contentType || mediaFileContentType(file.name) || file.contentType, etag, signal)
   } finally { if (body && !Buffer.isBuffer(body)) body.destroy(); adapter.close() }
 }
 

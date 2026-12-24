@@ -467,7 +467,7 @@ export default function useItemContextMenu(
     if (!isMediaPageItem(item, type)) return
     const mediaIds = select ? [...itemsStore.selection] : [item.id]
     if (!mediaIds.length) return
-    dialogsStore.mediaCardAction = {kind, mediaIds, media: item}
+    dialogsStore.mediaCardAction = {kind, mediaIds, media: item, copyId: undefined}
   }
 
   const menuItem = (name: string, icon: string, action: () => unknown, disabled = false): ItemContextMenuEntry =>

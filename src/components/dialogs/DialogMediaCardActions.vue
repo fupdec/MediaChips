@@ -1,5 +1,5 @@
 <template>
-  <DialogOriginalOperations v-if="action.kind === 'originals'" v-model="visible" :media-ids="action.mediaIds" @changed="refresh" />
+  <DialogOriginalOperations v-if="action.kind === 'originals'" v-model="visible" :media-ids="action.mediaIds" :copy-id="action.copyId" @changed="refresh" />
   <DialogRelinkMedia v-else-if="action.kind === 'relink' && action.media" v-model="visible" :media="action.media" @applied="refresh" />
   <DialogChangeHistory v-else-if="action.kind === 'history' && action.media" v-model="visible" entity-type="media" :entity-id="action.media.id">
     <template #activator />
@@ -9,7 +9,7 @@
     <v-card rounded="xl">
       <DialogHeader :header="t('copies.title')" icon="file-multiple-outline" closable @close="visible = false" />
       <v-card-text>
-        <MediaCopies :media-id="action.media.id" initially-expanded>
+        <MediaCopies :media-id="action.media.id" initially-expanded @operate="operate">
           <template #source><MediaCatalogSourceInfo :media="action.media" /></template>
         </MediaCopies>
       </v-card-text>
@@ -38,6 +38,10 @@ const visible = computed({
   get: () => action.value.kind !== null,
   set: (value: boolean) => { if (!value) dialogs.mediaCardAction.kind = null },
 })
+/** Replaces the list of copies with the operations window for the chosen one. */
+function operate(copyId: string) {
+  dialogs.mediaCardAction = {...action.value, kind: 'originals', copyId}
+}
 function refresh() {
   sync.getItemsFromDb({ids: [...action.value.mediaIds], type: 'media'})
 }

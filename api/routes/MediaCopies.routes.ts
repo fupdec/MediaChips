@@ -1,7 +1,7 @@
 import {Router, type Request, type Response} from 'express'
 import {z} from 'zod'
 import type {ApiDb} from '../types/db'
-import {listMediaCopies, setPreferredCopy, selectPlayableCopy, streamMediaCopy, attachLocalMediaCopy, detachMediaCopy} from '../services/mediaSources/copies'
+import {listMediaCopies, setPreferredCopy, selectPlayableCopy, streamMediaCopy, downloadMediaCopy, mediaCopyDownloadInfo, attachLocalMediaCopy, detachMediaCopy} from '../services/mediaSources/copies'
 
 export function mediaCopiesRouter(db: ApiDb) {
   const router = Router({mergeParams: true})
@@ -30,6 +30,9 @@ export function mediaCopiesRouter(db: ApiDb) {
   }))
   router.delete('/:copyId', handle((id, req, res) => res.json(detachMediaCopy(db, id, z.string().min(1).parse(req.params.copyId)))))
   router.get('/playable', handle(async (id, _req, res, signal) => res.json(await selectPlayableCopy(db, id, signal))))
+  const copyId = (req: Request) => z.string().min(1).parse(req.query.copyId)
+  router.get('/download/info', handle(async (id, req, res, signal) => res.json(await mediaCopyDownloadInfo(db, id, copyId(req), signal))))
+  router.get('/download', handle((id, req, res, signal) => downloadMediaCopy(db, id, copyId(req), req, res, signal)))
   router.get('/stream', handle((id, req, res, signal) => streamMediaCopy(db, id, req, res, signal)))
   return router
 }

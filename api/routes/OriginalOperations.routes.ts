@@ -2,10 +2,14 @@ import express, {type Express, type Request, type Response} from 'express'
 import {z} from 'zod'
 import type {ApiDb} from '../types/db'
 import {createOriginalOperationsService} from '../services/originals/service'
+import {copyName, listOriginalCopies, resolveCopySource} from '../services/originals/copySource'
+import {openSource} from '../services/mediaSources/context'
+import {DEFAULT_DRIVE_CONNECTION_ID} from '../../shared/mediaSources'
 import {resolveMediaLocation} from '../services/mediaSources/locations'
 import {getCloudDriveService} from '../services/cloudDrive'
 import path from 'path'
-import {ORIGINAL_BATCH_MAX_ITEMS, OriginalBatchSchema} from '../../shared/originalOperations'
+import {ORIGINAL_BATCH_MAX_ITEMS, OriginalBatchSchema, type OriginalCopy} from '../../shared/originalOperations'
+import {createMediaRepository} from '../db/repositories/media'
 import {sourceConnections} from '../db/schema/mediaSources'
 
 export default function registerOriginalOperations(app: Express, db: ApiDb, service = createOriginalOperationsService(db)) {
@@ -28,7 +32,34 @@ export default function registerOriginalOperations(app: Express, db: ApiDb, serv
     if (drive.authenticated) destinations.push({id: 'google-drive', provider: 'gdrive', name: '', writable: drive.capabilities.move})
     res.json(destinations)
   }))
-  const sourceInfo = async (mediaId: number) => {
+  /** The chosen file instead of the card's own one. Cloud names are known only to the provider. */
+  const copyInfo = async (mediaId: number, chosen: ReturnType<typeof resolveCopySource>) => {
+    const {copy, ref} = chosen
+    let name = copyName(copy.path), parentKey: string | undefined
+    let writable = copy.provider === 'nas' || copy.provider === 'local'
+    if (ref.connectionId === DEFAULT_DRIVE_CONNECTION_ID) {
+      const drive = getCloudDriveService()
+      try {
+        const file = await drive.transport.getFileMeta(ref.key)
+        parentKey = file.parents?.[0] || 'root'; name = file.name; writable = drive.status().capabilities.move
+      } catch { writable = false }
+    } else if (!name) {
+      const signal = AbortSignal.timeout(30_000)
+      const adapter = await openSource(db, ref.connectionId!, signal)
+      try { name = (await adapter.stat(ref.key, signal)).name } finally { adapter.close() }
+    }
+    name ||= resolveCardName(mediaId)
+    return {provider: copy.provider, path: copy.path, name, ext: path.extname(name).slice(1).toLowerCase(), parentKey, source: ref, writable, copyId: copy.id}
+  }
+  const resolveCardName = (mediaId: number) => {
+    const card = createMediaRepository(db.drizzle).findById(mediaId)
+    return card?.basename || card?.name || ''
+  }
+  const sourceInfo = async (mediaId: number, copyId?: string) => {
+    if (copyId) {
+      const chosen = resolveCopySource(db, mediaId, copyId)
+      if (!chosen.primary) return copyInfo(mediaId, chosen)
+    }
     const resolved = resolveMediaLocation(db, mediaId)
     let parentKey: string | undefined
     let name = resolved.provider === 'local' ? path.basename(resolved.card.path) : resolved.provider === 'nas' ? path.posix.basename(resolved.location.resourceKey) : resolved.card.basename || resolved.card.name || ''
@@ -47,7 +78,8 @@ export default function registerOriginalOperations(app: Express, db: ApiDb, serv
   }))
   // One request for a whole selection; an unavailable card is reported on its own and does not fail the rest.
   router.post('/media/sources', express.json(), handle(async (req, res) => {
-    const {ids} = z.object({ids: z.array(z.number().int().positive()).min(1).max(ORIGINAL_BATCH_MAX_ITEMS)}).strict().parse(req.body)
+    const {ids, copies: chosen = {}} = z.object({ids: z.array(z.number().int().positive()).min(1).max(ORIGINAL_BATCH_MAX_ITEMS),
+      copies: z.record(z.string().regex(/^\d+$/), z.string().min(1).max(200)).optional()}).strict().parse(req.body)
     const items: unknown[] = new Array(ids.length)
     let next = 0
     // Google Drive cards need a network request each, so a few run side by side.
@@ -55,8 +87,11 @@ export default function registerOriginalOperations(app: Express, db: ApiDb, serv
       while (next < ids.length) {
         const index = next++
         const mediaId = ids[index]
-        try { items[index] = {mediaId, info: await sourceInfo(mediaId)} } catch (err) {
-          items[index] = {mediaId, error: (err as {code?: string}).code || 'operation_failed'}
+        // Listed separately: when the main file is out of reach, another copy can still be chosen.
+        let copies: OriginalCopy[] = []
+        try { copies = listOriginalCopies(db, mediaId) } catch { /* The lookup below reports the reason. */ }
+        try { items[index] = {mediaId, copies, info: await sourceInfo(mediaId, chosen[mediaId])} } catch (err) {
+          items[index] = {mediaId, copies, error: (err as {code?: string}).code || 'operation_failed'}
         }
       }
     }))

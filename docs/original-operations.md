@@ -4,6 +4,17 @@
 
 The media editor's existing path rename and the existing bulk move dialog use the same durable server operations. Removing media from the library uses the existing card/Trash flow. **Delete original** requires an explicit confirmation and deletes only the source bytes; it keeps the card, user title, rating, favorite, views, dates, chips, values, chapters, playlists and generated assets. Rename/move likewise updates the existing card rather than importing a replacement. Local folder chips inherited at read time are materialized before changing the path. NAS locations and matching offline copies follow the renamed original. Drive keeps its `gdrive://<id>` identity.
 
+## Choosing a file of the card
+
+A card with several copies shows them all in the dialog; the card's own file is selected first. The **File copies** list opens the same dialog for a specific copy. An operation item then carries a `copyId`, and the server resolves the address itself. Choosing the card's own file is the ordinary operation and drops the `copyId`. For another copy:
+
+- the card keeps its path, file name and inherited folder chips; only the copy and its location are updated;
+- the copy must stay linked to the card and must not become its main file while the operation waits, otherwise it stops with `card_changed`;
+- **Delete original** and **Delete the source after verification** remove only that file;
+- a transfer registers verified contents, so a copy that was never compared with the card is rejected with `copy_not_verified`. It can still be downloaded, renamed, moved or deleted.
+
+**Download to this device** streams one file through the browser (`GET /api/Media/:id/copies/download?copyId=`) with range support. It never falls back to another copy. `GET .../download/info` checks the source first, so a failure is explained in the app.
+
 ## Execution and recovery
 
 A library-local SQLite journal (`originalOperationJobs`, migration 0035) records each item, progress, source identity and publication/link/unlink checkpoints. A server queue runs one job at a time. Items within a batch run in submission order; the first failure pauses the rest of that batch. A bulk move sends independent files with `continueOnError`: a problem with one file (conflict, missing file, denied access) is recorded and the next file runs, while a problem that affects every file (no space, lost connection or sign-in, changed library, cancellation) still pauses the job. Large selections are split into several jobs; stopping cancels the current job, and Continue/Retry reuse the same jobs. Retrying skips completed/skipped items. A later move/delete in the same batch can follow an earlier successful rename of that card. Unrelated queued work cannot silently follow a card relinked to a different original.

@@ -33,6 +33,8 @@ const pt = {
 },
 
   copies: {
+    download: "Baixar este arquivo",
+    operate: "Operações com este arquivo",
     originals: 'Originais',
     add_local: "Adicionar uma cópia local",
     help: "Como adicionar cópias de NAS ou da nuvem",
@@ -53,6 +55,7 @@ const pt = {
     checking: "Comparando o tamanho, o início e o fim do arquivo com oshash…",
     merge_hint: "Para adicionar cópias de NAS ou da nuvem, selecione os cartões correspondentes e escolha “Mesclar”. Por padrão, são comparados o tamanho e oshash. A verificação completa com SHA-256 está disponível nas configurações de busca de duplicatas.",
     errors: {
+      download_failed: "Não foi possível baixar esta cópia. Verifique se a fonte está conectada ou escolha outra cópia.",
       copy_already_cataloged: "Este arquivo já tem um cartão. Selecione os dois cartões na biblioteca e mescle-os.",
       copy_content_mismatch: "O conteúdo é diferente. São arquivos ou edições distintos. Mantenha os cartões separados.",
       source_version_changed: "Um arquivo mudou. Atualize a fonte e tente novamente.",
@@ -5385,6 +5388,11 @@ const pt = {
     no_value: "Sem valor",
   },
   originals: {
+    choose_copy: "Com qual arquivo trabalhar",
+    choose_copy_hint: "O cartão tem vários arquivos. A operação afeta apenas o selecionado.",
+    main_file: "Arquivo principal do cartão",
+    download_server: "Salvar na pasta do servidor",
+    download_device: "Baixar neste dispositivo",
     workspace_title: "Arquivos em suas fontes",
     workspace_hint: "Copie entre fontes, baixe, renomeie e mova os originais. Acompanhe todas as operações em um só lugar.",
     source: "Arquivo ou pasta de origem",
@@ -5456,6 +5464,8 @@ const pt = {
       running: "A executar",
     },
     errors: {
+      copy_not_verified: "Compare primeiro esta cópia com o cartão: mescle ou verifique as cópias e depois transfira.",
+      copy_not_found: "Esta cópia não está mais vinculada ao cartão. Escolha outro arquivo.",
       network_error: "Conexão interrompida. Verifique a rede e tente novamente os itens pendentes.",
       drive_write_authorization: "Reconectar Google Drive em Configurações → Fontes para permitir o gerenciamento de originais. Google vai pedir acesso de gravação Drive.",
       operation_failed: "A operação falhou. Confira a conexão e o destino e tente novamente os itens pendentes.",

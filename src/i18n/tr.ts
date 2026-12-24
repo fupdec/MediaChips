@@ -3670,6 +3670,8 @@ const tr = {
     },
   },
   copies: {
+    download: "Bu dosyayı indir",
+    operate: "Bu dosyayla işlemler",
     originals: 'Özgün dosyalar',
     add_local: 'Yerel kopya ekle',
     help: 'NAS veya bulut kopyaları nasıl eklenir',
@@ -3690,6 +3692,7 @@ const tr = {
     checking: 'Dosya boyutu, başlangıcı ve sonu oshash ile karşılaştırılıyor…',
     merge_hint: "NAS veya bulut kopyaları için kütüphanede kartlarını seçin ve Birleştir'i seçin. Varsayılan olarak boyut ve oshash karşılaştırılır. Tam SHA-256 doğrulaması kopya arama ayarlarında mevcuttur.",
     errors: {
+      download_failed: "Bu kopya indirilemedi. Kaynağının bağlı olduğunu denetleyin veya başka bir kopya seçin.",
       copy_already_cataloged: 'Bu dosyanın zaten bir kartı var. Kütüphanede her iki kartı seçin ve birleştirin.',
       copy_content_mismatch: 'İçerikler farklı. Bunlar farklı dosyalar veya düzenlemeler; kartları ayrı tutun.',
       source_version_changed: 'Bir dosya değişti. Kaynağını yenileyip tekrar deneyin.',
@@ -3775,6 +3778,11 @@ const tr = {
     },
   },
   originals: {
+    choose_copy: "Hangi dosyayla çalışılacak",
+    choose_copy_hint: "Kartta birden fazla dosya var. İşlem yalnızca seçilen dosyayı etkiler.",
+    main_file: "Kartın ana dosyası",
+    download_server: "Sunucu klasörüne kaydet",
+    download_device: "Bu cihaza indir",
     workspace_title: 'Kaynaklarınızdaki dosyalar',
     workspace_hint: 'Özgün dosyaları kaynaklar arasında kopyalayın, indirin, yeniden adlandırın ve taşıyın. Tüm işlemleri tek yerden izleyin.',
     selected_count: 'Seçilen: {count}',
@@ -3848,6 +3856,8 @@ const tr = {
       skipped: 'Atlandı',
     },
     errors: {
+      copy_not_verified: "Önce bu kopyayı kartla karşılaştırın: kopyaları birleştirin veya doğrulayın, sonra aktarın.",
+      copy_not_found: "Bu kopya artık karta bağlı değil. Başka bir dosya seçin.",
       network_error: 'Bağlantı kesildi. Ağı kontrol edin ve tamamlanmamış öğeleri yeniden deneyin.',
       drive_write_authorization: "Özgün dosyaları yönetmeye izin vermek için Ayarlar → Kaynaklar bölümünde Google Drive'ı yeniden bağlayın. Google, Drive yazma erişimi isteyecek.",
       operation_failed: 'İşlem başarısız oldu. Bağlantıyı ve hedefi kontrol edin, ardından tamamlanmamış öğeleri yeniden deneyin.',

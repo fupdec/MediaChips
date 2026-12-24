@@ -39,7 +39,7 @@ watch([
   }
 }, {immediate: true})
 function open() {
-  dialogs.mediaCardAction = {kind: 'copies', mediaIds: [props.media.id], media: props.media}
+  dialogs.mediaCardAction = {kind: 'copies', mediaIds: [props.media.id], media: props.media, copyId: undefined}
 }
 </script>
 

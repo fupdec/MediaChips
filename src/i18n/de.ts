@@ -33,6 +33,8 @@ const de = {
 },
 
   copies: {
+    download: "Diese Datei herunterladen",
+    operate: "Aktionen für diese Datei",
     originals: 'Originale',
     add_local: "Hinzufügen einer lokalen Kopie",
     help: "So fügen Sie Kopien von NAS oder Cloud hinzu",
@@ -53,6 +55,7 @@ const de = {
     checking: "Dateigröße, Anfang und Ende werden mit oshash verglichen…",
     merge_hint: "Wählen Sie für NAS- oder Cloud-Kopien deren Karten in der Bibliothek und dann „Zusammenführen“. Standardmäßig werden Größe und oshash verglichen. Die vollständige SHA-256-Prüfung ist in den Einstellungen der Duplikatsuche verfügbar.",
     errors: {
+      download_failed: "Diese Kopie konnte nicht heruntergeladen werden. Prüfen Sie, ob die Quelle verbunden ist, oder wählen Sie eine andere Kopie.",
       copy_already_cataloged: "Diese Datei hat bereits eine Karte. Wählen Sie beide Karten in der Bibliothek und führen Sie sie zusammen.",
       copy_content_mismatch: "Die Inhalte unterscheiden sich. Es handelt sich um verschiedene Dateien oder Bearbeitungen. Behalten Sie getrennte Karten.",
       source_version_changed: "Eine Datei wurde geändert. Aktualisieren Sie ihre Quelle und versuchen Sie es erneut.",
@@ -5385,6 +5388,11 @@ const de = {
     no_value: "Kein Wert",
   },
   originals: {
+    choose_copy: "Welche Datei verwenden",
+    choose_copy_hint: "Die Karte hat mehrere Dateien. Die Aktion betrifft nur die ausgewählte.",
+    main_file: "Hauptdatei der Karte",
+    download_server: "Im Serverordner speichern",
+    download_device: "Auf dieses Gerät herunterladen",
     workspace_title: "Dateien in Ihren Quellen",
     workspace_hint: "Kopieren Sie Dateien zwischen Quellen, laden Sie Originale herunter, benennen Sie sie um oder verschieben Sie sie. Verfolgen Sie alle Vorgänge an einem Ort.",
     source: "Quelldatei / Quellordner",
@@ -5456,6 +5464,8 @@ const de = {
       running: "Läuft",
     },
     errors: {
+      copy_not_verified: "Vergleichen Sie diese Kopie zuerst mit der Karte: Kopien zusammenführen oder prüfen, dann übertragen.",
+      copy_not_found: "Diese Kopie ist nicht mehr mit der Karte verknüpft. Wählen Sie eine andere Datei.",
       network_error: "Verbindung unterbrochen. Prüfen Sie das Netzwerk und versuchen Sie die offenen Einträge erneut.",
       drive_write_authorization: "Reconnect Google Drive unter Einstellungen → Quellen, um die Verwaltung von Originalen zu ermöglichen. Google fragt nach Drive Write-Zugriff.",
       operation_failed: "Vorgang fehlgeschlagen. Prüfen Sie die Verbindung und das Ziel und versuchen Sie die offenen Einträge erneut.",

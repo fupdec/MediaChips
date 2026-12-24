@@ -616,3 +616,96 @@ describe('managed transfers between sources', () => {
     ])
   })
 })
+
+describe('operations with a chosen copy of a card', () => {
+  const connectionId = '33333333-3333-4333-8333-333333333333'
+  let objects: Map<string, Buffer>, nas: SourceWriteAdapter
+  const version = (bytes: Buffer) => 'version:' + bytes.toString('hex')
+  const nasPath = (key: string) => nasMediaPath(connectionId, key)
+  const copies = () => fixture.sqlite.prepare('SELECT * FROM verifiedMediaCopies WHERE mediaId = ? ORDER BY id').all(id) as Array<{id: string; path: string; availability: string; relationship: string; version: string}>
+  const addCopy = (copyId: string, copyPath: string, copyVersion: string, relationship = 'copy') => fixture.sqlite.prepare(`INSERT INTO verifiedMediaCopies
+    (id,mediaId,path,relationship,version,sha256,size,contentType,availability,verifiedAt) VALUES (?,?,?,?,?,'',14,'video/mp4','available','2026')`)
+    .run(copyId, id, copyPath, relationship, copyVersion)
+  beforeEach(() => {
+    service.dispose()
+    objects = new Map([['copy.mp4', Buffer.from('nas copy bytes')]])
+    fixture.sqlite.prepare("INSERT INTO sourceConnections (id,provider,config,credentialRef,createdAt) VALUES (?,'nas','{}','secret','2026')").run(connectionId)
+    nas = {
+      provider: 'nas', capabilities: NAS_SOURCE_CAPABILITIES, close: vi.fn(), list: async () => ({entries: []}),
+      stat: async key => {
+        const bytes = objects.get(key)
+        if (!bytes) throw Object.assign(new Error('missing'), {status: 404})
+        return {resourceKey: key, name: path.posix.basename(key), size: bytes.length, version: version(bytes) + key, isDirectory: false, contentType: 'video/mp4'}
+      },
+      read: async key => ({status: 200, headers: {}, body: Readable.from([objects.get(key)!])}),
+      move: vi.fn(async (from, to) => { objects.set(to, objects.get(from)!); objects.delete(from) }),
+      remove: vi.fn(async key => { objects.delete(key) }),
+    }
+    addCopy('main', original, '')
+    addCopy('nas', nasPath('copy.mp4'), version(objects.get('copy.mp4')!) + 'copy.mp4')
+    fixture.sqlite.prepare("INSERT INTO mediaLocations (id,mediaId,connectionId,resourceKey,version) VALUES ('nas-location',?,?,'copy.mp4',?)").run(id, connectionId, copies()[1].version)
+    service = createOriginalOperationsService(db, {directory: path.join(directory, 'spool'), open: async () => nas})
+  })
+  it('downloads the chosen file, not the main one', async () => {
+    const before = metadata()
+    const job = await run([
+      {kind: 'download', mediaId: id, copyId: 'nas', target: target('from-nas.mp4'), conflict: 'fail'},
+      {kind: 'download', mediaId: id, copyId: 'main', target: target('from-main.mp4'), conflict: 'fail'},
+    ])
+    expect(job.state, JSON.stringify(job)).toBe('completed')
+    expect(fs.readFileSync(target('from-nas.mp4').key, 'utf8')).toBe('nas copy bytes')
+    expect(fs.readFileSync(target('from-main.mp4').key, 'utf8')).toBe('original bytes')
+    expect(card().path).toBe(original); expect(metadata()).toEqual(before)
+  })
+  it('renames and then deletes only the chosen file, leaving the card on its own', async () => {
+    const before = {...card()}
+    const job = await run([
+      {kind: 'rename', mediaId: id, copyId: 'nas', target: {connectionId, key: 'renamed.mp4'}, conflict: 'fail'},
+      {kind: 'delete', mediaId: id, copyId: 'nas', confirmDelete: true, conflict: 'fail'},
+    ])
+    expect(job.state, JSON.stringify(job)).toBe('completed')
+    expect(nas.move).toHaveBeenCalledWith('copy.mp4', 'renamed.mp4', expect.anything())
+    expect(objects.size).toBe(0)
+    expect(fs.readFileSync(original, 'utf8')).toBe('original bytes')
+    expect(card()).toEqual(before)
+    expect(copies()).toMatchObject([{id: 'main', path: original, availability: 'available'}, {id: 'nas', path: nasPath('renamed.mp4'), availability: 'unavailable'}])
+    expect(fixture.sqlite.prepare('SELECT resourceKey, availability FROM mediaLocations').get()).toEqual({resourceKey: 'renamed.mp4', availability: 'unavailable'})
+  })
+  it('renames a chosen local file within its folder', async () => {
+    fs.writeFileSync(target('alt.mp4').key, 'local copy'); addCopy('alt', target('alt.mp4').key, 'stale')
+    const job = await run([{kind: 'rename', mediaId: id, copyId: 'alt', target: target('alt-new.mp4'), conflict: 'fail'}])
+    expect(job.state, JSON.stringify(job)).toBe('completed')
+    expect(fs.readFileSync(target('alt-new.mp4').key, 'utf8')).toBe('local copy')
+    expect(fs.existsSync(target('alt.mp4').key)).toBe(false)
+    expect(card().path).toBe(original)
+    expect(copies().find(copy => copy.id === 'alt')?.path).toBe(target('alt-new.mp4').key)
+  })
+  it('moves a chosen version to another source without touching the main file', async () => {
+    fixture.sqlite.prepare("UPDATE verifiedMediaCopies SET relationship = 'version' WHERE id = 'nas'").run()
+    const job = await run([{kind: 'transfer', mediaId: id, copyId: 'nas', target: target('moved-here.mp4'), conflict: 'fail', removeSource: true, confirmDelete: true}])
+    expect(job.state, JSON.stringify(job)).toBe('completed')
+    expect(fs.readFileSync(target('moved-here.mp4').key, 'utf8')).toBe('nas copy bytes')
+    expect(objects.size).toBe(0); expect(fs.existsSync(original)).toBe(true); expect(card().path).toBe(original)
+    expect(copies().find(copy => copy.id === 'nas')?.availability).toBe('unavailable')
+    expect(copies().find(copy => copy.path === target('moved-here.mp4').key)).toMatchObject({availability: 'available', relationship: 'version'})
+  })
+  it('updates the card itself when its own file is chosen', async () => {
+    expect((await run([{kind: 'rename', mediaId: id, copyId: 'main', target: target('main-new.mp4'), conflict: 'fail'}])).state).toBe('completed')
+    expect(card().path).toBe(target('main-new.mp4').key)
+  })
+  it.each([
+    ['was unlinked', () => fixture.sqlite.prepare("DELETE FROM verifiedMediaCopies WHERE id = 'nas'").run()],
+    ['became the main file', () => createMediaRepository(db.drizzle).updateById(id, {path: nasPath('copy.mp4')})],
+  ])('deletes nothing when the chosen copy %s while waiting', async (_name, change) => {
+    sourceOperationLocks.add(`${fixture.sqlite.name}:${connectionId}`)
+    const job = service.create({items: [{kind: 'delete', mediaId: id, copyId: 'nas', confirmDelete: true, conflict: 'fail'}]})
+    change(); sourceOperationLocks.clear()
+    expect((await finish(job)).state).toBe('failed')
+    expect(nas.remove).not.toHaveBeenCalled(); expect(objects.has('copy.mp4')).toBe(true); expect(fs.existsSync(original)).toBe(true)
+  })
+  it('rejects an unknown copy and a transfer of one that was never compared', () => {
+    expect(() => service.create({items: [{kind: 'delete', mediaId: id, copyId: 'other', confirmDelete: true}]})).toThrow('copy_not_found')
+    fixture.sqlite.prepare('DELETE FROM verifiedMediaCopies').run()
+    expect(() => service.create({items: [{kind: 'transfer', mediaId: id, copyId: 'location:nas-location', target: target('x.mp4')}]})).toThrow('copy_not_verified')
+  })
+})

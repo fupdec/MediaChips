@@ -21,6 +21,7 @@
               </div>
               <v-icon v-if="!source.writable" icon="mdi-lock-outline" size="18" :title="t('originals.read_only')" />
             </div>
+            <OriginalCopyPicker v-if="choices.length" :cards="choices" :disabled="pending" @select="chooseCopy" />
             <div class="originals-action-picker">
               <div class="operation-section-heading"><h3>{{ t('originals.action') }}</h3></div>
               <div v-if="safeKinds.length" class="originals-action-group">
@@ -77,7 +78,8 @@
                 <v-checkbox v-model="confirmDelete" :disabled="pending" color="error" density="compact" :label="t('originals.confirm_delete')" hide-details />
               </template>
               <div class="originals-submit-bar">
-                <v-btn type="submit" class="originals-submit" :prepend-icon="actionIcons[kind]" :color="kind === 'delete' || kind === 'move' ? 'error' : 'primary'" variant="flat" size="small" rounded="lg" :loading="pending" :disabled="!canSubmit">{{ t('originals.' + kind) }}</v-btn>
+                <v-btn type="submit" class="originals-submit" :prepend-icon="actionIcons[kind]" :color="kind === 'delete' || kind === 'move' ? 'error' : 'primary'" variant="flat" size="small" rounded="lg" :loading="pending" :disabled="!canSubmit">{{ t(kind === 'download' ? 'originals.download_server' : 'originals.' + kind) }}</v-btn>
+                <v-btn v-if="kind === 'download' && deviceCopyId" class="originals-submit" prepend-icon="mdi-download-outline" color="primary" variant="tonal" size="small" rounded="lg" :disabled="pending" @click="downloadToDevice">{{ t('originals.download_device') }}</v-btn>
               </div>
             </form>
           </section>
@@ -121,6 +123,9 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import OriginalCopyPicker from './OriginalCopyPicker.vue'
+import {copyChoices, validChoices} from '@/services/originalCopyChoice'
+import {downloadMediaCopy} from '@/services/typedApi/mediaCopies'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
@@ -130,7 +135,7 @@ import {chunkIds} from '@/utils/trashBatches'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {originalOperationsApi as api, type OriginalSourceInfo, type OriginalSourceLookup, type OriginalDestination} from '@/services/typedApi/originalOperations'
 import {ORIGINAL_BATCH_MAX_ITEMS, type OriginalJob, type OriginalOperation, type OriginalTarget} from '@shared/originalOperations'
-const props = withDefaults(defineProps<{mediaIds: number[]; scope?: OriginalTarget; scopeWritable?: boolean}>(), {scopeWritable: true})
+const props = withDefaults(defineProps<{mediaIds: number[]; copyId?: string; scope?: OriginalTarget; scopeWritable?: boolean}>(), {scopeWritable: true})
 const emit = defineEmits<{changed: []}>()
 const visible = defineModel<boolean>({default: false})
 const {t, te, locale} = useI18n()
@@ -140,6 +145,16 @@ const dialogsStore = useDialogsStore()
 const listSync = useItemsListSync()
 const source = ref<OriginalSourceInfo>()
 const sources = ref<OriginalSourceInfo[]>([])
+const lookups = ref<OriginalSourceLookup[]>([])
+/** Files picked instead of the cards' own ones, by card. */
+const chosen = ref<Record<number, string>>({})
+const choices = computed(() => copyChoices(lookups.value, chosen.value))
+/** A browser saves one file at a time, so this is offered for a single card. */
+const deviceCopyId = computed(() => {
+  if (props.mediaIds.length !== 1 || !source.value) return undefined
+  const copies = lookups.value[0]?.copies || []
+  return (copies.find(copy => copy.id === chosen.value[props.mediaIds[0]]) || copies.find(copy => copy.primary))?.id
+})
 const jobs = ref<OriginalJob[]>([])
 const kind = ref<OriginalOperation['kind']>('download')
 const destination = ref('')
@@ -168,7 +183,7 @@ const stateIcon = (state: string) => state === 'completed' ? 'mdi-check-circle-o
 const jobDate = (date: string) => new Date(date).toLocaleString(locale.value, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})
 const conflicts = computed(() => ['fail', 'skip', 'keep-both'].map(value => ({value, title: t('originals.conflicts.' + value)})))
 const sameConnection = computed(() => sources.value.every(row => row.source.connectionId === source.value?.source.connectionId))
-const canSubmit = computed(() => !pending.value && (sources.value.length === props.mediaIds.length || !!props.scope) && !!source.value
+const canSubmit = computed(() => !pending.value && (sources.value.filter(Boolean).length === props.mediaIds.length || !!props.scope) && !!source.value
   && (['download', 'transfer'].includes(kind.value) || sources.value.every(row => row.writable))
   && (['download', 'transfer', 'delete'].includes(kind.value) || sameConnection.value)
   && (kind.value !== 'transfer' || (destinations.value.some(row => row.id === targetConnection.value && row.writable) && (!removeSource.value || (confirmDelete.value && sources.value.every(row => row.writable)))))
@@ -183,12 +198,49 @@ function parent(key: string) { const i = Math.max(key.lastIndexOf('/'), key.last
 async function lookupSources(current: number) {
   const rows: OriginalSourceLookup[] = []
   for (const ids of chunkIds(props.mediaIds, ORIGINAL_BATCH_MAX_ITEMS)) {
-    const {data} = await api.sources(ids)
+    const picked = Object.fromEntries(ids.filter(id => chosen.value[id]).map(id => [id, chosen.value[id]]))
+    const {data} = await api.sources(ids, picked)
     if (current !== generation) return null
     rows.push(...data.items)
   }
   return rows
 }
+let lookupRun = 0
+/** False when the dialog or a newer lookup moved on: a late answer must not bring back a previously chosen file. */
+async function refreshSources(current: number): Promise<boolean> {
+  const run = ++lookupRun
+  let rows = await lookupSources(current)
+  if (!rows || run !== lookupRun) return false
+  const valid = validChoices(rows, chosen.value)
+  if (Object.keys(valid).length !== Object.keys(chosen.value).length) {
+    chosen.value = valid
+    rows = await lookupSources(current)
+    if (!rows || run !== lookupRun) return false
+  }
+  lookups.value = rows
+  return true
+}
+function applySources() {
+  const infos = new Map(lookups.value.map(row => [row.mediaId, row.info]))
+  const failed = lookups.value.find(row => !row.info)
+  if (failed) { sources.value = []; source.value = undefined; error.value = errorText(failed.error); return }
+  sources.value = props.mediaIds.map(id => infos.get(id)!); source.value = sources.value[0]
+}
+async function chooseCopy(mediaId: number, copyId: string) {
+  if (pending.value) return
+  chosen.value = {...chosen.value, [mediaId]: copyId}
+  // A confirmation was given for the previous file.
+  confirmDelete.value = false; removeSource.value = false
+  await action(async current => {
+    // Until the new file is known, nothing may be submitted for the old one.
+    sources.value = []; source.value = undefined
+    if (!await refreshSources(current)) return
+    applySources()
+    // The folder for a copy on the server or another source does not depend on the chosen file.
+    if (source.value && !['download', 'transfer'].includes(kind.value)) destination.value = defaultDestination()
+  })
+}
+const downloadToDevice = () => action(async () => { await downloadMediaCopy(props.mediaIds[0], deviceCopyId.value!) })
 async function loadJobs(current: number) {
   const {data} = await api.jobs()
   if (current !== generation) return
@@ -197,15 +249,16 @@ async function loadJobs(current: number) {
   jobs.value = data.filter(job => job.items.some(item => item.mediaId && indexById.has(item.mediaId))
     || job.items.some(item => !item.mediaId && item.target?.connectionId === (props.scope?.connectionId || source.value?.source.connectionId))).reverse()
   if (jobs.value.some(job => previous.has(job.id) && previous.get(job.id) !== job.state && (job.state === 'completed' || job.state === 'failed'))) {
-    const lookups = await lookupSources(current)
-    if (!lookups) return
-    for (const {mediaId: id, info} of lookups) {
+    if (!await refreshSources(current)) { schedulePoll(current); return }
+    for (const {mediaId: id, info} of lookups.value) {
       // A file that was just deleted has no source any more.
       if (!info) continue
-      const patch = {path: info.path, basename: info.name, ext: info.ext || ''}
       const index = indexById.get(id) ?? -1
       if (index >= 0) sources.value[index] = info
       source.value = sources.value[0]
+      // Operations with another copy leave the card on its own file.
+      if (info.copyId) continue
+      const patch = {path: info.path, basename: info.name, ext: info.ext || ''}
       itemsStore.updateItem({id, item: patch})
       if (dialogsStore.mediaEditing.media?.id === id) dialogsStore.mediaEditing.media = {...dialogsStore.mediaEditing.media, ...patch}
     }
@@ -239,7 +292,7 @@ async function submit() {
       const target = kind.value === 'delete' ? undefined : {connectionId: kind.value === 'transfer' ? connectionId : kind.value === 'download' ? undefined : row.source.connectionId,
         key: drive ? (kind.value === 'rename' ? row.parentKey || 'root' : destination.value.trim()) : kind.value === 'rename' ? join(parent(row.source.key), destination.value.trim()) : join(destination.value.trim(), row.name || basename(row.source.key)),
         ...(drive ? {name: kind.value === 'rename' ? destination.value.trim() : row.name} : {})}
-      items.push({kind: kind.value, mediaId: props.mediaIds[i], target, conflict: conflict.value, ...(kind.value === 'delete' ? {confirmDelete: true as const} : {}), ...(kind.value === 'transfer' ? {removeSource: removeSource.value, ...(removeSource.value ? {confirmDelete: true as const} : {})} : {})})
+      items.push({kind: kind.value, mediaId: props.mediaIds[i], ...(row.copyId ? {copyId: row.copyId} : {}), target, conflict: conflict.value, ...(kind.value === 'delete' ? {confirmDelete: true as const} : {}), ...(kind.value === 'transfer' ? {removeSource: removeSource.value, ...(removeSource.value ? {confirmDelete: true as const} : {})} : {})})
     }
     // One server job is limited in size; the files do not depend on each other, so one bad file must not hold back the rest.
     const created: OriginalJob[] = []
@@ -274,9 +327,10 @@ const resumeUpload = (job: OriginalJob, id: string, selection: File | File[] | n
 })
 watch(removeSource, () => { confirmDelete.value = false })
 watch(targetConnection, () => { if (kind.value === 'transfer') destination.value = targetConnection.value === 'google-drive' ? 'root' : '' })
+const defaultDestination = () => kind.value === 'transfer' ? (targetConnection.value === 'google-drive' ? 'root' : '') : kind.value === 'rename' ? source.value?.name || basename(source.value?.source.key || '') : source.value?.provider === 'gdrive' && kind.value !== 'download' ? source.value.parentKey || 'root' : props.scope?.key || ''
 watch(kind, () => {
   confirmDelete.value = false
-  destination.value = kind.value === 'transfer' ? (targetConnection.value === 'google-drive' ? 'root' : '') : kind.value === 'rename' ? source.value?.name || basename(source.value?.source.key || '') : source.value?.provider === 'gdrive' ? source.value.parentKey || 'root' : props.scope?.key || ''
+  destination.value = defaultDestination()
   if (kind.value === 'transfer') {
     const current = generation
     void api.destinations().then(({data}) => { if (current === generation) destinations.value = data })
@@ -284,18 +338,16 @@ watch(kind, () => {
   }
 })
 
-watch([visible, () => props.mediaIds.join(','), () => JSON.stringify(props.scope), () => app.dbPath, () => app.localhost], async () => {
+watch([visible, () => props.mediaIds.join(','), () => props.copyId, () => JSON.stringify(props.scope), () => app.dbPath, () => app.localhost], async () => {
   const current = ++generation; clearTimeout(timer)
-  source.value = undefined; sources.value = []; jobs.value = []; destinations.value = []; targetConnection.value = 'local'; removeSource.value = false; kind.value = 'download'; error.value = ''; pending.value = false; confirmDelete.value = false
+  source.value = undefined; sources.value = []; lookups.value = []; jobs.value = []; destinations.value = []; targetConnection.value = 'local'; removeSource.value = false; kind.value = 'download'; error.value = ''; pending.value = false; confirmDelete.value = false
+  chosen.value = props.copyId && props.mediaIds.length === 1 ? {[props.mediaIds[0]]: props.copyId} : {}
   if (!visible.value) return
   try {
     await loadJobs(current)
-    const rows = await lookupSources(current)
-    if (!rows) return
-    const infos = new Map(rows.map(row => [row.mediaId, row.info]))
-    const failed = rows.find(row => !row.info)
-    if (failed) { error.value = errorText(failed.error); return }
-    sources.value = props.mediaIds.map(id => infos.get(id)!); source.value = sources.value[0]
+    if (!await refreshSources(current)) return
+    if (props.mediaIds.length) applySources()
+    if (error.value) return
     if (!props.mediaIds.length && props.scope) {
       source.value = {provider: props.scope.connectionId === 'google-drive' ? 'gdrive' : props.scope.connectionId ? 'nas' : 'local', source: props.scope,
         name: '', path: props.scope.key, parentKey: props.scope.key, writable: props.scopeWritable !== false}
@@ -341,6 +393,7 @@ onBeforeUnmount(() => { generation++; clearTimeout(timer) })
   position: sticky;
   bottom: -4px;
   z-index: 2;
+  display: flex; flex-wrap: wrap; gap: 8px;
   margin: 4px -4px -4px;
   padding: 10px 4px 4px;
   background: linear-gradient(180deg, rgba(var(--v-theme-surface), 0), rgb(var(--v-theme-surface)) 28%);

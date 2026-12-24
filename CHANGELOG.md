@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - AI video upscale for videos in the library (card menu → File operations → AI upscale…): a free local Real-ESRGAN engine restores and enlarges old low-resolution videos 2×, 3× or 4× on the GPU, in a fast video mode or a slower detailed mode. The result is saved as a new MP4 next to the original or in a chosen folder and can be added to the library as a new card; the original is never changed. The engine (about 50 MB) is downloaded on the first run, and jobs keep running in the Tasks panel after the dialog is closed.
+- Originals from NAS and cloud sources can be downloaded to your device, and a card with several file copies lets you choose which one to download, transfer, rename, move or delete. Every copy in the File copies list has its own download and operations buttons.
 - Dialogs with a form ask before dropping unsaved input: tag category and field settings, media types, playlists, saved filters, tabs, watched folders, NAS and cloud connections, and editing from the player.
 - Enter saves simple dialogs, and Ctrl/⌘+S saves in every editing dialog, including non-Latin keyboard layouts.
 

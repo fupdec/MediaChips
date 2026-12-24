@@ -149,7 +149,10 @@ export async function runDriveOriginal(options: {db: ApiDb; item: OriginalItem; 
     if (sourceId) {
       db.sqlite.transaction(() => {
         // The gdrive:// identity and user title stay unchanged.
-        db.drizzle.update(media).set({basename: current!.name, ext: path.extname(current!.name).slice(1).toLowerCase()}).where(eq(media.id, item.mediaId!)).run()
+        if (!item.copyId) db.drizzle.update(media).set({basename: current!.name, ext: path.extname(current!.name).slice(1).toLowerCase()}).where(eq(media.id, item.mediaId!)).run()
+        // The checksum was compared above, so a chosen copy stays usable for the next operation.
+        if (item.copyId) db.drizzle.update(verifiedMediaCopies).set({version: driveFileVersion(current!), availability: 'available'})
+          .where(and(eq(verifiedMediaCopies.mediaId, item.mediaId!), eq(verifiedMediaCopies.id, item.copyId))).run()
         const locations = db.drizzle.select().from(mediaLocations).where(eq(mediaLocations.mediaId, item.mediaId!)).all()
         for (const location of locations.filter(row => row.connectionId === 'google-drive' && row.resourceKey === id)) {
           db.drizzle.update(mediaLocations).set({version: driveFileVersion(current!), availability: 'available', lastVerifiedAt: new Date().toISOString()}).where(eq(mediaLocations.id, location.id)).run()

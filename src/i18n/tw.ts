@@ -3670,6 +3670,8 @@ const tw = {
     },
   },
   copies: {
+    download: "下載此檔案",
+    operate: "對此檔案執行操作",
     originals: '原始檔案',
     add_local: '新增本機副本',
     help: '如何新增 NAS 或雲端副本',
@@ -3690,6 +3692,7 @@ const tw = {
     checking: '正在以 oshash 比較檔案大小、開頭與結尾…',
     merge_hint: '若要新增 NAS 或雲端副本，請在媒體庫中選取它們的卡片並選擇合併。預設會比較大小與 oshash。完整的 SHA-256 驗證可在重複項目搜尋設定中使用。',
     errors: {
+      download_failed: "無法下載此副本。請檢查其來源是否已連線，或選擇其他副本。",
       copy_already_cataloged: '此檔案已有卡片。請在媒體庫中選取兩張卡片並合併。',
       copy_content_mismatch: '內容不同。這些是不同的檔案或編輯版本；請保留各自獨立的卡片。',
       source_version_changed: '有檔案已變更。請重新整理其來源後再試一次。',
@@ -3775,6 +3778,11 @@ const tw = {
     },
   },
   originals: {
+    choose_copy: "選擇要操作的檔案",
+    choose_copy_hint: "此卡片包含多個檔案。操作僅影響所選檔案。",
+    main_file: "卡片的主要檔案",
+    download_server: "儲存到伺服器資料夾",
+    download_device: "下載到此裝置",
     workspace_title: '來源中的檔案',
     workspace_hint: '在來源之間複製、下載、重新命名與移動原始檔案。在同一處追蹤每項操作。',
     selected_count: '已選取：{count}',
@@ -3848,6 +3856,8 @@ const tw = {
       skipped: '已略過',
     },
     errors: {
+      copy_not_verified: "請先將此副本與卡片比較：合併或驗證副本後再傳輸。",
+      copy_not_found: "此副本已不再連結到該卡片。請選擇其他檔案。",
       network_error: '連線中斷。請檢查網路並重試未完成的項目。',
       drive_write_authorization: '請在設定 → 來源中重新連線 Google Drive，以允許管理原始檔案。Google 會要求 Drive 寫入權限。',
       operation_failed: '操作失敗。請檢查連線與目的地，然後重試未完成的項目。',

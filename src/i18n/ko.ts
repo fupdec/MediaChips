@@ -3670,6 +3670,8 @@ const ko = {
     },
   },
   copies: {
+    download: "이 파일 다운로드",
+    operate: "이 파일로 작업",
     originals: '원본',
     add_local: '로컬 사본 추가',
     help: 'NAS 또는 클라우드 사본을 추가하는 방법',
@@ -3690,6 +3692,7 @@ const ko = {
     checking: 'oshash로 파일 크기, 시작 및 끝을 비교하는 중…',
     merge_hint: 'NAS 또는 클라우드 사본은 라이브러리에서 해당 카드를 선택하고 병합을 선택하세요. 기본적으로 크기와 oshash를 비교합니다. 전체 SHA-256 검증은 중복 검색 설정에서 사용할 수 있습니다.',
     errors: {
+      download_failed: "이 사본을 다운로드할 수 없습니다. 소스가 연결되어 있는지 확인하거나 다른 사본을 선택하세요.",
       copy_already_cataloged: '이 파일에는 이미 카드가 있습니다. 라이브러리에서 두 카드를 모두 선택하고 병합하세요.',
       copy_content_mismatch: '내용이 다릅니다. 서로 다른 파일이거나 편집본이므로 카드를 별도로 유지하세요.',
       source_version_changed: '파일이 변경되었습니다. 소스를 새로고침하고 다시 시도하세요.',
@@ -3775,6 +3778,11 @@ const ko = {
     },
   },
   originals: {
+    choose_copy: "작업할 파일",
+    choose_copy_hint: "카드에 파일이 여러 개 있습니다. 작업은 선택한 파일에만 적용됩니다.",
+    main_file: "카드의 기본 파일",
+    download_server: "서버 폴더에 저장",
+    download_device: "이 기기에 다운로드",
     workspace_title: '소스의 파일',
     workspace_hint: '소스 간 복사, 다운로드, 이름 변경 및 원본 이동을 수행합니다. 모든 작업을 한곳에서 확인하세요.',
     selected_count: '선택됨: {count}',
@@ -3848,6 +3856,8 @@ const ko = {
       skipped: '건너뜀',
     },
     errors: {
+      copy_not_verified: "먼저 이 사본을 카드와 비교하세요. 사본을 병합하거나 확인한 후 전송하세요.",
+      copy_not_found: "이 사본은 더 이상 카드에 연결되어 있지 않습니다. 다른 파일을 선택하세요.",
       network_error: '연결이 중단되었습니다. 네트워크를 확인하고 완료되지 않은 항목을 다시 시도하세요.',
       drive_write_authorization: '원본을 관리하려면 설정 → 소스에서 Google Drive를 다시 연결하세요. Google에서 Drive 쓰기 권한을 요청합니다.',
       operation_failed: '작업이 실패했습니다. 연결과 대상을 확인한 후 완료되지 않은 항목을 다시 시도하세요.',

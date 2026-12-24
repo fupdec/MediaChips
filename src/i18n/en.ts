@@ -309,6 +309,8 @@ const en = {
     },
   },
   copies: {
+    download: "Download this file",
+    operate: "Operations with this file",
     originals: 'Originals',
     add_local: 'Add a local copy',
     help: 'How to add NAS or cloud copies',
@@ -325,6 +327,7 @@ const en = {
     detach: 'Unlink copy (keep the file)', checking: 'Comparing file size, start and end with oshash…',
     merge_hint: 'For NAS or cloud copies, select their cards in the library and choose Merge. Size and oshash are compared by default. Full SHA-256 verification is available in duplicate-search settings.',
     errors: {
+      download_failed: "Could not download this copy. Check that its source is connected, or choose another copy.",
       copy_already_cataloged: 'This file already has a card. Select both cards in the library and merge them.',
       copy_content_mismatch: 'The contents differ. These are different files or edits; keep separate cards.',
       source_version_changed: 'A file changed. Refresh its source and try again.',
@@ -411,6 +414,11 @@ const en = {
 },
 
   originals: {
+    choose_copy: "Which file to work with",
+    choose_copy_hint: "The card has several files. The operation applies only to the selected one.",
+    main_file: "Main file of the card",
+    download_server: "Save to the server folder",
+    download_device: "Download to this device",
     "workspace_title": "Files in your sources",
     "workspace_hint": "Copy between sources, download, rename and move originals. Follow every operation in one place.",
     "selected_count": "Selected: {count}",
@@ -478,6 +486,8 @@ const en = {
         "skipped": "Skipped"
     },
     "errors": {
+      copy_not_verified: "Compare this copy with the card first: merge or verify the copies, then transfer it.",
+      copy_not_found: "This copy is no longer linked to the card. Choose another file.",
       "network_error": "Connection interrupted. Check the network and retry unfinished items.",
       "drive_write_authorization": "Reconnect Google Drive under Settings → Sources to allow managing originals. Google will ask for Drive write access.",
         "operation_failed": "Operation failed. Check the connection and destination, then retry unfinished items.",

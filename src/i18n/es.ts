@@ -33,6 +33,8 @@ const es = {
 },
 
   copies: {
+    download: "Descargar este archivo",
+    operate: "Operaciones con este archivo",
     originals: 'Originales',
     add_local: "Añadir una copia local",
     help: "Cómo añadir copias de NAS o de la nube",
@@ -53,6 +55,7 @@ const es = {
     checking: "Comparando el tamaño, el principio y el final del archivo con oshash…",
     merge_hint: "Para añadir copias de NAS o de la nube, selecciona sus fichas en la biblioteca y elige «Fusionar». Por defecto se comparan el tamaño y oshash. Puedes activar la verificación completa con SHA-256 en los ajustes de búsqueda de duplicados.",
     errors: {
+      download_failed: "No se pudo descargar esta copia. Compruebe que su fuente esté conectada o elija otra copia.",
       copy_already_cataloged: "Este archivo ya tiene una ficha. Selecciona ambas fichas en la biblioteca y fusiónalas.",
       copy_content_mismatch: "El contenido es diferente. Son archivos o versiones editadas distintos. Conserva las fichas por separado.",
       source_version_changed: "Un archivo ha cambiado. Actualiza su fuente e inténtalo de nuevo.",
@@ -5385,6 +5388,11 @@ const es = {
     no_value: "Sin valor",
   },
   originals: {
+    choose_copy: "Con qué archivo trabajar",
+    choose_copy_hint: "La tarjeta tiene varios archivos. La operación solo afecta al seleccionado.",
+    main_file: "Archivo principal de la tarjeta",
+    download_server: "Guardar en la carpeta del servidor",
+    download_device: "Descargar en este dispositivo",
     workspace_title: "Archivos en sus fuentes",
     workspace_hint: "Copia archivos entre fuentes, descarga, cambia el nombre y mueve los originales. Sigue todas las operaciones desde un mismo lugar.",
     source: "Archivo o carpeta de origen",
@@ -5456,6 +5464,8 @@ const es = {
       running: "En curso",
     },
     errors: {
+      copy_not_verified: "Compare primero esta copia con la tarjeta: fusione o verifique las copias y luego transfiérala.",
+      copy_not_found: "Esta copia ya no está vinculada a la tarjeta. Elija otro archivo.",
       network_error: "Se interrumpió la conexión. Comprueba la red y reintenta los elementos pendientes.",
       drive_write_authorization: "Reconectar Google Drive bajo Ajustes → Fuentes para permitir la gestión de originales. Google pedirá acceso a la escritura Drive.",
       operation_failed: "La operación falló. Comprueba la conexión y el destino y reintenta los elementos pendientes.",

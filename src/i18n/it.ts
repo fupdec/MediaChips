@@ -3670,6 +3670,8 @@ const it = {
     },
   },
   copies: {
+    download: "Scarica questo file",
+    operate: "Operazioni su questo file",
     originals: 'Originali',
     add_local: 'Aggiungi una copia locale',
     help: 'Come aggiungere copie NAS o cloud',
@@ -3690,6 +3692,7 @@ const it = {
     checking: 'Confronto di dimensione, inizio e fine del file con oshash…',
     merge_hint: 'Per le copie NAS o cloud, seleziona le relative schede nella libreria e scegli Unisci. Per impostazione predefinita si confrontano dimensione e oshash. La verifica completa SHA-256 è disponibile nelle impostazioni di ricerca dei duplicati.',
     errors: {
+      download_failed: "Impossibile scaricare questa copia. Verifica che la sorgente sia connessa o scegli un'altra copia.",
       copy_already_cataloged: 'Questo file ha già una scheda. Seleziona entrambe le schede nella libreria e uniscile.',
       copy_content_mismatch: 'I contenuti differiscono. Sono file o modifiche diversi; mantieni schede separate.',
       source_version_changed: 'Un file è cambiato. Aggiorna la sua sorgente e riprova.',
@@ -3775,6 +3778,11 @@ const it = {
     },
   },
   originals: {
+    choose_copy: "File su cui lavorare",
+    choose_copy_hint: "La scheda contiene più file. L'operazione riguarda solo quello selezionato.",
+    main_file: "File principale della scheda",
+    download_server: "Salva nella cartella del server",
+    download_device: "Scarica su questo dispositivo",
     workspace_title: 'File nelle tue sorgenti',
     workspace_hint: 'Copia tra sorgenti, scarica, rinomina e sposta gli originali. Segui ogni operazione in un unico posto.',
     selected_count: 'Selezionati: {count}',
@@ -3848,6 +3856,8 @@ const it = {
       skipped: 'Saltata',
     },
     errors: {
+      copy_not_verified: "Confronta prima questa copia con la scheda: unisci o verifica le copie, poi trasferiscila.",
+      copy_not_found: "Questa copia non è più collegata alla scheda. Scegli un altro file.",
       network_error: 'Connessione interrotta. Controlla la rete e riprova gli elementi non completati.',
       drive_write_authorization: "Riconnetti Google Drive in Impostazioni → Sorgenti per consentire la gestione degli originali. Google richiederà l'accesso in scrittura a Drive.",
       operation_failed: 'Operazione non riuscita. Controlla la connessione e la destinazione, poi riprova gli elementi non completati.',

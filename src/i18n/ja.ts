@@ -33,6 +33,8 @@ const ja = {
 },
 
   copies: {
+    download: "このファイルをダウンロード",
+    operate: "このファイルの操作",
     originals: 'オリジナル',
     add_local: "ローカルコピーの追加",
     help: "NAS やクラウドのコピーを追加する方法",
@@ -53,6 +55,7 @@ const ja = {
     checking: "oshash でファイルのサイズ、先頭、末尾を比較しています…",
     merge_hint: "NAS やクラウドのコピーは、ライブラリで対応するカードを選択して「結合」します。通常はサイズと oshash を比較します。重複検索の設定で SHA-256 による完全検証を有効にできます。",
     errors: {
+      download_failed: "このコピーをダウンロードできませんでした。ソースの接続を確認するか、別のコピーを選択してください。",
       copy_already_cataloged: "このファイルは登録済みです。ライブラリで両方のカードを選び、結合してください。",
       copy_content_mismatch: "内容が異なります。別のファイルまたは編集版のため、カードを分けて保持してください。",
       source_version_changed: "ファイルが変更されました。ソースを更新して再試行してください。",
@@ -5385,6 +5388,11 @@ const ja = {
     no_value: "値なし",
   },
   originals: {
+    choose_copy: "操作するファイル",
+    choose_copy_hint: "このカードには複数のファイルがあります。操作は選択したファイルにのみ適用されます。",
+    main_file: "カードのメインファイル",
+    download_server: "サーバーのフォルダーに保存",
+    download_device: "この端末にダウンロード",
     workspace_title: "ソースのファイル",
     workspace_hint: "ソース間のコピーや、元ファイルのダウンロード、名前変更、移動ができます。すべての操作の進行状況を一か所で確認できます。",
     source: "コピー元のファイル / フォルダー",
@@ -5456,6 +5464,8 @@ const ja = {
       running: "実行中",
     },
     errors: {
+      copy_not_verified: "先にこのコピーをカードと比較してください。コピーを統合または検証してから転送します。",
+      copy_not_found: "このコピーはカードにリンクされていません。別のファイルを選択してください。",
       network_error: "接続が切れました。ネットワークを確認し、未完了の項目を再試行してください。",
       drive_write_authorization: "Google Drive を [Settings] → [ Sources] で再接続して、元の管理を許可します。 Google は Drive 書き込みアクセスを求めるでしょう。",
       operation_failed: "操作に失敗しました。接続とコピー先を確認し、未完了の項目を再試行してください。",

@@ -12,7 +12,9 @@ import {nasMediaPath} from '../../../shared/remoteMedia'
 import {driveMediaPath} from '../../../shared/cloudDrive'
 import {nasVersionMatches} from '../mediaSources/locations'
 import {sourceError} from '../mediaSources/context'
-import {hashCopy} from '../mediaSources/copies'
+import {canonicalPath, hashCopy} from '../mediaSources/copies'
+import {resolveCopySource} from './copySource'
+import {parseCloudMediaPath} from '../../../shared/cloudAccounts'
 import {loadInheritedFolderTagsForMediaRows} from '../mediaInheritedFolderTags'
 import {tagsInMedia} from '../../db/schema/tagsInMedia'
 import {clearResolvedPathCache} from '../../../app/server/resolvePathCache'
@@ -33,6 +35,8 @@ export async function runOriginalTransfer(options: {
 }) {
   const {db, item, signal, save, guard, open, spool, upload, progress} = options
   const source = item.source!
+  // A cloud account address cannot be rebuilt from its connection and key alone.
+  const sourceMediaPath = parseCloudMediaPath(item.sourcePath) ? item.sourcePath! : mediaPath(source)
   const using = async <T>(ref: OriginalTarget, action: (adapter: SourceWriteAdapter) => Promise<T>) => {
     guard(); signal.throwIfAborted()
     const adapter = await open(ref)
@@ -41,6 +45,12 @@ export async function runOriginalTransfer(options: {
   const currentPath = () => db.drizzle.select().from(media).where(eq(media.id, item.mediaId!)).get()
   const assertCard = () => {
     guard(); signal.throwIfAborted()
+    if (item.copyId) {
+      let chosen: ReturnType<typeof resolveCopySource>
+      try { chosen = resolveCopySource(db, item.mediaId!, item.copyId) } catch { throw sourceError('card_changed') }
+      if (chosen.primary || canonicalPath(chosen.path) !== canonicalPath(item.sourcePath!)) throw sourceError('card_changed')
+      return
+    }
     const card = currentPath()
     const expected = item.removeSource && ['linked', 'removed'].includes(item.phase)
       ? mediaPath(item.transfer!.destination!) : item.sourcePath
@@ -115,7 +125,7 @@ export async function runOriginalTransfer(options: {
   const published = await verifyDestination()
   if (item.phase === 'published') {
     const original = await verifySource()
-    const inherited = item.removeSource ? await loadInheritedFolderTagsForMediaRows(db, [{id: item.mediaId!, path: item.sourcePath!}]) : []
+    const inherited = item.removeSource && !item.copyId ? await loadInheritedFolderTagsForMediaRows(db, [{id: item.mediaId!, path: item.sourcePath!}]) : []
     // Re-reading a large source can take minutes after the destination hash.
     // Do not register that hash if the destination changed in the meantime.
     const currentDestination = await using(destination, adapter => adapter.stat(destination.key, signal))
@@ -123,15 +133,14 @@ export async function runOriginalTransfer(options: {
       || currentDestination.size !== published.size) throw sourceError('source_changed')
     assertCard()
     db.sqlite.transaction(() => {
-      const retain = (ref: OriginalTarget, file: typeof published) => {
-        const copyPath = mediaPath(ref)
+      const retain = (ref: OriginalTarget, file: typeof published, copyPath: string, relationship?: 'copy' | 'version') => {
         const previous = db.drizzle.select().from(verifiedMediaCopies)
           .where(and(eq(verifiedMediaCopies.mediaId, item.mediaId!), eq(verifiedMediaCopies.path, copyPath))).get()
         const values = {mediaId: item.mediaId!, path: copyPath, version: file.version, sha256: item.digest!, oshash: null,
           verificationMethod: 'sha256' as const, size: file.size, contentType: file.contentType,
           availability: 'available' as const, verifiedAt: new Date().toISOString()}
         const id = previous?.id || randomUUID()
-        db.drizzle.insert(verifiedMediaCopies).values({id, ...values})
+        db.drizzle.insert(verifiedMediaCopies).values({id, ...values, ...(relationship ? {relationship} : {})})
           .onConflictDoUpdate({target: [verifiedMediaCopies.mediaId, verifiedMediaCopies.path], set: values}).run()
         if (ref.connectionId) {
           const location = db.drizzle.select().from(mediaLocations).where(and(eq(mediaLocations.mediaId, item.mediaId!),
@@ -143,11 +152,14 @@ export async function runOriginalTransfer(options: {
         }
         return id
       }
-      const oldId = retain(source, original)
-      const newId = retain(destination, published)
+      const oldId = retain(source, original, sourceMediaPath)
+      // A copy of another version of the material is that same version, not a copy of the main file.
+      const relationship = db.drizzle.select({value: verifiedMediaCopies.relationship}).from(verifiedMediaCopies).where(eq(verifiedMediaCopies.id, oldId)).get()?.value
+      const newId = retain(destination, published, mediaPath(destination), relationship)
       if (item.removeSource) {
         const name = destination.name || published.name
-        db.drizzle.update(media).set({path: mediaPath(destination), basename: name,
+        // Moving an alternate file leaves the card on its own file.
+        if (!item.copyId) db.drizzle.update(media).set({path: mediaPath(destination), basename: name,
           ext: destination.connectionId ? path.extname(name).slice(1).toLowerCase() : path.extname(name)}).where(eq(media.id, item.mediaId!)).run()
         for (const tag of inherited) db.drizzle.insert(tagsInMedia).values(tag).onConflictDoNothing().run()
         db.drizzle.update(mediaCopyPreferences).set({copyId: newId}).where(and(eq(mediaCopyPreferences.mediaId, item.mediaId!), eq(mediaCopyPreferences.copyId, oldId))).run()
@@ -181,7 +193,7 @@ export async function runOriginalTransfer(options: {
     })
     assertCard()
     db.sqlite.transaction(() => {
-      db.drizzle.update(verifiedMediaCopies).set({availability: 'unavailable'}).where(eq(verifiedMediaCopies.path, mediaPath(source))).run()
+      db.drizzle.update(verifiedMediaCopies).set({availability: 'unavailable'}).where(eq(verifiedMediaCopies.path, sourceMediaPath)).run()
       if (source.connectionId) db.drizzle.update(mediaLocations).set({availability: 'unavailable'})
         .where(and(eq(mediaLocations.connectionId, source.connectionId), eq(mediaLocations.resourceKey, source.key))).run()
       item.phase = 'removed'; options.commit()

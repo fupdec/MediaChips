@@ -12,7 +12,7 @@
     @request-close="requestClose"
     @discard="forceClose"
   >
-        <DialogOriginalOperations v-if="media" v-model="originalsOpen" :media-ids="[media.id]" @changed="mediaCopies?.refresh()" />
+        <DialogOriginalOperations v-if="media" v-model="originalsOpen" :media-ids="[media.id]" :copy-id="originalsCopyId" @changed="mediaCopies?.refresh()" />
         <EditPinnedMetaValues
           v-if="media"
           :key="media.id"
@@ -24,7 +24,7 @@
           ref="editingComponent"
         >
           <template #after-overview>
-            <MediaCopies v-if="media" ref="mediaCopies" :media-id="media.id" class="mt-2">
+            <MediaCopies v-if="media" ref="mediaCopies" :media-id="media.id" class="mt-2" @operate="openOriginals">
               <template #source><MediaCatalogSourceInfo :media="media" /></template>
             </MediaCopies>
             <MediaMarks v-if="isVideoMedia && media" :media-id="media.id" :video-path="media.path" class="mt-2" />
@@ -45,7 +45,7 @@
           </template>
           <template #rail>
             <EditDialogHistoryAction entity-type="media" :entity-id="Number(media?.id)" placement="rail" :disabled="formDirty" @restored="requestClose" />
-            <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="rail" @click="originalsOpen = true" />
+            <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="rail" @click="openOriginals()" />
           </template>
           <template #media>
             <EditDialogMediaPanel
@@ -99,7 +99,7 @@
             />
             <div class="edit-dialog-media-actions">
               <EditDialogHistoryAction entity-type="media" :entity-id="Number(media?.id)" placement="media" :disabled="formDirty" @restored="requestClose" />
-              <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="media" @click="originalsOpen = true" />
+              <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="media" @click="openOriginals()" />
             </div>
           </template>
         </EditPinnedMetaValues>
@@ -169,6 +169,11 @@ import {
 } from '@/utils/mediaType'
 const DialogOriginalOperations = defineAsyncComponent(() => import('@/components/dialogs/DialogOriginalOperations.vue'))
 const originalsOpen = ref(false)
+const originalsCopyId = ref<string>()
+function openOriginals(copyId?: string) {
+  originalsCopyId.value = copyId
+  originalsOpen.value = true
+}
 const mediaCopies = ref<InstanceType<typeof MediaCopies>>()
 
 interface EditComponentInstance {

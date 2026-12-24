@@ -33,6 +33,8 @@ const cn = {
 },
 
   copies: {
+    download: "下载此文件",
+    operate: "对此文件执行操作",
     originals: '原始文件',
     add_local: "添加本地副本",
     help: "如何添加 NAS 或云端副本",
@@ -53,6 +55,7 @@ const cn = {
     checking: "正在使用 oshash 比较文件大小、开头和结尾…",
     merge_hint: "要添加 NAS 或云端副本，请在资料库中选择相应卡片并点击“合并”。默认比较大小和 oshash。可在重复文件搜索设置中启用 SHA-256 完整验证。",
     errors: {
+      download_failed: "无法下载此副本。请检查其来源是否已连接，或选择其他副本。",
       copy_already_cataloged: "此文件已有卡片。请在资料库中选择两张卡片并合并。",
       copy_content_mismatch: "内容不一致。这些是不同的文件或编辑版本，请保留独立卡片。",
       source_version_changed: "文件已更改。请刷新其来源，然后重试。",
@@ -5385,6 +5388,11 @@ const cn = {
     no_value: "无值",
   },
   originals: {
+    choose_copy: "选择要操作的文件",
+    choose_copy_hint: "该卡片包含多个文件。操作仅影响所选文件。",
+    main_file: "卡片的主文件",
+    download_server: "保存到服务器文件夹",
+    download_device: "下载到此设备",
     workspace_title: "来源中的文件",
     workspace_hint: "在来源之间复制文件，下载、重命名或移动原文件，并集中查看每项操作的进度。",
     source: "源文件 / 文件夹",
@@ -5456,6 +5464,8 @@ const cn = {
       running: "进行中",
     },
     errors: {
+      copy_not_verified: "请先将此副本与卡片比较：合并或验证副本后再传输。",
+      copy_not_found: "此副本已不再关联到该卡片。请选择其他文件。",
       network_error: "连接中断。请检查网络并重试未完成的项目。",
       drive_write_authorization: "重新连接 Google Drive 在设置 → 源码下允许管理原创。 Google 会请求 Drive 写入访问 。",
       operation_failed: "操作失败。请检查连接和目标位置，然后重试未完成的项目。",
