@@ -105,6 +105,8 @@ export const API_ROUTES = {
   taskTrimVideoDeleteOriginal: '/api/Task/trimDeleteOriginal',
   taskTrim: '/api/Task/trim',
   taskConversion: '/api/Task/conversion',
+  taskUpscaleVideos: '/api/Task/upscaleVideos',
+  taskUpscale: '/api/Task/upscale',
   taskCheckFilesExists: '/api/Task/checkFilesExists',
   taskCreateThumb: '/api/Task/createThumb',
   taskDeleteFile: '/api/Task/deleteFile',

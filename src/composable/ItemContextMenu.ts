@@ -683,6 +683,7 @@ export default function useItemContextMenu(
     if (ctx.isVideo) {
       fileMenu.push({type: 'divider'})
       fileMenu.push(menuItem(t('context_menu.convert_video'), 'sync', openVideoConversion, missing || selectionEmpty))
+      if (ctx.pageItem) fileMenu.push(menuItem(t('context_menu.upscale_video'), 'image-auto-adjust', openVideoUpscale, missing || selectionEmpty))
     }
     group.push(...submenu(t(isSingleTarget() ? 'context_menu.file_menu' : 'context_menu.files_menu'), 'file-document-multiple-outline', fileMenu))
     return group
@@ -1100,6 +1101,12 @@ export default function useItemContextMenu(
     const valid = await availableFileTargets()
     if (!valid.length) return
     dialogsStore.openVideoConversion(valid)
+  }
+
+  const openVideoUpscale = async (): Promise<void> => {
+    const valid = (await availableFileTargets()).filter((entry) => Number(entry.id) > 0)
+    if (!valid.length) return
+    dialogsStore.openVideoUpscale(valid)
   }
 
   const updateFileInfo = async (): Promise<void> => {

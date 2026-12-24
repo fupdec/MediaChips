@@ -178,6 +178,7 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       resolve: null as ((action: 'restore' | 'purge' | 'cancel') => void) | null,
     },
     videoConversion: { show: false, items: [] as MediaItem[] },
+    videoUpscale: { show: false, items: [] as MediaItem[] },
     paywall: { show: false, feature: null as ProFeature | null },
   }),
   actions: {
@@ -203,6 +204,14 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     closeVideoConversion() {
       this.videoConversion.show = false
       this.videoConversion.items = []
+    },
+    openVideoUpscale(items: MediaItem[]) {
+      this.videoUpscale.items = items.map((item) => ({...item}))
+      this.videoUpscale.show = true
+    },
+    closeVideoUpscale() {
+      this.videoUpscale.show = false
+      this.videoUpscale.items = []
     },
     openMediaTrash() {
       this.mediaTrash.show = true

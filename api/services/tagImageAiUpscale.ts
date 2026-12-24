@@ -103,7 +103,7 @@ export function markTagImageAiUpscaleDone(db: ApiDb): void {
   clearTagImageAiUpscaleStatusCache(db.path)
 }
 
-function getModelsRoot(db: ApiDb): string {
+export function getModelsRoot(db: ApiDb): string {
   return db.path_databases || process.app_folder || projectPath('app_storage')
 }
 
@@ -426,6 +426,7 @@ export async function downloadFile(
   url: string,
   destination: string,
   onProgress?: (loaded: number, total: number | null) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   await downloadHttpFileWithRetries(url, destination, {
     errorLabel: 'Real-ESRGAN package',
@@ -436,6 +437,7 @@ export async function downloadFile(
     attempts: DOWNLOAD_ATTEMPTS,
     retryDelayMs: 1000,
     onProgress,
+    signal,
     retryErrorMessage: (detail, attempts) => (
       `Failed to download Real-ESRGAN from GitHub after ${attempts} attempts `
       + `(VPN/proxy/TLS issues are common). Try again, or briefly disable VPN. (${detail})`
@@ -443,7 +445,7 @@ export async function downloadFile(
   })
 }
 
-async function extractZip(zipPath: string, dest: string): Promise<void> {
+export async function extractZip(zipPath: string, dest: string): Promise<void> {
   fs.mkdirSync(dest, {recursive: true})
   const zip = new StreamZip.async({file: zipPath})
   try {
@@ -466,7 +468,7 @@ async function extractZip(zipPath: string, dest: string): Promise<void> {
   }
 }
 
-async function findUpscalerBinary(root: string): Promise<string> {
+export async function findUpscalerBinary(root: string): Promise<string> {
   const preferredNames = process.platform === 'win32'
     ? ['realesrgan-ncnn-vulkan.exe']
     : ['realesrgan-ncnn-vulkan']

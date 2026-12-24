@@ -111,6 +111,10 @@
       v-if="dialogsStore.videoConversion.show"
     />
 
+    <DialogVideoUpscale
+      v-if="dialogsStore.videoUpscale.show"
+    />
+
     <DialogTextPreview
       v-if="dialogsStore.textPreview.show"
     />
@@ -393,6 +397,9 @@ const DialogMediaTrash = defineAsyncComponent(() =>
 )
 const DialogVideoConversion = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogVideoConversion.vue')
+)
+const DialogVideoUpscale = defineAsyncComponent(() =>
+  import('@/components/dialogs/DialogVideoUpscale.vue')
 )
 const DialogTextPreview = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogTextPreview.vue')

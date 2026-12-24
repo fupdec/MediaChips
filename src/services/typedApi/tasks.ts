@@ -39,6 +39,9 @@ import type {
   TrimVideoJobResponse,
   TrimVideoDeleteOriginalPayload,
   TrimVideoDeleteOriginalResponse,
+  UpscaleVideosPayload,
+  VideoUpscaleEngineStatus,
+  VideoUpscaleJobResponse,
 } from '@shared/api/payloads'
 import {
   parseAddMediaResponse,
@@ -271,6 +274,22 @@ export const tasksApi = {
       ...res,
       data: res.data.data,
     }))
+  },
+
+  upscaleVideos(body: UpscaleVideosPayload) {
+    return apiClient.post<{data: VideoUpscaleJobResponse}>(API_ROUTES.taskUpscaleVideos, body).then((res) => ({...res, data: res.data.data}))
+  },
+
+  getUpscaleJob(jobId: string) {
+    return apiClient.get<{data: VideoUpscaleJobResponse | null}>(`${API_ROUTES.taskUpscale}/${encodeURIComponent(jobId)}`).then((res) => ({...res, data: res.data.data}))
+  },
+
+  cancelUpscale(jobId: string) {
+    return apiClient.post<{data: {cancelled: boolean}}>(`${API_ROUTES.taskUpscale}/${encodeURIComponent(jobId)}/cancel`).then((res) => ({...res, data: res.data.data}))
+  },
+
+  getUpscaleEngineStatus() {
+    return apiClient.get<{data: VideoUpscaleEngineStatus}>(`${API_ROUTES.taskUpscale}/engine`).then((res) => ({...res, data: res.data.data}))
   },
 
   getConversionJob(jobId: string) {

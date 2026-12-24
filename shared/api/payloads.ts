@@ -1,6 +1,7 @@
 import type { FilterObject } from '../entities/filter'
 import type { MediaType } from '../entities/media'
 import type { ItemsListRequest, ParsePathTagEntry } from './responses'
+import type { VideoUpscaleCodec, VideoUpscaleMode, VideoUpscaleScale } from '../videoUpscale'
 
 export interface TabCreatePayload {
   name?: string
@@ -463,6 +464,84 @@ export interface ConversionJobResponse {
   status: string
   createdAt: number
   items: Array<{id: number; path: string; status: string; progress: number; etaSeconds?: number; speed?: number; estimatedSizeBytes?: number; outputSizeBytes?: number; outputPath?: string; codec?: 'hevc' | 'h264'; fallback?: boolean; error?: string; warning?: string}>
+}
+
+export interface VideoUpscalePayload {
+  items: Array<{id: number; path: string}>
+  options: {
+    mode: 'fast' | 'quality'
+    scale: 2 | 3 | 4
+    codec: 'h264' | 'hevc'
+    destination?: string
+    addToLibrary?: boolean
+  }
+}
+export type VideoUpscaleItemStatus = 'queued' | 'downloading' | 'running' | 'encoding' | 'done' | 'error' | 'cancelled'
+export interface VideoUpscaleJobResponse {
+  id: string
+  status: string
+  createdAt: number
+  items: Array<{
+    id: number
+    path: string
+    status: VideoUpscaleItemStatus
+    progress: number
+    downloadPercent?: number
+    framesDone?: number
+    framesTotal?: number
+    etaSeconds?: number
+    inputWidth?: number
+    inputHeight?: number
+    outputWidth?: number
+    outputHeight?: number
+    outputPath?: string
+    mediaId?: number
+    error?: string
+    warning?: string
+  }>
+}
+export interface VideoUpscaleEngineStatus {
+  installed: boolean
+  downloadSizeMb: number
+}
+
+export interface UpscaleVideosPayload {
+  items: Array<{id: number; path: string}>
+  options: {
+    mode: VideoUpscaleMode
+    scale: VideoUpscaleScale
+    codec: VideoUpscaleCodec
+    /** Empty: next to the original. */
+    destination?: string
+    addToLibrary?: boolean
+  }
+}
+export interface VideoUpscaleJobResponse {
+  id: string
+  status: string
+  createdAt: number
+  items: Array<{
+    id: number
+    path: string
+    status: 'queued' | 'downloading' | 'running' | 'encoding' | 'done' | 'error' | 'cancelled'
+    progress: number
+    downloadPercent?: number
+    framesDone?: number
+    framesTotal?: number
+    etaSeconds?: number
+    inputWidth?: number
+    inputHeight?: number
+    outputWidth?: number
+    outputHeight?: number
+    outputPath?: string
+    mediaId?: number
+    error?: string
+    warning?: string
+  }>
+}
+export interface VideoUpscaleEngineStatus {
+  installed: boolean
+  downloadSizeMb: number
 }
 
 export interface LibraryResetMediaPayload {

@@ -40,6 +40,7 @@ import {
   CreateMarkThumbRequestSchema,
   VideoPreviewTaskRequestSchema,
   ConvertVideosRequestSchema,
+  UpscaleVideosRequestSchema,
   TestVideoSegmentRequestSchema,
   TrimVideoRequestSchema,
   TrimVideoDeleteOriginalRequestSchema,
@@ -217,6 +218,10 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('post', '/trimDeleteOriginal', 'trimDeleteOriginal', validateBody(TrimVideoDeleteOriginalRequestSchema))
   register('get', '/trim/:jobId', 'trimStatus')
   register('post', '/trim/:jobId/cancel', 'cancelTrim')
+  register('post', '/upscaleVideos', 'startUpscaleVideos', validateBody(UpscaleVideosRequestSchema))
+  register('get', '/upscale/engine', 'upscaleEngineStatus')
+  register('get', '/upscale/:jobId', 'upscaleStatus')
+  register('post', '/upscale/:jobId/cancel', 'cancelUpscale')
   register('get', '/conversion/:jobId', 'conversionStatus')
   register('post', '/conversion/cancel-all', 'cancelAllConversions')
   register('post', '/conversion/:jobId/cancel', 'cancelConversion')

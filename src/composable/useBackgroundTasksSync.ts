@@ -24,6 +24,7 @@ const TASK_ICONS: Record<BackgroundTaskKind, string> = {
   videoDimensions: 'aspect-ratio',
   automaticImageTags: 'tag-check-outline',
   libraryBackup: 'content-save-plus-outline',
+  videoUpscale: 'image-auto-adjust',
 }
 
 /** Single-step work with nothing to count; the task shows that it runs instead of "Processed: 0". */

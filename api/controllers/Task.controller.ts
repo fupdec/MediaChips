@@ -11,9 +11,13 @@ import createTasksMaintenanceController from './tasks/TasksMaintenance.controlle
 import createTasksLocalAiController from './tasks/TasksLocalAi.controller'
 import { startVideoConversion, getVideoConversionJob, cancelVideoConversion, cancelAllVideoConversions } from '../services/videoConversionService'
 import { startVideoTrim, getVideoTrimJob, cancelVideoTrim, deleteTrimOriginal } from '../services/videoTrimService'
+import { startVideoUpscale, getVideoUpscaleJob, cancelVideoUpscale } from '../services/videoUpscaleService'
+import { findInstalledRealesrganEngine, REALESRGAN_ENGINE_DOWNLOAD_SIZE_MB } from '../services/realesrganEngine'
 import { sendBadRequest, sendNotFound, sendOk } from '../types/errors'
 import { createMediaRepository } from '../db/repositories/media'
-import type { ConvertVideosPayload, TestVideoSegmentPayload, TrimVideoPayload, TrimVideoDeleteOriginalPayload } from '@shared/api/payloads'
+import { createMediaTypesRepository } from '../db/repositories/mediaTypes'
+import { isVideoMediaType } from '../utils/mediaType'
+import type { ConvertVideosPayload, TestVideoSegmentPayload, TrimVideoPayload, TrimVideoDeleteOriginalPayload, UpscaleVideosPayload } from '@shared/api/payloads'
 import fs from 'fs'
 import path from 'path'
 import { cutVideoSegment, ffprobe, resolveFfprobeDuration } from '../utils/ffmpeg'
@@ -78,6 +82,33 @@ export default function createTaskController(db: ApiDb) {
     } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
   }
 
+  /** Only videos already in the library: each item must match its card's path and be a video card. */
+  const startUpscaleVideos = (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const body = req.body as unknown as UpscaleVideosPayload
+      const mediaRepo = createMediaRepository(db.drizzle)
+      const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
+      for (const item of body.items) {
+        const media = mediaRepo.findById(item.id)
+        if (!media || media.deletedAt) return sendBadRequest(res, `Media ${item.id} is not in the library`)
+        if (String(media.path) !== item.path) return sendBadRequest(res, `Media path mismatch for ${item.id}`)
+        if (!isVideoMediaType(mediaTypesRepo.findById(Number(media.mediaTypeId)))) return sendBadRequest(res, `Media ${item.id} is not a video`)
+      }
+      return sendOk(res, {data: startVideoUpscale(db, body.items, body.options)})
+    } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+  const upscaleStatus = (req: ApiRequest, res: ApiResponse) => {
+    const job = getVideoUpscaleJob(String(req.params.jobId))
+    return job ? sendOk(res, {data: job}) : sendNotFound(res, 'Upscale job not found')
+  }
+  const cancelUpscale = (req: ApiRequest, res: ApiResponse) => sendOk(res, {data: {cancelled: cancelVideoUpscale(String(req.params.jobId))}})
+  const upscaleEngineStatus = async (_req: ApiRequest, res: ApiResponse) => {
+    try {
+      const engine = await findInstalledRealesrganEngine(db)
+      return sendOk(res, {data: {installed: Boolean(engine), downloadSizeMb: REALESRGAN_ENGINE_DOWNLOAD_SIZE_MB}})
+    } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+
   const conversionStatus = (req: ApiRequest, res: ApiResponse) => {
     const job = getVideoConversionJob(String(req.params.jobId))
     return job ? sendOk(res, {data: job}) : sendNotFound(res, 'Conversion job not found')
@@ -97,6 +128,10 @@ export default function createTaskController(db: ApiDb) {
     trimStatus,
     cancelTrim,
     trimDeleteOriginal,
+    startUpscaleVideos,
+    upscaleStatus,
+    cancelUpscale,
+    upscaleEngineStatus,
     conversionStatus,
     cancelConversion,
     cancelAllConversions,

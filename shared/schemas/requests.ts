@@ -585,6 +585,28 @@ export const ConvertVideosRequestSchema = z.object({
   options: ConversionOptionsRequestSchema,
 })
 
+export const VideoUpscaleRequestSchema = z.object({
+  items: z.array(ConversionItemRequestSchema).min(1).max(500),
+  options: z.object({
+    mode: z.enum(['fast', 'quality']),
+    scale: z.union([z.literal(2), z.literal(3), z.literal(4)]),
+    codec: z.enum(['h264', 'hevc']),
+    destination: z.string().trim().max(4096).optional(),
+    addToLibrary: z.boolean().optional(),
+  }),
+})
+
+export const UpscaleVideosRequestSchema = z.object({
+  items: z.array(ConversionItemRequestSchema).min(1).max(100),
+  options: z.object({
+    mode: z.enum(['fast', 'quality']),
+    scale: z.coerce.number().int().refine((value) => [2, 3, 4].includes(value), 'Unsupported upscale factor'),
+    codec: z.enum(['h264', 'hevc']),
+    destination: z.string().trim().max(4096).optional(),
+    addToLibrary: z.boolean().optional(),
+  }),
+})
+
 export const VideoPreviewTaskRequestSchema = z.object({
   id: z.coerce.number().optional(),
   path: z.string().optional(),
