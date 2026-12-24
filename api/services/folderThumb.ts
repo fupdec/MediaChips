@@ -79,3 +79,27 @@ export async function writeFolderThumbTo(
     return false
   }
 }
+
+/**
+ * Resize image bytes (an embedded audio cover) into a media thumb output path, the same way as a folder cover.
+ * Throws when the bytes are not an image sharp can decode, so the caller can fall back to ffmpeg.
+ */
+export async function writeImageBufferThumbTo(
+  image: Uint8Array,
+  outputPath: string,
+  {
+    height = VIDEO_THUMB_HEIGHT,
+    jpegQuality = FOLDER_THUMB_JPEG_QUALITY,
+  }: {height?: number; jpegQuality?: number} = {},
+): Promise<void> {
+  const sharp = await getSharp()
+  const quality = Math.max(40, Math.min(95, jpegQuality))
+
+  await writeFileAtomically(outputPath, async (tempPath) => {
+    await sharp(image)
+      .rotate()
+      .resize({height, withoutEnlargement: true})
+      .jpeg({quality, mozjpeg: true})
+      .toFile(tempPath)
+  })
+}
