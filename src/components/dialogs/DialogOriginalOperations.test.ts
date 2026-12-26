@@ -65,9 +65,9 @@ const settle = async () => { for (let i = 0; i < 10; i++) { await Promise.resolv
 
 let app: App | undefined
 let root: HTMLElement
-async function open(kind: string) {
+async function open(kind: string, props: Record<string, unknown> = {}) {
   root = document.createElement('div')
-  app = createApp(DialogOriginalOperations, {modelValue: true, mediaIds: [1]})
+  app = createApp(DialogOriginalOperations, {modelValue: true, mediaIds: [1], ...props})
   app.mount(root)
   await settle()
   const action = [...root.querySelectorAll('button')].find(item => item.textContent?.trim() === `originals.${kind}`)!
@@ -170,5 +170,42 @@ describe('operations history', () => {
     button('originals.retry').click()
     await settle()
     expect(device.forgetDeviceDownload).toHaveBeenCalledWith('device')
+  })
+})
+
+describe('choosing a file of a card', () => {
+  const copy = (id: string, primary: boolean) => ({id, path: `/v/${id}.mp4`, provider: 'local', availability: 'available', primary})
+  const info = (id: string, copyId?: string) => ({provider: 'local', path: `/v/${id}.mp4`, name: `${id}.mp4`, writable: true, source: {key: `/v/${id}.mp4`}, copyId})
+  const lookup = (row: object) => ({data: {items: [{mediaId: 1, ...row}]}})
+  const state = () => (app!._instance as unknown as {setupState: Record<string, unknown>}).setupState
+  afterEach(() => { app?.unmount(); app = undefined; vi.useRealTimers() })
+
+  it('withdraws a confirmation when the confirmed copy is gone and the main file takes its place', async () => {
+    vi.useFakeTimers()
+    const job = (value: string) => ({data: [{id: 'j', createdAt: '2026-01-01T00:00:00.000Z', state: value,
+      items: [{id: 'i', kind: 'delete', state: value, mediaId: 1, bytes: 0, total: 0}]}]})
+    api.jobs.mockResolvedValue(job('running'))
+    api.sources.mockResolvedValue(lookup({copies: [copy('main', true), copy('b', false)], info: info('b', 'b')}))
+    await open('delete', {copyId: 'b'})
+    state().confirmDelete = true
+    await settle()
+    expect(submitDisabled()).toBe(false)
+
+    api.jobs.mockResolvedValue(job('completed'))
+    api.sources.mockResolvedValue(lookup({copies: [copy('main', true)], info: info('main')}))
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+    expect((state().source as {path: string}).path).toBe('/v/main.mp4')
+    expect(submitDisabled()).toBe(true)
+  })
+
+  it('keeps the requested action when the main file is out of reach', async () => {
+    api.jobs.mockResolvedValue({data: []})
+    api.sources.mockResolvedValue(lookup({copies: [copy('main', true), copy('b', false)], error: 'not_found'}))
+    root = document.createElement('div')
+    app = createApp(DialogOriginalOperations, {modelValue: true, mediaIds: [1], initialKind: 'move'})
+    app.mount(root)
+    await settle()
+    expect(state().kind).toBe('move')
   })
 })

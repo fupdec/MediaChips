@@ -313,6 +313,8 @@ async function loadJobs(current: number) {
       // A file that was just deleted has no source any more.
       if (!info) continue
       const index = indexById.get(id) ?? -1
+      // A finished operation can put another file in place of the confirmed one, e.g. the card's own file after its copy is gone.
+      if (index >= 0 && sources.value[index]?.path !== info.path) confirmDelete.value = false
       if (index >= 0) sources.value[index] = info
       source.value = sources.value[0]
       // Operations with another copy leave the card on its own file.
@@ -451,7 +453,11 @@ watch([visible, () => props.mediaIds.join(','), () => props.copyId, () => props.
     await loadJobs(current)
     if (!await refreshSources(current)) return
     if (props.mediaIds.length) applySources()
-    if (error.value) return
+    if (error.value) {
+      // Another copy can still be picked: keep the action the dialog was opened for.
+      if (props.initialKind && kinds.value.some(option => option.value === props.initialKind)) kind.value = props.initialKind
+      return
+    }
     if (!props.mediaIds.length && props.scope) {
       source.value = {provider: props.scope.connectionId === 'google-drive' ? 'gdrive' : props.scope.connectionId ? 'nas' : 'local', source: props.scope,
         name: '', path: props.scope.key, parentKey: props.scope.key, writable: props.scopeWritable !== false}
