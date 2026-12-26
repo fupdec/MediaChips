@@ -4222,6 +4222,9 @@ const tw = {
   },
   aboutApp: {
     logs_title: '診斷記錄',
+    version_title: '版本與更新',
+    license_title: '授權',
+    support_title: '支援與診斷',
     logs_hint: '來自 MediaChips 的最近訊息。回報問題時請附上；存取權杖與你的主資料夾名稱會自動隱藏。',
     logs_source_server: '伺服器',
     logs_source_app: '應用程式視窗',

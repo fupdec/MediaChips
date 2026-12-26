@@ -4222,6 +4222,9 @@ const tr = {
   },
   aboutApp: {
     logs_title: 'Tanılama günlükleri',
+    version_title: 'Sürüm ve güncellemeler',
+    license_title: 'Lisans',
+    support_title: 'Destek ve tanılama',
     logs_hint: "MediaChips'ten son iletiler. Sorun bildirirken bunları ekleyin; erişim belirteçleri ve ana klasör adınız otomatik olarak gizlenir.",
     logs_source_server: 'Sunucu',
     logs_source_app: 'Uygulama penceresi',

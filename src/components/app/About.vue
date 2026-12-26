@@ -5,6 +5,7 @@
         <div>{{ t('aboutApp.version', {version: appVersion}) }}</div>
         <div>{{ t('aboutApp.contributors') }}</div>
         <v-btn
+          v-if="!hideFeedback"
           @click="dialogs.feedback = true"
           class="px-5 mt-2 mr-2"
           color="primary"
@@ -116,6 +117,11 @@ import {getProjectDependencies} from '@/utils/projectDependencies'
 import {useAppUpdater} from '@/composable/useAppUpdater'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import {openExternal} from '@/services/shellService'
+
+defineProps<{
+  /** Settings keep feedback next to the logs, in the support section. */
+  hideFeedback?: boolean
+}>()
 
 const {t} = useI18n()
 const appStore = useAppStore()

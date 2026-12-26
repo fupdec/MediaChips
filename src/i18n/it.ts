@@ -4222,6 +4222,9 @@ const it = {
   },
   aboutApp: {
     logs_title: 'Log diagnostici',
+    version_title: 'Versione e aggiornamenti',
+    license_title: 'Licenza',
+    support_title: 'Assistenza e diagnostica',
     logs_hint: 'Messaggi recenti di MediaChips. Allegali quando segnali un problema; i token di accesso e il nome della cartella home vengono nascosti automaticamente.',
     logs_source_server: 'Server',
     logs_source_app: "Finestra dell'app",

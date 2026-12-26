@@ -310,6 +310,9 @@ const ja = {
   },
   aboutApp: {
     logs_title: '診断ログ',
+    version_title: 'バージョンと更新',
+    license_title: 'ライセンス',
+    support_title: 'サポートと診断',
     logs_hint: 'MediaChips の最近のメッセージです。問題を報告するときに添付してください。アクセストークンとホームフォルダ名は自動的に非表示になります。',
     logs_source_server: 'サーバー',
     logs_source_app: 'アプリウィンドウ',

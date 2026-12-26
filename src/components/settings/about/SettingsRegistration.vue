@@ -1,7 +1,7 @@
 <template>
   <div class="mx-4">
     <settings-category-divider
-      :title="t('registration.activation_key')"
+      :title="t('aboutApp.license_title')"
       icon="key-variant"
     />
 

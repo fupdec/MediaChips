@@ -4222,6 +4222,9 @@ const ko = {
   },
   aboutApp: {
     logs_title: '진단 로그',
+    version_title: '버전 및 업데이트',
+    license_title: '라이선스',
+    support_title: '지원 및 진단',
     logs_hint: 'MediaChips의 최근 메시지입니다. 문제를 보고할 때 첨부하세요. 액세스 토큰과 홈 폴더 이름은 자동으로 숨겨집니다.',
     logs_source_server: '서버',
     logs_source_app: '앱 창',

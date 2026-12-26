@@ -99,8 +99,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     key: 'server_logs',
     elementId: 'settings-server-logs',
     tab: 'about',
-    titleKey: 'aboutApp.logs_title',
-    searchKeys: ['aboutApp.logs_hint'],
+    titleKey: 'aboutApp.support_title',
+    searchKeys: ['aboutApp.logs_title', 'aboutApp.logs_hint', 'systemBar.send_feedback'],
   },
   {
     "key": "general_app",
@@ -1096,7 +1096,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "icon": "mdi-key-variant",
     "elementId": "settings-registration",
     "tab": "about",
-    "titleKey": "registration.activation_key",
+    "titleKey": "aboutApp.license_title",
     "searchKeys": [
       "registration.activation_key",
       "registration.activations_exceeded",
@@ -1141,8 +1141,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "key": "about",
     "elementId": "settings-about",
     "tab": "about",
-    "titleKey": "settings.tabs.about",
-    "searchKeys": []
+    "titleKey": "aboutApp.version_title",
+    "searchKeys": ["settings.tabs.about", "aboutApp.version_history", "auto_update.title", "auto_update.check_now"]
   },
   {
     "key": "sources",

@@ -226,7 +226,8 @@
                 <SettingsRegistration/>
               </SettingsSection>
               <SettingsSection id="settings-about">
-                <About/>
+                <SettingsCategoryDivider class="mx-4" :title="t('aboutApp.version_title')" icon="information-outline"/>
+                <About hide-feedback/>
               </SettingsSection>
               <SettingsSection id="settings-server-logs">
                 <SettingsServerLogs/>

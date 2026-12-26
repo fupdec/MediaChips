@@ -30,7 +30,8 @@ virtualization preference is no longer shown or used by the card grid.
   and all plugin settings, including scrapers and Plex/Emby/Jellyfin/Stash imports.
   An enabled plugin's card links to its settings at their current location.
   Third-party settings contributions also appear under Plugins.
-- **About**: application information, license activation and device management.
+- **About**: license activation and device management, version and updates,
+  support (feedback and diagnostic logs).
 
 ## Section contents
 

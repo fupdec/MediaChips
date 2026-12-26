@@ -310,6 +310,9 @@ const fr = {
   },
   aboutApp: {
     logs_title: 'Journaux de diagnostic',
+    version_title: 'Version et mises à jour',
+    license_title: 'Licence',
+    support_title: 'Assistance et diagnostic',
     logs_hint: 'Messages récents de MediaChips. Joignez-les lorsque vous signalez un problème ; les jetons d\'accès et le nom de votre dossier personnel sont masqués automatiquement.',
     logs_source_server: 'Serveur',
     logs_source_app: 'Fenêtre de l\'app',

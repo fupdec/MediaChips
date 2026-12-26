@@ -310,6 +310,9 @@ const cn = {
   },
   aboutApp: {
     logs_title: '诊断日志',
+    version_title: '版本与更新',
+    license_title: '许可证',
+    support_title: '支持与诊断',
     logs_hint: 'MediaChips 的最近消息。报告问题时请附上这些日志；访问令牌和主文件夹名称会自动隐藏。',
     logs_source_server: '服务器',
     logs_source_app: '应用窗口',

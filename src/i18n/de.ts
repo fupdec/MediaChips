@@ -310,6 +310,9 @@ const de = {
   },
   aboutApp: {
     logs_title: 'Diagnoseprotokolle',
+    version_title: 'Version und Updates',
+    license_title: 'Lizenz',
+    support_title: 'Support und Diagnose',
     logs_hint: 'Aktuelle Meldungen von MediaChips. Hängen Sie sie an, wenn Sie ein Problem melden; Zugriffstoken und der Name Ihres Home-Ordners werden automatisch ausgeblendet.',
     logs_source_server: 'Server',
     logs_source_app: 'App-Fenster',

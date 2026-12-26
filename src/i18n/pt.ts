@@ -310,6 +310,9 @@ const pt = {
   },
   aboutApp: {
     logs_title: 'Registos de diagnóstico',
+    version_title: 'Versão e atualizações',
+    license_title: 'Licença',
+    support_title: 'Suporte e diagnóstico',
     logs_hint: 'Mensagens recentes do MediaChips. Anexe-os ao reportar um problema; os tokens de acesso e o nome da sua pasta pessoal são ocultados automaticamente.',
     logs_source_server: 'Servidor',
     logs_source_app: 'Janela da app',

@@ -898,6 +898,9 @@ const en = {
   },
   aboutApp: {
     logs_title: 'Diagnostic logs',
+    version_title: 'Version & updates',
+    license_title: 'License',
+    support_title: 'Support & diagnostics',
     logs_hint: 'Recent messages from MediaChips. Attach them when reporting a problem; access tokens and your home folder name are hidden automatically.',
     logs_source_server: 'Server',
     logs_source_app: 'App window',

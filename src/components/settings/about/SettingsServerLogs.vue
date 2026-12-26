@@ -1,6 +1,12 @@
 <template>
   <div class="mx-4">
-    <SettingsGroupPanel icon="text-box-search-outline" :title="t('aboutApp.logs_title')" :hint="t('aboutApp.logs_hint')">
+    <SettingsGroupPanel icon="text-box-search-outline" :title="t('aboutApp.support_title')" :hint="t('aboutApp.logs_hint')">
+      <v-btn class="mb-4" color="primary" variant="flat" rounded @click="dialogsStore.feedback = true">
+        <v-icon start>mdi-message-text-outline</v-icon>
+        {{ t('systemBar.send_feedback') }}
+      </v-btn>
+
+      <div class="text-body-2 mb-2">{{ t('aboutApp.logs_title') }}</div>
       <div class="d-flex flex-wrap align-center ga-2 mb-2">
         <v-btn-toggle
           v-if="hasShellLog"
@@ -48,9 +54,13 @@ import {useI18n} from 'vue-i18n'
 import SettingsGroupPanel from '@/components/ui/SettingsGroupPanel.vue'
 import {typedApi} from '@/services/typedApi'
 import type {AppLogSource} from '@/services/typedApi/system'
+import {useAppStore} from '@/stores/app'
+import {useDialogsStore} from '@/stores/dialogs'
 import {useNotificationsStore} from '@/stores/notifications'
 
 const {t} = useI18n({useScope: 'global'})
+const appStore = useAppStore()
+const dialogsStore = useDialogsStore()
 const notificationsStore = useNotificationsStore()
 
 const LINES_TO_SHOW = 500
@@ -93,7 +103,9 @@ async function load() {
 
 async function copy() {
   try {
-    await navigator.clipboard.writeText(lines.value.join('\n'))
+    await navigator.clipboard.writeText([
+      t('aboutApp.version', {version: appStore.appVersion}), '', ...lines.value,
+    ].join('\n'))
     notificationsStore.setNotification({type: 'success', text: t('aboutApp.logs_copied')})
   } catch (error) {
     console.error('Failed to copy log:', error)
