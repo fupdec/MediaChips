@@ -42,6 +42,8 @@ export async function runBulkDeleteJob(options: BulkDeleteOptions): Promise<void
   const t = (key: string, params: Record<string, string | number> = {}) => translate(`notifications_text.${key}`, params, locale)
   const describe = options.describe ?? (() => [])
   const total = ids.length
+  /** Survives a continued run that loses the server: these ids are gone whatever happens next. */
+  const confirmed = new Set<number>()
 
   const follow = async (begin: () => Promise<{data: BulkJobSnapshot}>): Promise<void> => {
     let job: BulkJobSnapshot | null = null
@@ -102,8 +104,9 @@ export async function runBulkDeleteJob(options: BulkDeleteOptions): Promise<void
     }
     if (progressId != null) notifications.closeNotification(progressId)
 
-    const doneIds = job?.doneIds ?? []
-    const done = new Set(doneIds)
+    for (const id of job?.doneIds ?? []) confirmed.add(id)
+    const doneIds = [...confirmed]
+    const done = confirmed
     const failedIds = (job?.failedIds ?? ids).filter(id => !done.has(id))
     const failed = new Set(failedIds)
     const remainingIds = ids.filter(id => !done.has(id) && !failed.has(id))

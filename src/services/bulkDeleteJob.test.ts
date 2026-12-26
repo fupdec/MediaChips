@@ -48,4 +48,14 @@ describe('runBulkDeleteJob', () => {
     expect(await run(job('running'))).toHaveBeenCalledWith({doneIds: [], failedIds: ids, remainingIds: []})
     log.mockRestore()
   })
+
+  it('does not bring back deleted ids when a continued run loses the server', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onSettled = await run(job('stopped', [1, 2]))
+    mocks.resume.mockRejectedValue(new Error('gone'))
+    mocks.notify.mock.calls.at(-1)![0].actions[0].action()
+    await vi.runAllTimersAsync()
+    expect(onSettled).toHaveBeenLastCalledWith({doneIds: [1, 2], failedIds: ids.slice(2), remainingIds: []})
+    log.mockRestore()
+  })
 })
