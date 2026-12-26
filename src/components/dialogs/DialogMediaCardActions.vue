@@ -8,7 +8,7 @@
   <v-dialog v-else-if="action.kind === 'copies' && action.media" v-model="visible" max-width="960" scrollable>
     <v-card rounded="xl">
       <DialogHeader :header="t('copies.title')" icon="file-multiple-outline" closable @close="visible = false" />
-      <v-card-text>
+      <v-card-text class="pa-4">
         <MediaCopies :media-id="action.media.id" initially-expanded @operate="operate">
           <template #source><MediaCatalogSourceInfo :media="action.media" /></template>
         </MediaCopies>

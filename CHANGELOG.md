@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The media information, file copies and markers blocks in the edit dialog share the same header, border, hover and focus style. Each header now has an icon to the left of the title. Hover fill on those accordion titles eases from sharp bottom corners to rounded ones as the panel collapses. Media file information now opens and closes with the same expand animation as the other accordions.
+- The File copies panel has even spacing, matching field and button heights and fewer nested frames. A file size now sits next to its source name, and “Content not compared” appears only when there is another copy to compare with. “Add a local copy” and “Find and link file copies” use the same accordion header and expand animation as the blocks above them. Those collapsed headers no longer show a double bottom edge.
 - Double-clicking outside the in-app HTML player closes it even while the video is playing, after the dialog shake finishes. A single click on the scrim still keeps playback going.
 - Player seek and volume fills are white. Primary is kept for buffer, loading stripes and stream progress on the timeline.
 - The vertical gap between the player seek bar and the transport buttons matches the vertical gap between the buttons and the bottom edge.

@@ -1,5 +1,5 @@
 <template>
-  <v-expansion-panels class="media-copies mb-2" variant="accordion" v-model="expandedPanel">
+  <v-expansion-panels class="media-copies" :class="initiallyExpanded ? 'media-copies--standalone' : 'edit-deck-panel'" variant="accordion" v-model="expandedPanel">
     <v-expansion-panel elevation="0" @group:selected="onExpanded">
       <v-expansion-panel-title v-if="!initiallyExpanded" class="media-copies__header" hide-actions v-slot="{expanded}">
         <v-icon size="16" class="media-copies__chevron" aria-hidden="true">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
@@ -8,7 +8,7 @@
         <span v-if="data" class="media-copies__count" aria-hidden="true">{{ data.copies.length }}</span>
       </v-expansion-panel-title>
       <v-expansion-panel-text>
-        <div class="media-copies__body" :class="{'media-copies__body--standalone': initiallyExpanded}">
+        <div class="media-copies__body">
           <v-progress-linear v-if="loading" indeterminate color="primary" rounded :aria-label="t('copies.title')" />
           <template v-if="data">
             <ul class="media-copies__list">
@@ -17,18 +17,18 @@
                 <div class="media-copies__copy-content">
                   <div class="media-copies__copy-heading">
                     <span class="media-copies__provider">{{ providerLabel(copy.provider) }}</span>
+                    <span v-if="copy.size" class="media-copies__size">{{ getReadableFileSize(copy.size) }}</span>
                     <span class="media-copies__availability" :class="availabilityColor(copy.availability) && `text-${availabilityColor(copy.availability)}`">
                       <span class="media-copies__status-dot" aria-hidden="true" />
                       {{ t('sources.catalog.states.' + copy.availability) }}
                     </span>
                     <v-icon v-if="copy.verified && copy.relationship !== 'version'" class="media-copies__verified" size="15" color="success"
                       role="img" :title="verificationLabel(copy)" :aria-label="verificationLabel(copy)">mdi-check-decagram-outline</v-icon>
-                    <span v-else class="media-copies__verification">
+                    <span v-else-if="copy.relationship === 'version' || data.copies.length > 1" class="media-copies__verification">
                       <v-icon size="14" :color="copy.relationship === 'version' ? 'info' : undefined" aria-hidden="true">{{ copy.relationship === 'version' ? 'mdi-file-compare' : 'mdi-shield-outline' }}</v-icon>
                       {{ verificationLabel(copy) }}
                     </span>
                     <span v-if="copy.id === data.preferredId" class="media-copies__badge">{{ t('copies.preferred') }}</span>
-                    <span v-if="copy.size" class="media-copies__size">{{ getReadableFileSize(copy.size) }}</span>
                   </div>
                   <CompactPath class="media-copies__path" :path="copyDisplayPath(copy.path)" />
                 </div>
@@ -61,35 +61,51 @@
             </ul>
             <p v-if="data.preferredId === null && data.copies.length > 1" class="media-copies__automatic">{{ t('copies.preferred') }}: {{ t('copies.automatic') }}</p>
             <slot name="source" />
-            <details class="media-copies__section">
-              <summary><v-icon size="16" aria-hidden="true">mdi-file-plus-outline</v-icon>{{ t('copies.add_local') }}</summary>
-              <form class="media-copies__add" @submit.prevent="attach">
-                <div class="media-copies__add-fields">
-                  <v-text-field v-model="localPath" :aria-label="t('copies.local_path')" :placeholder="t('copies.local_path')" variant="outlined" rounded="lg" density="compact" hide-details single-line :disabled="pending || loading">
-                    <template v-if="fileExtensions.length" #append-inner>
-                      <v-btn icon="mdi-folder-search-outline" variant="text" size="x-small" :disabled="pending || loading" :title="t('common.select')" :aria-label="t('common.select')" @click.stop="browseOpen = true" />
-                    </template>
-                  </v-text-field>
-                  <v-btn type="submit" class="media-copies__attach" color="primary" variant="tonal" size="small" :loading="checking" :disabled="!localPath.trim() || pending || loading">{{ t('copies.attach') }}</v-btn>
-                </div>
-                <p v-if="checking" class="media-copies__checking" role="status">{{ t(settings.copyVerificationSha256 === '1' ? 'copies.checking_full' : 'copies.checking') }}</p>
-              </form>
-            </details>
+            <v-expansion-panels class="media-copies__section edit-deck-panel" variant="accordion" v-model="addLocalPanel">
+              <v-expansion-panel elevation="0">
+                <v-expansion-panel-title class="media-copies__header" hide-actions v-slot="{expanded}">
+                  <v-icon size="16" class="media-copies__chevron" aria-hidden="true">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
+                  <v-icon size="15" class="media-copies__section-icon" aria-hidden="true">mdi-file-plus-outline</v-icon>
+                  <span class="media-copies__heading">{{ t('copies.add_local') }}</span>
+                </v-expansion-panel-title>
+                <v-expansion-panel-text>
+                  <form class="media-copies__add" @submit.prevent="attach">
+                    <div class="media-copies__add-fields">
+                      <v-text-field v-model="localPath" :aria-label="t('copies.local_path')" :placeholder="t('copies.local_path')" variant="outlined" rounded="lg" density="compact" hide-details single-line :disabled="pending || loading">
+                        <template v-if="fileExtensions.length" #append-inner>
+                          <v-btn icon="mdi-folder-search-outline" variant="text" size="x-small" :disabled="pending || loading" :title="t('common.select')" :aria-label="t('common.select')" @click.stop="browseOpen = true" />
+                        </template>
+                      </v-text-field>
+                      <v-btn type="submit" class="media-copies__attach" color="primary" variant="tonal" size="small" :loading="checking" :disabled="!localPath.trim() || pending || loading">{{ t('copies.attach') }}</v-btn>
+                    </div>
+                    <p v-if="checking" class="media-copies__checking" role="status">{{ t(settings.copyVerificationSha256 === '1' ? 'copies.checking_full' : 'copies.checking') }}</p>
+                  </form>
+                </v-expansion-panel-text>
+              </v-expansion-panel>
+            </v-expansion-panels>
             <DialogBrowseFolder v-model="browseOpen" :file-extensions="fileExtensions" :initial-path="parentFolder(localPath.trim())"
               :header="t('copies.add_local')" :z-index="2700" persistent @confirm="([path]) => { localPath = path }" />
             <div class="media-copies__search-row">
-              <details class="media-copies__section" :open="discoveryOpen" @toggle="onDiscoveryToggle">
-                <summary><v-icon size="16" aria-hidden="true">mdi-folder-search-outline</v-icon>{{ t('copyDiscovery.title') }}</summary>
-                <MediaCopyDiscovery
-                  class="media-copies__discovery"
-                  :media-id="mediaId"
-                  :show-heading="false"
-                  compact
-                  collapse-history
-                  @changed="load"
-                  @active="onDiscoveryActive"
-                />
-              </details>
+              <v-expansion-panels class="media-copies__section edit-deck-panel" variant="accordion" :model-value="discoveryPanel" @update:model-value="onDiscoveryPanel">
+                <v-expansion-panel elevation="0">
+                  <v-expansion-panel-title class="media-copies__header" hide-actions v-slot="{expanded}">
+                    <v-icon size="16" class="media-copies__chevron" aria-hidden="true">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
+                    <v-icon size="15" class="media-copies__section-icon" aria-hidden="true">mdi-folder-search-outline</v-icon>
+                    <span class="media-copies__heading">{{ t('copyDiscovery.title') }}</span>
+                  </v-expansion-panel-title>
+                  <v-expansion-panel-text>
+                    <MediaCopyDiscovery
+                      class="media-copies__discovery"
+                      :media-id="mediaId"
+                      :show-heading="false"
+                      compact
+                      collapse-history
+                      @changed="load"
+                      @active="onDiscoveryActive"
+                    />
+                  </v-expansion-panel-text>
+                </v-expansion-panel>
+              </v-expansion-panels>
               <div class="media-copies__help">
                 <v-tooltip location="top" max-width="440" open-on-focus>
                   <template #activator="{props: tooltipProps}">
@@ -149,19 +165,17 @@ const error = ref('')
 const discoveryForcedOpen = ref(false)
 const discoveryUserOpen = ref(false)
 const discoveryOpen = computed(() => discoveryForcedOpen.value || discoveryUserOpen.value)
+const addLocalPanel = ref<number | undefined>()
+const discoveryPanel = computed(() => discoveryOpen.value ? 0 : undefined)
 let generation = 0
 function onDiscoveryActive(active: boolean) {
   discoveryForcedOpen.value = active
   // Keep the copies panel and discovery block visible while a job runs.
   if (active) expandedPanel.value = 0
 }
-function onDiscoveryToggle(event: Event) {
-  const details = event.target as HTMLDetailsElement
-  if (discoveryForcedOpen.value) {
-    details.open = true
-    return
-  }
-  discoveryUserOpen.value = details.open
+function onDiscoveryPanel(value: unknown) {
+  if (discoveryForcedOpen.value) return
+  discoveryUserOpen.value = value === 0
 }
 const showError = (err: unknown) => {
   const code = (err as {response?: {data?: {code?: string}}})?.response?.data?.code || 'failed'
@@ -222,24 +236,21 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
 
 <style scoped lang="scss">
 .media-copies {
+  --copies-control-height: 34px;
+  margin-bottom: 8px;
   font-size: .8125rem;
-  :deep(.v-expansion-panel) {
-    overflow: hidden;
-    border: 1px solid rgba(var(--v-theme-primary), .16);
-    border-radius: var(--edit-deck-radius, 16px) !important;
-    background: rgba(var(--v-theme-primary), .03);
-    box-shadow: 0 4px 20px -12px rgba(0, 0, 0, .18);
-  }
-  :deep(.v-expansion-panel-title) { min-height: 28px; padding: 6px 10px; gap: 6px; justify-content: flex-start; }
   :deep(.v-expansion-panel-text__wrapper) { padding: 0; }
   &__section-icon { color: rgb(var(--v-theme-primary)); }
   &__heading { font-size: .75rem; font-weight: 500; line-height: 1.2; }
   &__chevron { opacity: .65; }
-  &__count { padding: 2px 8px; border-radius: 7px; background: rgba(var(--v-theme-primary), .09); color: rgb(var(--v-theme-primary)); font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-  &__body { border-top: 1px solid rgba(var(--v-theme-on-surface), .08); padding: 6px 10px; }
-  &__body--standalone { border-top: 0; }
+  &__count { padding: 0 8px; border-radius: 7px; line-height: 18px; background: rgba(var(--v-theme-primary), .09); color: rgb(var(--v-theme-primary)); font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  &__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border-top: 1px solid rgba(var(--v-theme-primary), .1); padding: 10px; }
+  // In its own dialog the panel needs no frame: the dialog card already is one.
+  &--standalone { margin-bottom: 0; }
+  &--standalone > :deep(.v-expansion-panel) { overflow: visible; border: 0; border-radius: 0 !important; background: none; box-shadow: none; }
+  &--standalone &__body { padding: 0; border-top: 0; }
   :deep(.v-field) { font-size: .75rem; --v-field-padding-start: 10px; --v-field-padding-end: 10px; }
-  :deep(.v-field__input) { min-height: 28px; padding-block: 3px; line-height: 22px; }
+  :deep(.v-field__input) { min-height: var(--copies-control-height); padding-block: 6px; line-height: 22px; }
   :deep(.v-field__append-inner) { padding-top: 0; align-items: center; }
   :deep(.v-field__outline) { --v-field-border-opacity: .18; }
   &__list { display: grid; gap: 6px; min-width: 0; padding: 0; margin: 0; list-style: none; }
@@ -249,33 +260,31 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
   &__copy--preferred:hover { border-color: rgba(var(--v-theme-primary), .48); background: rgba(var(--v-theme-primary), .09); }
   &__provider-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .1); }
   &__copy-content { flex: 1; min-width: 0; }
-  &__copy-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; line-height: 1.5; }
+  &__copy-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; line-height: 1.5; }
   &__provider { font-size: .8125rem; font-weight: 600; }
   &__availability, &__verification { display: inline-flex; align-items: center; gap: 5px; font-size: .6875rem; }
   &__availability { padding: 0 7px; border-radius: 999px; background: rgba(var(--v-theme-on-surface), .06); }
   &__verification { color: rgba(var(--v-theme-on-surface), .65); }
   &__status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &__badge { padding: 0 7px; border-radius: 999px; background: rgba(var(--v-theme-primary), .14); color: rgb(var(--v-theme-primary)); font-size: .6875rem; font-weight: 500; }
-  &__size { margin-inline-start: auto; font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(var(--v-theme-on-surface), .8); white-space: nowrap; }
+  &__size { font-size: .75rem; font-variant-numeric: tabular-nums; color: rgba(var(--v-theme-on-surface), .7); white-space: nowrap; }
   &__path { margin-top: 3px; font-size: .75rem; line-height: 1.45; color: rgba(var(--v-theme-on-surface), .65); user-select: text; }
   &__actions { display: flex; flex-shrink: 0; gap: 2px; }
   &__action { width: 30px; height: 30px; color: rgba(var(--v-theme-on-surface), .6); }
   &__action:hover, &__action--active { color: rgb(var(--v-theme-primary)); }
-  &__automatic { margin: 6px 2px 0; font-size: .6875rem; color: rgba(var(--v-theme-on-surface), .6); }
-  &__add { padding: 4px 0 8px; }
-  &__add-fields { display: flex; align-items: center; gap: 10px; }
+  &__automatic { margin: 0 2px; font-size: .6875rem; color: rgba(var(--v-theme-on-surface), .6); }
+  &__add-fields { display: flex; align-items: center; gap: 8px; }
   &__add-fields > .v-input { min-width: 0; }
-  &__attach { flex-shrink: 0; min-height: 30px; border-radius: 8px; font-size: .6875rem; letter-spacing: 0; }
-  &__checking { margin: 10px 0 0; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .65); }
-  &__error { margin-top: 12px; font-size: .75rem; }
+  &__attach { flex-shrink: 0; height: var(--copies-control-height); border-radius: 8px; font-size: .75rem; letter-spacing: 0; }
+  &__checking { margin: 8px 0 0; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .65); }
+  &__error { font-size: .75rem; }
   &__search-row { position: relative; }
-  &__help { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; }
-  &__section { margin-top: 6px; border-top: 1px solid rgba(var(--v-theme-on-surface), .08); font-size: .75rem; }
-  &__section > summary { cursor: pointer; padding: 8px 0 4px; padding-inline-end: 40px; border-radius: 6px; }
-  &__section > summary .v-icon { margin-inline: 4px 6px; color: rgb(var(--v-theme-primary)); }
-  &__section > summary:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
+  &__help { position: absolute; inset-block-start: 0; inset-inline-end: 6px; z-index: 1; display: flex; align-items: center; height: 30px; }
+  &__section { margin: 0; }
+  &__section :deep(.v-expansion-panel-title__overlay) { display: none; }
+  &__search-row &__section :deep(.v-expansion-panel-title) { padding-inline-end: 36px; }
+  &__add, &__discovery { padding: 8px 10px 10px; border-top: 1px solid rgba(var(--v-theme-primary), .1); }
   @media (max-width: 599px) {
-    &__body { padding: 12px; }
     &__copy { flex-wrap: wrap; }
     &__copy-content { flex-basis: calc(100% - 48px); }
     &__actions { margin-inline-start: auto; }

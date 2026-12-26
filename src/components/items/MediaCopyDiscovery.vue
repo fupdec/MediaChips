@@ -9,7 +9,10 @@
           :items="sourceItems"
           item-value="id"
           item-title="title"
-          :label="t('copyDiscovery.saved_sources')"
+          :aria-label="t('copyDiscovery.saved_sources')"
+          :placeholder="t('copyDiscovery.saved_sources')"
+          persistent-placeholder
+          single-line
           :loading="loadingSources"
           :disabled="pending"
           :menu-props="{contentClass: 'media-detail-select-menu', maxHeight: 260}"
@@ -42,8 +45,8 @@
       <v-textarea :id="pathsId" v-model="rootsText"
         :rows="compact ? 2 : 3" auto-grow variant="outlined" :density="compact ? 'compact' : 'comfortable'" rounded="lg"
         hide-details :disabled="pending" />
-      <p class="copy-discovery__hint"><v-icon size="16" aria-hidden="true">mdi-information-outline</v-icon>{{ t('copyDiscovery.folders_hint') }}</p>
       <div class="copy-discovery__actions">
+        <p class="copy-discovery__hint"><v-icon size="16" aria-hidden="true">mdi-information-outline</v-icon>{{ t('copyDiscovery.folders_hint') }}</p>
         <v-btn class="copy-discovery__start" size="small" variant="flat" color="primary" rounded="lg" prepend-icon="mdi-folder-search-outline"
           :disabled="!rootsText.trim() || pending" :loading="pending" @click="start">
           {{ t('copyDiscovery.start') }}
@@ -427,11 +430,11 @@ watch([() => app.dbPath, () => app.localhost, () => props.mediaId], () => {
 .copy-discovery__source-item :deep(.v-list-item-subtitle) { font-size: .6875rem; line-height: 1.3; opacity: .65; }
 .copy-discovery__label { display: block; margin-bottom: 6px; font-size: .75rem; }
 .copy-discovery__input :deep(textarea) { font-family: monospace; font-size: .8125rem; line-height: 1.7; overflow-wrap: anywhere; }
-.copy-discovery__hint { display: flex; align-items: flex-start; gap: 7px; font-size: .75rem; line-height: 1.6; color: rgba(var(--v-theme-on-surface), .6); margin: 10px 0 16px; overflow-wrap: anywhere; }
+.copy-discovery__hint { flex: 1 1 280px; min-width: 0; display: flex; align-items: flex-start; gap: 7px; font-size: .75rem; line-height: 1.6; color: rgba(var(--v-theme-on-surface), .6); margin: 0; overflow-wrap: anywhere; }
 .copy-discovery__hint .v-icon { margin-top: 2px; flex-shrink: 0; }
-.copy-discovery__actions { display: flex; justify-content: flex-end; }
-.copy-discovery__start.v-btn { height: 28px !important; min-height: 28px !important; padding-inline: 9px !important; font-size: .6875rem !important; }
-.copy-discovery__start :deep(.v-icon) { font-size: 15px; }
+.copy-discovery__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; margin-top: 12px; }
+.copy-discovery__start.v-btn { height: 34px !important; min-height: 34px !important; padding-inline: 12px !important; font-size: .75rem !important; letter-spacing: 0; }
+.copy-discovery__start :deep(.v-icon) { font-size: 16px; }
 .copy-discovery__summary { margin-bottom: 16px; }
 .copy-discovery__summary-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: .75rem; font-weight: 600; color: rgba(var(--v-theme-on-surface), .65); }
 .copy-discovery__stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -489,10 +492,12 @@ details[open] > .copy-discovery__history-toggle .copy-discovery__chevron { trans
 .copy-discovery__results { list-style: none; padding: 0; max-height: 320px; overflow: auto; }
 .copy-discovery__results li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-block: 6px; }
 .copy-discovery__path { flex: 1 1 240px; overflow-wrap: anywhere; font-size: 12px; }
-.copy-discovery--compact { margin-block: 8px 0; }
-.copy-discovery--compact .copy-discovery__input { padding: 10px; margin-bottom: 8px; border-radius: 10px; }
-.copy-discovery--compact .copy-discovery__hint { margin: 6px 0 8px; font-size: .6875rem; line-height: 1.5; }
-.copy-discovery--compact :deep(.v-field-label) { font-size: .75rem; }
+/* Compact mode sits inside a framed section, so it brings no frame of its own. */
+.copy-discovery--compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block: 0; }
+.copy-discovery--compact .copy-discovery__input { padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
+.copy-discovery--compact .copy-discovery__summary { margin-bottom: 0; }
+.copy-discovery--compact div.copy-discovery__group .copy-discovery__job:last-child { margin-bottom: 0; }
+.copy-discovery--compact .copy-discovery__hint { font-size: .6875rem; line-height: 1.5; }
+.copy-discovery--compact .copy-discovery__hint .v-icon { margin-top: 0; }
 .copy-discovery--compact .copy-discovery__input :deep(textarea) { font-size: .6875rem; line-height: 1.5; }
-.copy-discovery--compact .copy-discovery__actions > .v-btn { min-height: 28px; font-size: .6875rem; letter-spacing: 0; }
 </style>

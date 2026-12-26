@@ -49,7 +49,7 @@ const hintLabel = computed(() => (
 
 <style scoped>
 .media-catalog-source-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0 2px; }
-.media-catalog-source-info:not(.media-catalog-source-info--compact) { align-items: flex-start; }
+.media-catalog-source-info:not(.media-catalog-source-info--compact) { align-items: flex-start; padding: 0 2px; }
 .media-catalog-source-info:not(.media-catalog-source-info--compact) .media-catalog-source-info__summary { min-height: 26px; }
 .media-catalog-source-info--compact {
   padding: 4px 0 0;

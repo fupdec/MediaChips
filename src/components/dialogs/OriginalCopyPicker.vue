@@ -114,7 +114,7 @@ const cardTitle = (card: OriginalCopyChoice) => {
 .copy-picker__name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--operation-muted); }
 .copy-picker__name strong { font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; color: rgb(var(--v-theme-on-surface)); }
 .copy-picker__provider { font-size: .6875rem; }
-.copy-picker__size { margin-inline-start: auto; font-size: .75rem; font-variant-numeric: tabular-nums; font-weight: 600; color: rgb(var(--v-theme-on-surface)); }
+.copy-picker__size { font-size: .6875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .copy-picker__path { color: var(--operation-muted); }
 .copy-picker__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 2px; }
 .copy-picker__badge {

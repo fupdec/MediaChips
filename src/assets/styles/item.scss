@@ -3871,34 +3871,96 @@ body > .video-preview-container.video-preview-container--expanded {
   }
 }
 
+// Collapsible blocks stacked in the edit dialog (overview, copies, markers) share one look.
+@mixin edit-deck-surface {
+  border: 1px solid rgba(var(--v-theme-primary), 0.16);
+  // Vuetify resets the corners of accordion panels.
+  border-radius: var(--edit-deck-radius, 16px) !important;
+  background: rgba(var(--v-theme-primary), 0.03);
+  // A 1px offset shadow sat on the bottom border and read as a second edge.
+  box-shadow: 0 8px 22px -16px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+@mixin edit-deck-header {
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 10px;
+  // Hover fill follows these corners: round while collapsed, square at the
+  // bottom while the panel is open. The radius eases with the expand animation.
+  // Inner radius: the title sits inside the 1px panel border.
+  border-radius: calc(var(--edit-deck-radius, 16px) - 1px);
+  transition:
+    background-color 0.15s ease,
+    border-radius 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background: rgba(var(--v-theme-primary), 0.05);
+  }
+
+  // The surface clips its overflow, so the focus ring is drawn inside.
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: -2px;
+  }
+}
+
+.edit-deck-panel.v-expansion-panels > .v-expansion-panel {
+  @include edit-deck-surface;
+
+  > .v-expansion-panel-title {
+    @include edit-deck-header;
+
+    justify-content: flex-start;
+
+    // Replaced by the hover fill and focus ring above.
+    > .v-expansion-panel-title__overlay {
+      display: none;
+    }
+  }
+
+  &.v-expansion-panel--active > .v-expansion-panel-title {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-deck-panel.v-expansion-panels > .v-expansion-panel > .v-expansion-panel-title {
+    transition: background-color 0.15s ease;
+  }
+}
+
 .edit-pinned-overview {
   &__surface {
-    border: 1px solid rgba(var(--v-theme-primary), 0.16);
-    border-radius: var(--edit-deck-radius, 16px);
-    background: rgba(var(--v-theme-primary), 0.03);
-    box-shadow:
-      0 1px 0 rgba(var(--v-theme-primary), 0.04),
-      0 8px 22px -16px rgba(0, 0, 0, 0.22);
-    overflow: hidden;
+    @include edit-deck-surface;
   }
 
   &__toggle {
+    @include edit-deck-header;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     width: 100%;
     margin: 0;
-    padding: 6px 10px;
     border: 0;
     background: transparent;
     color: inherit;
     cursor: pointer;
     text-align: left;
     font: inherit;
+  }
 
-    &:hover {
-      background: rgba(var(--v-theme-primary), 0.05);
+  &:not(&--collapsed) &__toggle {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__toggle {
+      transition: background-color 0.15s ease;
     }
   }
 
@@ -3910,9 +3972,15 @@ body > .video-preview-container.video-preview-container--expanded {
     flex: 1 1 auto;
   }
 
-  &__chevron {
+  // Vuetify's .v-icon opacity loads later and wins at equal specificity.
+  &__chevron.v-icon {
     flex-shrink: 0;
     opacity: 0.65;
+  }
+
+  &__section-icon.v-icon {
+    flex-shrink: 0;
+    color: rgb(var(--v-theme-primary));
   }
 
   &__toggle-title {
