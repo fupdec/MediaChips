@@ -9,6 +9,7 @@ describe('edit dialog accordions', () => {
   it('shares choices between openings and forgets them after a restart', () => {
     const write = vi.spyOn(Storage.prototype, 'setItem')
     const panels = useEditDialogPanelsStore()
+    expect(panels.files).toBe(false)
     expect([panels.overview, panels.markers]).toEqual([false, true])
     panels.overview = true
     panels.markers = false

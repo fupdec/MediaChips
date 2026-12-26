@@ -54,6 +54,11 @@
       display: none;
     }
 
+    .edit-dialog-hero__media:not(:has(.embedded-expanded)) .edit-dialog-media-panel__image-wrap {
+      max-width: 220px;
+      margin-inline: auto;
+    }
+
     .editing-jumps {
       display: flex;
     }
