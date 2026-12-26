@@ -6,6 +6,7 @@
     @mouseleave="resumeTimer"
     @click="onCardClick"
     class="notification"
+    :data-critical="notification.type === 'error' || undefined"
     :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden, 'notification--compact': compactText}]"
     :style="notificationSwipeStyle"
   >

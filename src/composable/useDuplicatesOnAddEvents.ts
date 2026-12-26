@@ -76,6 +76,7 @@ export function useDuplicatesOnAddEvents() {
     found = []; mergedCount = 0; sawRun = false; stopping = false
     if (!foundIds.length && !merged) return
     notificationsStore.setNotification({
+      dedupeKey: JSON.stringify(['duplicates', app.dbPath, after, foundIds, merged, stopped]),
       type: foundIds.length ? 'warning' : 'success',
       icon: foundIds.length ? 'content-duplicate' : 'set-merge',
       title: t(stopped ? 'duplicatesOnAdd.stopped_title' : 'duplicatesOnAdd.done_title'),

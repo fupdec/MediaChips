@@ -57,6 +57,10 @@ export const useNotificationsStore = defineStore('notifications', {
   },
   actions: {
     setNotification(notification: NotificationInput): number {
+      if (notification.dedupeKey) {
+        const existing = this.notifications.find(item => item.dedupeKey === notification.dedupeKey)
+        if (existing) return existing.id
+      }
       const typeSettings = notification.type ? this.types[notification.type] || {} : {}
 
       const filePath = typeof notification.filePath === 'string'

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
 - On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
 - Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
+- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback.
 - Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
 - The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
 - On phones, the editor keeps a row of buttons at the top that jump to the file, tags and other sections.

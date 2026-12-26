@@ -324,6 +324,11 @@ onUnmounted(() => {
 <style scoped lang="scss">
 @use "../../assets/styles/notification-card" as card;
 
+// Keep timers running so dismissed overlays do not replay stale messages.
+:global(body:has(.v-dialog.v-overlay--active, #player) .notifications-pool :is(.notification:not([data-critical]), .task-summary, .notifications-pool__actions)) {
+  display: none !important;
+}
+
 .notifications-pool {
   --toast-width: 370px;
 
@@ -481,9 +486,10 @@ onUnmounted(() => {
     max-width: calc(100vw - 10px);
   }
 
-  // A one-line toast fits over the app bar and leaves the page's sort and filter buttons free.
+  // Leave the bell, filter controls and bottom navigation reachable.
   .notifications-pool:not(.notifications-pool--review):has(.notification--compact) {
-    top: 0;
+    top: auto;
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
 

@@ -6,6 +6,7 @@ export interface NotificationInput {
   text?: string
   /** One-line toast; title and text are then shown only in the notifications list. */
   shortText?: string
+  dedupeKey?: string
   timeout?: number
   icon?: string
   color?: string

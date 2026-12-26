@@ -109,3 +109,16 @@ describe('notifications store', () => {
     expect(store.notifications.some(n => n.id === id && !n.hidden)).toBe(true)
   })
 })
+
+it('keeps one report per duplicate scan even after archiving it', () => {
+  setActivePinia(createPinia())
+  const store = useNotificationsStore()
+  const report = {dedupeKey: 'scan-1', title: 'Duplicates'}
+  const id = store.setNotification(report)
+  expect(store.setNotification(report)).toBe(id)
+  expect(store.getNotifications).toHaveLength(1)
+  store.hideNotification(id)
+  expect(store.setNotification(report)).toBe(id)
+  expect(store.getNotificationsHidden).toHaveLength(1)
+  expect(store.setNotification({...report, dedupeKey: 'scan-2'})).not.toBe(id)
+})

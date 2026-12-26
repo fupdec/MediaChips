@@ -313,7 +313,10 @@ const duplicatesSettings = {name: 'Settings', query: {tab: 'maintenance', sectio
 
 // Computed свойства
 const notifications = computed(() => {
-  return [...notificationsStore.getNotificationsHidden].reverse()
+  return notificationsStore.notifications
+    .filter(item => item.hidden || item.dedupeKey)
+    .map(item => item.hidden ? item : {...item, hidden: true})
+    .reverse()
 })
 
 const tasks = computed(() => tasksStore.list)
