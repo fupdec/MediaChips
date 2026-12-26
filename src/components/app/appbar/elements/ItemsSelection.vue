@@ -1,12 +1,29 @@
 <template>
   <div class="d-flex align-center flex-nowrap" style="height: 40px;">
     <AppBarButton
-      icon="select-off"
+      :icon="xs ? 'close' : 'select-off'"
       :text="t('appbar.buttons.unselect')"
       :action="toggleSelect"
     />
 
+    <!-- Only the count on the chip; the full wording (with size) is in the tooltip.
+         Next to the exit button: the end of the row is clipped when the header is narrow.
+         Shown with 0 too, so that the first pick does not move the buttons. -->
+    <v-chip
+      class="items-selection__count"
+      size="small"
+      variant="tonal"
+      color="primary"
+      label
+      prepend-icon="mdi-checkbox-multiple-marked-outline"
+    >
+      {{ selectedCount }}
+      <v-tooltip activator="parent" location="bottom">{{ selectedText }}</v-tooltip>
+    </v-chip>
+
+    <!-- On phones it is in the "more" menu, so that the row fits the header. -->
     <AppBarButton
+      v-if="!xs"
       icon="select-group"
       :text="t('appbar.buttons.selectVisible')"
       :action="selectVisible"
@@ -46,20 +63,6 @@
     >
       <v-icon>mdi-dots-vertical</v-icon>
     </v-btn>
-
-    <!-- Only the count on the chip; the full wording (with size) is in the tooltip. -->
-    <v-chip
-      v-if="selectedCount"
-      class="items-selection__count"
-      size="small"
-      variant="tonal"
-      color="primary"
-      label
-      prepend-icon="mdi-checkbox-multiple-marked-outline"
-    >
-      {{ selectedCount }}
-      <v-tooltip activator="parent" location="bottom">{{ selectedText }}</v-tooltip>
-    </v-chip>
   </div>
 </template>
 
@@ -69,6 +72,7 @@ import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useRoute} from 'vue-router'
 import {selectAllMixedGridEntries} from '@/composable/mixedGridSelection'
 import {useSelectionFilesize} from '@/composable/useSelectionFilesize'
+import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {useAppStore} from '@/stores/app'
@@ -90,6 +94,7 @@ const dialogsStore = useDialogsStore()
 const contextMenuStore = useContextMenu()
 const eventBus = useEventBus()
 const {t} = useI18n()
+const {xs} = useDisplay()
 
 const supportsBulkEdit = computed(() =>
   itemsStore.type === 'media' || itemsStore.type === 'tag',
@@ -126,7 +131,7 @@ const selectedSize = computed(() => (
     : ''
 ))
 
-/** Full wording for the count chip's tooltip (the chip only shows with a selection). */
+/** Full wording for the count chip's tooltip. */
 const selectedText = computed(() => {
   let text = `${selectedCount.value} ${t('appbar.buttons.selected')}`
   if (selectedSize.value) text += `, ${selectedSize.value}`
@@ -137,6 +142,17 @@ function toggleSelect() {
   itemsStore.toggleSelectMode()
 }
 
+/** Entries for the buttons that do not fit the header on phones. */
+function phoneMenuEntries(): ContextMenuEntry[] {
+  if (!xs.value) return []
+  return [{
+    type: 'item',
+    name: t('appbar.buttons.selectVisible'),
+    icon: 'select-group',
+    action: selectVisible,
+  }]
+}
+
 function openMoreMenu(event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect()
   const x = rect ? rect.left : event.clientX
@@ -145,7 +161,7 @@ function openMoreMenu(event: MouseEvent) {
   // Markers/playlists only expose delete from the app bar (same as before).
   if (!supportsBulkEdit.value) {
     contextMenuStore.showContextMenu({
-      content: [{
+      content: [...phoneMenuEntries(), {
         type: 'item',
         name: t('common.delete'),
         icon: 'delete',
@@ -171,7 +187,7 @@ function openMoreMenu(event: MouseEvent) {
   )
 
   contextMenuStore.showContextMenu({
-    content: getContextMenu() as ContextMenuEntry[],
+    content: [...phoneMenuEntries(), ...getContextMenu() as ContextMenuEntry[]],
     selectionCount: selectedCount.value,
     x,
     y,
@@ -282,7 +298,7 @@ async function selectAll() {
 <style scoped>
 .items-selection__count {
   flex-shrink: 0;
-  margin-inline-start: 8px;
+  margin-inline: 4px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   /* Opaque base so the blurred cards under the app bar don't show through the tonal tint. */

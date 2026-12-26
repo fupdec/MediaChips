@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player settings mark the option that works only in the in-app player, and say when the separate window has no mpv or a browser opens the system player on another computer.
 - Watched folders explain how they differ from folder browsing and list the places open for browsing.
 - Settings → About has separate sections for the license, version and updates, and support with logs and feedback. A copied log starts with the app version.
+- In selection mode the number of selected items is always shown next to the button that ends the selection. On phones, “Select visible” moved to the ⋮ menu so that the row fits.
 - On narrow screens, the documentation shows either the contents or the article, with a button back to the contents.
 - NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
 - The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
