@@ -178,10 +178,12 @@
           v-if="!(itemsStore.view == 2 && type === 'media' && isVideoMedia)"
           class="item-title"
         >
-          <span
-            v-text="cardTitle"
-            :title="cardTitle"
-          />
+          <span v-if="numberedTitle" class="numbered-title" :title="cardTitle" :aria-label="cardTitle">
+            <span>{{ numberedTitle.prefix }}</span>
+            <span>{{ numberedTitle.number }}</span>
+            <span>{{ numberedTitle.suffix }}</span>
+          </span>
+          <span v-else v-text="cardTitle" :title="cardTitle" />
         </div>
         <div
           v-if="advancedUi && !lean && meta?.synonyms && item.synonyms"
@@ -315,6 +317,7 @@
 </template>
 
 <script setup lang="ts">
+import {splitNumberedTitle} from '@/utils/numberedTitle'
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -537,6 +540,8 @@ const cardTitle = computed(() =>
     ? minimalFilename.value
     : (props.item.name || ''),
 )
+
+const numberedTitle = computed(() => props.type === 'media' ? splitNumberedTitle(cardTitle.value) : null)
 
 const tagMetaId = computed((): number | null => {
   if (props.meta?.id) return props.meta.id
@@ -1171,3 +1176,23 @@ watch(
   },
 )
 </script>
+<style scoped>
+.item .description .item-title > span.numbered-title {
+  display: flex;
+  white-space: pre;
+}
+
+.numbered-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.numbered-title > span:nth-child(2) {
+  flex: none;
+  max-width: 45%;
+}
+
+.numbered-title > span:last-child {
+  flex: 1 1 0;
+}
+</style>
