@@ -30,6 +30,14 @@ export async function refreshServerConfig() {
   return data
 }
 
+/**
+ * The server leaves the library path and license out of the config until login.
+ * Call once there is a session, or the app keeps working with the blanks.
+ */
+export async function refreshLockedConfig(): Promise<void> {
+  if (useAppStore().config?.locked) await refreshServerConfig()
+}
+
 export async function initConfig() {
   // Bootstrap from this server, never a config copied from the build machine.
   let baseURL = window.location.origin

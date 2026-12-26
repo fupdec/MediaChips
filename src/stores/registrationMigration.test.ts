@@ -2,7 +2,7 @@ import {beforeEach, expect, it, vi} from 'vitest'
 import {createPinia, setActivePinia} from 'pinia'
 
 const mocks = vi.hoisted(() => ({
-  app: {config: {registration: ''}},
+  app: {config: {registration: ''} as {registration: string; locked?: boolean}},
   settings: {registration: ''},
   updateConfig: vi.fn(),
   setOption: vi.fn(),
@@ -38,6 +38,12 @@ it('preserves conflicting legacy data without replacing an existing valid key', 
   expect(mocks.updateConfig).not.toHaveBeenCalled()
   expect(mocks.settings.registration).toBe(legacy)
   expect(mocks.setOption).not.toHaveBeenCalled()
+})
+
+it('does not take a license hidden until login for a missing one', async () => {
+  mocks.app.config = {registration: '', locked: true}
+  await useRegistrationStore().migrateRegistrationFromDbIfNeeded()
+  expect(mocks.updateConfig).not.toHaveBeenCalled()
 })
 
 it('keeps legacy data if persisting the migration fails', async () => {

@@ -10,7 +10,7 @@ vi.mock('@/utils/playerWindow', () => ({destroySeparatePlayerWindow: vi.fn()}))
 vi.mock('@/utils/eventBus', () => ({default: {$emit: vi.fn()}}))
 vi.mock('@/utils/thumbDisplayCache', () => ({clearThumbDisplayCache: vi.fn()}))
 vi.mock('@/utils/fileExistenceBatcher', () => ({clearFileExistenceBatchQueue: vi.fn()}))
-import {initConfig} from './configService'
+import {initConfig, refreshLockedConfig} from './configService'
 
 beforeEach(() => {
   getServerConfig.mockReset()
@@ -52,4 +52,15 @@ it('keeps demo media requests on the static origin even during Vite development'
   } finally {
     vi.unstubAllEnvs()
   }
+})
+
+it('fetches the full config after login only when the server had blanked it', async () => {
+  Object.assign(store, {config: {locked: false}})
+  await refreshLockedConfig()
+  expect(getServerConfig).not.toHaveBeenCalled()
+
+  Object.assign(store, {config: {locked: true}})
+  getServerConfig.mockResolvedValue({data: {path: '/library', port: 12321, locked: false}})
+  await refreshLockedConfig()
+  expect(store.dbPath).toBe('/library')
 })

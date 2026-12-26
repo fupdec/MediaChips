@@ -13,6 +13,8 @@ const SETTINGS_CACHE_MS = 10_000
 interface Session {
   createdAt: number
   expiresAt: number
+  /** False when it was issued with the password off; such a session never opens a protected library. */
+  passwordChecked: boolean
 }
 
 interface SecuritySettings {
@@ -28,13 +30,13 @@ interface SettingRow {
 type AuthService = ReturnType<typeof createAuthService>
 
 /**
- * Settings that must not reach a client before it logs in: the password itself
- * and any third-party credential (tmdbApiKey, tpdbApiKey, jellyfinApiKey, …).
+ * Settings that must not reach a client before it logs in: the password itself,
+ * the license record and any third-party credential (tmdbApiKey, tpdbApiKey, jellyfinApiKey, …).
  * Matched by suffix so new keys are covered without touching this list.
  * Not /password/i — passwordProtection and passwordHint are needed by the login screen.
  */
 function isSecretSettingOption(option: string): boolean {
-  return option === 'phrase' || /(api_?key|token|secret)$/i.test(option)
+  return option === 'phrase' || option === 'registration' || /(api_?key|token|secret)$/i.test(option)
 }
 
 
@@ -121,10 +123,10 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     return settings
   }
 
-  function createSession(): string {
+  function createSession({passwordChecked = true}: {passwordChecked?: boolean} = {}): string {
     const token = crypto.randomBytes(32).toString('hex')
     const now = Date.now()
-    sessions.set(token, {createdAt: now, expiresAt: now + SESSION_TTL_MS})
+    sessions.set(token, {createdAt: now, expiresAt: now + SESSION_TTL_MS, passwordChecked})
     return token
   }
 
@@ -139,11 +141,24 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
       return false
     }
 
-    return true
+    return session.passwordChecked
   }
 
   function revokeToken(token: string) {
     sessions.delete(token)
+  }
+
+  /**
+   * After the password or its switch changes, everyone else has to log in again.
+   * The client that made the change was allowed to make it, so it stays logged in.
+   */
+  function revokeOtherSessions(req: Request) {
+    const token = extractToken(req)
+    const current = token ? sessions.get(token) : undefined
+    sessions.clear()
+    if (token && current && Date.now() <= current.expiresAt) {
+      sessions.set(token, {...current, passwordChecked: true})
+    }
   }
 
   async function isAuthRequired(): Promise<boolean> {
@@ -231,6 +246,7 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     createSession,
     validateToken,
     revokeToken,
+    revokeOtherSessions,
     isAuthRequired,
     verifyPassword,
     extractToken,
@@ -320,7 +336,7 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
       const password = req.body?.password
 
       if (!required) {
-        const token = authService.createSession()
+        const token = authService.createSession({passwordChecked: false})
         return res.json({token, required: false})
       }
 

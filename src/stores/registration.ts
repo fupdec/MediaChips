@@ -254,6 +254,10 @@ export const useRegistrationStore = defineStore('useRegistrationStore', {
     },
 
     async migrateRegistrationFromDbIfNeeded() {
+      // Before login the server hides the license: blank does not mean "none", and
+      // writing the legacy copy now could replace a newer one.
+      if (useAppStore().config?.locked) return
+
       const configRegistration = readRegistrationFromConfig()
       const dbRegistration = readRegistrationFromDbSettings()
 

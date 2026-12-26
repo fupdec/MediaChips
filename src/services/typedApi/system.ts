@@ -17,6 +17,8 @@ export type ServerConfig = {
   allowLanAccess?: boolean
   allowLanAccessEnvLocked?: boolean
   registration?: string
+  /** The client has not logged in yet: path and registration are blank. */
+  locked?: boolean
   [key: string]: unknown
 }
 

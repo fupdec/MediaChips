@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type {ApiDb} from '../../api/types/db'
 import type {BuiltinRoutesOptions} from '../types/builtinRoutes'
-import {createExpressApp} from './createApp'
+import {createExpressApp, mountProtectedRouter} from './createApp'
 import {registerBuiltinRoutes} from './builtinRoutes'
 import {createAuthMiddleware} from './auth'
 
@@ -44,13 +44,11 @@ afterEach(() => {
 
 async function startServer(authRequired = false): Promise<TestServer> {
   const {app, router} = createExpressApp()
-  if (authRequired) {
-    const authService = {
-      isAuthRequired: async () => true,
-      isRequestAuthenticated: () => false,
-    } as unknown as Parameters<typeof createAuthMiddleware>[0]
-    app.use(createAuthMiddleware(authService))
-  }
+  const authService = {
+    isAuthRequired: async () => authRequired,
+    isRequestAuthenticated: () => false,
+  } as unknown as Parameters<typeof createAuthMiddleware>[0]
+  mountProtectedRouter(app, router, createAuthMiddleware(authService))
 
   registerBuiltinRoutes({
     app,
@@ -200,6 +198,43 @@ describe('builtin browse operation routes', () => {
       expect(response.status).toBe(409)
       await expect(response.json()).resolves.toMatchObject({message: expect.stringMatching(/already exists/)})
       expect(fs.existsSync(source)).toBe(true)
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('refuses to rename a private file into a type the app serves', async () => {
+    const server = await startServer()
+    const secret = path.join(mediaRoot, 'notes.txt')
+    fs.writeFileSync(secret, 'private')
+    try {
+      const response = await post(server, '/api/browse/renameEntry', {path: secret, name: 'notes.jpg'})
+      expect(response.status).toBe(403)
+      expect(fs.existsSync(secret)).toBe(true)
+      expect(fs.existsSync(path.join(mediaRoot, 'notes.jpg'))).toBe(false)
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('returns 401 for video and transcoding routes when authentication is required', async () => {
+    const server = await startServer(true)
+    try {
+      const requests: Array<[string, string]> = [
+        ['GET', '/api/video/1?source=direct'],
+        ['GET', '/API/Video/1'],
+        ['GET', '/api/video/1/playable'],
+        ['GET', '/api/video/1/transcode/stream'],
+        ['GET', '/api/video/1/transcode/status'],
+        ['DELETE', '/api/video/1/transcode/stream'],
+        ['GET', '/api/transcode/cache'],
+        ['DELETE', '/api/transcode/cache'],
+        ['DELETE', '/api/transcode/streams'],
+      ]
+      for (const [method, url] of requests) {
+        const response = await fetch(server.baseUrl + url, {method})
+        expect(response.status, `${method} ${url}`).toBe(401)
+      }
     } finally {
       await server.close()
     }

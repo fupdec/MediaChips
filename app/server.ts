@@ -11,7 +11,7 @@ import { apiErrorMessage } from '../api/types/errors'
 import { getBestLocalIp, getAllIps } from './server/network'
 import { initializeServerConfig } from './server/serverConfig'
 import { setupDatabase } from './server/database'
-import { createExpressApp, setupStaticApp } from './server/createApp'
+import { createExpressApp, mountProtectedRouter, setupStaticApp } from './server/createApp'
 import { initAuthService, getAuthService } from './server/authRegistry'
 import { createAuthMiddleware, registerAuthRoutes } from './server/auth'
 import { registerPingRoute } from './server/pingRoute'
@@ -77,7 +77,7 @@ startEventLoopLagMonitor({
 })
 const authService = initAuthService(db, {dataDir: path.dirname(databasesPath)})
 authService.applyPendingPasswordReset(true)
-app.use(createAuthMiddleware(authService))
+mountProtectedRouter(app, router, createAuthMiddleware(authService))
 registerAuthRoutes(app, authService)
 
 // Answer Electron waitForBackend / SPA boot before Pro COUNT / machine-id and heavy graphs.

@@ -1,6 +1,7 @@
 import fsp from 'fs/promises'
 import path from 'path'
 import {normalizeMediaPath} from '../utils/normalizeUserPath'
+import {renameExposesFile} from './renameAccess'
 import {isPathInsideMediaRoots, isPathInsideRoot, listMediaRoots} from './mediaRoots'
 
 export type FsOperationEntry = {
@@ -277,6 +278,7 @@ export async function renameEntry(
   oldPath: string,
   newName: string,
   envValue?: string,
+  isLibraryPath: (filePath: string) => boolean = () => false,
 ): Promise<{renamed: string}> {
   const {resolved: resolvedOld} = await checkAccess(oldPath, envValue)
   const dir = path.dirname(resolvedOld)
@@ -292,6 +294,14 @@ export async function renameEntry(
 
   // Check the new path is also inside media roots
   await checkAccess(resolvedNew, envValue, true)
+
+  // The file browser shows more than the app serves; a new extension must not get around that.
+  if ((await fsp.stat(resolvedOld)).isFile() && renameExposesFile(resolvedOld, resolvedNew, isLibraryPath)) {
+    throw Object.assign(
+      new Error('This file cannot be renamed to a media type'),
+      {status: 403},
+    )
+  }
 
   // Check target doesn't already exist
   try {

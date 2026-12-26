@@ -22,6 +22,8 @@ import { normalizeMediaPath } from '../../utils/normalizeUserPath'
 import { isRealPathInside } from '../../utils/realPathContainment'
 import { listMediaRoots } from '../../services/mediaRoots'
 import { evaluateFileServe } from '../../services/fileServePolicy'
+import { mayLaunchProgram } from '../../services/launchablePath'
+import { createRenameAccessCheck } from '../../services/renameAccess'
 import { createMediaRepository } from '../../db/repositories/media'
 import { unlinkResolvedPath } from '../../services/localAssetCleanup'
 import { deleteDuplicateFile as deleteVerifiedDuplicate } from '../../services/duplicateFileDeletion'
@@ -47,6 +49,7 @@ export default function createTasksFileController(shared: TaskControllerShared) 
   const { db, dbPath } = shared
   const mediaRepo = createMediaRepository(db.drizzle)
   const marksRepo = createMarksRepository(db.drizzle)
+  const isRenameAllowed = createRenameAccessCheck(db)
 
   const checkFileExists = async function (req: ApiRequest, res: ApiResponse) {
     if (isRemoteMediaPath(req.body.path)) {
@@ -76,6 +79,15 @@ export default function createTasksFileController(shared: TaskControllerShared) 
         code: 'ZIP_READONLY',
         fileName: path.basename(String(old_path || new_path || '')),
         folder: path.dirname(String(old_path || new_path || '')),
+      })
+    }
+
+    // Before prepareRename: it already creates the destination folder.
+    if (!isRenameAllowed(old_path, new_path)) {
+      return sendBadRequest(res, 'This file cannot be renamed through the API', {
+        code: 'ACCESS_DENIED',
+        fileName: path.basename(new_path),
+        folder: path.dirname(new_path),
       })
     }
 
@@ -129,7 +141,12 @@ export default function createTasksFileController(shared: TaskControllerShared) 
     if (isVirtualZipPath(String(req.body.path || '')) || isVirtualZipPath(rawPath)) {
       return sendBadRequest(res, 'Cannot open files inside ZIP archives in the system file manager')
     }
-    const revealInFolder = Boolean(req.body.isDir)
+    // A relative value could also be read as an option by the OS command ("-a Terminal").
+    if (!path.isAbsolute(rawPath)) {
+      return sendBadRequest(res, 'An absolute path is required')
+    }
+    // Programs, scripts and app bundles are shown in their folder, never launched.
+    const revealInFolder = Boolean(req.body.isDir) || mayLaunchProgram(rawPath)
     const entryPath = revealInFolder ? path.dirname(rawPath) : rawPath
 
     const fail = (message: string) => sendBadRequest(res, message)

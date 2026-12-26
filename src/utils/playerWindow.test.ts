@@ -6,6 +6,7 @@ import {
   canOpenSeparatePlayer,
   destroySeparatePlayerWindow,
 } from '@/utils/playerWindow'
+import { clearAuthToken, setAuthToken } from '@/services/authSession'
 
 function mockElectronApi(partial: Partial<ElectronBridgeAPI>): ElectronBridgeAPI {
   return partial as ElectronBridgeAPI
@@ -52,6 +53,17 @@ describe('playerWindow', () => {
 
       expect(openSeparatePlayer(payload)).toBe(true)
       expect(window.electronAPI!.send).toHaveBeenCalledWith('open-player', payload)
+    })
+
+    it('hands the login over, because the player window has its own sessionStorage', () => {
+      window.electronAPI = mockElectronApi({ send: vi.fn() })
+      setAuthToken('session-1')
+      try {
+        openSeparatePlayer({ video: { id: 1 } })
+        expect(window.electronAPI!.send).toHaveBeenCalledWith('open-player', { video: { id: 1 }, authToken: 'session-1' })
+      } finally {
+        clearAuthToken()
+      }
     })
   })
 

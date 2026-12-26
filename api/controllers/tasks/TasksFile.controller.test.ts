@@ -1,6 +1,7 @@
 /**
  * @vitest-environment node
  */
+import path from 'path'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {ApiRequest, ApiResponse} from '../../types/http'
 
@@ -52,6 +53,13 @@ vi.mock('../../services/externalPlayerLaunch', () => ({
   launchExternalPlayer: vi.fn(),
 }))
 
+vi.mock('../../services/openPathInFileManager', () => ({
+  openPathInFileManager: vi.fn(async () => undefined),
+  shouldUseOsOpenCommands: () => true,
+}))
+
+import {moveFile, prepareRename} from '../../../app/tasks/moveFile'
+import {openPathInFileManager} from '../../services/openPathInFileManager'
 import createTasksFileController from './TasksFile.controller'
 
 function createResponse() {
@@ -103,5 +111,52 @@ describe('TasksFileController getFileList errors', () => {
 
     expect(res.statusCode).toBe(400)
     expect(res.body).toEqual({message: 'not directory'})
+  })
+})
+
+describe('TasksFileController openPath', () => {
+  const controller = createTasksFileController({db: {drizzle: {}} as never} as never)
+  const open = async (target: string) => {
+    const res = createResponse()
+    await controller.openPath({body: {path: target}} as ApiRequest, res)
+    return res
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('opens media with its default app', async () => {
+    const target = path.resolve('/library/clip.mp4')
+    expect((await open(target)).statusCode).toBe(200)
+    expect(openPathInFileManager).toHaveBeenCalledWith(target, {revealInFolder: false})
+  })
+
+  it('shows a program in its folder instead of launching it', async () => {
+    const target = path.resolve('/downloads/install.command')
+    expect((await open(target)).statusCode).toBe(200)
+    expect(openPathInFileManager).toHaveBeenCalledWith(target, {revealInFolder: true})
+  })
+
+  it('refuses a value the OS command could read as an option', async () => {
+    expect((await open('-aTerminal')).statusCode).toBe(400)
+    expect(openPathInFileManager).not.toHaveBeenCalled()
+  })
+})
+
+describe('TasksFileController renameFile', () => {
+  it('does not touch files outside the library', async () => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const controller = createTasksFileController({db: {drizzle: {}} as never} as never)
+    const res = createResponse()
+    await controller.renameFile({
+      body: {old_path: path.resolve('/home/me/notes.txt'), new_path: path.resolve('/home/me/notes.jpg')},
+    } as ApiRequest, res)
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({code: 'ACCESS_DENIED'})
+    expect(prepareRename).not.toHaveBeenCalled()
+    expect(moveFile).not.toHaveBeenCalled()
   })
 })

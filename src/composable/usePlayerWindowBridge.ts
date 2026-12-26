@@ -5,6 +5,9 @@ import { usePlayerStore } from '@/stores/player'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import { subscribeElectronIpc } from '@/utils/electronIpc'
 import { isStandalonePlayerRoute } from '@/utils/playerWindow'
+import { getAuthToken, setAuthToken } from '@/services/authSession'
+import { refreshLockedConfig } from '@/services/configService'
+import eventBus from '@/utils/eventBus'
 import type { MediaItem } from '@/types/stores'
 import type { PlayVideoPayload } from '@/services/electronBridge'
 import type {
@@ -72,12 +75,33 @@ export function usePlayerWindowBridge({
     cleanups = []
   }
 
+  /** Take over the main window's login before the first request for the video. */
+  const adoptSession = async (token: string) => {
+    const changed = getAuthToken() !== token
+    if (changed) setAuthToken(token)
+    try {
+      await refreshLockedConfig()
+    } catch (error) {
+      console.warn('Failed to refresh config in the player window:', error)
+    }
+    if (!changed) return
+    appStore.isLocked = false
+    eventBus.$emit('app:authenticated')
+  }
+
   const attach = ({ onPlayVideo, onStopPlaying }: PlayerWindowBridgeAttachOptions) => {
     detach()
 
     if (window.electronAPI?.on) {
-      const handlePlayVideo = (...args: unknown[]) => {
+      let latestPlay = 0
+      const handlePlayVideo = async (...args: unknown[]) => {
         const data = args[1] as PlayVideoPayload | undefined
+        const play = ++latestPlay
+        if (data?.authToken) {
+          await adoptSession(data.authToken)
+          // Another video was opened (or playback stopped) while the session was being set up.
+          if (play !== latestPlay) return
+        }
         if (data?.video) {
           onPlayVideo(data.video as MediaItem, (data.videos ?? []) as MediaItem[], data.time)
           return
@@ -86,6 +110,7 @@ export function usePlayerWindowBridge({
       }
 
       const handleStopPlaying = () => {
+        latestPlay += 1
         onStopPlaying()
       }
 

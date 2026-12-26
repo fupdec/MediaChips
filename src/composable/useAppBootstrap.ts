@@ -7,7 +7,7 @@ import {useI18n} from 'vue-i18n'
 import {loadLocale} from '@/i18n/loadLocale'
 import {typedApi} from '@/services/typedApi'
 import {getAuthToken, clearAuthToken} from '@/services/authSession'
-import {refreshServerConfig, updateConfig} from '@/services/configService'
+import {refreshLockedConfig, refreshServerConfig, updateConfig} from '@/services/configService'
 import {getWatchedFolders} from '@/services/watcherService'
 import {getActiveWatchedFolders} from '@/services/watcherUtils'
 import {useWatcher} from '@/composable/Watcher'
@@ -638,6 +638,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     eventBus.off('updateVideoFrames', handleUpdateVideoFrames)
     eventBus.off('app:database-changed', handleDatabaseChanged)
     eventBus.off('app:authenticated', handleAuthenticated)
+    eventBus.off('app:authenticated', handlePlayerAuthenticated)
   }
 
   async function markAppReady(): Promise<void> {
@@ -679,7 +680,15 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       })
   }
 
+  // The window warms up before it gets the main window's session, so on a protected
+  // library the server refused its first requests.
+  const handlePlayerAuthenticated: Handler = () => {
+    loadPlayerBackgroundData()
+    void initSettings()
+  }
+
   async function bootstrapPlayerWindow(): Promise<void> {
+    eventBus.on('app:authenticated', handlePlayerAuthenticated)
     setupPlayerElectronListeners()
     bindMarkImageRelay()
     store.is_app_ready = true
@@ -711,6 +720,12 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     notifyMainWindowReady()
     logRendererStartup('vue mount / main-app-ready', startupT0)
 
+    // After a reload the session is still there, but Electron hands over the pre-login config.
+    if (getAuthToken()) {
+      await refreshLockedConfig().catch((error: unknown) => {
+        console.warn('Failed to refresh config for the restored session:', error)
+      })
+    }
     await initSettings()
     logRendererStartup('settings ready', startupT0)
     applyTheme()

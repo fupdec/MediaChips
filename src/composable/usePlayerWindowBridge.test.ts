@@ -1,6 +1,7 @@
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
 import {ref} from 'vue'
 import {usePlayerWindowBridge} from '@/composable/usePlayerWindowBridge'
+import {clearAuthToken, getAuthToken} from '@/services/authSession'
 import type { MediaItem } from '@/types/stores'
 import type { ElectronBridgeAPI } from '@shared/electron/ipc'
 
@@ -9,9 +10,9 @@ function mockElectronApi(partial: Partial<ElectronBridgeAPI>): ElectronBridgeAPI
 }
 
 const routeRef = ref<{ query: Record<string, string> }>({query: {}})
-const appState = {app_title: 'MediaChips Test'}
+const appState = {app_title: 'MediaChips Test', isLocked: false}
 const playerState = {mediaWindowTitle: ''}
-const emitMock = vi.fn()
+const {emitMock, refreshLockedConfigMock} = vi.hoisted(() => ({emitMock: vi.fn(), refreshLockedConfigMock: vi.fn()}))
 const getItemsFromDbMock = vi.fn()
 
 vi.mock('vue-router', () => ({
@@ -31,10 +32,13 @@ vi.mock('@/stores/player', () => ({
 }))
 
 vi.mock('@/utils/eventBus', () => ({
+  default: {$emit: emitMock},
   useEventBus: () => ({
     emit: emitMock,
   }),
 }))
+
+vi.mock('@/services/configService', () => ({refreshLockedConfig: refreshLockedConfigMock}))
 
 vi.mock('@/composable/itemsListSync', () => ({
   useItemsListSync: () => ({
@@ -168,6 +172,41 @@ describe('usePlayerWindowBridge', () => {
     unsubscribes.forEach((unsubscribe) => {
       expect(unsubscribe).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('takes over the main window login before playing', async () => {
+    const listeners = new Map<string, (...args: unknown[]) => void>()
+    window.electronAPI = mockElectronApi({
+      on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+        listeners.set(event, handler)
+        return vi.fn()
+      }),
+    })
+    let configReady = () => {}
+    refreshLockedConfigMock.mockImplementation(() => new Promise<void>((resolve) => { configReady = resolve }))
+    appState.isLocked = true
+    const onPlayVideo = vi.fn()
+    usePlayerWindowBridge().attach({onPlayVideo, onStopPlaying: vi.fn()})
+    const play = (id: number) => listeners.get('play-video')?.(null, {video: {id}, videos: [], time: 0, authToken: 'session-1'})
+
+    try {
+      play(1)
+      expect(getAuthToken()).toBe('session-1')
+      expect(onPlayVideo).not.toHaveBeenCalled()
+      configReady()
+      await vi.waitFor(() => expect(onPlayVideo).toHaveBeenCalledWith({id: 1}, [], 0))
+      expect(appState.isLocked).toBe(false)
+      expect(emitMock).toHaveBeenCalledExactlyOnceWith('app:authenticated')
+
+      // Stopped while the session is still being set up: the video must not start afterwards.
+      play(2)
+      listeners.get('stop-playing-video')?.()
+      configReady()
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(onPlayVideo).toHaveBeenCalledTimes(1)
+    } finally {
+      clearAuthToken()
+    }
   })
 
   it('exits electron fullscreen on macOS when needed', () => {

@@ -438,7 +438,10 @@ async function loadConfig() {
     if (!electronConfigListenerBound) {
       electronConfigListenerBound = true
       window.electronAPI?.on?.("config", (config: unknown) => {
-        if (!isConfigLoaded.value || isPlayerWindow.value) {
+        // The shell fetches its copy without a session, so it may be the blanked one;
+        // never let that replace the full config this window already has.
+        const lostAccess = isConfigLoaded.value && (config as ServerConfigPayload).locked && !app.config?.locked
+        if ((!isConfigLoaded.value || isPlayerWindow.value) && !lostAccess) {
           applyConfig(config as ServerConfigPayload);
         }
       });

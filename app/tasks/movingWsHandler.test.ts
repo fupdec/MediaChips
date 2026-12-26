@@ -166,6 +166,19 @@ describe('createMovingWsHandler', () => {
     expect(ws.messages).toEqual([{type: 'close', moved: 0, failed: 1, total: 1}])
   })
 
+  it('refuses to rename a file outside the library', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const ws = createMockWebSocket()
+    createMovingWsHandler(db)(ws, req)
+
+    await ws.emit('message', JSON.stringify({type: 'rename', old_path: '/home/me/notes.txt', new_path: '/home/me/notes.jpg'}))
+
+    expect(prepareRename).not.toHaveBeenCalled()
+    expect(moveFile).not.toHaveBeenCalled()
+    expect(ws.messages).toContainEqual(expect.objectContaining({type: 'error', code: 'ACCESS_DENIED'}))
+    expect(ws.messages[ws.messages.length - 1]).toMatchObject({type: 'close', moved: 0, failed: 1})
+  })
+
   it('returns an error close payload for invalid JSON', async () => {
     const ws = createMockWebSocket()
     createMovingWsHandler(db)(ws, req)

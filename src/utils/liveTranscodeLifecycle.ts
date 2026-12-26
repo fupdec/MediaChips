@@ -1,3 +1,5 @@
+import {getAuthToken} from '@/services/authSession'
+
 const LIVE_TRANSCODE_SESSION_KEY = 'mcLiveTranscodeMediaId'
 
 export function markLiveTranscodeSession(mediaId: number | string | null | undefined): void {
@@ -49,6 +51,12 @@ export function clearHoverPreviewSurface(videoEl: HTMLVideoElement | null | unde
   abortVideoPlayback(videoEl)
 }
 
+// Plain fetch (keepalive on page unload), so the session token is added by hand.
+function authHeaders(): {headers?: Record<string, string>} {
+  const token = getAuthToken()
+  return token ? {headers: {Authorization: `Bearer ${token}`}} : {}
+}
+
 export function stopLiveTranscodeRequest(
   stopUrl: string | null | undefined,
   { keepalive = false }: { keepalive?: boolean } = {},
@@ -58,6 +66,7 @@ export function stopLiveTranscodeRequest(
   return fetch(stopUrl, {
     method: 'DELETE',
     keepalive,
+    ...authHeaders(),
   }).catch(() => {}) as Promise<void>
 }
 
@@ -70,6 +79,7 @@ export function stopAllLiveTranscodeStreams(
   return fetch(stopAllUrl, {
     method: 'DELETE',
     keepalive,
+    ...authHeaders(),
   }).catch(() => {}) as Promise<void>
 }
 

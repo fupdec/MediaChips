@@ -10,8 +10,10 @@ import type {
   WsHandler,
   WsOutboundPayload,
 } from '../types/websockets'
+import type { PreparedRenameItem } from '../types/moveFile'
 import { asMoveError, errorMessage } from '../types/websockets'
 import type { Request } from 'express'
+import path from 'path'
 import { createMediaRepository } from '../../api/db/repositories/media'
 import {
   checkBatchDiskSpace,
@@ -22,8 +24,10 @@ import {
   prepareRename,
 } from './moveFile'
 import { normalizeMoveMessageItems } from './wsHelpers'
+import { createRenameAccessCheck } from '../../api/services/renameAccess'
 
 export function createMovingWsHandler(db: ApiDb): WsHandler {
+  const isRenameAllowed = createRenameAccessCheck(db)
   return (ws: AppWebSocket, _req: Request) => {
     const PROGRESS_MIN_MS = 100
     let lastProgressAt = 0
@@ -240,7 +244,16 @@ export function createMovingWsHandler(db: ApiDb): WsHandler {
         return
       }
 
-      const prepared = await prepareRename(oldPath, newPath)
+      // Before prepareRename: it already creates the destination folder.
+      const prepared = isRenameAllowed(oldPath, newPath)
+        ? await prepareRename(oldPath, newPath)
+        : {
+            oldPath,
+            newPath,
+            fileName: path.basename(String(newPath)),
+            folder: path.dirname(String(newPath)),
+            error: {code: 'ACCESS_DENIED', message: 'This file cannot be renamed'},
+          } satisfies PreparedRenameItem
 
       if (prepared.error) {
         send({

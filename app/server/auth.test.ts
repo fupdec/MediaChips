@@ -128,7 +128,7 @@ describe('login hardening', () => {
 
 describe('secret settings', () => {
   it('treats the password and third-party credentials as secret', () => {
-    for (const option of ['phrase', 'tmdbApiKey', 'tpdbApiKey', 'jellyfinApiKey', 'plexToken', 'clientSecret']) {
+    for (const option of ['phrase', 'tmdbApiKey', 'tpdbApiKey', 'jellyfinApiKey', 'plexToken', 'clientSecret', 'registration']) {
       expect(isSecretSettingOption(option)).toBe(true)
     }
   })
@@ -155,5 +155,36 @@ describe('settings sanitizing', () => {
     expect(value(true, true)).toEqual({phrase: '', tmdbApiKey: 'tmdb-key', passwordHint: 'pet name'})
     expect(value(false, true)).toEqual({phrase: '', tmdbApiKey: '', passwordHint: 'pet name'})
     expect(value(false, false)).toEqual({phrase: '', tmdbApiKey: 'tmdb-key', passwordHint: 'pet name'})
+  })
+})
+
+describe('sessions', () => {
+  const service = () => createAuthService({} as Parameters<typeof createAuthService>[0])
+  const withToken = (token: string) => ({headers: {authorization: `Bearer ${token}`}, query: {}}) as unknown as Parameters<ReturnType<typeof service>['revokeOtherSessions']>[0]
+
+  it('ends every session but the one that changed the password', () => {
+    const auth = service()
+    const mine = auth.createSession()
+    const other = auth.createSession()
+    auth.revokeOtherSessions(withToken(mine))
+    expect(auth.validateToken(mine)).toBe(true)
+    expect(auth.validateToken(other)).toBe(false)
+  })
+
+  it('does not let a token issued without a password open a protected library', () => {
+    const auth = service()
+    const token = auth.createSession({passwordChecked: false})
+    expect(auth.validateToken(token)).toBe(false)
+    // The one who turns the password on keeps working.
+    auth.revokeOtherSessions(withToken(token))
+    expect(auth.validateToken(token)).toBe(true)
+  })
+
+  it('ends all sessions when the change came without one', () => {
+    const auth = service()
+    const token = auth.createSession()
+    auth.revokeOtherSessions(withToken('unknown'))
+    expect(auth.validateToken(token)).toBe(false)
+    expect(auth.validateToken('unknown')).toBe(false)
   })
 })

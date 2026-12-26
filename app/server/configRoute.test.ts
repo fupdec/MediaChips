@@ -28,6 +28,7 @@ async function startServer(authRequired = false, authenticated = false): Promise
     ips: ['192.168.0.177'],
     hostname: 'mediachips-pc',
     tpdbApiKey: 'tpdb-secret',
+    registration: '{"license_code":"ABC"}',
   } satisfies ServerConfig, path.join(os.tmpdir(), 'mediachips-config-route'), authService)
 
   const server = createServer(app)
@@ -72,6 +73,18 @@ describe('GET /api/config', () => {
     server = await startServer(true, false)
     const body = await (await fetch(server.baseUrl + '/api/config')).json() as {tpdbApiKey: string}
     expect(body.tpdbApiKey).toBe('')
+  })
+
+  it('hides the license and the library path until login', async () => {
+    server = await startServer(true, false)
+    const before = await (await fetch(server.baseUrl + '/api/config')).json()
+    expect(before).toMatchObject({locked: true, registration: '', path: ''})
+    await server.close()
+
+    server = await startServer(true, true)
+    const after = await (await fetch(server.baseUrl + '/api/config')).json()
+    expect(after).toMatchObject({locked: false, registration: '{"license_code":"ABC"}'})
+    expect(after.path).toMatch(/db1$/)
   })
 
   it('returns API keys after login', async () => {

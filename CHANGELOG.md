@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - With password protection on, a request whose path used a different capitalisation (`/API/...` instead of `/api/...`) no longer skips the login check, so a client on the network cannot turn the password off, read stored keys or call the library API without signing in.
+- With password protection on, video streams and transcoding controls need a login like everything else. They could be opened without one. The separate player window gets the login from the main window.
+- Changing the password, or turning protection on or off, logs out every other device. Older logins used to stay valid for up to a week.
+- The library location and license details are no longer sent to clients that have not logged in.
+- “Open file” requests over the network show programs, scripts and files without an extension in their folder instead of starting them.
+- Requests to rename a file by its path only work for library files, and the file browser no longer renames a file into a type that would make a private file readable.
 
 ### Fixed
 

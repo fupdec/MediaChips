@@ -7,6 +7,7 @@ import {
   installLiveTranscodeUnloadGuard,
   abortVideoPlayback,
 } from '@/utils/liveTranscodeLifecycle'
+import {setAuthToken} from '@/services/authSession'
 
 describe('liveTranscodeLifecycle', () => {
   beforeEach(() => {
@@ -58,6 +59,19 @@ describe('liveTranscodeLifecycle', () => {
       keepalive: false,
     })
     expect(getMarkedLiveTranscodeMediaId()).toBeNull()
+  })
+
+  it('sends the session token, or a protected server ignores the stop', async () => {
+    setAuthToken('session-1')
+    await cleanupOrphanedLiveTranscode({
+      buildStopUrl: (mediaId) => `/api/video/${mediaId}/transcode/stream`,
+      stopAllUrl: '/api/transcode/streams',
+    })
+    expect(fetch).toHaveBeenCalledWith('/api/transcode/streams', {
+      method: 'DELETE',
+      keepalive: false,
+      headers: {Authorization: 'Bearer session-1'},
+    })
   })
 
   it('sends keepalive stop request on pagehide', () => {

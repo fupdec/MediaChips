@@ -1,5 +1,5 @@
 import {libraryMaintenanceMiddleware} from './libraryMaintenance'
-import type { Express, Request, Response, NextFunction } from 'express'
+import type { Express, Request, RequestHandler, Response, Router, NextFunction } from 'express'
 import {projectPath} from '../../shared/projectRoot'
 import history from 'connect-history-api-fallback'
 import express from 'express'
@@ -48,9 +48,16 @@ function createExpressApp() {
   })
 
   app.use(libraryMaintenanceMiddleware)
-  app.use(router)
 
+  // The router is not mounted here: it carries video streams, so it must come after
+  // the password check (see mountProtectedRouter).
   return {app, router}
+}
+
+/** The password check first, then the router — in the other order its routes need no login. */
+function mountProtectedRouter(app: Express, router: Router, authMiddleware: RequestHandler) {
+  app.use(authMiddleware)
+  app.use(router)
 }
 
 function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
@@ -91,4 +98,4 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
   app.use(express.static(src))
 }
 
-export { createExpressApp, setupStaticApp }
+export { createExpressApp, mountProtectedRouter, setupStaticApp }

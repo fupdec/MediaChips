@@ -10,6 +10,7 @@ const {
   sanitizeSettingRow,
   isRequestAuthenticated,
   invalidateSettingsCache,
+  revokeOtherSessions,
   isLanAccessEnvLocked,
   applyLanAccessChange,
 } = vi.hoisted(() => ({
@@ -21,6 +22,7 @@ const {
   sanitizeSettingRow: vi.fn(),
   isRequestAuthenticated: vi.fn(),
   invalidateSettingsCache: vi.fn(),
+  revokeOtherSessions: vi.fn(),
   isLanAccessEnvLocked: vi.fn(),
   applyLanAccessChange: vi.fn(),
 }))
@@ -40,6 +42,7 @@ vi.mock('../../app/server/authRegistry', () => ({
     sanitizeSettingRow,
     isRequestAuthenticated,
     invalidateSettingsCache,
+    revokeOtherSessions,
   }),
 }))
 
@@ -152,6 +155,21 @@ describe('Setting.controller', () => {
     await controller.update(req, createResponse())
 
     expect(upsertByOption).toHaveBeenLastCalledWith('phrase', '')
+  })
+
+  it('ends other sessions when the password or its switch changes', async () => {
+    findByOption.mockReturnValue({option: 'passwordProtection', value: '1'})
+    const save = (option: string, value: string) =>
+      controller.update({params: {option}, body: {value}} as unknown as ApiRequest, createResponse())
+
+    await save('passwordProtection', '1')
+    await save('theme', 'dark')
+    expect(revokeOtherSessions).not.toHaveBeenCalled()
+
+    await save('passwordProtection', '0')
+    expect(revokeOtherSessions).toHaveBeenCalledTimes(1)
+    await save('phrase', 'hunter2')
+    expect(revokeOtherSessions).toHaveBeenCalledTimes(2)
   })
 
   it('blocks LAN access updates when controlled by environment', async () => {

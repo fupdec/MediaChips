@@ -20,6 +20,7 @@ import { listMediaRoots } from '../../api/services/mediaRoots'
 import { listBrowseDirectory } from '../../api/services/browseDirectory'
 import { listSystemPlaces } from '../../api/services/systemPlaces'
 import { deleteEntries, copyEntries, moveEntries, validateEntries, createFolder, createFile, renameEntry } from '../../api/services/browseOperations'
+import { createLibraryPathCheck } from '../../api/services/libraryPathCheck'
 import { syncMediaPathsForMoves } from '../../api/services/browseMediaPathSync'
 import { invalidateMediaDerivedCaches } from '../../api/services/mediaCacheInvalidation'
 import { saveConfigFile } from './configFile'
@@ -301,6 +302,7 @@ function registerBuiltinRoutes({
     }
   })
 
+  const isLibraryPath = createLibraryPathCheck(db)
   app.post('/api/browse/renameEntry', async (req: ApiRequest, res: ApiResponse) => {
     try {
       const oldPath = String(req.body?.path || '').trim()
@@ -308,7 +310,7 @@ function registerBuiltinRoutes({
       if (!oldPath || !newName) {
         throw Object.assign(new Error('Path and name are required'), {status: 400})
       }
-      const result = await renameEntry(oldPath, newName)
+      const result = await renameEntry(oldPath, newName, undefined, isLibraryPath)
       if (result.renamed && result.renamed !== oldPath) {
         syncMovedMediaPaths(db, [oldPath], path.dirname(result.renamed), result.renamed)
       }

@@ -67,7 +67,9 @@ export function registerConfigRoute(
       hostname: config.hostname,
       port: config.port,
       appVersion: (packageJson.version || '1.0.0').replace(/(-beta)+$/i, '-beta'),
-      path: activeDb ? path.join(databasesPath, activeDb.id) : '',
+      // Set while the client still has to log in: the values below are blanked for it.
+      locked: hideSecrets,
+      path: activeDb && !hideSecrets ? path.join(databasesPath, activeDb.id) : '',
       databases: config.databases || [],
       activeDatabase: activeDb,
       // Set when the active library cannot be served (e.g. written by a newer build).
@@ -80,7 +82,7 @@ export function registerConfigRoute(
       },
       allowLanAccess: isLanAccessEnabled(),
       allowLanAccessEnvLocked: isLanAccessEnvLocked(),
-      registration: typeof config.registration === 'string' ? config.registration : '',
+      registration: !hideSecrets && typeof config.registration === 'string' ? config.registration : '',
       minimizeToTray: readMinimizeToTrayConfig(config as unknown as Record<string, unknown>),
       ...buildGlobalSettingsPayload(config, hideSecrets),
       ...(typeof config.onboardingCompleted === 'string' ? { onboardingCompleted: config.onboardingCompleted } : {}),

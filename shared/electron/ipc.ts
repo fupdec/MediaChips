@@ -208,6 +208,8 @@ export interface PlayVideoPayload {
   videos?: Array<Record<string, unknown>>
   time?: number
   store?: unknown
+  /** Session of the main window: sessionStorage is not shared between windows. */
+  authToken?: string
 }
 
 export interface OpenPlayerPayload {
@@ -215,6 +217,7 @@ export interface OpenPlayerPayload {
   video?: Record<string, unknown>
   videos?: Array<Record<string, unknown>>
   time?: number
+  authToken?: string
 }
 
 export interface RemoveEntitiesPayload {

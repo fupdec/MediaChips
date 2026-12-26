@@ -84,6 +84,9 @@ export default function (db: ApiDb) {
         return sendOk(res, [1])
       }
 
+      const isPasswordOption = option === 'phrase' || option === 'passwordProtection'
+      const previousValue = isPasswordOption ? settingsRepo.findByOption(option)?.value ?? '' : ''
+
       if (option === 'phrase') {
         // Always hash, even if the client sends something hash-shaped.
         const plain = String(req.body.value ?? '')
@@ -92,8 +95,14 @@ export default function (db: ApiDb) {
         settingsRepo.upsertByOption(option, req.body.value)
       }
 
-      if (option === 'phrase' || option === 'passwordProtection') {
-        getAuthService().invalidateSettingsCache()
+      if (isPasswordOption) {
+        const authService = getAuthService()
+        authService.invalidateSettingsCache()
+        // A session from before the change must not outlive it. Saving the same switch value
+        // again is not a change; a new password always is.
+        if (option === 'phrase' || String(req.body.value ?? '') !== String(previousValue)) {
+          authService.revokeOtherSessions(req)
+        }
       }
 
       sendOk(res, [1])
