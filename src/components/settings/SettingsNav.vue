@@ -13,6 +13,7 @@
         <v-list-item
           :id="item.docId"
           :value="item.value"
+          @click="emit('select-tab')"
           :slim="compact"
           class="settings-nav__item"
         >
@@ -69,6 +70,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'select-section': [section: string]
+  'select-tab': []
 }>()
 
 const {t} = useI18n()

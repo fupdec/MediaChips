@@ -12,9 +12,9 @@
       :hover="true"
     >
       <div class="item_preview">
-        <v-img
-          v-if="coverSrc"
-          :src="coverSrc"
+        <GalleryThumb
+          v-if="gallery.coverMediaId"
+          :media-id="gallery.coverMediaId"
           :aspect-ratio="aspectRatio"
           :transition="false"
           class="main-img"
@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import GalleryThumb from './GalleryThumb.vue'
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
@@ -79,7 +80,6 @@ import type {GalleryListItem} from '@shared/galleries'
 
 const props = defineProps<{
   gallery: GalleryListItem
-  coverSrc: string
   subtitle: string
   aspectRatio: number
 }>()

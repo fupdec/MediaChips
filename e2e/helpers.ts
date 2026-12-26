@@ -163,7 +163,12 @@ export async function openSettingsTab(page: Page, tabId: string) {
   await page.goto('/settings')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
-  await page.locator(`#${tabId}`).click()
+  const tab = page.locator(`#${tabId}`)
+  await expect(tab).toBeAttached()
+  // Narrow screens keep the section list collapsed behind a button.
+  const toggle = page.locator('[aria-controls="settings-sections"]')
+  if (await toggle.isVisible()) await toggle.click()
+  await tab.click()
 }
 
 export type MediaTypeRow = {

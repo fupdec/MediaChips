@@ -45,7 +45,7 @@
       >
         <template #prepend>
           <v-avatar rounded="lg" size="44" class="me-3">
-            <v-img :src="coverSrc(item)" cover />
+            <GalleryThumb v-if="item.coverMediaId" :media-id="item.coverMediaId" cover />
           </v-avatar>
         </template>
       </v-list-item>
@@ -56,11 +56,10 @@
 <script setup lang="ts">
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useAppStore} from '@/stores/app'
 import AppDialog from '@/components/elements/AppDialog.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
-import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import GalleryThumb from './GalleryThumb.vue'
 import {getTagImagesPref} from '@/utils/galleryPrefs'
 import type {GalleryListItem} from '@shared/galleries'
 
@@ -73,7 +72,6 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
-const appStore = useAppStore()
 
 const items = ref<GalleryListItem[]>([])
 const query = ref('')
@@ -90,9 +88,6 @@ const buttons = computed(() => [{
   loading: busy.value,
   action: createAndAdd,
 }])
-
-const coverSrc = (item: GalleryListItem) =>
-  item.coverMediaId == null ? '' : (resolveMediaThumbDisplayUrl(appStore.mediaPath, 'images', item.coverMediaId) ?? '')
 
 function notify(type: 'success' | 'error', text: string) {
   setNotification({type, title: type === 'error' ? t('common.error') : undefined, text})

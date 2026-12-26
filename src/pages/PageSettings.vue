@@ -5,7 +5,20 @@
         <div class="settings-page-layout__search">
           <SettingsSearch :items="searchItems" @select="openSearchResult"/>
         </div>
+        <v-btn
+          v-if="smAndDown"
+          block variant="tonal" color="primary"
+          :aria-expanded="navOpen"
+          aria-controls="settings-sections"
+          :append-icon="navOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+          @click="navOpen = !navOpen"
+        >
+          {{ t('common.settings') }} · {{ activeNavItem.label }}
+        </v-btn>
         <SettingsNav
+          v-show="!smAndDown || navOpen"
+          id="settings-sections"
+          @select-tab="closeNavigation"
           v-model="tab"
           :items="visibleNavItems"
           :sections="contentsLinks"
@@ -15,7 +28,7 @@
         />
       </aside>
 
-      <div ref="contentRef" class="settings-page-layout__content" data-page-scroll>
+      <div ref="contentRef" tabindex="-1" class="settings-page-layout__content" data-page-scroll>
         <v-container max-width="960" class="settings-page-layout__container">
           <SettingsTabHeader
             :title="activeNavItem.label"
@@ -246,6 +259,7 @@ import {CORE_SETTINGS_TABS, resolveSettingsLocation, settingsPanelTab} from '@/u
 import type {SettingsSearchItem} from '@/utils/settingsNavigation'
 import DialogChangeHistory from '@/components/dialogs/DialogChangeHistory.vue'
 import SettingsChangeHistoryStorage from '@/components/settings/database/SettingsChangeHistoryStorage.vue'
+import {useDisplay} from 'vuetify'
 import {computed, ref, onMounted, onBeforeUnmount, watch, nextTick, defineAsyncComponent} from "vue"
 import {useRoute, useRouter} from "vue-router"
 import {useI18n} from "vue-i18n"
@@ -351,6 +365,8 @@ const About = defineAsyncComponent(() =>
   import("@/components/app/About.vue")
 )
 
+const {smAndDown} = useDisplay()
+const navOpen = ref(false)
 const tab = ref("general")
 const maintenanceSection = ref<string>()
 const contentRef = ref<HTMLElement | null>(null)
@@ -410,7 +426,17 @@ function openContentsSection(section: string) {
   if (item) openSearchResult(item)
 }
 
+function closeNavigation() {
+  if (!smAndDown.value) return
+  navOpen.value = false
+  nextTick(() => {
+    scrollSettingsToTop()
+    contentRef.value?.focus({preventScroll: true})
+  })
+}
+
 function openSearchResult(item: SettingsSearchItem) {
+  closeNavigation()
   const query = {tab: item.tab, section: item.section}
   if (route.query.tab === item.tab && route.query.section === item.section) applyRouteSettings()
   else void router.push({path: '/settings', query})
@@ -473,6 +499,7 @@ function scheduleScrollToSection(sectionId: string) {
 }
 
 function applyRouteSettings() {
+  navOpen.value = false
   applyingRoute.value = true
   ++scrollRequest
   const location = resolveSettingsLocation(

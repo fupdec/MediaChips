@@ -130,7 +130,7 @@
     </v-card>
 
     <v-alert
-      v-if="settingsStore.show_ip_at_home_screen === '1'"
+      v-if="settingsStore.show_ip_at_home_screen === '1' && apiUrl"
       type="info"
       icon="mdi-web"
       class="mb-6"
@@ -346,8 +346,7 @@ async function onChooseLibraryFolder() {
 }
 
 const apiUrl = computed(() =>
-  resolveLanShareUrl(store.config as Parameters<typeof resolveLanShareUrl>[0])
-  || store.localhost,
+  resolveLanShareUrl(store.config as Parameters<typeof resolveLanShareUrl>[0]),
 )
 
 const mediaWidgetsEnabled = computed(() => ({
@@ -477,7 +476,7 @@ function emitShowDocs() {
 }
 
 function copy() {
-  navigator.clipboard.writeText(apiUrl.value)
+  if (apiUrl.value) navigator.clipboard.writeText(apiUrl.value)
 }
 
 async function hideAlert() {

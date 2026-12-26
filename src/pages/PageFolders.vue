@@ -246,6 +246,7 @@
                 </span>
               </v-btn>
               <v-btn
+                v-if="fsRootPath"
                 :aria-label="t('folders_browser.new_folder')"
                 size="small"
                 variant="tonal"
@@ -258,6 +259,7 @@
                 <v-icon size="18" icon="mdi-folder-plus-outline"/>
               </v-btn>
               <v-btn
+                v-if="fsRootPath"
                 :aria-label="t('folders_browser.new_file')"
                 size="small"
                 variant="tonal"
@@ -290,6 +292,7 @@
                 </template>
               </FolderTagsMenu>
               <v-btn
+                v-if="fsRootPath"
                 :aria-label="t('folders_browser.reveal')"
                 size="small"
                 variant="tonal"
@@ -1887,8 +1890,13 @@ async function loadBrowse() {
   }
 
   if (diskResult.status !== 'fulfilled') {
-    const err = diskResult.reason as {response?: {data?: {message?: string}}; message?: string}
-    fsError.value = err?.response?.data?.message || err?.message || t('folders_browser.browser_load_error')
+    const err = diskResult.reason as {response?: {status?: number; data?: {message?: string}}; message?: string}
+    // Indexed parents may sit outside the permitted disk roots. Keep only the catalog view.
+    if (err?.response?.status === 403) {
+      if (!libraryFolders.length && !libraryMedia.length) fsError.value = t('folders_browser.browser_load_error')
+    } else {
+      fsError.value = err?.response?.data?.message || err?.message || t('folders_browser.browser_load_error')
+    }
     fsEntries.value = []
     pendingFiles.value = []
     missingMedia.value = []
@@ -2488,7 +2496,7 @@ function onBrowserKeyDown(event: KeyboardEvent) {
     ctrlKey: event.ctrlKey,
     altKey: event.altKey,
     shiftKey: event.shiftKey,
-    canCreate: Boolean(currentPath.value) && !isRemoteBrowse.value,
+    canCreate: Boolean(currentPath.value && fsRootPath.value) && !isRemoteBrowse.value,
     canEditEntries: !itemsStore.isSelect && !isRemoteBrowse.value,
     focusedKind: current?.kind ?? null,
     hasSelection: fsSelection.selectedEntries.length > 0,

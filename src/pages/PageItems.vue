@@ -1,6 +1,6 @@
 <template>
   <LayoutItems
-    v-if="appStore.localhost && appStore.is_app_ready"
+    v-if="appStore.localhost && appStore.is_app_ready && !needsMediaType"
     :items_type="itemsType"
     :mediaTypeId="mediaTypeId"
     :metaId="metaId"
@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import {computed, watch} from 'vue'
-import {useRoute} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import LayoutItems from '@/layouts/LayoutItems.vue'
 
 import {useItemsStore} from '@/stores/items'
@@ -21,6 +21,7 @@ import type {ItemsPageType} from '@/types/itemsPage'
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
 const route = useRoute()
+const router = useRouter()
 
 const env = computed(() => itemsStore.environment)
 
@@ -46,6 +47,15 @@ const itemsType = computed((): ItemsPageType => {
   }
   return (itemsStore.type as ItemsPageType) || 'media'
 })
+
+// Resolve the canonical URL before mounting the grid, just like a sidebar click.
+const needsMediaType = computed(() => route.path === '/media' && !mediaTypeId.value)
+watch(() => {
+  if (!needsMediaType.value || !appStore.is_app_ready) return
+  return appStore.mediaTypes.find(type => !type.hidden)?.id ?? appStore.mediaTypes[0]?.id
+}, id => {
+  if (id) void router.replace({path: route.path, query: {...route.query, mediaTypeId: id}, hash: route.hash})
+}, {immediate: true})
 
 function applyRouteContext() {
   env.value.media_type_id = readQueryId('mediaTypeId')

@@ -76,6 +76,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Reloading or closing the page while files are being moved no longer blocks new moves for up to three minutes with “running in another window”.
+- Direct visits to /media open a media type. Home only offers a network link when LAN sharing is available.
+- Gallery covers and images now request missing previews after quick imports. Indexed folders outside disk access roots stay browsable in the catalog.
+- On narrow screens, settings open with a collapsible section list so the selected controls are immediately visible.
 
 - After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.
 - Rename, Move and other actions in the menu of a file open with that action chosen also in the File copies window.

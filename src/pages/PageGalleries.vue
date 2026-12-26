@@ -144,7 +144,6 @@
         v-for="item in items"
         :key="item.id"
         :gallery="item"
-        :cover-src="coverSrc(item)"
         :subtitle="cardSubtitle(item)"
         :aspect-ratio="COVER_ASPECT"
         @open="open(item.id)"
@@ -240,7 +239,6 @@ import {pickerOption} from '@/utils/pagePickerField'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 import {ensureGalleriesSynced, gallerySyncChangedList} from '@/utils/gallerySync'
-import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import DialogGallery from '@/components/galleries/DialogGallery.vue'
 import DialogPickImages from '@/components/galleries/DialogPickImages.vue'
 import {GALLERY_SORTS, type GalleryListItem, type GallerySort} from '@shared/galleries'
@@ -349,8 +347,6 @@ const performerOptions = computed(() => {
     .map((tag) => ({id: Number(tag.id), name: String(tag.name ?? '')}))
 })
 
-const coverSrc = (item: GalleryListItem) =>
-  item.coverMediaId == null ? '' : (resolveMediaThumbDisplayUrl(appStore.mediaPath, 'images', item.coverMediaId) ?? '')
 
 const performerNames = (item: GalleryListItem) => {
   const names = item.tagIds.map((id) => appStore.getTagById(id)?.name).filter(Boolean) as string[]

@@ -116,10 +116,10 @@
         </div>
 
         <div class="dialog-gallery__grid">
-          <v-img
+          <GalleryThumb
             v-for="(image, index) in images"
             :key="image.mediaId"
-            :src="thumbSrc(image.mediaId)"
+            :media-id="image.mediaId"
             :draggable="isManual"
             @dragstart="onDragStart($event, index)"
             @dragover.prevent="onDragOver(index)"
@@ -164,7 +164,7 @@
               :aria-label="t('galleries.set_cover')"
               @click.stop="setCover(image.mediaId)"
             />
-          </v-img>
+          </GalleryThumb>
         </div>
 
         <div v-if="images.length < total" class="dialog-gallery__more">
@@ -193,7 +193,7 @@ import {typedApi} from '@/services/typedApi'
 import {loadFullImageDisplayUrl} from '@/utils/imageSource'
 import {setNotification} from '@/services/notificationService'
 import {useEventBus} from '@/utils/eventBus'
-import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import GalleryThumb from './GalleryThumb.vue'
 import type {GalleryListItem} from '@shared/galleries'
 import {getTagImagesPref, setTagImagesPref} from '@/utils/galleryPrefs'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -263,7 +263,6 @@ const performerOptions = computed(() => {
 })
 
 const tagName = (id: number) => appStore.getTagById(id)?.name ?? `#${id}`
-const thumbSrc = (mediaId: number) => resolveMediaThumbDisplayUrl(appStore.mediaPath, 'images', mediaId) ?? ''
 const fileName = (imagePath: string) => imagePath.replace(/\\/g, '/').split('/').pop() ?? imagePath
 
 function notifyError(error: unknown) {
