@@ -13,7 +13,7 @@
       'content-actions-preview--traffic-lights': inline && (noSidebar || sidebarHidden) && showDarwinTrafficLightSpacer,
       'os-windows-electron': isWinElectron,
       'content-actions-preview--sidebar-hidden': inline && sidebarHidden,
-      'windows-caption-space': isWinElectron && !fullscreen && (!inline || !showInspector || settingsStore.inspectorCollapsed === '1'),
+      'windows-caption-space': isWinElectron && !fullscreen && (!inline || !showInspector || !inspectorOpen),
     }"
     density="compact"
     :extended="showHeaderTabs"
@@ -237,7 +237,7 @@
 
       <!-- The open inspector hosts notifications after its own header actions. -->
       <Notifications
-        v-if="!showInspector || settingsStore.inspectorCollapsed === '1'"
+        v-if="!showInspector || !inspectorOpen"
         class="app-bar-notifications"
       />
 
@@ -249,7 +249,7 @@
         icon
         variant="text"
         :aria-label="t('browser_layout.expand_inspector')"
-        @click="expandInspector"
+        @click="toggleInspector"
       >
         <!-- Mirror of the sidebar's dock-left toggle: same glyph family, size and shape. -->
         <v-icon>mdi-dock-right</v-icon>
@@ -305,6 +305,7 @@ import {useI18n} from 'vue-i18n'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import {isFoldersRoute, useBrowserLayout} from '@/composable/useBrowserLayout'
 import {setOption} from '@/services/settingsService'
+import {useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {useSidebarPeek} from '@/composable/useSidebarPeek'
 import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useReviewModeLauncher} from '@/composable/useReviewModeLauncher'
@@ -333,10 +334,8 @@ const DialogTabEditing = defineAsyncComponent(() => import('@/components/dialogs
 /* Stores */
 const settingsStore = useSettingsStore()
 const {showInspector} = useBrowserLayout()
-const showInspectorToggle = computed(() => showInspector.value && settingsStore.inspectorCollapsed === '1')
-function expandInspector(): void {
-  void setOption('0', 'inspectorCollapsed')
-}
+const {inspectorOpen, toggleInspector} = useInspectorVisibility()
+const showInspectorToggle = computed(() => showInspector.value && !inspectorOpen.value)
 // Simple mode keeps only the everyday actions in the top bar; the rest is in the advanced interface.
 const advancedUi = computed(() => settingsStore.advancedUi === '1')
 const itemsStore = useItemsStore()

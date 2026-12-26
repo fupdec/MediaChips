@@ -10,6 +10,7 @@ import {useContextMenu} from '@/stores/contextMenu'
 import {useBrowserLayout, isItemsGridRoute, isInspectorRoute, isFoldersRoute} from '@/composable/useBrowserLayout'
 import useItemContextMenu from '@/composable/ItemContextMenu'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
+import {useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {resolveFoldersHotkey} from '@/utils/foldersHotkeys'
 import {setOption} from '@/services/settingsService'
 import {findMediaTypeById} from '@/utils/mediaType'
@@ -216,6 +217,7 @@ export function useBrowserLayoutHotkeys() {
   const appStore = useAppStore()
   const itemsStore = useItemsStore()
   const settingsStore = useSettingsStore()
+  const {toggleInspector} = useInspectorVisibility()
   const dialogsStore = useDialogsStore()
   const playerStore = usePlayerStore()
   const contextMenuStore = useContextMenu()
@@ -239,11 +241,6 @@ export function useBrowserLayoutHotkeys() {
   function toggleSidebar() {
     const next = settingsStore.sidebarCollapsed === '1' ? '0' : '1'
     void setOption(next, 'sidebarCollapsed')
-  }
-
-  function toggleInspector() {
-    const next = settingsStore.inspectorCollapsed === '1' ? '0' : '1'
-    void setOption(next, 'inspectorCollapsed')
   }
 
   function focusedId(): number | null {

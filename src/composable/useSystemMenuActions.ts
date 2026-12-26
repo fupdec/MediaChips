@@ -12,6 +12,7 @@ import {useAppZoom} from '@/composable/useAppZoom'
 import {useAppUpdater} from '@/composable/useAppUpdater'
 import {useAppTheme} from '@/composable/useAppTheme'
 import {useLibraryNavItems} from '@/composable/useLibraryNavItems'
+import {useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {setOption} from '@/services/settingsService'
 import {openPath, openExternal} from '@/services/shellService'
 import {applyAppUiLocale} from '@/services/appLocale'
@@ -40,6 +41,7 @@ export function useSystemMenuActions(options: { onLock?: () => void } = {}) {
   const router = useRouter()
   const appStore = useAppStore()
   const itemsStore = useItemsStore()
+  const {toggleInspector} = useInspectorVisibility()
   const settingsStore = useSettingsStore()
   const dialogsStore = useDialogsStore()
   const appShell = useAppShell()
@@ -185,7 +187,7 @@ export function useSystemMenuActions(options: { onLock?: () => void } = {}) {
         await toggleSettingFlag('sidebarCollapsed')
         break
       case 'toggleInspector':
-        await toggleSettingFlag('inspectorCollapsed')
+        toggleInspector()
         break
       case 'zoomIn':
         await appZoom.zoomIn()

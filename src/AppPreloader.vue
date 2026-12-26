@@ -147,6 +147,7 @@ import {useImageViewerStore} from '@/stores/imageViewer'
 import {shouldMountImageViewer} from '@/utils/imageViewerShellState'
 import {useReviewModeStore} from '@/stores/reviewMode'
 import {platformClasses, useAppPlatform} from '@/composable/useAppPlatform'
+import {useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {useMacWindowChrome} from '@/composable/useMacWindowChrome'
 import {pulseLayoutResizing, useWindowResizing} from '@/composable/useWindowResizing'
 import {useAppBootstrap} from '@/composable/useAppBootstrap'
@@ -191,6 +192,7 @@ const {useBottomBar, useSidebarChrome} = useNavigationLayout({
   forceSidebarChrome: route.query.chromePreview === 'sidebar',
 })
 const {useBrowserLayout, showInspector} = useBrowserLayoutMode()
+const {inspectorOpen} = useInspectorVisibility()
 
 const navigationComponent = computed(() => {
   if (useBottomBar.value) return BottomBar
@@ -233,7 +235,7 @@ useMacWindowChrome(computed(() => useSidebarChrome.value && !isPlayerWindow.valu
 useWindowResizing()
 // Panel toggle pushes layout like a resize: freeze card width/paint, then one reflow.
 watch(
-  () => [settingsStore.sidebarCollapsed, settingsStore.inspectorCollapsed] as const,
+  () => [settingsStore.sidebarCollapsed, inspectorOpen.value] as const,
   (_next, prev) => {
     if (!prev) return
     pulseLayoutResizing()

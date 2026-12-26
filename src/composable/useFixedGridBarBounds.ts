@@ -1,4 +1,5 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter, toValue} from 'vue'
+import {useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useSettingsStore} from '@/stores/settings'
 
@@ -43,6 +44,7 @@ export function resolveFixedGridBarAnchor(root?: ParentNode | null): HTMLElement
 export function useFixedGridBarBounds(options: FixedGridBarBoundsOptions = {}) {
   const {useBottomBar} = useNavigationLayout()
   const settingsStore = useSettingsStore()
+  const {inspectorOpen} = useInspectorVisibility()
   const barWidth = ref<number | null>(null)
 
   const barStyle = computed(() => {
@@ -107,7 +109,7 @@ export function useFixedGridBarBounds(options: FixedGridBarBoundsOptions = {}) {
   })
 
   watch(
-    () => [settingsStore.sidebarCollapsed, settingsStore.inspectorCollapsed] as const,
+    () => [settingsStore.sidebarCollapsed, inspectorOpen.value] as const,
     () => {
       syncBounds()
       requestAnimationFrame(syncBounds)

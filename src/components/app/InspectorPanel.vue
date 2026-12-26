@@ -27,7 +27,7 @@
             variant="text"
             size="x-small"
             :aria-label="t('browser_layout.collapse_inspector')"
-            @click="toggleCollapsed"
+            @click="toggleInspector"
           >
             <v-tooltip activator="parent" location="top">
               <span class="d-inline-flex align-center ga-2">
@@ -389,12 +389,10 @@ import InspectorBulkEditor from '@/components/app/InspectorBulkEditor.vue'
 import MediaOriginalsButton from '@/components/items/MediaOriginalsButton.vue'
 import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import {useAppStore} from '@/stores/app'
-import {useSettingsStore} from '@/stores/settings'
 import {useItemsStore} from '@/stores/items'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
-import {setOption} from '@/services/settingsService'
 import {checkFileExists, buildLocalFileUrl} from '@/services/fileService'
 import {typedApi} from '@/services/typedApi'
 import {getReadableFileSize} from '@/services/formatUtils'
@@ -411,6 +409,7 @@ import {
 } from '@/utils/thumbSource'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
+import {useInspectorAutoOpen, useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {useInspectorItemGuard} from '@/composable/useInspectorItemGuard'
 import {setNotification} from '@/services/notificationService'
 import type {MediaItem, Tag} from '@/types/stores'
@@ -436,7 +435,6 @@ type EditComponentInstance = {
 
 const {t} = useI18n()
 const appStore = useAppStore()
-const settingsStore = useSettingsStore()
 const itemsStore = useItemsStore()
 const dialogsStore = useDialogsStore()
 const eventBus = useEventBus()
@@ -449,7 +447,9 @@ const DialogImageEditing = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogImageEditing.vue'),
 )
 
-const collapsed = computed(() => settingsStore.inspectorCollapsed === '1')
+const {inspectorOpen, toggleInspector} = useInspectorVisibility()
+useInspectorAutoOpen()
+const collapsed = computed(() => !inspectorOpen.value)
 const panelWidth = computed(() => props.width ?? 360)
 const inspectorHint = computed(() => t('browser_layout.inspector_hint_edit'))
 
@@ -814,10 +814,6 @@ async function saveEdits(): Promise<void> {
   } finally {
     saving.value = false
   }
-}
-
-async function toggleCollapsed(): Promise<void> {
-  void setOption(collapsed.value ? '0' : '1', 'inspectorCollapsed')
 }
 
 async function openFullEdit(): Promise<void> {

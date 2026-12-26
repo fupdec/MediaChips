@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
 - Global search no longer shows keyboard hints on touch screens.
 - NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
 - The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
