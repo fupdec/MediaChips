@@ -1,6 +1,7 @@
 import {computed, nextTick, ref, type Ref} from 'vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
+import {folderOperationErrorText} from '@/utils/folderOperationError'
 
 export type FolderNameDialogMode = 'folder' | 'file' | 'rename'
 export type FolderEntryTarget = {path: string; name: string}
@@ -20,12 +21,6 @@ export function folderEntryNameProblem(name: string): 'empty' | 'invalid' | null
   if (!name) return 'empty'
   if (/[/\\]/.test(name) || name === '.' || name === '..') return 'invalid'
   return null
-}
-
-function errorMessage(err: unknown): string {
-  return (err as {response?: {data?: {message?: string}}})?.response?.data?.message
-    || (err as {message?: string})?.message
-    || ''
 }
 
 /**
@@ -135,7 +130,7 @@ export function useFolderNameDialog(options: {
       })
       await options.onCreated()
     } catch (err: unknown) {
-      error.value = errorMessage(err) || t('folders_browser.new_folder_error')
+      error.value = folderOperationErrorText(err, t, t('folders_browser.new_folder_error'))
     } finally {
       busy.value = false
     }

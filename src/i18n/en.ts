@@ -1421,6 +1421,11 @@ const en = {
     new_file_prompt: 'File name',
     new_file_done: 'File "{name}" created',
     name_invalid: 'Enter a name without path separators',
+    error_outside_roots: 'This folder is outside the locations the server may open',
+    error_name_exists: 'A file or folder with this name already exists',
+    error_media_type_rename: 'This file cannot be renamed to a media type',
+    error_no_permission: 'No access to this file or folder',
+    error_no_space: 'Not enough free space on the disk',
   },
   commandPalette: {
     title: 'Command palette',

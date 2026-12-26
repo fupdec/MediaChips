@@ -965,6 +965,7 @@ import {isBlockingOverlayOpen, isTypingTarget} from '@/utils/keyboardTarget'
 import {typedApi} from '@/services/typedApi'
 import {isRemoteFolderPath, listRemoteDirectory, listRemotePlaces, resolveRemoteBreadcrumbs} from '@/services/foldersRemote'
 import {remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
+import {failedEntriesReason, folderOperationErrorText} from '@/utils/folderOperationError'
 import {setNotification} from '@/services/notificationService'
 import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
 import {openPath} from '@/services/shellService'
@@ -1895,7 +1896,7 @@ async function loadBrowse() {
     if (err?.response?.status === 403) {
       if (!libraryFolders.length && !libraryMedia.length) fsError.value = t('folders_browser.browser_load_error')
     } else {
-      fsError.value = err?.response?.data?.message || err?.message || t('folders_browser.browser_load_error')
+      fsError.value = folderOperationErrorText(err, t, t('folders_browser.browser_load_error'))
     }
     fsEntries.value = []
     pendingFiles.value = []
@@ -2148,7 +2149,7 @@ async function onDeleteSelected(entriesOverride?: {path: string; name: string}[]
   dialogsStore.confirm.variant = 'delete'
   dialogsStore.confirm.checkBox = false
   dialogsStore.confirm.text = t('folders_browser.delete_selected_confirm', {count: entries.length})
-  dialogsStore.confirm.action = async () => {
+  const deleteEntries = async () => {
     await fsQueue.enqueue(
       {label: `Delete ${entries.length} items`, kind: 'delete', entryCount: entries.length},
       async () => {
@@ -2165,6 +2166,7 @@ async function onDeleteSelected(entriesOverride?: {path: string; name: string}[]
           setNotification({
             type: 'error',
             title: t('folders_browser.delete_selected_failed', {count: failed}),
+            text: failedEntriesReason(data.failed, t),
           })
         }
         await loadBrowse()
@@ -2172,6 +2174,14 @@ async function onDeleteSelected(entriesOverride?: {path: string; name: string}[]
     )
     fsSelection.clearSelection()
     clearFocus()
+  }
+  dialogsStore.confirm.action = async () => {
+    try {
+      await deleteEntries()
+    } catch (error) {
+      const title = t('folders_browser.delete_selected_failed', {count: entries.length})
+      setNotification({type: 'error', title, text: folderOperationErrorText(error, t, '')})
+    }
   }
   dialogsStore.confirm.show = true
 }
@@ -2196,8 +2206,16 @@ async function onFolderPickerConfirm(paths: string[]) {
   folderPickerOpen.value = false
   const destination = paths[0]
   if (!destination || !folderPickerEntries.value.length) return
-  await executeFsOperation(folderPickerOperation.value, folderPickerEntries.value, destination)
+  const operation = folderPickerOperation.value
+  const entries = folderPickerEntries.value
+  // Before the wait: the picker may be opened for other entries while this operation runs.
   folderPickerEntries.value = []
+  try {
+    await executeFsOperation(operation, entries, destination)
+  } catch (error) {
+    const title = t(operation === 'copy' ? 'notifications_text.entries_copy_failed' : 'notifications_text.entries_move_failed', {count: entries.length})
+    setNotification({type: 'error', title, text: folderOperationErrorText(error, t, '')})
+  }
 }
 
 async function executeFsOperation(
@@ -2205,7 +2223,7 @@ async function executeFsOperation(
   entries: {path: string; name: string}[],
   destination: string,
 ) {
-
+  const selectionAtStart = fsSelection.selectedMap
   const opLabel = `${operation === 'copy' ? 'Copy' : 'Move'} ${entries.length} items to ${destination.split(/[/\\]/).pop() || destination}`
   const opKind = operation === 'copy' ? 'copy' as const : 'move' as const
 
@@ -2220,7 +2238,7 @@ async function executeFsOperation(
           setNotification({type: 'success', title: t('notifications_text.entries_copied', {count: copied})})
         }
         if (failed > 0) {
-          setNotification({type: 'error', title: t('notifications_text.entries_copy_failed', {count: failed})})
+          setNotification({type: 'error', title: t('notifications_text.entries_copy_failed', {count: failed}), text: failedEntriesReason(data.failed, t)})
         }
       } else {
         const {data} = await typedApi.moveEntries(entries, destination)
@@ -2230,13 +2248,18 @@ async function executeFsOperation(
           setNotification({type: 'success', title: t('notifications_text.entries_moved', {count: moved})})
         }
         if (failed > 0) {
-          setNotification({type: 'error', title: t('notifications_text.entries_move_failed', {count: failed})})
+          setNotification({type: 'error', title: t('notifications_text.entries_move_failed', {count: failed}), text: failedEntriesReason(data.failed, t)})
         }
       }
       await loadBrowse()
     },
   )
-  fsSelection.clearSelection()
+  clearSelectionSince(selectionAtStart)
+}
+
+/** A long operation must not drop what was selected while it ran. */
+function clearSelectionSince(selectionAtStart: typeof fsSelection.selectedMap) {
+  if (fsSelection.selectedMap === selectionAtStart) fsSelection.clearSelection()
 }
 
 function onCopySelectedTo(entries?: {path: string; name: string}[]) {

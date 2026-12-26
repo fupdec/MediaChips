@@ -740,7 +740,7 @@ import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
 import type {BrowseDirectoryEntry, BrowseDirectoryLoader, BrowseDirectoryResult, BrowsePlace} from '@/services/typedApi/browse'
 import {getReadableFileSize} from '@/services/formatUtils'
-import {getApiErrorMessage} from '@/types/vue'
+import {failedEntriesReason, folderOperationErrorText} from '@/utils/folderOperationError'
 import {setNotification} from '@/services/notificationService'
 import FolderTagsMenu from '@/components/dialogs/FolderTagsMenu.vue'
 import DialogFolderTagsManager from '@/components/dialogs/DialogFolderTagsManager.vue'
@@ -1112,7 +1112,7 @@ async function loadDirectory(targetPath: string) {
     await reloadFolderTags()
   } catch (err: unknown) {
     if (request !== loadGeneration) return
-    const message = props.errorMessage?.(err) || getApiErrorMessage(err, t('media.adding.browser_load_error'))
+    const message = props.errorMessage?.(err) || folderOperationErrorText(err, t, t('media.adding.browser_load_error'))
     error.value = message
     entries.value = []
     folderTagsByPath.value = {}
@@ -1449,7 +1449,7 @@ async function submitNameDialog() {
     }
     void nextTick(() => listEl.value?.focus({preventScroll: true}))
   } catch (err: unknown) {
-    dlg.error = getApiErrorMessage(err, t('folders_browser.new_folder_error'))
+    dlg.error = folderOperationErrorText(err, t, t('folders_browser.new_folder_error'))
   } finally {
     dlg.busy = false
   }
@@ -1474,7 +1474,7 @@ async function confirmDelete() {
     const deleted = data.deleted?.length || 0
     const failed = data.failed?.length || 0
     if (deleted) setNotification({type: 'success', title: t('folders_browser.delete_selected_done', {count: deleted})})
-    if (failed) setNotification({type: 'error', title: t('folders_browser.delete_selected_failed', {count: failed})})
+    if (failed) setNotification({type: 'error', title: t('folders_browser.delete_selected_failed', {count: failed}), text: failedEntriesReason(data.failed, t)})
     if (deleted && selectedPaths.value.size) {
       const gone = new Set(data.deleted)
       emitSelection(new Set([...selectedPaths.value].filter((p) => !gone.has(p))))
@@ -1487,7 +1487,7 @@ async function confirmDelete() {
     else cursorPath.value = null
     void nextTick(() => listEl.value?.focus({preventScroll: true}))
   } catch (err: unknown) {
-    setNotification({type: 'error', title: getApiErrorMessage(err, t('folders_browser.delete_selected_failed', {count: dlg.entries.length}))})
+    setNotification({type: 'error', title: folderOperationErrorText(err, t, t('folders_browser.delete_selected_failed', {count: dlg.entries.length}))})
   } finally {
     dlg.busy = false
   }

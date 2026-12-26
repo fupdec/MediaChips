@@ -1421,6 +1421,11 @@ const ru = {
     new_file_prompt: 'Имя файла',
     new_file_done: 'Файл «{name}» создан',
     name_invalid: 'Введите имя без разделителей пути',
+    error_outside_roots: 'Эта папка вне расположений, открытых серверу',
+    error_name_exists: 'Файл или папка с таким именем уже существует',
+    error_media_type_rename: 'Этот файл нельзя переименовать в медиафайл',
+    error_no_permission: 'Нет доступа к этому файлу или папке',
+    error_no_space: 'На диске недостаточно места',
   },
   commandPalette: {
     title: 'Палитра команд',

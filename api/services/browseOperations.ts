@@ -1,5 +1,8 @@
+import {randomUUID} from 'crypto'
+import {constants} from 'fs'
 import fsp from 'fs/promises'
 import path from 'path'
+import {folderOperationErrorCode, type FolderOperationErrorCode} from '../../shared/folderOperationErrors'
 import {isCaseOnlyRename} from '../utils/caseOnlyRename'
 import {normalizeMediaPath} from '../utils/normalizeUserPath'
 import {renameExposesFile} from './renameAccess'
@@ -12,13 +15,14 @@ export type FsOperationEntry = {
 
 export type FsDeleteResult = {
   deleted: string[]
-  failed: Array<{path: string; reason: string}>
+  failed: FsOperationFailure[]
 }
 
 export type FsOperationFailure = {
   path: string
   reason: string
   status?: number
+  code?: FolderOperationErrorCode
 }
 
 export type FsCopyResult = {
@@ -34,7 +38,7 @@ export type FsMoveResult = {
 function accessError(resolved: string): Error {
   return Object.assign(
     new Error(`Path is outside configured media roots: ${resolved}`),
-    {status: 403},
+    {status: 403, code: 'outside_roots'},
   )
 }
 
@@ -107,10 +111,71 @@ async function copyRecursive(src: string, dest: string): Promise<void> {
   }
 }
 
+/** Files macOS writes by itself; they may come and go during a copy. */
+const isSystemLeftover = (name: string) => name === '.DS_Store' || name.startsWith('._')
+
+/**
+ * Throws unless everything in the source is in the copy too, then gives the copy the dates of the source as a
+ * rename would. Extra files in the copy are fine: macOS adds `._` files on some disks.
+ */
+async function verifyCopy(src: string, copy: string): Promise<void> {
+  const original = await fsp.lstat(src)
+  const copied = await fsp.lstat(copy).catch(() => null)
+  const same = copied != null
+    && copied.isDirectory() === original.isDirectory()
+    && (!original.isFile() || copied.size === original.size)
+  if (!same) throw new Error(`The source changed while it was being moved: ${src}`)
+
+  if (original.isDirectory()) {
+    for (const name of await fsp.readdir(src)) {
+      if (!isSystemLeftover(name)) await verifyCopy(path.join(src, name), path.join(copy, name))
+    }
+  }
+  // Some network disks refuse to change dates; the move still counts.
+  if (!original.isSymbolicLink()) await fsp.utimes(copy, original.atime, original.mtime).catch(() => undefined)
+}
+
+async function moveToTarget(src: string, target: string): Promise<void> {
+  try {
+    await fsp.rename(src, target)
+  } catch (err: unknown) {
+    if ((err as NodeJS.ErrnoException)?.code !== 'EXDEV') throw err
+    await moveAcrossDisks(src, target)
+  }
+}
+
+/**
+ * Another disk (every mounted volume in Docker is one) cannot be reached by a rename. The copy gets its final
+ * name only when complete, and the source is removed only after the copy was compared with it.
+ */
+async function moveAcrossDisks(src: string, target: string): Promise<void> {
+  // A read-only source would be found out only after copying all of it.
+  await fsp.access(path.dirname(src), constants.W_OK)
+
+  const partial = path.join(path.dirname(target), `.${randomUUID()}.mediachips-move`)
+  try {
+    await fsp.cp(src, partial, {recursive: true, force: false, errorOnExist: true, verbatimSymlinks: true})
+    await verifyCopy(src, partial)
+    await preflightTarget(target)
+    await fsp.rename(partial, target)
+  } catch (err: unknown) {
+    await fsp.rm(partial, {recursive: true, force: true}).catch(() => undefined)
+    throw err
+  }
+
+  try {
+    await fsp.rm(src, {recursive: true})
+  } catch (err: unknown) {
+    // Part of a folder may be gone already, so the copy is the only complete one and has to stay.
+    // Leftovers of the source are duplicates; the library follows the copy.
+    console.warn('Moved to another disk, but the source could not be removed completely:', src, err)
+  }
+}
+
 function targetConflictError(target: string): Error {
   return Object.assign(
     new Error(`A file or folder already exists at destination: ${target}`),
-    {status: 409},
+    {status: 409, code: 'name_exists'},
   )
 }
 
@@ -139,10 +204,12 @@ async function preflightTarget(target: string): Promise<void> {
 }
 
 function toOperationFailure(entryPath: string, err: unknown): FsOperationFailure {
+  const code = folderOperationErrorCode(err)
   return {
     path: entryPath,
     reason: (err as Error)?.message || 'Unknown error',
     ...((err as {status?: number})?.status === 409 ? {status: 409} : {}),
+    ...(code ? {code} : {}),
   }
 }
 
@@ -159,10 +226,7 @@ export async function deleteEntries(
       await removeRecursive(resolved)
       deleted.push(entry.path)
     } catch (err: unknown) {
-      failed.push({
-        path: entry.path,
-        reason: (err as Error)?.message || 'Unknown error',
-      })
+      failed.push(toOperationFailure(entry.path, err))
     }
   }
 
@@ -217,7 +281,7 @@ export async function moveEntries(
       }
       const target = path.join(dest, basename)
       await preflightTarget(target)
-      await fsp.rename(src, target)
+      await moveToTarget(src, target)
       moved.push(entry.path)
     } catch (err: unknown) {
       failed.push(toOperationFailure(entry.path, err))
@@ -254,7 +318,12 @@ export async function createFolder(
   envValue?: string,
 ): Promise<{created: string}> {
   const {resolved} = await checkAccess(targetPath, envValue, true)
-  await fsp.mkdir(resolved, {recursive: false})
+  try {
+    await fsp.mkdir(resolved, {recursive: false})
+  } catch (err: unknown) {
+    if ((err as NodeJS.ErrnoException)?.code === 'EEXIST') throw targetConflictError(resolved)
+    throw err
+  }
   return {created: targetPath}
 }
 
@@ -268,7 +337,7 @@ export async function createFile(
     await fsp.writeFile(resolved, '', {flag: 'wx'})
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException)?.code === 'EEXIST') {
-      throw Object.assign(new Error('A file or folder with this name already exists'), {status: 409})
+      throw Object.assign(new Error('A file or folder with this name already exists'), {status: 409, code: 'name_exists'})
     }
     throw err
   }
@@ -289,7 +358,7 @@ export async function renameEntry(
   if (path.basename(newName) !== newName || !newName.trim()) {
     throw Object.assign(
       new Error('Invalid name'),
-      {status: 400},
+      {status: 400, code: 'invalid_name'},
     )
   }
 
@@ -300,7 +369,7 @@ export async function renameEntry(
   if ((await fsp.stat(resolvedOld)).isFile() && renameExposesFile(resolvedOld, resolvedNew, isLibraryPath)) {
     throw Object.assign(
       new Error('This file cannot be renamed to a media type'),
-      {status: 403},
+      {status: 403, code: 'media_type_rename'},
     )
   }
 

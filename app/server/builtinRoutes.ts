@@ -17,6 +17,7 @@ import {
   didLanAccessChange,
 } from './lanAccess'
 import { listMediaRoots } from '../../api/services/mediaRoots'
+import { folderOperationErrorCode } from '../../shared/folderOperationErrors'
 import { listBrowseDirectory } from '../../api/services/browseDirectory'
 import { listSystemPlaces } from '../../api/services/systemPlaces'
 import { deleteEntries, copyEntries, moveEntries, validateEntries, createFolder, createFile, renameEntry } from '../../api/services/browseOperations'
@@ -195,7 +196,7 @@ function registerBuiltinRoutes({
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to list directory'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 
@@ -230,7 +231,7 @@ function registerBuiltinRoutes({
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to delete entries'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 
@@ -243,13 +244,13 @@ function registerBuiltinRoutes({
       }
       const result = await copyEntries(req.body.entries, destination)
       if (req.body.entries.length === 1 && result.failed[0]?.status === 409) {
-        throw Object.assign(new Error(result.failed[0].reason), {status: 409})
+        throw Object.assign(new Error(result.failed[0].reason), {status: 409, code: result.failed[0].code})
       }
       res.json(result)
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to copy entries'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 
@@ -262,14 +263,14 @@ function registerBuiltinRoutes({
       }
       const result = await moveEntries(req.body.entries, destination)
       if (req.body.entries.length === 1 && result.failed[0]?.status === 409) {
-        throw Object.assign(new Error(result.failed[0].reason), {status: 409})
+        throw Object.assign(new Error(result.failed[0].reason), {status: 409, code: result.failed[0].code})
       }
       syncMovedMediaPaths(db, result.moved, destination)
       res.json(result)
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to move entries'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 
@@ -284,7 +285,7 @@ function registerBuiltinRoutes({
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to create folder'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 
@@ -299,7 +300,7 @@ function registerBuiltinRoutes({
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to create file'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 
@@ -319,7 +320,7 @@ function registerBuiltinRoutes({
     } catch (error: unknown) {
       const status = Number((error as {status?: number})?.status) || 500
       const message = apiErrorMessage(error) || 'Failed to rename entry'
-      res.status(status).json({message})
+      res.status(status).json({message, code: folderOperationErrorCode(error)})
     }
   })
 

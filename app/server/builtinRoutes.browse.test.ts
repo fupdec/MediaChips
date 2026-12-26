@@ -180,7 +180,7 @@ describe('builtin browse operation routes', () => {
         destination,
       })
       expect(response.status).toBe(409)
-      await expect(response.json()).resolves.toMatchObject({message: expect.stringMatching(/already exists/)})
+      await expect(response.json()).resolves.toMatchObject({code: 'name_exists', message: expect.stringMatching(/already exists/)})
       expect(fs.readFileSync(path.join(destination, 'source.txt'), 'utf8')).toBe('existing')
       expect(fs.existsSync(source)).toBe(true)
     } finally {
@@ -196,7 +196,7 @@ describe('builtin browse operation routes', () => {
     try {
       const response = await post(server, '/api/browse/renameEntry', {path: source, name: 'taken.txt'})
       expect(response.status).toBe(409)
-      await expect(response.json()).resolves.toMatchObject({message: expect.stringMatching(/already exists/)})
+      await expect(response.json()).resolves.toMatchObject({code: 'name_exists', message: expect.stringMatching(/already exists/)})
       expect(fs.existsSync(source)).toBe(true)
     } finally {
       await server.close()

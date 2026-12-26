@@ -102,22 +102,24 @@ export const browseApi = {
     })
   },
 
+  // No time limit for file operations: the server goes on after the client gives up, so a big copy
+  // that is still running would be reported as failed.
   deleteEntries(entries: {path: string; name: string}[]) {
     return apiClient.post<
-      {deleted: string[]; failed: Array<{path: string; reason: string}>}
-    >(API_ROUTES.browseDeleteEntries, {entries}, {timeout: 15000})
+      {deleted: string[]; failed: Array<{path: string; reason: string; code?: string}>}
+    >(API_ROUTES.browseDeleteEntries, {entries}, {timeout: 0})
   },
 
   copyEntries(entries: {path: string; name: string}[], destination: string) {
     return apiClient.post<
-      {copied: string[]; failed: Array<{path: string; reason: string}>}
-    >(API_ROUTES.browseCopyEntries, {entries, destination}, {timeout: 30000})
+      {copied: string[]; failed: Array<{path: string; reason: string; code?: string}>}
+    >(API_ROUTES.browseCopyEntries, {entries, destination}, {timeout: 0})
   },
 
   moveEntries(entries: {path: string; name: string}[], destination: string) {
     return apiClient.post<
-      {moved: string[]; failed: Array<{path: string; reason: string}>}
-    >(API_ROUTES.browseMoveEntries, {entries, destination}, {timeout: 30000})
+      {moved: string[]; failed: Array<{path: string; reason: string; code?: string}>}
+    >(API_ROUTES.browseMoveEntries, {entries, destination}, {timeout: 0})
   },
 
   createFolder(targetPath: string) {

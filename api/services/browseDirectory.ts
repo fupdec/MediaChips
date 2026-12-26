@@ -79,7 +79,7 @@ export async function listBrowseDirectory(
   const envValue = options.envValue
 
   if (!isPathInsideMediaRoots(currentPath, envValue)) {
-    throw Object.assign(new Error('Path is outside configured media roots'), {status: 403})
+    throw Object.assign(new Error('Path is outside configured media roots'), {status: 403, code: 'outside_roots'})
   }
 
   let stats: fs.Stats

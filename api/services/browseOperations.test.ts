@@ -1,9 +1,9 @@
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import fs from 'fs'
 import fsp from 'fs/promises'
 import os from 'os'
 import path from 'path'
-import {copyEntries, createFile, deleteEntries, moveEntries} from './browseOperations'
+import {copyEntries, createFile, createFolder, deleteEntries, moveEntries} from './browseOperations'
 
 describe('browseOperations physical path access', () => {
   const tempDirs: string[] = []
@@ -118,8 +118,8 @@ describe('browseOperations destination conflicts', () => {
 
     expect(('copied' in result ? result.copied : result.moved)).toEqual([])
     expect(result.failed).toMatchObject([
-      {path: sourceFile, status: 409, reason: expect.stringMatching(/already exists/)},
-      {path: sourceFolder, status: 409, reason: expect.stringMatching(/already exists/)},
+      {path: sourceFile, status: 409, code: 'name_exists', reason: expect.stringMatching(/already exists/)},
+      {path: sourceFolder, status: 409, code: 'name_exists', reason: expect.stringMatching(/already exists/)},
     ])
     expect(fs.readFileSync(path.join(destination, 'file.txt'), 'utf8')).toBe('existing file')
     expect(fs.readFileSync(path.join(destination, 'folder', 'existing.txt'), 'utf8')).toBe('existing folder')
@@ -191,5 +191,100 @@ describe('browseOperations createFile', () => {
     } finally {
       await fsp.rm(dir, {recursive: true, force: true})
     }
+  })
+})
+
+describe('browseOperations createFolder', () => {
+  it('explains that the name is taken', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mediachips-create-folder-'))
+    try {
+      const target = path.join(root, 'taken')
+      await createFolder(target, root)
+      await expect(createFolder(target, root)).rejects.toMatchObject({status: 409, code: 'name_exists'})
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true})
+    }
+  })
+})
+
+/** A rename cannot reach another disk, so the move copies. The source may go only once the copy is complete. */
+describe('browseOperations move to another disk', () => {
+  let root: string
+  let folder: string
+  let destination: string
+  const date = new Date('2020-05-06T07:08:09Z')
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'mediachips-move-disk-'))
+    folder = path.join(root, 'folder')
+    destination = path.join(root, 'other-disk')
+    fs.mkdirSync(path.join(folder, 'nested'), {recursive: true})
+    fs.mkdirSync(destination)
+    fs.writeFileSync(path.join(folder, 'a.mp4'), 'aaa')
+    fs.writeFileSync(path.join(folder, 'nested', 'b.mp4'), 'bbbb')
+    fs.utimesSync(path.join(folder, 'a.mp4'), date, date)
+    const rename = fsp.rename
+    vi.spyOn(fsp, 'rename').mockImplementation(async (from, to) => {
+      // The temporary copy already lies on the destination disk.
+      if (path.dirname(String(from)) === path.dirname(String(to))) return rename(from, to)
+      throw Object.assign(new Error('cross-device link'), {code: 'EXDEV'})
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    fs.rmSync(root, {recursive: true, force: true})
+  })
+
+  const move = (entryPath: string) => moveEntries([{path: entryPath, name: path.basename(entryPath)}], destination, root)
+
+  function expectSourceKept() {
+    expect(fs.readFileSync(path.join(folder, 'a.mp4'), 'utf8')).toBe('aaa')
+    expect(fs.readFileSync(path.join(folder, 'nested', 'b.mp4'), 'utf8')).toBe('bbbb')
+    expect(fs.readdirSync(destination)).toEqual([])
+  }
+
+  it('moves a folder with its content and dates', async () => {
+    expect(await move(folder)).toEqual({moved: [folder], failed: []})
+    expect(fs.existsSync(folder)).toBe(false)
+    expect(fs.readdirSync(destination)).toEqual(['folder'])
+    expect(fs.readFileSync(path.join(destination, 'folder', 'nested', 'b.mp4'), 'utf8')).toBe('bbbb')
+    expect(fs.statSync(path.join(destination, 'folder', 'a.mp4')).mtime).toEqual(date)
+  })
+
+  it('moves a single file', async () => {
+    const file = path.join(folder, 'a.mp4')
+    expect(await move(file)).toEqual({moved: [file], failed: []})
+    expect(fs.existsSync(file)).toBe(false)
+    expect(fs.readFileSync(path.join(destination, 'a.mp4'), 'utf8')).toBe('aaa')
+  })
+
+  it('keeps the source and leaves nothing behind when the disk is full', async () => {
+    const cp = fsp.cp
+    vi.spyOn(fsp, 'cp').mockImplementation(async (from, to) => {
+      await cp(path.join(String(from), 'nested'), path.join(String(to), 'nested'), {recursive: true})
+      throw Object.assign(new Error('no space left'), {code: 'ENOSPC'})
+    })
+    const result = await move(folder)
+    expect(result.moved).toEqual([])
+    expect(result.failed).toMatchObject([{path: folder, code: 'no_space'}])
+    expectSourceKept()
+  })
+
+  it('keeps the source when the copy is not complete', async () => {
+    const cp = fsp.cp
+    vi.spyOn(fsp, 'cp').mockImplementation(async (from, to, options) => {
+      await cp(from, to, options)
+      fs.writeFileSync(path.join(String(to), 'nested', 'b.mp4'), 'b')
+    })
+    expect((await move(folder)).moved).toEqual([])
+    expectSourceKept()
+  })
+
+  it('keeps the complete copy when the source cannot be removed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(fsp, 'rm').mockRejectedValue(Object.assign(new Error('busy'), {code: 'EBUSY'}))
+    expect((await move(folder)).moved).toEqual([folder])
+    expect(fs.readFileSync(path.join(destination, 'folder', 'nested', 'b.mp4'), 'utf8')).toBe('bbbb')
   })
 })
