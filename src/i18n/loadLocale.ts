@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import {pluralRules} from '@/i18n/pluralRules'
 import type { createVuetify } from 'vuetify'
 import { en } from 'vuetify/locale'
 import en_custom from '@/i18n/en'
@@ -85,6 +86,7 @@ export const i18n = createI18n({
   legacy: false,
   locale: initialLocale,
   fallbackLocale: 'en',
+  pluralRules,
   messages: {
     en: {
       $vuetify: {...en},

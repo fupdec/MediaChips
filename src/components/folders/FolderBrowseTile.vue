@@ -243,12 +243,12 @@ const mediaCountLabel = computed(() => {
   const libraryCount = Number(props.folder.mediaCount || 0)
   const newCount = Number(props.folder.newCount || 0)
   if (libraryCount > 0 && newCount > 0) {
-    return t('folders_browser.library_and_new', {library: libraryCount, count: newCount})
+    return t('folders_browser.library_and_new', {library: libraryCount, count: newCount}, newCount)
   }
   if (newCount > 0) {
-    return t('folders_browser.new_count', {count: newCount})
+    return t('folders_browser.new_count', {count: newCount}, newCount)
   }
-  return t('folders_browser.media_count', {count: libraryCount})
+  return t('folders_browser.media_count', {count: libraryCount}, libraryCount)
 })
 const objectsCountLabel = computed(() => mediaCountLabel.value)
 const iconGlyphSize = computed(() => 'var(--folder-icon-size, 88px)')

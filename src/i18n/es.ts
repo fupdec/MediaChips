@@ -5914,7 +5914,7 @@ const es = {
     forward: "Adelante.",
     empty_library: "Aún no hay medios en la biblioteca. Añadir archivos para buscar por carpeta.",
     empty_folder: "Esta carpeta está vacía.",
-    media_count: "{count} archivos",
+    media_count: "{count} archivo | {count} archivos",
     library_and_new: "{library} en la biblioteca · {count} nuevos",
     new_count: "{count} nuevos",
     loading: "Cargando…",

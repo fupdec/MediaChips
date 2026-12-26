@@ -5914,7 +5914,7 @@ const de = {
     forward: "Vorwärts",
     empty_library: "Noch kein Medium in der Bibliothek. Dateien hinzufügen, um nach Ordnern zu suchen.",
     empty_folder: "Dieser Ordner ist leer.",
-    media_count: "{count} Dateien",
+    media_count: "{count} Datei | {count} Dateien",
     library_and_new: "{library} in der Bibliothek · {count} neu",
     new_count: "{count} neu",
     loading: "Wird geladen…",

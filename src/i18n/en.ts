@@ -1351,7 +1351,7 @@ const en = {
     all_tags: 'All tags',
     empty_library: 'No media in the library yet. Add files to browse by folder.',
     empty_folder: 'This folder is empty.',
-    media_count: '{count} files',
+    media_count: '{count} file | {count} files',
     library_and_new: '{library} in library · {count} new',
     new_count: '{count} new',
     loading: 'Loading…',

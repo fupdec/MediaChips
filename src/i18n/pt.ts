@@ -5914,7 +5914,7 @@ const pt = {
     forward: "Avançar",
     empty_library: "Ainda não há mídia na biblioteca. Adicione arquivos para navegar por pasta.",
     empty_folder: "Esta pasta está vazia.",
-    media_count: "{count} ficheiros",
+    media_count: "{count} ficheiro | {count} ficheiros",
     library_and_new: "{library} na biblioteca · {count} novos",
     new_count: "{count} novos",
     loading: "Carregando…",
