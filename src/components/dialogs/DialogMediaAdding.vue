@@ -74,6 +74,7 @@
         :places="browsePlaces"
         :active-place-id="activePlaceId"
         :selection-hint="pathsHint"
+        :empty-text="noBrowseRoots ? t('media.adding.roots_empty_title') : undefined"
         show-selected-paths
         :disabled="sourceBusy"
         @update:path="browsePath = $event"
@@ -107,16 +108,12 @@
         </template>
       </MediaFolderBrowser>
 
-      <v-alert
-        v-if="browsePlacesLoaded && !browsePlaces.length && !browsePath"
-        type="info"
-        variant="tonal"
-        density="compact"
-        rounded="xl"
-        class="mt-4 text-caption"
-      >
-        {{ t('media.adding.mounted_roots_empty') }}
-      </v-alert>
+      <BrowseRootsEmpty
+        v-if="noBrowseRoots"
+        class="mt-4"
+        can-connect
+        @connect="activeSource = 'sources'"
+      />
     </div>
 
     <div v-if="dragActive" class="media-adding-drop-overlay" aria-hidden="true">
@@ -150,6 +147,7 @@ import {useTasksStore} from '@/stores/tasks'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {useAppStore} from '@/stores/app'
 import {isImageMediaType, combineMediaTypeExtensions, resolveTargetMediaTypesForAdding} from '@/utils/mediaType'
+import BrowseRootsEmpty from './BrowseRootsEmpty.vue'
 import MediaImportTypes from './MediaImportTypes.vue'
 import MediaImportOptions from './MediaImportOptions.vue'
 import type {RemoteImportOptions} from '@/services/remoteImportOptions'
@@ -226,6 +224,8 @@ const browsePlaces = ref<BrowsePlace[]>([])
 const browsePlacesLoaded = ref(false)
 const isContainerRuntime = ref(false)
 const browsePath = ref('')
+/** Nothing to browse at all, unlike an open folder with no files in it. */
+const noBrowseRoots = computed(() => browsePlacesLoaded.value && !browsePlaces.value.length && !browsePath.value)
 const selectedBrowserPaths = ref<string[]>([])
 const {tab: activeSource, restore: restoreSourceTab} = useRememberedTab<'local' | 'links' | 'sources'>(
   'mediachips.media-adding.source', webVideoAvailable ? ['local', 'sources', 'links'] : ['local', 'sources'], 'local',

@@ -363,7 +363,7 @@
           v-if="!loading && !visibleEntries.length"
           class="media-folder-browser__empty"
         >
-          {{ t('media.adding.browser_empty') }}
+          {{ emptyText || t('media.adding.browser_empty') }}
         </div>
         <template v-else>
           <div
@@ -782,6 +782,8 @@ const props = withDefaults(defineProps<{
   showSelectedPaths?: boolean
   /** Optional provider-specific path instructions in the selection dialog. */
   selectionHint?: string
+  /** Replaces the "folder is empty" line, e.g. when there is no folder to open. */
+  emptyText?: string
   /** Stretch list to fill parent height (side panel). */
   fillHeight?: boolean
   /** Allow editing / viewing tags on folders. */

@@ -56,16 +56,10 @@
       @select-place="onBrowsePath"
     />
 
-    <v-alert
+    <BrowseRootsEmpty
       v-else-if="placesLoaded && !places.length"
-      type="info"
-      variant="tonal"
-      density="compact"
-      rounded="xl"
-      class="text-caption mb-3"
-    >
-      {{ t('media.adding.mounted_roots_empty') }}
-    </v-alert>
+      class="mb-3"
+    />
 
     <v-form
       v-if="pathInput"
@@ -102,6 +96,7 @@ import {useI18n} from 'vue-i18n'
 import {storeToRefs} from 'pinia'
 import {useAppStore} from '@/stores/app'
 import AppDialog from '@/components/elements/AppDialog.vue'
+import BrowseRootsEmpty from '@/components/dialogs/BrowseRootsEmpty.vue'
 import MediaFolderBrowser from '@/components/dialogs/MediaFolderBrowser.vue'
 import {checkFileExists} from '@/services/fileService'
 import {normalizePastedFilePath} from '@/utils/filePathInput'

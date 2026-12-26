@@ -84,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Review mode on touch screens: a “Done & next” button for new files from the Inbox, which only had the D key, and the first tap on a preview tile plays its clip instead of opening the player at once.
 - The result of the background duplicate check is a one-line notification; details stay in the notifications list. On a phone it no longer covers the sort and filter buttons.
 - Home starts with your widgets once the library has files; the welcome, network and install hints follow below. Keyboard hints there are hidden on touch screens.
+- When the server has no folders to browse, adding media says so and offers to connect a source; the Docker instructions open on request.
 - Counts use the right word form in Russian and Polish (“42 файла”, “1 изображение”), and a folder with one file says “1 file”.
 
 - After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.
