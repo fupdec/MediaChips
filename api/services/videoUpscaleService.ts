@@ -16,8 +16,12 @@ import {runMediaBulkLiteImport} from './mediaBulkLiteImport'
 import {isVirtualZipPath} from './zipGallery'
 import {registerBackgroundTaskProvider, type BackgroundTaskProviderItem} from './backgroundTasks'
 import {readRawFrames} from '../utils/rawFrameStream'
-import {ensureRealesrganEngine, hasRealesrganModel, type RealesrganEngine} from './realesrganEngine'
+import {ensureRealesrganEngine, type RealesrganEngine} from './realesrganEngine'
 import {getModelsRoot} from './tagImageAiUpscale'
+import {resolveCustomUpscaleModel} from './upscaleCustomModels'
+import {ensureUpscaleCatalogModel} from './upscaleModelCatalog'
+import {isCustomUpscaleModelId} from '../../shared/upscaleCustomModels'
+import {isUpscaleCatalogKey} from '../../shared/upscaleModelCatalog'
 import {
   VIDEO_UPSCALE_CODECS,
   VIDEO_UPSCALE_MODES,
@@ -27,29 +31,42 @@ import {
   estimateUpscaleEtaSeconds,
   formatFrameRate,
   isUpscaleOutputTooLarge,
+  isVideoUpscalePreviewSeconds,
   parseFrameRate,
   planUpscaleBatchFrames,
-  resolveRealesrganModel,
+  planUpscalePreviewWindow,
+  planUpscaleTestFrameTimestamp,
+  resolveUpscaleCatalogKey,
   upscaledFileStem,
   type VideoUpscaleCodec,
   type VideoUpscaleMode,
+  type VideoUpscalePreviewSeconds,
   type VideoUpscaleScale,
 } from '../../shared/videoUpscale'
 
 type Input = {id: number; path: string}
+type TimeWindow = {startSeconds: number; durationSeconds: number}
 export type VideoUpscaleOptions = {
   mode: VideoUpscaleMode
+  /** Catalog key when `mode` is `catalog`. */
+  catalogModel?: string
+  /** Model id from the custom models folder when `mode` is `custom`. */
+  customModel?: string
   scale: VideoUpscaleScale
   codec: VideoUpscaleCodec
   /** Empty: next to the original. */
   destination?: string
   addToLibrary?: boolean
+  /** Trial export of this many seconds from the middle of a single video; never added to the library. */
+  preview?: VideoUpscalePreviewSeconds
 }
 export type VideoUpscaleStatus = 'queued' | 'downloading' | 'running' | 'encoding' | 'done' | 'error' | 'cancelled'
 export type VideoUpscaleItem = Input & {
   status: VideoUpscaleStatus
   progress: number
   downloadPercent?: number
+  startedAt?: number
+  finishedAt?: number
   framesDone?: number
   framesTotal?: number
   etaSeconds?: number
@@ -62,7 +79,14 @@ export type VideoUpscaleItem = Input & {
   error?: string
   warning?: string
 }
-export type VideoUpscaleJob = {id: string; status: string; items: VideoUpscaleItem[]; createdAt: number; options: VideoUpscaleOptions}
+export type VideoUpscaleJob = {
+  id: string
+  status: string
+  items: VideoUpscaleItem[]
+  createdAt: number
+  options: VideoUpscaleOptions
+  preview?: VideoUpscalePreviewSeconds
+}
 
 const jobs = new Map<string, VideoUpscaleJob>()
 const controllers = new Map<string, AbortController>()
@@ -74,14 +98,38 @@ class UpscaleCancelled extends Error {
   constructor() { super('Upscale cancelled') }
 }
 
-export function buildUpscaleDecoderArgs(options: {source: string; width: number; height: number; frameRate: string}): string[] {
+/** Input-side seek, so the decoder and the audio input of the encoder cut the same span. */
+function windowArgs(window?: TimeWindow): string[] {
+  return window ? ['-ss', window.startSeconds.toFixed(3), '-t', window.durationSeconds.toFixed(3)] : []
+}
+
+export function buildUpscaleDecoderArgs(options: {source: string; width: number; height: number; frameRate: string; window?: TimeWindow}): string[] {
   return [
     '-hide_banner', '-v', 'error', '-nostdin',
+    ...windowArgs(options.window),
     '-i', options.source,
     '-map', '0:V:0', '-an', '-sn', '-dn',
     '-vf', `scale=${options.width}:${options.height}:flags=bicubic,format=rgb24`,
     '-r', options.frameRate,
     '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1',
+  ]
+}
+
+export function buildUpscaleSingleFrameArgs(options: {
+  source: string
+  width: number
+  height: number
+  timestampSeconds: number
+  output: string
+}): string[] {
+  return [
+    '-hide_banner', '-v', 'error', '-nostdin', '-y',
+    ...(options.timestampSeconds > 0 ? ['-ss', options.timestampSeconds.toFixed(3)] : []),
+    '-i', options.source,
+    '-map', '0:V:0', '-an', '-sn', '-dn',
+    '-frames:v', '1',
+    '-vf', `scale=${options.width}:${options.height}:flags=bicubic`,
+    '-f', 'image2', '-c:v', 'png', options.output,
   ]
 }
 
@@ -92,12 +140,14 @@ export function buildUpscaleEncoderArgs(options: {
   height: number
   frameRate: string
   codec: VideoUpscaleCodec
+  window?: TimeWindow
 }): string[] {
   const encoder = resolveConversionVideoEncoder(options.codec)
   const quality = ENCODER_QUALITY[options.codec]
   const args = [
     '-hide_banner', '-v', 'error', '-y',
     '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${options.width}x${options.height}`, '-framerate', options.frameRate, '-i', 'pipe:0',
+    ...windowArgs(options.window),
     '-i', options.source,
     '-map', '0:v:0', '-map', '1:a?',
     // Upscaled output is HD, so it is tagged and converted as BT.709.
@@ -116,8 +166,8 @@ export function buildUpscaleEncoderArgs(options: {
   return args
 }
 
-export function uniqueUpscaleOutput(destination: string, source: string, scale: VideoUpscaleScale): string {
-  const stem = upscaledFileStem(path.parse(source).name, scale)
+export function uniqueUpscaleOutput(destination: string, source: string, scale: VideoUpscaleScale, previewSeconds?: number): string {
+  const stem = upscaledFileStem(path.parse(source).name, scale, previewSeconds)
   let n = 1
   let candidate = path.join(destination, `${stem}.mp4`)
   while (fs.existsSync(candidate)) candidate = path.join(destination, `${stem}_${++n}.mp4`)
@@ -180,10 +230,41 @@ function frameName(index: number) {
   return `f${String(index).padStart(6, '0')}.png`
 }
 
+type PreparedModel = {model: string; modelScale: number; modelsDir: string}
+type ModelChoice = {mode: VideoUpscaleMode; catalogModel?: string; customModel?: string}
+
+/** Catalog models are downloaded on first use; custom ones must already be complete in their folder. */
+async function prepareUpscaleModel(
+  db: ApiDb,
+  options: ModelChoice,
+  signal: AbortSignal,
+  onProgress?: (loaded: number, total: number | null) => void,
+): Promise<PreparedModel> {
+  const key = resolveUpscaleCatalogKey(options)
+  const prepared = key
+    ? await ensureUpscaleCatalogModel(db, key, {signal, onProgress})
+    : await resolveCustomUpscaleModel(db, options.customModel || '')
+  if (signal.aborted) throw new UpscaleCancelled()
+  return prepared
+}
+
+function validateModelChoice(options: ModelChoice) {
+  if (!VIDEO_UPSCALE_MODES.includes(options.mode)) throw new Error('Unsupported upscale mode')
+  if (options.mode === 'catalog' && !isUpscaleCatalogKey(options.catalogModel)) throw new Error('Choose an upscale model')
+  if (options.mode === 'custom' && !isCustomUpscaleModelId(options.customModel)) throw new Error('Choose a custom model')
+}
+
+function usesModel(options: ModelChoice, model: {source: 'catalog' | 'custom'; id: string}): boolean {
+  return model.source === 'custom'
+    ? options.mode === 'custom' && options.customModel === model.id
+    : resolveUpscaleCatalogKey(options) === model.id
+}
+
 async function upscaleBatch(options: {
   engine: RealesrganEngine
   model: string
   modelScale: number
+  modelsDir: string
   inDir: string
   outDir: string
   count: number
@@ -195,7 +276,7 @@ async function upscaleBatch(options: {
     '-o', options.outDir,
     '-n', options.model,
     '-s', String(options.modelScale),
-    '-m', options.engine.modelsDir,
+    '-m', options.modelsDir,
     '-f', 'png',
   ], {signal: options.signal, cwd: path.dirname(options.engine.binaryPath)})
   const timer = setInterval(() => {
@@ -237,11 +318,14 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
   const rate = parseFrameRate(video.avg_frame_rate) || parseFrameRate(video.r_frame_rate)
   if (!rate) throw new Error('Source has no usable frame rate')
   const duration = await resolveFfprobeDuration(source, probe.format?.duration) || 0
+  const window = options.preview ? planUpscalePreviewWindow(duration, options.preview) : undefined
   item.inputWidth = inputWidth
   item.inputHeight = inputHeight
   item.outputWidth = output.width
   item.outputHeight = output.height
-  item.framesTotal = estimateTotalFrames(video.nb_frames, duration, rate.fps)
+  item.framesTotal = window
+    ? estimateTotalFrames(undefined, window.durationSeconds, rate.fps)
+    : estimateTotalFrames(video.nb_frames, duration, rate.fps)
   item.framesDone = 0
 
   const destination = options.destination?.trim() || path.dirname(source)
@@ -259,8 +343,9 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
     onProgress: (loaded, total) => { if (total) item.downloadPercent = Math.min(100, Math.round(loaded / total * 100)) },
   })
   if (signal.aborted) throw new UpscaleCancelled()
-  const {model, modelScale} = resolveRealesrganModel(options.mode, options.scale)
-  if (!hasRealesrganModel(engine, model, modelScale)) throw new Error(`Real-ESRGAN model ${model} is missing from the engine package`)
+  const {model, modelScale, modelsDir} = await prepareUpscaleModel(db, options, signal, (loaded, total) => {
+    if (total) item.downloadPercent = Math.min(100, Math.round(loaded / total * 100))
+  })
 
   const batchFrames = planUpscaleBatchFrames(output.width, output.height)
   const workRoot = path.join(getModelsRoot(db), 'tmp', 'video-upscale')
@@ -274,7 +359,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
   const workDir = path.join(workRoot, randomUUID())
   const inDir = path.join(workDir, 'in')
   const outDir = path.join(workDir, 'out')
-  const finalPath = uniqueUpscaleOutput(destination, source, options.scale)
+  const finalPath = uniqueUpscaleOutput(destination, source, options.scale, options.preview)
   const temp = `${finalPath}.${randomUUID()}.part`
   const frameRate = formatFrameRate(rate)
   const resize = output.width !== inputWidth * modelScale || output.height !== inputHeight * modelScale
@@ -284,6 +369,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
   let encoder: Running | null = null
   item.status = 'running'
   const startedAt = Date.now()
+  item.startedAt = startedAt
   const reportFrames = (done: number) => {
     item.framesDone = done
     const total = Math.max(item.framesTotal || 0, done)
@@ -294,8 +380,8 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
     fs.mkdirSync(inDir, {recursive: true})
     fs.mkdirSync(outDir, {recursive: true})
     const ffmpeg = getFfmpegPath()
-    encoder = startProcess(ffmpeg, buildUpscaleEncoderArgs({source, output: temp, width: output.width, height: output.height, frameRate, codec: options.codec}), {signal, stdin: true})
-    decoder = startProcess(ffmpeg, buildUpscaleDecoderArgs({source, width: inputWidth, height: inputHeight, frameRate}), {signal, stdout: true})
+    encoder = startProcess(ffmpeg, buildUpscaleEncoderArgs({source, output: temp, width: output.width, height: output.height, frameRate, codec: options.codec, window}), {signal, stdin: true})
+    decoder = startProcess(ffmpeg, buildUpscaleDecoderArgs({source, width: inputWidth, height: inputHeight, frameRate, window}), {signal, stdout: true})
     const encoderStdin = encoder.proc.stdin!
     const encoderDone = encoder.done
 
@@ -303,7 +389,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
     let pending = 0
     const flush = async () => {
       if (!pending) return
-      await upscaleBatch({engine, model, modelScale, inDir, outDir, count: pending, signal, onFrames: (count) => reportFrames(written + count)})
+      await upscaleBatch({engine, model, modelScale, modelsDir, inDir, outDir, count: pending, signal, onFrames: (count) => reportFrames(written + count)})
       for (let index = 0; index < pending; index += 1) {
         if (signal.aborted) throw new UpscaleCancelled()
         let image = sharp(path.join(outDir, frameName(index))).removeAlpha()
@@ -338,6 +424,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
     item.status = 'encoding'
     encoderStdin.end()
     await encoderDone
+    item.finishedAt = Date.now()
 
     const result = await ffprobe(temp)
     const resultVideo = findPrimaryVideoStream(result.streams)
@@ -349,7 +436,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
     flushDirectory(path.dirname(finalPath))
     item.outputPath = finalPath
 
-    if (options.addToLibrary !== false) {
+    if (options.addToLibrary !== false && !options.preview) {
       try {
         const sourceRow = createMediaRepository(db.drizzle).findById(item.id)
         const added = await runMediaBulkLiteImport(db.drizzle, {mediaType: {id: sourceRow?.mediaTypeId}, files: [finalPath]})
@@ -375,9 +462,10 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
 }
 
 function validateOptions(options: VideoUpscaleOptions) {
-  if (!VIDEO_UPSCALE_MODES.includes(options.mode)) throw new Error('Unsupported upscale mode')
+  validateModelChoice(options)
   if (!VIDEO_UPSCALE_SCALES.includes(options.scale)) throw new Error('Unsupported upscale factor')
   if (!VIDEO_UPSCALE_CODECS.includes(options.codec)) throw new Error('Unsupported upscale codec')
+  if (options.preview != null && !isVideoUpscalePreviewSeconds(options.preview)) throw new Error('Unsupported trial export length')
   const destination = options.destination?.trim()
   if (destination && !path.isAbsolute(destination)) throw new Error('Destination must be an absolute path')
 }
@@ -386,12 +474,14 @@ export function startVideoUpscale(db: ApiDb, inputs: Input[], options: VideoUpsc
   assertLibraryOperationAllowed()
   if (!inputs.length) throw new Error('At least one video is required')
   validateOptions(options)
+  if (options.preview && inputs.length > 1) throw new Error('A trial export takes one video')
   const job: VideoUpscaleJob = {
     id: randomUUID(),
     status: 'queued',
     items: inputs.map((input) => ({...input, status: 'queued', progress: 0})),
     createdAt: Date.now(),
-    options,
+    options: options.preview ? {...options, addToLibrary: false} : options,
+    ...(options.preview ? {preview: options.preview} : {}),
   }
   jobs.set(job.id, job)
   const controller = new AbortController()
@@ -421,11 +511,159 @@ export function startVideoUpscale(db: ApiDb, inputs: Input[], options: VideoUpsc
 }
 
 export function getVideoUpscaleJob(id: string) { return jobs.get(id) || null }
+/** Jobs still running, so a reopened page can show and stop them again. */
+export function listActiveVideoUpscaleJobs(): VideoUpscaleJob[] {
+  return [...jobs.values()].filter((job) => controllers.has(job.id))
+}
+/** The engine reloads the model for every batch, so its files must stay while a job or a test frame uses it. */
+export function isUpscaleModelInUse(model: {source: 'catalog' | 'custom'; id: string}): boolean {
+  return [...jobs.values()].some((job) => controllers.has(job.id) && usesModel(job.options, model))
+    || [...activeFrameModels.keys()].some((choice) => usesModel(JSON.parse(choice) as ModelChoice, model))
+}
 export function cancelVideoUpscale(id: string) {
   const controller = controllers.get(id)
   if (!controller) return false
   controller.abort()
   return true
+}
+
+const activeFrameModels = new Map<string, number>()
+
+export type VideoUpscalePreviewFrameOptions = {
+  mode: VideoUpscaleMode
+  catalogModel?: string
+  customModel?: string
+  scale: VideoUpscaleScale
+  position?: number
+}
+
+export type VideoUpscalePreviewFrameResult = {
+  originalDataUrl: string
+  upscaledDataUrl: string
+  inputWidth: number
+  inputHeight: number
+  outputWidth: number
+  outputHeight: number
+  timestampSeconds: number
+  durationSeconds: number
+  elapsedMs: number
+  mode: VideoUpscaleMode
+  catalogModel?: string
+  customModel?: string
+  scale: VideoUpscaleScale
+}
+
+/** Extracts a single frame from a local video and upscales it with Real-ESRGAN for side-by-side comparison. */
+export async function upscalePreviewFrame(
+  db: ApiDb,
+  input: Input,
+  options: VideoUpscalePreviewFrameOptions,
+  signal: AbortSignal = new AbortController().signal,
+): Promise<VideoUpscalePreviewFrameResult> {
+  assertLibraryOperationAllowed()
+  validateModelChoice(options)
+  if (!VIDEO_UPSCALE_SCALES.includes(options.scale)) throw new Error('Unsupported upscale factor')
+  const choice = JSON.stringify({mode: options.mode, catalogModel: options.catalogModel, customModel: options.customModel})
+  activeFrameModels.set(choice, (activeFrameModels.get(choice) || 0) + 1)
+  try {
+    return await upscaleFrame(db, input, options, signal)
+  } finally {
+    const count = (activeFrameModels.get(choice) || 1) - 1
+    if (count > 0) activeFrameModels.set(choice, count)
+    else activeFrameModels.delete(choice)
+  }
+}
+
+async function upscaleFrame(
+  db: ApiDb,
+  input: Input,
+  options: VideoUpscalePreviewFrameOptions,
+  signal: AbortSignal,
+): Promise<VideoUpscalePreviewFrameResult> {
+  const source = input.path
+  if (isVirtualZipPath(source) || !path.isAbsolute(source)) throw new Error('Only local video files can be upscaled')
+  if (!fs.existsSync(source)) throw new Error('Source file not found')
+  try {
+    fs.accessSync(source, fs.constants.R_OK)
+  } catch {
+    throw new Error('Source file is not readable')
+  }
+
+  const probe = await ffprobe(source)
+  const video = findPrimaryVideoStream(probe.streams)
+  if (!video) throw new Error('Source is not a usable video')
+  const {width: rawWidth, height: rawHeight} = getVideoStreamDimensions(probe)
+  if (!(rawWidth > 0 && rawHeight > 0)) throw new Error('Source has no usable frame size')
+  const inputWidth = Math.max(2, Math.floor(rawWidth / 2) * 2)
+  const inputHeight = Math.max(2, Math.floor(rawHeight / 2) * 2)
+  const output = computeUpscaleOutputSize(inputWidth, inputHeight, options.scale)
+  if (isUpscaleOutputTooLarge(output)) throw new Error(`The result (${output.width}×${output.height}) would exceed 8K. Choose a smaller upscale.`)
+  const durationSeconds = await resolveFfprobeDuration(source, probe.format?.duration) || 0
+  let timestampSeconds = planUpscaleTestFrameTimestamp(durationSeconds, options.position ?? 0.5)
+
+  const engine = await ensureRealesrganEngine(db, {signal})
+  if (signal.aborted) throw new UpscaleCancelled()
+  const {model, modelScale, modelsDir} = await prepareUpscaleModel(db, options, signal)
+
+  const workRoot = path.join(getModelsRoot(db), 'tmp', 'video-upscale')
+  const workDir = path.join(workRoot, `frame-${randomUUID()}`)
+  const inFile = path.join(workDir, 'in.png')
+  const outFile = path.join(workDir, 'out.png')
+  const resize = output.width !== inputWidth * modelScale || output.height !== inputHeight * modelScale
+  const {default: sharp} = await import('sharp')
+  const ffmpeg = getFfmpegPath()
+
+  try {
+    fs.mkdirSync(workDir, {recursive: true})
+    const extract = async (ts: number) => {
+      const proc = startProcess(ffmpeg, buildUpscaleSingleFrameArgs({source, width: inputWidth, height: inputHeight, timestampSeconds: ts, output: inFile}), {signal})
+      try { await proc.done } finally { stopProcess(proc) }
+    }
+    await extract(timestampSeconds)
+    if (!fs.existsSync(inFile) && timestampSeconds > 0) {
+      timestampSeconds = 0
+      await extract(0)
+    }
+    if (!fs.existsSync(inFile)) throw new Error('No frame could be decoded from the source')
+
+    const startedAt = Date.now()
+    const upscaler = startProcess(engine.binaryPath, [
+      '-i', inFile,
+      '-o', outFile,
+      '-n', model,
+      '-s', String(modelScale),
+      '-m', modelsDir,
+      '-f', 'png',
+    ], {signal, cwd: path.dirname(engine.binaryPath)})
+    try { await upscaler.done } finally { stopProcess(upscaler) }
+    const elapsedMs = Date.now() - startedAt
+    if (!fs.existsSync(outFile)) {
+      throw new Error('Real-ESRGAN did not produce the frame. The GPU may be out of memory or unsupported (Vulkan is required).')
+    }
+
+    const originalBuffer = await sharp(inFile).removeAlpha().webp({quality: 95}).toBuffer()
+    let upscaledImage = sharp(outFile).removeAlpha()
+    if (resize) upscaledImage = upscaledImage.resize(output.width, output.height, {fit: 'fill', kernel: 'lanczos3'})
+    const upscaledBuffer = await upscaledImage.webp({quality: 95}).toBuffer()
+
+    return {
+      originalDataUrl: `data:image/webp;base64,${originalBuffer.toString('base64')}`,
+      upscaledDataUrl: `data:image/webp;base64,${upscaledBuffer.toString('base64')}`,
+      inputWidth,
+      inputHeight,
+      outputWidth: output.width,
+      outputHeight: output.height,
+      timestampSeconds,
+      durationSeconds,
+      elapsedMs,
+      mode: options.mode,
+      ...(options.mode === 'catalog' ? {catalogModel: options.catalogModel} : {}),
+      ...(options.mode === 'custom' ? {customModel: options.customModel} : {}),
+      scale: options.scale,
+    }
+  } finally {
+    await fs.promises.rm(workDir, {recursive: true, force: true}).catch(() => undefined)
+  }
 }
 
 registerBackgroundTaskProvider(() => {

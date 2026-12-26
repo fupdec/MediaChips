@@ -18,7 +18,7 @@ const SECTION_ORDER: Record<string, string[]> = {
   viewing: ['video_player', 'video_preview', 'appearance_image_viewer'],
   library: ['field_pinning', 'tag_categories', 'meta', 'media_types', 'chip_recipes', 'quick_tags', 'parse_library_tags', 'folder_tags'],
   connections: ['watched_folders', 'sources', 'metadata_transfer'],
-  processing: ['automatic_image_tags', 'generate_auto_chapters', 'local_ai', 'marker_moments'],
+  processing: ['automatic_image_tags', 'generate_auto_chapters', 'local_ai', 'upscale_models', 'marker_moments'],
   maintenance: MAINTENANCE_GROUPS.flatMap(group => group.sections),
   database: ['databases', 'open_data_folder', 'change_history'],
   about: ['registration', 'about', 'server_logs'],

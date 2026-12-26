@@ -11,13 +11,15 @@ import createTasksMaintenanceController from './tasks/TasksMaintenance.controlle
 import createTasksLocalAiController from './tasks/TasksLocalAi.controller'
 import { startVideoConversion, getVideoConversionJob, cancelVideoConversion, cancelAllVideoConversions } from '../services/videoConversionService'
 import { startVideoTrim, getVideoTrimJob, cancelVideoTrim, deleteTrimOriginal } from '../services/videoTrimService'
-import { startVideoUpscale, getVideoUpscaleJob, cancelVideoUpscale } from '../services/videoUpscaleService'
+import { startVideoUpscale, getVideoUpscaleJob, cancelVideoUpscale, listActiveVideoUpscaleJobs, isUpscaleModelInUse, upscalePreviewFrame as generateUpscalePreviewFrame } from '../services/videoUpscaleService'
+import { deleteCustomUpscaleModel, ensureCustomUpscaleModelsDir, importCustomUpscaleModelFile, listCustomUpscaleModels } from '../services/upscaleCustomModels'
+import { deleteUpscaleCatalogModel, listUpscaleCatalogStatus, startUpscaleCatalogDownload } from '../services/upscaleModelCatalog'
 import { findInstalledRealesrganEngine, REALESRGAN_ENGINE_DOWNLOAD_SIZE_MB } from '../services/realesrganEngine'
 import { sendBadRequest, sendNotFound, sendOk } from '../types/errors'
 import { createMediaRepository } from '../db/repositories/media'
 import { createMediaTypesRepository } from '../db/repositories/mediaTypes'
 import { isVideoMediaType } from '../utils/mediaType'
-import type { ConvertVideosPayload, TestVideoSegmentPayload, TrimVideoPayload, TrimVideoDeleteOriginalPayload, UpscaleVideosPayload } from '@shared/api/payloads'
+import type { ConvertVideosPayload, TestVideoSegmentPayload, TrimVideoPayload, TrimVideoDeleteOriginalPayload, UpscalePreviewFramePayload, UpscaleVideosPayload } from '@shared/api/payloads'
 import fs from 'fs'
 import path from 'path'
 import { cutVideoSegment, ffprobe, resolveFfprobeDuration } from '../utils/ffmpeg'
@@ -101,12 +103,74 @@ export default function createTaskController(db: ApiDb) {
     const job = getVideoUpscaleJob(String(req.params.jobId))
     return job ? sendOk(res, {data: job}) : sendNotFound(res, 'Upscale job not found')
   }
+  const upscaleJobs = (_req: ApiRequest, res: ApiResponse) => sendOk(res, {data: listActiveVideoUpscaleJobs()})
   const cancelUpscale = (req: ApiRequest, res: ApiResponse) => sendOk(res, {data: {cancelled: cancelVideoUpscale(String(req.params.jobId))}})
   const upscaleEngineStatus = async (_req: ApiRequest, res: ApiResponse) => {
     try {
       const engine = await findInstalledRealesrganEngine(db)
       return sendOk(res, {data: {installed: Boolean(engine), downloadSizeMb: REALESRGAN_ENGINE_DOWNLOAD_SIZE_MB}})
     } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+  const upscaleCustomModels = async (_req: ApiRequest, res: ApiResponse) => {
+    try {
+      const dir = ensureCustomUpscaleModelsDir(db)
+      return sendOk(res, {data: {dir, models: await listCustomUpscaleModels(db), catalog: listUpscaleCatalogStatus(db)}})
+    } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+  /** Starts the download and returns at once; progress comes from the model list. */
+  const downloadUpscaleCatalogModel = (req: ApiRequest, res: ApiResponse) => {
+    try {
+      startUpscaleCatalogDownload(db, (req.body as unknown as {key: string}).key)
+      return sendOk(res, {data: {catalog: listUpscaleCatalogStatus(db)}})
+    } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+  const deleteUpscaleCatalogModelHandler = async (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const {key} = req.body as unknown as {key: string}
+      if (isUpscaleModelInUse({source: 'catalog', id: key})) return sendBadRequest(res, 'The model is used by a running upscale. Stop it first.')
+      await deleteUpscaleCatalogModel(db, key)
+      return sendOk(res, {data: {catalog: listUpscaleCatalogStatus(db)}})
+    } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+  /** Raw body: one `.param`, `.bin` or `.zip` named by `?file=`. */
+  const uploadUpscaleCustomModel = async (req: ApiRequest, res: ApiResponse) => {
+    if (!req.is('application/octet-stream')) return sendBadRequest(res, 'Expected application/octet-stream')
+    try {
+      const ids = await importCustomUpscaleModelFile(db, String(req.query.file || ''), req)
+      return sendOk(res, {data: {ids, models: await listCustomUpscaleModels(db)}})
+    } catch (error) {
+      if (!res.destroyed) return sendBadRequest(res, error instanceof Error ? error.message : String(error))
+    }
+  }
+  const deleteUpscaleCustomModel = async (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const {id} = req.body as unknown as {id: string}
+      if (isUpscaleModelInUse({source: 'custom', id})) return sendBadRequest(res, 'The model is used by a running upscale. Stop it first.')
+      const deleted = await deleteCustomUpscaleModel(db, id)
+      return sendOk(res, {data: {deleted, models: await listCustomUpscaleModels(db)}})
+    } catch (error) { return sendBadRequest(res, error instanceof Error ? error.message : String(error)) }
+  }
+  const upscalePreviewFrame = async (req: ApiRequest, res: ApiResponse) => {
+    const controller = new AbortController()
+    const onClose = () => { if (!res.writableEnded) controller.abort() }
+    req.on('close', onClose)
+    try {
+      const body = req.body as unknown as UpscalePreviewFramePayload
+      const mediaRepo = createMediaRepository(db.drizzle)
+      const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
+      const media = mediaRepo.findById(body.item.id)
+      if (!media || media.deletedAt) return sendBadRequest(res, `Media ${body.item.id} is not in the library`)
+      if (String(media.path) !== body.item.path) return sendBadRequest(res, `Media path mismatch for ${body.item.id}`)
+      if (!isVideoMediaType(mediaTypesRepo.findById(Number(media.mediaTypeId)))) return sendBadRequest(res, `Media ${body.item.id} is not a video`)
+      const result = await generateUpscalePreviewFrame(db, body.item, body.options, controller.signal)
+      if (res.writableEnded) return
+      return sendOk(res, {data: result})
+    } catch (error) {
+      if (controller.signal.aborted || res.writableEnded) return
+      return sendBadRequest(res, error instanceof Error ? error.message : String(error))
+    } finally {
+      req.off('close', onClose)
+    }
   }
 
   const conversionStatus = (req: ApiRequest, res: ApiResponse) => {
@@ -130,8 +194,15 @@ export default function createTaskController(db: ApiDb) {
     trimDeleteOriginal,
     startUpscaleVideos,
     upscaleStatus,
+    upscaleJobs,
     cancelUpscale,
     upscaleEngineStatus,
+    upscaleCustomModels,
+    uploadUpscaleCustomModel,
+    deleteUpscaleCustomModel,
+    downloadUpscaleCatalogModel,
+    deleteUpscaleCatalogModel: deleteUpscaleCatalogModelHandler,
+    upscalePreviewFrame,
     conversionStatus,
     cancelConversion,
     cancelAllConversions,

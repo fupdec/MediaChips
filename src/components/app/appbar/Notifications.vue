@@ -255,6 +255,7 @@ import {useDuplicatesOnAddEvents} from '@/composable/useDuplicatesOnAddEvents'
 import {useBackgroundTasksSync} from '@/composable/useBackgroundTasksSync'
 import {listenDeviceDownloads} from '@/services/deviceDownloads'
 import {resumeOriginalJobs} from '@/services/originalJobTracker'
+import {resumeUpscaleJobs} from '@/services/videoUpscaleJobs'
 import {useAppStore} from '@/stores/app'
 import type {CopyDiscoveryJob} from '@shared/copyDiscovery'
 import {copyDiscoveryProgress} from '@/utils/copyDiscoveryProgress'
@@ -315,6 +316,7 @@ const app = useAppStore()
 watch(() => app.dbPath, dbPath => {
   if (!dbPath) return
   void resumeOriginalJobs()
+  void resumeUpscaleJobs()
 }, {immediate: true})
 const copyJobs = ref<CopyActivity[]>([])
 const copyProgress = computed(() => copyDiscoveryProgress(copyJobs.value))

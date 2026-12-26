@@ -835,6 +835,14 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "searchKeys": ["marker_moments.enable", "marker_moments.settings_hint", "marker_moments.auto_refresh"]
   },
   {
+    "key": "upscale_models",
+    "icon": "mdi-image-auto-adjust",
+    "elementId": "settings-upscale-models",
+    "tab": "processing",
+    "titleKey": "upscale_models.title",
+    "searchKeys": ["upscale_models.hint", "upscale_models.folder", "upscale_models.import", "upscale_models.open_folder"]
+  },
+  {
     "key": "local_ai",
     "icon": "mdi-robot-outline",
     "elementId": "settings-local-ai",

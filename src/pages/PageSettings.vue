@@ -136,6 +136,7 @@
               <SettingsAutomaticImageTags/>
               <SettingsGenerateAutoChapters/>
               <SettingsLocalAi v-if="LOCAL_AI_UI_ENABLED"/>
+              <SettingsUpscaleModels/>
               <SettingsSection id="settings-marker-moments">
                 <div class="mx-4">
                   <SettingsCategoryDivider :title="t('marker_moments.title')" icon="image-search-outline"/>
@@ -324,6 +325,9 @@ const SettingsGenerateAutoChapters = defineAsyncComponent(() =>
 )
 const SettingsAutomaticImageTags = defineAsyncComponent(() =>
   import('@/components/settings/general/SettingsAutomaticImageTags.vue')
+)
+const SettingsUpscaleModels = defineAsyncComponent(() =>
+  import("@/components/settings/general/SettingsUpscaleModels.vue")
 )
 const SettingsLocalAi = defineAsyncComponent(() =>
   import("@/components/settings/general/SettingsLocalAi.vue")

@@ -1,7 +1,9 @@
 import type { FilterObject } from '../entities/filter'
 import type { MediaType } from '../entities/media'
 import type { ItemsListRequest, ParsePathTagEntry } from './responses'
-import type { VideoUpscaleCodec, VideoUpscaleMode, VideoUpscaleScale } from '../videoUpscale'
+import type { VideoUpscaleCodec, VideoUpscaleMode, VideoUpscalePreviewSeconds, VideoUpscaleScale } from '../videoUpscale'
+import type { CustomUpscaleModelInfo } from '../upscaleCustomModels'
+import type { UpscaleCatalogModelStatus } from '../upscaleModelCatalog'
 
 export interface TabCreatePayload {
   name?: string
@@ -466,27 +468,39 @@ export interface ConversionJobResponse {
   items: Array<{id: number; path: string; status: string; progress: number; etaSeconds?: number; speed?: number; estimatedSizeBytes?: number; outputSizeBytes?: number; outputPath?: string; codec?: 'hevc' | 'h264'; fallback?: boolean; error?: string; warning?: string}>
 }
 
-export interface VideoUpscalePayload {
+export type VideoUpscaleItemStatus = 'queued' | 'downloading' | 'running' | 'encoding' | 'done' | 'error' | 'cancelled'
+
+export interface UpscaleVideosPayload {
   items: Array<{id: number; path: string}>
   options: {
-    mode: 'fast' | 'quality'
-    scale: 2 | 3 | 4
-    codec: 'h264' | 'hevc'
+    mode: VideoUpscaleMode
+    /** Catalog key; required when `mode` is `catalog`. */
+    catalogModel?: string
+    /** Model id from the custom models folder; required when `mode` is `custom`. */
+    customModel?: string
+    scale: VideoUpscaleScale
+    codec: VideoUpscaleCodec
+    /** Empty: next to the original. */
     destination?: string
     addToLibrary?: boolean
+    /** Trial export: only this many seconds from the middle of one video, never added to the library. */
+    preview?: VideoUpscalePreviewSeconds
   }
 }
-export type VideoUpscaleItemStatus = 'queued' | 'downloading' | 'running' | 'encoding' | 'done' | 'error' | 'cancelled'
 export interface VideoUpscaleJobResponse {
   id: string
   status: string
   createdAt: number
+  preview?: VideoUpscalePreviewSeconds
   items: Array<{
     id: number
     path: string
     status: VideoUpscaleItemStatus
     progress: number
     downloadPercent?: number
+    /** When upscaling itself began and ended (the engine download is not included). */
+    startedAt?: number
+    finishedAt?: number
     framesDone?: number
     framesTotal?: number
     etaSeconds?: number
@@ -505,43 +519,40 @@ export interface VideoUpscaleEngineStatus {
   downloadSizeMb: number
 }
 
-export interface UpscaleVideosPayload {
-  items: Array<{id: number; path: string}>
+export interface VideoUpscaleCustomModelsResponse {
+  /** Absolute path on the server; pairs of `name.param` + `name.bin` copied here appear in the list. */
+  dir: string
+  models: CustomUpscaleModelInfo[]
+  /** Install and download state of every built-in catalog model. */
+  catalog: UpscaleCatalogModelStatus[]
+}
+
+export interface UpscalePreviewFramePayload {
+  item: {id: number; path: string}
   options: {
     mode: VideoUpscaleMode
+    catalogModel?: string
+    customModel?: string
     scale: VideoUpscaleScale
-    codec: VideoUpscaleCodec
-    /** Empty: next to the original. */
-    destination?: string
-    addToLibrary?: boolean
+    /** Normalized position in [0, 1] along the video; defaults to 0.5 (middle). */
+    position?: number
   }
 }
-export interface VideoUpscaleJobResponse {
-  id: string
-  status: string
-  createdAt: number
-  items: Array<{
-    id: number
-    path: string
-    status: 'queued' | 'downloading' | 'running' | 'encoding' | 'done' | 'error' | 'cancelled'
-    progress: number
-    downloadPercent?: number
-    framesDone?: number
-    framesTotal?: number
-    etaSeconds?: number
-    inputWidth?: number
-    inputHeight?: number
-    outputWidth?: number
-    outputHeight?: number
-    outputPath?: string
-    mediaId?: number
-    error?: string
-    warning?: string
-  }>
-}
-export interface VideoUpscaleEngineStatus {
-  installed: boolean
-  downloadSizeMb: number
+
+export interface VideoUpscalePreviewFrameResponse {
+  originalDataUrl: string
+  upscaledDataUrl: string
+  inputWidth: number
+  inputHeight: number
+  outputWidth: number
+  outputHeight: number
+  timestampSeconds: number
+  durationSeconds: number
+  elapsedMs: number
+  mode: VideoUpscaleMode
+  catalogModel?: string
+  customModel?: string
+  scale: VideoUpscaleScale
 }
 
 export interface LibraryResetMediaPayload {

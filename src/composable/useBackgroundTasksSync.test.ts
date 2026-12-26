@@ -12,6 +12,7 @@ vi.mock('@/stores/tasks', () => ({useTasksStore: () => stores.tasks}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/services/formatUtils', () => ({getReadableFileSize: String}))
 vi.mock('@/services/typedApi/backgroundTasks', () => ({backgroundTasksApi: {list: vi.fn()}}))
+vi.mock('@/services/videoUpscaleJobs', () => ({isUpscaleTaskFollowedHere: () => false}))
 
 const cleanups: Array<() => void> = []
 beforeEach(() => {
@@ -133,8 +134,14 @@ describe('background task polling lifecycle', () => {
 
 describe('startedHere', () => {
   it('hides the server copy of a backup this tab runs, but not one from another window', () => {
-    expect(startedHere({kind: 'libraryBackup'}, ['libraryBackup'])).toBe(true)
-    expect(startedHere({kind: 'libraryBackup'}, ['mediaAdding'])).toBe(false)
-    expect(startedHere({kind: 'copyDiscovery'}, ['libraryBackup'])).toBe(false)
+    expect(startedHere({kind: 'libraryBackup', id: 'libraryBackup'}, ['libraryBackup'])).toBe(true)
+    expect(startedHere({kind: 'libraryBackup', id: 'libraryBackup'}, ['mediaAdding'])).toBe(false)
+    expect(startedHere({kind: 'copyDiscovery', id: 'copyDiscovery'}, ['libraryBackup'])).toBe(false)
+  })
+
+  it('hides an upscale job this page already shows with its own buttons', () => {
+    const followed = (id: string) => id === 'videoUpscale:a'
+    expect(startedHere({kind: 'videoUpscale', id: 'videoUpscale:a'}, [], followed)).toBe(true)
+    expect(startedHere({kind: 'videoUpscale', id: 'videoUpscale:b'}, [], followed)).toBe(false)
   })
 })

@@ -7,6 +7,8 @@ import {
   apiWatchedFolder,
 } from '@shared/api/routes'
 import type {DuplicateFileDeletion} from '@shared/duplicateFileDeletion'
+import type {CustomUpscaleModelInfo} from '@shared/upscaleCustomModels'
+import type {UpscaleCatalogModelStatus} from '@shared/upscaleModelCatalog'
 import type {
   WatchedFolderCreatePayload,
   WatchedFolderUpdatePayload,
@@ -39,9 +41,12 @@ import type {
   TrimVideoJobResponse,
   TrimVideoDeleteOriginalPayload,
   TrimVideoDeleteOriginalResponse,
+  UpscalePreviewFramePayload,
   UpscaleVideosPayload,
+  VideoUpscaleCustomModelsResponse,
   VideoUpscaleEngineStatus,
   VideoUpscaleJobResponse,
+  VideoUpscalePreviewFrameResponse,
 } from '@shared/api/payloads'
 import {
   parseAddMediaResponse,
@@ -284,12 +289,44 @@ export const tasksApi = {
     return apiClient.get<{data: VideoUpscaleJobResponse | null}>(`${API_ROUTES.taskUpscale}/${encodeURIComponent(jobId)}`).then((res) => ({...res, data: res.data.data}))
   },
 
+  listUpscaleJobs() {
+    return apiClient.get<{data: VideoUpscaleJobResponse[]}>(API_ROUTES.taskUpscale).then((res) => ({...res, data: res.data.data}))
+  },
+
   cancelUpscale(jobId: string) {
     return apiClient.post<{data: {cancelled: boolean}}>(`${API_ROUTES.taskUpscale}/${encodeURIComponent(jobId)}/cancel`).then((res) => ({...res, data: res.data.data}))
   },
 
   getUpscaleEngineStatus() {
     return apiClient.get<{data: VideoUpscaleEngineStatus}>(`${API_ROUTES.taskUpscale}/engine`).then((res) => ({...res, data: res.data.data}))
+  },
+
+  listUpscaleCustomModels() {
+    return apiClient.get<{data: VideoUpscaleCustomModelsResponse}>(`${API_ROUTES.taskUpscale}/models`).then((res) => ({...res, data: res.data.data}))
+  },
+
+  uploadUpscaleCustomModel(file: File) {
+    return apiClient.post<{data: {ids: string[]; models: CustomUpscaleModelInfo[]}}>(`${API_ROUTES.taskUpscale}/models/upload`, file, {
+      params: {file: file.name},
+      headers: {'Content-Type': 'application/octet-stream'},
+      timeout: 0,
+    }).then((res) => ({...res, data: res.data.data}))
+  },
+
+  deleteUpscaleCustomModel(id: string) {
+    return apiClient.post<{data: {deleted: boolean; models: CustomUpscaleModelInfo[]}}>(`${API_ROUTES.taskUpscale}/models/delete`, {id}).then((res) => ({...res, data: res.data.data}))
+  },
+
+  downloadUpscaleCatalogModel(key: string) {
+    return apiClient.post<{data: {catalog: UpscaleCatalogModelStatus[]}}>(`${API_ROUTES.taskUpscale}/catalog/download`, {key}).then((res) => ({...res, data: res.data.data}))
+  },
+
+  deleteUpscaleCatalogModel(key: string) {
+    return apiClient.post<{data: {catalog: UpscaleCatalogModelStatus[]}}>(`${API_ROUTES.taskUpscale}/catalog/delete`, {key}).then((res) => ({...res, data: res.data.data}))
+  },
+
+  upscalePreviewFrame(body: UpscalePreviewFramePayload, signal?: AbortSignal) {
+    return apiClient.post<{data: VideoUpscalePreviewFrameResponse}>(`${API_ROUTES.taskUpscale}/preview-frame`, body, {signal}).then((res) => ({...res, data: res.data.data}))
   },
 
   getConversionJob(jobId: string) {

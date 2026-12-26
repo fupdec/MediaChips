@@ -41,6 +41,9 @@ import {
   VideoPreviewTaskRequestSchema,
   ConvertVideosRequestSchema,
   UpscaleVideosRequestSchema,
+  UpscalePreviewFrameRequestSchema,
+  UpscaleCustomModelDeleteRequestSchema,
+  UpscaleCatalogModelRequestSchema,
   TestVideoSegmentRequestSchema,
   TrimVideoRequestSchema,
   TrimVideoDeleteOriginalRequestSchema,
@@ -219,7 +222,14 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('get', '/trim/:jobId', 'trimStatus')
   register('post', '/trim/:jobId/cancel', 'cancelTrim')
   register('post', '/upscaleVideos', 'startUpscaleVideos', validateBody(UpscaleVideosRequestSchema))
+  register('post', '/upscale/preview-frame', 'upscalePreviewFrame', validateBody(UpscalePreviewFrameRequestSchema))
+  register('get', '/upscale', 'upscaleJobs')
   register('get', '/upscale/engine', 'upscaleEngineStatus')
+  register('get', '/upscale/models', 'upscaleCustomModels')
+  register('post', '/upscale/models/upload', 'uploadUpscaleCustomModel')
+  register('post', '/upscale/models/delete', 'deleteUpscaleCustomModel', validateBody(UpscaleCustomModelDeleteRequestSchema))
+  register('post', '/upscale/catalog/download', 'downloadUpscaleCatalogModel', validateBody(UpscaleCatalogModelRequestSchema))
+  register('post', '/upscale/catalog/delete', 'deleteUpscaleCatalogModel', validateBody(UpscaleCatalogModelRequestSchema))
   register('get', '/upscale/:jobId', 'upscaleStatus')
   register('post', '/upscale/:jobId/cancel', 'cancelUpscale')
   register('get', '/conversion/:jobId', 'conversionStatus')

@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { FilterObjectSchema, MetaSchema } from './entities'
 import { MetaSettingSchema } from './media-meta'
+import { isCustomUpscaleModelId } from '../upscaleCustomModels'
+import { isUpscaleCatalogKey } from '../upscaleModelCatalog'
 import {
   optionalCoercedBooleanSchema,
   optionalCoercedNumberSchema,
@@ -585,26 +587,44 @@ export const ConvertVideosRequestSchema = z.object({
   options: ConversionOptionsRequestSchema,
 })
 
-export const VideoUpscaleRequestSchema = z.object({
-  items: z.array(ConversionItemRequestSchema).min(1).max(500),
-  options: z.object({
-    mode: z.enum(['fast', 'quality']),
-    scale: z.union([z.literal(2), z.literal(3), z.literal(4)]),
-    codec: z.enum(['h264', 'hevc']),
-    destination: z.string().trim().max(4096).optional(),
-    addToLibrary: z.boolean().optional(),
-  }),
-})
+const UpscaleCustomModelIdSchema = z.string().refine(isCustomUpscaleModelId, 'Invalid custom model name')
+const UpscaleCatalogKeySchema = z.string().refine(isUpscaleCatalogKey, 'Unknown upscale model')
+const UpscaleModeSchema = z.enum(['fast', 'quality', 'catalog', 'custom'])
+const modelChoiceComplete = (options: {mode: string; catalogModel?: string; customModel?: string}) => (
+  (options.mode !== 'custom' || Boolean(options.customModel)) && (options.mode !== 'catalog' || Boolean(options.catalogModel))
+)
 
 export const UpscaleVideosRequestSchema = z.object({
   items: z.array(ConversionItemRequestSchema).min(1).max(100),
   options: z.object({
-    mode: z.enum(['fast', 'quality']),
+    mode: UpscaleModeSchema,
+    catalogModel: UpscaleCatalogKeySchema.optional(),
+    customModel: UpscaleCustomModelIdSchema.optional(),
     scale: z.coerce.number().int().refine((value) => [2, 3, 4].includes(value), 'Unsupported upscale factor'),
     codec: z.enum(['h264', 'hevc']),
     destination: z.string().trim().max(4096).optional(),
     addToLibrary: z.boolean().optional(),
-  }),
+    preview: z.coerce.number().int().refine((value) => [1, 2, 5, 30, 60].includes(value), 'Unsupported trial export length').optional(),
+  }).refine(modelChoiceComplete, 'Choose an upscale model'),
+})
+
+export const UpscalePreviewFrameRequestSchema = z.object({
+  item: ConversionItemRequestSchema,
+  options: z.object({
+    mode: UpscaleModeSchema,
+    catalogModel: UpscaleCatalogKeySchema.optional(),
+    customModel: UpscaleCustomModelIdSchema.optional(),
+    scale: z.coerce.number().int().refine((value) => [2, 3, 4].includes(value), 'Unsupported upscale factor'),
+    position: z.coerce.number().min(0).max(1).optional(),
+  }).refine(modelChoiceComplete, 'Choose an upscale model'),
+})
+
+export const UpscaleCustomModelDeleteRequestSchema = z.object({
+  id: UpscaleCustomModelIdSchema,
+})
+
+export const UpscaleCatalogModelRequestSchema = z.object({
+  key: UpscaleCatalogKeySchema,
 })
 
 export const VideoPreviewTaskRequestSchema = z.object({

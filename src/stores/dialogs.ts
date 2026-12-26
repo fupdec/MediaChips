@@ -182,7 +182,8 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       resolve: null as ((action: 'restore' | 'purge' | 'cancel') => void) | null,
     },
     videoConversion: { show: false, items: [] as MediaItem[] },
-    videoUpscale: { show: false, items: [] as MediaItem[] },
+    /** `jobId` reopens a running or finished job; `items` are kept to adjust settings after a trial export. */
+    videoUpscale: { show: false, items: [] as MediaItem[], jobId: null as string | null },
     paywall: { show: false, feature: null as ProFeature | null },
   }),
   actions: {
@@ -211,11 +212,20 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     },
     openVideoUpscale(items: MediaItem[]) {
       this.videoUpscale.items = items.map((item) => ({...item}))
+      this.videoUpscale.jobId = null
+      this.videoUpscale.show = true
+    },
+    /** From the notifications: shows the job; the settings stay available only for the selection it was started from. */
+    openVideoUpscaleJob(jobId: string, items: MediaItem[] = []) {
+      if (this.videoUpscale.show && this.videoUpscale.jobId === jobId) return
+      this.videoUpscale.items = items.map((item) => ({...item}))
+      this.videoUpscale.jobId = jobId
       this.videoUpscale.show = true
     },
     closeVideoUpscale() {
       this.videoUpscale.show = false
       this.videoUpscale.items = []
+      this.videoUpscale.jobId = null
     },
     openMediaTrash() {
       this.mediaTrash.show = true

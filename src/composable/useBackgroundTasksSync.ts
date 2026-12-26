@@ -4,6 +4,7 @@ import {useAppStore} from '@/stores/app'
 import {useTasksStore} from '@/stores/tasks'
 import {backgroundTasksApi} from '@/services/typedApi/backgroundTasks'
 import {getReadableFileSize} from '@/services/formatUtils'
+import {isUpscaleTaskFollowedHere} from '@/services/videoUpscaleJobs'
 import {
   BACKGROUND_TASK_MIN_VISIBLE_MS,
   type BackgroundTaskKind,
@@ -34,8 +35,12 @@ const UNCOUNTED_KINDS = new Set<BackgroundTaskKind>(['libraryBackup'])
  * Work this tab started itself already has its own entry in the Tasks panel;
  * only other windows and devices need the server's copy.
  */
-export function startedHere(task: Pick<BackgroundTaskSnapshot, 'kind'>, heavyKinds: readonly string[]): boolean {
-  return task.kind === 'libraryBackup' && heavyKinds.includes(task.kind)
+export function startedHere(
+  task: Pick<BackgroundTaskSnapshot, 'kind' | 'id'>,
+  heavyKinds: readonly string[],
+  followedHere: (taskId: string) => boolean = isUpscaleTaskFollowedHere,
+): boolean {
+  return (task.kind === 'libraryBackup' && heavyKinds.includes(task.kind)) || followedHere(task.id)
 }
 
 /** 1–99 so the Tasks panel always draws the bar for known totals; undefined when the total is unknown. */

@@ -1,24 +1,30 @@
 import {describe, expect, it} from 'vitest'
 import {
+  VIDEO_UPSCALE_PREVIEW_SECONDS,
   computeUpscaleOutputSize,
+  estimateFullUpscaleSeconds,
   estimateTotalFrames,
+  isVideoUpscalePreviewSeconds,
+  planUpscalePreviewWindow,
+  planUpscaleTestFrameTimestamp,
   estimateUpscaleEtaSeconds,
   formatFrameRate,
   isUpscaleOutputTooLarge,
   parseFrameRate,
   planUpscaleBatchFrames,
-  resolveRealesrganModel,
+  resolveUpscaleCatalogKey,
   upscaledFileStem,
 } from './videoUpscale'
 
-describe('resolveRealesrganModel', () => {
-  it('uses the video model at the requested scale in fast mode', () => {
-    expect(resolveRealesrganModel('fast', 2)).toEqual({model: 'realesr-animevideov3', modelScale: 2})
-    expect(resolveRealesrganModel('fast', 3)).toEqual({model: 'realesr-animevideov3', modelScale: 3})
+describe('resolveUpscaleCatalogKey', () => {
+  it('maps Fast and Quality to their catalog models', () => {
+    expect(resolveUpscaleCatalogKey({mode: 'fast'})).toBe('general_v3')
+    expect(resolveUpscaleCatalogKey({mode: 'quality', catalogModel: 'remacri'})).toBe('hfa2k')
   })
 
-  it('always runs x4plus at 4x because other scales scramble tiles', () => {
-    expect(resolveRealesrganModel('quality', 2)).toEqual({model: 'realesrgan-x4plus', modelScale: 4})
+  it('uses the chosen catalog model and leaves custom files to the custom folder', () => {
+    expect(resolveUpscaleCatalogKey({mode: 'catalog', catalogModel: 'nomos8k_sc'})).toBe('nomos8k_sc')
+    expect(resolveUpscaleCatalogKey({mode: 'custom', catalogModel: 'nomos8k_sc'})).toBeNull()
   })
 })
 
@@ -80,5 +86,39 @@ describe('upscaledFileStem / eta', () => {
   it('projects the remaining time from the observed speed', () => {
     expect(estimateUpscaleEtaSeconds(10, 30, 5000)).toBe(10)
     expect(estimateUpscaleEtaSeconds(0, 30, 5000)).toBeUndefined()
+  })
+
+  it('marks trial exports with their length', () => {
+    expect(upscaledFileStem('old tape', 4, 5)).toBe('old tape_AI_x4_preview_5s')
+  })
+})
+
+describe('trial export', () => {
+  it('accepts only the offered lengths', () => {
+    expect(VIDEO_UPSCALE_PREVIEW_SECONDS).toEqual([1, 2, 5, 30, 60])
+    expect(isVideoUpscalePreviewSeconds(30)).toBe(true)
+    expect(isVideoUpscalePreviewSeconds(3)).toBe(false)
+    expect(isVideoUpscalePreviewSeconds('5')).toBe(false)
+  })
+
+  it('takes the window from the middle and never runs past the end', () => {
+    expect(planUpscalePreviewWindow(100, 5)).toEqual({startSeconds: 47.5, durationSeconds: 5})
+    expect(planUpscalePreviewWindow(3, 30)).toEqual({startSeconds: 0, durationSeconds: 3})
+    expect(planUpscalePreviewWindow(0, 2)).toEqual({startSeconds: 0, durationSeconds: 2})
+  })
+
+  it('scales the measured trial time to the whole video', () => {
+    expect(estimateFullUpscaleSeconds(20_000, 5, 600)).toBe(2400)
+    expect(estimateFullUpscaleSeconds(6_000, 30, 3)).toBe(6)
+    expect(estimateFullUpscaleSeconds(0, 5, 600)).toBeUndefined()
+    expect(estimateFullUpscaleSeconds(20_000, 5, 0)).toBeUndefined()
+  })
+
+  it('picks a test frame timestamp clamped within the video duration', () => {
+    expect(planUpscaleTestFrameTimestamp(100)).toBe(50)
+    expect(planUpscaleTestFrameTimestamp(100, 0.25)).toBe(25)
+    expect(planUpscaleTestFrameTimestamp(100, 1)).toBe(99.9)
+    expect(planUpscaleTestFrameTimestamp(100, -0.5)).toBe(0)
+    expect(planUpscaleTestFrameTimestamp(0, 0.5)).toBe(0)
   })
 })
