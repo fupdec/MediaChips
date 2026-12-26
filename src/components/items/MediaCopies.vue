@@ -23,7 +23,7 @@
                       {{ t('sources.catalog.states.' + copy.availability) }}
                     </span>
                     <v-icon v-if="copy.verified && copy.relationship !== 'version'" class="media-copies__verified" size="15" color="success"
-                      role="img" :title="verificationLabel(copy)" :aria-label="verificationLabel(copy)">mdi-check-decagram-outline</v-icon>
+                      role="img" v-tooltip:top="verificationLabel(copy)" :aria-label="verificationLabel(copy)">mdi-check-decagram-outline</v-icon>
                     <span v-else-if="copy.relationship === 'version' || data.copies.length > 1" class="media-copies__verification">
                       <v-icon size="14" :color="copy.relationship === 'version' ? 'info' : undefined" aria-hidden="true">{{ copy.relationship === 'version' ? 'mdi-file-compare' : 'mdi-shield-outline' }}</v-icon>
                       {{ verificationLabel(copy) }}
@@ -35,25 +35,31 @@
                 <div class="media-copies__actions">
                   <v-btn v-if="copy.id === data.preferredId || (copy.verified && data.copies.length > 1)" class="media-copies__action" :class="{'media-copies__action--active': copy.id === data.preferredId}"
                     :icon="copy.id === data.preferredId ? 'mdi-star' : 'mdi-star-outline'" variant="text" size="small" :aria-pressed="copy.id === data.preferredId"
-                    :title="t(copy.id === data.preferredId ? 'copies.unprefer' : 'copies.prefer')" :aria-label="t('copies.prefer') + ': ' + copyDisplayPath(copy.path)"
+                    v-tooltip:top="t(copy.id === data.preferredId ? 'copies.unprefer' : 'copies.prefer')" :aria-label="t('copies.prefer') + ': ' + copyDisplayPath(copy.path)"
                     :disabled="pending || loading" @click="prefer(copy.id === data.preferredId ? null : copy.id)" />
                   <v-btn class="media-copies__action" :class="{'media-copies__action--active': copiedId === copy.id}"
                     :icon="copiedId === copy.id ? 'mdi-check' : 'mdi-content-copy'" variant="text" size="small"
-                    :title="t('common.copy_path')" :aria-label="t('common.copy_path') + ': ' + copyDisplayPath(copy.path)"
+                    v-tooltip:top="t('common.copy_path')" :aria-label="t('common.copy_path') + ': ' + copyDisplayPath(copy.path)"
                     @click="copyPath(copy)" />
-                  <v-btn class="media-copies__action" icon="mdi-download-outline" variant="text" size="small" :title="t('copies.download')" :aria-label="t('copies.download') + ': ' + copyDisplayPath(copy.path)" :loading="downloading === copy.id" :disabled="!!downloading" @click="download(copy.id)" />
-                  <v-btn class="media-copies__action" icon="mdi-file-cog-outline" variant="text" size="small" :title="t('copies.operate')" :aria-label="t('copies.operate') + ': ' + copyDisplayPath(copy.path)" @click="emit('operate', copy.id)" />
-                  <v-menu location="bottom end">
+                  <v-btn class="media-copies__action" icon="mdi-download-outline" variant="text" size="small" v-tooltip:top="t('copies.download')" :aria-label="t('copies.download') + ': ' + copyDisplayPath(copy.path)" :loading="downloading === copy.id" :disabled="!!downloading" @click="download(copy.id)" />
+                  <v-btn class="media-copies__action" icon="mdi-file-cog-outline" variant="text" size="small" v-tooltip:top="t('copies.operate')" :aria-label="t('copies.operate') + ': ' + copyDisplayPath(copy.path)" @click="emit('operate', copy.id)" />
+                  <v-menu location="bottom end" :offset="4" min-width="180" :transition="false">
                     <template #activator="{props: menuProps}">
-                      <v-btn v-bind="menuProps" class="media-copies__action" icon="mdi-dots-vertical" variant="text" size="small" :title="t('common.more')" :aria-label="t('common.more') + ': ' + copyDisplayPath(copy.path)" />
+                      <v-btn v-bind="menuProps" class="media-copies__action" icon="mdi-dots-vertical" variant="text" size="small" v-tooltip:top="t('common.more')" :aria-label="t('common.more') + ': ' + copyDisplayPath(copy.path)" />
                     </template>
-                    <v-list density="compact" slim class="media-copies__menu">
-                      <v-list-item prepend-icon="mdi-swap-horizontal" :title="t('originals.transfer')" @click="emit('operate', copy.id, 'transfer')" />
-                      <v-list-item prepend-icon="mdi-pencil-outline" :title="t('originals.rename')" @click="emit('operate', copy.id, 'rename')" />
-                      <v-list-item prepend-icon="mdi-folder-move-outline" :title="t('originals.move')" @click="emit('operate', copy.id, 'move')" />
-                      <v-divider class="my-1" />
-                      <v-list-item v-if="copy.verified && data.copies.length > 1" prepend-icon="mdi-link-off" :title="t('copies.detach')" :disabled="pending || loading" @click="detach(copy.id)" />
-                      <v-list-item prepend-icon="mdi-trash-can-outline" :title="t('originals.delete')" base-color="error" @click="emit('operate', copy.id, 'delete')" />
+                    <!-- Same markup as ContextMenu.vue, so both menus look alike. -->
+                    <v-list density="compact" class="context-menu" :lines="false" nav rounded="lg">
+                      <div class="wrapper">
+                        <template v-for="entry in copyMenu(copy)" :key="entry.icon">
+                          <div v-if="entry.divided" class="context-menu__divider" role="separator" />
+                          <v-list-item class="pr-3" link :disabled="entry.disabled" @click="entry.action">
+                            <v-list-item-title>
+                              <v-icon class="mr-3" :color="entry.color">{{ entry.icon }}</v-icon>
+                              {{ entry.name }}
+                            </v-list-item-title>
+                          </v-list-item>
+                        </template>
+                      </div>
                     </v-list>
                   </v-menu>
                 </div>
@@ -73,7 +79,7 @@
                     <div class="media-copies__add-fields">
                       <v-text-field v-model="localPath" :aria-label="t('copies.local_path')" :placeholder="t('copies.local_path')" variant="outlined" rounded="lg" density="compact" hide-details single-line :disabled="pending || loading">
                         <template v-if="fileExtensions.length" #append-inner>
-                          <v-btn icon="mdi-folder-search-outline" variant="text" size="x-small" :disabled="pending || loading" :title="t('common.select')" :aria-label="t('common.select')" @click.stop="browseOpen = true" />
+                          <v-btn icon="mdi-folder-search-outline" variant="text" size="x-small" :disabled="pending || loading" v-tooltip:top="t('common.select')" :aria-label="t('common.select')" @click.stop="browseOpen = true" />
                         </template>
                       </v-text-field>
                       <v-btn type="submit" class="media-copies__attach" color="primary" variant="tonal" size="small" :loading="checking" :disabled="!localPath.trim() || pending || loading">{{ t('copies.attach') }}</v-btn>
@@ -204,6 +210,17 @@ async function action(run: () => ReturnType<typeof api.list>, refresh = false) {
 }
 const prefer = (id: string | null) => action(() => api.prefer(props.mediaId, id))
 const detach = (id: string) => action(() => api.detach(props.mediaId, id), true)
+interface CopyMenuEntry {name: string; icon: string; color?: string; disabled?: boolean; divided?: boolean; action: () => void}
+function copyMenu(copy: MediaCopy): CopyMenuEntry[] {
+  const canDetach = copy.verified && (data.value?.copies.length ?? 0) > 1
+  return [
+    {name: t('originals.transfer'), icon: 'mdi-swap-horizontal', action: () => emit('operate', copy.id, 'transfer')},
+    {name: t('originals.rename'), icon: 'mdi-pencil', action: () => emit('operate', copy.id, 'rename')},
+    {name: t('originals.move'), icon: 'mdi-folder-move', action: () => emit('operate', copy.id, 'move')},
+    ...(canDetach ? [{name: t('copies.detach'), icon: 'mdi-link-off', divided: true, disabled: pending.value || loading.value, action: () => { void detach(copy.id) }}] : []),
+    {name: t('originals.delete'), icon: 'mdi-delete', color: 'red', divided: !canDetach, action: () => emit('operate', copy.id, 'delete')},
+  ]
+}
 const downloading = ref('')
 const copiedId = ref('')
 let copyTimer: ReturnType<typeof setTimeout> | undefined
@@ -254,11 +271,11 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
   :deep(.v-field__append-inner) { padding-top: 0; align-items: center; }
   :deep(.v-field__outline) { --v-field-border-opacity: .18; }
   &__list { display: grid; gap: 6px; min-width: 0; padding: 0; margin: 0; list-style: none; }
-  &__copy { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border: 1px solid rgba(var(--v-theme-on-surface), .06); border-radius: 12px; background: rgba(var(--v-theme-on-surface), .035); transition: border-color .15s ease, background-color .15s ease; }
+  &__copy { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid rgba(var(--v-theme-on-surface), .06); border-radius: 12px; background: rgba(var(--v-theme-on-surface), .035); transition: border-color .15s ease, background-color .15s ease; }
   &__copy:hover { border-color: rgba(var(--v-theme-primary), .22); background: rgba(var(--v-theme-on-surface), .05); }
   &__copy--preferred { border-color: rgba(var(--v-theme-primary), .35); background: rgba(var(--v-theme-primary), .07); }
   &__copy--preferred:hover { border-color: rgba(var(--v-theme-primary), .48); background: rgba(var(--v-theme-primary), .09); }
-  &__provider-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .1); }
+  &__provider-icon { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .1); }
   &__copy-content { flex: 1; min-width: 0; }
   &__copy-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; line-height: 1.5; }
   &__provider { font-size: .8125rem; font-weight: 600; }
@@ -268,9 +285,11 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
   &__status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &__badge { padding: 0 7px; border-radius: 999px; background: rgba(var(--v-theme-primary), .14); color: rgb(var(--v-theme-primary)); font-size: .6875rem; font-weight: 500; }
   &__size { font-size: .75rem; font-variant-numeric: tabular-nums; color: rgba(var(--v-theme-on-surface), .7); white-space: nowrap; }
-  &__path { margin-top: 3px; font-size: .75rem; line-height: 1.45; color: rgba(var(--v-theme-on-surface), .65); user-select: text; }
+  &__path { margin-top: 2px; font-size: .6875rem; line-height: 1.45; color: rgba(var(--v-theme-on-surface), .65); user-select: text; }
+  // The whole path is secondary text here; the source name above it leads.
+  &__path :deep(.compact-path__folder), &__path :deep(.compact-path__name) { color: inherit; opacity: 1; }
   &__actions { display: flex; flex-shrink: 0; gap: 2px; }
-  &__action { width: 30px; height: 30px; color: rgba(var(--v-theme-on-surface), .6); }
+  &__action { width: 28px; height: 28px; color: rgba(var(--v-theme-on-surface), .6); }
   &__action:hover, &__action--active { color: rgb(var(--v-theme-primary)); }
   &__automatic { margin: 0 2px; font-size: .6875rem; color: rgba(var(--v-theme-on-surface), .6); }
   &__add-fields { display: flex; align-items: center; gap: 8px; }
@@ -286,7 +305,7 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], () => {
   &__add, &__discovery { padding: 8px 10px 10px; border-top: 1px solid rgba(var(--v-theme-primary), .1); }
   @media (max-width: 599px) {
     &__copy { flex-wrap: wrap; }
-    &__copy-content { flex-basis: calc(100% - 48px); }
+    &__copy-content { flex-basis: calc(100% - 42px); }
     &__actions { margin-inline-start: auto; }
     &__action { width: 36px; height: 36px; }
     &__add-fields { align-items: stretch; flex-direction: column; }

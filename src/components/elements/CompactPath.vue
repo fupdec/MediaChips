@@ -1,5 +1,5 @@
 <template>
-  <v-tooltip location="top start" max-width="560" open-delay="350" open-on-focus content-class="compact-path__tooltip">
+  <v-tooltip location="top start" open-on-focus content-class="compact-path__tooltip">
     <template #activator="{props: tooltipProps}">
       <span v-bind="tooltipProps" class="compact-path" tabindex="0" :aria-label="path">
         <span v-if="parts.folder" class="compact-path__folder"><bdi>{{ parts.folder }}</bdi></span>
@@ -54,7 +54,5 @@ const parts = computed(() => splitDisplayPath(props.path))
   display: block;
   overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .75rem;
-  line-height: 1.5;
 }
 </style>
