@@ -30,7 +30,13 @@
         <div class="items-page-header__title min-width-0">
           <div class="items-page-header__heading min-width-0">
             <v-icon class="items-page-header__icon" start>{{ iconName }}</v-icon>
-            <span class="items-page-header__name text-truncate">{{ title }}</span>
+            <!-- A cut title opens in full on tap; the text itself is always there for screen readers. -->
+            <span
+              class="items-page-header__name"
+              :class="{'text-truncate': !titleExpanded}"
+              :title="title"
+              @click="titleExpanded = !titleExpanded"
+            >{{ title }}</span>
           </div>
           <div v-if="$slots.badges" class="items-page-header__badges">
             <slot name="badges"/>
@@ -63,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useStickyControlDeck} from '@/composable/useStickyControlDeck'
 
@@ -82,6 +88,9 @@ const props = withDefaults(defineProps<{
 })
 
 const {t} = useI18n()
+
+const titleExpanded = ref(false)
+watch(() => props.title, () => { titleExpanded.value = false })
 
 const {
   controlDeckSentinel,

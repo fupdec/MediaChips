@@ -79,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Direct visits to /media open a media type. Home only offers a network link when LAN sharing is available.
 - Gallery covers and images now request missing previews after quick imports. Indexed folders outside disk access roots stay browsable in the catalog.
 - On narrow screens, settings open with a collapsible section list so the selected controls are immediately visible.
+- On a phone, grouping and appearance on media and tag pages share one “More” button, so the page title fits; tapping a cut title shows it in full.
 - Counts use the right word form in Russian and Polish (“42 файла”, “1 изображение”), and a folder with one file says “1 file”.
 
 - After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.

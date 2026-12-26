@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest'
-import {computed, createApp, h, ref} from 'vue'
+import {computed, createApp, h, nextTick, ref} from 'vue'
 import PageControlDeck from './PageControlDeck.vue'
 
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => ({
@@ -84,4 +84,15 @@ it('shows the progress bar only while loading', () => {
   expect(mount().querySelector('.v-progress-linear')).toBeNull()
   cleanup?.()
   expect(mount({}, {loading: true}).querySelector('.items-control-deck__surface > .v-progress-linear')).not.toBeNull()
+})
+
+it('opens a cut title in full on tap and cuts it again on the next one', async () => {
+  const name = mount().querySelector<HTMLElement>('.items-page-header__name')!
+  expect(name.classList.contains('text-truncate')).toBe(true)
+  name.click()
+  await nextTick()
+  expect(name.classList.contains('text-truncate')).toBe(false)
+  name.click()
+  await nextTick()
+  expect(name.classList.contains('text-truncate')).toBe(true)
 })

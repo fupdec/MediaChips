@@ -36,13 +36,51 @@
       <template #controls>
         <ToolbarSort/>
 
+        <!-- On a phone the rarer controls share one button, so the page title keeps its room.
+             Eager: ToolbarGroupBy also resets a grouping the page does not support. -->
+        <v-menu
+          v-if="deckMoreMenu"
+          v-model="deckMoreOpen"
+          eager
+          :close-on-content-click="false"
+          :transition="false"
+          location="bottom end"
+        >
+          <template #activator="{props: menuProps}">
+            <v-btn
+              v-bind="menuProps"
+              :aria-label="t('appbar.buttons.more')"
+              color="primary"
+              :variant="isGrouped || toolbarStore.appearance.show ? 'flat' : 'tonal'"
+              size="small"
+              icon
+            >
+              <v-icon size="18">mdi-dots-horizontal</v-icon>
+            </v-btn>
+          </template>
+          <v-card class="pa-3" rounded="lg" width="280">
+            <ToolbarGroupBy/>
+            <v-btn
+              class="mt-2"
+              block
+              color="primary"
+              variant="tonal"
+              prepend-icon="mdi-tune-variant"
+              @click="openCustomizationFromMenu"
+            >
+              {{ t('appbar.buttons.customize_appearance') }}
+            </v-btn>
+          </v-card>
+        </v-menu>
+
         <ToolbarGroupBy
-          v-if="advancedUi"
+          v-else-if="advancedUi"
           compact
           class="items-control-deck__group-by-icon"
         />
 
         <v-btn
+          v-if="!deckMoreMenu"
           :aria-label="t('appbar.buttons.customize_appearance')"
           @click="toggleCustomization"
           v-tooltip:top="t('appbar.buttons.customize_appearance')"
@@ -626,6 +664,7 @@ import {resetVisibilityObserver} from '@/utils/sharedVisibilityObserver'
 import {
   buildItemGroups,
   getGroupKeyAndLabel,
+  normalizeItemsGroupBy,
   resolveActiveItemsGroupBy,
   type ItemsGroupSection,
 } from '@/utils/itemsGroupBy'
@@ -1222,6 +1261,10 @@ const quickToggles = computed(() => {
 })
 
 const advancedUi = computed(() => settingsStore.advancedUi === '1')
+/** The simple interface has no grouping, so there is nothing to fold. */
+const deckMoreMenu = computed(() => xs.value && advancedUi.value)
+const deckMoreOpen = ref(false)
+const isGrouped = computed(() => normalizeItemsGroupBy(itemsStore.groupBy) !== 'none')
 
 const showSavedChips = computed(() => (
   advancedUi.value && settingsStore.showSavedFilters === '1' && (itemsStore.filters_saved?.length ?? 0) > 0
@@ -1352,6 +1395,11 @@ function clearAllFilters() {
 const toggleCustomization = () => {
   const toolbarStore = useToolbarStore()
   toolbarStore.appearance.show = !toolbarStore.appearance.show
+}
+
+const openCustomizationFromMenu = () => {
+  deckMoreOpen.value = false
+  toggleCustomization()
 }
 
 const toggleFiltersPanel = () => {
