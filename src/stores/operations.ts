@@ -10,12 +10,12 @@ import type { MoveErrorMessage, MoveWsMessage } from '@/types/stores'
 import type { Locale } from '@/utils/translate'
 import type {OriginalOperation} from '@shared/originalOperations'
 import {originalOperationsApi} from '@/services/typedApi/originalOperations'
-import {createBulkMove, groupMoveErrors, runBulkMove, type BulkMoveResult, type BulkMoveState} from '@/services/bulkMove'
+import {createBulkMove, groupMoveErrors, runBulkMove, type MoveRequest, type BulkMoveResult, type BulkMoveState} from '@/services/bulkMove'
 
 /** Codes with their own text under `originals.errors`. */
 const KNOWN_MOVE_ERRORS = new Set(['network_error', 'drive_write_authorization', 'conflict', 'not_found', 'no_space',
   'permission_denied', 'auth_required', 'read_only', 'source_changed', 'card_changed', 'size_mismatch', 'library_changed',
-  'invalid_path', 'invalid_file'])
+  'invalid_path', 'invalid_file', 'same_volume_required'])
 
 interface MovingRunOptions {
   onMessage?: (msg: MoveWsMessage) => void
@@ -49,7 +49,7 @@ export const useOperationsStore = defineStore('useOperationsStore', {
       /** Receives the ids moved since the previous call. */
       callback: (_ids: number[]) => {},
       ids: [] as number[],
-      items: null as Array<{ id: number; folder: string }> | null,
+      items: null as MoveRequest[] | null,
     },
     create_folder_move_media: { dialog: false, ids: [] as number[] },
     migrationLowDb: { dialog: false, paths: {} as Record<string, string> },
@@ -514,7 +514,7 @@ export const useOperationsStore = defineStore('useOperationsStore', {
         timeout: 0,
         actions: [
           again('move-retry', this.t(failed.length ? 'notifications_text.items_delete_retry' : 'notifications_text.items_delete_continue'), 'fail'),
-          ...(reasons.some(item => item.error === 'conflict')
+          ...(!state.batches.some(batch => batch.operations.some(op => op.undoMove)) && reasons.some(item => item.error === 'conflict')
             ? [again('move-keep-both', this.t('originals.conflicts.keep-both'), 'keep-both')]
             : []),
         ],

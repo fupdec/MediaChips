@@ -3,7 +3,7 @@
     v-model="operationsStore.create_folder_move_media.dialog"
     :fullscreen="smAndDown"
     scrollable
-    width="600"
+    width="760"
   >
     <v-card rounded="xl">
       <DialogHeader
@@ -39,25 +39,23 @@
             <v-icon start>mdi-folder-search-outline</v-icon>
             {{ t('media.adding.browse_folders') }}
           </v-btn>
+          <TagMoveHistory :disabled="busy" />
         </div>
+        <p class="text-caption mb-3">{{ t('originals.errors.same_volume_required') }}</p>
 
         <v-text-field
           :model-value="root_folder"
           @update:model-value="onRootFolderInput"
-          @change="getExample"
           :label="t('settings_labels.database.path_to_folder')"
           variant="outlined"
           rounded="pill"
           density="compact"
           hide-details
         ></v-text-field>
-      </v-card-text>
 
-      <v-card-subtitle class="pb-2">
-        {{ t('widgets.stats.tags') }}
-      </v-card-subtitle>
-
-      <v-card-text>
+        <div class="mt-4 mb-2 text-subtitle-2">
+          {{ t('widgets.stats.tags') }}
+        </div>
         <v-chip-group v-if="meta_list.length" column>
           <v-chip
             v-for="i in meta_list"
@@ -82,13 +80,10 @@
         </v-alert>
 
         <div v-else>{{ t('media.organize.no_more_tags') }}</div>
-      </v-card-text>
 
-      <v-card-subtitle class="pb-2">
-        {{ t('media.organize.folder_structure') }}
-      </v-card-subtitle>
-
-      <v-card-text>
+        <div class="mt-4 mb-2 text-subtitle-2">
+          {{ t('media.organize.folder_structure') }}
+        </div>
         <v-chip-group v-if="structure.length" column>
           <draggable
             v-model="structure"
@@ -123,9 +118,29 @@
           {{ t('media.organize.click_tag_to_add') }}
         </v-alert>
 
-        <div v-if="example" class="mt-4 text-caption d-flex align-center">
-          <v-icon start>mdi-folder</v-icon>
-          {{ example }}
+        <div v-if="structure.length && root_folder" class="mt-4">
+          <strong>{{ t('media.organize.summary', {count: moves.length, skipped: plan.length - moves.length}) }}</strong>
+          <v-virtual-scroll :items="plan" max-height="260" class="my-2">
+            <template #default="{item}">
+              <div class="d-flex align-center py-2 border-b text-caption" style="overflow-wrap: anywhere">
+                <v-checkbox-btn
+                  v-if="item.move"
+                  class="flex-grow-0"
+                  :aria-label="item.source"
+                  :model-value="!excluded.has(item.id)"
+                  @update:model-value="toggle(item.id)"
+                />
+                <v-icon v-else class="mx-3">mdi-minus-circle-outline</v-icon>
+                <div>
+                  <div>{{ item.source || '#' + item.id }}</div>
+                  <div v-if="item.reason" class="text-medium-emphasis">{{ t('media.organize.' + item.reason) }}</div>
+                  <div v-else class="text-primary">→ {{ item.target }}</div>
+                </div>
+              </div>
+            </template>
+          </v-virtual-scroll>
+          <v-checkbox v-model="confirmed" :disabled="!moves.length || busy" hide-details
+            :label="t('media.organize.confirm')" />
         </div>
       </v-card-text>
     </v-card>
@@ -139,21 +154,21 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted} from 'vue'
+import {ref, computed, onMounted, watch} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {storeToRefs} from 'pinia'
 import draggable from 'vuedraggable'
-import path from 'path-browserify'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useOperationsStore} from '@/stores/operations'
+import TagMoveHistory from './TagMoveHistory.vue'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import {checkFileExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
 import {
-  buildOrganizeMoveItems,
+  planTagMoves,
   loadOrganizeByTagPrefs,
   saveOrganizeByTagPrefs,
 } from '@/services/organizeMediaByTag'
@@ -175,17 +190,17 @@ const {t} = useI18n()
 const mainStore = useAppStore()
 const itemsStore = useItemsStore()
 const operationsStore = useOperationsStore()
-  const listSync = useItemsListSync()
+const listSync = useItemsListSync()
 const {
   isElectron,
   tags: allTags,
 } = storeToRefs(mainStore)
 
-const buttons = ref<DialogHeaderButton[]>([])
+
 const meta_list = ref<Meta[]>([])
 const structure = ref<Meta[]>([])
 const root_folder = ref<string | null>(null)
-const example = ref('')
+
 const showBrowseDialog = ref(false)
 
 const onRootFolderInput = (value: string) => {
@@ -218,7 +233,8 @@ const initFolder = () => {
   const ids = operationsStore.create_folder_move_media?.ids || []
   const item = ITEMS.value?.entities?.find(i => i.id === ids[0])
   if (item?.path) {
-    root_folder.value = path.dirname(item.path)
+    const end = Math.max(item.path.lastIndexOf('/'), item.path.lastIndexOf('\\'))
+    if (end >= 0) root_folder.value = item.path.slice(0, end === 0 || (end === 2 && item.path[1] === ':') ? end + 1 : end)
   }
 }
 
@@ -236,36 +252,22 @@ const applyRememberedStructure = () => {
   if (!next.length) return
   structure.value = next
   meta_list.value = [...byId.values()]
-  if (buttons.value[0]) buttons.value[0].disabled = false
 }
 
 const addTag = (tag: Meta) => {
   meta_list.value = meta_list.value.filter(i => i.id !== tag.id)
   structure.value.push(tag)
-
-  if (buttons.value[0]) {
-    buttons.value[0].disabled = false
-  }
-
-  getExample()
 }
 
 const remove = (meta: Meta, index: number) => {
   structure.value.splice(index, 1)
   meta_list.value.push(meta)
-
-  if (buttons.value[0]) {
-    buttons.value[0].disabled = structure.value.length === 0
-  }
-
-  getExample()
 }
 
 const onBrowseConfirm = (paths: string[]) => {
   const next = paths[0]
   if (!next) return
   root_folder.value = next
-  getExample()
 }
 
 const chooseDirNative = async () => {
@@ -275,14 +277,33 @@ const chooseDirNative = async () => {
     } | undefined
     if (result?.filePaths?.length) {
       root_folder.value = result.filePaths[0] ?? null
-      getExample()
     }
   } catch (error) {
     console.error('Error choosing directory:', error)
   }
 }
 
+const excluded = ref(new Set<number>())
+const confirmed = ref(false)
+const busy = ref(false)
+const plan = computed(() => planTagMoves({
+  ids: operationsStore.create_folder_move_media.ids || [],
+  root: root_folder.value || '',
+  metaIds: structure.value.map(meta => Number(meta.id)),
+  mediaById: new Map(itemsStore.entities.map(item => [Number(item.id), item])),
+  tagsById: new Map((allTags.value || []).map(tag => [Number(tag.id), tag])),
+}))
+const moves = computed(() => plan.value.flatMap(row => row.move && !excluded.value.has(row.id) ? [row.move] : []))
+watch(moves, () => { confirmed.value = false })
+
+function toggle(id: number) {
+  if (excluded.value.has(id)) excluded.value.delete(id)
+  else excluded.value.add(id)
+}
+
 const organizeFiles = async () => {
+  const selected = moves.value
+  if (!confirmed.value || !selected.length || busy.value) return
   if (!root_folder.value) {
     await setNotification({
       type: "error",
@@ -292,6 +313,7 @@ const organizeFiles = async () => {
   }
 
   try {
+    busy.value = true
     const exists = await checkFileExists(root_folder.value)
     if (!exists) {
       await setNotification({
@@ -302,24 +324,9 @@ const organizeFiles = async () => {
       return
     }
 
-    const ids = operationsStore.create_folder_move_media?.ids || []
-    const mediaById = new Map(
-      (ITEMS.value?.entities || []).map((item) => [Number(item.id), item]),
-    )
-    const tagsById = new Map(
-      (allTags.value || []).map((tag) => [Number(tag.id), tag]),
-    )
-    const metaIds = structure.value
-      .map((meta) => Number(meta.id))
-      .filter((id) => Number.isFinite(id) && id > 0)
-    const moveItems = buildOrganizeMoveItems({
-      ids,
-      root: root_folder.value,
-      metaIds,
-      mediaById,
-      tagsById,
-    })
-
+    if (selected !== moves.value || !confirmed.value) return
+    const moveItems = selected
+    const metaIds = structure.value.map(meta => Number(meta.id))
     if (moveItems.length > 0) {
       saveOrganizeByTagPrefs({root: root_folder.value, metaIds})
       operationsStore.moving.items = moveItems
@@ -327,10 +334,9 @@ const organizeFiles = async () => {
       operationsStore.moving.callback = (movedIds) => {
         listSync.getItemsFromDb({ids: movedIds, type: 'media'})
       }
-      await operationsStore.moveFiles()
+      if (!await operationsStore.moveFiles()) return
     }
 
-    // Очищаем выделение
     if (ITEMS.value) {
       ITEMS.value.selection = []
     }
@@ -342,46 +348,23 @@ const organizeFiles = async () => {
       type: "error",
       text: t('media.organize.error', {message: error instanceof Error ? error.message : String(error)}),
     })
+  } finally {
+    busy.value = false
   }
 }
 
-const getExample = () => {
-  if (!root_folder.value) {
-    example.value = ''
-    return
-  }
-
-  let folder = root_folder.value
-
-  for (const meta of structure.value) {
-    const tags = allTags.value?.filter(i => meta.id === i.metaId) || []
-    if (tags.length > 0) {
-      const randomIndex = Math.floor(Math.random() * tags.length)
-      folder = path.join(folder, tags[randomIndex]?.name || 'tag')
-    } else {
-      folder = path.join(folder, 'tag')
-    }
-  }
-
-  example.value = folder
-}
-
-const initButtons = () => {
-  buttons.value = [{
-    icon: "folder-plus",
-    text: t('common.start'),
-    color: "success",
-    variant: "flat",
-    disabled: structure.value.length === 0,
-    function: organizeFiles,
-  }]
-}
+const buttons = computed<DialogHeaderButton[]>(() => [{
+  icon: 'folder-move-outline',
+  text: t('common.move'),
+  color: 'primary',
+  variant: 'flat',
+  disabled: !confirmed.value || !moves.value.length || busy.value,
+  function: organizeFiles,
+}])
 
 onMounted(() => {
   getMetaList()
   initFolder()
   applyRememberedStructure()
-  initButtons()
-  getExample()
 })
 </script>

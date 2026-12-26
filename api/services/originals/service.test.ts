@@ -47,6 +47,117 @@ function metadata() {
 }
 
 describe('durable original operations', () => {
+  const organize = () => run([{kind: 'move', mediaId: id, target: target('Travel/old.mp4'),
+    conflict: 'fail', organize: {root: directory, source: original}}])
+  const undo = (job: OriginalJob): OriginalOperation => ({
+    kind: 'move', mediaId: id, target: {key: original}, conflict: 'fail',
+    undoMove: {jobId: job.id, itemId: job.items[0].id},
+  })
+
+  it('restores the same inode after reopening the journal and refuses replay or a different target', async () => {
+    const inode = fs.statSync(original).ino
+    const job = await organize()
+    expect(job.items[0].moveReceipt).toBeDefined()
+    service.dispose()
+    service = createOriginalOperationsService(db)
+    expect((await run([{...undo(job), target: target('wrong.mp4')}])).state).toBe('failed')
+    expect((await run([undo(job)])).state).toBe('completed')
+    expect(card().path).toBe(original)
+    expect(fs.statSync(original).ino).toBe(inode)
+    expect(fs.existsSync(target('Travel/old.mp4').key)).toBe(false)
+    expect(fs.existsSync(target('Travel').key)).toBe(true)
+    expect((await run([undo(job)])).state).toBe('failed')
+  })
+
+  it('leaves both files untouched on conflict even when retry requests keep-both', async () => {
+    const job = await organize()
+    fs.writeFileSync(original, 'different')
+    const failed = await run([undo(job)])
+    expect(failed.items[0].error).toBe('conflict')
+    expect((await finish(service.retry(failed.id, 'keep-both'))).state).toBe('failed')
+    expect(fs.readFileSync(original, 'utf8')).toBe('different')
+    expect(fs.readFileSync(card().path, 'utf8')).toBe('original bytes')
+    expect(card().path).toBe(target('Travel/old.mp4').key)
+  })
+
+  it('rejects a same-sized replacement at the organized path', async () => {
+    const job = await organize()
+    fs.renameSync(card().path, target('saved').key)
+    fs.writeFileSync(card().path, 'original bytes')
+    expect((await run([undo(job)])).items[0].error).toBe('source_changed')
+    expect(fs.existsSync(original)).toBe(false)
+    expect(fs.existsSync(card().path)).toBe(true)
+  })
+
+  it('refuses a redirected original folder', async () => {
+    const first = target('from').key
+    fs.mkdirSync(first)
+    const pathInFolder = path.join(first, 'old.mp4')
+    fs.renameSync(original, pathInFolder)
+    createMediaRepository(db.drizzle).updateById(id, {path: pathInFolder})
+    const job = await run([{kind: 'move', mediaId: id, target: target('Travel/old.mp4'),
+      conflict: 'fail', organize: {root: directory, source: pathInFolder}}])
+    fs.renameSync(first, target('gone').key)
+    fs.symlinkSync(directory, first, 'junction')
+    expect((await run([{...undo(job), target: {key: pathInFolder}}])).items[0].error).toBe('invalid_path')
+    expect(fs.existsSync(original)).toBe(false)
+  })
+
+  it('checks the root volume before creating any tag directories', async () => {
+    const lstat = fs.lstatSync
+    const spy = vi.spyOn(fs, 'lstatSync').mockImplementation(((file: fs.PathLike, options?: fs.StatOptions) => {
+      const info = lstat(file, options)
+      if (file === directory && info && typeof info.dev === 'bigint') info.dev += 1n
+      return info
+    }) as typeof fs.lstatSync)
+    try {
+      expect((await organize()).items[0].error).toBe('same_volume_required')
+      expect(fs.existsSync(target('Travel').key)).toBe(false)
+      expect(fs.readFileSync(original, 'utf8')).toBe('original bytes')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('never falls back to a copy on EXDEV in either direction', async () => {
+    const link = vi.spyOn(fs.promises, 'link')
+    const crossDevice = Object.assign(new Error('cross-device'), {code: 'EXDEV'})
+    try {
+      link.mockRejectedValueOnce(crossDevice)
+      expect((await organize()).items[0].error).toBe('same_volume_required')
+      expect(fs.existsSync(original)).toBe(true)
+      expect(fs.readdirSync(target('Travel').key)).toEqual([])
+      const job = await organize()
+      link.mockRejectedValueOnce(crossDevice)
+      expect((await run([undo(job)])).items[0].error).toBe('same_volume_required')
+      expect(fs.existsSync(original)).toBe(false)
+      expect(fs.existsSync(card().path)).toBe(true)
+    } finally {
+      link.mockRestore()
+    }
+  })
+
+  it('creates nested tag folders only for a matching preview', async () => {
+    const destination = target('Travel/Paris/old.mp4')
+    const move = {kind: 'move', mediaId: id, target: destination, conflict: 'fail'} as const
+    expect((await run([{...move, organize: {root: directory, source: 'changed'}}])).state).toBe('failed')
+    expect(fs.existsSync(target('Travel').key)).toBe(false)
+    expect((await run([{...move, organize: {root: directory, source: original}}])).state).toBe('completed')
+    expect(card().path).toBe(destination.key)
+    expect(fs.readFileSync(destination.key, 'utf8')).toBe('original bytes')
+  })
+
+  it('refuses tag folders pointing outside the root', async () => {
+    const root = target('root').key
+    fs.mkdirSync(root)
+    fs.symlinkSync(directory, path.join(root, 'link'), 'junction')
+    const job = await run([{kind: 'move', mediaId: id, target: target('root/link/out/old.mp4'),
+      conflict: 'fail', organize: {root, source: original}}])
+    expect(job.state).toBe('failed')
+    expect(fs.existsSync(target('out').key)).toBe(false)
+    expect(fs.existsSync(original)).toBe(true)
+  })
+
   it('downloads then renames then creates a folder, moves and deletes bytes, preserving the complete card', async () => {
     const before = metadata()
     const job = await run([

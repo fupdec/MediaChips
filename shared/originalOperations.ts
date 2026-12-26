@@ -15,9 +15,21 @@ export const OriginalOperationSchema = z.object({
   conflict: z.enum(['fail', 'skip', 'keep-both']).default('fail'),
   uploadSize: z.number().int().min(0).max(1024 ** 4).optional(),
   confirmDelete: z.literal(true).optional(),
+  undoMove: z.object({jobId: z.string().uuid(), itemId: z.string().uuid()}).strict().optional(),
+  organize: z.object({
+    group: z.string().min(1).max(100).optional(),
+    root: z.string().min(1).max(4096),
+    source: z.string().min(1).max(4096),
+  }).strict().optional(),
   removeSource: z.boolean().optional(),
 }).strict().superRefine((item, ctx) => {
   if (!['mkdir', 'upload'].includes(item.kind) && !item.mediaId) ctx.addIssue({code: 'custom', message: 'mediaId required'})
+  if (item.undoMove && (item.organize || item.kind !== 'move' || item.copyId || item.target?.connectionId || item.conflict !== 'fail')) {
+    ctx.addIssue({code: 'custom', message: 'Undo requires a non-overwriting local move'})
+  }
+  if (item.organize && (item.kind !== 'move' || item.copyId || item.target?.connectionId)) {
+    ctx.addIssue({code: 'custom', message: 'Tag organization requires a local card move'})
+  }
   if (item.copyId && !item.mediaId) ctx.addIssue({code: 'custom', message: 'copyId requires mediaId'})
   if (item.kind !== 'delete' && !item.target) ctx.addIssue({code: 'custom', message: 'target required'})
   if (item.kind === 'delete' && !item.confirmDelete) ctx.addIssue({code: 'custom', message: 'Explicit original deletion confirmation required'})
@@ -50,6 +62,7 @@ export type OriginalItem = OriginalOperation & {
   digest?: string
   readyUpload?: boolean
   localLink?: boolean
+  moveReceipt?: {file: string; from: string; to: string}
   /** Hashes cover consecutive 8 MiB blocks (the final block may be shorter). */
   resume?: {sourceVersion: string; sourceSize: number; bytes: number; blocks: string[]}
   drive?: {fileId?: string; parentId: string; name: string; checksum?: string; sourceName?: string; etag?: string;

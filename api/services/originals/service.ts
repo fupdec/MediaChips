@@ -32,6 +32,20 @@ import {loadInheritedFolderTagsForMediaRows} from '../mediaInheritedFolderTags'
 import {tagsInMedia} from '../../db/schema/tagsInMedia'
 import {verifiedMediaCopies} from '../../db/schema/mediaCopies'
 
+function directoryIdentity(file: string) {
+  const dir = path.dirname(file)
+  const info = fs.lstatSync(dir, {bigint: true})
+  if (!info.isDirectory()) throw sourceError('invalid_path')
+  return [info.dev, info.ino, fs.realpathSync(dir)].join(':')
+}
+
+function fileIdentity(file: string, includeChangeTime = true) {
+  const info = fs.lstatSync(file, {bigint: true})
+  if (!info.isFile()) throw sourceError('invalid_file')
+  // Hard-link creation and removal change ctime even when the contents stay identical.
+  return [info.dev, info.ino, info.size, info.mtimeNs, ...(includeChangeTime ? [info.ctimeNs] : [])].join(':')
+}
+
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 // Session URLs authorize an upload and belong only in the private recovery journal.
 const publicJob = (job: OriginalJob): OriginalJob => {
@@ -62,7 +76,7 @@ const errorCode = (err: unknown) => {
   if (['EACCES', 'EPERM', 'permission_denied'].includes(code)) return 'permission_denied'
   if (absent(err)) return 'not_found'
   return ['invalid_path', 'invalid_file', 'source_changed', 'card_changed', 'size_mismatch', 'read_only', 'library_changed',
-    'cross_connection_move', 'ambiguous_result', 'upload_required', 'copy_not_verified', 'no_space', 'cancelled', 'auth_required', 'drive_write_authorization'].includes(code) ? code : 'operation_failed'
+    'same_volume_required', 'cross_connection_move', 'ambiguous_result', 'upload_required', 'copy_not_verified', 'no_space', 'cancelled', 'auth_required', 'drive_write_authorization'].includes(code) ? code : 'operation_failed'
 }
 
 export function createOriginalOperationsService(publicDb: ApiDb, options: {
@@ -215,6 +229,25 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
     const save = () => { assertCurrent(); persist(db, job); options.checkpoint?.(clone(item)) }
     const progress = (bytes: number) => { signal.throwIfAborted(); assertCurrent(); item.bytes = bytes; if (Date.now() - lastProgress > 250) { lastProgress = Date.now(); persist(db, job) } }
     let lastProgress = 0
+    const linkOnly = item.organize || item.undoMove
+    let undoReceipt: OriginalItem['moveReceipt']
+    if (item.undoMove) {
+      const prior = load(db, item.undoMove.jobId).items.find(row => row.id === item.undoMove!.itemId)
+      if (!prior?.organize || prior.state !== 'completed' || !prior.moveReceipt || prior.mediaId !== item.mediaId
+        || item.source?.connectionId || prior.target?.key !== item.source?.key || prior.source?.key !== item.target?.key
+        || item.conflict !== 'fail') throw sourceError('card_changed')
+      const receipt = prior.moveReceipt
+      undoReceipt = receipt
+      if (directoryIdentity(item.target!.key) !== receipt.from || directoryIdentity(item.source!.key) !== receipt.to) {
+        throw sourceError('invalid_path')
+      }
+      if (['pending', 'prepared'].includes(item.phase) && fileIdentity(item.source!.key) !== receipt.file) {
+        throw sourceError('source_changed')
+      }
+    }
+    if (item.organize && (item.source?.connectionId || item.sourcePath !== item.organize.source)) {
+      throw sourceError('card_changed')
+    }
     if (item.kind === 'transfer') {
       if (item.target) item.target = cleanTarget(item.target)
       await runOriginalTransfer({db, item, signal, save, commit: () => { assertCurrent(); persist(db, job) }, guard: assertCurrent, spool: child => spool(db, child), progress,
@@ -302,10 +335,35 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       const current = await stat(db, item.source!, signal)
       if (current.version !== item.version || current.isDirectory || current.size !== item.total) throw sourceError('source_changed')
     }
+    if (item.organize && ['prepared', 'mutating'].includes(item.phase)) {
+      directoryIdentity(item.source!.key)
+      const root = localOriginalKey(item.organize.root)
+      const relative = path.relative(root, path.dirname(item.target!.key))
+      if (!relative || path.isAbsolute(relative) || relative.split(path.sep).includes('..')) throw sourceError('invalid_path')
+      // Never follow an existing tag directory through a symlink or junction.
+      let current = root
+      const device = fs.lstatSync(item.source!.key, {bigint: true}).dev
+      const checkFolder = () => {
+        const info = fs.lstatSync(current, {bigint: true})
+        if (!info.isDirectory()) throw sourceError('invalid_path')
+        if (info.dev !== device) throw sourceError('same_volume_required')
+      }
+      checkFolder()
+      for (const segment of relative.split(path.sep)) {
+        current = path.join(current, segment)
+        try {
+          fs.mkdirSync(current)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+        }
+        checkFolder()
+      }
+    }
     if (['rename', 'move'].includes(item.kind) && !item.source!.connectionId && item.localLink === undefined) {
       item.localLink = fs.statSync(item.source!.key).dev === fs.statSync(path.dirname(item.target!.key)).dev
       save()
     }
+    if (linkOnly && !item.localLink) throw sourceError('same_volume_required')
     if (item.kind === 'delete') {
       if (item.phase === 'prepared') { await checkVersion(); item.phase = 'mutating'; save() }
       const exists = await maybeStat(db, item.source!, signal)
@@ -363,11 +421,19 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       if (target && item.phase === 'prepared') throw sourceError('conflict')
       if (target && identity(target.version) !== expected) throw sourceError(['published', 'linked', 'removed'].includes(item.phase) ? 'source_changed' : 'conflict')
       if (!target) {
+        if (linkOnly && item.phase !== 'prepared' && item.phase !== 'mutating') throw sourceError('source_changed')
         await checkVersion(); item.phase = 'mutating'; save()
         assertCurrent(); assertCard(db, item)
+        if (undoReceipt) {
+          if (fileIdentity(item.source!.key) !== undoReceipt.file) throw sourceError('source_changed')
+          if (directoryIdentity(item.target!.key) !== undoReceipt.from || directoryIdentity(item.source!.key) !== undoReceipt.to) {
+            throw sourceError('invalid_path')
+          }
+        }
         try { await fs.promises.link(item.source!.key, item.target!.key) }
         catch (err) {
           if (['EXDEV', 'ENOTSUP', 'EOPNOTSUPP', 'EPERM'].includes((err as NodeJS.ErrnoException).code || '')) {
+            if (linkOnly) throw sourceError('same_volume_required')
             item.localLink = false; item.phase = 'prepared'; save()
             return runItem(db, job, item, signal, assertCurrent)
           }
@@ -389,7 +455,18 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       if (source) {
         if (identity((await stat(db, item.target!, signal)).version) !== expected) throw sourceError('source_changed')
         await checkVersion(); assertCurrent(); assertLinkedCard(db, item); signal.throwIfAborted()
-        await fs.promises.unlink(item.source!.key)
+        if (linkOnly) {
+          const from = directoryIdentity(item.source!.key)
+          const to = directoryIdentity(item.target!.key)
+          if (undoReceipt && (from !== undoReceipt.to || to !== undoReceipt.from)) throw sourceError('invalid_path')
+          const identityBefore = fileIdentity(item.source!.key, false)
+          if (identityBefore !== fileIdentity(item.target!.key, false)) throw sourceError('source_changed')
+          await fs.promises.unlink(item.source!.key)
+          if (item.organize) {
+            const file = fileIdentity(item.target!.key)
+            if (file.startsWith(identityBefore + ':')) item.moveReceipt = {from, to, file}
+          }
+        } else await fs.promises.unlink(item.source!.key)
       }
       item.phase = 'removed'; save()
     } else {
@@ -512,7 +589,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
           if (!child.drive && ['prepared', 'mutating'].includes(child.phase)) child.phase = 'pending'
         } else if (item.error === 'conflict' && conflict && !item.drive && ['prepared', 'mutating'].includes(item.phase)) item.phase = 'pending'
         item.state = 'pending'; delete item.error
-        if (conflict) item.conflict = conflict
+        if (conflict && !item.undoMove) item.conflict = conflict
       }
       job.state = job.items.some(item => item.kind === 'upload' && !item.readyUpload) ? 'awaiting_upload' : 'queued'
       persist(db, job); wake(); return publicJob(job)

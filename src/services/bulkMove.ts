@@ -6,7 +6,12 @@ import type {OriginalSourceInfo, OriginalSourceLookup} from '@/services/typedApi
  * The state keeps every server job, so "continue" and "retry" pick up the same jobs with their
  * saved checkpoints instead of submitting the files a second time.
  */
-export interface MoveRequest {id: number; folder: string}
+export interface MoveRequest {
+  id: number
+  folder: string
+  organize?: OriginalOperation['organize']
+  restore?: {ref: NonNullable<OriginalOperation['undoMove']>; path: string}
+}
 
 export interface BulkMoveApi {
   sources: (ids: number[]) => Promise<{data: {items: OriginalSourceLookup[]}}>
@@ -51,15 +56,21 @@ const finished = (item: OriginalItem) => item.state === 'completed' || item.stat
 const active = (job: OriginalJob) => job.state === 'queued' || job.state === 'running' || job.state === 'awaiting_upload'
 
 export function createBulkMove(items: readonly MoveRequest[]): BulkMoveState {
-  const unique = [...new Map(items.map(item => [item.id, item])).values()]
+  const group = globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36)
+  const unique = [...new Map(items.map(item => [item.id, item])).values()].map(item =>
+    item.organize ? {...item, organize: {...item.organize, group}} : item)
   return {total: unique.length, unresolved: unique, batches: [], names: new Map(), errors: new Map(), movedIds: new Set()}
 }
 
 export function moveOperation(item: MoveRequest, info: OriginalSourceInfo): OriginalOperation {
+  if (item.restore) return {
+    kind: 'move', mediaId: item.id, undoMove: item.restore.ref, conflict: 'fail', target: {key: item.restore.path},
+  }
   const drive = info.provider === 'gdrive'
   const separator = item.folder.includes('\\') ? '\\' : '/'
   return {
     kind: 'move',
+    ...(item.organize && {organize: item.organize}),
     mediaId: item.id,
     conflict: 'fail',
     target: {
