@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   acquire: vi.fn(),
   renew: vi.fn(async () => ({})),
   release: vi.fn(async () => ({})),
+  releaseOnUnload: vi.fn(),
 }))
 
 vi.mock('@/services/typedApi/heavyTasks', () => ({heavyTasksApi: api}))
@@ -15,6 +16,8 @@ let serverTokens = 0
 
 describe('tasks store heavy task leases', () => {
   beforeEach(() => {
+    // The renewal timer and the unload listener outlive a store.
+    useTasksStore(createPinia()).stopHeavyLeaseRenewal()
     setActivePinia(createPinia())
     vi.clearAllMocks()
     api.acquire.mockImplementation(async () => ({data: {token: `server-${++serverTokens}`, ttlMs: 180_000}}))
@@ -62,6 +65,17 @@ describe('tasks store heavy task leases', () => {
     expect(store.heavyConflict('faceDetection')).toBeNull()
     await vi.dynamicImportSettled()
     expect(api.release).toHaveBeenCalledWith(`server-${serverTokens}`)
+  })
+
+  it('gives the server leases back when the page goes away', async () => {
+    const store = useTasksStore()
+    const token = await store.acquireHeavyTask('moving')
+    window.dispatchEvent(new Event('pagehide'))
+    expect(api.releaseOnUnload.mock.calls).toEqual([[`server-${serverTokens}`]])
+
+    store.releaseHeavyTask(token)
+    window.dispatchEvent(new Event('pagehide'))
+    expect(api.releaseOnUnload).toHaveBeenCalledTimes(1)
   })
 
   it('stays silent when asked not to notify', async () => {

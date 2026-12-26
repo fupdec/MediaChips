@@ -100,7 +100,9 @@ async function notifyHeavyTaskBusy(blocking: HeavyTaskKind, remote: boolean) {
 }
 
 /** Loaded lazily so the store (imported almost everywhere) does not pull the HTTP client in. */
-const loadHeavyTasksApi = () => import('@/services/typedApi/heavyTasks').then(module => module.heavyTasksApi)
+const loadHeavyTasksApi = () => import('@/services/typedApi/heavyTasks').then(module => (loadedHeavyTasksApi = module.heavyTasksApi))
+/** Known once a lease was taken; a closing page has no time left to import it. */
+let loadedHeavyTasksApi: typeof import('@/services/typedApi/heavyTasks').heavyTasksApi | null = null
 
 function errorStatus(error: unknown): number | null {
   const status = (error as {response?: {status?: unknown}} | null)?.response?.status
@@ -114,6 +116,7 @@ function busyBlockedBy(error: unknown): HeavyTaskKind | null {
 }
 
 let renewTimer: ReturnType<typeof setInterval> | null = null
+let removeUnloadRelease: (() => void) | null = null
 
 export const useTasksStore = defineStore('useTasksStore', {
   state: () => ({
@@ -208,6 +211,13 @@ export const useTasksStore = defineStore('useTasksStore', {
     /** Keeps this tab's server leases alive; a lease the server forgot (sleep, restart) is taken again. */
     startHeavyLeaseRenewal() {
       if (renewTimer) return
+      // Otherwise a reload leaves the leases behind and the server refuses the same user until they expire.
+      // The tokens stay: a page restored from the back/forward cache takes its leases again on the next renewal.
+      const releaseLeases = () => {
+        for (const {serverToken} of this.heavy) if (serverToken) loadedHeavyTasksApi?.releaseOnUnload(serverToken)
+      }
+      window.addEventListener('pagehide', releaseLeases)
+      removeUnloadRelease = () => window.removeEventListener('pagehide', releaseLeases)
       renewTimer = setInterval(() => {
         const leases = this.heavy.filter(lease => lease.serverToken)
         if (!leases.length) {
@@ -238,6 +248,8 @@ export const useTasksStore = defineStore('useTasksStore', {
     stopHeavyLeaseRenewal() {
       if (renewTimer) clearInterval(renewTimer)
       renewTimer = null
+      removeUnloadRelease?.()
+      removeUnloadRelease = null
     },
     /** True when `kind` may start now; otherwise tells the user what is in the way (unless `notify` is false). */
     ensureHeavyTaskFree(kind: HeavyTaskKind, options: HeavyTaskCheckOptions = {}): boolean {

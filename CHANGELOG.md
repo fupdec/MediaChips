@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reloading or closing the page while files are being moved no longer blocks new moves for up to three minutes with “running in another window”.
 - Adding web videos works again after the app was closed or crashed during the first yt-dlp download.
 - Looking for duplicates before adding now checks every selected media type; with all types selected only the first one was checked.
 - After adding a mix of videos and other files, the library enhancement offers its video steps and runs them only for the videos.
