@@ -1,230 +1,239 @@
 <template>
   <v-container :class="{'home-widgets--tonal': tonal}">
-    <v-card
-      v-if="settingsStore.show_salutation === '1'"
-      class="home-welcome rounded-xl mb-6"
-      variant="flat"
-    >
-      <v-card-text class="home-welcome__body pa-4 pa-sm-5">
-        <div class="home-welcome__layout">
-          <div class="home-welcome__icon" aria-hidden="true">
-            <img
-              src="/icons/icon.png"
-              alt=""
-              class="home-welcome__logo"
-              draggable="false"
-            >
-          </div>
-          <div class="home-welcome__copy min-w-0">
-            <div class="home-welcome__eyebrow text-overline mb-1">
-              {{ t('home.show_onboarding') }}
+    <!-- Keyed blocks move without remounting once the size of the library is known. -->
+    <template v-for="block in homeBlocks" :key="block">
+      <div v-if="block === 'hints'" :class="{'mt-6': homeBlocks[0] !== 'hints'}">
+        <v-card
+          v-if="settingsStore.show_salutation === '1'"
+          class="home-welcome rounded-xl mb-6"
+          variant="flat"
+        >
+          <v-card-text class="home-welcome__body pa-4 pa-sm-5">
+            <div class="home-welcome__layout">
+              <div class="home-welcome__icon" aria-hidden="true">
+                <img
+                  src="/icons/icon.png"
+                  alt=""
+                  class="home-welcome__logo"
+                  draggable="false"
+                >
+              </div>
+              <div class="home-welcome__copy min-w-0">
+                <div class="home-welcome__eyebrow text-overline mb-1">
+                  {{ t('home.show_onboarding') }}
+                </div>
+                <div class="home-welcome__title mb-2">
+                  {{ t('home.welcome') }}
+                </div>
+                <div class="home-welcome__hint text-body-2 mb-3">
+                  {{ t('home.documentation_hint') }}
+                </div>
+                <div class="home-welcome__meta d-flex flex-wrap align-center">
+                  <div class="hint-pointer">
+                    <i18n-t
+                      keypath="home.keyboard_hint"
+                      tag="div"
+                      class="home-welcome__keys text-caption d-flex align-center flex-wrap ga-1"
+                    >
+                      <template #search>
+                        <v-hotkey keys="slash" variant="flat"/>
+                      </template>
+                      <template #shortcuts>
+                        <v-hotkey keys="?" variant="flat"/>
+                      </template>
+                    </i18n-t>
+                  </div>
+                  <button
+                    type="button"
+                    class="home-welcome__docs text-caption"
+                    @click="emitShowDocs"
+                  >
+                    {{ t('home.show_documentation') }}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="home-welcome__title mb-2">
-              {{ t('home.welcome') }}
-            </div>
-            <div class="home-welcome__hint text-body-2 mb-3">
-              {{ t('home.documentation_hint') }}
-            </div>
-            <div class="home-welcome__meta d-flex flex-wrap align-center">
-              <i18n-t
-                keypath="home.keyboard_hint"
-                tag="div"
-                class="home-welcome__keys text-caption d-flex align-center flex-wrap ga-1"
-              >
-                <template #search>
-                  <v-hotkey keys="slash" variant="flat"/>
-                </template>
-                <template #shortcuts>
-                  <v-hotkey keys="?" variant="flat"/>
-                </template>
-              </i18n-t>
-              <button
-                type="button"
-                class="home-welcome__docs text-caption"
-                @click="emitShowDocs"
-              >
-                {{ t('home.show_documentation') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </v-card-text>
-    </v-card>
+          </v-card-text>
+        </v-card>
 
-    <v-card
-      v-if="showLibraryProfileBanner"
-      class="home-library-profile rounded-xl mb-6"
-      variant="tonal"
-      color="primary"
-    >
-      <v-card-text class="d-flex flex-wrap align-center justify-space-between ga-3 pa-4">
-        <div class="min-w-0">
-          <div class="text-body-1 font-weight-medium">
-            {{ t('home.library_profile_banner_title') }}
+        <v-card
+          v-if="showLibraryProfileBanner"
+          class="home-library-profile rounded-xl mb-6"
+          variant="tonal"
+          color="primary"
+        >
+          <v-card-text class="d-flex flex-wrap align-center justify-space-between ga-3 pa-4">
+            <div class="min-w-0">
+              <div class="text-body-1 font-weight-medium">
+                {{ t('home.library_profile_banner_title') }}
+              </div>
+              <div class="text-body-2 text-medium-emphasis">
+                {{ t('home.library_profile_banner_body') }}
+              </div>
+            </div>
+            <div class="d-flex flex-wrap align-center ga-2">
+              <v-btn
+                variant="text"
+                size="small"
+                :disabled="openingLibraryProfile"
+                @click="hideLibraryProfileBanner"
+              >
+                {{ t('home.library_profile_banner_hide') }}
+              </v-btn>
+              <v-btn
+                color="primary"
+                variant="flat"
+                rounded
+                :loading="openingLibraryProfile"
+                @click="onOpenLibraryProfile"
+              >
+                {{ t('library_profile_suggest.choose_profile') }}
+              </v-btn>
+            </div>
+          </v-card-text>
+        </v-card>
+
+        <v-card
+          v-if="showChooseLibraryFolder"
+          class="home-choose-folder rounded-xl mb-6"
+          variant="flat"
+        >
+          <v-card-text class="home-choose-folder__body pa-4 pa-sm-5">
+            <div class="home-choose-folder__layout">
+              <div class="home-choose-folder__icon" aria-hidden="true">
+                <v-icon size="32">mdi-folder-plus-outline</v-icon>
+              </div>
+              <div class="home-choose-folder__copy min-w-0">
+                <div class="home-choose-folder__eyebrow text-overline mb-1">
+                  {{ t('home.choose_library_folder_eyebrow') }}
+                </div>
+                <div class="home-choose-folder__title mb-2">
+                  {{ t('home.choose_library_folder_title') }}
+                </div>
+                <div class="home-choose-folder__hint text-body-2 mb-1">
+                  {{ t('empty_states.choose_library_folder_hint') }}
+                </div>
+                <div class="home-choose-folder__privacy text-caption mb-4">
+                  {{ t('empty_states.choose_library_folder_privacy') }}
+                </div>
+                <v-btn
+                  class="home-choose-folder__cta"
+                  color="success"
+                  variant="flat"
+                  rounded="xl"
+                  size="large"
+                  :loading="choosingLibraryFolder"
+                  :disabled="choosingLibraryFolder"
+                  @click="onChooseLibraryFolder"
+                >
+                  <v-icon start size="22">mdi-folder-plus-outline</v-icon>
+                  {{ t('empty_states.choose_library_folder') }}
+                </v-btn>
+              </div>
+            </div>
+          </v-card-text>
+        </v-card>
+
+        <v-alert
+          v-if="settingsStore.show_ip_at_home_screen === '1' && apiUrl"
+          type="info"
+          icon="mdi-web"
+          class="mb-6"
+          rounded="lg"
+          density="compact"
+          variant="tonal"
+          closable
+          @click:close="hideAlert"
+        >
+          <div class="text-body-2">
+            {{ t('settings_labels.general.browser_access') }}
           </div>
-          <div class="text-body-2 text-medium-emphasis">
-            {{ t('home.library_profile_banner_body') }}
-          </div>
-        </div>
-        <div class="d-flex flex-wrap align-center ga-2">
+
           <v-btn
-            variant="text"
-            size="small"
-            :disabled="openingLibraryProfile"
-            @click="hideLibraryProfileBanner"
-          >
-            {{ t('home.library_profile_banner_hide') }}
-          </v-btn>
-          <v-btn
-            color="primary"
-            variant="flat"
+            @click="copy"
+            color="info"
+            :title="t('settings_labels.general.copy_link')"
             rounded
-            :loading="openingLibraryProfile"
-            @click="onOpenLibraryProfile"
+            size="small"
+            variant="text"
+            class="mt-2 px-0"
           >
-            {{ t('library_profile_suggest.choose_profile') }}
+            <v-icon start size="18">mdi-content-copy</v-icon>
+            <span class="text-body-2">{{ t('settings_labels.general.copy_link') }}:</span>
+            <span class="text-body-2 font-weight-medium ml-1">{{ apiUrl }}</span>
+          </v-btn>
+
+          <LanPhoneAccessHints/>
+        </v-alert>
+
+        <PwaInstallBanner
+          spaced
+          dismissible
+        />
+
+        <HomeHighlights/>
+
+        <div
+          v-if="showCustomizeWidgetsHint"
+          class="home-customize-hint mb-3"
+        >
+          <v-icon icon="mdi-view-dashboard-edit-outline" color="primary" size="28"/>
+          <div class="home-customize-hint__text min-w-0">
+            <div class="text-subtitle-2 font-weight-medium">{{ t('home.customize_widgets_hint_title') }}</div>
+            <div class="text-caption text-medium-emphasis">{{ t('home.customize_widgets_hint_body') }}</div>
+          </div>
+          <v-btn
+            size="small"
+            variant="tonal"
+            color="primary"
+            rounded="pill"
+            @click="openCustomizeWidgetsFromHint"
+          >
+            {{ t('home.customize_widgets_hint_action') }}
+          </v-btn>
+          <v-btn
+            icon="mdi-close"
+            size="x-small"
+            variant="text"
+            :aria-label="t('whats_new_highlights.dismiss')"
+            v-tooltip:top="t('whats_new_highlights.dismiss')"
+            @click="dismissCustomizeWidgetsHint"
+          />
+        </div>
+      </div>
+
+      <div v-else>
+        <div class="d-flex justify-end flex-wrap ga-2 mb-2">
+          <v-btn
+            data-feature-hint="customize-home-widgets"
+            @click="showWidgetsDialog = true"
+            color="primary"
+            variant="text"
+            rounded
+            size="small"
+          >
+            <v-icon start>mdi-view-dashboard-edit-outline</v-icon>
+            {{ t('home.customize_widgets') }}
           </v-btn>
         </div>
-      </v-card-text>
-    </v-card>
 
-    <v-card
-      v-if="showChooseLibraryFolder"
-      class="home-choose-folder rounded-xl mb-6"
-      variant="flat"
-    >
-      <v-card-text class="home-choose-folder__body pa-4 pa-sm-5">
-        <div class="home-choose-folder__layout">
-          <div class="home-choose-folder__icon" aria-hidden="true">
-            <v-icon size="32">mdi-folder-plus-outline</v-icon>
-          </div>
-          <div class="home-choose-folder__copy min-w-0">
-            <div class="home-choose-folder__eyebrow text-overline mb-1">
-              {{ t('home.choose_library_folder_eyebrow') }}
-            </div>
-            <div class="home-choose-folder__title mb-2">
-              {{ t('home.choose_library_folder_title') }}
-            </div>
-            <div class="home-choose-folder__hint text-body-2 mb-1">
-              {{ t('empty_states.choose_library_folder_hint') }}
-            </div>
-            <div class="home-choose-folder__privacy text-caption mb-4">
-              {{ t('empty_states.choose_library_folder_privacy') }}
-            </div>
-            <v-btn
-              class="home-choose-folder__cta"
-              color="success"
-              variant="flat"
-              rounded="xl"
-              size="large"
-              :loading="choosingLibraryFolder"
-              :disabled="choosingLibraryFolder"
-              @click="onChooseLibraryFolder"
-            >
-              <v-icon start size="22">mdi-folder-plus-outline</v-icon>
-              {{ t('empty_states.choose_library_folder') }}
-            </v-btn>
-          </div>
-        </div>
-      </v-card-text>
-    </v-card>
+        <DialogHomeWidgets v-model="showWidgetsDialog"/>
 
-    <v-alert
-      v-if="settingsStore.show_ip_at_home_screen === '1' && apiUrl"
-      type="info"
-      icon="mdi-web"
-      class="mb-6"
-      rounded="lg"
-      density="compact"
-      variant="tonal"
-      closable
-      @click:close="hideAlert"
-    >
-      <div class="text-body-2">
-        {{ t('settings_labels.general.browser_access') }}
+        <HomeWidgetRenderer
+          v-for="widgetId in shownWidgets"
+          :key="`${store.dbPath}-${widgetId}`"
+          :widget-id="widgetId"
+          :limits="limits"
+          :media-widgets-enabled="mediaWidgetsEnabled"
+          :on-open-media="openMediaItem"
+          :on-open-continue="openContinueItem"
+          :on-open-continue-list="openContinueList"
+          :on-open-favorites-list="openFavoritesList"
+          :on-open-top-views-list="openTopViewsList"
+          :on-open-inbox-list="openInboxList"
+        />
       </div>
-
-      <v-btn
-        @click="copy"
-        color="info"
-        :title="t('settings_labels.general.copy_link')"
-        rounded
-        size="small"
-        variant="text"
-        class="mt-2 px-0"
-      >
-        <v-icon start size="18">mdi-content-copy</v-icon>
-        <span class="text-body-2">{{ t('settings_labels.general.copy_link') }}:</span>
-        <span class="text-body-2 font-weight-medium ml-1">{{ apiUrl }}</span>
-      </v-btn>
-
-      <LanPhoneAccessHints/>
-    </v-alert>
-
-    <PwaInstallBanner
-      spaced
-      dismissible
-    />
-
-    <HomeHighlights/>
-
-    <div
-      v-if="showCustomizeWidgetsHint"
-      class="home-customize-hint mb-3"
-    >
-      <v-icon icon="mdi-view-dashboard-edit-outline" color="primary" size="28"/>
-      <div class="home-customize-hint__text min-w-0">
-        <div class="text-subtitle-2 font-weight-medium">{{ t('home.customize_widgets_hint_title') }}</div>
-        <div class="text-caption text-medium-emphasis">{{ t('home.customize_widgets_hint_body') }}</div>
-      </div>
-      <v-btn
-        size="small"
-        variant="tonal"
-        color="primary"
-        rounded="pill"
-        @click="openCustomizeWidgetsFromHint"
-      >
-        {{ t('home.customize_widgets_hint_action') }}
-      </v-btn>
-      <v-btn
-        icon="mdi-close"
-        size="x-small"
-        variant="text"
-        :aria-label="t('whats_new_highlights.dismiss')"
-        v-tooltip:top="t('whats_new_highlights.dismiss')"
-        @click="dismissCustomizeWidgetsHint"
-      />
-    </div>
-
-    <div class="d-flex justify-end flex-wrap ga-2 mb-2">
-      <v-btn
-        data-feature-hint="customize-home-widgets"
-        @click="showWidgetsDialog = true"
-        color="primary"
-        variant="text"
-        rounded
-        size="small"
-      >
-        <v-icon start>mdi-view-dashboard-edit-outline</v-icon>
-        {{ t('home.customize_widgets') }}
-      </v-btn>
-    </div>
-
-    <DialogHomeWidgets v-model="showWidgetsDialog"/>
-
-    <HomeWidgetRenderer
-      v-for="widgetId in orderedEnabledWidgets"
-      :key="`${store.dbPath}-${widgetId}`"
-      :widget-id="widgetId"
-      :limits="limits"
-      :media-widgets-enabled="mediaWidgetsEnabled"
-      :on-open-media="openMediaItem"
-      :on-open-continue="openContinueItem"
-      :on-open-continue-list="openContinueList"
-      :on-open-favorites-list="openFavoritesList"
-      :on-open-top-views-list="openTopViewsList"
-      :on-open-inbox-list="openInboxList"
-    />
+    </template>
   </v-container>
 </template>
 
@@ -241,6 +250,7 @@ import {chooseLibraryFolderAndImport} from '@/composable/useChooseLibraryFolder'
 import {onMediaAdded} from '@/composable/mediaAddedSync'
 import {resolveLanShareUrl} from "@/utils/apiBaseUrl"
 import {useHomeWidgets} from '@/composable/useHomeWidgets'
+import {homeBlockOrder, homeWidgetOrder} from '@/utils/homeWidgets'
 import {invalidateHomeMediaCache, useHomeMedia} from '@/composable/useHomeMedia'
 import {useOpenMediaList} from "@/utils/openMediaList"
 import {
@@ -283,6 +293,8 @@ const { loadHomeMedia } = useHomeMedia()
 
 const showWidgetsDialog = ref(false)
 const mediaTotal = ref<number | null>(null)
+const homeBlocks = computed(() => homeBlockOrder(mediaTotal.value))
+const shownWidgets = computed(() => homeWidgetOrder(orderedEnabledWidgets.value, mediaTotal.value))
 const choosingLibraryFolder = ref(false)
 const openingLibraryProfile = ref(false)
 const customizeWidgetsHintDismissed = ref(false)

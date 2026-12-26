@@ -2,6 +2,8 @@ import {describe, expect, it} from 'vitest'
 import {
   DEFAULT_HOME_WIDGETS_CONFIG,
   HOME_WIDGET_IDS,
+  homeBlockOrder,
+  homeWidgetOrder,
   mergeHomeWidgetsConfig,
   parseHomeWidgetsConfig,
   serializeHomeWidgetsConfig,
@@ -129,5 +131,24 @@ describe('serializeHomeWidgetsConfig / setHomeWidgetCollapsed', () => {
       pinnedMetaIds: [5, 2],
       hiddenMetaIds: [9],
     })
+  })
+})
+
+describe('home of an empty and of a filled library', () => {
+  it('puts hints first only in an empty library', () => {
+    expect(homeBlockOrder(0)).toEqual(['hints', 'widgets'])
+    expect(homeBlockOrder(42)).toEqual(['widgets', 'hints'])
+    expect(homeBlockOrder(null)).toEqual(['widgets', 'hints'])
+  })
+
+  it('leads with new and unfinished files once there are files', () => {
+    const enabled = ['recommendedColors', 'quickActions', 'inbox', 'continue', 'favorites']
+    expect(homeWidgetOrder(enabled, 42)).toEqual(['inbox', 'continue', 'recommendedColors', 'quickActions', 'favorites'])
+    expect(homeWidgetOrder(enabled, 0)).toEqual(enabled)
+  })
+
+  it('keeps an order the user arranged', () => {
+    const arranged = ['favorites', 'quickActions', 'inbox']
+    expect(homeWidgetOrder(arranged, 42)).toEqual(arranged)
   })
 })

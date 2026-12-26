@@ -83,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Touch screens no longer show keyboard hints in review mode and Trash; they explain the buttons and tapping instead. Notifications no longer cover the close button of review mode on narrow screens, and the Trash description is shown in full.
 - Review mode on touch screens: a “Done & next” button for new files from the Inbox, which only had the D key, and the first tap on a preview tile plays its clip instead of opening the player at once.
 - The result of the background duplicate check is a one-line notification; details stay in the notifications list. On a phone it no longer covers the sort and filter buttons.
+- Home starts with your widgets once the library has files; the welcome, network and install hints follow below. Keyboard hints there are hidden on touch screens.
 - Counts use the right word form in Russian and Polish (“42 файла”, “1 изображение”), and a folder with one file says “1 file”.
 
 - After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.

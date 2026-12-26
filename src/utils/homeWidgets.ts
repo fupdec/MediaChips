@@ -277,3 +277,29 @@ export function updateHomeTopTagsConfig(
   config.topTags = mergeTopTagsConfig(updater(config.topTags))
   return serializeHomeWidgetsConfig(config)
 }
+
+export type HomeBlock = 'hints' | 'widgets'
+
+/**
+ * Welcome, network and install hints lead only in an empty library; otherwise recent files and the
+ * Inbox do. An unknown size (still loading) counts as filled, so the usual case does not jump.
+ */
+export function homeBlockOrder(mediaTotal: number | null): HomeBlock[] {
+  return mediaTotal === 0 ? ['hints', 'widgets'] : ['widgets', 'hints']
+}
+
+const FILES_FIRST = ['inbox', 'unidentified', 'continue']
+
+/**
+ * The default order suits an empty library (theme and import first). With files in it, new and
+ * unfinished ones lead, unless the user arranged the widgets themselves.
+ */
+export function homeWidgetOrder(enabled: string[], mediaTotal: number | null): string[] {
+  const position = (id: string) => (DEFAULT_HOME_WIDGETS_CONFIG.order as string[]).indexOf(id)
+  const arranged = enabled.some((id, index) => index > 0 && position(id) < position(enabled[index - 1]))
+  if (mediaTotal === 0 || arranged) return enabled
+  return [
+    ...enabled.filter(id => FILES_FIRST.includes(id)),
+    ...enabled.filter(id => !FILES_FIRST.includes(id)),
+  ]
+}
