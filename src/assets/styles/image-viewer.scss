@@ -169,12 +169,34 @@
     flex-wrap: nowrap;
   }
 
+  &__name-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
   &__name {
+    display: block;
+    min-width: 0;
+    color: inherit;
     font-size: 1rem;
     font-weight: 500;
+    text-align: start;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    &--full {
+      max-height: 40vh;
+      overflow-y: auto;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
   }
 
   &__counter {

@@ -27,8 +27,27 @@
         @pointerleave="unpinChrome"
       >
         <div class="image-viewer__title">
-          <div class="image-viewer__name" :title="currentName">
-            {{ currentName }}
+          <div class="image-viewer__name-row">
+            <button
+              type="button"
+              class="image-viewer__name"
+              :class="{ 'image-viewer__name--full': nameExpanded }"
+              :title="currentName"
+              :aria-expanded="nameExpanded"
+              @click="toggleName"
+            >
+              {{ currentName }}
+            </button>
+            <v-btn
+              v-if="nameExpanded && currentName"
+              icon="mdi-content-copy"
+              size="x-small"
+              variant="text"
+              color="white"
+              :title="t('common.copy_name')"
+              :aria-label="t('common.copy_name')"
+              @click.stop="copyName"
+            />
           </div>
           <div v-if="viewer.counter" class="image-viewer__counter">
             {{ viewer.counter }}
@@ -457,6 +476,7 @@ import {useItemsStore} from '@/stores/items'
 import {useSettingsStore} from '@/stores/settings'
 import {useImageViewerStore, type ImageViewerSource} from '@/stores/imageViewer'
 import {useEventBus} from '@/utils/eventBus'
+import {copyToClipboard} from '@/utils/copyToClipboard'
 import {clearStashedViewImage, takeStashedViewImage} from '@/utils/imageViewerShellState'
 import {useImageViewerFullscreen} from '@/composable/useImageViewerFullscreen'
 import {useOutsideDoubleClickClose} from '@/composable/useOutsideDoubleClickClose'
@@ -530,6 +550,8 @@ const loadFailed = ref(false)
 const chromeVisible = ref(true)
 const chromePinned = ref(false)
 const shortcutsVisible = ref(false)
+/** The whole file name is shown; the toolbar does not hide while it is being read. */
+const nameExpanded = ref(false)
 const slideshowProgressKey = ref(0)
 const filmstripThumbs = ref<Record<string, string>>({})
 const filmstripScrollLeft = ref(0)
@@ -603,6 +625,15 @@ const currentName = computed(() =>
   viewer.currentSource?.name || viewer.currentImage?.name || '',
 )
 
+watch(() => [viewer.active, currentName.value], () => { nameExpanded.value = false })
+
+const toggleName = () => {
+  nameExpanded.value = !nameExpanded.value
+  bumpChrome()
+}
+
+const copyName = () => copyToClipboard(currentName.value, {successText: t('common.copied')})
+
 const zoomLabel = computed(() => `${Math.round(viewer.scale * 100)}%`)
 
 /** Keep the dialog open while zoomed or panning so a scrim miss does not abort the view. */
@@ -622,6 +653,7 @@ const chromeHidden = computed(() =>
   && !chromeVisible.value
   && !chromePinned.value
   && !shortcutsVisible.value
+  && !nameExpanded.value
   && !loadFailed.value
   && !viewer.loadingPlaylist,
 )
