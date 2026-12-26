@@ -88,6 +88,34 @@ describe('setupStaticApp', () => {
     }
   })
 
+  it('does not rewrite mixed-case API paths through the SPA fallback', async () => {
+    const app = express()
+    setupStaticApp(app, staticDir)
+    app.get('/api/get-file', (req, res) => {
+      res.json({url: req.query.url ?? null})
+    })
+
+    const server = createServer(app)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') {
+      throw new Error('Failed to resolve test server port')
+    }
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:${address.port}/API/get-file?url=${encodeURIComponent('meta/1_main.jpg')}`,
+        {headers: {Accept: 'text/html,application/xhtml+xml'}},
+      )
+      expect(response.status).toBe(200)
+      await expect(response.json()).resolves.toEqual({url: 'meta/1_main.jpg'})
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()))
+      })
+    }
+  })
+
   it('serves built assets without SPA fallback', async () => {
     const app = express()
     setupStaticApp(app, staticDir)

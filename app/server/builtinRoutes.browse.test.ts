@@ -212,6 +212,10 @@ describe('builtin browse operation routes', () => {
       expect(response.status).toBe(401)
       await expect(response.json()).resolves.toEqual({message: 'Authentication required'})
       expect(fs.existsSync(path.join(mediaRoot, 'blocked'))).toBe(false)
+
+      const mixedCase = await post(server, '/API/browse/createFolder', {path: path.join(mediaRoot, 'blocked-mixed')})
+      expect(mixedCase.status).toBe(401)
+      expect(fs.existsSync(path.join(mediaRoot, 'blocked-mixed'))).toBe(false)
     } finally {
       await server.close()
     }

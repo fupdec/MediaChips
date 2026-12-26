@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs for playlists, tabs, media types, tag categories and fields, saved filters, watched folders, NAS and cloud connections, and the icon, folder, gallery, tag photo and marker category pickers share one layout: standard widths, full screen on phones and every action in the header. Saving a playlist closes its dialog.
 - Icons in the icon picker can be chosen from the keyboard, and the current icon is highlighted.
 
+### Security
+
+- With password protection on, a request whose path used a different capitalisation (`/API/...` instead of `/api/...`) no longer skips the login check, so a client on the network cannot turn the password off, read stored keys or call the library API without signing in.
+
 ### Fixed
 
 - Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.

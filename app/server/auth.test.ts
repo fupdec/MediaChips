@@ -18,6 +18,8 @@ async function startServer(): Promise<TestServer> {
   app.get('/api/config', (_req, res) => res.json({ok: true}))
   app.get('/api/setting', (_req, res) => res.json({ok: true}))
   app.get('/api/tags', (_req, res) => res.json({ok: true}))
+  app.put('/api/Setting/:option', (req, res) => res.json({updated: req.params.option}))
+  app.get('/api/logs', (_req, res) => res.json({ok: true}))
   app.get('/moving/.websocket', (_req, res) => res.json({ok: true}))
 
   const server = createServer(app)
@@ -51,6 +53,33 @@ describe('auth middleware public paths', () => {
     server = await startServer()
     const response = await fetch(server.baseUrl + '/api/tags')
     expect(response.status).toBe(401)
+  })
+
+  it('protects mixed-case API paths the same way as /api/', async () => {
+    server = await startServer()
+    const protectedPaths = [
+      '/API/tags',
+      '/Api/Tags',
+      '/API/logs',
+      '/API/Setting/tmdbApiKey',
+    ]
+    for (const path of protectedPaths) {
+      const response = await fetch(server.baseUrl + path)
+      expect(response.status, path).toBe(401)
+    }
+
+    const disablePassword = await fetch(server.baseUrl + '/API/Setting/passwordProtection', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({value: '0'}),
+    })
+    expect(disablePassword.status).toBe(401)
+  })
+
+  it('still lets mixed-case public paths through without a session', async () => {
+    server = await startServer()
+    expect((await fetch(server.baseUrl + '/API/config')).status).toBe(200)
+    expect((await fetch(server.baseUrl + '/API/setting')).status).toBe(200)
   })
 })
 

@@ -19,7 +19,7 @@ function createExpressApp() {
   app.use(express.urlencoded({extended: true}))
 
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.url.startsWith('/api/')) {
+    if (req.url.toLowerCase().startsWith('/api/')) {
       const normalized = normalizeApiPath(req.url)
       if (normalized !== req.url) {
         req.url = normalized
@@ -64,7 +64,7 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
   // strips ?url= and breaks /api/get-file thumbs when static is registered
   // before (or ahead of) the get-file route in the middleware stack.
   const skipApiAndSockets = (req: Request, res: Response, next: NextFunction) => {
-    const path = (req.path || req.url || '').split('?')[0]
+    const path = (req.path || req.url || '').split('?')[0].toLowerCase()
     if (path.startsWith('/api/') || path.startsWith('/socket.io/')) {
       next()
       return
@@ -76,7 +76,7 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
   // some markup slips through: no inline/eval script, no plugins, no base-tag hijack.
   // (default-src is left open on purpose — media, NAS and LAN peers load from many origins.)
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (!(req.path || '').startsWith('/api/')) {
+    if (!(req.path || '').toLowerCase().startsWith('/api/')) {
       res.setHeader(
         'Content-Security-Policy',
         "script-src 'self' 'wasm-unsafe-eval' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",

@@ -254,9 +254,13 @@ const PUBLIC_PATHS = new Set([
   '/api/cloud-accounts/oauth/callback',
 ])
 
+/** Pathname only, lower-cased: Express matches routes case-insensitively. */
+function requestPathname(url: string): string {
+  return url.split('?')[0].toLowerCase()
+}
+
 function isPublicApiPath(url: string): boolean {
-  const path = url.split('?')[0].toLowerCase()
-  return PUBLIC_PATHS.has(path)
+  return PUBLIC_PATHS.has(requestPathname(url))
 }
 
 // WebSocket routes live outside /api/ but can move/rename files on disk, so they
@@ -265,12 +269,14 @@ function isPublicApiPath(url: string): boolean {
 const PROTECTED_WS_PATHS = ['/moving', '/watcher']
 
 function isProtectedWsPath(url: string): boolean {
-  const path = url.split('?')[0].toLowerCase()
+  const path = requestPathname(url)
   return PROTECTED_WS_PATHS.some((wsPath) => path === wsPath || path.startsWith(wsPath + '/'))
 }
 
 function requiresAuthCheck(url: string): boolean {
-  return url.startsWith('/api/') || isProtectedWsPath(url)
+  // Must ignore case: Express routing is case-insensitive, so /API/... still
+  // reaches /api/... handlers. A case-sensitive prefix check skipped auth.
+  return requestPathname(url).startsWith('/api/') || isProtectedWsPath(url)
 }
 
 function createAuthMiddleware(authService: AuthService) {
