@@ -1,5 +1,5 @@
 <template>
-  <v-expansion-panels class="media-copies" :class="initiallyExpanded ? 'media-copies--standalone' : 'edit-deck-panel'" variant="accordion" v-model="expandedPanel">
+  <v-expansion-panels class="media-copies" :class="initiallyExpanded ? 'media-copies--standalone' : 'edit-deck-panel'" variant="accordion" :model-value="expandedPanel" @update:model-value="onExpandedPanel">
     <v-expansion-panel elevation="0" @group:selected="onExpanded">
       <v-expansion-panel-title v-if="!initiallyExpanded" class="media-copies__header" hide-actions v-slot="{expanded}">
         <v-icon size="16" class="media-copies__chevron" aria-hidden="true">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
@@ -143,6 +143,7 @@ import {combineMediaTypeExtensions, parseMediaTypeExtensions} from '@/utils/medi
 import {parentFolder} from '@/utils/folderPath'
 import {useSettingsStore} from '@/stores/settings'
 import {useAppStore} from '@/stores/app'
+import {useEditDialogPanelsStore} from '@/stores/editDialogPanels'
 import {mediaCopiesApi as api, downloadMediaCopy} from '@/services/typedApi/mediaCopies'
 import {COPY_PROVIDER_ICONS, copyDisplayPath} from '@/services/originalCopyChoice'
 import {useItemsListSync} from '@/composable/itemsListSync'
@@ -150,7 +151,13 @@ import type {MediaCopy, MediaCopies} from '@shared/mediaCopies'
 import type {OriginalOperation} from '@shared/originalOperations'
 const props = defineProps<{mediaId: number; initiallyExpanded?: boolean}>()
 const emit = defineEmits<{operate: [copyId: string, kind?: OriginalOperation['kind']]}>()
-const expandedPanel = ref<number | undefined>(props.initiallyExpanded ? 0 : undefined)
+const panels = useEditDialogPanelsStore()
+const expandedPanel = ref<number | undefined>(props.initiallyExpanded || panels.copies ? 0 : undefined)
+// Only a user's toggle is remembered, not the forced opening while a search job runs.
+function onExpandedPanel(value: unknown) {
+  expandedPanel.value = value === 0 ? 0 : undefined
+  if (!props.initiallyExpanded) panels.copies = value === 0
+}
 const {t, te} = useI18n()
 const providerIcon = (provider: MediaCopy['provider']) => COPY_PROVIDER_ICONS[provider]
 const providerLabel = (provider: MediaCopy['provider']) => provider === 'nas' ? 'NAS' : t(`sources.catalog.kinds.${provider}`)

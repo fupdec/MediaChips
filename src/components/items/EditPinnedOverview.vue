@@ -121,7 +121,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {appIntlLocale} from '@/services/formatUtils'
 import {useSettingsStore} from '@/stores/settings'
-import {setOption} from '@/services/settingsService'
+import {useEditDialogPanelsStore} from '@/stores/editDialogPanels'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import 'dayjs/locale/en'
@@ -161,12 +161,13 @@ const onMediaPathUpdate = (media: MediaItem) => {
 }
 
 const settingsStore = useSettingsStore()
+const panels = useEditDialogPanelsStore()
 const {t} = useI18n()
 
-const expanded = computed(() => settingsStore.editingOverviewExpanded === '1')
+const expanded = computed(() => panels.overview)
 
 const toggleExpanded = () => {
-  setOption(expanded.value ? '0' : '1', 'editingOverviewExpanded')
+  panels.overview = !panels.overview
 }
 
 const compactSummary = computed(() => {

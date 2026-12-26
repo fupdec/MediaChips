@@ -25,29 +25,26 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
+import {useEditDialogPanelsStore} from '@/stores/editDialogPanels'
 import {loadMarkImageDisplayUrl, ensureMarkThumb, isMarkThumbUnavailable} from '@/utils/markThumb'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 import {typedApi} from '@/services/typedApi'
 import type {PlayerMark} from '@/types/player'
 import {formatMarkTimeRange, getMarkListColor, getMarkListIcon} from '@/composable/playerMarkDisplay'
 
-const STORAGE_KEY = 'mediaMarks.collapsed'
 const props = defineProps<{ mediaId: number; videoPath?: string | null }>()
 const appStore = useAppStore()
 const thumbs = ref<Record<number, string>>({})
 const {t} = useI18n()
 const marks = ref<PlayerMark[]>([])
 
-const readCollapsed = () => {
-  try { return localStorage.getItem(STORAGE_KEY) === '1' } catch { return false }
-}
-// Open by default; the choice is remembered per viewer.
-const expandedPanel = ref<number | undefined>(readCollapsed() ? undefined : 0)
-watch(expandedPanel, (value) => {
-  try { localStorage.setItem(STORAGE_KEY, value === undefined ? '1' : '0') } catch { /* storage unavailable */ }
+const panels = useEditDialogPanelsStore()
+const expandedPanel = computed<number | undefined>({
+  get: () => panels.markers ? 0 : undefined,
+  set: value => { panels.markers = value !== undefined },
 })
 
 const formatClock = (seconds: number) => {
