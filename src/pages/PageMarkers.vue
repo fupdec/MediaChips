@@ -15,7 +15,7 @@
       <template v-if="!marksStore.isLoading && marksStore.totalFiltered > 0" #badges>
         <span class="items-page-header__meta">
           <template v-if="marksStore.totalFiltered !== marksStore.total">
-            {{ marksStore.totalFiltered }} of {{ marksStore.total }}
+            {{ t('enrollment_quality.filter_result', {shown: marksStore.totalFiltered, total: marksStore.total}) }}
           </template>
           <template v-else>
             {{ marksStore.totalFiltered }}
