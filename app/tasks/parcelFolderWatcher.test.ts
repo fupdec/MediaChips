@@ -1,7 +1,8 @@
 // @vitest-environment node
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import fs from 'fs'
-import {ParcelFolderWatcher} from './parcelFolderWatcher'
+import parcel from '@parcel/watcher'
+import {ParcelFolderWatcher, nextPollDelayMs} from './parcelFolderWatcher'
 
 describe('settled folder change notifications', () => {
   let watcher: ParcelFolderWatcher
@@ -35,5 +36,48 @@ describe('settled folder change notifications', () => {
       {type: 'update', path: '/library/deleted.mp4'}, {type: 'delete', path: '/library/deleted.mp4'}, {type: 'update', path: '/library/closing.mp4'}])
     await watcher.close(); await vi.runAllTimersAsync()
     expect(changed).not.toHaveBeenCalled()
+  })
+})
+
+describe('polling of network folders', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+
+  it('never starts a pass while the previous one is still reading the folder', async () => {
+    let running = 0, most = 0, passes = 0
+    vi.spyOn(parcel, 'writeSnapshot').mockResolvedValue(undefined as never)
+    vi.spyOn(fs.promises, 'rename').mockResolvedValue(undefined)
+    vi.spyOn(parcel, 'getEventsSince').mockImplementation(async () => {
+      running += 1; passes += 1; most = Math.max(most, running)
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+      running -= 1
+      return []
+    })
+    const watcher = new ParcelFolderWatcher({folderPaths: ['//nas/media'], extensionsByFolder: {'//nas/media': ['mp4']}})
+    await (watcher as unknown as {startPolling(root: string): Promise<void>}).startPolling('//nas/media')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(most).toBe(1)
+    expect(passes).toBe(3)
+    await watcher.close()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(passes).toBe(3)
+  })
+
+  it('takes the new snapshot before reading the changes', async () => {
+    const order: string[] = []
+    vi.spyOn(parcel, 'writeSnapshot').mockImplementation((async () => { order.push('snapshot') }) as never)
+    vi.spyOn(fs.promises, 'rename').mockImplementation(async () => { order.push('swap') })
+    vi.spyOn(parcel, 'getEventsSince').mockImplementation(async () => { order.push('events'); return [] })
+    const watcher = new ParcelFolderWatcher({folderPaths: ['//nas/media'], extensionsByFolder: {}})
+    await (watcher as unknown as {startPolling(root: string): Promise<void>}).startPolling('//nas/media')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(order).toEqual(['snapshot', 'snapshot', 'events', 'swap'])
+    await watcher.close()
+  })
+
+  it('rests longer after a slow pass, within limits', () => {
+    expect(nextPollDelayMs(10)).toBe(1000)
+    expect(nextPollDelayMs(5000)).toBe(20_000)
+    expect(nextPollDelayMs(120_000)).toBe(60_000)
   })
 })

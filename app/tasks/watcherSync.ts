@@ -118,6 +118,11 @@ function getUnionExtensions(types: WatchedMediaTypeEntry[]): string[] {
   return [...extensions]
 }
 
+export interface WatcherFileEvent {
+  event: 'add' | 'unlink'
+  path: string
+}
+
 interface TypeSyncState {
   type: WatchedMediaTypeEntry
   extensions: string[]
@@ -346,91 +351,60 @@ class WatcherSyncEngine {
   }
 
   applyFileEvent(event: 'add' | 'unlink', rawPath: string): boolean {
-    const filePath = normalizeMediaPath(rawPath)
-    if (!filePath) {
-      return false
+    return this.applyFileEvents([{event, path: rawPath}])
+  }
+
+  /**
+   * Applies a burst of events with one pass over the folder's file list. Going through the
+   * list for every event froze the server when many files were copied into a big folder.
+   */
+  applyFileEvents(events: WatcherFileEvent[]): boolean {
+    // The last event for a path decides whether the file is there.
+    const latest = new Map<string, WatcherFileEvent>()
+    for (const {event, path: rawPath} of events) {
+      const filePath = normalizeMediaPath(rawPath)
+      if (filePath) latest.set(pathSyncKey(filePath), {event, path: filePath})
     }
 
-    const fileKey = pathSyncKey(filePath)
     let changed = false
 
     for (const folderState of this.folderStates) {
-      if (!isPathInsideFolder(filePath, folderState.folder.path)) {
-        continue
-      }
-
-      if (isPathUnderExcluded(filePath, folderState.folder.excludedPaths)) {
-        continue
-      }
+      const inFolder = [...latest].filter(([, {path: filePath}]) => (
+        isPathInsideFolder(filePath, folderState.folder.path)
+        && !isPathUnderExcluded(filePath, folderState.folder.excludedPaths)
+      ))
+      if (!inFolder.length) continue
 
       for (const typeState of folderState.types) {
-        if (!fileMatchesExtensions(filePath, typeState.extensions)) {
-          continue
-        }
-
-        if (event === 'add') {
-          changed = this.applyFileAdded(typeState, filePath, fileKey) || changed
-        } else {
-          changed = this.applyFileRemoved(typeState, filePath, fileKey) || changed
-        }
+        const relevant = inFolder.filter(([, {path: filePath}]) => fileMatchesExtensions(filePath, typeState.extensions))
+        if (relevant.length && this.applyToType(typeState, relevant)) changed = true
       }
     }
 
     return changed
   }
 
-  private applyFileAdded(
-    typeState: TypeSyncState,
-    filePath: string,
-    fileKey: string,
-  ): boolean {
+  private applyToType(typeState: TypeSyncState, events: Array<[string, WatcherFileEvent]>): boolean {
     const fsKeys = buildPathSyncKeySet(typeState.fsPaths)
-    const hadFs = fsKeys.has(fileKey)
-    if (!hadFs) {
-      typeState.fsPaths.push(filePath)
+    const removed = new Set<string>()
+    let changed = false
+
+    for (const [key, {event, path: filePath}] of events) {
+      if (event === 'add' && !fsKeys.has(key)) {
+        typeState.fsPaths.push(filePath)
+        changed = true
+      } else if (event === 'unlink' && fsKeys.has(key)) {
+        removed.add(key)
+        changed = true
+      }
     }
+    if (!changed) return false
 
-    const dbEntry = typeState.dbEntries.find((entry) => pathSyncKey(String(entry.path)) === fileKey)
-    if (dbEntry) {
-      typeState.lostEntries = typeState.lostEntries.filter(
-        (entry) => pathSyncKey(String(entry.path)) !== fileKey,
-      )
-      typeState.newPaths = typeState.newPaths.filter(
-        (pathValue) => pathSyncKey(pathValue) !== fileKey,
-      )
-      return true
+    if (removed.size) {
+      typeState.fsPaths = typeState.fsPaths.filter((filePath) => !removed.has(pathSyncKey(filePath)))
     }
-
-    const newKeys = buildPathSyncKeySet(typeState.newPaths)
-    if (!newKeys.has(fileKey)) {
-      typeState.newPaths.push(filePath)
-      return true
-    }
-
-    return hadFs
-  }
-
-  private applyFileRemoved(
-    typeState: TypeSyncState,
-    filePath: string,
-    fileKey: string,
-  ): boolean {
-    const hadFs = typeState.fsPaths.some((pathValue) => pathSyncKey(pathValue) === fileKey)
-    if (hadFs) {
-      typeState.fsPaths = typeState.fsPaths.filter((pathValue) => pathSyncKey(pathValue) !== fileKey)
-    }
-
-    typeState.newPaths = typeState.newPaths.filter((pathValue) => pathSyncKey(pathValue) !== fileKey)
-
-    const dbEntry = typeState.dbEntries.find((entry) => pathSyncKey(String(entry.path)) === fileKey)
-    const alreadyLost = dbEntry
-      && typeState.lostEntries.some((entry) => pathSyncKey(String(entry.path)) === fileKey)
-    if (dbEntry && !alreadyLost) {
-      typeState.lostEntries.push(dbEntry)
-      return true
-    }
-
-    return Boolean(hadFs || dbEntry)
+    recomputeDiff(typeState)
+    return true
   }
 }
 

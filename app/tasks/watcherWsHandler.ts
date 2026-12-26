@@ -101,12 +101,7 @@ export function createWatcherWsHandler(db: ApiDb): WsHandler {
       const queuedEvents = pendingFileEvents
       pendingFileEvents = []
 
-      let changed = false
-      for (const fileEvent of queuedEvents) {
-        changed = syncEngine.applyFileEvent(fileEvent.event, fileEvent.path) || changed
-      }
-
-      return changed
+      return syncEngine.applyFileEvents(queuedEvents)
     }
 
     const runFullSync = async () => {
@@ -131,13 +126,9 @@ export function createWatcherWsHandler(db: ApiDb): WsHandler {
 
       try {
         await runLibraryBackgroundTask(() => syncEngine.fullSync(watchedFolders))
-        // fullSync is authoritative — discard FS events queued during the walk.
-        if (pendingFileEvents.length) {
-          console.log(
-            `[watcher] dropping ${pendingFileEvents.length} file events queued during fullSync`,
-          )
-          pendingFileEvents = []
-        }
+        // The walk may have passed a folder before a file appeared there, so events
+        // that came in meanwhile still count. Repeating a known one changes nothing.
+        processPendingFileEvents()
         sendReports()
       } catch (error: unknown) {
         scanFailed = true

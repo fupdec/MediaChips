@@ -11,6 +11,7 @@ const {
   reset,
   setFolders,
   syncFolderMetadata,
+  applyFileEvents,
 } = vi.hoisted(() => {
   const mockWatcher = {
     on: vi.fn(),
@@ -27,6 +28,7 @@ const {
     reset: vi.fn(),
     setFolders: vi.fn(),
     syncFolderMetadata: vi.fn(),
+    applyFileEvents: vi.fn().mockReturnValue(false),
   }
 })
 
@@ -43,7 +45,7 @@ vi.mock('./watcherSync', () => ({
       reset,
       setFolders,
       syncFolderMetadata,
-      applyFileEvent: vi.fn().mockReturnValue(false),
+      applyFileEvents,
     }
   }),
 }))
@@ -147,6 +149,25 @@ describe('createWatcherWsHandler', () => {
     await vi.waitFor(() => expect(ws.messages.some((message) => message.type === 'scanComplete')).toBe(true))
     expect(ws.messages.some((message) => message.type === 'files')).toBe(true)
     expect(ws.messages[ws.messages.length - 1]?.type).toBe('scanComplete')
+  })
+
+  it('keeps files that appeared while the folder was being scanned', async () => {
+    const ws = createMockWebSocket()
+    createWatcherWsHandler(db)(ws, req)
+    let finishScan = () => {}
+    fullSync.mockReturnValue(new Promise<void>((resolve) => { finishScan = resolve }))
+
+    await ws.emit('message', JSON.stringify({type: 'start', folders, extensions: {'/media/movies': ['mp4']}}))
+    await flushWatcherStart()
+    void triggerWatcherEvent('ready')
+    void triggerWatcherEvent('unlink', '/media/movies/old.mp4')
+    expect(applyFileEvents).not.toHaveBeenCalled()
+
+    finishScan()
+    await vi.waitFor(() => expect(ws.messages.some((message) => message.type === 'scanComplete')).toBe(true))
+    expect(applyFileEvents).toHaveBeenCalledWith([{event: 'unlink', path: '/media/movies/old.mp4'}])
+    // Applied before the report went out.
+    expect(applyFileEvents.mock.invocationCallOrder[0]).toBeLessThan(getReports.mock.invocationCallOrder[0])
   })
 
   it('stops the watcher and sends closed', async () => {

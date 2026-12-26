@@ -1,7 +1,7 @@
 import path from 'path'
 import os from 'os'
 import fs from 'fs'
-import {createHash} from 'crypto'
+import {createHash, randomUUID} from 'crypto'
 import watcher from '@parcel/watcher'
 import {isPathUnderExcluded} from '../../api/utils/watchedFolderExcludes'
 import {normalizeMediaPath} from '../../api/utils/normalizeUserPath'
@@ -34,7 +34,8 @@ export type WatchFoldersInput = {
 export class ParcelFolderWatcher {
   private listeners = new Map<FolderWatcherEvent, Listener[]>()
   private subscriptions: Array<{unsubscribe: () => Promise<void>}> = []
-  private pollTimers: ReturnType<typeof setInterval>[] = []
+  private pollTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  private snapshotFiles = new Set<string>()
   private pendingCreates = new Map<string, ReturnType<typeof setTimeout>>()
   private pendingAdds = new Set<string>()
   private closed = false
@@ -125,29 +126,48 @@ export class ParcelFolderWatcher {
 
   private async startPolling(root: string): Promise<void> {
     const snapshotPath = snapshotFileFor(root)
+    this.snapshotFiles.add(snapshotPath)
+    const startedAt = Date.now()
     try {
       await watcher.writeSnapshot(root, snapshotPath)
     } catch (error) {
       this.emit('error', error)
       return
     }
+    this.scheduleNextPoll(root, snapshotPath, Date.now() - startedAt)
+  }
 
-    const intervalMs = 1000
-    const timer = setInterval(() => {
+  /** The next pass waits for the previous one: a big network folder takes longer to read than the interval. */
+  private scheduleNextPoll(root: string, snapshotPath: string, lastPassMs: number): void {
+    if (this.closed) {
+      this.removeSnapshots()
+      return
+    }
+    this.pollTimers.set(root, setTimeout(() => {
+      const startedAt = Date.now()
       void this.pollOnce(root, snapshotPath)
-    }, intervalMs)
-    this.pollTimers.push(timer)
+        .then(() => this.scheduleNextPoll(root, snapshotPath, Date.now() - startedAt))
+    }, nextPollDelayMs(lastPassMs)))
   }
 
   private async pollOnce(root: string, snapshotPath: string): Promise<void> {
     if (this.closed) return
+    const nextSnapshot = `${snapshotPath}.next`
+    this.snapshotFiles.add(nextSnapshot)
     try {
+      // The new snapshot comes first. In the other order a file created between the two
+      // calls is in the snapshot but in no event; now it is at worst reported twice.
+      await watcher.writeSnapshot(root, nextSnapshot)
       const events = await watcher.getEventsSince(root, snapshotPath)
-      await watcher.writeSnapshot(root, snapshotPath)
-      this.handleNativeEvents(events || [], root)
+      await fs.promises.rename(nextSnapshot, snapshotPath)
+      if (!this.closed) this.handleNativeEvents(events || [], root)
     } catch (error) {
-      this.emit('error', error)
+      if (!this.closed) this.emit('error', error)
     }
+  }
+
+  private removeSnapshots(): void {
+    for (const file of this.snapshotFiles) fs.rm(file, {force: true}, () => {})
   }
 
   private handleNativeEvents(
@@ -236,8 +256,9 @@ export class ParcelFolderWatcher {
     for (const timer of this.pendingCreates.values()) clearTimeout(timer)
     this.pendingCreates.clear()
     this.pendingAdds.clear()
-    for (const timer of this.pollTimers) clearInterval(timer)
-    this.pollTimers = []
+    for (const timer of this.pollTimers.values()) clearTimeout(timer)
+    this.pollTimers.clear()
+    this.removeSnapshots()
 
     await Promise.all(this.subscriptions.map(async (sub) => {
       try {
@@ -250,6 +271,14 @@ export class ParcelFolderWatcher {
   }
 }
 
+const POLL_MIN_MS = 1000
+const POLL_MAX_MS = 60_000
+
+/** Rests four times as long as the pass took, so polling keeps a slow disk busy a fifth of the time at most. */
+export function nextPollDelayMs(lastPassMs: number): number {
+  return Math.min(POLL_MAX_MS, Math.max(POLL_MIN_MS, lastPassMs * 4))
+}
+
 export async function watchFolders(input: WatchFoldersInput): Promise<ParcelFolderWatcher> {
   const instance = new ParcelFolderWatcher(input)
   await instance.start()
@@ -258,5 +287,6 @@ export async function watchFolders(input: WatchFoldersInput): Promise<ParcelFold
 
 function snapshotFileFor(root: string): string {
   const hash = createHash('sha1').update(root).digest('hex').slice(0, 16)
-  return path.join(os.tmpdir(), `mediachips-watch-${hash}.txt`)
+  // Unique per watcher: two clients sharing one file would swallow each other's events.
+  return path.join(os.tmpdir(), `mediachips-watch-${hash}-${randomUUID().slice(0, 8)}.txt`)
 }

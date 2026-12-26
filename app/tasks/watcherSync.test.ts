@@ -110,6 +110,38 @@ describe('getReports truncation', () => {
   })
 })
 
+describe('applyFileEvents', () => {
+  function engineWithFiles(count: number) {
+    findPathEntriesByMediaTypeIdsUnderFolder.mockReturnValue([])
+    const engine = new WatcherSyncEngine({} as never)
+    engine.setFolders([{path: '/folder-a', types: [{id: 10, extensions: 'mp4'}]}])
+    engine.applyFileEvents(Array.from({length: count}, (_, i) => ({event: 'add' as const, path: `/folder-a/old_${i}.mp4`})))
+    return engine
+  }
+
+  it('lets the last event for a path decide and ignores what is already known', () => {
+    const engine = engineWithFiles(1)
+    expect(engine.applyFileEvents([{event: 'add', path: '/folder-a/old_0.mp4'}])).toBe(false)
+    expect(engine.applyFileEvents([
+      {event: 'add', path: '/folder-a/a.mp4'},
+      {event: 'unlink', path: '/folder-a/a.mp4'},
+      {event: 'unlink', path: '/folder-a/old_0.mp4'},
+      {event: 'add', path: '/folder-a/b.mp4'},
+    ])).toBe(true)
+    expect(engine.getReports()[0]?.files[0]?.new).toEqual(['/folder-a/b.mp4'])
+  })
+
+  it('reads the file list once per burst, not once per event', () => {
+    const engine = engineWithFiles(2000)
+    const normalize = vi.spyOn(String.prototype, 'normalize')
+    engine.applyFileEvents(Array.from({length: 500}, (_, i) => ({event: 'add' as const, path: `/folder-a/new_${i}.mp4`})))
+    const calls = normalize.mock.calls.length
+    normalize.mockRestore()
+    expect(calls).toBeLessThan(50_000)
+    expect(engine.getReports()[0]?.files[0]?.newTotal).toBe(2500)
+  })
+})
+
 describe('refreshDbPaths reconcile', () => {
   it('reconciles large db/fs sets without quadratic blowup', async () => {
     const n = 15_000
