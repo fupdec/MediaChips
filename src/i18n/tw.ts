@@ -1071,6 +1071,7 @@ const tw = {
     mix_example_vibe: '海灘日落',
   },
   galleries: {
+    thumb_retry: '重新產生預覽',
     favorite: '我的最愛',
     tag_images: '同時為圖片加上這些演員標籤',
     performers_hint: '這裡只顯示類型為「人物」的類別中的標籤。在類別設定中選擇此類型，即可將其標籤加入圖庫。',

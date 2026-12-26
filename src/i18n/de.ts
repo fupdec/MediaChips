@@ -1961,6 +1961,7 @@ const de = {
     reel_reorder_hint: 'Ziehen zum Umsortieren. Wiedergabe und Export nutzen diese Reihenfolge.',
   },
   galleries: {
+    thumb_retry: 'Vorschau erneut erstellen',
     favorite: 'Favorit',
     tag_images: 'Bilder auch mit diesen Darstellern taggen',
     performers_hint: 'Hier erscheinen nur Tags aus Kategorien der Art „Personen“. Stelle diese Art in den Kategorieeinstellungen ein, um ihre Tags zu Galerien hinzuzufügen.',

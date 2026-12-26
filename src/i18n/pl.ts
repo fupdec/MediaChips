@@ -1071,6 +1071,7 @@ const pl = {
     mix_example_vibe: 'zachód słońca na plaży',
   },
   galleries: {
+    thumb_retry: 'Utwórz podgląd ponownie',
     favorite: 'Ulubione',
     tag_images: 'Taguj też obrazy tymi wykonawcami',
     performers_hint: 'Pojawiają się tu tylko tagi z kategorii rodzaju „Osoby”. Wybierz ten rodzaj w ustawieniach kategorii, aby dodawać jej tagi do galerii.',

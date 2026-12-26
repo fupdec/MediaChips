@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refused operations in the file browser (no access to the folder, name already taken) are explained in the app language, and a refused copy or move is no longer silent. Missing permissions and a full disk are explained too.
 - Files and folders can be moved to another disk or Docker volume in the file browser. The original is removed only after the copy is complete.
 - Copying, moving or deleting large files in the file browser is no longer reported as failed after 15–30 seconds while it is still running. Files selected meanwhile stay selected.
+- A gallery image without a preview has a button to create the preview again. Gallery covers show the number of images while they load.
 - Reloading or closing the page while files are being moved no longer blocks new moves for up to three minutes with “running in another window”.
 - Direct visits to /media open a media type. Home only offers a network link when LAN sharing is available.
 - Gallery covers and images now request missing previews after quick imports. Indexed folders outside disk access roots stay browsable in the catalog.

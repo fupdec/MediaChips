@@ -1071,6 +1071,7 @@ const tr = {
     mix_example_vibe: 'plajda gün batımı',
   },
   galleries: {
+    thumb_retry: 'Önizlemeyi yeniden oluştur',
     favorite: 'Favori',
     tag_images: 'Görselleri de bu oyuncularla etiketle',
     performers_hint: 'Burada yalnızca türü "Kişiler" olan kategorilerin etiketleri görünür. Etiketlerini galerilere eklemek için kategori ayarlarında bu türü seçin.',

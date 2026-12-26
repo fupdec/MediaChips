@@ -2633,6 +2633,7 @@ const en = {
     reel_reorder_hint: 'Drag clips to reorder. Play and export use this order.',
   },
   galleries: {
+    thumb_retry: 'Try to create the preview again',
     favorite: 'Favorite',
     tag_images: 'Also tag the images with these performers',
     performers_hint: 'Only tags from categories of the “People” kind are shown here. Choose this kind in the category settings to add its tags to galleries.',

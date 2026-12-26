@@ -120,6 +120,7 @@
             v-for="(image, index) in images"
             :key="image.mediaId"
             :media-id="image.mediaId"
+            retryable
             :draggable="isManual"
             @dragstart="onDragStart($event, index)"
             @dragover.prevent="onDragOver(index)"

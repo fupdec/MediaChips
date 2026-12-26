@@ -1071,6 +1071,7 @@ const ko = {
     mix_example_vibe: '해변 일몰',
   },
   galleries: {
+    thumb_retry: '미리보기 다시 만들기',
     favorite: '즐겨찾기',
     tag_images: '이미지에도 이 출연자 태그 붙이기',
     performers_hint: '여기에는 종류가 「인물」인 카테고리의 태그만 표시됩니다. 카테고리 설정에서 이 종류를 선택하면 해당 태그를 갤러리에 추가할 수 있습니다.',

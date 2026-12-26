@@ -1961,6 +1961,7 @@ const fr = {
     reel_reorder_hint: 'Faites glisser les clips pour les réordonner. Lecture et export utilisent cet ordre.',
   },
   galleries: {
+    thumb_retry: 'Recréer l’aperçu',
     favorite: 'Favori',
     tag_images: 'Étiqueter aussi les images avec ces interprètes',
     performers_hint: 'Seuls les tags des catégories de type « Personnes » apparaissent ici. Choisissez ce type dans les paramètres de la catégorie pour ajouter ses tags aux galeries.',

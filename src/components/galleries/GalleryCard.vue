@@ -15,6 +15,8 @@
         <GalleryThumb
           v-if="gallery.coverMediaId"
           :media-id="gallery.coverMediaId"
+          :count="gallery.imageCount"
+          retryable
           :aspect-ratio="aspectRatio"
           :transition="false"
           class="main-img"
@@ -28,6 +30,7 @@
           @click="emit('open')"
         >
           <v-icon size="40">mdi-image-album</v-icon>
+          <GalleryCount v-if="gallery.imageCount" :count="gallery.imageCount"/>
         </v-responsive>
 
         <!-- Compact "★ 4" when rated, like media/tag cards. -->
@@ -71,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import GalleryCount from './GalleryCount.vue'
 import GalleryThumb from './GalleryThumb.vue'
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -146,6 +150,8 @@ async function toggleFavorite() {
 
 .gallery-card__placeholder :deep(.v-responsive__content) {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
   align-items: center;
   justify-content: center;
 }

@@ -37,6 +37,7 @@ import {
   enqueueQuietMetaBackfill,
   enqueueQuietMetaBackfillMany,
   needsQuietMetaBackfill,
+  retryImageThumbAndMeta,
   resetQuietMediaBackfillForTests,
 } from './quietMediaBackfill'
 import { resetImageThumbRegenQueueForTests } from './imageThumbRegen'
@@ -72,6 +73,17 @@ describe('quietMediaBackfill', () => {
     expect(needsQuietMetaBackfill({width: 10, height: 10, duration: 0}, true)).toBe(true)
     expect(needsQuietMetaBackfill({width: 10, height: 10, duration: 20}, true)).toBe(false)
     expect(needsQuietMetaBackfill({width: 0, height: 0, filesize: 0})).toBe(false)
+  })
+
+  it('tries a failed preview once on its own and again when the user asks', async () => {
+    refreshMediaFileInfo.mockResolvedValue({width: 0, height: 0})
+    expect(await enqueueImageThumbAndMeta(7)).toBe(false)
+    expect(await enqueueImageThumbAndMeta(7)).toBe(false)
+    expect(refreshMediaFileInfo).toHaveBeenCalledTimes(1)
+
+    refreshMediaFileInfo.mockResolvedValue({width: 100, height: 80})
+    expect(await retryImageThumbAndMeta(7)).toBe(true)
+    expect(refreshMediaFileInfo).toHaveBeenCalledTimes(2)
   })
 
   it('batches quiet metadata requests into one bulk call', async () => {

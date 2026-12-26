@@ -1961,6 +1961,7 @@ const cn = {
     reel_reorder_hint: '拖拽片段调整顺序。播放和导出均按此顺序。',
   },
   galleries: {
+    thumb_retry: '重新生成预览',
     favorite: '收藏',
     tag_images: '同时为图片添加这些演员标签',
     performers_hint: '这里只显示类型为「人物」的分类中的标签。在分类设置中选择此类型，即可将其标签添加到图库。',

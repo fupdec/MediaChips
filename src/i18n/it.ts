@@ -1071,6 +1071,7 @@ const it = {
     mix_example_vibe: 'tramonto sulla spiaggia',
   },
   galleries: {
+    thumb_retry: 'Crea di nuovo l’anteprima',
     favorite: 'Preferito',
     tag_images: 'Tagga anche le immagini con questi interpreti',
     performers_hint: 'Qui compaiono solo i tag delle categorie di tipo «Persone». Scegli questo tipo nelle impostazioni della categoria per aggiungere i suoi tag alle gallerie.',

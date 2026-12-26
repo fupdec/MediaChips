@@ -90,6 +90,12 @@ export function enqueueImageThumbAndMeta(mediaId: number): Promise<boolean> {
     })
 }
 
+/** The user asked to try a failed preview again, so an earlier attempt does not count. */
+export function retryImageThumbAndMeta(mediaId: number): Promise<boolean> {
+  thumbSettled.delete(Number(mediaId))
+  return enqueueImageThumbAndMeta(mediaId)
+}
+
 function scheduleMetaFlush(): void {
   if (metaFlushTimer != null) return
   metaFlushTimer = setTimeout(() => {
