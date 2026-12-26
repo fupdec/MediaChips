@@ -1,7 +1,7 @@
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {createServer} from 'node:http'
 import {createExpressApp} from './createApp'
-import {createAuthMiddleware, createAuthService, createLoginThrottle, isProtectedWsPath, isSecretSettingOption} from './auth'
+import {createAuthMiddleware, createAuthService, createLoginThrottle, isProtectedWsPath, isSecretSettingOption, registerAuthRoutes} from './auth'
 
 type TestServer = {
   baseUrl: string
@@ -186,5 +186,45 @@ describe('sessions', () => {
     auth.revokeOtherSessions(withToken('unknown'))
     expect(auth.validateToken(token)).toBe(false)
     expect(auth.validateToken('unknown')).toBe(false)
+  })
+
+  it('tells open sockets when sessions end', () => {
+    const auth = service()
+    const listener = vi.fn()
+    const stop = auth.onSessionsRevoked(listener)
+    auth.revokeOtherSessions(withToken('any'))
+    expect(listener).toHaveBeenCalledTimes(1)
+    stop()
+    auth.revokeOtherSessions(withToken('any'))
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('login limit', () => {
+  it('counts parallel attempts that are still being checked', async () => {
+    let login: ((req: unknown, res: unknown) => Promise<unknown>) | undefined
+    const app = {
+      get: () => {},
+      post: (route: string, ...handlers: unknown[]) => {
+        if (route === '/api/auth/login') login = handlers[handlers.length - 1] as typeof login
+      },
+    }
+    const verifyPassword = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return false
+    })
+    registerAuthRoutes(
+      app as never,
+      {isAuthRequired: async () => true, verifyPassword} as never,
+      createLoginThrottle({maxFailures: 3}),
+    )
+    const statuses = await Promise.all(Array.from({length: 10}, async () => {
+      let code = 200
+      const res = {setHeader: () => {}, json: () => res, status: (value: number) => { code = value; return res }}
+      await login!({body: {password: 'guess'}, ip: '10.0.0.5', headers: {}}, res)
+      return code
+    }))
+    expect(verifyPassword).toHaveBeenCalledTimes(3)
+    expect(statuses.filter((code) => code === 429)).toHaveLength(7)
   })
 })

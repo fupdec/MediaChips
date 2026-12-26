@@ -82,6 +82,7 @@ interface AuthServiceOptions {
 
 function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   const sessions = new Map<string, Session>()
+  const revokeListeners = new Set<() => void>()
   let settingsCache: { at: number; settings: SecuritySettings } | null = null
 
   function invalidateSettingsCache() {
@@ -159,6 +160,13 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     if (token && current && Date.now() <= current.expiresAt) {
       sessions.set(token, {...current, passwordChecked: true})
     }
+    for (const listener of [...revokeListeners]) listener()
+  }
+
+  /** Open WebSockets passed the login check once, at connect; they have to be told. */
+  function onSessionsRevoked(listener: () => void): () => void {
+    revokeListeners.add(listener)
+    return () => { revokeListeners.delete(listener) }
   }
 
   async function isAuthRequired(): Promise<boolean> {
@@ -247,6 +255,7 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     validateToken,
     revokeToken,
     revokeOtherSessions,
+    onSessionsRevoked,
     isAuthRequired,
     verifyPassword,
     extractToken,
@@ -351,9 +360,11 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
         return res.status(429).json({message: 'Too many failed attempts. Try again later.'})
       }
 
+      // Counted before the (slow) check: otherwise any number of parallel requests would
+      // all pass the limit above. A correct password clears the counter below.
+      throttle.recordFailure(key)
       const valid = await authService.verifyPassword(password)
       if (!valid) {
-        throttle.recordFailure(key)
         return res.status(401).json({message: 'Invalid password'})
       }
 

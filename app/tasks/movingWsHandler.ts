@@ -25,6 +25,7 @@ import {
 } from './moveFile'
 import { normalizeMoveMessageItems } from './wsHelpers'
 import { createRenameAccessCheck } from '../../api/services/renameAccess'
+import { withSessionGuard } from './socketSession'
 
 export function createMovingWsHandler(db: ApiDb): WsHandler {
   const isRenameAllowed = createRenameAccessCheck(db)
@@ -398,5 +399,5 @@ export function createMovingWsHandler(db: ApiDb): WsHandler {
 }
 
 export function registerMovingWebSocket(wsApp: ExpressWithWs, db: ApiDb): void {
-  wsApp.ws('/moving', createMovingWsHandler(db))
+  wsApp.ws('/moving', withSessionGuard(createMovingWsHandler(db)))
 }

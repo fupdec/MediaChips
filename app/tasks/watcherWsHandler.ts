@@ -21,6 +21,7 @@ import {
   getWatcherFoldersConfigKey,
 } from './wsHelpers'
 import { buildWatcherScanSummary } from './watcherScanSummary'
+import { withSessionGuard } from './socketSession'
 
 const FILE_EVENT_DEBOUNCE_MS = 200
 
@@ -389,5 +390,5 @@ export function createWatcherWsHandler(db: ApiDb): WsHandler {
 }
 
 export function registerWatcherWebSocket(wsApp: ExpressWithWs, db: ApiDb): void {
-  wsApp.ws('/watcher', createWatcherWsHandler(db))
+  wsApp.ws('/watcher', withSessionGuard(createWatcherWsHandler(db)))
 }

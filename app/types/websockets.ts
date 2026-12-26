@@ -76,6 +76,7 @@ export interface AppWebSocket {
   readyState: number
   send(data: string): void
   close(): void
+  terminate?(): void
   on(event: string, listener: (...args: unknown[]) => void | Promise<void>): void
 }
 
