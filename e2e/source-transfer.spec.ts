@@ -92,5 +92,5 @@ test('transfers to another source with a safe default and explicit source remova
   await dialog.getByRole('button', {name: /^(Close|Закрыть)$/}).click()
   const editor = page.locator('.edit-dialog-card')
   await editor.getByRole('button', {name: /^(File copies|Копии файла)$/}).click()
-  await expect(editor.getByText('gdrive://transfer-backup', {exact: true})).toBeVisible()
+  await expect(editor.getByText('transfer-backup', {exact: true})).toBeVisible()
 })

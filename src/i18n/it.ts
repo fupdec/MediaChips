@@ -3684,6 +3684,8 @@ const it = {
     download: "Scarica questo file",
     operate: "Operazioni su questo file",
     originals: 'Originali',
+    prefer: 'Apri prima questa copia',
+    unprefer: 'Non preferire più questa copia',
     add_local: 'Aggiungi una copia locale',
     help: 'Come aggiungere copie NAS o cloud',
     title: 'Copie dei file',

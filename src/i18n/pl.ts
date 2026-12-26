@@ -3684,6 +3684,8 @@ const pl = {
     download: "Pobierz ten plik",
     operate: "Operacje na tym pliku",
     originals: 'Oryginały',
+    prefer: 'Otwieraj najpierw tę kopię',
+    unprefer: 'Przestań preferować tę kopię',
     add_local: 'Dodaj kopię lokalną',
     help: 'Jak dodawać kopie NAS lub w chmurze',
     title: 'Kopie plików',

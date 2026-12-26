@@ -3684,6 +3684,8 @@ const ko = {
     download: "이 파일 다운로드",
     operate: "이 파일로 작업",
     originals: '원본',
+    prefer: '이 사본을 먼저 열기',
+    unprefer: '이 사본의 우선 사용 해제',
     add_local: '로컬 사본 추가',
     help: 'NAS 또는 클라우드 사본을 추가하는 방법',
     title: '파일 사본',

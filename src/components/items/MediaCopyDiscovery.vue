@@ -4,13 +4,35 @@
     <p v-if="showHeading" class="text-caption mb-3">{{ t('copyDiscovery.hint') }}</p>
     <div class="copy-discovery__input">
       <div class="copy-discovery__sources mb-3">
-        <v-autocomplete v-model="selectedSource" :items="sourceItems" item-value="id"
-          :label="t('copyDiscovery.saved_sources')" :loading="loadingSources"
-          :disabled="pending" clearable variant="outlined" density="compact" rounded="lg" hide-details />
-        <v-btn :disabled="pending || !activeSource" variant="tonal" prepend-icon="mdi-plus" @click="insertSource">
+        <v-autocomplete
+          v-model="selectedSource"
+          :items="sourceItems"
+          item-value="id"
+          item-title="title"
+          :label="t('copyDiscovery.saved_sources')"
+          :loading="loadingSources"
+          :disabled="pending"
+          :menu-props="{contentClass: 'media-detail-select-menu', maxHeight: 260}"
+          :list-props="{density: 'compact', slim: true}"
+          clearable
+          variant="outlined"
+          density="compact"
+          rounded="lg"
+          hide-details
+        >
+          <template #item="{props: itemProps, item}">
+            <v-list-item
+              v-bind="itemProps"
+              :prepend-icon="sourceIcon(item.raw)"
+              :subtitle="sourceSubtitle(item.raw)"
+              class="copy-discovery__source-item"
+            />
+          </template>
+        </v-autocomplete>
+        <v-btn class="copy-discovery__source-btn" size="small" rounded="lg" :disabled="pending || !activeSource" variant="tonal" prepend-icon="mdi-plus" @click="insertSource">
           {{ t('copyDiscovery.insert_path') }}
         </v-btn>
-        <v-btn :disabled="pending" variant="tonal" prepend-icon="mdi-folder-open-outline" @click="openBrowser">
+        <v-btn class="copy-discovery__source-btn" size="small" rounded="lg" :disabled="pending" variant="tonal" prepend-icon="mdi-folder-open-outline" @click="openBrowser">
           {{ t('settings_labels.database.select_folder') }}
         </v-btn>
       </div>
@@ -148,6 +170,18 @@ type Root = CopyDiscoveryInput['roots'][number]
 const rootId = (root: Root) => JSON.stringify([root.connectionId ?? null, root.key])
 const sourceItem = (title: string, root: Root, connection?: NasConnection | CloudAccount) =>
   ({id: rootId(root), title, root, connection})
+type SourceItem = ReturnType<typeof sourceItem>
+function sourceIcon(item: SourceItem) {
+  if (!item.root.connectionId) return 'mdi-folder-outline'
+  if (item.root.connectionId === 'google-drive') return 'mdi-google-drive'
+  if (item.connection && 'provider' in item.connection) return 'mdi-cloud-outline'
+  return 'mdi-nas'
+}
+function sourceSubtitle(item: SourceItem) {
+  if (!item.root.connectionId) return item.root.key !== item.title ? item.root.key : undefined
+  if (item.root.key && item.root.key !== 'root') return item.root.key
+  return undefined
+}
 const watcher = useWatcherStore()
 const remoteSources = ref<ReturnType<typeof sourceItem>[]>([])
 const selectedSource = ref<string | null>(null)
@@ -387,6 +421,10 @@ watch([() => app.dbPath, () => app.localhost, () => props.mediaId], () => {
 .copy-discovery__input { padding: 16px; border-radius: 14px; background: rgba(var(--v-theme-primary), .035); border: 1px solid rgba(var(--v-theme-primary), .09); margin-bottom: 20px; }
 .copy-discovery__sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .copy-discovery__sources > .v-autocomplete { flex: 1 1 200px; min-width: 0; }
+.copy-discovery__source-btn.v-btn { height: 34px !important; min-height: 34px !important; padding-inline: 10px !important; font-size: .75rem !important; letter-spacing: 0; text-transform: none; }
+.copy-discovery__source-btn :deep(.v-icon) { font-size: 16px; }
+.copy-discovery__source-item :deep(.v-list-item-title) { font-size: .8125rem; line-height: 1.3; }
+.copy-discovery__source-item :deep(.v-list-item-subtitle) { font-size: .6875rem; line-height: 1.3; opacity: .65; }
 .copy-discovery__label { display: block; margin-bottom: 6px; font-size: .75rem; }
 .copy-discovery__input :deep(textarea) { font-family: monospace; font-size: .8125rem; line-height: 1.7; overflow-wrap: anywhere; }
 .copy-discovery__hint { display: flex; align-items: flex-start; gap: 7px; font-size: .75rem; line-height: 1.6; color: rgba(var(--v-theme-on-surface), .6); margin: 10px 0 16px; overflow-wrap: anywhere; }

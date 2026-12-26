@@ -312,6 +312,8 @@ const en = {
     download: "Download this file",
     operate: "Operations with this file",
     originals: 'Originals',
+    prefer: 'Open this copy first',
+    unprefer: 'Stop preferring this copy',
     add_local: 'Add a local copy',
     help: 'How to add NAS or cloud copies',
     title: 'File copies',

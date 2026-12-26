@@ -3684,6 +3684,8 @@ const tw = {
     download: "下載此檔案",
     operate: "對此檔案執行操作",
     originals: '原始檔案',
+    prefer: '優先開啟此副本',
+    unprefer: '取消優先此副本',
     add_local: '新增本機副本',
     help: '如何新增 NAS 或雲端副本',
     title: '檔案副本',

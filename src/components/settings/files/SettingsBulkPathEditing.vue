@@ -83,6 +83,17 @@
                     class="text-medium-emphasis"
                   />
                 </template>
+                <template #append-inner>
+                  <v-btn
+                    icon="mdi-folder-search-outline"
+                    variant="text"
+                    size="small"
+                    :disabled="searching"
+                    :aria-label="t('video_conversion.choose_folder')"
+                    :title="t('video_conversion.choose_folder')"
+                    @click.stop="openBrowse('query')"
+                  />
+                </template>
               </v-text-field>
 
               <div
@@ -112,6 +123,17 @@
                     icon="mdi-pencil-outline"
                     size="18"
                     class="text-medium-emphasis"
+                  />
+                </template>
+                <template #append-inner>
+                  <v-btn
+                    icon="mdi-folder-search-outline"
+                    variant="text"
+                    size="small"
+                    :disabled="searching"
+                    :aria-label="t('video_conversion.choose_folder')"
+                    :title="t('video_conversion.choose_folder')"
+                    @click.stop="openBrowse('replacement')"
                   />
                 </template>
               </v-text-field>
@@ -246,6 +268,14 @@
             </div>
           </v-card-text>
         </v-card>
+        <DialogBrowseFolder
+          v-model="browseOpen"
+          :initial-path="browseTarget === 'query' ? query : replacement"
+          :header="t('video_conversion.choose_folder')"
+          :z-index="2700"
+          persistent
+          @confirm="onBrowseConfirm"
+        />
       </v-dialog>
     </div>
   </div>
@@ -253,6 +283,7 @@
 
 <script setup lang="ts">
 import DialogRelinkMedia from '@/components/dialogs/DialogRelinkMedia.vue'
+import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import DialogDetachCopies from '@/components/dialogs/DialogDetachCopies.vue'
 import {useItemsStore} from '@/stores/items'
 import {parseMediaFilePath} from '@shared/mediaPath'
@@ -294,6 +325,16 @@ const searching = ref(false)
 
 const query = ref("")
 const replacement = ref("")
+const browseOpen = ref(false)
+const browseTarget = ref<'query' | 'replacement'>('query')
+const openBrowse = (target: 'query' | 'replacement') => {
+  browseTarget.value = target
+  browseOpen.value = true
+}
+const onBrowseConfirm = ([path]: string[]) => {
+  if (browseTarget.value === 'query') query.value = path
+  else replacement.value = path
+}
 const found = ref("")
 const hasSearched = ref(false)
 const files = ref<MediaPathFile[]>([])

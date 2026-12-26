@@ -18,7 +18,7 @@
           class="media-offline-copy__primary"
           size="x-small"
           color="primary"
-          variant="flat"
+          variant="tonal"
           prepend-icon="mdi-download"
           :loading="pending"
           :disabled="pending || !!job"
@@ -149,10 +149,6 @@ onBeforeUnmount(() => { generation++; clearTimeout(timer) })
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(var(--v-theme-on-surface), .035);
-  border: 1px solid rgba(var(--v-theme-on-surface), .08);
   font-size: .6875rem;
   line-height: 1.45;
   color: rgba(var(--v-theme-on-surface), .7);

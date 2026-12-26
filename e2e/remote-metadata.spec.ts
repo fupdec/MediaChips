@@ -20,6 +20,8 @@ test('edits remote library metadata while the original is offline', async ({page
   })
   await page.route('**/api/TagsInMedia**', route => route.fulfill({json: []}))
   await page.route('**/api/ValuesInMedia**', route => route.fulfill({json: []}))
+  await page.route(new RegExp(`/api/Media/${medium.id}/copies$`), route => route.fulfill({json: {preferredId: null, copies: [
+    {id: 'nas-copy', provider: 'nas', path: medium.path, availability: 'unavailable', verified: true, verifiedAt: '2026-10-17'}]}}))
   await page.route('**/api/nas/**', route => route.fulfill({status: 409, json: {code: 'auth_required', message: 'Source disconnected'}}))
   await page.route('**/api/check-files', route => route.fulfill({json: {results: {[medium.path]: false}}}))
   await page.goto('/media?mediaTypeId=1')
@@ -29,7 +31,7 @@ test('edits remote library metadata while the original is offline', async ({page
   const editor = page.locator('.edit-dialog-card')
   await editor.getByRole('button', {name: /File copies|Копии файла/}).click()
   await expect(editor.locator('.media-catalog-source-info')).toContainText('Studio NAS')
-  await expect(editor.locator('.media-catalog-source-info')).toContainText(/Unavailable|Недоступен/)
+  await expect(editor.locator('.media-copies__copy')).toContainText(/Unavailable|Недоступен/)
   await editor.locator('textarea:not([readonly])').last().fill('Edited while offline')
   await editor.getByRole('button', {name: /^(Save|Сохранить)$/}).click()
   await expect.poll(() => writes.some(write => write.bookmark === 'Edited while offline')).toBe(true)

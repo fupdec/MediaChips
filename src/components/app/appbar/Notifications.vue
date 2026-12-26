@@ -205,7 +205,7 @@
                       size="small"
                     >
                       <v-icon start>{{ item.done ? 'mdi-close' : 'mdi-close-octagon' }}</v-icon>
-                      {{ item.done ? t('common.close') : t('common.stop') }}
+                      {{ item.done ? t('common.close') : typeof item.actionLabel === 'string' && item.actionLabel ? item.actionLabel : t('common.stop') }}
                     </v-btn>
                   </div>
                 </v-card>
@@ -253,6 +253,8 @@ import type { TaskItem } from '@/types/stores'
 import {copyDiscoveryApi} from '@/services/typedApi/copyDiscovery'
 import {useDuplicatesOnAddEvents} from '@/composable/useDuplicatesOnAddEvents'
 import {useBackgroundTasksSync} from '@/composable/useBackgroundTasksSync'
+import {listenDeviceDownloads} from '@/services/deviceDownloads'
+import {resumeOriginalJobs} from '@/services/originalJobTracker'
 import {useAppStore} from '@/stores/app'
 import type {CopyDiscoveryJob} from '@shared/copyDiscovery'
 import {copyDiscoveryProgress} from '@/utils/copyDiscoveryProgress'
@@ -279,6 +281,8 @@ const menuRef = ref<{ updateLocation?: () => void } | null>(null)
 const {t} = useI18n()
 const duplicateCheck = useDuplicatesOnAddEvents()
 useBackgroundTasksSync()
+const stopDeviceDownloads = listenDeviceDownloads()
+onBeforeUnmount(stopDeviceDownloads)
 const duplicatesSettings = {name: 'Settings', query: {tab: 'maintenance', section: 'copy_discovery'}}
 
 // Computed свойства
@@ -308,6 +312,10 @@ const activityItems = computed((): Array<TaskActivityItem | NotificationActivity
 
 type CopyActivity = Pick<CopyDiscoveryJob, 'id' | 'state'> & {done: number; total: number}
 const app = useAppStore()
+watch(() => app.dbPath, dbPath => {
+  if (!dbPath) return
+  void resumeOriginalJobs()
+}, {immediate: true})
 const copyJobs = ref<CopyActivity[]>([])
 const copyProgress = computed(() => copyDiscoveryProgress(copyJobs.value))
 /** Compact summary shown next to the bell so running tasks stay visible with the panel closed. */

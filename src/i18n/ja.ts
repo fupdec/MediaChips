@@ -36,6 +36,8 @@ const ja = {
     download: "このファイルをダウンロード",
     operate: "このファイルの操作",
     originals: 'オリジナル',
+    prefer: 'このコピーを優先して開く',
+    unprefer: 'このコピーの優先を解除',
     add_local: "ローカルコピーの追加",
     help: "NAS やクラウドのコピーを追加する方法",
     title: "ファイルコピー",

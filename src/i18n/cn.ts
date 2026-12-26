@@ -36,6 +36,8 @@ const cn = {
     download: "下载此文件",
     operate: "对此文件执行操作",
     originals: '原始文件',
+    prefer: '优先打开此副本',
+    unprefer: '取消优先此副本',
     add_local: "添加本地副本",
     help: "如何添加 NAS 或云端副本",
     title: "文件副本",

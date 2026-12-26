@@ -14,12 +14,30 @@
         <div class="originals-layout">
           <section class="originals-form" :aria-label="t('originals.action')">
             <div v-if="source" class="originals-source">
-              <v-icon :title="t('originals.source')" size="18" :icon="source.provider === 'gdrive' ? 'mdi-google-drive' : source.provider === 'nas' ? 'mdi-nas' : 'mdi-folder-outline'" color="primary" />
+              <span class="originals-source__icon" aria-hidden="true">
+                <v-icon :title="t('originals.source')" size="18" :icon="source.provider === 'gdrive' ? 'mdi-google-drive' : source.provider === 'nas' ? 'mdi-nas' : 'mdi-folder-outline'" />
+              </span>
               <div class="originals-source__text">
-                <strong>{{ source.name || t('originals.providers.' + source.provider) }}</strong>
-                <span :title="source.path">{{ source.path }}</span>
+                <div class="originals-source__title-row">
+                  <strong>{{ source.name || t('originals.providers.' + source.provider) }}</strong>
+                  <span class="originals-source__provider">{{ t('originals.providers.' + source.provider) }}</span>
+                  <span v-if="!source.writable" class="originals-source__readonly">
+                    <v-icon icon="mdi-lock-outline" size="12" aria-hidden="true" />
+                    {{ t('originals.read_only') }}
+                  </span>
+                </div>
+                <CompactPath class="originals-source__path" :path="source.path" />
               </div>
-              <v-icon v-if="!source.writable" icon="mdi-lock-outline" size="18" :title="t('originals.read_only')" />
+              <v-btn
+                v-if="source.path"
+                class="originals-source__copy"
+                :icon="sourceCopied ? 'mdi-check' : 'mdi-content-copy'"
+                variant="text"
+                size="x-small"
+                :title="t('common.copy_path')"
+                :aria-label="t('common.copy_path')"
+                @click="copySourcePath"
+              />
             </div>
             <OriginalCopyPicker v-if="choices.length" :cards="choices" :disabled="pending" @select="chooseCopy" />
             <div class="originals-action-picker">
@@ -57,15 +75,20 @@
                 <h3>{{ t('originals.' + kind) }}</h3>
               </div>
               <template v-if="kind === 'transfer'">
-                <v-select v-model="targetConnection" :items="destinationOptions" :label="t('originals.target_source')" :disabled="pending" variant="outlined" density="compact" hide-details />
-                <v-select v-model="removeSource" :items="transferModes" :label="t('originals.transfer_mode')" :disabled="pending" variant="outlined" density="compact" hide-details />
+                <v-select :menu-props="{contentClass: 'media-detail-select-menu', maxHeight: 260}" :list-props="{density: 'compact', slim: true}" v-model="targetConnection" :items="destinationOptions" :label="t('originals.target_source')" :disabled="pending" variant="outlined" density="compact" hide-details />
+                <v-select :menu-props="{contentClass: 'media-detail-select-menu', maxHeight: 260}" :list-props="{density: 'compact', slim: true}" v-model="removeSource" :items="transferModes" :label="t('originals.transfer_mode')" :disabled="pending" variant="outlined" density="compact" hide-details />
                 <v-alert icon="mdi-information-outline" variant="tonal" color="primary" rounded="lg" class="text-body-2">{{ t('originals.transfer_hint') }}</v-alert>
                 <v-checkbox v-if="removeSource" v-model="confirmDelete" :disabled="pending" color="error" :label="t('originals.confirm_transfer_delete')" hide-details />
               </template>
-              <v-text-field v-if="kind !== 'delete'" v-model="destination" :disabled="pending" variant="outlined" density="compact" :prepend-inner-icon="kind === 'rename' ? 'mdi-pencil-outline' : 'mdi-folder-outline'"
+              <v-text-field v-if="kind !== 'delete'" ref="destinationField" v-model="destination" :disabled="pending" variant="outlined" density="compact" :prepend-inner-icon="kind === 'rename' ? 'mdi-pencil-outline' : 'mdi-folder-outline'"
                 :label="t(kind === 'rename' ? 'originals.filename' : 'originals.destination')"
-                :hint="kind === 'rename' ? undefined : t(kind === 'download' || destinationProvider === 'local' ? 'originals.local_path' : destinationProvider === 'gdrive' ? 'originals.drive_path' : 'originals.nas_path')"
-                :persistent-hint="kind !== 'rename'" />
+                :hint="kind === 'rename' ? undefined : pickedLabel || t(kind === 'download' || destinationProvider === 'local' ? 'originals.local_path' : destinationProvider === 'gdrive' ? 'originals.drive_path' : 'originals.nas_path')"
+                :persistent-hint="kind !== 'rename'">
+                <template v-if="canBrowse" #append-inner>
+                  <v-btn icon="mdi-folder-search-outline" variant="text" size="small" :disabled="pending"
+                    :aria-label="t('video_conversion.choose_folder')" :title="t('video_conversion.choose_folder')" @click.stop="openFolderBrowser" />
+                </template>
+              </v-text-field>
               <v-text-field v-if="kind === 'mkdir' && source?.provider === 'gdrive'" v-model="newFolderName" :disabled="pending" variant="outlined" density="compact" :label="t('originals.folder_name')" />
               <v-file-input v-if="kind === 'upload'" v-model="files" multiple variant="outlined" density="compact" :label="t('originals.select_files')" :disabled="pending" />
               <v-select :menu-props="{contentClass: 'media-detail-select-menu', maxHeight: 260}" :list-props="{density: 'compact', slim: true}" v-if="kind !== 'delete'" v-model="conflict" :items="conflicts" :label="t('originals.conflict')" :disabled="pending" variant="outlined" density="compact" hide-details />
@@ -86,16 +109,16 @@
           <section class="originals-history" :aria-label="t('originals.history')">
             <div class="operation-section-heading">
               <h3><v-icon icon="mdi-history" size="19" class="mr-2" />{{ t('originals.history') }}</h3>
-              <v-chip size="x-small" variant="tonal">{{ jobs.length }}</v-chip>
+              <v-chip size="x-small" variant="tonal">{{ history.length }}</v-chip>
             </div>
             <p class="originals-history__hint">{{ t('originals.history_hint') }}</p>
             <v-alert v-if="jobs.some(job => job.state === 'awaiting_upload')" type="info" variant="tonal" rounded="lg" class="mb-2">{{ t('originals.resume_upload') }}</v-alert>
-            <div v-if="!jobs.length" class="operation-empty">
+            <div v-if="!history.length" class="operation-empty">
               <div class="operation-empty__icon"><v-icon icon="mdi-tray-arrow-down" size="30" /></div>
               <h3>{{ t('originals.empty_title') }}</h3>
               <p>{{ t('originals.empty_hint') }}</p>
             </div>
-            <article v-for="job in jobs" :key="job.id" class="originals-job">
+            <article v-for="job in history" :key="job.id" class="originals-job">
               <div class="originals-job__heading">
                 <v-chip :color="stateColor(job.state)" :prepend-icon="stateIcon(job.state)" size="small" variant="tonal">
                   <span role="status">{{ t('originals.states.' + job.state) }} · {{ job.items.filter(item => item.state === 'completed' || item.state === 'skipped').length }} / {{ job.items.length }}</span>
@@ -103,7 +126,7 @@
                 <time :datetime="job.createdAt">{{ jobDate(job.createdAt) }}</time>
               </div>
               <div v-for="item in job.items" :key="item.id" class="originals-job__item">
-                <div class="originals-job__name"><v-icon :icon="actionIcons[item.kind]" size="17" /><strong>{{ t('originals.' + item.kind) }}</strong></div>
+                <div class="originals-job__name"><v-icon :icon="actionIcons[item.kind]" size="17" /><strong>{{ t(isDeviceDownload(job.id) ? 'originals.download_device' : 'originals.' + item.kind) }}</strong></div>
                 <div class="originals-job__path">{{ item.transfer?.destination?.key || item.target?.key || item.source?.key || item.mediaId }}</div>
                 <v-progress-linear :model-value="item.state === 'completed' || item.state === 'skipped' ? 100 : item.total ? Math.min(99, item.bytes / item.total * 100) : 0" :indeterminate="item.state === 'running' && !item.total" :color="stateColor(item.state)" height="4" rounded class="my-1" />
                 <div class="originals-job__progress"><span>{{ t('originals.item_states.' + item.state) }}</span><span v-if="item.total || item.bytes">{{ getReadableFileSize(item.bytes) }} / {{ getReadableFileSize(item.total) }}</span></div>
@@ -118,15 +141,25 @@
       </v-card-text>
       <div class="operation-footer"><v-icon icon="mdi-card-text-outline" size="17" /><span>{{ t('originals.metadata_hint') }}</span></div>
     </v-card>
+    <DialogBrowseFolder v-if="folderBrowse" v-model="folderBrowserOpen" :initial-path="folderBrowse.initialPath" :directory-loader="folderBrowse.loader"
+      :path-titles="folderBrowse.titles" :header="t('video_conversion.choose_folder')" :z-index="2700" persistent @confirm="onFolderPicked" />
   </v-dialog>
 </template>
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import DialogBrowseFolder from './DialogBrowseFolder.vue'
 import OriginalCopyPicker from './OriginalCopyPicker.vue'
+import {apiClient} from '@/services/apiClient'
+import {browseDriveFolder, browseLocalFolder, browseNasFolder, type OriginalFolderBrowse} from '@/services/originalFolderBrowse'
+import {joinFolder as join, parentFolder as parent} from '@/utils/folderPath'
+import type {NasConnection} from '@shared/nas'
 import {copyChoices, validChoices} from '@/services/originalCopyChoice'
 import {downloadMediaCopy} from '@/services/typedApi/mediaCopies'
+import {trackOriginalJob} from '@/services/originalJobTracker'
+import {cancelDeviceDownload, deviceDownloadJobs, forgetDeviceDownload} from '@/services/deviceDownloads'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import CompactPath from '@/components/elements/CompactPath.vue'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useDialogsStore} from '@/stores/dialogs'
@@ -135,7 +168,7 @@ import {chunkIds} from '@/utils/trashBatches'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {originalOperationsApi as api, type OriginalSourceInfo, type OriginalSourceLookup, type OriginalDestination} from '@/services/typedApi/originalOperations'
 import {ORIGINAL_BATCH_MAX_ITEMS, type OriginalJob, type OriginalOperation, type OriginalTarget} from '@shared/originalOperations'
-const props = withDefaults(defineProps<{mediaIds: number[]; copyId?: string; scope?: OriginalTarget; scopeWritable?: boolean}>(), {scopeWritable: true})
+const props = withDefaults(defineProps<{mediaIds: number[]; copyId?: string; initialKind?: OriginalOperation['kind']; scope?: OriginalTarget; scopeWritable?: boolean}>(), {scopeWritable: true})
 const emit = defineEmits<{changed: []}>()
 const visible = defineModel<boolean>({default: false})
 const {t, te, locale} = useI18n()
@@ -156,6 +189,10 @@ const deviceCopyId = computed(() => {
   return (copies.find(copy => copy.id === chosen.value[props.mediaIds[0]]) || copies.find(copy => copy.primary))?.id
 })
 const jobs = ref<OriginalJob[]>([])
+/** Files saved to this computer by the desktop app are not in the server journal. */
+const deviceJobs = computed(() => deviceDownloadJobs(props.mediaIds))
+const history = computed(() => [...jobs.value, ...deviceJobs.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+const isDeviceDownload = (id: string) => deviceJobs.value.some(job => job.id === id)
 const kind = ref<OriginalOperation['kind']>('download')
 const destination = ref('')
 const newFolderName = ref('')
@@ -168,8 +205,31 @@ const destinationProvider = computed(() => kind.value === 'transfer' ? destinati
 const destinationOptions = computed(() => destinations.value.map(row => ({value: row.id, title: row.name || t('originals.providers.' + row.provider), props: {disabled: !row.writable}})))
 const transferModes = computed(() => [{value: false, title: t('originals.transfer_copy')}, {value: true, title: t('originals.transfer_remove')}])
 const files = ref<File[]>([])
+const destinationField = ref<{focus: () => void} | null>(null)
+const folderBrowserOpen = ref(false)
+const folderBrowse = ref<OriginalFolderBrowse>()
+/** What the browser put into the field; no longer current once something else is typed. */
+const picked = ref<{value: string; label?: string}>()
+const pickedCurrent = computed(() => picked.value?.value === destination.value ? picked.value : undefined)
+const pickedLabel = computed(() => pickedCurrent.value?.label)
+/** Connection the destination belongs to; undefined for the file system of the server. */
+const destinationConnection = computed(() => kind.value === 'download' ? undefined
+  : kind.value === 'transfer' ? (targetConnection.value === 'local' ? undefined : targetConnection.value) : source.value?.source.connectionId)
+const canBrowse = computed(() => kind.value === 'download' || (['transfer', 'move', 'mkdir', 'upload'].includes(kind.value)
+  && (kind.value === 'transfer' || sameConnection.value) && ['local', 'nas', 'gdrive'].includes(destinationProvider.value || '')))
 const pending = ref(false)
 const error = ref('')
+const sourceCopied = ref(false)
+let sourceCopyTimer: ReturnType<typeof setTimeout> | undefined
+async function copySourcePath() {
+  if (!source.value?.path) return
+  try {
+    await navigator.clipboard.writeText(source.value.path)
+    sourceCopied.value = true
+    clearTimeout(sourceCopyTimer)
+    sourceCopyTimer = setTimeout(() => { sourceCopied.value = false }, 1500)
+  } catch { /* clipboard unavailable */ }
+}
 let generation = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 const SAFE_KINDS: OriginalOperation['kind'][] = ['download', 'transfer', 'rename', 'mkdir', 'upload']
@@ -187,13 +247,12 @@ const canSubmit = computed(() => !pending.value && (sources.value.filter(Boolean
   && (['download', 'transfer'].includes(kind.value) || sources.value.every(row => row.writable))
   && (['download', 'transfer', 'delete'].includes(kind.value) || sameConnection.value)
   && (kind.value !== 'transfer' || (destinations.value.some(row => row.id === targetConnection.value && row.writable) && (!removeSource.value || (confirmDelete.value && sources.value.every(row => row.writable)))))
-  && (kind.value === 'delete' ? confirmDelete.value : !!destination.value.trim() || (['upload', 'transfer'].includes(kind.value) && destinationProvider.value === 'nas'))
+  && (kind.value === 'delete' ? confirmDelete.value : !!destination.value.trim() || (destinationProvider.value === 'nas' && (['upload', 'transfer'].includes(kind.value) || (kind.value === 'move' && !!pickedCurrent.value))))
+  && !(kind.value === 'mkdir' && destinationProvider.value !== 'gdrive' && !!pickedCurrent.value)
   && (kind.value !== 'upload' || files.value.length > 0)
   && (kind.value !== 'mkdir' || source.value?.provider !== 'gdrive' || !!newFolderName.value.trim()))
 const errorText = (code?: string) => code && te('originals.errors.' + code) ? t('originals.errors.' + code) : t('originals.errors.operation_failed')
-function join(folder: string, name: string) { return folder ? folder.replace(/[/\\]+$/, '') + (folder.includes('\\') ? '\\' : '/') + name : name }
 function basename(key: string) { return key.split(/[/\\]/).pop() || key }
-function parent(key: string) { const i = Math.max(key.lastIndexOf('/'), key.lastIndexOf('\\')); return i < 0 ? '' : key.slice(0, i) || '/' }
 /** Sources of all files, a few hundred per request; null when the dialog moved on meanwhile. */
 async function lookupSources(current: number) {
   const rows: OriginalSourceLookup[] = []
@@ -278,6 +337,38 @@ async function action(run: (current: number) => Promise<void>) {
   try { await run(current) } catch (err) { if (current === generation) error.value = errorText((err as {response?: {data?: {code?: string}}}).response?.data?.code) }
   finally { if (current === generation) pending.value = false }
 }
+const openFolderBrowser = () => action(async current => {
+  const connectionId = destinationConnection.value
+  // A new folder's path ends with its name, so browsing starts next to it.
+  const value = destination.value.trim()
+  const typed = kind.value === 'mkdir' && connectionId !== 'google-drive' && value !== props.scope?.key ? parent(value) : value
+  // Moving usually stays close to the file.
+  const folder = typed || (kind.value === 'move' && connectionId !== 'google-drive' && source.value ? parent(source.value.source.key) : '')
+  let next: OriginalFolderBrowse
+  if (!connectionId) next = browseLocalFolder(folder)
+  else if (connectionId === 'google-drive') next = browseDriveFolder(folder, t('originals.providers.gdrive'))
+  else {
+    const {data} = await apiClient.get<NasConnection[]>('/api/nas/connections')
+    if (current !== generation) return
+    const connection = data.find(row => row.id === connectionId)
+    if (!connection) { error.value = errorText(); return }
+    next = browseNasFolder(connection, folder)
+  }
+  folderBrowse.value = next
+  folderBrowserOpen.value = true
+})
+function onFolderPicked([path]: string[]) {
+  const browse = folderBrowse.value
+  if (!browse || !path) return
+  let folder: string
+  // The path can be typed in the browser too, also one outside of the source.
+  try { folder = browse.toDestination(path) } catch { error.value = errorText('invalid_path'); return }
+  const naming = kind.value === 'mkdir' && destinationProvider.value !== 'gdrive'
+  destination.value = naming ? join(folder, '') : folder
+  picked.value = {value: destination.value, label: browse.describe?.(path)}
+  // The name of the new folder is still to be typed after the chosen one.
+  if (naming) void nextTick(() => destinationField.value?.focus())
+}
 async function submit() {
   if (!canSubmit.value) return
   await action(async current => {
@@ -298,6 +389,7 @@ async function submit() {
     const created: OriginalJob[] = []
     for (const batch of chunkIds(items, ORIGINAL_BATCH_MAX_ITEMS)) {
       const {data} = await api.create(batch, batch.length > 1 && kind.value !== 'upload' ? {continueOnError: true} : {})
+      trackOriginalJob(data)
       if (current !== generation) return
       created.push(data)
       jobs.value = [data, ...jobs.value]
@@ -312,19 +404,30 @@ async function submit() {
   })
 }
 const retry = (id: string) => action(async current => {
+  const download = deviceJobs.value.find(job => job.id === id)?.items[0]
+  if (download) {
+    if (await downloadMediaCopy(download.mediaId!, download.copyId!)) forgetDeviceDownload(id)
+    return
+  }
   const {data} = await api.retry(id, conflict.value)
+  trackOriginalJob(data)
   if (current !== generation) return
   jobs.value = jobs.value.map(job => job.id === id ? data : job)
   await loadJobs(current)
 })
-const cancel = (id: string) => action(async current => { await api.cancel(id); await loadJobs(current) })
+const cancel = (id: string) => action(async current => {
+  if (isDeviceDownload(id)) { await cancelDeviceDownload(id); return }
+  await api.cancel(id); await loadJobs(current)
+})
 const resumeUpload = (job: OriginalJob, id: string, selection: File | File[] | null) => action(async current => {
   const file = Array.isArray(selection) ? selection[0] : selection
   if (!file) return
   const item = job.items.find(row => row.id === id)!
   if (file.size !== item.uploadSize || file.name !== (item.target!.name || basename(item.target!.key))) { error.value = t('originals.errors.wrong_upload'); return }
+  trackOriginalJob(job)
   await api.upload(job.id, id, file); await loadJobs(current)
 })
+watch([kind, targetConnection, chosen], () => { picked.value = undefined; folderBrowserOpen.value = false })
 watch(removeSource, () => { confirmDelete.value = false })
 watch(targetConnection, () => { if (kind.value === 'transfer') destination.value = targetConnection.value === 'google-drive' ? 'root' : '' })
 const defaultDestination = () => kind.value === 'transfer' ? (targetConnection.value === 'google-drive' ? 'root' : '') : kind.value === 'rename' ? source.value?.name || basename(source.value?.source.key || '') : source.value?.provider === 'gdrive' && kind.value !== 'download' ? source.value.parentKey || 'root' : props.scope?.key || ''
@@ -338,8 +441,9 @@ watch(kind, () => {
   }
 })
 
-watch([visible, () => props.mediaIds.join(','), () => props.copyId, () => JSON.stringify(props.scope), () => app.dbPath, () => app.localhost], async () => {
+watch([visible, () => props.mediaIds.join(','), () => props.copyId, () => props.initialKind, () => JSON.stringify(props.scope), () => app.dbPath, () => app.localhost], async () => {
   const current = ++generation; clearTimeout(timer)
+  folderBrowserOpen.value = false; folderBrowse.value = undefined; picked.value = undefined; sourceCopied.value = false
   source.value = undefined; sources.value = []; lookups.value = []; jobs.value = []; destinations.value = []; targetConnection.value = 'local'; removeSource.value = false; kind.value = 'download'; error.value = ''; pending.value = false; confirmDelete.value = false
   chosen.value = props.copyId && props.mediaIds.length === 1 ? {[props.mediaIds[0]]: props.copyId} : {}
   if (!visible.value) return
@@ -353,11 +457,14 @@ watch([visible, () => props.mediaIds.join(','), () => props.copyId, () => JSON.s
         name: '', path: props.scope.key, parentKey: props.scope.key, writable: props.scopeWritable !== false}
       sources.value = [source.value]
       kind.value = 'mkdir'; destination.value = props.scope.key
+    } else if (props.initialKind && kinds.value.some(option => option.value === props.initialKind)) {
+      kind.value = props.initialKind
+      destination.value = defaultDestination()
     }
     await loadJobs(current)
   } catch { if (current === generation) error.value = errorText() }
 }, {immediate: true})
-onBeforeUnmount(() => { generation++; clearTimeout(timer) })
+onBeforeUnmount(() => { generation++; clearTimeout(timer); clearTimeout(sourceCopyTimer) })
 </script>
 
 <style scoped lang="scss" src="@/assets/styles/operation-dialog.scss"></style>
@@ -365,11 +472,29 @@ onBeforeUnmount(() => { generation++; clearTimeout(timer) })
 .originals-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
 .originals-form { min-width: 0; }
 .originals-source {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 10px;
   border: 1px solid var(--operation-border); border-radius: 10px; background: rgba(var(--v-theme-primary), .03);
+  &__icon {
+    display: grid; place-items: center; flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 9px;
+    color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .1);
+  }
   &__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-  strong { font-size: .75rem; font-weight: 500; overflow-wrap: anywhere; }
-  &__text > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; color: var(--operation-muted); }
+  &__title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+  strong { font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; }
+  &__provider {
+    padding: 0 6px; border-radius: 999px;
+    background: rgba(var(--v-theme-on-surface), .06); color: var(--operation-muted);
+    font-size: .625rem; font-weight: 500; line-height: 1.7;
+  }
+  &__readonly {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 0 6px; border-radius: 999px;
+    background: rgba(var(--v-theme-warning), .14); color: rgb(var(--v-theme-warning));
+    font-size: .625rem; font-weight: 500; line-height: 1.7;
+  }
+  &__path { font-size: .6875rem; color: var(--operation-muted); }
+  &__copy { flex-shrink: 0; color: var(--operation-muted); }
 }
 .originals-action-group { margin-bottom: 10px; }
 .originals-action-group__label {

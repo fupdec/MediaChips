@@ -64,6 +64,9 @@ export const IPC_INVOKE_CHANNELS = [
   'getSidebarWallpaperBackdrop',
   /** Force Electron nativeTheme so sidebar vibrancy/Acrylic follows app Dark/Light/System. */
   'setNativeThemeSource',
+  /** Save an original to this computer without leaving the app. */
+  'deviceDownload:start',
+  'deviceDownload:cancel',
 ] as const
 
 export const IPC_ON_CHANNELS = [
@@ -89,6 +92,7 @@ export const IPC_ON_CHANNELS = [
   'navigationForward',
   'updater:status',
   'zoom-changed',
+  'deviceDownload:status',
 ] as const
 
 export type IpcSendChannel = typeof IPC_SEND_CHANNELS[number]
@@ -113,6 +117,39 @@ export interface SaveFileDialogOptions {
 export interface SaveFileDialogResult {
   canceled: boolean
   filePath?: string
+}
+
+/** Which file of which card is saved; returned with every status so the operations list can show it. */
+export interface DeviceDownloadSource {
+  library: string
+  mediaId: number
+  copyId: string
+}
+
+export interface DeviceDownloadRequest {
+  url: string
+  /** Suggested file name; the user confirms the place in a save dialog. */
+  name: string
+  token?: string
+  source: DeviceDownloadSource
+}
+
+export interface DeviceDownloadStart {
+  id?: string
+  canceled?: boolean
+  error?: string
+}
+
+export interface DeviceDownloadStatus {
+  id: string
+  source: DeviceDownloadSource
+  createdAt: string
+  name: string
+  filePath: string
+  state: 'running' | 'completed' | 'cancelled' | 'failed'
+  received: number
+  total: number | null
+  error?: string
 }
 
 export interface OpenPathPayload {
@@ -252,6 +289,8 @@ export interface IpcInvokePayloads {
   getSidebarWallpaperBackdrop: void
   /** Process-wide Electron appearance: `system` | `light` | `dark`. */
   setNativeThemeSource: 'system' | 'light' | 'dark'
+  'deviceDownload:start': DeviceDownloadRequest
+  'deviceDownload:cancel': string
 }
 
 export interface IpcInvokeResults {
@@ -303,6 +342,8 @@ export interface IpcInvokeResults {
     windowY: number
   } | null
   setNativeThemeSource: 'system' | 'light' | 'dark' | null
+  'deviceDownload:start': DeviceDownloadStart
+  'deviceDownload:cancel': boolean
 }
 
 export interface IpcSendPayloads {
@@ -332,6 +373,7 @@ export type IpcOnPayload<C extends IpcOnChannel> =
   C extends 'removeEntitiesFromState' ? RemoveEntitiesPayload :
   C extends 'zoom-changed' ? number :
   C extends 'updater:status' ? UpdaterState :
+  C extends 'deviceDownload:status' ? DeviceDownloadStatus :
   C extends 'menuAction' ? string :
   unknown
 

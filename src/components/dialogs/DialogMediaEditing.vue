@@ -12,7 +12,7 @@
     @request-close="requestClose"
     @discard="forceClose"
   >
-        <DialogOriginalOperations v-if="media" v-model="originalsOpen" :media-ids="[media.id]" :copy-id="originalsCopyId" @changed="mediaCopies?.refresh()" />
+        <DialogOriginalOperations v-if="media" v-model="originalsOpen" :media-ids="[media.id]" :copy-id="originalsCopyId" :initial-kind="originalsKind" @changed="mediaCopies?.refresh()" />
         <EditPinnedMetaValues
           v-if="media"
           :key="media.id"
@@ -167,11 +167,14 @@ import {
   isTextMediaType,
   isVideoMediaType,
 } from '@/utils/mediaType'
+import type {OriginalOperation} from '@shared/originalOperations'
 const DialogOriginalOperations = defineAsyncComponent(() => import('@/components/dialogs/DialogOriginalOperations.vue'))
 const originalsOpen = ref(false)
 const originalsCopyId = ref<string>()
-function openOriginals(copyId?: string) {
+const originalsKind = ref<OriginalOperation['kind']>()
+function openOriginals(copyId?: string, kind?: OriginalOperation['kind']) {
   originalsCopyId.value = copyId
+  originalsKind.value = kind
   originalsOpen.value = true
 }
 const mediaCopies = ref<InstanceType<typeof MediaCopies>>()

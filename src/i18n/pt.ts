@@ -36,6 +36,8 @@ const pt = {
     download: "Baixar este arquivo",
     operate: "Operações com este arquivo",
     originals: 'Originais',
+    prefer: 'Abrir primeiro esta cópia',
+    unprefer: 'Deixar de preferir esta cópia',
     add_local: "Adicionar uma cópia local",
     help: "Como adicionar cópias de NAS ou da nuvem",
     title: "Cópias de ficheiros",

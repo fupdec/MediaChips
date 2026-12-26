@@ -47,8 +47,10 @@ export function copyCandidates(db: ApiDb, mediaId: number): CopyCandidate[] {
   if (!card || card.deletedAt) throw sourceError('media_not_found', 404)
   const stored = db.drizzle.select().from(verifiedMediaCopies).where(eq(verifiedMediaCopies.mediaId, mediaId)).all()
   const copies: CopyCandidate[] = stored.map(row => ({id: row.id, path: row.path, provider: provider(row.path),
-    relationship: row.relationship, availability: row.availability, verifiedAt: row.verifiedAt, verificationMethod: row.verificationMethod, verified: true, version: row.version, stored: row}))
+    relationship: row.relationship, availability: row.availability, verifiedAt: row.verifiedAt, verificationMethod: row.verificationMethod, verified: true, version: row.version, stored: row,
+    ...(row.size > 0 ? {size: row.size} : {})}))
   if (stored.length) return copies
+  const cardSize = Number(card.filesize) > 0 ? {size: Number(card.filesize)} : {}
   const add = (copy: CopyCandidate) => {
     if (!copies.some(row => canonicalPath(row.path) === canonicalPath(copy.path))) copies.push(copy)
   }
@@ -56,10 +58,10 @@ export function copyCandidates(db: ApiDb, mediaId: number): CopyCandidate[] {
     .innerJoin(sourceConnections, eq(sourceConnections.id, mediaLocations.connectionId)).where(eq(mediaLocations.mediaId, mediaId)).all()
   for (const {location, connection} of locations) add({id: `location:${location.id}`, provider: connection.provider,
     path: connection.provider === 'nas' ? nasMediaPath(connection.id, location.resourceKey) : connection.id !== DEFAULT_DRIVE_CONNECTION_ID ? cloudMediaPath(connection.provider as import('../../../shared/cloudAccounts').CloudProvider, connection.id, location.resourceKey) : driveMediaPath(location.resourceKey),
-    availability: location.availability, verifiedAt: location.lastVerifiedAt, verified: false, version: location.version})
+    availability: location.availability, verifiedAt: location.lastVerifiedAt, verified: false, version: location.version, ...cardSize})
   // A retained location replaces its legacy compatibility URI. Local originals remain candidates.
   if (!locations.length || provider(card.path) === 'local') add({id: 'original', path: card.path,
-    provider: provider(card.path), availability: 'unknown', verifiedAt: null, verified: false, version: ''})
+    provider: provider(card.path), availability: 'unknown', verifiedAt: null, verified: false, version: '', ...cardSize})
   return copies
 }
 

@@ -152,7 +152,19 @@
               variant="filled"
               density="compact"
               class="mb-2"
-            ></v-text-field>
+            >
+              <template v-if="!isRemoteMediaPath(display_path)" #append-inner>
+                <v-btn
+                  icon="mdi-folder-search-outline"
+                  variant="text"
+                  size="small"
+                  :disabled="is_file_moving"
+                  :aria-label="t('video_conversion.choose_folder')"
+                  :title="t('video_conversion.choose_folder')"
+                  @click.stop="browse_open = true"
+                />
+              </template>
+            </v-text-field>
           </v-form>
 
           <v-alert
@@ -207,6 +219,14 @@
           </v-card-actions>
         </v-card-text>
       </v-card>
+      <DialogBrowseFolder
+        v-model="browse_open"
+        :initial-path="parentFolder(file_path)"
+        :header="t('video_conversion.choose_folder')"
+        :z-index="2700"
+        persistent
+        @confirm="onFolderPicked"
+      />
     </v-dialog>
   </div>
 </template>
@@ -220,6 +240,9 @@ import { parseMediaFilePath } from '@shared/mediaPath'
 import { useOperationsStore } from '@/stores/operations'
 import { useItemsStore } from '@/stores/items'
 import { useDialogsStore } from '@/stores/dialogs'
+import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
+import {isRemoteMediaPath} from '@shared/remoteMedia'
+import {joinFolder, parentFolder} from '@/utils/folderPath'
 import DialogRelinkMedia from '@/components/dialogs/DialogRelinkMedia.vue'
 import type {MediaRelinkCandidate} from '@shared/mediaRelink'
 import DialogHeader from "@/components/elements/DialogHeader.vue"
@@ -252,6 +275,7 @@ const emit = defineEmits<{
 const valid = ref(true)
 const dialog_edit = ref(false)
 const dialog_relink = ref(false)
+const browse_open = ref(false)
 const relinkDestination = ref('')
 const onRelinkApplied = async (matches: MediaRelinkCandidate[]) => {
   if (!matches[0]) return
@@ -322,6 +346,13 @@ const onPathInput = (value: string) => {
     value = normalized
   }
   is_different_path.value = normalizePath(display_path.value || props.media.path || '') !== normalizePath(value || '')
+}
+
+/** The browser picks the folder; the file keeps the name typed so far. */
+const onFolderPicked = ([folder]: string[]) => {
+  const name = file_path.value.split(/[/\\]/).pop() || parseMediaFilePath(display_path.value).basename
+  file_path.value = joinFolder(folder, name)
+  onPathInput(file_path.value)
 }
 
 const resetMoveState = () => {

@@ -36,6 +36,8 @@ const fr = {
     download: "Télécharger ce fichier",
     operate: "Opérations sur ce fichier",
     originals: 'Originaux',
+    prefer: 'Ouvrir cette copie en premier',
+    unprefer: 'Ne plus privilégier cette copie',
     add_local: "Ajouter une copie locale",
     help: "Comment ajouter des copies depuis un NAS ou le cloud",
     title: "Copies de fichiers",

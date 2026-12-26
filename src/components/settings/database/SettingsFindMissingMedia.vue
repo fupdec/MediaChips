@@ -16,7 +16,19 @@
         persistent-hint
         variant="outlined"
         rounded="lg"
-      />
+      >
+        <template #append-inner>
+          <v-btn
+            icon="mdi-folder-search-outline"
+            variant="text"
+            size="small"
+            :disabled="active || relinking"
+            :aria-label="t('video_conversion.choose_folder')"
+            :title="t('video_conversion.choose_folder')"
+            @click.stop="showOriginalBrowse = true"
+          />
+        </template>
+      </v-text-field>
 
       <div>
         <v-textarea
@@ -211,6 +223,12 @@
       :header="t('media.adding.select_folders')"
       @confirm="onBrowseConfirm"
     />
+    <DialogBrowseFolder
+      v-model="showOriginalBrowse"
+      :initial-path="originalFolder"
+      :header="t('maintenanceView.originalFolder')"
+      @confirm="([path]) => { originalFolder = path }"
+    />
   </SettingsHealthTask>
 </template>
 
@@ -245,6 +263,7 @@ const {blocked: heavyBlocked} = useHeavyTaskLock('findMissing')
 const originalFolder = ref('')
 const searchPaths = ref('')
 const showBrowseDialog = ref(false)
+const showOriginalBrowse = ref(false)
 
 const onSearchPathsInput = (value: string) => {
   searchPaths.value = normalizePastedFilePathsText(value) as string

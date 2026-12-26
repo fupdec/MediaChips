@@ -3684,6 +3684,8 @@ const tr = {
     download: "Bu dosyayı indir",
     operate: "Bu dosyayla işlemler",
     originals: 'Özgün dosyalar',
+    prefer: 'Önce bu kopyayı aç',
+    unprefer: 'Bu kopyayı tercih etmeyi bırak',
     add_local: 'Yerel kopya ekle',
     help: 'NAS veya bulut kopyaları nasıl eklenir',
     title: 'Dosya kopyaları',

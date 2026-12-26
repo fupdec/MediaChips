@@ -22,6 +22,7 @@ import { createMainWindowController } from './electron/mainWindow'
 import { isLinuxUiPreview, toLinuxUserAgent } from './electron/linuxUiPreview'
 import { createPlayerWindowController } from './electron/playerWindow'
 import { registerShellIpc } from './electron/shellIpc'
+import { registerDeviceDownloadIpc } from './electron/deviceDownload'
 import { registerBridgeIpc } from './electron/bridgeIpc'
 import { createMpvNativeController, isNativePlayerEnabled } from './electron/mpvNative'
 import { registerWindowChromeIpc } from './electron/windowChromeIpc'
@@ -444,6 +445,7 @@ registerWindowChromeIpc({
   restartBackend: () => restartBackendAndWait(30000),
 })
 registerShellIpc({ log: devLog })
+registerDeviceDownloadIpc()
 registerMediaDragIpc()
 registerBridgeIpc({ getMainWindow: () => mainWindow.getWindow() })
 

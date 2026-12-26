@@ -36,6 +36,8 @@ const de = {
     download: "Diese Datei herunterladen",
     operate: "Aktionen für diese Datei",
     originals: 'Originale',
+    prefer: 'Diese Kopie zuerst öffnen',
+    unprefer: 'Diese Kopie nicht mehr bevorzugen',
     add_local: "Hinzufügen einer lokalen Kopie",
     help: "So fügen Sie Kopien von NAS oder Cloud hinzu",
     title: "Dateikopien",

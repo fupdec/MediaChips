@@ -301,6 +301,15 @@
                     <v-btn
                       size="small"
                       variant="text"
+                      prepend-icon="mdi-file-cog-outline"
+                      :disabled="merging"
+                      @click="openGroupOriginals(group)"
+                    >
+                      {{ t('originals.title') }}
+                    </v-btn>
+                    <v-btn
+                      size="small"
+                      variant="text"
                       :disabled="merging"
                       @click="skipGroup(group.key)"
                     >
@@ -340,6 +349,11 @@
           </template>
         </v-virtual-scroll>
       </v-card-text>
+      <DialogOriginalOperations
+        v-if="originalsMediaIds.length"
+        v-model="originalsOpen"
+        :media-ids="originalsMediaIds"
+      />
     </v-card>
   </v-dialog>
 </template>
@@ -347,7 +361,7 @@
 <script setup lang="ts">
 import {useSettingsStore} from '@/stores/settings'
 import {parseDuplicatePolicy, compareSimilarity, pickSimilarityOriginal, SIMILARITY_SIGNALS, type SimilarityItem, type SimilarityEvidence} from '@shared/duplicateSimilarity'
-import {computed, ref, toRaw, watch} from 'vue'
+import {computed, defineAsyncComponent, ref, toRaw, watch} from 'vue'
 import type {Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -359,6 +373,13 @@ import {useAppStore} from '@/stores/app'
 import {useNotificationsStore} from '@/stores/notifications'
 import {isThrottleError, runAdaptive} from '@/utils/adaptiveConcurrency'
 import DuplicateProgress from '@/components/dialogs/DuplicateProgress.vue'
+const DialogOriginalOperations = defineAsyncComponent(() => import('@/components/dialogs/DialogOriginalOperations.vue'))
+const originalsOpen = ref(false)
+const originalsMediaIds = ref<number[]>([])
+function openGroupOriginals(group: {items: Array<{id: number | string}>}) {
+  originalsMediaIds.value = group.items.map(item => Number(item.id)).filter(id => Number.isFinite(id) && id > 0)
+  if (originalsMediaIds.value.length) originalsOpen.value = true
+}
 import {typedApi} from '@/services/typedApi'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
 import {getReadableFileSize} from '@/services/formatUtils'

@@ -8,7 +8,8 @@
       <v-chip class="media-catalog-source-info__name" size="x-small" :prepend-icon="kinds.length === 1 ? sourceIcon(kinds[0]) : 'mdi-cloud-outline'" variant="tonal">
         {{ media.sourceNames || kinds.map(kind => t(`sources.catalog.kinds.${kind}`)).join(', ') }}
       </v-chip>
-      <v-chip size="x-small" variant="tonal" :color="media.availability === 'available' ? 'success' : media.availability === 'unavailable' ? 'warning' : undefined" :title="t('sources.catalog.observation_hint')">
+      <!-- The full variant sits under the list of copies, where every copy shows its own availability. -->
+      <v-chip v-if="compact" size="x-small" variant="tonal" :color="media.availability === 'available' ? 'success' : media.availability === 'unavailable' ? 'warning' : undefined" :title="t('sources.catalog.observation_hint')">
         {{ t('sources.catalog.states.' + (media.availability || 'unknown')) }}
       </v-chip>
     </div>
@@ -47,10 +48,11 @@ const hintLabel = computed(() => (
 </script>
 
 <style scoped>
-.media-catalog-source-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; border-bottom: 1px solid rgba(var(--v-theme-primary), 0.1); }
+.media-catalog-source-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0 2px; }
+.media-catalog-source-info:not(.media-catalog-source-info--compact) { align-items: flex-start; }
+.media-catalog-source-info:not(.media-catalog-source-info--compact) .media-catalog-source-info__summary { min-height: 26px; }
 .media-catalog-source-info--compact {
   padding: 4px 0 0;
-  border-bottom: 0;
   gap: 4px;
 }
 .media-catalog-source-info__name { height: auto; min-height: 22px; padding-block: 2px; }
