@@ -3519,6 +3519,7 @@ const tw = {
     stopped_title: '重複檢查已停止',
     done_merged: '已與現有卡片合併：{count}。',
     done_found: '尚有含重複項目的卡片待檢視：{count}。點擊以檢視。',
+    done_found_short: '重複：{count} · 檢視',
     auto_failed: '自動合併失敗：{reason}',
   },
   duplicateSimilarity: {

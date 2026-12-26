@@ -5363,6 +5363,7 @@ const de = {
     stopped_title: 'Duplikatprüfung gestoppt',
     done_merged: 'Mit vorhandenen Karten zusammengeführt: {count}.',
     done_found: 'Karten mit Duplikaten zur Prüfung: {count}. Zum Ansehen klicken.',
+    done_found_short: 'Duplikate: {count} · Ansehen',
     auto_failed: 'Automatisches Zusammenführen fehlgeschlagen: {reason}',
   },
   duplicateSimilarity: {

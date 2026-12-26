@@ -3519,6 +3519,7 @@ const pl = {
     stopped_title: 'Sprawdzanie duplikatów zatrzymane',
     done_merged: 'Scalono z istniejącymi kartami: {count}.',
     done_found: 'Karty z duplikatami do przejrzenia: {count}. Kliknij, aby przejrzeć.',
+    done_found_short: 'Duplikaty: {count} · Przejrzyj',
     auto_failed: 'Automatyczne scalanie nie powiodło się: {reason}',
   },
   duplicateSimilarity: {

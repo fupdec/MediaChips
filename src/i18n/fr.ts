@@ -5363,6 +5363,7 @@ const fr = {
     stopped_title: 'Vérification des doublons arrêtée',
     done_merged: 'Fusionnées avec des fiches existantes : {count}.',
     done_found: 'Fiches avec doublons à examiner : {count}. Cliquez pour examiner.',
+    done_found_short: 'Doublons : {count} · Examiner',
     auto_failed: 'Échec de la fusion automatique : {reason}',
   },
   duplicateSimilarity: {

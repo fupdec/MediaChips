@@ -166,6 +166,7 @@ const en = {
     stopped_title: 'Duplicate check stopped',
     done_merged: 'Merged with existing cards: {count}.',
     done_found: 'Cards with duplicates left to review: {count}. Click to review.',
+    done_found_short: 'Duplicates: {count} · Review',
     auto_failed: 'Automatic merge failed: {reason}',
   },
   duplicateSimilarity: {

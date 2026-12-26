@@ -3519,6 +3519,7 @@ const it = {
     stopped_title: 'Controllo duplicati interrotto',
     done_merged: 'Unite alle schede esistenti: {count}.',
     done_found: 'Schede con duplicati ancora da rivedere: {count}. Fai clic per rivederle.',
+    done_found_short: 'Duplicati: {count} · Rivedi',
     auto_failed: 'Unione automatica non riuscita: {reason}',
   },
   duplicateSimilarity: {

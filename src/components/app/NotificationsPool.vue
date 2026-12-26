@@ -480,6 +480,11 @@ onUnmounted(() => {
     right: 5px;
     max-width: calc(100vw - 10px);
   }
+
+  // A one-line toast fits over the app bar and leaves the page's sort and filter buttons free.
+  .notifications-pool:not(.notifications-pool--review):has(.notification--compact) {
+    top: 0;
+  }
 }
 
 @media (max-width: 768px) {

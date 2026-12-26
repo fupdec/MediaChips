@@ -5363,6 +5363,7 @@ const ja = {
     stopped_title: '重複チェックを停止しました',
     done_merged: '既存カードに統合: {count}件。',
     done_found: '確認が必要な重複カード: {count}件。クリックして確認。',
+    done_found_short: '重複: {count}件 · 確認',
     auto_failed: '自動統合に失敗しました: {reason}',
   },
   duplicateSimilarity: {

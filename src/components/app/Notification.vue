@@ -6,7 +6,7 @@
     @mouseleave="resumeTimer"
     @click="onCardClick"
     class="notification"
-    :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden}]"
+    :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden, 'notification--compact': compactText}]"
     :style="notificationSwipeStyle"
   >
     <!-- Decoration that keeps the button look: not focusable and hidden from screen readers. -->
@@ -15,8 +15,9 @@
     </v-btn>
 
     <div class="notification__body">
-      <div class="notification__title">{{ notification.title }}</div>
+      <div class="notification__title">{{ compactText || notification.title }}</div>
       <div
+        v-if="!compactText"
         @click="collapsed = !collapsed"
         class="notification__text"
         v-html="sanitizeInlineHtml(displayText)"
@@ -169,6 +170,7 @@ let endsAt = 0
 const notificationsStore = useNotificationsStore()
 
 const isHidden = computed(() => props.notification.hidden)
+const compactText = computed(() => (isHidden.value ? '' : props.notification.shortText || ''))
 const actions = computed(() => Array.isArray(props.notification.actions) ? props.notification.actions : [])
 const hasDownloadProgress = computed(() => (
   props.notification.progressPercent != null
@@ -503,6 +505,38 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+
+  // One line, so a background result does not cover the page controls.
+  &--compact {
+    align-items: center;
+    padding: 6px 8px;
+
+    &:not(.notification--history) {
+      min-height: 0;
+    }
+
+    .notification__icon {
+      width: 28px;
+      min-width: 28px;
+      height: 28px;
+    }
+
+    .notification__body {
+      padding-right: 54px;
+    }
+
+    .notification__title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notification__manage {
+      flex-direction: row-reverse;
+      top: 50%;
+      transform: translateY(-50%);
+    }
   }
 
   &__close-btn {

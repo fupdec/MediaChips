@@ -79,6 +79,9 @@ export function useDuplicatesOnAddEvents() {
       type: foundIds.length ? 'warning' : 'success',
       icon: foundIds.length ? 'content-duplicate' : 'set-merge',
       title: t(stopped ? 'duplicatesOnAdd.stopped_title' : 'duplicatesOnAdd.done_title'),
+      shortText: foundIds.length
+        ? t('duplicatesOnAdd.done_found_short', {count: foundIds.length})
+        : t('duplicatesOnAdd.done_merged', {count: merged}),
       text: [
         merged && t('duplicatesOnAdd.done_merged', {count: merged}),
         foundIds.length && t('duplicatesOnAdd.done_found', {count: foundIds.length}),

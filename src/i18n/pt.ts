@@ -5363,6 +5363,7 @@ const pt = {
     stopped_title: 'Verificação de duplicados interrompida',
     done_merged: 'Mescladas com cartões existentes: {count}.',
     done_found: 'Cartões com duplicados para revisar: {count}. Clique para revisar.',
+    done_found_short: 'Duplicados: {count} · Revisar',
     auto_failed: 'A mesclagem automática falhou: {reason}',
   },
   duplicateSimilarity: {

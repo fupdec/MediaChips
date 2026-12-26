@@ -3519,6 +3519,7 @@ const tr = {
     stopped_title: 'Kopya kontrolü durduruldu',
     done_merged: 'Mevcut kartlarla birleştirilen: {count}.',
     done_found: 'İncelenecek kopyası olan kartlar: {count}. İncelemek için tıklayın.',
+    done_found_short: 'Kopyalar: {count} · İncele',
     auto_failed: 'Otomatik birleştirme başarısız oldu: {reason}',
   },
   duplicateSimilarity: {

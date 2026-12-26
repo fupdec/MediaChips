@@ -5363,6 +5363,7 @@ const es = {
     stopped_title: 'Comprobación de duplicados detenida',
     done_merged: 'Fusionadas con tarjetas existentes: {count}.',
     done_found: 'Tarjetas con duplicados por revisar: {count}. Haz clic para revisar.',
+    done_found_short: 'Duplicados: {count} · Revisar',
     auto_failed: 'La fusión automática falló: {reason}',
   },
   duplicateSimilarity: {

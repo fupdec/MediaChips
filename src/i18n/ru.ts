@@ -166,6 +166,7 @@ const ru = {
     stopped_title: 'Проверка дублей остановлена',
     done_merged: 'Объединено с существующими карточками: {count}.',
     done_found: 'Карточек с дублями для просмотра: {count}. Нажмите, чтобы просмотреть.',
+    done_found_short: 'Дубли: {count} · Посмотреть',
     auto_failed: 'Автообъединение не удалось: {reason}',
   },
   duplicateSimilarity: {

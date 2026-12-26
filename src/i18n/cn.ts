@@ -5363,6 +5363,7 @@ const cn = {
     stopped_title: '重复检查已停止',
     done_merged: '已合并到现有卡片：{count}。',
     done_found: '待查看的重复卡片：{count}。点击查看。',
+    done_found_short: '重复：{count} · 查看',
     auto_failed: '自动合并失败：{reason}',
   },
   duplicateSimilarity: {

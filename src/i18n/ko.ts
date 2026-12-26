@@ -3519,6 +3519,7 @@ const ko = {
     stopped_title: '중복 확인 중지됨',
     done_merged: '기존 카드와 병합됨: {count}개.',
     done_found: '검토할 중복이 있는 카드: {count}개. 클릭하여 검토하세요.',
+    done_found_short: '중복: {count}개 · 검토',
     auto_failed: '자동 병합 실패: {reason}',
   },
   duplicateSimilarity: {

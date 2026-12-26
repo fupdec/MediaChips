@@ -4,6 +4,8 @@ export interface NotificationInput {
   type?: 'info' | 'success' | 'warning' | 'error'
   title?: string
   text?: string
+  /** One-line toast; title and text are then shown only in the notifications list. */
+  shortText?: string
   timeout?: number
   icon?: string
   color?: string
