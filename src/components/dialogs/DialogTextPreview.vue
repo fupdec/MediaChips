@@ -127,6 +127,7 @@ import {useI18n} from 'vue-i18n'
 import {useDialogsStore} from '@/stores/dialogs'
 import {buildLocalFileUrl} from '@/services/fileService'
 import {openPath} from '@/services/shellService'
+import {decodeTextBytes} from '@shared/textDecoding'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import {
   TEXT_PREVIEW_MAX_BYTES,
@@ -342,7 +343,10 @@ async function loadPreview() {
       return
     }
 
-    let text = await response.text()
+    let text = decodeTextBytes(new Uint8Array(await response.arrayBuffer()), {
+      partial: truncated.value,
+      html: isHtml.value,
+    })
     if (!truncated.value && text.length * 2 > TEXT_PREVIEW_MAX_BYTES) {
       // UTF-16-ish size estimate; also hard-cap characters when Range was ignored.
       const maxChars = Math.floor(TEXT_PREVIEW_MAX_BYTES / 2)

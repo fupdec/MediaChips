@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {decodeTextBytes, hasUtf16Bom} from '../../shared/textDecoding'
 
 /** Align with in-app text preview extensions. */
 export const TEXT_INDEX_EXTENSIONS = ['txt', 'html', 'htm', 'md'] as const
@@ -84,11 +85,13 @@ export function extractTextIndexFromPath(filePath: string): TextIndexPayload | n
     const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0)
     const truncated = bytesRead > TEXT_INDEX_MAX_BYTES
     const slice = buf.subarray(0, Math.min(bytesRead, TEXT_INDEX_MAX_BYTES))
-    if (looksLikeBinaryBuffer(slice)) return null
+    // UTF-16 text is full of null bytes, so only its BOM tells it from binary data.
+    if (!hasUtf16Bom(slice) && looksLikeBinaryBuffer(slice)) return null
 
-    let text = slice.toString('utf8').replace(/\u0000/g, '')
     const ext = getTextIndexExtension(filePath)
-    if (ext === 'html' || ext === 'htm') {
+    const html = ext === 'html' || ext === 'htm'
+    let text = decodeTextBytes(slice, {partial: truncated, html}).replace(/\u0000/g, '')
+    if (html) {
       text = stripHtmlToText(text)
     }
 

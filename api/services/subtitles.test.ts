@@ -2,7 +2,7 @@ import {mkdtemp, rm, symlink, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {afterEach, describe, expect, it} from 'vitest'
-import {decodeSubtitleBuffer, listSubtitleTracks, readSubtitleFile} from './subtitles'
+import {listSubtitleTracks, readSubtitleFile} from './subtitles'
 
 const directories: string[] = []
 afterEach(async () => {
@@ -15,25 +15,6 @@ async function createFolder(files: Record<string, string | Buffer>) {
   for (const [name, content] of Object.entries(files)) await writeFile(path.join(directory, name), content)
   return directory
 }
-
-describe('decodeSubtitleBuffer', () => {
-  it('reads UTF-8 with and without BOM', () => {
-    expect(decodeSubtitleBuffer(Buffer.from('Привет', 'utf8'))).toBe('Привет')
-    expect(decodeSubtitleBuffer(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('Привет')]))).toBe('Привет')
-  })
-
-  it('reads UTF-16 with BOM', () => {
-    const body = Buffer.from('Hi мир', 'utf16le')
-    expect(decodeSubtitleBuffer(Buffer.concat([Buffer.from([0xff, 0xfe]), body]))).toBe('Hi мир')
-  })
-
-  it('falls back to windows-1251 for Cyrillic and windows-1252 for Western text', () => {
-    const cyrillic = Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2, 0x20, 0xec, 0xe8, 0xf0]) // "Привет мир"
-    expect(decodeSubtitleBuffer(cyrillic)).toBe('Привет мир')
-    const western = Buffer.from('Caf\xe9 au lait, please come to the caf\xe9 today', 'latin1')
-    expect(decodeSubtitleBuffer(western)).toBe('Café au lait, please come to the café today')
-  })
-})
 
 describe('subtitle files next to a video', () => {
   it('lists only matching sidecars, exact name first', async () => {

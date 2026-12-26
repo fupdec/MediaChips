@@ -97,6 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Text files in UTF-16, Windows-1251 and other legacy encodings open readable in the text preview. Their card excerpt and search text are right after the file is added or refreshed.
 - Editing a smart playlist shows its conditions also after visiting another media type.
 - Global search finds media and tags also when the query was typed before the library finished loading.
 - Global search keeps the result picked with the arrow keys when media and tags appear a moment after settings and help.

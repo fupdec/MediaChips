@@ -39,6 +39,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue'
+import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {openTextMedia} from '@/utils/openTextMedia'
 import {
@@ -52,6 +53,7 @@ const props = defineProps<{
   isFileExists?: boolean
 }>()
 
+const {t} = useI18n()
 const itemsStore = useItemsStore()
 
 const isViewCard = computed(() =>
@@ -72,7 +74,7 @@ const excerpt = computed(() => {
 const fallbackLabel = computed(() => {
   const name = String(props.media?.name || '').trim()
   if (name) return name
-  return previewable.value ? 'Open preview' : (badge.value || 'Text')
+  return t('media.text_preview.untitled')
 })
 
 const open = () => {
