@@ -13,6 +13,7 @@ import fssync from 'fs'
 import path from 'path'
 import { pipeline } from 'stream/promises'
 import { createMediaRepository } from '../../api/db/repositories/media'
+import { isCaseOnlyRename } from '../../api/utils/caseOnlyRename'
 import { clearResolvedPathCache } from '../server/resolvePathCache'
 
 const ERROR_CODES = {
@@ -85,6 +86,47 @@ async function copyFileWithProgress(
   if (onProgress) onProgress(size, size)
 }
 
+/** Moves by copying, for destinations on another device. */
+async function copyThenRemoveSource(
+  sourcePath: string,
+  destinationPath: string,
+  onProgress?: MoveProgressHandler,
+): Promise<MoveFileResult> {
+  const source = await fs.stat(sourcePath)
+  const freeSpace = await getFreeDiskSpace(destinationPath)
+  if (freeSpace !== null && freeSpace < source.size) {
+    const err: MoveFileError = new Error('Not enough disk space')
+    err.code = ERROR_CODES.NO_SPACE
+    err.required = source.size
+    err.available = freeSpace
+    throw err
+  }
+
+  await copyFileWithProgress(sourcePath, destinationPath, onProgress)
+  // A rename keeps the file dates, so a copy has to as well. Some network disks refuse; the move still counts.
+  await fs.utimes(destinationPath, source.atime, source.mtime).catch(() => undefined)
+
+  try {
+    await fs.unlink(sourcePath)
+  } catch (error) {
+    const nodeError = error as NodeJS.ErrnoException
+    if (nodeError.code !== 'ENOENT') {
+      // The card keeps pointing at the source, so the copy would be an orphan that also
+      // blocks a retry. Drop it only while the source is certainly still there.
+      const sourceKept = await fs.stat(sourcePath).then(() => true, () => false)
+      if (sourceKept) await fs.unlink(destinationPath).catch(() => undefined)
+      if (nodeError.code === 'EACCES' || nodeError.code === 'EPERM') {
+        const err: MoveFileError = new Error('Access denied')
+        err.code = ERROR_CODES.ACCESS_DENIED
+        throw err
+      }
+      throw error
+    }
+  }
+  clearResolvedPathCache()
+  return { crossDevice: true, size: source.size }
+}
+
 async function moveFile(
   sourcePath: string,
   destinationPath: string,
@@ -96,7 +138,10 @@ async function moveFile(
     throw err
   }
 
-  if (await fs.stat(destinationPath).catch(() => null)) {
+  if (
+    await fs.stat(destinationPath).catch(() => null)
+    && !(await isCaseOnlyRename(sourcePath, destinationPath))
+  ) {
     const err: MoveFileError = new Error('Destination file already exists')
     err.code = ERROR_CODES.EXISTS
     throw err
@@ -107,22 +152,7 @@ async function moveFile(
 
   const crossDevice = await isCrossDevice(sourcePath, destinationPath)
 
-  if (crossDevice) {
-    const fileSize = (await fs.stat(sourcePath)).size
-    const freeSpace = await getFreeDiskSpace(destinationPath)
-    if (freeSpace !== null && freeSpace < fileSize) {
-      const err: MoveFileError = new Error('Not enough disk space')
-      err.code = ERROR_CODES.NO_SPACE
-      err.required = fileSize
-      err.available = freeSpace
-      throw err
-    }
-
-    await copyFileWithProgress(sourcePath, destinationPath, onProgress)
-    await fs.unlink(sourcePath)
-    clearResolvedPathCache()
-    return { crossDevice: true, size: fileSize }
-  }
+  if (crossDevice) return copyThenRemoveSource(sourcePath, destinationPath, onProgress)
 
   try {
     await fs.rename(sourcePath, destinationPath)
@@ -134,22 +164,7 @@ async function moveFile(
     return { crossDevice: false, size: (await fs.stat(destinationPath)).size }
   } catch (error: unknown) {
     const nodeError = error as NodeJS.ErrnoException
-    if (nodeError.code === 'EXDEV') {
-      const fileSize = (await fs.stat(sourcePath)).size
-      const freeSpace = await getFreeDiskSpace(destinationPath)
-      if (freeSpace !== null && freeSpace < fileSize) {
-        const err: MoveFileError = new Error('Not enough disk space')
-        err.code = ERROR_CODES.NO_SPACE
-        err.required = fileSize
-        err.available = freeSpace
-        throw err
-      }
-
-      await copyFileWithProgress(sourcePath, destinationPath, onProgress)
-      await fs.unlink(sourcePath)
-      clearResolvedPathCache()
-      return { crossDevice: true, size: fileSize }
-    }
+    if (nodeError.code === 'EXDEV') return copyThenRemoveSource(sourcePath, destinationPath, onProgress)
 
     if (nodeError.code === 'EACCES' || nodeError.code === 'EPERM') {
       const err: MoveFileError = new Error('Access denied')
@@ -247,23 +262,28 @@ async function checkBatchDiskSpace(
 ): Promise<DiskSpaceError | null> {
   if (bytesNeedingCopy <= 0) return null
 
-  const spaceByRoot = new Map<string, number>()
+  // Grouped by device, not by path root: on macOS and Linux every disk is under "/".
+  const deviceByFolder = new Map<string, string>()
+  const needs = new Map<string, {required: number; samplePath: string}>()
 
   for (const item of prepared) {
-    if (!item.crossDevice || item.error || !item.newPath || item.size == null) continue
-    const root = path.parse(item.newPath).root
-    spaceByRoot.set(root, (spaceByRoot.get(root) || 0) + item.size)
+    if (!item.crossDevice || item.error || item.skip || !item.newPath || item.size == null) continue
+    const folder = path.dirname(item.newPath)
+    let device = deviceByFolder.get(folder)
+    if (device === undefined) {
+      const stats = await fs.stat(folder).catch(() => null)
+      device = stats ? String(stats.dev) : path.parse(folder).root
+      deviceByFolder.set(folder, device)
+    }
+    const need = needs.get(device)
+    if (need) need.required += item.size
+    else needs.set(device, {required: item.size, samplePath: item.newPath})
   }
 
-  for (const [root, required] of spaceByRoot) {
-    const samplePath = prepared.find(
-      (entry) => entry.newPath && path.parse(entry.newPath).root === root,
-    )?.newPath
-    if (!samplePath) continue
-
+  for (const {required, samplePath} of needs.values()) {
     const freeSpace = await getFreeDiskSpace(samplePath)
     if (freeSpace !== null && freeSpace < required) {
-      return { required, available: freeSpace, root }
+      return { required, available: freeSpace, root: path.parse(samplePath).root }
     }
   }
 
@@ -305,7 +325,7 @@ async function prepareRename(oldPath: string, newPath: string): Promise<Prepared
   }
 
   const destExists = await fs.stat(newPath).catch(() => null)
-  if (destExists) {
+  if (destExists && !(await isCaseOnlyRename(oldPath, newPath))) {
     return {
       oldPath,
       newPath,

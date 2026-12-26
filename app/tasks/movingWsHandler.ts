@@ -25,6 +25,7 @@ import {
 } from './moveFile'
 import { normalizeMoveMessageItems } from './wsHelpers'
 import { createRenameAccessCheck } from '../../api/services/renameAccess'
+import { invalidateMediaDerivedCaches } from '../../api/services/mediaCacheInvalidation'
 import { withSessionGuard } from './socketSession'
 
 export function createMovingWsHandler(db: ApiDb): WsHandler {
@@ -225,6 +226,9 @@ export function createMovingWsHandler(db: ApiDb): WsHandler {
           })
         }
       }
+
+      // Folder tags, path filters and duplicate groups depend on where the files are.
+      if (moved > 0) invalidateMediaDerivedCaches()
 
       send({
         type: 'close',

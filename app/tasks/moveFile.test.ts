@@ -104,3 +104,25 @@ describe('prepareRename', () => {
     })
   })
 })
+
+describe('checkBatchDiskSpace per device', () => {
+  it('checks each disk on its own, although all of them are under the same root', async () => {
+    vi.restoreAllMocks()
+    const devices: Record<string, number> = {'/disk-a': 1, '/disk-b': 2}
+    const free: Record<string, number> = {'/disk-a': 10, '/disk-b': 1000}
+    vi.spyOn(fsPromises, 'stat').mockImplementation((async (target: string) => {
+      if (!(target in devices)) throw new Error('missing')
+      return {dev: devices[target], isDirectory: () => true}
+    }) as never)
+    vi.spyOn(fsPromises, 'statfs').mockImplementation((async (target: string) => ({bavail: free[target], bsize: 1})) as never)
+
+    const item = (id: number, folder: string, size: number, crossDevice = true) => ({
+      id, folder, fileName: `${id}.mp4`, newPath: `${folder}/${id}.mp4`, size, crossDevice,
+    })
+    // The rename on the nearly full disk needs no space and must not stand in for the other disk.
+    expect(await checkBatchDiskSpace([item(1, '/disk-a', 500, false), item(2, '/disk-b', 500)], 500)).toBeNull()
+    expect(await checkBatchDiskSpace([item(1, '/disk-b', 500), item(2, '/disk-a', 50)], 550))
+      .toMatchObject({required: 50, available: 10})
+    vi.restoreAllMocks()
+  })
+})

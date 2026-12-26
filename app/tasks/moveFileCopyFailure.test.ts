@@ -56,4 +56,22 @@ describe('moveFile cross-device copy failure', () => {
     expect(result).toMatchObject({crossDevice: true, size: 64 * 1024})
     expect((await fs.stat(destination)).size).toBe(64 * 1024)
   })
+
+  it('keeps the file dates', async () => {
+    const date = new Date('2020-05-06T07:08:09Z')
+    await fs.utimes(source, date, date)
+    await moveFile(source, destination)
+    expect((await fs.stat(destination)).mtime).toEqual(date)
+  })
+
+  it('removes the copy when the source cannot be deleted, so the move can be retried', async () => {
+    const unlink = fs.unlink
+    vi.spyOn(fs, 'unlink').mockImplementation(async (file) => {
+      if (String(file) === source) throw Object.assign(new Error('read-only'), {code: 'EPERM'})
+      return unlink(file)
+    })
+    await expect(moveFile(source, destination)).rejects.toMatchObject({code: 'ACCESS_DENIED'})
+    await expect(fs.stat(destination)).rejects.toMatchObject({code: 'ENOENT'})
+    expect((await fs.stat(source)).size).toBe(64 * 1024)
+  })
 })

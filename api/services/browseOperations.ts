@@ -1,5 +1,6 @@
 import fsp from 'fs/promises'
 import path from 'path'
+import {isCaseOnlyRename} from '../utils/caseOnlyRename'
 import {normalizeMediaPath} from '../utils/normalizeUserPath'
 import {renameExposesFile} from './renameAccess'
 import {isPathInsideMediaRoots, isPathInsideRoot, listMediaRoots} from './mediaRoots'
@@ -303,17 +304,8 @@ export async function renameEntry(
     )
   }
 
-  // Check target doesn't already exist
-  try {
-    await fsp.access(resolvedNew)
-    throw Object.assign(
-      new Error('A file or folder with this name already exists'),
-      {status: 409},
-    )
-  } catch (err: unknown) {
-    if ((err as {status?: number})?.status === 409) throw err
-    // ENOENT is expected — targetPath doesn't exist yet
-  }
+  // Unlike access(), this also sees a dangling symlink, which the rename would replace.
+  if (!(await isCaseOnlyRename(resolvedOld, resolvedNew))) await preflightTarget(resolvedNew)
 
   await fsp.rename(resolvedOld, resolvedNew)
   return {renamed: resolvedNew}

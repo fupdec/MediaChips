@@ -64,14 +64,15 @@ function syncMovedMediaPaths(
       from,
       to: explicitTo || path.join(destinationDir, path.basename(from)),
     }))
-    const updated = syncMediaPathsForMoves({
+    // One transaction: a big folder is thousands of cards, and half of them must not be left behind.
+    const updated = db.sqlite.transaction(() => syncMediaPathsForMoves({
       findByPaths: (paths) => repo.findByPaths(paths).map((row) => ({
         id: row.id,
         path: row.path,
       })),
       findIdAndPathByLikePatterns: (patterns) => repo.findIdAndPathByLikePatterns(patterns),
       updateById: (id, data, options) => repo.updateById(id, data, options),
-    }, moves)
+    }, moves))()
     if (updated > 0) invalidateMediaDerivedCaches()
   } catch (error) {
     console.error('Failed to sync media paths after filesystem move', error)
