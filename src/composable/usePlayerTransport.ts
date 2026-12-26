@@ -39,6 +39,7 @@ import type { PlayerMark, PlayVideoSwitch } from '@/types/player'
 interface VideoEditComponentRef {
   save?: () => Promise<boolean>
   isDirty?: () => boolean
+  syncMediaFile?: (patch: Partial<MediaItem>) => void
 }
 
 interface UsePlayerTransportOptions {

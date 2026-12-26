@@ -34,13 +34,16 @@ const ja = {
 
   copies: {
     download: "このファイルをダウンロード",
-    operate: "このファイルの操作",
     originals: 'オリジナル',
     prefer: 'このコピーを優先して開く',
     unprefer: 'このコピーの優先を解除',
+    file: 'ファイル',
+    files: 'ファイル',
+    add: 'コピーを追加',
     add_local: "ローカルコピーの追加",
     help: "NAS やクラウドのコピーを追加する方法",
     title: "ファイルコピー",
+    availability_unknown: '利用可否は不明です',
     full_verification: "SHA-256 によるコピーの完全検証",
     full_verification_hint: "通常はサイズと oshash を比較し、ファイルの先頭と末尾をそれぞれ 64 KiB 読み取ります。この設定を有効にすると、結合やコピー追加時にファイル全体のハッシュを計算します。ネットワーク上のファイルもすべて読み取るため、時間がかかることがあります。",
     verified_oshash: "サイズと oshash が一致",
@@ -2086,6 +2089,7 @@ const ja = {
   },
   editing: {
     progress_filling_data: '入力の進行状況',
+    card_information: 'カード情報',
     media_file_information: 'メディアファイル情報',
     tag_information: 'タグ情報',
     date_information: '日付情報',
@@ -3882,11 +3886,8 @@ const ja = {
       delete_in_use: 'このタイプのメディア（ゴミ箱を含む）：{count}。先に完全に削除してから、タイプを削除してください。',
     },
     file_path: {
-      operations: 'ファイル操作',
-      full_path: 'フルパス：',
       edit_path: 'ファイルへのパスを編集する',
       open_directory: 'ファイルのディレクトリを開く',
-      copy_path: 'パスをコピーする',
       editing_path: 'ファイルへのパスを編集する',
       full_path_hint: 'フルパス（例: /home/media/video.mp4）',
       file_missing_operations_unavailable: 'ファイルが存在しません。ファイル操作はできません。',

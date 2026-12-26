@@ -1,234 +1,105 @@
+<!-- Dialogs that change the path of a card's main file; the file list opens them. -->
 <template>
-  <div class="file-path-editing" :class="{'file-path-editing--compact': compact}">
-    <template v-if="compact">
-      <div class="file-path-editing__label">
-        <span>{{ t('media.file_path.operations') }}</span>
-        <v-icon
-          v-if="!is_file_exists"
-          v-tooltip:top="fileMissingAlertMessage"
-          :aria-label="fileMissingAlertMessage"
-          role="img"
-          tabindex="0"
-          color="error"
-          icon="mdi-file-alert"
-          size="14"
-        />
-      </div>
-      <div class="file-path-editing__row">
-        <div
-          class="file-path-editing__path"
-          :title="display_path"
-        >
-          <span class="file-path-editing__path-prefix">{{ t('media.file_path.full_path') }}</span>
-          <span class="file-path-editing__path-text">{{ display_path }}</span>
-        </div>
-        <div class="file-path-editing__actions">
-          <v-btn @click="dialog_relink = true" color="primary" variant="tonal" size="small" icon
-            v-tooltip:top="t('media.relink.locate')" :aria-label="t('media.relink.locate')">
-            <v-icon size="18">mdi-file-link-outline</v-icon>
-          </v-btn>
-          <v-btn
-            :aria-label="t('media.file_path.edit_path')"
-            @click="openDialogEdit"
-            color="primary"
-            variant="tonal"
-            size="small"
-            icon
-            v-tooltip:top="t('media.file_path.edit_path')"
-          >
-            <v-icon size="18">mdi-folder-edit</v-icon>
-          </v-btn>
-          <v-btn
-            :aria-label="t('media.file_path.open_directory')"
-            @click="openFolder"
-            :disabled="!is_folder_exists"
-            color="primary"
-            variant="tonal"
-            size="small"
-            icon
-            v-tooltip:top="t('media.file_path.open_directory')"
-          >
-            <v-icon size="18">mdi-folder-open</v-icon>
-          </v-btn>
-          <v-btn
-            :aria-label="t('media.file_path.copy_path')"
-            @click="copyPath"
-            :disabled="!display_path"
-            color="primary"
-            variant="tonal"
-            size="small"
-            icon
-            v-tooltip:top="t('media.file_path.copy_path')"
-          >
-            <v-icon size="18">mdi-content-copy</v-icon>
-          </v-btn>
-        </div>
-      </div>
-    </template>
+  <DialogRelinkMedia v-model="dialog_relink" :media="{id: media.id, path: display_path, ext: media.ext}"
+    :initial-destination="relinkDestination" @applied="onRelinkApplied" />
+  <v-dialog v-model="dialog_edit" width="840">
+    <v-card>
+      <DialogHeader
+        icon="file-edit-outline"
+        @close="closeDialog"
+        :header="t('media.file_path.editing_path')"
+        :buttons="headerButtons"
+        closable
+      ></DialogHeader>
 
-    <v-card v-else class="rounded-xl" color="rgba(150, 150, 150, 0.09)" flat>
-      <v-card-text class="pb-0">
-        <div class="text-medium-emphasis text-caption">{{ t('media.file_path.operations') }}</div>
-        <div>
-          <span>{{ t('media.file_path.full_path') }} </span>
-          <span>{{ display_path }}</span>
-        </div>
+      <v-card-text class="pt-4">
+        <v-form v-model="valid" ref="form">
+          <v-text-field
+            v-model="file_path"
+            @update:model-value="onPathInput"
+            :disabled="is_file_moving"
+            :rules="[v => !!v || t('validation.valid_path_required')]"
+            :hint="t('media.file_path.full_path_hint')"
+            autofocus
+            variant="filled"
+            density="compact"
+            class="mb-2"
+          >
+            <template v-if="!isRemoteMediaPath(display_path)" #append-inner>
+              <v-btn
+                icon="mdi-folder-search-outline"
+                variant="text"
+                size="small"
+                :disabled="is_file_moving"
+                :aria-label="t('video_conversion.choose_folder')"
+                :title="t('video_conversion.choose_folder')"
+                @click.stop="browse_open = true"
+              />
+            </template>
+          </v-text-field>
+        </v-form>
 
         <v-alert
           v-if="!is_file_exists"
           type="error"
           icon="mdi-file-alert"
-          class="caption mb-0 mt-2"
+          class="text-caption"
           density="compact"
           variant="tonal"
           rounded="xl"
         >
           {{ fileMissingAlertMessage }}
         </v-alert>
-      </v-card-text>
 
-      <v-card-actions class="flex-wrap px-4 pb-4">
-        <v-btn @click="dialog_relink = true" color="primary" variant="flat" rounded="xl" class="px-4">
-          <v-icon start icon="mdi-file-link-outline" />{{ t('media.relink.locate') }}
-        </v-btn>
-        <v-btn
-          @click="openDialogEdit"
-          color="primary"
-          variant="flat"
+        <v-alert
+          v-if="isAnotherMoveActive"
+          type="warning"
+          density="compact"
+          variant="tonal"
           rounded="xl"
-          class="px-4"
+          class="text-caption"
         >
-          <v-icon start icon="mdi-folder-edit"></v-icon>
-          {{ t('media.file_path.edit_path') }}
-        </v-btn>
+          {{ t('media.file_path.move_in_progress') }}
+        </v-alert>
 
-        <v-btn
-          @click="openFolder"
-          :disabled="!is_folder_exists"
-          color="primary"
-          variant="flat"
-          rounded="xl"
-          class="px-4"
-        >
-          <v-icon start icon="mdi-folder-open"></v-icon>
-          {{ t('media.file_path.open_directory') }}
-        </v-btn>
-
-        <v-btn
-          @click="copyPath"
-          :disabled="!display_path"
-          color="primary"
-          variant="flat"
-          rounded="xl"
-          class="px-4"
-        >
-          <v-icon start icon="mdi-content-copy"></v-icon>
-          {{ t('media.file_path.copy_path') }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-
-    <DialogRelinkMedia v-model="dialog_relink" :media="{id: media.id, path: display_path, ext: media.ext}"
-      :initial-destination="relinkDestination" @applied="onRelinkApplied" />
-    <v-dialog v-model="dialog_edit" width="840">
-      <v-card>
-        <DialogHeader
-          icon="file-edit-outline"
-          @close="closeDialog"
-          :header="t('media.file_path.editing_path')"
-          :buttons="headerButtons"
-          closable
-        ></DialogHeader>
-
-        <v-card-text class="pt-4">
-          <v-form v-model="valid" ref="form">
-            <v-text-field
-              v-model="file_path"
-              @update:model-value="onPathInput"
-              :disabled="is_file_moving"
-              :rules="[v => !!v || t('validation.valid_path_required')]"
-              :hint="t('media.file_path.full_path_hint')"
-              autofocus
-              variant="filled"
-              density="compact"
-              class="mb-2"
-            >
-              <template v-if="!isRemoteMediaPath(display_path)" #append-inner>
-                <v-btn
-                  icon="mdi-folder-search-outline"
-                  variant="text"
-                  size="small"
-                  :disabled="is_file_moving"
-                  :aria-label="t('video_conversion.choose_folder')"
-                  :title="t('video_conversion.choose_folder')"
-                  @click.stop="browse_open = true"
-                />
-              </template>
-            </v-text-field>
-          </v-form>
-
-          <v-alert
-            v-if="!is_file_exists"
-            type="error"
-            icon="mdi-file-alert"
-            class="text-caption"
-            density="compact"
-            variant="tonal"
-            rounded="xl"
-          >
-            {{ fileMissingAlertMessage }}
-          </v-alert>
-
-          <v-alert
-            v-if="isAnotherMoveActive"
-            type="warning"
-            density="compact"
-            variant="tonal"
-            rounded="xl"
-            class="text-caption"
-          >
-            {{ t('media.file_path.move_in_progress') }}
-          </v-alert>
-
-          <div v-if="is_file_exists && is_file_moving" class="mt-2">
-            <div class="text-caption text-medium-emphasis mb-1">
-              {{ move_status || t('media.file_path.file_moving') }}
-            </div>
-            <div v-if="move_size" class="text-caption text-medium-emphasis mb-2">
-              {{ t('media.file_path.file_moving_size', { size: move_size }) }}
-              <span v-if="move_eta"> • {{ t('media.file_path.file_moving_eta', { eta: move_eta }) }}</span>
-            </div>
-            <v-progress-linear
-              :model-value="move_progress"
-              color="primary"
-              height="6"
-              rounded
-              striped
-              :indeterminate="move_progress === 0"
-            ></v-progress-linear>
+        <div v-if="is_file_exists && is_file_moving" class="mt-2">
+          <div class="text-caption text-medium-emphasis mb-1">
+            {{ move_status || t('media.file_path.file_moving') }}
           </div>
+          <div v-if="move_size" class="text-caption text-medium-emphasis mb-2">
+            {{ t('media.file_path.file_moving_size', { size: move_size }) }}
+            <span v-if="move_eta"> • {{ t('media.file_path.file_moving_eta', { eta: move_eta }) }}</span>
+          </div>
+          <v-progress-linear
+            :model-value="move_progress"
+            color="primary"
+            height="6"
+            rounded
+            striped
+            :indeterminate="move_progress === 0"
+          ></v-progress-linear>
+        </div>
 
-          <v-card-actions v-if="is_file_exists">
-            <v-checkbox
-              v-model="move_file"
-              :disabled="is_file_moving || !is_different_path"
-              :label="t('actions.move_rename_file')"
-              class="mt-0"
-              hide-details
-            ></v-checkbox>
-          </v-card-actions>
-        </v-card-text>
-      </v-card>
-      <DialogBrowseFolder
-        v-model="browse_open"
-        :initial-path="parentFolder(file_path)"
-        :header="t('video_conversion.choose_folder')"
-        :z-index="2700"
-        persistent
-        @confirm="onFolderPicked"
-      />
-    </v-dialog>
-  </div>
+        <v-card-actions v-if="is_file_exists">
+          <v-checkbox
+            v-model="move_file"
+            :disabled="is_file_moving || !is_different_path"
+            :label="t('actions.move_rename_file')"
+            class="mt-0"
+            hide-details
+          ></v-checkbox>
+        </v-card-actions>
+      </v-card-text>
+    </v-card>
+    <DialogBrowseFolder
+      v-model="browse_open"
+      :initial-path="parentFolder(file_path)"
+      :header="t('video_conversion.choose_folder')"
+      :z-index="2700"
+      persistent
+      @confirm="onFolderPicked"
+    />
+  </v-dialog>
 </template>
 
 <script setup lang="ts">
@@ -249,8 +120,6 @@ import DialogHeader from "@/components/elements/DialogHeader.vue"
 import {normalizePastedFilePath} from '@/utils/filePathInput'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
-import {openPath} from '@/services/shellService'
-import {copyToClipboard} from '@/utils/copyToClipboard'
 import type { MediaItem, MoveWsMessage } from '@/types/stores'
 import type { VFormInstance } from '@/types/vue'
 
@@ -260,10 +129,6 @@ const props = defineProps({
   media: {
     type: Object as PropType<MediaItem>,
     required: true,
-  },
-  compact: {
-    type: Boolean,
-    default: false,
   },
 })
 const { t } = useI18n()
@@ -367,20 +232,6 @@ const closeDialog = () => {
   dialog_edit.value = false
 }
 
-const openFolder = () => {
-  const filePath = display_path.value || props.media?.path
-  if (!filePath) return
-  openPath(filePath, true)
-}
-
-const copyPath = () => {
-  const filePath = display_path.value || props.media?.path
-  if (!filePath) return
-  void copyToClipboard(filePath, {
-    successText: t('common.copied'),
-  })
-}
-
 const handleMoveProgress = (msg: MoveWsMessage) => {
   if (msg.type === 'init') {
     move_size.value = operationsStore.formatSize(msg.totalBytes || 0)
@@ -479,6 +330,14 @@ const openDialogEdit = async () => {
   await form.value?.validate()
 }
 
+defineExpose({
+  editPath: openDialogEdit,
+  relink: () => {
+    relinkDestination.value = ''
+    dialog_relink.value = true
+  },
+})
+
 onMounted(async () => {
   await refreshPathAvailability(display_path.value || props.media.path || '')
 })
@@ -487,66 +346,3 @@ watch(display_path, async (filePath) => {
   await refreshPathAvailability(filePath)
 })
 </script>
-
-<style scoped lang="scss">
-.file-path-editing--compact {
-  min-width: 0;
-
-  .file-path-editing__label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.6875rem;
-    line-height: 1.2;
-    margin-bottom: 4px;
-
-    span {
-      opacity: 0.55;
-    }
-  }
-
-  .file-path-editing__row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .file-path-editing__path {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    font-size: 0.75rem;
-    line-height: 1.3;
-    overflow: hidden;
-  }
-
-  .file-path-editing__path-prefix {
-    flex: 0 0 auto;
-    opacity: 0.55;
-    white-space: nowrap;
-  }
-
-  .file-path-editing__path-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .file-path-editing__actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex: 0 0 auto;
-
-    :deep(.v-btn--icon.v-btn--size-small) {
-      width: 32px;
-      height: 32px;
-    }
-  }
-
-}
-</style>

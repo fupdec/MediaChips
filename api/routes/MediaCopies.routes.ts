@@ -2,6 +2,8 @@ import {Router, type Request, type Response} from 'express'
 import {z} from 'zod'
 import type {ApiDb} from '../types/db'
 import {listMediaCopies, setPreferredCopy, selectPlayableCopy, streamMediaCopy, downloadMediaCopy, mediaCopyDownloadInfo, attachLocalMediaCopy, detachMediaCopy} from '../services/mediaSources/copies'
+import {withLocalAvailability} from '../services/mediaSources/localCopyAvailability'
+import type {MediaCopies} from '../../shared/mediaCopies'
 
 export function mediaCopiesRouter(db: ApiDb) {
   const router = Router({mergeParams: true})
@@ -19,16 +21,18 @@ export function mediaCopiesRouter(db: ApiDb) {
       else res.destroy()
     } finally { res.removeListener('close', abort) }
   }
-  router.get('/', handle((id, _req, res) => res.json(listMediaCopies(db, id))))
+  // Every answer replaces the list on screen, so all of them carry the checked status.
+  const sendCopies = async (res: Response, list: MediaCopies) => res.json({...list, copies: await withLocalAvailability(list.copies)})
+  router.get('/', handle((id, _req, res) => sendCopies(res, listMediaCopies(db, id))))
   router.put('/preferred', handle((id, req, res) => {
     const {copyId} = z.object({copyId: z.string().min(1).nullable()}).parse(req.body)
-    res.json(setPreferredCopy(db, id, copyId))
+    return sendCopies(res, setPreferredCopy(db, id, copyId))
   }))
   router.post('/local', handle(async (id, req, res, signal) => {
     const {path} = z.object({path: z.string().trim().min(1)}).parse(req.body)
-    res.json(await attachLocalMediaCopy(db, id, path, signal))
+    await sendCopies(res, await attachLocalMediaCopy(db, id, path, signal))
   }))
-  router.delete('/:copyId', handle((id, req, res) => res.json(detachMediaCopy(db, id, z.string().min(1).parse(req.params.copyId)))))
+  router.delete('/:copyId', handle((id, req, res) => sendCopies(res, detachMediaCopy(db, id, z.string().min(1).parse(req.params.copyId)))))
   router.get('/playable', handle(async (id, _req, res, signal) => res.json(await selectPlayableCopy(db, id, signal))))
   const copyId = (req: Request) => z.string().min(1).parse(req.query.copyId)
   router.get('/download/info', handle(async (id, req, res, signal) => res.json(await mediaCopyDownloadInfo(db, id, copyId(req), signal))))

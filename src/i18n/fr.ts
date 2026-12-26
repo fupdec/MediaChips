@@ -34,13 +34,16 @@ const fr = {
 
   copies: {
     download: "Télécharger ce fichier",
-    operate: "Opérations sur ce fichier",
     originals: 'Originaux',
     prefer: 'Ouvrir cette copie en premier',
     unprefer: 'Ne plus privilégier cette copie',
+    file: 'Fichier',
+    files: 'Fichiers',
+    add: 'Ajouter une copie',
     add_local: "Ajouter une copie locale",
     help: "Comment ajouter des copies depuis un NAS ou le cloud",
     title: "Copies de fichiers",
+    availability_unknown: 'Disponibilité inconnue',
     full_verification: "Vérification complète des copies par SHA-256",
     full_verification_hint: "Par défaut, la comparaison utilise la taille et oshash, qui lit les 64 premiers et derniers Kio. Activez le hachage complet lors de la fusion ou de l’ajout de copies. Les fichiers sont alors lus en entier, y compris sur le réseau, ce qui peut prendre du temps.",
     verified_oshash: "Taille et oshash identiques",
@@ -2086,6 +2089,7 @@ const fr = {
   },
   editing: {
     progress_filling_data: 'Progression du remplissage',
+    card_information: 'Informations de la fiche',
     media_file_information: 'Informations sur le fichier multimédia',
     tag_information: 'Informations sur le tag',
     date_information: 'Informations sur les dates',
@@ -3882,11 +3886,8 @@ const fr = {
       delete_in_use: 'Médias de ce type, corbeille comprise : {count}. Supprimez-les d’abord définitivement, puis supprimez le type.',
     },
     file_path: {
-      operations: 'Opérations sur les fichiers',
-      full_path: 'Chemin complet :',
       edit_path: 'Modifier le chemin d\'accès au fichier',
       open_directory: 'Ouvrir le répertoire du fichier',
-      copy_path: 'Copier le chemin',
       editing_path: 'Modification du chemin d\'accès au fichier',
       full_path_hint: 'Chemin complet, p. ex. /home/media/video.mp4',
       file_missing_operations_unavailable: 'Le fichier n\'existe pas. Les opérations sur les fichiers ne sont pas disponibles.',

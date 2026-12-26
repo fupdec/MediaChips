@@ -40,9 +40,8 @@ export function resolveCopySource(db: ApiDb, mediaId: number, copyId: string) {
 
 /** All files of a card, without contacting their sources. */
 export function listOriginalCopies(db: ApiDb, mediaId: number): OriginalCopy[] {
-  const primary = cardPath(db, mediaId)
   const sizes = new Map(copyCandidates(db, mediaId).map(copy => [copy.id, copy.stored?.size]))
-  return listMediaCopies(db, mediaId).copies.map(copy => ({...copy, primary: canonicalPath(copy.path) === primary,
+  return listMediaCopies(db, mediaId).copies.map(copy => ({...copy, primary: !!copy.primary,
     name: copyName(copy.path), size: sizes.get(copy.id) || undefined}))
 }
 

@@ -140,7 +140,11 @@
           :media="video_editing"
           @dirty-change="formDirty = $event"
           ref="editingComponent"
-        />
+        >
+          <template #files>
+            <MediaFiles :media="video_editing" @path-change="editingComponent?.syncMediaFile?.($event)" />
+          </template>
+        </EditPinnedMetaValues>
       </v-card-text>
     </v-card>
   </v-dialog>
@@ -157,6 +161,7 @@
 import {inject, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import MediaFiles from '@/components/items/MediaFiles.vue'
 import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import {useEditDialogGuard} from '@/composable/useEditDialog'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'

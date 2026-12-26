@@ -2,10 +2,7 @@
   <v-expansion-panels v-if="marks.length" class="media-marks edit-deck-panel mb-2" variant="accordion" v-model="expandedPanel">
     <v-expansion-panel elevation="0">
       <v-expansion-panel-title class="media-marks__header" hide-actions v-slot="{expanded}">
-        <v-icon size="16" class="media-marks__chevron" aria-hidden="true">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
-        <v-icon size="15" class="media-marks__section-icon" aria-hidden="true">mdi-bookmark-outline</v-icon>
-        <span class="media-marks__heading">{{ t('markers.on_media') }}</span>
-        <span class="media-marks__count" aria-hidden="true">{{ marks.length }}</span>
+        <EditPanelTitle :expanded="expanded" icon="mdi-bookmark-outline" :label="t('markers.on_media')" :badges="[{label: t('markers.on_media'), value: String(marks.length)}]" />
       </v-expansion-panel-title>
       <v-expansion-panel-text>
         <ul class="media-marks__list">
@@ -25,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import EditPanelTitle from './EditPanelTitle.vue'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -111,10 +109,6 @@ watch(() => props.mediaId, (id) => { void load(id) }, {immediate: true})
 .media-marks {
   font-size: .8125rem;
   :deep(.v-expansion-panel-text__wrapper) { padding: 0; }
-  &__heading { font-size: .75rem; font-weight: 500; line-height: 1.2; }
-  &__chevron { opacity: .65; }
-  &__section-icon { color: rgb(var(--v-theme-primary)); }
-  &__count { padding: 0 8px; border-radius: 7px; line-height: 18px; background: rgba(var(--v-theme-primary), .09); color: rgb(var(--v-theme-primary)); font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   &__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 8px 10px 10px; list-style: none; border-top: 1px solid rgba(var(--v-theme-primary), .1); }
   &__card { min-width: 0; }
   &__frame { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--mark-color) 45%, transparent); background: rgba(var(--v-theme-on-surface), .06); }

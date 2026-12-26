@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
+
+- The edit form shows every file of a card once, in one “File” block that is always open. It replaces “File operations” and “File copies”, which repeated the same path. Opening the folder and copying the path are buttons; everything else, including changing the path, is in the menu of the file. A missing file gets a “Locate original file” button. Marks that compare copies appear only when a card has several files, and both ways to add a copy are under “Add a copy”.
+- File copies now shows paths in lighter secondary text and adds space below the list. The “Unknown” label now reads “Availability unknown”. The file size is a chip after the availability. The full path appears in a plain system hint on hover, also in the dialogs for file operations.
 - The Top tags widget on Home shows a personal top by default, based on what you open and mark as favorite. Each category can switch to favorites, recently viewed, views, number of files or the order of its tag page, and be pinned to the top.
 - Rows in the context menu, the sidebar and all other lists highlight on hover immediately, without a fade.
 - Popup menus and select dropdowns across the app now share the translucent frosted look of the context menu. Where the blur cannot work (native mpv video, no GPU acceleration, an older browser, or transparency turned off in the OS) menus become solid instead of see-through.
@@ -70,6 +74,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Reloading or closing the page while files are being moved no longer blocks new moves for up to three minutes with “running in another window”.
+
+- After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.
+- Rename, Move and other actions in the menu of a file open with that action chosen also in the File copies window.
+- File copies shows whether a local file is on disk instead of always saying its availability is unknown. The choice of a copy for file operations does the same.
 - Changing only the letter case of a file or folder name (`photo.jpg` → `Photo.jpg`) works on macOS and Windows; it was refused because the name looked taken.
 - Files added to a watched folder while it is being scanned are no longer missed until the next scan.
 - Moving files to several disks at once no longer stops with a false “not enough space”: free space is checked for each disk separately.

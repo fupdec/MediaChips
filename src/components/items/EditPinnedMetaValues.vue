@@ -111,8 +111,9 @@
         :is-media="isMedia"
         :completion-status="completionStatus"
         :preset-meta="preset_meta"
-        @media-path-update="onMediaPathUpdate"
-      />
+      >
+        <template #files><slot name="files" /></template>
+      </EditPinnedOverview>
       <slot name="after-overview" />
     </div>
 
@@ -123,8 +124,10 @@
           :is-media="isMedia"
           :completion-status="completionStatus"
           :preset-meta="preset_meta"
-          @media-path-update="onMediaPathUpdate"
-        />
+        >
+          <template #files><slot name="files" /></template>
+        </EditPinnedOverview>
+        <slot name="after-overview" />
       </div>
     </template>
 
@@ -1732,15 +1735,9 @@ const refreshEditingMediaFileInfo = async () => {
   }
 }
 
-const onMediaPathUpdate = (updatedMedia: MediaItem) => {
-  if (!isMedia.value) return
-  mediaOverride.value = updatedMedia
-  // Keep form name in sync with path rename. Save writes MEDIA_ENTITY_FIELD_KEYS
-  // including name; without this, Save reverts the wall title to the stale stem.
-  if (updatedMedia.name != null) {
-    vals.value.name = updatedMedia.name
-    old.value.name = updatedMedia.name
-  }
+/** The file was renamed, moved or relinked outside the form; edits typed into the form stay. */
+const syncMediaFile = (patch: Partial<MediaItem>) => {
+  applyMediaFileInfo(patch)
   void refreshEditingMediaFileInfo()
 }
 
@@ -2231,6 +2228,7 @@ const completionStatus = computed(() => {
 // Expose methods to parent component
 defineExpose({
   save,
+  syncMediaFile,
   tryApplyAutoColorFromImage,
   discard,
   isDirty: getIsDirty,

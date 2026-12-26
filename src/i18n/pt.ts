@@ -34,13 +34,16 @@ const pt = {
 
   copies: {
     download: "Baixar este arquivo",
-    operate: "Operações com este arquivo",
     originals: 'Originais',
     prefer: 'Abrir primeiro esta cópia',
     unprefer: 'Deixar de preferir esta cópia',
+    file: 'Arquivo',
+    files: 'Arquivos',
+    add: 'Adicionar uma cópia',
     add_local: "Adicionar uma cópia local",
     help: "Como adicionar cópias de NAS ou da nuvem",
     title: "Cópias de ficheiros",
+    availability_unknown: 'Disponibilidade desconhecida',
     full_verification: "Verificação completa das cópias com SHA-256",
     full_verification_hint: "Por padrão, são comparados o tamanho e oshash, que lê os primeiros e os últimos 64 KiB. Ative o cálculo do hash completo ao mesclar ou adicionar cópias. Isso lê os arquivos inteiros, inclusive pela rede, e pode demorar bastante.",
     verified_oshash: "Tamanho e oshash correspondem",
@@ -2086,6 +2089,7 @@ const pt = {
   },
   editing: {
     progress_filling_data: 'Progresso do preenchimento',
+    card_information: 'Informações do cartão',
     media_file_information: 'Informações do arquivo de mídia',
     tag_information: 'Informações da tag',
     date_information: 'Informações de data',
@@ -3882,11 +3886,8 @@ const pt = {
       delete_in_use: 'Mídias deste tipo, incluindo a Lixeira: {count}. Exclua-as permanentemente primeiro e depois exclua o tipo.',
     },
     file_path: {
-      operations: 'Operações de arquivo',
-      full_path: 'Caminho completo:',
       edit_path: 'Editar caminho para arquivo',
       open_directory: 'Abra o diretório do arquivo',
-      copy_path: 'Copiar caminho',
       editing_path: 'Editando caminho para arquivo',
       full_path_hint: 'Caminho completo, ex.: /home/media/video.mp4',
       file_missing_operations_unavailable: 'O arquivo não existe. As operações de arquivo não estão disponíveis.',

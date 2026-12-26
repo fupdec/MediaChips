@@ -25,6 +25,19 @@ credentials or the network. The compatibility URI selects the original when a
 merged card has several locations; a single stored location is authoritative even
 if its resource key changed. Local paths keep the existing filesystem workflow.
 
+## Card and file in the editor
+
+- A **card** is one library entry. Its title, tags, ratings, metadata completion,
+  date added, last edit, last view and view count belong to that entry across all copies.
+- The **main file** is the file referenced by the card. The editor shows the recorded
+  technical properties (size, duration, resolution, codec and similar fields) with
+  its path. Each file has its own location, availability and file actions.
+- **Copies** are additional files linked to the same card. The editor excludes the
+  main file from the copy count and omits the copies heading when there are none.
+  A linked alternate version retains its version label.
+- A **preferred file** is a playback choice. Changing it does not change the main
+  file or create a separate card.
+
 ## Reading and supported actions
 
 `SourceReadAdapter` defines paginated listing, stat, byte-range reading and

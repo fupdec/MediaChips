@@ -3,6 +3,7 @@ import {z} from 'zod'
 import type {ApiDb} from '../types/db'
 import {createOriginalOperationsService} from '../services/originals/service'
 import {copyName, listOriginalCopies, resolveCopySource} from '../services/originals/copySource'
+import {withLocalAvailability} from '../services/mediaSources/localCopyAvailability'
 import {openSource} from '../services/mediaSources/context'
 import {DEFAULT_DRIVE_CONNECTION_ID} from '../../shared/mediaSources'
 import {resolveMediaLocation} from '../services/mediaSources/locations'
@@ -89,7 +90,7 @@ export default function registerOriginalOperations(app: Express, db: ApiDb, serv
         const mediaId = ids[index]
         // Listed separately: when the main file is out of reach, another copy can still be chosen.
         let copies: OriginalCopy[] = []
-        try { copies = listOriginalCopies(db, mediaId) } catch { /* The lookup below reports the reason. */ }
+        try { copies = await withLocalAvailability(listOriginalCopies(db, mediaId)) } catch { /* The lookup below reports the reason. */ }
         try { items[index] = {mediaId, copies, info: await sourceInfo(mediaId, chosen[mediaId])} } catch (err) {
           items[index] = {mediaId, copies, error: (err as {code?: string}).code || 'operation_failed'}
         }

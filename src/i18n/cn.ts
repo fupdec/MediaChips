@@ -34,13 +34,16 @@ const cn = {
 
   copies: {
     download: "下载此文件",
-    operate: "对此文件执行操作",
     originals: '原始文件',
     prefer: '优先打开此副本',
     unprefer: '取消优先此副本',
+    file: '文件',
+    files: '文件',
+    add: '添加副本',
     add_local: "添加本地副本",
     help: "如何添加 NAS 或云端副本",
     title: "文件副本",
+    availability_unknown: '可用性未知',
     full_verification: "使用 SHA-256 完整验证副本",
     full_verification_hint: "默认比较文件大小和 oshash，即开头与结尾各 64 KiB 的内容。启用后，合并或添加副本时会计算整个文件的哈希值。这需要读取完整文件，也包括网络文件，可能耗时较长。",
     verified_oshash: "大小和 oshash 一致",
@@ -2086,6 +2089,7 @@ const cn = {
   },
   editing: {
     progress_filling_data: '填写进度',
+    card_information: '卡片信息',
     media_file_information: '媒体文件信息',
     tag_information: '标签信息',
     date_information: '日期信息',
@@ -3882,11 +3886,8 @@ const cn = {
       delete_in_use: '此类型的媒体（包括回收站）：{count}。请先永久删除它们，再删除该类型。',
     },
     file_path: {
-      operations: '文件操作',
-      full_path: '完整路径：',
       edit_path: '编辑文件路径',
       open_directory: '打开文件所在目录',
-      copy_path: '复制路径',
       editing_path: '编辑文件路径',
       full_path_hint: '完整路径，例如：/home/media/video.mp4',
       file_missing_operations_unavailable: '文件不存在。文件操作不可用。',

@@ -50,6 +50,7 @@ describe('verified file copies', () => {
     expect(result.deletedIds).toEqual([b.id])
     expect(fs.existsSync(b.path)).toBe(true)
     expect(listMediaCopies(db, a.id).copies).toHaveLength(2)
+    expect(listMediaCopies(db, a.id).copies.filter(copy => copy.primary).map(copy => copy.path)).toEqual([a.path])
     const preferred = copyCandidates(db, a.id).find(copy => copy.path === b.path)!
     setPreferredCopy(db, a.id, preferred.id)
     await merge(a.id, c.id)
@@ -422,6 +423,19 @@ describe('verified file copies', () => {
       expect((await fetch(base + plan.url)).status).toBe(409)
       expect((await fetch(`${base}/api/Media/${a.id}/copies/stream?copyId=missing`)).status).toBe(404)
     } finally { await new Promise<void>(resolve => server.close(() => resolve())) }
+  })
+
+  it('lists a plain local file as available or missing by looking at the disk', async () => {
+    const a = local('plain.mp4')
+    const app = express(); app.use('/media/:id/copies', mediaCopiesRouter(db))
+    const server = app.listen(0, '127.0.0.1')
+    await new Promise(resolve => server.once('listening', resolve))
+    try {
+      const list = async () => (await fetch(`http://127.0.0.1:${(server.address() as {port: number}).port}/media/${a.id}/copies`)).json()
+      expect(await list()).toMatchObject({preferredId: null, copies: [{path: a.path, availability: 'available'}]})
+      fs.rmSync(a.path)
+      expect(await list()).toMatchObject({copies: [{path: a.path, availability: 'unavailable'}]})
+    } finally { await new Promise(resolve => server.close(resolve)) }
   })
 
   it('downloads exactly the requested file with its name, and never another copy', async () => {

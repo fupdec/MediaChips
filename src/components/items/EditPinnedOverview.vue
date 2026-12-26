@@ -8,28 +8,15 @@
         type="button"
         class="edit-pinned-overview__toggle"
         :aria-expanded="expanded"
-        :aria-label="expanded
-          ? t('editing.overview_collapse')
-          : t('editing.overview_expand')"
+        :aria-label="cardLabel"
         @click="toggleExpanded"
       >
-        <div class="edit-pinned-overview__toggle-main">
-          <v-icon size="16" class="edit-pinned-overview__chevron">
-            {{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
-          </v-icon>
-          <v-icon size="15" class="edit-pinned-overview__section-icon" aria-hidden="true">
-            {{ isMedia ? 'mdi-file-document-outline' : 'mdi-tag-outline' }}
-          </v-icon>
-          <span class="edit-pinned-overview__toggle-title">
-            {{ isMedia ? t('editing.media_file_information') : t('editing.tag_information') }}
-          </span>
-          <span
-            v-if="!expanded && compactSummary"
-            class="edit-pinned-overview__toggle-summary"
-          >
-            {{ compactSummary }}
-          </span>
-        </div>
+        <EditPanelTitle
+          :expanded="expanded"
+          :icon="isMedia ? 'mdi-card-text-outline' : 'mdi-tag-outline'"
+          :label="isMedia ? t('editing.card_information') : t('editing.tag_information')"
+          :badges="expanded ? [] : cardSummary"
+        />
         <div
           v-if="!expanded"
           class="edit-pinned-overview__toggle-progress"
@@ -46,10 +33,10 @@
 
       <v-expand-transition>
         <div v-show="expanded" class="edit-pinned-overview__body">
-          <section class="edit-pinned-overview__section">
+          <section v-if="cardStats.length" class="edit-pinned-overview__section">
             <div class="edit-pinned-overview__stats">
               <span
-                v-for="i in presetMeta"
+                v-for="i in cardStats"
                 :key="i.name"
                 class="edit-pinned-overview__stat"
               >
@@ -90,14 +77,6 @@
             </div>
           </section>
 
-          <section v-if="isMedia" class="edit-pinned-overview__section edit-pinned-overview__section--path">
-            <FilePathEditing
-              :media="item as MediaItem"
-              compact
-              @update="onMediaPathUpdate"
-            />
-          </section>
-
           <section class="edit-pinned-overview__section edit-pinned-overview__section--progress">
             <div class="edit-pinned-overview__label">{{ t('editing.progress_filling_data') }}</div>
             <div class="edit-pinned-overview__progress">
@@ -113,11 +92,47 @@
         </div>
       </v-expand-transition>
     </div>
+    <div v-if="isMedia" class="edit-pinned-overview__surface mt-2">
+      <button
+        type="button"
+        class="edit-pinned-overview__toggle"
+        :aria-expanded="panels.files"
+        :aria-label="fileLabel"
+        @click="panels.files = !panels.files"
+      >
+        <EditPanelTitle
+          :expanded="panels.files"
+          icon="mdi-file-outline"
+          :label="t('editing.media_file_information')"
+          :badges="fileBadges"
+        />
+      </button>
+      <v-expand-transition>
+        <div v-show="panels.files" class="edit-pinned-overview__body">
+          <section v-if="fileStats.length" class="edit-pinned-overview__section">
+            <div class="edit-pinned-overview__stats">
+              <span
+                v-for="i in fileStats"
+                :key="i.name"
+                class="edit-pinned-overview__stat"
+              >
+                <v-icon size="14">mdi-{{ i.icon }}</v-icon>
+                <span class="edit-pinned-overview__stat-label">{{ i.text }}:</span>
+                <span class="edit-pinned-overview__stat-value">{{ i.value || item[i.name] }}</span>
+              </span>
+            </div>
+          </section>
+          <slot name="files" />
+        </div>
+      </v-expand-transition>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import EditPanelTitle from './EditPanelTitle.vue'
+import {computed, provide, ref} from 'vue'
+import {additionalFileCountKey} from './mediaFileGroups'
 import {useI18n} from 'vue-i18n'
 import {appIntlLocale} from '@/services/formatUtils'
 import {useSettingsStore} from '@/stores/settings'
@@ -137,7 +152,6 @@ import 'dayjs/locale/pt-br'
 import 'dayjs/locale/es'
 import 'dayjs/locale/zh-cn'
 import 'dayjs/locale/ru'
-import FilePathEditing from '@/components/items/FilePathEditing.vue'
 import type {PresetMetaParam} from '@/types/itemsPage'
 import type {MediaItem, Tag} from '@/types/stores'
 
@@ -152,14 +166,6 @@ const props = withDefaults(defineProps<{
   presetMeta: () => [],
 })
 
-const emit = defineEmits<{
-  'media-path-update': [media: MediaItem]
-}>()
-
-const onMediaPathUpdate = (media: MediaItem) => {
-  emit('media-path-update', media)
-}
-
 const settingsStore = useSettingsStore()
 const panels = useEditDialogPanelsStore()
 const {t} = useI18n()
@@ -170,14 +176,35 @@ const toggleExpanded = () => {
   panels.overview = !panels.overview
 }
 
-const compactSummary = computed(() => {
-  const parts: string[] = []
-  for (const meta of props.presetMeta.slice(0, 3)) {
-    const value = meta.value || props.item[meta.name]
-    if (value == null || value === '') continue
-    parts.push(String(value))
+const cardStats = computed(() => props.isMedia ? props.presetMeta.filter(meta => meta.name === 'views') : props.presetMeta)
+const fileStats = computed(() => props.presetMeta.filter(meta => meta.name !== 'views'))
+
+function summarize(stats: PresetMetaParam[]) {
+  return stats.flatMap(meta => {
+    const value = meta.value ?? props.item[meta.name]
+    if (value == null || value === '') return []
+    return [{label: `${meta.text}: ${value}`, value: String(value), icon: `mdi-${meta.icon}`}]
+  }).slice(0, 3)
+}
+
+const cardSummary = computed(() => summarize(cardStats.value))
+const additionalFileCount = ref(0)
+provide(additionalFileCountKey, additionalFileCount)
+const fileBadges = computed(() => {
+  const badges = panels.files ? [] : summarize(fileStats.value)
+  if (additionalFileCount.value > 0) {
+    const value = String(additionalFileCount.value)
+    badges.unshift({label: `${t('copies.title')}: ${value}`, value, icon: 'mdi-file-multiple-outline'})
   }
-  return parts.join(' · ')
+  return badges
+})
+const cardLabel = computed(() => {
+  const title = props.isMedia ? t('editing.card_information') : t('editing.tag_information')
+  return expanded.value ? title : [title, ...cardSummary.value.map(stat => stat.label)].join(', ')
+})
+const fileLabel = computed(() => {
+  const title = t('editing.media_file_information')
+  return [title, ...fileBadges.value.map(stat => stat.label)].join(', ')
 })
 
 const locale = computed(() => settingsStore.locale == 'cn' ? 'zh-cn' : settingsStore.locale == 'tw' ? 'zh-tw' : settingsStore.locale == 'pt' ? 'pt-br' : settingsStore.locale)

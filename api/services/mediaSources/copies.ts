@@ -66,7 +66,10 @@ export function copyCandidates(db: ApiDb, mediaId: number): CopyCandidate[] {
 }
 
 export function listMediaCopies(db: ApiDb, mediaId: number): MediaCopies {
-  return {copies: copyCandidates(db, mediaId).map(({stored: _stored, version: _version, ...copy}) => copy),
+  const copies = copyCandidates(db, mediaId)
+  const card = db.drizzle.select({path: media.path}).from(media).where(eq(media.id, mediaId)).get()
+  const cardPath = card && canonicalPath(card.path)
+  return {copies: copies.map(({stored: _stored, version: _version, ...copy}) => ({...copy, primary: canonicalPath(copy.path) === cardPath})),
     preferredId: db.drizzle.select().from(mediaCopyPreferences).where(eq(mediaCopyPreferences.mediaId, mediaId)).get()?.copyId || null}
 }
 export function setPreferredCopy(db: ApiDb, mediaId: number, copyId: string | null) {

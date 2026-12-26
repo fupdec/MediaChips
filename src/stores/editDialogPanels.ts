@@ -8,7 +8,7 @@ import {useSettingsStore} from '@/stores/settings'
  */
 export const useEditDialogPanelsStore = defineStore('editDialogPanels', () => {
   const settings = useSettingsStore()
-  const copies = ref(false)
+  const files = ref(true)
   const markers = ref(true)
 
   // The Appearance setting is the starting state; changing it there replaces the session choice.
@@ -23,5 +23,5 @@ export const useEditDialogPanelsStore = defineStore('editDialogPanels', () => {
     },
   })
 
-  return {overview, copies, markers}
+  return {overview, files, markers}
 })

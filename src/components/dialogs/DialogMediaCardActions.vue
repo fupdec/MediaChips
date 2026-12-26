@@ -1,5 +1,5 @@
 <template>
-  <DialogOriginalOperations v-if="action.kind === 'originals'" v-model="visible" :media-ids="action.mediaIds" :copy-id="action.copyId" @changed="refresh" />
+  <DialogOriginalOperations v-if="action.kind === 'originals'" v-model="visible" :media-ids="action.mediaIds" :copy-id="action.copyId" :initial-kind="operationKind" @changed="refresh" />
   <DialogRelinkMedia v-else-if="action.kind === 'relink' && action.media" v-model="visible" :media="action.media" @applied="refresh" />
   <DialogChangeHistory v-else-if="action.kind === 'history' && action.media" v-model="visible" entity-type="media" :entity-id="action.media.id">
     <template #activator />
@@ -9,7 +9,7 @@
     <v-card rounded="xl">
       <DialogHeader :header="t('copies.title')" icon="file-multiple-outline" closable @close="visible = false" />
       <v-card-text class="pa-4">
-        <MediaCopies :media-id="action.media.id" initially-expanded @operate="operate">
+        <MediaCopies :media="action.media" standalone @operate="operate" @path-change="refresh">
           <template #source><MediaCatalogSourceInfo :media="action.media" /></template>
         </MediaCopies>
       </v-card-text>
@@ -18,8 +18,9 @@
 </template>
 
 <script setup lang="ts">
-import {computed, defineAsyncComponent} from 'vue'
+import {computed, defineAsyncComponent, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import type {OriginalOperation} from '@shared/originalOperations'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -38,8 +39,11 @@ const visible = computed({
   get: () => action.value.kind !== null,
   set: (value: boolean) => { if (!value) dialogs.mediaCardAction.kind = null },
 })
+const operationKind = ref<OriginalOperation['kind']>()
+watch(visible, open => { if (!open) operationKind.value = undefined })
 /** Replaces the list of copies with the operations window for the chosen one. */
-function operate(copyId: string) {
+function operate(copyId: string, kind: OriginalOperation['kind']) {
+  operationKind.value = kind
   dialogs.mediaCardAction = {...action.value, kind: 'originals', copyId}
 }
 function refresh() {

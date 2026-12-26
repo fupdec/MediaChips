@@ -12,7 +12,6 @@
     @request-close="requestClose"
     @discard="forceClose"
   >
-        <DialogOriginalOperations v-if="media" v-model="originalsOpen" :media-ids="[media.id]" :copy-id="originalsCopyId" :initial-kind="originalsKind" @changed="mediaCopies?.refresh()" />
         <EditPinnedMetaValues
           v-if="media"
           :key="media.id"
@@ -23,10 +22,10 @@
           :media="media"
           ref="editingComponent"
         >
+          <template #files>
+            <MediaFiles v-if="media" ref="mediaFiles" :media="media" @path-change="editingComponent?.syncMediaFile?.($event)" />
+          </template>
           <template #after-overview>
-            <MediaCopies v-if="media" ref="mediaCopies" :media-id="media.id" class="mt-2" @operate="openOriginals">
-              <template #source><MediaCatalogSourceInfo :media="media" /></template>
-            </MediaCopies>
             <MediaMarks v-if="isVideoMedia && media" :media-id="media.id" :video-path="media.path" class="mt-2" />
           </template>
           <template v-if="!isAudioMedia && !isTextMedia && (isVideoMedia || thumb)" #rail-media>
@@ -45,7 +44,7 @@
           </template>
           <template #rail>
             <EditDialogHistoryAction entity-type="media" :entity-id="Number(media?.id)" placement="rail" :disabled="formDirty" @restored="requestClose" />
-            <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="rail" @click="openOriginals()" />
+            <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="rail" @click="mediaFiles?.open()" />
           </template>
           <template #media>
             <EditDialogMediaPanel
@@ -99,7 +98,7 @@
             />
             <div class="edit-dialog-media-actions">
               <EditDialogHistoryAction entity-type="media" :entity-id="Number(media?.id)" placement="media" :disabled="formDirty" @restored="requestClose" />
-              <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="media" @click="openOriginals()" />
+              <EditDialogQuickAction icon="mdi-file-cog-outline" :label="t('originals.title')" placement="media" @click="mediaFiles?.open()" />
             </div>
           </template>
         </EditPinnedMetaValues>
@@ -133,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent} from 'vue'
+import {ref, computed, onMounted, onBeforeUnmount, watch} from 'vue'
 import type {MediaItem} from '@/types/stores'
 import type {MediaType} from '@/types/media'
 import {useI18n} from 'vue-i18n'
@@ -149,9 +148,8 @@ import {buildLocalFileUrl, checkFileExists as checkPathExists} from '@/services/
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import EditPinnedMetaValues from "@/components/items/EditPinnedMetaValues.vue"
-import MediaCopies from '@/components/items/MediaCopies.vue'
+import MediaFiles from '@/components/items/MediaFiles.vue'
 import MediaMarks from '@/components/items/MediaMarks.vue'
-import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import EditDialogMediaPanel from "@/components/items/EditDialogMediaPanel.vue"
 import EditDialogShell from '@/components/dialogs/editing/EditDialogShell.vue'
 import EditDialogHistoryAction from '@/components/dialogs/editing/EditDialogHistoryAction.vue'
@@ -167,21 +165,13 @@ import {
   isTextMediaType,
   isVideoMediaType,
 } from '@/utils/mediaType'
-import type {OriginalOperation} from '@shared/originalOperations'
-const DialogOriginalOperations = defineAsyncComponent(() => import('@/components/dialogs/DialogOriginalOperations.vue'))
-const originalsOpen = ref(false)
-const originalsCopyId = ref<string>()
-const originalsKind = ref<OriginalOperation['kind']>()
-function openOriginals(copyId?: string, kind?: OriginalOperation['kind']) {
-  originalsCopyId.value = copyId
-  originalsKind.value = kind
-  originalsOpen.value = true
-}
-const mediaCopies = ref<InstanceType<typeof MediaCopies>>()
+
+const mediaFiles = ref<InstanceType<typeof MediaFiles>>()
 
 interface EditComponentInstance {
   save?: () => Promise<boolean>
   isDirty?: () => boolean
+  syncMediaFile?: (patch: Partial<MediaItem>) => void
 }
 
 const props = defineProps<{

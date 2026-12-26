@@ -3931,6 +3931,53 @@ body > .video-preview-container.video-preview-container--expanded {
   }
 }
 
+.edit-panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: start;
+
+  &__chevron.v-icon {
+    flex-shrink: 0;
+    opacity: 0.65;
+  }
+
+  &__icon.v-icon {
+    flex-shrink: 0;
+    color: rgb(var(--v-theme-primary));
+  }
+
+  &__label {
+    flex-shrink: 0;
+  }
+}
+
+.edit-panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: rgba(var(--v-theme-primary), 0.09);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.6875rem;
+  line-height: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .edit-pinned-overview {
   &__surface {
     @include edit-deck-surface;
@@ -3953,7 +4000,7 @@ body > .video-preview-container.video-preview-container--expanded {
     font: inherit;
   }
 
-  &:not(&--collapsed) &__toggle {
+  &__toggle[aria-expanded="true"] {
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
@@ -3962,44 +4009,6 @@ body > .video-preview-container.video-preview-container--expanded {
     &__toggle {
       transition: background-color 0.15s ease;
     }
-  }
-
-  &__toggle-main {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  // Vuetify's .v-icon opacity loads later and wins at equal specificity.
-  &__chevron.v-icon {
-    flex-shrink: 0;
-    opacity: 0.65;
-  }
-
-  &__section-icon.v-icon {
-    flex-shrink: 0;
-    color: rgb(var(--v-theme-primary));
-  }
-
-  &__toggle-title {
-    flex: 0 1 auto;
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-
-  &__toggle-summary {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 0.6875rem;
-    line-height: 1.2;
-    opacity: 0.55;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   &__toggle-progress {

@@ -9,19 +9,18 @@ describe('edit dialog accordions', () => {
   it('shares choices between openings and forgets them after a restart', () => {
     const write = vi.spyOn(Storage.prototype, 'setItem')
     const panels = useEditDialogPanelsStore()
-    expect([panels.overview, panels.copies, panels.markers]).toEqual([false, false, true])
+    expect([panels.overview, panels.markers]).toEqual([false, true])
     panels.overview = true
-    panels.copies = true
     panels.markers = false
     const reopened = useEditDialogPanelsStore()
-    expect([reopened.overview, reopened.copies, reopened.markers]).toEqual([true, true, false])
+    expect([reopened.overview, reopened.markers]).toEqual([true, false])
     expect(useSettingsStore().editingOverviewExpanded).toBe('0')
     expect(write).not.toHaveBeenCalled()
     write.mockRestore()
 
     setActivePinia(createPinia())
     const restarted = useEditDialogPanelsStore()
-    expect([restarted.overview, restarted.copies, restarted.markers]).toEqual([false, false, true])
+    expect([restarted.overview, restarted.markers]).toEqual([false, true])
   })
 
   it('starts the overview from the setting and follows a later change of it', () => {
