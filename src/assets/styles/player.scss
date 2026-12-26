@@ -964,7 +964,7 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
           top: 0;
           bottom: 0;
           width: var(--timeline-buffer, 0%);
-          background: rgba(var(--v-theme-primary), 0.45);
+          background: rgba(255, 255, 255, 0.45);
           border-radius: inherit;
           pointer-events: none;
           transition: width 0.15s linear;
@@ -989,8 +989,8 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
           border-radius: inherit;
           background: repeating-linear-gradient(
             -45deg,
-            rgba(var(--v-theme-primary), 0.55) 0 6px,
-            rgba(var(--v-theme-primary), 0.18) 6px 12px
+            rgba(255, 255, 255, 0.55) 0 6px,
+            rgba(255, 255, 255, 0.18) 6px 12px
           );
           background-size: 17px 17px;
           pointer-events: none;
@@ -1007,7 +1007,7 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
         left: var(--timeline-buffer, 0%);
         right: 0;
         height: 0;
-        border-top: 1px dotted rgba(var(--v-theme-primary), 0.45);
+        border-top: 1px dotted rgba(255, 255, 255, 0.45);
         opacity: 0.35;
         pointer-events: none;
         animation: timeline-stream 0.25s infinite linear;

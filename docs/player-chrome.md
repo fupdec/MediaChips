@@ -62,8 +62,8 @@ button. The seek track, its background, the progress fill and marker
 ranges all use `$player-track-thickness` (6px) and stay centred on the seek track.
 The volume lane is 6px too.
 Vuetify’s default `.v-slider-track__background--opacity` (0.38) is forced back to
-`1` in the player. Buffer, loading stripes and stream remainders keep
-the primary accent. The seek track itself has no backdrop blur, so the picture stays sharp along the bar.
+`1` in the player. Buffer, loading stripes and stream remainders use the same
+white accent as the seek fill. The seek track itself has no backdrop blur, so the picture stays sharp along the bar.
 The seek bar stays in normal flow inside the timeline;
 marks, mark ranges, hover, the A-B loop, trim and the skip chip are vertically
 centred on it through `--player-timeline-track-offset`. That offset is a constant

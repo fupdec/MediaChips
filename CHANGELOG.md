@@ -72,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The File copies panel has even spacing, matching field and button heights and fewer nested frames. A file size now sits next to its source name, and “Content not compared” appears only when there is another copy to compare with. “Add a local copy” and “Find and link file copies” use the same accordion header and expand animation as the blocks above them. Those collapsed headers no longer show a double bottom edge.
 - Double-clicking outside the in-app HTML player closes it even while the video is playing, after the dialog shake finishes. A single click on the scrim still keeps playback going.
 - A single click outside the playing in-app player now shows a short hint on the dimmed background that a double-click closes it. A double-click outside now also closes the zoomed image viewer, the error window and the backups window (unless it is busy), with the same hint.
-- Player seek and volume fills are white. Primary is kept for buffer, loading stripes and stream progress on the timeline.
+- Player seek, volume, buffer, loading stripes and stream progress on the timeline are white.
 - The player seek bar no longer blurs the video behind the track.
 - The unplayed part of the player seek bar has a gray background with a dark edge for better visibility over bright and dark video.
 - The unplayed background and marker ranges on the player seek bar are exactly as thick as the progress fill and share one soft outer edge.
