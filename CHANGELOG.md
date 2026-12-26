@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The File copies panel has even spacing, matching field and button heights and fewer nested frames. A file size now sits next to its source name, and “Content not compared” appears only when there is another copy to compare with. “Add a local copy” and “Find and link file copies” use the same accordion header and expand animation as the blocks above them. Those collapsed headers no longer show a double bottom edge.
 - Double-clicking outside the in-app HTML player closes it even while the video is playing, after the dialog shake finishes. A single click on the scrim still keeps playback going.
 - Player seek and volume fills are white. Primary is kept for buffer, loading stripes and stream progress on the timeline.
+- The player seek bar no longer blurs the video behind the track.
+- The unplayed part of the player seek bar has a gray background with a dark edge for better visibility over bright and dark video.
+- The unplayed background and marker ranges on the player seek bar are exactly as thick as the progress fill and share one soft outer edge.
+- Hovering the player seek bar shows only the dot under the pointer and no longer tints the track up to it.
 - The vertical gap between the player seek bar and the transport buttons matches the vertical gap between the buttons and the bottom edge.
 - Arrow-key seeks show the skipped seconds on the timeline, and volume changes show the percent on the volume bar. Both chips are white and sit on the track.
 - The File copies window is shorter and easier to read: each copy shows its source, availability and a readable path, the preferred copy is chosen with a star, rarely used actions are in a menu, and adding a local copy is folded until needed.
@@ -62,7 +66,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams. Reloading within the same video (transcoding, seeking, quality change) keeps its last frame instead of flashing the thumbnail.
 - The player seek bar no longer drops onto the transport buttons. It stays in the timeline instead of being pinned from a measured offset.
-- Mark range bars on the player timeline keep their own height again and sit centred on the seek track, together with the hover highlight.
+- Mark range bars on the player timeline keep their own height again and sit centred on the seek track.
+- The background, progress, hover dot, markers, A–B loop and trim range on the player timeline all sit on the same line, also right after the player opens or resizes.
+- The timeline hover dot sits above a marker range and under the marker dot.
 - “Download to this device” in the desktop app opened the system browser. The app now asks where to save the file and downloads it itself, with progress, a stop button and a notification that opens the folder; the download is also listed in the operations history of Manage originals.
 - Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.
 - Deleting a folder’s media says that library entries go to Trash and the files stay on disk, instead of announcing file deletion.

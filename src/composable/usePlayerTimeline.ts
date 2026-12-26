@@ -326,36 +326,19 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
     preview_show.value = false
   }
 
-  // Marks are positioned from the timeline bottom; measure where the real
-  // slider track sits so they line up with it exactly.
-  const syncTrackOffset = () => {
-    const el = (slider_progress.value?.$el || slider_progress.value) as HTMLElement | null
-    if (!el?.querySelector) return
-    const track = el.querySelector('.timeline-slider .v-slider-track')
-    if (!track) return
-    const elRect = el.getBoundingClientRect()
-    const trackRect = track.getBoundingClientRect()
-    if (!elRect.height || !trackRect.height) return
-    const offset = elRect.bottom - (trackRect.top + trackRect.height / 2)
-    // Ignore a collapsed or mid-animation measure so marks stay on the track.
-    if (!Number.isFinite(offset) || offset < 8 || offset > 48) return
-    el.style.setProperty('--player-timeline-track-offset', `${Math.round(offset * 2) / 2}px`)
-  }
-
   const resize = () => {
     ++resized.value
-    syncTrackOffset()
   }
 
   const observeTimelineResize = () => {
-    const el = slider_progress.value?.$el || slider_progress.value
+    const el = (slider_progress.value?.$el || slider_progress.value) as HTMLElement | null
     if (!el || typeof ResizeObserver === 'undefined') return
 
     timelineResizeObserver?.disconnect()
     timelineResizeObserver = new ResizeObserver(() => {
       resize()
     })
-    timelineResizeObserver.observe(el as Element)
+    timelineResizeObserver.observe(el)
   }
 
   onMounted(() => {
@@ -363,7 +346,6 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
     window.addEventListener('resize', resize)
     nextTick(() => {
       observeTimelineResize()
-      syncTrackOffset()
     })
   })
 

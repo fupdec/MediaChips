@@ -4,7 +4,7 @@
     @mousemove.capture="saveEvent($event); showPreview($event)"
     @mouseleave="clearPreviewHover"
     @pointerdown="gapSeek"
-    class="timeline pa-0"
+    class="timeline"
     :class="{
       'timeline--studio': player.studioMode,
       'timeline--trim': player.trimMode,
@@ -47,7 +47,7 @@
       ]"
       :style="timelineTrackStyle"
       color="white"
-      :track-color="overlayDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.4)'"
+      track-color="var(--player-seek-track-lane)"
       :track-opacity="1"
       step="0.05"
       min="0"
@@ -58,12 +58,8 @@
     <div
       v-if="player.progress_hover != null && !player.studioMode && !player.trimMode"
       class="timeline-hover"
-      :style="{'--timeline-hover': `${player.progress_hover}%`, '--timeline-progress': `${timelineDisplay.progress}%`}"
+      :style="{'--timeline-hover': `${player.progress_hover}%`}"
     >
-      <div
-        v-if="player.progress_hover > timelineDisplay.progress"
-        class="timeline-hover__range"
-      />
       <div class="timeline-hover__dot"/>
     </div>
     <div
@@ -108,7 +104,6 @@ import PlayerNeighborPreview from '@/components/app/player/PlayerNeighborPreview
 import PlayerTrimRange from '@/components/app/player/PlayerTrimRange.vue'
 import PlayerAbLoopRange from '@/components/app/player/PlayerAbLoopRange.vue'
 import {usePlayerTimeline} from '@/composable/usePlayerTimeline'
-import {injectPlayerOverlayDark} from '@/composable/usePlayerOverlayTheme'
 import type {PlayerMark} from '@/types/player'
 
 defineProps<{
@@ -122,7 +117,6 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
-const overlayDark = injectPlayerOverlayDark()
 
 const {
   nextItem,

@@ -5,6 +5,8 @@ $player-track-inactive-thickness: 6px;
 $player-controls-edge: 16px;
 $player-slider-control-height: 32px;
 $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-thickness}) / 2);
+// Timeline bottom to the seek-track centre. Everything drawn on the track hangs on this one line.
+$player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #{$player-slider-control-height} / 2);
 
 .player {
   display: flex;
@@ -14,6 +16,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
   height: 100%;
   background: #000;
   overflow: hidden;
+  --player-seek-track-lane: rgba(144, 144, 150, 0.86);
   border-radius: 15px;
   &.no-cursor {
     cursor: none;
@@ -214,7 +217,6 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
       pointer-events: none;
       user-select: none;
     }
-
 
     // The canvas is laid out like the <video> it stands in for.
     > .player-held-frame {
@@ -890,7 +892,8 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
   .timeline-slider {
     margin: 0;
 
-    // Vuetify sizes the fill and background differently; pin them to one thickness.
+    // Vuetify makes the track 2px taller than its lane. One height for the track, the lane
+    // and the fill, so the unplayed part never looks thicker than the progress.
     &.v-slider.v-input--horizontal {
       > .v-input__control,
       .v-slider__container {
@@ -898,12 +901,20 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
         min-height: $player-slider-control-height;
       }
 
-      .v-slider-track__background {
-        height: $player-track-inactive-thickness;
-      }
-
+      .v-slider-track,
+      .v-slider-track__background,
       .v-slider-track__fill {
         height: $player-track-thickness;
+      }
+
+      // Pin the lane and the fill to the track box instead of their static flex position.
+      .v-slider-track {
+        position: relative;
+      }
+
+      .v-slider-track__background,
+      .v-slider-track__fill {
+        top: 0;
       }
     }
 
@@ -981,9 +992,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
   .timeline.v-card-actions {
     --player-timeline-preview-height: clamp(100px, 15vh, 180px);
     --player-timeline-preview-offset: 50px;
-    --player-timeline-track-offset: 19px;
-    --player-track-height: 4px;
-    --player-mark-range-height: 3px;
+    --player-timeline-track-offset: #{$player-track-offset};
 
     position: relative;
     overflow: visible;
@@ -994,6 +1003,9 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     align-items: stretch;
     gap: 0;
     min-height: 52px;
+    // Vuetify card actions pad every side; keep the seek bar flush and only
+    // leave the vertical gap that matches the space under the buttons.
+    padding: 0;
     // Vertical gap from the track down to the buttons matches the gap under the buttons.
     padding-bottom: calc(#{$player-controls-edge} - #{$player-track-below});
     // The whole block seeks on press (see gapSeek), so it shows the hand cursor everywhere.
@@ -1004,25 +1016,16 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     &:hover .mark {
       --mark-dot-size: 12px;
     }
-    // YouTube-style hover: lighten the track from the playhead to the pointer and show a dot there.
+    // Hover shows only a dot under the pointer; the track itself keeps its colours.
     .timeline-hover {
       position: absolute;
       left: 0;
       right: 0;
-      bottom: var(--player-timeline-track-offset, 19px);
+      bottom: var(--player-timeline-track-offset);
       height: 0;
-      z-index: 2;
+      // Above the mark range, below the mark dot.
+      z-index: 3;
       pointer-events: none;
-
-      &__range {
-        position: absolute;
-        top: calc($player-track-inactive-thickness / -2);
-        height: $player-track-inactive-thickness;
-        left: var(--timeline-progress, 0%);
-        width: calc(var(--timeline-hover, 0%) - var(--timeline-progress, 0%));
-        border-radius: 99px;
-        background: rgba(255, 255, 255, 0.45);
-      }
 
       &__dot {
         position: absolute;
@@ -1039,8 +1042,8 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     .timeline-skip-chip {
       position: absolute;
       left: clamp(22px, var(--timeline-progress, 0%), calc(100% - 22px));
-      bottom: var(--player-timeline-track-offset, 19px);
-      z-index: 4;
+      bottom: var(--player-timeline-track-offset);
+      z-index: 5;
       transform: translate(-50%, 50%);
       min-width: 36px;
       padding: 2px 8px;
@@ -1055,8 +1058,8 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
       pointer-events: none;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     }
-    // The seek track stays in flow. Marks, hover and the skip chip follow
-    // --player-timeline-track-offset, which is measured from the real track.
+    // The seek track stays in flow, its distance to the bottom edge is fixed. Marks, hover,
+    // the A-B loop, trim and the skip chip follow --player-timeline-track-offset.
     > .timeline-slider.v-slider.v-input--horizontal {
       position: relative;
       width: 100%;
@@ -1084,7 +1087,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
       position: absolute;
       left: 0;
       right: 0;
-      top: 16px;
+      bottom: calc(var(--player-timeline-track-offset) - 16px);
       height: 32px;
       pointer-events: none;
       z-index: 5;
@@ -1122,7 +1125,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
       position: absolute;
       left: 0;
       right: 0;
-      top: 16px;
+      bottom: calc(var(--player-timeline-track-offset) - 16px);
       height: 32px;
       pointer-events: none;
       z-index: 6;
@@ -1247,7 +1250,10 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     }
     .v-slider-track {
       margin: 0;
-      backdrop-filter: blur(10px);
+    }
+    // The edge is outside the track: an inset one makes the gray lane look thinner than the fill.
+    .timeline-slider .v-slider-track {
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16), 0 0 7px 1px rgba(0, 0, 0, 0.25);
     }
     // Vuetify adds .v-slider-track__background--opacity { opacity: 0.38 } whenever
     // `color` is set; that made the unplayed lane look washed out despite track-color.
@@ -1383,29 +1389,29 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
 
     cursor: pointer;
     position: absolute;
-    bottom: var(--player-timeline-track-offset, 19px);
+    bottom: var(--player-timeline-track-offset);
     width: 0;
     height: 0;
-    z-index: 3;
+    // No stacking context here: the range stays under the hover dot, the mark dot stays above it.
 
     // Range bar is centred on the seek track, same as the mark dot.
     .timeline {
       position: absolute;
       left: 0;
-      top: 0;
+      // Not a transform: that one skips pixel snapping and can land half a pixel off the track.
+      top: calc($player-track-thickness / -2);
       bottom: auto;
       height: $player-track-thickness;
       min-height: 0;
       padding: 0;
       display: block;
-      transform: translateY(-50%);
+      z-index: 2;
       min-width: 2px;
       border-radius: 99px;
       background: var(--mark-color);
       opacity: 0.55;
       pointer-events: none;
       transition:
-        height 0.2s cubic-bezier(0.2, 0.9, 0.25, 1),
         opacity 0.15s ease,
         background-color 0.15s ease;
     }
@@ -1429,7 +1435,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
         width 0.15s ease,
         height 0.15s ease,
         box-shadow 0.15s ease;
-      z-index: 1;
+      z-index: 4;
 
       // Bigger invisible hit area around the small dot.
       &::before {
@@ -1477,7 +1483,6 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     }
 
     &:hover .timeline {
-      height: $player-track-thickness;
       opacity: 1;
       background: var(--mark-color-raw);
     }
@@ -1485,7 +1490,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     .tooltip {
       position: absolute;
       padding: 0;
-      bottom: calc(var(--player-timeline-preview-offset) - var(--player-timeline-track-offset, 19px));
+      bottom: calc(var(--player-timeline-preview-offset) - var(--player-timeline-track-offset));
       width: auto;
       height: var(--player-timeline-preview-height);
       min-height: 100px;
@@ -1651,7 +1656,7 @@ $player-track-below: calc((#{$player-slider-control-height} - #{$player-track-th
     left: 0;
     right: 0;
     // Lifted 12px above the track centre: below it the press seeks, above it marks are created.
-    bottom: calc(var(--player-timeline-track-offset, 19px) + 12px);
+    bottom: calc(var(--player-timeline-track-offset) + 12px);
     height: calc(6px + var(--marks-track-lanes, 1) * 22px);
     border-radius: 8px;
     background: rgba(18, 18, 20, 0.94);

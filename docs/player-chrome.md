@@ -51,16 +51,23 @@ broadly — the mark form / trim dock also live there and must keep theme CTAs
 
 ## Seek / volume track
 
-Seek and volume **fills** use `color="white"`, as does the timeline hover range
-and dot. Unplayed lanes use a light translucent `track-color` on the dark player
-overlay (`rgba(255,255,255,0.38)`), so the full lane stays visible on black
-frames; the light overlay theme uses `rgba(0,0,0,0.4)`. Matching 6px thickness
-keeps the lane readable without a rim outline. Vuetify’s default
-`.v-slider-track__background--opacity` (0.38) is forced back to `1` in the player.
-Independent of chrome tint. Buffer, loading stripes and stream remainders keep
-the primary accent. The seek bar stays in normal flow inside the timeline;
-marks, mark ranges, hover and the skip chip are vertically centred on the
-measured track. The gap under the track matches the gap under the transport buttons. Arrow-key seeks
+Seek and volume **fills** use `color="white"`, as does the timeline hover
+dot; hovering does not tint the track. The unplayed seek lane uses a medium gray fill
+(`--player-seek-track-lane`) in both HTML5 and native mpv; a muted edge is drawn outside the whole track. The unplayed volume lane stays a light
+translucent `track-color` (`rgba(255,255,255,0.38)`) because it sits on the volume
+button. The seek track, its background, the progress fill and marker
+ranges all use `$player-track-thickness` (6px) and stay centred on the seek track.
+The volume lane is 6px too.
+Vuetify’s default `.v-slider-track__background--opacity` (0.38) is forced back to
+`1` in the player. Buffer, loading stripes and stream remainders keep
+the primary accent. The seek track itself has no backdrop blur, so the picture stays sharp along the bar.
+The seek bar stays in normal flow inside the timeline;
+marks, mark ranges, hover, the A-B loop, trim and the skip chip are vertically
+centred on it through `--player-timeline-track-offset`. That offset is a constant
+derived in `player.scss` from the control height and the bottom gap; it is not
+measured at runtime, because a measure taken while the player animates is wrong. The hover
+dot paints above a mark range and under the mark dot. The gap
+under the track matches the gap under the transport buttons. Arrow-key seeks
 put a white skip-seconds chip on the timeline; volume changes put a white percent
 chip on the volume track.
 
