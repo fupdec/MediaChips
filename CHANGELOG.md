@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Folder tags and path filters are up to date right after moving files.
 - Moving or renaming a folder in the file browser updates its cards all together. A card whose new path is already taken no longer stops the rest, and on Linux folders that differ only in letter case are not mixed up.
 - Watched folders on network and external disks are read less often when reading them is slow, and never several times at once. Copying many files into a large watched folder no longer freezes the app.
+- The app no longer reads the whole history of file operations every second while idle.
 - Adding web videos works again after the app was closed or crashed during the first yt-dlp download.
 - Looking for duplicates before adding now checks every selected media type; with all types selected only the first one was checked.
 - After adding a mix of videos and other files, the library enhancement offers its video steps and runs them only for the videos.

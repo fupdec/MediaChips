@@ -98,6 +98,8 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
   let controller: AbortController | undefined
   let runningJob: {id: string; sqlite: ApiDb['sqlite']} | undefined
   let initializedFor: unknown
+  /** Library known to have nothing queued; the once-a-second tick then skips reading the whole job history. */
+  let idleFor: unknown
   const uploads = new Set<string>()
   const directoryFor = (db: ApiDb) => options.directory || offlineDirectory(db) + '-uploads'
   const connectionVersion = (db: ApiDb, id: string) => {
@@ -105,8 +107,12 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
     if (!row) throw sourceError('not_found', 404)
     return createHash('sha256').update(row.config + '\n' + row.credentialRef).digest('hex')
   }
-  const persist = (db: ApiDb, job: OriginalJob) => db.drizzle.insert(originalOperationJobs).values({id: job.id, payload: JSON.stringify(job)})
-    .onConflictDoUpdate({target: originalOperationJobs.id, set: {payload: JSON.stringify(job)}}).run()
+  const persist = (db: ApiDb, job: OriginalJob) => {
+    if (job.state === 'queued') idleFor = undefined
+    const payload = JSON.stringify(job)
+    db.drizzle.insert(originalOperationJobs).values({id: job.id, payload})
+      .onConflictDoUpdate({target: originalOperationJobs.id, set: {payload}}).run()
+  }
   const readJobs = (db: ApiDb) => db.drizzle.select().from(originalOperationJobs).orderBy(sql`rowid`).all().map(row => JSON.parse(row.payload) as OriginalJob)
   const load = (db: ApiDb, id: string) => {
     const row = db.drizzle.select().from(originalOperationJobs).where(eq(originalOperationJobs.id, id)).get()
@@ -538,8 +544,9 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
     if (busy || disposed) return
     const pinned = pinSourceDb(publicDb)
     initialize(pinned.db)
+    if (idleFor === pinned.db.sqlite) return
     const job = readJobs(pinned.db).find(job => job.state === 'queued')
-    if (!job) return
+    if (!job) { idleFor = pinned.db.sqlite; return }
     const locks = [...new Set(job.items.flatMap(item => [item.source, item.target].filter((ref): ref is OriginalTarget => !!ref).map(ref => `${pinned.db.sqlite.name}:${ref.connectionId || 'local'}`)))]
     if (locks.some(lock => sourceOperationLocks.has(lock))) return
     locks.forEach(lock => sourceOperationLocks.add(lock))

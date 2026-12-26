@@ -54,6 +54,16 @@ describe('durable original operations', () => {
     undoMove: {jobId: job.id, itemId: job.items[0].id},
   })
 
+  it('stops reading the job history while nothing is queued, and wakes up for a new job', async () => {
+    await run([{kind: 'rename', mediaId: id, target: target('renamed.mp4'), conflict: 'fail'}])
+    await service.tick()
+    const parse = vi.spyOn(JSON, 'parse')
+    await service.tick(); await service.tick()
+    expect(parse).not.toHaveBeenCalled()
+    parse.mockRestore()
+    expect((await run([{kind: 'rename', mediaId: id, target: target('again.mp4'), conflict: 'fail'}])).state).toBe('completed')
+  })
+
   it('restores the same inode after reopening the journal and refuses replay or a different target', async () => {
     const inode = fs.statSync(original).ino
     const job = await organize()
