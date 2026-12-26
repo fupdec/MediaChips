@@ -337,6 +337,8 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
     const trackRect = track.getBoundingClientRect()
     if (!elRect.height || !trackRect.height) return
     const offset = elRect.bottom - (trackRect.top + trackRect.height / 2)
+    // Ignore a collapsed or mid-animation measure so marks stay on the track.
+    if (!Number.isFinite(offset) || offset < 8 || offset > 48) return
     el.style.setProperty('--player-timeline-track-offset', `${Math.round(offset * 2) / 2}px`)
   }
 

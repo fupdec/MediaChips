@@ -35,7 +35,9 @@ interface PlayerStoreLike extends Partial<PictureStoreLike>, Partial<AbLoopStore
   fullscreen?: boolean
   currentTime?: number
   player?: { currentTime: number } | null
-  playerJumpTo?: (time: number) => void
+  playerJumpTo?: (time: number, options?: { silent?: boolean }) => void
+  showSkipHint?: (seconds: number) => void
+  duration?: number
 }
 
 export function shouldHandlePlayerShortcut(event: KeyboardEvent, playerStore: PlayerStoreLike): boolean {
@@ -98,7 +100,14 @@ function seekByDelta(playerStore: PlayerStoreLike, delta: number, event: Keyboar
   if (shouldThrottleSeek(event)) return false
 
   const baseTime = playerStore.currentTime ?? playerStore.player.currentTime
-  playerStore.playerJumpTo?.(baseTime + delta)
+  const duration = playerStore.duration
+  let target = baseTime + delta
+  if (target < 0) target = 0
+  else if (typeof duration === 'number' && Number.isFinite(duration) && target > duration) target = duration
+  const skipped = target - baseTime
+  // The skip chip is the feedback; the centre timestamp would cover the picture on every arrow press.
+  playerStore.playerJumpTo?.(target, { silent: true })
+  if (skipped !== 0) playerStore.showSkipHint?.(skipped)
   return true
 }
 

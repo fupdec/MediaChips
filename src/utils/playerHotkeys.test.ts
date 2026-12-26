@@ -46,7 +46,46 @@ describe('handlePlayerKeydown seek', () => {
       },
     })
 
-    expect(playerJumpTo).toHaveBeenCalledWith(325)
+    expect(playerJumpTo).toHaveBeenCalledWith(325, { silent: true })
+  })
+
+  it('reports the skipped seconds for the timeline chip', () => {
+    const playerJumpTo = vi.fn()
+    const showSkipHint = vi.fn()
+    const event = new KeyboardEvent('keydown', { code: 'ArrowRight' })
+
+    handlePlayerKeydown(event, {
+      playerStore: {
+        active: true,
+        currentTime: 12,
+        duration: 100,
+        player: { currentTime: 12 },
+        playerJumpTo,
+        showSkipHint,
+      },
+    })
+
+    expect(showSkipHint).toHaveBeenCalledWith(10)
+  })
+
+  it('reports only the seconds that remain at the end of the file', () => {
+    const playerJumpTo = vi.fn()
+    const showSkipHint = vi.fn()
+    const event = new KeyboardEvent('keydown', { code: 'ArrowRight' })
+
+    handlePlayerKeydown(event, {
+      playerStore: {
+        active: true,
+        currentTime: 96,
+        duration: 100,
+        player: { currentTime: 96 },
+        playerJumpTo,
+        showSkipHint,
+      },
+    })
+
+    expect(playerJumpTo).toHaveBeenCalledWith(100, { silent: true })
+    expect(showSkipHint).toHaveBeenCalledWith(4)
   })
 
   it('falls back to element time when store time is unavailable', () => {
@@ -61,7 +100,7 @@ describe('handlePlayerKeydown seek', () => {
       },
     })
 
-    expect(playerJumpTo).toHaveBeenCalledWith(32)
+    expect(playerJumpTo).toHaveBeenCalledWith(32, { silent: true })
   })
 })
 

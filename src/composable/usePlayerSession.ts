@@ -58,6 +58,12 @@ import {
   isPlayerChromeMenuOpen,
   isPointerOverPlayerControls,
 } from '@/utils/playerControlsVisibility'
+import {
+  createDelayedClose,
+  createOutsideDoubleClickCloser,
+  PLAYER_CLICK_SHAKE_MS,
+  shouldCloseHtmlPlayerOnOutsideClick,
+} from '@/utils/playerOutsideClose'
 
 export function usePlayerSession() {
   const appStore = useAppStore()
@@ -231,6 +237,14 @@ export function usePlayerSession() {
     {immediate: true},
   )
 
+  const outsideDoubleClick = createOutsideDoubleClickCloser()
+  const closeAfterShake = createDelayedClose({
+    delayMs: PLAYER_CLICK_SHAKE_MS,
+    close: () => {
+      void closePlayer()
+    },
+  })
+
   const closePlayer = async () => {
     const {stopSimilarRadio} = await import('@/services/similarRadio')
     stopSimilarRadio({silent: true})
@@ -249,6 +263,8 @@ export function usePlayerSession() {
     }
 
     abortVideoPlayback(playerStore.player)
+    outsideDoubleClick.reset()
+    closeAfterShake.cancel()
     playerStore.active = false
     playerStore.playbackError = false
     playerStore.transcodeStatus = 'none'
@@ -270,6 +286,7 @@ export function usePlayerSession() {
     playerStore.webVideoAdaptive = false
     playerStore.playbackSourceInfo = null
     playerStore.webVideoFrameReady = false
+    playerStore.mediaOpening = false
     playerStore.clearBackgroundStatus()
     isReady.value = false
 
@@ -306,6 +323,17 @@ export function usePlayerSession() {
     await closePlayer()
   }
 
+  const onPlayerClickOutside = () => {
+    const isDoubleClick = outsideDoubleClick.registerClick()
+    if (!shouldCloseHtmlPlayerOnOutsideClick({
+      paused: playerStore.paused,
+      fullscreen: playerStore.fullscreen,
+      isDoubleClick,
+    })) return
+    // click:outside runs before Vuetify starts the 150ms shake; wait so it can finish.
+    closeAfterShake.request()
+  }
+
   const playerWrapperProps = computed(() => {
     if (isPlayerWindow.value) {
       return {
@@ -315,9 +343,11 @@ export function usePlayerSession() {
 
     return {
       'onUpdate:modelValue': closePlayer,
+      'onClick:outside': onPlayerClickOutside,
       modelValue: isActive.value,
-      // Keep the dialog while playing or fullscreen so a scrim/Escape click does not
-      // abort playback; paused + windowed still allows closing via the overlay.
+      // Keep the dialog while playing or fullscreen so a single scrim/Escape click does
+      // not abort playback; paused + windowed still allows closing via the overlay.
+      // A double-click on the scrim still closes while playing (see onPlayerClickOutside).
       // Leave click animation on: Vuetify shakes the content on a blocked scrim click.
       persistent: !playerStore.paused || playerStore.fullscreen,
       contentClass: playerDialogClass.value,
@@ -472,11 +502,7 @@ export function usePlayerSession() {
     playerStore.player.volume = volume
     playerStore.volume = volume
     persistPlayerVolume(volume)
-
-    playerStore.changePlayerStatusText({
-      text: (volume * 100).toFixed() + ' %',
-      icon: 'volume-high',
-    })
+    playerStore.showVolumeHint()
   }
 
   const onVideoWheel = (event: WheelEvent) => {
@@ -525,6 +551,7 @@ export function usePlayerSession() {
 
     if (canSeekSameMedia) {
       const videoEl = playerStore.player
+      playerStore.mediaOpening = false
       playerStore.playerJumpTo(start)
       playerStore.changePlayerStatusText({
         text: `${playerStore.nowPlaying + 1}. ${n.name}`,
@@ -542,6 +569,7 @@ export function usePlayerSession() {
       return
     }
 
+    playerStore.mediaOpening = true
     await loadSrc(n, start)
   }
 
@@ -849,6 +877,7 @@ export function usePlayerSession() {
     eventBus.off('playVideo', handlePlayVideoEvent)
     detachPlayerWindowBridge()
     clearTimeout(timeoutControls.value)
+    closeAfterShake.cancel()
     document.removeEventListener('fullscreenchange', exitHandler)
     document.removeEventListener('mozfullscreenchange', exitHandler)
     document.removeEventListener('MSFullscreenChange', exitHandler)

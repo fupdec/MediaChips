@@ -46,7 +46,7 @@
         },
       ]"
       :style="timelineTrackStyle"
-      color="primary"
+      color="white"
       :track-color="overlayDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.4)'"
       :track-opacity="1"
       step="0.05"
@@ -65,6 +65,16 @@
         class="timeline-hover__range"
       />
       <div class="timeline-hover__dot"/>
+    </div>
+    <div
+      v-if="skipHintSeconds != null"
+      class="timeline-skip-chip"
+      :style="{'--timeline-progress': `${timelineDisplay.progress}%`}"
+      role="status"
+      aria-live="polite"
+      :aria-label="skipHintAria"
+    >
+      {{ formatSkipHint(skipHintSeconds) }}
     </div>
     <PlayerTrimRange :controls-width="controls_width"/>
 
@@ -87,8 +97,10 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {usePlayerNeighborPreview} from '@/composable/usePlayerNeighborPreview'
+import {formatSkipHint} from '@/utils/playerSeekHint'
 import Preview from '@/components/app/player/Preview.vue'
 import Mark from '@/components/app/player/Mark.vue'
 import PlayerMarksTrack from '@/components/app/player/PlayerMarksTrack.vue'
@@ -141,6 +153,17 @@ const {
   jumpToMark,
   resize,
 } = usePlayerTimeline({emit})
+
+const skipHintSeconds = computed(() => player.value.skipHintSeconds)
+
+const skipHintAria = computed(() => {
+  const seconds = skipHintSeconds.value
+  if (seconds == null) return ''
+  const count = Math.abs(Math.round(seconds))
+  return seconds < 0
+    ? t('player.controls.skip_hint_back', {seconds: count})
+    : t('player.controls.skip_hint_forward', {seconds: count})
+})
 
 const onRemoveMark = (mark: PlayerMark) => {
   emit('removeMark', mark)

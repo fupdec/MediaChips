@@ -51,14 +51,18 @@ broadly — the mark form / trim dock also live there and must keep theme CTAs
 
 ## Seek / volume track
 
-Seek and volume **fills** use `color="primary"`. Unplayed lanes use a light
-translucent `track-color` on the dark player overlay
-(`rgba(255,255,255,0.38)`), so the full lane stays visible on black frames; the
-light overlay theme uses `rgba(0,0,0,0.4)`. Matching 6px thickness keeps the
-lane readable without a rim outline. Vuetify’s default
+Seek and volume **fills** use `color="white"`, as does the timeline hover range
+and dot. Unplayed lanes use a light translucent `track-color` on the dark player
+overlay (`rgba(255,255,255,0.38)`), so the full lane stays visible on black
+frames; the light overlay theme uses `rgba(0,0,0,0.4)`. Matching 6px thickness
+keeps the lane readable without a rim outline. Vuetify’s default
 `.v-slider-track__background--opacity` (0.38) is forced back to `1` in the player.
-Independent of chrome tint. Timeline hover/buffer/loading stripes and status
-progress fills follow the same primary accent.
+Independent of chrome tint. Buffer, loading stripes and stream remainders keep
+the primary accent. The seek bar stays in normal flow inside the timeline;
+marks, mark ranges, hover and the skip chip are vertically centred on the
+measured track. The gap under the track matches the gap under the transport buttons. Arrow-key seeks
+put a white skip-seconds chip on the timeline; volume changes put a white percent
+chip on the volume track.
 
 ## Bottom scrim
 

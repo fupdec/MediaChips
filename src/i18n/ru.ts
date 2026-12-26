@@ -5333,6 +5333,9 @@ const ru = {
       transcode_quality_480: '480p',
       up_next: 'Далее',
       up_next_hint: 'Нажмите, чтобы воспроизвести сейчас',
+      skip_hint_forward: 'Перемотка вперёд на {seconds} с',
+      skip_hint_back: 'Перемотка назад на {seconds} с',
+      volume_hint: '{percent}%',
     },
     mark_dialog: {
       tag_categories: 'Категории тегов для видеометок',

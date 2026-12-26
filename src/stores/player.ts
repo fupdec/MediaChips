@@ -12,6 +12,11 @@ import type { PlayerAspectMode } from '@/utils/playerAspect'
 import type { PlayerRotation } from '@/utils/playerVideoGeometry'
 import { createDefaultPlayerFilters, type PlayerVideoFilters } from '@/utils/playerVideoFilters'
 import { createAbLoop, type AbLoop } from '@/utils/playerAbLoop'
+import {
+  accumulateSkipSeconds,
+  PLAYER_HINT_MS,
+  volumeHintPercent,
+} from '@/utils/playerSeekHint'
 import type { SubtitleTrack } from '@shared/subtitles'
 import type { PlaybackSourceInfo } from '@shared/webVideo'
 
@@ -63,6 +68,8 @@ export const usePlayerStore = defineStore('player', {
     /** Reported by the server once it picked the copy (or offline cache) it streams from. */
     playbackSourceInfo: null as PlaybackSourceInfo | null,
     webVideoFrameReady: false,
+    /** True while a new file is opening and the previous picture must stay covered. */
+    mediaOpening: false,
 
     duration: 1,
     volume: 1,
@@ -99,6 +106,12 @@ export const usePlayerStore = defineStore('player', {
     currentTimeTimeout: -1 as IntervalHandle | number,
     seekTime: 0,
     seeking: false,
+    /** Accumulated arrow-key skip shown on the timeline; null when the chip is hidden. */
+    skipHintSeconds: null as number | null,
+    skipHintTimeout: -1 as TimeoutHandle | number,
+    /** Volume percent shown on the volume bar; null when the chip is hidden. */
+    volumeHintPercent: null as number | null,
+    volumeHintTimeout: -1 as TimeoutHandle | number,
     playbackError: false,
     transcodeStatus: 'none' as string,
     transcodeError: null as string | null,
@@ -302,6 +315,22 @@ export const usePlayerStore = defineStore('player', {
         this.statusColor = null
         this.statusDetails = null
       }, 3000)
+    },
+    showSkipHint(delta: number) {
+      const next = accumulateSkipSeconds(this.skipHintSeconds, delta)
+      this.skipHintSeconds = next === 0 ? null : next
+      clearTimeout(this.skipHintTimeout as TimeoutHandle)
+      if (this.skipHintSeconds == null) return
+      this.skipHintTimeout = setTimeout(() => {
+        this.skipHintSeconds = null
+      }, PLAYER_HINT_MS)
+    },
+    showVolumeHint() {
+      this.volumeHintPercent = volumeHintPercent(this.volume, this.muted)
+      clearTimeout(this.volumeHintTimeout as TimeoutHandle)
+      this.volumeHintTimeout = setTimeout(() => {
+        this.volumeHintPercent = null
+      }, PLAYER_HINT_MS)
     },
     setBackgroundStatus({ text, icon }: { text: string; icon: string }) {
       this.backgroundStatusText = text

@@ -23,4 +23,14 @@ describe('overlay scroll-block override', () => {
     )
     expect(source).toMatch(/scrollStrategy:\s*'none'/)
   })
+
+  it('closes the playing HTML player on a double-click outside the dialog', () => {
+    const source = readFileSync(
+      path.join(__dirname, '../../composable/usePlayerSession.ts'),
+      'utf8',
+    )
+    expect(source).toMatch(/'onClick:outside':\s*onPlayerClickOutside/)
+    expect(source).toMatch(/shouldCloseHtmlPlayerOnOutsideClick/)
+    expect(source).toMatch(/closeAfterShake\.request\(\)/)
+  })
 })

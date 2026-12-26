@@ -30,20 +30,32 @@
           <v-hotkey keys="m"/>
         </div>
       </v-btn>
-      <v-slider
-        v-model="displayVolume"
-        @wheel.prevent.stop="handleVolumeSliderWheel"
-        class="volume-slider ma-0 pl-2 pr-6"
-        color="primary"
-        :track-color="overlayDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.4)'"
-        :track-opacity="1"
-        width="100"
-        min="0"
-        step="0.05"
-        max="1"
-        :track-size="6"
-        hide-details
-      />
+      <div class="volume-slider-wrap">
+        <v-slider
+          v-model="displayVolume"
+          @wheel.prevent.stop="handleVolumeSliderWheel"
+          class="volume-slider ma-0 pl-2 pr-6"
+          color="white"
+          :track-color="overlayDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.4)'"
+          :track-opacity="1"
+          width="100"
+          min="0"
+          step="0.05"
+          max="1"
+          :track-size="6"
+          hide-details
+        />
+        <div
+          v-if="playerStore.volumeHintPercent != null"
+          class="volume-hint-chip"
+          :style="{'--volume-progress': `${playerStore.volumeHintPercent}%`}"
+          role="status"
+          aria-live="polite"
+          :aria-label="t('player.controls.volume_hint', {percent: playerStore.volumeHintPercent})"
+        >
+          {{ t('player.controls.volume_hint', {percent: playerStore.volumeHintPercent}) }}
+        </div>
+      </div>
     </v-btn-group>
 </template>
 
@@ -71,6 +83,7 @@ const displayVolume = computed({
   set: (volume: number) => {
     playerStore.volume = volume
     if (volume > 0) playerStore.muted = false
+    playerStore.showVolumeHint()
   },
 })
 </script>

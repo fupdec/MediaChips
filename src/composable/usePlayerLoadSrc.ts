@@ -262,6 +262,7 @@ export function createPlayerLoadSrc({
     disposeRemoteLoad()
     const remoteController = new AbortController()
     remoteLoadController = remoteController
+    playerStore.mediaOpening = true
     if (usesCopyOrRemoteSource(media)) {
       playerStore.cancelRemoteLoadHandler = () => {
         if (isLoadSrcStale(session)) return
@@ -272,6 +273,7 @@ export function createPlayerLoadSrc({
         clearInterval(playerStore.currentTimeTimeout)
         playerStore.webVideoLoading = false
         playerStore.webVideoFrameReady = false
+        playerStore.mediaOpening = false
         playerStore.paused = true
         playerStore.currentTime = 0
         playerStore.bufferedRanges = []
@@ -298,7 +300,9 @@ export function createPlayerLoadSrc({
     }
     try {
       disposeWebVideo(playerStore.player)
-      if (playerStore.player && (usesCopyOrRemoteSource(media) || isRemoteMediaPath(playerStore.media?.path))) {
+      // Drop the previous file immediately so a slow stream cannot keep its last frame
+      // (or keep playing) while the next source is still being prepared.
+      if (playerStore.player) {
         playerStore.player.pause()
         playerStore.player.removeAttribute('src')
         playerStore.player.load()
@@ -329,6 +333,7 @@ export function createPlayerLoadSrc({
         console.error('Player: No playable video found in playlist:', media?.path)
         playerStore.is_file_exists = false
         playerStore.playbackError = true
+        playerStore.mediaOpening = false
         isReady.value = true
         return
       }
@@ -344,6 +349,7 @@ export function createPlayerLoadSrc({
       if (!videoEl) {
         console.error('Player: Video element is not available')
         playerStore.playbackError = true
+        playerStore.mediaOpening = false
         isReady.value = true
         return
       }
@@ -422,6 +428,7 @@ export function createPlayerLoadSrc({
               if (isLoadSrcStale(session)) return
               playerStore.transcodeError = remoteSourceErrorMessage(error, t)
               playerStore.playbackError = true
+              playerStore.mediaOpening = false
               isReady.value = true
             }, targetStartTime)
           }
@@ -450,6 +457,7 @@ export function createPlayerLoadSrc({
         } else {
           liveSession.failTranscode(usesCopyOrRemoteSource(media) ? remoteSourceErrorMessage(error, t) : playbackErrorMessage(error, 'Failed to prepare video source'))
         }
+        playerStore.mediaOpening = false
         isReady.value = true
         return
       }
@@ -484,7 +492,11 @@ export function createPlayerLoadSrc({
         await liveSession.clearLiveTranscodeHandlers()
         return
       }
-      if (playerStore.playbackError) { isReady.value = true; return }
+      if (playerStore.playbackError) {
+        playerStore.mediaOpening = false
+        isReady.value = true
+        return
+      }
       if (!options.preservePlayback) dialogsStore.closeMarkAdding()
       if (isPlayerWindow.value) updatePlayerWindowTitle(media)
       playerStore.changePlayerStatusText({
@@ -523,6 +535,7 @@ export function createPlayerLoadSrc({
             playerStore.playbackError = true
             playerStore.transcodeError = remoteSourceErrorMessage(remoteMediaError(videoEl.error), t)
             playerStore.paused = Boolean(options.paused)
+            playerStore.mediaOpening = false
           } else playerStore.paused = true
         }
       }
@@ -533,6 +546,7 @@ export function createPlayerLoadSrc({
       if (isLoadSrcStale(session)) return
       playerStore.playbackError = true
       playerStore.transcodeError = usesCopyOrRemoteSource(media) ? remoteSourceErrorMessage(error, t) : playbackErrorMessage(error, t('media.adding.web_video_playback_error'))
+      playerStore.mediaOpening = false
       isReady.value = true
     } finally {
       if (!isLoadSrcStale(session)) {
@@ -606,7 +620,9 @@ export function createPlayerLoadSrc({
           thumb = resolveMediaThumbDisplayUrl(appStore.mediaPath, 'audios', item.id)
             || '/images/unavailable.png'
         } else {
-          thumb = '/images/unavailable.png'
+          thumb = item.id > 0
+            ? (resolveMediaThumbDisplayUrl(appStore.mediaPath, 'videos', item.id) || '/images/unavailable.png')
+            : '/images/unavailable.png'
         }
       }
       return {
@@ -617,7 +633,14 @@ export function createPlayerLoadSrc({
     })
     isReady.value = false
     playerStore.playbackError = false
+    playerStore.mediaOpening = true
     playerStore.active = true
+    const foundIndex = playerStore.playlist.findIndex((item) => {
+      if (media.key && item.key) return item.key === media.key
+      if (media.markId != null && item.markId != null) return Number(item.markId) === Number(media.markId)
+      return Number(item.id) === Number(media.id)
+    })
+    if (foundIndex >= 0) playerStore.nowPlaying = foundIndex
     updatePlayerWindowTitle(media)
     await nextTick()
     const startTime = time != null && Number.isFinite(Number(time))

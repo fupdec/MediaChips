@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Double-clicking outside the in-app HTML player closes it even while the video is playing, after the dialog shake finishes. A single click on the scrim still keeps playback going.
+- Player seek and volume fills are white. Primary is kept for buffer, loading stripes and stream progress on the timeline.
+- The vertical gap between the player seek bar and the transport buttons matches the vertical gap between the buttons and the bottom edge.
+- Arrow-key seeks show the skipped seconds on the timeline, and volume changes show the percent on the volume bar. Both chips are white and sit on the track.
 - The window for adding media has one main button and labelled import settings, lists everything you have selected with a way to remove each entry, and asks before closing would lose the selection. On a phone its bottom bar takes two compact rows.
 - The window of the adding process sums up the result in one line, opens the tab that explains it (errors or existing files when nothing was added) and shows files in larger rows that wrap long paths.
 - Enhancing added files takes one button: it says what will be done, and everything else is in a plain list under “Configure”, with a note about models to download. Tagging by names and face search are started only there.
@@ -44,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams.
+- The player seek bar no longer drops onto the transport buttons. It stays in the timeline instead of being pinned from a measured offset.
+- Mark range bars on the player timeline keep their own height again and sit centred on the seek track, together with the hover highlight.
 - Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.
 - Deleting a folder’s media says that library entries go to Trash and the files stay on disk, instead of announcing file deletion.
 - Confirmations for deleting markers and playlists mention Trash in every language, and the Italian, Korean, Polish, Turkish and Traditional Chinese playlist confirmation no longer shows a stray “\n”.

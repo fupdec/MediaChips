@@ -5333,6 +5333,9 @@ const en = {
       transcode_quality_480: '480p',
       up_next: 'Up next',
       up_next_hint: 'Click to play now',
+      skip_hint_forward: 'Skipped forward {seconds} seconds',
+      skip_hint_back: 'Skipped back {seconds} seconds',
+      volume_hint: '{percent}%',
     },
     mark_dialog: {
       tag_categories: 'Video marker tag categories',

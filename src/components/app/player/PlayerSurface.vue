@@ -83,16 +83,7 @@
             ref="nativeHostEl"
             class="native-video-host"
             aria-hidden="true"
-          >
-            <!-- mpv keeps the previous file's last frame until the new one decodes: cover it with the thumb. -->
-            <img
-              v-if="nativePosterVisible && videoPoster"
-              :src="videoPoster"
-              class="native-video-poster"
-              alt=""
-              draggable="false"
-            >
-          </div>
+          />
 
           <video
             v-show="!playerStore.nativeEngine"
@@ -103,6 +94,21 @@
             :poster="videoPoster"
             preload="metadata"
             playsinline
+          />
+
+          <!-- Cover the previous file until the opening one has a frame of its own. -->
+          <img
+            v-if="openingPosterVisible && videoPoster && !isAudioMode && !showPlaybackError"
+            :key="videoPoster"
+            :src="videoPoster"
+            class="player-video-poster"
+            alt=""
+            draggable="false"
+          >
+          <div
+            v-else-if="openingPosterVisible && !isAudioMode && !showPlaybackError"
+            class="player-video-poster"
+            aria-hidden="true"
           />
 
           <PlayerSubtitles v-if="!isAudioMode" :surface-height="surfaceSize.height"/>
@@ -278,6 +284,11 @@ import {useNativePlayerProps} from '@/composable/useNativePlayerProps'
 import {useRemotePlaybackSpeed} from '@/composable/useRemotePlaybackSpeed'
 import {useAppStore} from '@/stores/app'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import {
+  createPlayerOpeningPosterGate,
+  readPlayerOpeningSrc,
+  resolvePlayerOpeningPosterUrl,
+} from '@/utils/playerOpeningPoster'
 import {isWebVideoPath} from '@shared/webVideo'
 import {isCloudMediaPath} from '@shared/cloudAccounts'
 import {driveFileViewUrl, isDriveMediaPath} from '@shared/cloudDrive'
@@ -367,11 +378,14 @@ const showUpNextOverlay = computed(() => shouldShowUpNextPreview({
 
 const appStore = useAppStore()
 const videoPoster = computed(() => {
-  const media = player.value.media
-  if (!media || isAudioMode.value) return undefined
-  const thumb = player.value.playlist[player.value.nowPlaying]?.thumb
-  if (thumb && !thumb.includes('unavailable.png')) return thumb
-  return media.id > 0 ? resolveMediaThumbDisplayUrl(appStore.mediaPath, 'videos', media.id) || undefined : undefined
+  const item = player.value.playlist[player.value.nowPlaying]
+  const mediaId = item?.id ?? player.value.media?.id
+  return resolvePlayerOpeningPosterUrl({
+    audio: isAudioMode.value,
+    playlistThumb: item?.thumb,
+    mediaId,
+    resolveThumb: (id) => resolveMediaThumbDisplayUrl(appStore.mediaPath, 'videos', id),
+  })
 })
 const nasDownloadUrl = computed(() => {
   const src = player.value.player?.src
@@ -468,39 +482,75 @@ useNativeVideoRect(
 )
 useNativePlayerProps(playerStore, surfaceSize)
 
-// Until the opened file shows its first frame, the native view still holds the previous picture.
-const nativePosterVisible = ref(false)
+// Until the opened file shows its first frame, HTML5 and mpv still hold the previous picture.
+const openingPosterGate = createPlayerOpeningPosterGate()
+const openingPosterVisible = ref(false)
 let posterRevealTimer = 0
 let detachPosterListeners: (() => void) | null = null
-const hideNativePoster = () => {
+const hideOpeningPoster = () => {
   window.clearTimeout(posterRevealTimer)
-  nativePosterVisible.value = false
+  openingPosterVisible.value = false
+  playerStore.mediaOpening = false
 }
-watch(() => [playerStore.nativeEngine, playerStore.media?.id, playerStore.media?.path, playerStore.nowPlaying] as const, ([on]) => {
+const scheduleOpeningPosterCheck = () => {
   window.clearTimeout(posterRevealTimer)
-  nativePosterVisible.value = Boolean(on)
-  // Safety net: never leave the thumb stuck over the video if no event arrives.
-  if (on) posterRevealTimer = window.setTimeout(hideNativePoster, 8000)
-}, {flush: 'sync'})
+  posterRevealTimer = window.setTimeout(() => {
+    tryRevealOpeningPoster()
+  }, 250)
+}
+const tryRevealOpeningPoster = () => {
+  const el = playerStore.player
+  const src = readPlayerOpeningSrc(el)
+  openingPosterGate.noteSrc(src)
+  if (!openingPosterVisible.value && !playerStore.mediaOpening) return
+  if (!openingPosterGate.canReveal({
+    src,
+    readyState: el?.readyState ?? 0,
+    seeking: Boolean(el?.seeking),
+    webVideoLoading: playerStore.webVideoLoading,
+    playbackError: playerStore.playbackError,
+  })) {
+    if (playerStore.mediaOpening) scheduleOpeningPosterCheck()
+    return
+  }
+  window.clearTimeout(posterRevealTimer)
+  // mpv reports loadeddata a hair before the picture is actually on screen.
+  const delay = playerStore.nativeEngine ? 200 : 0
+  if (delay > 0) posterRevealTimer = window.setTimeout(hideOpeningPoster, delay)
+  else hideOpeningPoster()
+}
+watch(() => playerStore.mediaOpening, (opening) => {
+  window.clearTimeout(posterRevealTimer)
+  if (!opening) {
+    if (!playerStore.webVideoLoading) openingPosterVisible.value = false
+    return
+  }
+  openingPosterGate.begin(readPlayerOpeningSrc(playerStore.player))
+  openingPosterVisible.value = true
+  tryRevealOpeningPoster()
+}, {flush: 'sync', immediate: true})
+watch(() => [playerStore.webVideoLoading, playerStore.playbackError] as const, () => {
+  tryRevealOpeningPoster()
+})
 watch(() => playerStore.player, (el) => {
   detachPosterListeners?.()
   detachPosterListeners = null
   if (!el) return
-  // 'playing' fires on the first rendered frame; a paused open only reports loadeddata, a hair earlier than the picture.
-  const onPlaying = () => hideNativePoster()
-  const onLoaded = () => {
-    window.clearTimeout(posterRevealTimer)
-    posterRevealTimer = window.setTimeout(hideNativePoster, 200)
-  }
-  const onError = () => hideNativePoster()
-  el.addEventListener('playing', onPlaying)
-  el.addEventListener('loadeddata', onLoaded)
+  const onReady = () => tryRevealOpeningPoster()
+  const onError = () => hideOpeningPoster()
+  el.addEventListener('playing', onReady)
+  el.addEventListener('loadeddata', onReady)
+  el.addEventListener('canplay', onReady)
+  el.addEventListener('seeked', onReady)
   el.addEventListener('error', onError)
   detachPosterListeners = () => {
-    el.removeEventListener('playing', onPlaying)
-    el.removeEventListener('loadeddata', onLoaded)
+    el.removeEventListener('playing', onReady)
+    el.removeEventListener('loadeddata', onReady)
+    el.removeEventListener('canplay', onReady)
+    el.removeEventListener('seeked', onReady)
     el.removeEventListener('error', onError)
   }
+  tryRevealOpeningPoster()
 }, {immediate: true})
 onBeforeUnmount(() => {
   window.clearTimeout(posterRevealTimer)

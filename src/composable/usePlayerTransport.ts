@@ -205,12 +205,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
 
     player.value.player.muted = !player.value.player.muted
     playerStore.muted = player.value.player.muted
-    let text = `${(player.value.volume * 100).toFixed()} %`
-    if (player.value.muted) text = 'Muted'
-    playerStore.changePlayerStatusText({
-      text,
-      icon: volumeIcon.value,
-    })
+    playerStore.showVolumeHint()
   }
 
   const changeVolume = (e: { deltaY?: number; volume?: number }) => {
