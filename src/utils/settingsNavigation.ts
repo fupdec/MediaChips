@@ -573,6 +573,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.tools.rescan_folders",
       "settings_labels.tools.watch_folders",
       "settings_labels.tools.watch_folders_hint",
+      "settings_labels.tools.browse_places_question",
       "settings_labels.tools.watch_folders_scan_warning",
       "settings_labels.tools.watch_folders_slow_warning",
       "settings_labels.tools.watching",

@@ -11,6 +11,8 @@
       {{ t('settings_labels.tools.watch_folders_slow_warning') }}
     </p>
 
+    <BrowsePlacesHelp class="mb-4"/>
+
     <settings-switch
       :disabled="watcherStore.busy"
       option="watchFolders"
@@ -369,6 +371,7 @@ import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import DialogIcons from '@/components/dialogs/DialogIcons.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
+import BrowsePlacesHelp from '@/components/settings/tools/BrowsePlacesHelp.vue'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import {normalizePastedFilePath} from '@/utils/filePathInput'
 import {getWatchedFolders as fetchWatchedFolders} from '@/services/watcherService'
