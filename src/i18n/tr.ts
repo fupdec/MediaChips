@@ -1700,6 +1700,7 @@ const tr = {
       group_card_display: 'Kart görünümü',
       group_card_metadata: 'Kartlarda varsayılan meta veriler',
       items_per_page: 'Sayfa başına öğe',
+      items_per_page_all: 'Tümü',
       item_size: 'Öğe boyutu',
       sync_dark_mode: 'Karanlık modu sistemle eşitle',
       dark_mode: 'Karanlık mod',
@@ -2959,6 +2960,7 @@ const tr = {
     },
   },
   filters: {
+    results_found: 'Bulunan: {count}',
     quick_settings: 'Gösterilecekler',
     quick_presets: 'Ön ayarlar',
     quick_conditions: 'Alan koşulları',

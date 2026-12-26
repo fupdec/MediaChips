@@ -3504,6 +3504,7 @@ const en = {
       group_card_display: 'Card display',
       group_card_metadata: 'Default metadata on cards',
       items_per_page: 'Items Per Page',
+      items_per_page_all: 'All',
       item_size: 'Item Size',
       sync_dark_mode: 'Sync dark mode with system',
       dark_mode: 'Dark Mode',
@@ -5256,6 +5257,7 @@ const en = {
     ai_goal_required: 'Describe what to find, or enter a sample text below.',
   },
   filters: {
+    results_found: 'Found: {count}',
     quick_settings: 'What to show',
     quick_presets: 'Presets',
     quick_conditions: 'Field conditions',

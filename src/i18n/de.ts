@@ -2832,6 +2832,7 @@ const de = {
       group_card_display: 'Kartendarstellung',
       group_card_metadata: 'Standard-Metadaten auf Karten',
       items_per_page: 'Elemente pro Seite',
+      items_per_page_all: 'Alle',
       item_size: 'Elementgröße',
       sync_dark_mode: 'Dunkelmodus mit dem System synchronisieren',
       dark_mode: 'Dunkler Modus',
@@ -4584,6 +4585,7 @@ const de = {
     ai_goal_required: 'Beschreiben Sie, was zu finden ist, oder geben Sie unten einen Beispieltext ein.',
   },
   filters: {
+    results_found: 'Gefunden: {count}',
     quick_settings: "Was angezeigt wird",
     quick_presets: "Voreinstellungen",
     quick_conditions: "Feldbedingungen",

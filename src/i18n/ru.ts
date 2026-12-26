@@ -3504,6 +3504,7 @@ const ru = {
       group_card_display: 'Отображение карточек',
       group_card_metadata: 'Метаданные по умолчанию на карточках',
       items_per_page: 'Элементов на странице',
+      items_per_page_all: 'Все',
       item_size: 'Размер элемента',
       sync_dark_mode: 'Синхронизировать темную тему с системой',
       dark_mode: 'Темная тема',
@@ -5256,6 +5257,7 @@ const ru = {
     ai_goal_required: 'Опишите, что найти, или введите пример текста ниже.',
   },
   filters: {
+    results_found: 'Найдено: {count}',
     quick_settings: 'Что показывать',
     quick_presets: 'Пресеты',
     quick_conditions: 'Поля-условия',

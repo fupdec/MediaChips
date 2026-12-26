@@ -2832,6 +2832,7 @@ const ja = {
       group_card_display: 'カード表示',
       group_card_metadata: 'カードのデフォルトメタデータ',
       items_per_page: 'ページごとのアイテム数',
+      items_per_page_all: 'すべて',
       item_size: '商品サイズ',
       sync_dark_mode: 'ダークモードをシステムと同期する',
       dark_mode: 'ダークモード',
@@ -4584,6 +4585,7 @@ const ja = {
     ai_goal_required: '見つける内容を説明するか、下にサンプルテキストを入力してください。',
   },
   filters: {
+    results_found: '該当: {count}件',
     quick_settings: "表示する内容",
     quick_presets: "プリセット",
     quick_conditions: "フィールド条件",

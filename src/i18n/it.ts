@@ -1700,6 +1700,7 @@ const it = {
       group_card_display: 'Visualizzazione delle schede',
       group_card_metadata: 'Metadati predefiniti sulle schede',
       items_per_page: 'Elementi per pagina',
+      items_per_page_all: 'Tutti',
       item_size: 'Dimensione degli elementi',
       sync_dark_mode: 'Sincronizza la modalità scura con il sistema',
       dark_mode: 'Modalità scura',
@@ -2959,6 +2960,7 @@ const it = {
     },
   },
   filters: {
+    results_found: 'Trovati: {count}',
     quick_settings: 'Cosa mostrare',
     quick_presets: 'Preset',
     quick_conditions: 'Condizioni dei campi',

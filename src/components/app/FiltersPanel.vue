@@ -330,6 +330,15 @@
 
       <v-spacer/>
 
+      <!-- Hidden while changes wait for "Apply": the number would belong to the previous conditions. -->
+      <span
+        v-if="!isFiltersChanged"
+        class="text-body-2 text-medium-emphasis"
+        aria-live="polite"
+      >
+        {{ t('filters.results_found', {count: itemsStore.totalFiltered}) }}
+      </span>
+
       <v-btn
         v-if="showRemoveAll"
         variant="text"

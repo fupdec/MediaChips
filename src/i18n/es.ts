@@ -2832,6 +2832,7 @@ const es = {
       group_card_display: 'Visualización de tarjetas',
       group_card_metadata: 'Metadatos predeterminados en tarjetas',
       items_per_page: 'Elementos por página',
+      items_per_page_all: 'Todos',
       item_size: 'Tamaño del elemento',
       sync_dark_mode: 'Sincronizar modo oscuro con el sistema',
       dark_mode: 'Modo oscuro',
@@ -4584,6 +4585,7 @@ const es = {
     ai_goal_required: 'Describe qué encontrar o introduce un texto de ejemplo abajo.',
   },
   filters: {
+    results_found: 'Encontrados: {count}',
     quick_settings: "Qué mostrar",
     quick_presets: "Presets",
     quick_conditions: "Condiciones por campo",

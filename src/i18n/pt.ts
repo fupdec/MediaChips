@@ -2832,6 +2832,7 @@ const pt = {
       group_card_display: 'Exibição dos cartões',
       group_card_metadata: 'Metadados padrão nos cartões',
       items_per_page: 'Itens por página',
+      items_per_page_all: 'Todos',
       item_size: 'Tamanho do item',
       sync_dark_mode: 'Sincronize o modo escuro com o sistema',
       dark_mode: 'Modo escuro',
@@ -4584,6 +4585,7 @@ const pt = {
     ai_goal_required: 'Descreva o que encontrar ou insira um texto de amostra abaixo.',
   },
   filters: {
+    results_found: 'Encontrados: {count}',
     quick_settings: "O que mostrar",
     quick_presets: "Presets",
     quick_conditions: "Condições por campo",

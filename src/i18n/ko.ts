@@ -1700,6 +1700,7 @@ const ko = {
       group_card_display: '카드 표시',
       group_card_metadata: '카드의 기본 메타데이터',
       items_per_page: '페이지당 항목 수',
+      items_per_page_all: '전체',
       item_size: '항목 크기',
       sync_dark_mode: '시스템과 다크 모드 동기화',
       dark_mode: '다크 모드',
@@ -2959,6 +2960,7 @@ const ko = {
     },
   },
   filters: {
+    results_found: '검색 결과: {count}개',
     quick_settings: '표시할 항목',
     quick_presets: '프리셋',
     quick_conditions: '필드 조건',

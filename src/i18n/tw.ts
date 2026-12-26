@@ -1700,6 +1700,7 @@ const tw = {
       group_card_display: '卡片顯示',
       group_card_metadata: '卡片上的預設中繼資料',
       items_per_page: '每頁項目數',
+      items_per_page_all: '全部',
       item_size: '項目大小',
       sync_dark_mode: '深色模式與系統同步',
       dark_mode: '深色模式',
@@ -2959,6 +2960,7 @@ const tw = {
     },
   },
   filters: {
+    results_found: '找到：{count}',
     quick_settings: '要顯示的內容',
     quick_presets: '預設集',
     quick_conditions: '欄位條件',

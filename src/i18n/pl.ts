@@ -1700,6 +1700,7 @@ const pl = {
       group_card_display: 'Wyświetlanie kart',
       group_card_metadata: 'Domyślne metadane na kartach',
       items_per_page: 'Elementów na stronę',
+      items_per_page_all: 'Wszystkie',
       item_size: 'Rozmiar elementu',
       sync_dark_mode: 'Synchronizuj tryb ciemny z systemem',
       dark_mode: 'Tryb ciemny',
@@ -2959,6 +2960,7 @@ const pl = {
     },
   },
   filters: {
+    results_found: 'Znaleziono: {count}',
     quick_settings: 'Co pokazać',
     quick_presets: 'Presety',
     quick_conditions: 'Warunki pól',

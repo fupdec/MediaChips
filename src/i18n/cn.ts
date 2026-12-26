@@ -2832,6 +2832,7 @@ const cn = {
       group_card_display: '卡片显示',
       group_card_metadata: '卡片默认元数据',
       items_per_page: '每页项目数',
+      items_per_page_all: '全部',
       item_size: '项目大小',
       sync_dark_mode: '与系统同步深色模式',
       dark_mode: '深色模式',
@@ -4584,6 +4585,7 @@ const cn = {
     ai_goal_required: '请描述要查找的内容，或在下方输入示例文本。',
   },
   filters: {
+    results_found: '找到：{count}',
     quick_settings: "显示内容",
     quick_presets: "预设",
     quick_conditions: "字段条件",

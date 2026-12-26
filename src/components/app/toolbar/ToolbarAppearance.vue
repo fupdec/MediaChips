@@ -35,7 +35,7 @@
             :class="{'toolbar-appearance__deck-opt--active': limit === itemsStore.limit}"
             @click="updateLimit(limit)"
           >
-            <span v-if="limit > 100">∞</span>
+            <span v-if="limit > 100">{{ t('settings_labels.appearance.items_per_page_all') }}</span>
             <span v-else>{{ limit }}</span>
           </button>
         </div>
@@ -108,7 +108,7 @@
                 :variant="limit === itemsStore.limit ? 'flat' : 'outlined'"
                 base-color="primary"
               >
-                <span v-if="limit > 100">∞</span>
+                <span v-if="limit > 100">{{ t('settings_labels.appearance.items_per_page_all') }}</span>
                 <span v-else>{{ limit }}</span>
               </v-chip>
             </v-chip-group>
