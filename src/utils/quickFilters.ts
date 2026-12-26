@@ -118,6 +118,22 @@ export function buildQuickFilterRows(
   return rows
 }
 
+export function removeQuickCondition(quick: QuickFilterState, row: FilterObject): QuickFilterState {
+  const next = {...quick}
+  switch (row.param) {
+    case 'path':
+    case 'name': next.text = ''; break
+    case 'rating': next.ratingMin = null; break
+    case 'favorite': next.favorite = false; break
+    case 'createdAt': next.addedDays = null; break
+    case 'views': next.unwatched = false; break
+    case 'duration':
+      if (row.cond === '>=') next.durationMin = null
+      else next.durationMax = null
+  }
+  return next
+}
+
 interface RequestFilterSource {
   type?: string
   filters: FilterObject[]

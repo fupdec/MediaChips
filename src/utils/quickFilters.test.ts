@@ -4,6 +4,7 @@ import {
   emptyQuickFilter,
   isQuickFilterActive,
   quickFiltersBlockedByOr,
+  removeQuickCondition,
   resolveRequestFilters,
 } from './quickFilters'
 import {getFilterObject} from '@/services/formatUtils'
@@ -70,4 +71,14 @@ describe('quick filters', () => {
     expect(blocked.filters).toBe(two)
     expect(blocked.filtersJoin).toBe('or')
   })
+})
+
+it('removes only the selected condition, including either duration bound', () => {
+  const quick = {...emptyQuickFilter(), text: '12', durationMin: 4, durationMax: 20,
+    favorite: true, unwatched: true, ratingMin: 3, addedDays: 7}
+  const rows = buildQuickFilterRows(quick)
+  for (const selected of rows) {
+    const next = removeQuickCondition(quick, selected)
+    expect(brief(buildQuickFilterRows(next))).toEqual(brief(rows.filter(row => row !== selected)))
+  }
 })

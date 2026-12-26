@@ -16,17 +16,17 @@
     </v-chip>
 
     <v-chip
-      v-if="quickCount > 0"
+      v-for="row in quickRows"
+      :key="`quick-${row.param}-${row.cond}`"
       class="filter-chip"
       color="primary"
       size="small"
       variant="tonal"
       :title="t('filters.deactivate_filter')"
-      @click="resetQuick"
+      @click="removeQuick(row)"
     >
       <v-icon size="14" class="mr-1">mdi-flash-outline</v-icon>
-      {{ t('filters.quick_title') }}
-      <span class="filter-chip__value ml-1">{{ quickCount }}</span>
+      {{ quickLabel(row) }}
       <v-icon size="13" class="filter-chip__dismiss" aria-hidden="true">mdi-close</v-icon>
     </v-chip>
 
@@ -108,7 +108,7 @@ import Cols from '../../../app/configs/filter-cols'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
-import {emptyQuickFilter, quickFilterCount} from '@/utils/quickFilters'
+import {buildQuickFilterRows, removeQuickCondition, quickFilterCount} from '@/utils/quickFilters'
 import {useItemsFiltersController} from '@/composable/itemsFiltersController'
 import {getCurrentMediaType} from '@/utils/mediaType'
 import {getListCond, getReadableFileSize, getReadableDuration, formatFilterDateDisplay} from '@/services/formatUtils'
@@ -145,8 +145,21 @@ const quickCount = computed(() => (props.readonly || props.isTooltip
   ? 0
   : quickFilterCount(itemsStore.quick, itemsStore.type, itemsStore.filters, itemsStore.filtersJoin)))
 
-function resetQuick() {
-  itemsStore.quick = emptyQuickFilter()
+const quickRows = computed(() => quickCount.value
+  ? buildQuickFilterRows(itemsStore.quick, itemsStore.type === 'tag' ? 'tag' : 'media')
+  : [])
+
+function quickLabel(row: FilterObject) {
+  if (row.param === 'favorite') return t('filters.quick_favorite')
+  if (row.param === 'views') return t('filters.quick_unwatched')
+  if (row.param === 'rating') return `★ ≥ ${row.val}`
+  if (row.param === 'createdAt') return `${t('filters.quick_added')} ≥ ${getFilterValue(row)}`
+  if (row.param === 'duration') return `${t('filters.quick_duration')} ${row.cond} ${getFilterValue(row)}`
+  return `${getBy(row.param, 'text')} «${row.val}»`
+}
+
+function removeQuick(row: FilterObject) {
+  itemsStore.quick = removeQuickCondition(itemsStore.quick, row)
   itemsStore.updateState({key: 'page', value: 1})
   void pageCommands.reloadItems()
 }
