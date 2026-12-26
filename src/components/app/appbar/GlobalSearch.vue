@@ -117,6 +117,9 @@ const aiBusy = ref(false)
 const aiExplanation = ref('')
 const aiError = ref('')
 const recentQueries = ref<string[]>(loadRecentQueries())
+/** Setup diagnostics stay folded until asked for, or until a scene search needs explaining. */
+const healthDetailsOpen = ref(false)
+const showHealthDetails = computed(() => healthDetailsOpen.value || Boolean(semanticHealth.value?.searched))
 const semanticSearchGeneration = ref(0)
 
 const isCommandsMode = computed(() => paletteMode.value === 'commands')
@@ -1766,9 +1769,15 @@ function getNameHighlighted(text: string) {
               v-if="!semanticHealth?.searched"
               class="global-search__health-title-row"
             >
-              <div class="global-search__health-title text-caption font-weight-medium">
+              <button
+                type="button"
+                class="global-search__health-title global-search__health-toggle text-caption font-weight-medium"
+                :aria-expanded="healthDetailsOpen"
+                @click="healthDetailsOpen = !healthDetailsOpen"
+              >
+                <v-icon size="16">{{ healthDetailsOpen ? 'mdi-chevron-down' : 'mdi-chevron-right' }}</v-icon>
                 {{ t('globalSearch.health_setup_title') }}
-              </div>
+              </button>
               <v-btn
                 class="global-search__health-dismiss"
                 icon
@@ -1785,7 +1794,7 @@ function getNameHighlighted(text: string) {
                 </v-tooltip>
               </v-btn>
             </div>
-            <div class="global-search__health-list">
+            <div v-if="showHealthDetails" class="global-search__health-list">
               <div
                 v-for="item in semanticChecklist"
                 :key="item.id"
@@ -1801,7 +1810,7 @@ function getNameHighlighted(text: string) {
               </div>
             </div>
             <div
-              v-if="showSemanticClipSettingsCta || !semanticHasIndex || !semanticModelReady || !semanticHasPreviews || semanticPendingCount > 0"
+              v-if="showHealthDetails && (showSemanticClipSettingsCta || !semanticHasIndex || !semanticModelReady || !semanticHasPreviews || semanticPendingCount > 0)"
               class="global-search__health-actions"
             >
               <v-btn
@@ -2097,6 +2106,14 @@ function getNameHighlighted(text: string) {
 .global-search__health-title {
   margin-bottom: 4px;
   line-height: 1.25;
+}
+
+.global-search__health-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: start;
+  cursor: pointer;
 }
 
 .global-search__health-title-row {
