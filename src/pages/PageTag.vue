@@ -231,7 +231,8 @@
                     <v-icon :icon="nameCopied ? 'mdi-check' : 'mdi-content-copy'" size="16" />
                   </v-btn>
                 </span>
-                <div v-if="pinnedMedia.length" class="tag-profile-heading__stats">
+                <!-- On a phone the tabs right below show the same numbers. -->
+                <div v-if="pinnedMedia.length && !(xs && tabCount > 1)" class="tag-profile-heading__stats">
                   <span v-for="entry in pinnedMedia" :key="entry.mediaType.id" class="tag-profile-heading__stat">
                     <v-icon :icon="`mdi-${entry.mediaType.icon}`" size="15" />
                     <strong>{{ (mediaCountsByType[entry.mediaType.id] ?? 0).toLocaleString() }}</strong>
@@ -322,7 +323,7 @@
 
     <div v-if="pinnedMedia.length > 0 || pinnedParentMeta.length > 0 || showPhotosTab || showGalleriesTab">
       <div
-        v-show="pinnedMedia.length + pinnedParentMeta.length + (showPhotosTab ? 1 : 0) + (showGalleriesTab ? 1 : 0) > 1"
+        v-show="tabCount > 1"
         class="tag-page-tabs"
       >
         <v-tabs
@@ -455,6 +456,7 @@ import {runMarkClipsExport} from '@/services/exportMarkClipsUi'
 import {resolveTagPhotoUrl, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {checkFileExists} from '@/services/fileService'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
+import {useCollapsedSection} from '@/composable/useCollapsedSection'
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'
 import TagPageGallery, {type TagPageGalleryImage} from '@/components/tags/TagPageGallery.vue'
 import TagPhotos from '@/components/tags/TagPhotos.vue'
@@ -538,7 +540,12 @@ const images = ref<TagImages>({
   header: null,
   avatar: null,
 })
-const panel = ref<number[]>([])
+const metadataCollapsed = useCollapsedSection('tag-page.metadata.collapsed')
+/** Open expansion panels; the only one holds the metadata, and its state is kept between tags. */
+const panel = computed<number[]>({
+  get: () => metadataCollapsed.value ? [] : [0],
+  set: (open) => { metadataCollapsed.value = !open.includes(0) },
+})
 const pinnedParentMeta = ref<Meta[]>([])
 const pinnedMeta = ref<AssignedMeta[]>([])
 const pinnedMedia = ref<PinnedMediaTab[]>([])
@@ -675,6 +682,8 @@ const showPhotosTab = computed(() =>
 const showGalleriesTab = computed(() =>
   is_init.value && Boolean(tag.value?.id) && (meta.value?.categoryKind === 'person' || galleryCount.value > 0),
 )
+const tabCount = computed(() => pinnedMedia.value.length + pinnedParentMeta.value.length
+  + (showPhotosTab.value ? 1 : 0) + (showGalleriesTab.value ? 1 : 0))
 const showPlayClips = computed(() => String(meta.value?.type || '').toLowerCase() === 'array')
 const hasClipActions = computed(() => showPlayClips.value && clipCount.value > 0)
 const showMarkerDiscovery = computed(() => is_init.value && Boolean(tag.value?.id) && markerMomentsEnabled.value)
@@ -1338,7 +1347,6 @@ onMounted(async () => {
     void handleGetMeta()
   })
 
-  panel.value = [0]
   bindHeaderParallaxScroll()
   scheduleHeaderParallax()
   window.addEventListener('resize', scheduleHeaderParallax, {passive: true})
