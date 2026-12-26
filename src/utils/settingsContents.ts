@@ -6,9 +6,10 @@ const MAINTENANCE_GROUPS = [
   {titleKey: 'maintenanceView.duplicates', sections: ['find_duplicates', 'copy_discovery', 'visual_hash_backfill', 'fingerprint_backfill', 'duplicate_options']},
   {titleKey: 'maintenanceView.tools', sections: [
     'generate_video_images', 'generate_video_grids', 'generate_image_thumbs', 'tag_image_ai_upscale',
-    'video_codec_backfill', 'media_created_backfill', 'clip_embedding_backfill', 'clear_generated', 'library_reset',
+    'video_codec_backfill', 'media_created_backfill', 'clip_embedding_backfill',
   ]},
   {titleKey: 'maintenanceView.faces', sections: ['detect_faces']},
+  {titleKey: 'settingsLayout.maintenance_cleanup', sections: ['clear_generated', 'library_reset']},
 ]
 
 // Follow the visual order of the sections, excluding legacy search aliases and dialog actions.

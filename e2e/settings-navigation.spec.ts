@@ -81,7 +81,7 @@ test('maintenance keeps preparation tools together and supports legacy links', a
   await expect(page.locator('#settings-parse-library-tags')).toBeVisible()
   await page.goto('/settings?tab=maintenance&section=clear_generated')
   await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/)
-  await expect(page.locator('#maintenance-view-tools')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#maintenance-view-cleanup')).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('#settings-clear-generated-images')).toBeVisible()
 })
 

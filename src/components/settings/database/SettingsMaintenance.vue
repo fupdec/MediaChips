@@ -83,16 +83,20 @@
           {{ t('maintenanceView.openFaces') }}
           <v-icon icon="mdi-arrow-right" size="16" aria-hidden="true"/>
         </RouterLink>
-
-        <SettingsGroupLabel :title="t('settingsLayout.maintenance_cleanup')" icon="delete-sweep" accent/>
-        <SettingsClearGeneratedImages/>
-        <SettingsLibraryReset/>
       </SettingsList>
     </section>
 
     <section v-show="view === 'faces'" id="maintenance-panel-faces" role="tabpanel" aria-labelledby="maintenance-view-faces">
       <SettingsList v-if="visited.has('faces')">
         <SettingsDetectFaces/>
+      </SettingsList>
+    </section>
+
+    <!-- Everything here deletes data, so it stays apart from checks and previews. -->
+    <section v-show="view === 'cleanup'" id="maintenance-panel-cleanup" role="tabpanel" aria-labelledby="maintenance-view-cleanup">
+      <SettingsList v-if="visited.has('cleanup')">
+        <SettingsClearGeneratedImages/>
+        <SettingsLibraryReset/>
       </SettingsList>
     </section>
   </div>
@@ -137,6 +141,7 @@ const views = [
   {id: 'duplicates', icon: 'mdi-content-duplicate', title: 'maintenanceView.duplicates'},
   {id: 'tools', icon: 'mdi-image-multiple-outline', title: 'maintenanceView.tools'},
   {id: 'faces', icon: 'mdi-face-recognition', title: 'maintenanceView.faces'},
+  {id: 'cleanup', icon: 'mdi-delete-sweep-outline', title: 'settingsLayout.maintenance_cleanup'},
 ] as const
 type View = typeof views[number]['id']
 const overviewCards = [
@@ -150,6 +155,7 @@ const view = computed<View>(() => {
   if (section === 'settings-find-missing-media' || section === 'settings-bulk-paths') return 'missing'
   if (section === 'settings-find-duplicates' || section === 'settings-copy-discovery' || section === 'settings-duplicate-options' || section === VISUAL_HASH_BACKFILL.elementId || section === FINGERPRINT_BACKFILL.elementId) return 'duplicates'
   if (section === 'settings-detect-faces') return 'faces'
+  if (section === 'settings-clear-generated-images' || section === 'settings-library-reset') return 'cleanup'
   if (section) return 'tools'
   return views.find(item => item.id === route.query.maintenanceView)?.id ?? 'overview'
 })

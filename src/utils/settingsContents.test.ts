@@ -18,7 +18,7 @@ describe('settingsContents', () => {
       'library_health_guide', 'find_missing', 'bulk_paths',
       'find_duplicates', 'copy_discovery', 'visual_hash_backfill', 'fingerprint_backfill', 'duplicate_options',
       'generate_video_images', 'generate_video_grids', 'generate_image_thumbs', 'tag_image_ai_upscale',
-      'video_codec_backfill', 'media_created_backfill', 'clip_embedding_backfill', 'clear_generated', 'library_reset', 'detect_faces',
+      'video_codec_backfill', 'media_created_backfill', 'clip_embedding_backfill', 'detect_faces', 'clear_generated', 'library_reset',
     ]
     expect(settingsContents([...order].reverse().map(key => item(key, 'maintenance')), 'maintenance').map(item => item.section)).toEqual(order)
   })
@@ -30,7 +30,7 @@ describe('settingsContents', () => {
     ], 'maintenance')
     expect(entries.map(entry => entry.groupTitleKey)).toEqual([
       'maintenanceView.overview', 'maintenanceView.missing', 'maintenanceView.missing',
-      'maintenanceView.duplicates', 'maintenanceView.tools', 'maintenanceView.faces',
+      'maintenanceView.duplicates', 'maintenanceView.faces', 'settingsLayout.maintenance_cleanup',
     ])
     expect(settingsContents([item('locale')], 'general')[0]?.groupTitleKey).toBeUndefined()
     expect(settingsContents([], 'maintenance')).toEqual([])
