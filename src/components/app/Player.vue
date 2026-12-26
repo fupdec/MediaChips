@@ -64,6 +64,11 @@ onBeforeUnmount(() => {
   }
 }
 
+// Audio has no picture to fill a tall panel with.
+.dialog-player:has(.video-wrapper.audio-mode) {
+  height: min(80vh, 560px);
+}
+
 // Darken the VDialog overlay scrim for the player so the background
 // behind the video is less distracting. Default is 0.32.
 .v-overlay:has(.dialog-player) .v-overlay__scrim {

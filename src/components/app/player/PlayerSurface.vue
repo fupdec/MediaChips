@@ -123,14 +123,16 @@
 
           <div v-if="isAudioMode && !showPlaybackError" class="audio-overlay">
             <v-img
-              v-if="audioThumb"
+              v-if="showAudioCover"
               :src="audioThumb"
               class="audio-cover"
               cover
+              @error="failedCover = audioThumb"
             />
             <div class="audio-info">
-              <v-icon class="audio-icon" size="48">mdi-music-circle</v-icon>
+              <v-icon v-if="!showAudioCover" class="audio-icon" size="72">mdi-music-circle</v-icon>
               <div class="audio-title" :title="currentPlaying">{{ currentPlaying }}</div>
+              <div v-if="audioDuration" class="audio-duration">{{ audioDuration }}</div>
               <div
                 v-if="audioMetaLine"
                 class="audio-meta text-caption"
@@ -291,6 +293,7 @@ import {useNativePlayerProps} from '@/composable/useNativePlayerProps'
 import {useRemotePlaybackSpeed} from '@/composable/useRemotePlaybackSpeed'
 import {useAppStore} from '@/stores/app'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import {getReadableDuration} from '@/services/formatUtils'
 import {resolvePlayerOpeningPosterUrl} from '@/utils/playerOpeningPoster'
 import {usePlayerOpeningPicture} from '@/composable/usePlayerOpeningPicture'
 import {isWebVideoPath} from '@shared/webVideo'
@@ -381,6 +384,12 @@ const showUpNextOverlay = computed(() => shouldShowUpNextPreview({
 }))
 
 const appStore = useAppStore()
+// Every audio file has a cover address, but only files with embedded art have the picture behind it.
+const failedCover = ref('')
+const showAudioCover = computed(() => Boolean(audioThumb.value) && audioThumb.value !== failedCover.value)
+// The store holds 1 until the length of the file is known.
+const audioDuration = computed(() => playerStore.duration > 1 ? getReadableDuration(playerStore.duration) : '')
+
 const videoPoster = computed(() => {
   const item = player.value.playlist[player.value.nowPlaying]
   const mediaId = item?.id ?? player.value.media?.id

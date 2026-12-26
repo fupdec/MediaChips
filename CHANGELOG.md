@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On phones, choosing a media type or tag category under “Fields for media and tags” takes one button, with the fields right below it.
 - On phones, All tags shows the current category as a button that opens the category list, and a single search for tags.
 - Empty smart playlists are folded into one line below the others. Opening an empty one shows the conditions that fill it.
+- The audio player shows a larger title and the duration, takes less height, and no longer leaves an empty square when a file has no cover.
 - On phones, the menu of an image is about half as long: adding to collections, tags and metadata, similar and duplicates, and file actions are in expandable groups.
 - Global search no longer shows keyboard hints on touch screens.
 - NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
