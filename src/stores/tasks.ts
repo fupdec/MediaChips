@@ -26,6 +26,9 @@ export interface HeavyTaskCheckOptions {
 export interface AddedMediaEntry {
   path: string
   mediaId: number
+  /** Type the file was added as; one run can add several types. */
+  mediaTypeId?: number
+  mediaType?: string | null
 }
 
 export interface MediaAddingDuplicate {

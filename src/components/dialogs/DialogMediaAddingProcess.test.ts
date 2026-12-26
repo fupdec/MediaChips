@@ -4,6 +4,7 @@ import DialogMediaAddingProcess from './DialogMediaAddingProcess.vue'
 
 const mocks = vi.hoisted(() => ({
   streamFaceDetection: vi.fn(),
+  updateMediaPath: vi.fn(),
   parseTagsForAddedMedia: vi.fn(),
   applyImportPathAutoTags: vi.fn(),
   frame: {props: {} as Record<string, unknown>, close: () => {}},
@@ -41,7 +42,7 @@ vi.mock('@/components/elements/AppDialog.vue', async () => {
 vi.mock('@/components/dialogs/MediaAddingFileList.vue', () => ({default: {render: () => null}}))
 vi.mock('@/components/dialogs/DuplicatePathRow.vue', () => ({default: {render: () => null}}))
 vi.mock('@/components/dialogs/MediaAddingEnhance.vue', () => ({default: {render: () => null}}))
-vi.mock('@/services/typedApi', () => ({typedApi: {streamFaceDetection: mocks.streamFaceDetection}}))
+vi.mock('@/services/typedApi', () => ({typedApi: {streamFaceDetection: mocks.streamFaceDetection, updateMediaPath: mocks.updateMediaPath}}))
 vi.mock('@/services/notificationService', () => ({setNotification: vi.fn()}))
 vi.mock('@/stores/app', () => ({useAppStore: () => mocks.stores.app}))
 vi.mock('@/stores/tasks', () => ({useTasksStore: () => mocks.stores.tasks}))
@@ -190,4 +191,24 @@ it('stops background work when the library is switched', async () => {
   expect(faces.aborted()).toBe(true)
   await flush()
   expect(removeTask).toHaveBeenCalledWith('enhance')
+})
+
+it('offers video steps for a mixed import and runs them only for the videos', async () => {
+  open({
+    added: ['/a.mp4', '/b.jpg'], addedMediaType: 'image',
+    addedMedia: [{path: '/a.mp4', mediaId: 1, mediaType: 'video'}, {path: '/b.jpg', mediaId: 2, mediaType: 'image'}],
+  })
+  expect(state().enhanceSteps).toContain('faces')
+  const faces = await startFaces()
+  expect(mocks.streamFaceDetection.mock.calls[0][0]).toMatchObject({mediaIds: [1], paths: ['/a.mp4']})
+  faces.finish()
+  await flush()
+})
+
+it('takes relinked files off the list and keeps those that failed', async () => {
+  const moved = (path: string, id: number) => ({path, duplicate: {id, path: `/old${path}`, parameter: 'content_hash', reason: 'moved'}})
+  open({duplicates: [moved('/a', 1), moved('/b', 2)]})
+  mocks.updateMediaPath.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('changed'))
+  await (state().applyMovedFileRelinks as (confirmed: boolean) => Promise<void>)(false)
+  expect((task.duplicates as Array<{path: string}>).map(entry => entry.path)).toEqual(['/b'])
 })

@@ -311,7 +311,7 @@ import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
 import MediaAddingFileList from '@/components/dialogs/MediaAddingFileList.vue'
 import {mediaAddingOutcome} from '@/services/mediaAddingRun'
 import {
-  availableEnhanceSteps, defaultEnhanceSelection, enhanceDownloads, selectedEnhanceSteps, type EnhanceStep,
+  addedVideoEntries, availableEnhanceSteps, defaultEnhanceSelection, enhanceDownloads, selectedEnhanceSteps, type EnhanceStep,
 } from '@/utils/mediaAddingEnhance'
 import {mediaAddingResultSummary, mediaAddingResultTab, type MediaAddingResultTab} from '@/utils/mediaAddingResult'
 import MediaAddingEnhance from '@/components/dialogs/MediaAddingEnhance.vue'
@@ -531,9 +531,7 @@ const addedListCapped = computed(() =>
   addedTotal.value > task.value.added.length
   && task.value.added.length >= MEDIA_BULK_LITE_ADDED_CAP,
 )
-const isAddedVideo = computed(() =>
-  String(task.value.addedMediaType || '').toLowerCase() === 'video',
-)
+const isAddedVideo = computed(() => addedVideoEntries(task.value.addedMedia, task.value.addedMediaType).length > 0)
 const canEnhance = computed(() => task.value.finished && task.value.addedMedia.length > 0)
 const enhanceSteps = computed(() => availableEnhanceSteps({
   video: isAddedVideo.value,
@@ -788,6 +786,7 @@ const relinkMovedFiles = () => {
 
 const applyMovedFileRelinks = async (confirmedOriginal: boolean) => {
   const relinkedIds: number[] = []
+  const relinkedPaths = new Set<string>()
   let failed = 0
   let lastError: unknown = null
 
@@ -798,6 +797,7 @@ const applyMovedFileRelinks = async (confirmedOriginal: boolean) => {
     try {
       await typedApi.updateMediaPath({id: duplicate.id, path: dupe.path, confirmedOriginal})
       relinkedIds.push(duplicate.id)
+      relinkedPaths.add(dupe.path)
     } catch (error) {
       console.error('Error relinking moved file:', dupe.path, error)
       failed++
@@ -806,6 +806,9 @@ const applyMovedFileRelinks = async (confirmedOriginal: boolean) => {
   }
 
   if (relinkedIds.length) {
+    // Only what still needs relinking stays in the list.
+    task.value.duplicates = task.value.duplicates.filter((entry) =>
+      getDuplicateDetails(entry.duplicate)?.reason !== 'moved' || !relinkedPaths.has(entry.path))
     listSync.getItemsFromDb({ids: relinkedIds, type: 'media'})
     eventBus.emit('update:watcher')
   }
@@ -913,7 +916,9 @@ const runSmartLibraryWizard = async () => {
   const remote = Boolean(task.value.remoteImport)
   const mediaEntries = [...task.value.addedMedia]
   const mediaIds = addedMediaIds()
-  const paths = [...task.value.added]
+  // Only the tags and folders steps suit every type; the rest reads video files.
+  const videoEntries = addedVideoEntries(mediaEntries, task.value.addedMediaType)
+  const videoIds = videoEntries.map((entry) => Number(entry.mediaId)).filter((id) => Number.isFinite(id) && id > 0)
   const mediaTypeId = task.value.addedMediaTypeId
   const heavyToken = await tasksStore.acquireHeavyTask('smartLibraryWizard')
   if (!heavyToken) return
@@ -1004,13 +1009,13 @@ const runSmartLibraryWizard = async () => {
 
       if (step === 'grids') {
         let gridsCreated = 0
-        for (let i = 0; i < mediaEntries.length; i++) {
+        for (let i = 0; i < videoEntries.length; i++) {
           if (controller.signal.aborted) break
-          const entry = mediaEntries[i]
+          const entry = videoEntries[i]
           report(t('media.adding.make_library_smart_grids_progress', {
             processed: i + 1,
-            total: mediaEntries.length,
-          }), base + ((i + 1) / Math.max(mediaEntries.length, 1)) * span)
+            total: videoEntries.length,
+          }), base + ((i + 1) / Math.max(videoEntries.length, 1)) * span)
           try {
             await typedApi.taskCreateGrid(buildVideoGridTaskParams(entry.path, `${entry.mediaId}.jpg`))
             gridsCreated += 1
@@ -1032,8 +1037,8 @@ const runSmartLibraryWizard = async () => {
         report(t('media.adding.make_library_smart_faces'), base)
         await typedApi.streamFaceDetection(
           {
-            mediaIds,
-            paths,
+            mediaIds: videoIds,
+            paths: videoEntries.map((entry) => entry.path),
             force: false,
             autoBlindTags: blindFaceTags,
           },
@@ -1045,7 +1050,7 @@ const runSmartLibraryWizard = async () => {
             })) return
             if (event.type === 'progress') {
               const processed = Number(event.processed || 0)
-              const total = Number(event.total || mediaIds.length || 1)
+              const total = Number(event.total || videoIds.length || 1)
               foundFaces = Number(event.faces || 0)
               report(t('media.adding.face_detection_progress', {
                 processed,
@@ -1067,8 +1072,8 @@ const runSmartLibraryWizard = async () => {
             }
           },
         )
-        if (mediaIds.length) {
-          listSync.getItemsFromDb({ids: mediaIds, type: 'media'})
+        if (videoIds.length) {
+          listSync.getItemsFromDb({ids: videoIds, type: 'media'})
         }
       }
 
@@ -1076,11 +1081,11 @@ const runSmartLibraryWizard = async () => {
         report(t('media.adding.make_library_smart_clip'), base)
         await typedApi.streamBackfill(
           'clipEmbedding',
-          {mediaIds, signal: controller.signal},
+          {mediaIds: videoIds, signal: controller.signal},
           (event) => {
             if (event.type === 'progress') {
               const processed = Number(event.processed || 0)
-              const total = Number(event.total || mediaIds.length || 1)
+              const total = Number(event.total || videoIds.length || 1)
               report(
                 t('media.adding.make_library_smart_clip_progress', {processed, total}),
                 base + (processed / Math.max(total, 1)) * span,
@@ -1103,7 +1108,7 @@ const runSmartLibraryWizard = async () => {
         report(t('media.adding.make_library_smart_chapters'), base)
         await typedApi.streamAutoChapterGeneration(
           {
-            mediaIds,
+            mediaIds: videoIds,
             force: true,
             useSilence: true,
             useLlmTitles: true,
@@ -1113,7 +1118,7 @@ const runSmartLibraryWizard = async () => {
           (event) => {
             if (event.type === 'progress' || event.type === 'item') {
               const processed = Number(event.processed || 0)
-              const total = Math.max(1, Number(event.total || mediaIds.length || 1))
+              const total = Math.max(1, Number(event.total || videoIds.length || 1))
               const itemProgress = Math.min(1, Math.max(0, Number(event.itemProgress) || 0))
               const effective = processed + (event.type === 'progress' ? itemProgress : 0)
               const percent = Math.min((effective / total) * 100, 100)
@@ -1133,7 +1138,7 @@ const runSmartLibraryWizard = async () => {
 
       if (step === 'neighborTags') {
         report(t('media.adding.make_library_smart_neighbor_tags'), base)
-        const response = await suggestTagsForMany(mediaIds, {
+        const response = await suggestTagsForMany(videoIds, {
           apply: false,
           tagLimit: 12,
           neighborLimit: 24,
@@ -1159,14 +1164,14 @@ const runSmartLibraryWizard = async () => {
         const byId = new Map(
           (itemsStore.entities || []).map((item) => [Number(item.id), item]),
         )
-        const videoItems = mediaIds.map((id) => {
+        const videoItems = videoIds.map((id) => {
           const existing = byId.get(id)
           if (existing) return existing
           const entry = mediaEntries.find((row) => Number(row.mediaId) === id)
           return {
             id,
             path: entry?.path,
-            mediaTypeId,
+            mediaTypeId: entry?.mediaTypeId ?? mediaTypeId,
           }
         })
         if (videoItems.length) {
@@ -1219,10 +1224,11 @@ const runSmartLibraryWizard = async () => {
                   operationsStore.moving.callback = (movedIds) => {
                     listSync.getItemsFromDb({ids: movedIds, type: 'media'})
                   }
-                  await operationsStore.moveFiles()
+                  // A stopped or failed move has a notification of its own.
+                  const moved = await operationsStore.moveFiles()
                   smartWizardSummary.value = {
                     ...smartWizardSummary.value,
-                    organize: 'done',
+                    organize: moved?.success ? 'done' : 'skipped',
                   }
                 } else {
                   smartWizardSummary.value = {

@@ -3,6 +3,7 @@ import {computed, nextTick} from 'vue'
 import {resetMediaAddingRun, mediaAddingOutcome} from '@/services/mediaAddingRun'
 import {i18n} from '@/i18n/loadLocale'
 import {linkTagsInBatches} from '@/services/bulkTagLinks'
+import {scanFolderDuplicatesByType} from '@/services/folderDuplicateScan'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
 import {scheduleDesktopChromeSync} from '@/services/desktopChrome'
@@ -111,6 +112,7 @@ const appendBulkLiteAddedResponse = (
     added?: AddedMediaEntry[]
     errors?: string[]
   },
+  mediaType: MediaType,
 ) => {
   task.addedTotal = (task.addedTotal || 0) + Number(data.inserted || 0)
 
@@ -119,6 +121,8 @@ const appendBulkLiteAddedResponse = (
     task.addedMedia.push({
       path: entry.path,
       mediaId: entry.mediaId,
+      mediaTypeId: mediaType.id,
+      mediaType: mediaType.type ?? null,
     })
   }
   trimCappedAddedLists(task)
@@ -401,7 +405,7 @@ export const useMediaAdding = () => {
             scannedTotal += Number(data.scanned || 0)
             ensuredTypeIds.push(Number(mediaType.id))
 
-            appendBulkLiteAddedResponse(task.value, data)
+            appendBulkLiteAddedResponse(task.value, data, mediaType)
           } catch (error) {
             console.error('Bulk addMedia roots failed:', error)
             const message = getApiErrorMessage(error, t('media.adding.error_title'))
@@ -530,6 +534,7 @@ export const useMediaAdding = () => {
         files = [...looseFiles]
 
         for (let zipIndex = 0; zipIndex < zipFiles.length; zipIndex += 1) {
+          if (task.value.stopped) break
           const zipPath = zipFiles[zipIndex]
           task.value.status = t('media.adding.scanning_files')
           task.value.processed = t('media.adding.in_progress', {
@@ -549,6 +554,7 @@ export const useMediaAdding = () => {
         task.value.status = t('media.adding.preparing_files', {count: files.length})
       } else {
         for (let pathIndex = 0; pathIndex < paths.length; pathIndex += 1) {
+          if (task.value.stopped) break
           const entryPath = paths[pathIndex]
           task.value.status = paths.length > 1
             ? `${t('media.adding.scanning_files')} (${pathIndex + 1}/${paths.length})`
@@ -685,7 +691,7 @@ export const useMediaAdding = () => {
               const data = response.data
               bulkInsertedTotal += Number(data.inserted || 0)
 
-              appendBulkLiteAddedResponse(task.value, data)
+              appendBulkLiteAddedResponse(task.value, data, mediaType)
             } catch (error) {
               console.error('Bulk addMedia chunk failed:', error)
               const message = getApiErrorMessage(error, t('media.adding.error_title'))
@@ -724,6 +730,8 @@ export const useMediaAdding = () => {
                 task.value.addedMedia.push({
                   path: filePath,
                   mediaId: response.data.id,
+                  mediaTypeId: mediaType.id,
+                  mediaType: mediaType.type ?? null,
                 })
               }
 
@@ -1004,18 +1012,22 @@ export const useMediaAdding = () => {
     const mediaTypes = appStore.mediaTypes as MediaType[]
     const paths = transformTextToArray(task.value.paths)
     const excluded = transformTextToArray(task.value.excluded)
-    const mediaType = resolveTargetMediaTypesForAdding(
-      mediaTypes,
-      task.value.media_type_ids,
-    )[0] || resolveMediaTypeForAdding(mediaTypes, {
-      mediaTypeId: task.value.media_type_id,
-      paths,
-      directFiles: task.value.directFiles || [],
-      skipFileScan: Boolean(task.value.skipFileScan),
-    })
+    let scanTypes = resolveTargetMediaTypesForAdding(mediaTypes, task.value.media_type_ids)
+    if (!scanTypes.length) {
+      const inferred = resolveMediaTypeForAdding(mediaTypes, {
+        mediaTypeId: task.value.media_type_id,
+        paths,
+        directFiles: task.value.directFiles || [],
+        skipFileScan: Boolean(task.value.skipFileScan),
+      })
+      scanTypes = inferred ? [inferred] : []
+    }
 
-    if (!mediaType || !paths.length) {
+    if (!scanTypes.length || !paths.length) {
       addMediaInProgress = false
+      // The caller has already marked the run as active; left so, nothing could be added until a restart.
+      task.value.active = false
+      task.value.dialogProcess = false
       return
     }
 
@@ -1032,80 +1044,29 @@ export const useMediaAdding = () => {
     }, 200)
 
     try {
-      const handleEvent = (event: Record<string, unknown>) => {
-        if (event.type === 'progress') {
-          const processed = Number(event.processed || 0)
-          const total = Number(event.total || 0)
+      await scanFolderDuplicatesByType({
+        folders: paths,
+        excluded,
+        mediaTypeIds: scanTypes.map((item) => Number(item.id)),
+        signal: abortController.signal,
+        onProgress: ({processed, total, percent, phase, current}) => {
           task.value.current = processed
           task.value.total = total
-          task.value.progress = total ? Math.min((processed / total) * 100, 100) : 0
+          task.value.progress = percent
           task.value.processed = t('media.adding.in_progress', {current: processed, total})
-          task.value.status = String(event.phase || t('media.adding.scanning_files'))
-          if (event.current) {
-            task.value.status = `${task.value.status}: ${event.current}`
-          }
+          task.value.status = phase || t('media.adding.scanning_files')
+          if (current) task.value.status = `${task.value.status}: ${current}`
           scheduleDesktopChromeSync()
-        }
-
-        if (event.type === 'complete') {
-          const inLibrary = Array.isArray(event.inLibrary) ? event.inLibrary as Array<{
-            path: string
-            libraryPath: string
-            libraryId: number
-            parameter: string
-          }> : []
-          const withinFolder = Array.isArray(event.withinFolder) ? event.withinFolder as Array<{
-            paths: string[]
-            filesize: number
-          }> : []
-
-          for (const item of inLibrary) {
-            task.value.duplicates.push({
-              path: item.path,
-              duplicate: {
-                parameter: item.parameter,
-                path: item.libraryPath,
-                id: item.libraryId,
-                reason: 'duplicate',
-              },
-            })
-          }
-
-          for (const group of withinFolder) {
-            const [first, ...rest] = group.paths || []
-            for (const filePath of rest) {
-              task.value.duplicates.push({
-                path: filePath,
-                duplicate: {
-                  parameter: 'basename_filesize',
-                  path: first,
-                  reason: 'duplicate',
-                },
-              })
-            }
-          }
-
-          task.value.finished = true
-          task.value.progress = 100
-          task.value.status = t('media.adding.duplicates_by_fingerprint_count', {
-            count: task.value.duplicates.length,
-          })
-        }
-
-        if (event.type === 'error') {
-          throw new Error(String(event.message || 'Folder duplicate scan failed'))
-        }
-      }
-
-      await typedApi.streamScanFolderDuplicates(
-        {
-          folders: paths,
-          excluded,
-          mediaTypeId: mediaType.id,
         },
-        {signal: abortController.signal},
-        handleEvent,
-      )
+        onDuplicates: (entries) => { task.value.duplicates.push(...entries) },
+      })
+      if (!task.value.stopped) {
+        task.value.finished = true
+        task.value.progress = 100
+        task.value.status = t('media.adding.duplicates_by_fingerprint_count', {
+          count: task.value.duplicates.length,
+        })
+      }
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error))
       if (err.name !== 'AbortError') {

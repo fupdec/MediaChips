@@ -41,3 +41,8 @@ export function enhanceDownloads(missing: Record<ModelDownloadKind, boolean>): P
     .reduce((sum, kind) => sum + (missing[kind] ? MODEL_DOWNLOAD_SIZES_MB[kind] : 0), 0)
   return {faces: size('faceDetect', 'faceEmbed'), clip: size('clip')}
 }
+
+/** Videos among the added files. Older entries have no type of their own and follow the run's type. */
+export function addedVideoEntries<T extends {mediaType?: string | null}>(entries: T[], runType: string | null | undefined): T[] {
+  return entries.filter((entry) => String(entry.mediaType ?? runType ?? '').toLowerCase() === 'video')
+}
