@@ -172,6 +172,13 @@ html.dev-text-selection body * {
   border-radius: 16px !important;
 }
 
+
+/* List rows (menus, sidebar, selects) highlight at once: a fading hover trails behind the pointer. */
+.v-list-item,
+.v-list-item > .v-list-item__overlay {
+  transition: none;
+}
+
 /* Autocomplete/select menus must sit above modal dialogs (default menu 2000 < dialog 2400). */
 .v-overlay.v-menu {
   z-index: 2800 !important;

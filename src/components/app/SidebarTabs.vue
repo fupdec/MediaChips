@@ -164,7 +164,7 @@ const {
   height: 24px !important;
   margin-block: -4px;
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: none;
 
   .sidebar-tabs__item:hover &,
   .sidebar-tabs__item:focus-within &,

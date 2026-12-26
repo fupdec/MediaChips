@@ -632,10 +632,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
-.v-list-item {
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
 .v-list-item:hover {
   background-color: rgb(var(--v-theme-primary), 10%) !important;
   color: rgb(var(--v-theme-primary)) !important;

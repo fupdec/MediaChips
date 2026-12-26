@@ -1227,7 +1227,6 @@ async function onMetaCreated(): Promise<void> {
   font-weight: 500;
   line-height: 1.3;
   text-align: left;
-  transition: background-color 0.12s ease;
 
   &:hover:not(:disabled) {
     background: rgba(var(--v-theme-primary), 0.12);
@@ -1349,7 +1348,6 @@ async function onMetaCreated(): Promise<void> {
   color: inherit;
   cursor: pointer;
   opacity: 0.55;
-  transition: opacity 0.12s ease, background-color 0.12s ease;
 
   &:hover {
     opacity: 1;
@@ -1373,7 +1371,6 @@ async function onMetaCreated(): Promise<void> {
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
-  transition: background-color 0.12s ease, color 0.12s ease;
 
   &:hover {
     background: var(--tags-hover);
@@ -1458,7 +1455,6 @@ async function onMetaCreated(): Promise<void> {
   font-size: 0.8125rem;
   line-height: 1.35;
   text-align: left;
-  transition: background-color 0.1s ease, color 0.1s ease;
 
   &:hover {
     background: var(--tags-hover);

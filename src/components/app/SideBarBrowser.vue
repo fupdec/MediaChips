@@ -1617,7 +1617,12 @@ watch(
   min-width: 40px !important;
   border-radius: var(--sb-radius) !important;
   opacity: 0.78;
-  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+  /* Hover shows at once, like the list rows (see .v-list-item in app.scss). */
+  transition: none;
+
+  :deep(.v-btn__overlay) {
+    transition: none;
+  }
 
   &:hover {
     opacity: 1;
@@ -1781,12 +1786,11 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 0.55;
-  transition: opacity 0.12s ease;
 }
 
 .sidebar-section__chevron {
   opacity: 0.45;
-  transition: transform 0.18s ease, opacity 0.12s ease;
+  transition: transform 0.18s ease;
 
   &--closed {
     transform: rotate(-90deg);
@@ -2036,7 +2040,6 @@ watch(
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 500;
-  transition: background-color 0.12s ease, color 0.12s ease;
 
   .v-icon {
     opacity: 0.72;
@@ -2069,6 +2072,11 @@ watch(
   height: 36px !important;
   border-radius: var(--sb-radius) !important;
   opacity: 0.72;
+  transition: none;
+
+  :deep(.v-btn__overlay) {
+    transition: none;
+  }
 
   &:hover {
     opacity: 1;
