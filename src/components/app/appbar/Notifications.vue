@@ -228,12 +228,27 @@
                 <div class="text-medium-emphasis">
                   {{ t("appbar.noNotifications") }}
                 </div>
+                <v-btn
+                  class="mt-3"
+                  variant="text"
+                  color="primary"
+                  size="small"
+                  prepend-icon="mdi-history"
+                  data-testid="notifications-change-history"
+                  @click="openChangeHistory"
+                >
+                  {{ t('change_history.title') }}
+                </v-btn>
               </div>
             </div>
           </v-card-text>
         </div>
       </v-card>
     </v-menu>
+
+    <DialogChangeHistory v-if="changeHistoryUsed" v-model="changeHistoryOpen">
+      <template #activator/>
+    </DialogChangeHistory>
   </div>
 </template>
 
@@ -242,7 +257,7 @@ const {tooltipLocation = 'bottom'} = defineProps<{
   /** Set in the sidebar, where every button shows its tooltip on the same side. */
   tooltipLocation?: 'bottom' | 'end'
 }>()
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useTasksStore } from '@/stores/tasks'
 import { useSceneScraperStore } from '@mediachips/plugin-adult/stores/sceneScraper'
@@ -262,6 +277,8 @@ import {copyDiscoveryProgress} from '@/utils/copyDiscoveryProgress'
 
 import Notification from '@/components/app/Notification.vue'
 
+const DialogChangeHistory = defineAsyncComponent(() => import('@/components/dialogs/DialogChangeHistory.vue'))
+
 type NotificationEntry = ReturnType<typeof useNotificationsStore>['getNotificationsHidden'][number]
 
 type TaskActivityItem = TaskItem & { kind: 'task'; key: string }
@@ -280,6 +297,14 @@ const activatorRef = ref<HTMLElement | { $el?: HTMLElement } | null>(null)
 const menuRef = ref<{ updateLocation?: () => void } | null>(null)
 
 const {t} = useI18n()
+const changeHistoryOpen = ref(false)
+/** Loaded on the first use, then kept so that closing is animated. */
+const changeHistoryUsed = ref(false)
+const openChangeHistory = () => {
+  showMenu.value = false
+  changeHistoryUsed.value = true
+  changeHistoryOpen.value = true
+}
 const duplicateCheck = useDuplicatesOnAddEvents()
 useBackgroundTasksSync()
 const stopDeviceDownloads = listenDeviceDownloads()
