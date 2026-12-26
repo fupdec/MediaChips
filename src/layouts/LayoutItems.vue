@@ -491,7 +491,7 @@
       </div>
       <div class="mt-4 d-flex justify-center flex-wrap ga-2">
         <v-btn
-          v-if="items_type === 'media'"
+          v-if="items_type === 'media' && !xs"
           color="success"
           variant="flat"
           rounded="xl"

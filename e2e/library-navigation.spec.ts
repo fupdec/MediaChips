@@ -70,3 +70,15 @@ test('lite images open directly in galleries and their catalog parents remain br
     cleanup()
   }
 })
+
+test('phone library puts secondary actions and extra destinations in menus', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 800})
+  await page.goto('/media')
+  await waitForAppShell(page)
+  await expect(page.locator('.bottom-menu__button:visible')).toHaveCount(5)
+  await page.locator('.app-bar-overflow__more').click()
+  await expect(page.locator('.app-bar-more-menu .mdi-dice-5')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.locator('.bottom-menu__button.btn-hidden').click()
+  await expect(page.locator('.bottom-more-menu')).toBeVisible()
+})

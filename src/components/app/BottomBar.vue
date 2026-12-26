@@ -18,7 +18,7 @@ const hiddenMetaMenu = ref(false)
 const {hidden: barHidden} = useBottomBarAutoHide(hiddenMetaMenu)
 const safeAreaBottom = ref(0)
 
-const {mobile} = useDisplay()
+const {mobile, xs} = useDisplay()
 const {t} = useI18n()
 const route = useRoute()
 
@@ -52,7 +52,7 @@ type NavEntry = {key: string; title: string; icon: string; to?: string; exact?: 
 const navigation = ref<HTMLElement | null>(null)
 const availableWidth = ref(0)
 const itemWidth = computed(() => mobile.value ? 48 : 54)
-const MORE_WIDTH = 32
+const moreWidth = computed(() => xs.value ? 48 : 32)
 const entries = computed<NavEntry[]>(() => [
   ...libraryLinks.value,
   ...metaVisibleLinks.value,
@@ -67,7 +67,9 @@ const hiddenEntries = computed<NavEntry[]>(() => [
 const capacity = computed(() => {
   const width = Math.max(0, availableWidth.value - 2)
   const needsMore = hiddenEntries.value.length > 0 || (entries.value.length + 1) * itemWidth.value > width
-  return Math.max(0, Math.floor((width - (needsMore ? MORE_WIDTH : 0)) / itemWidth.value) - 1)
+  const slots = Math.max(0, Math.floor((width - (needsMore ? moreWidth.value : 0)) / itemWidth.value) - 1)
+  // Reserve two of the five phone controls for More and Settings.
+  return xs.value ? Math.min(slots, 3) : slots
 })
 const visibleEntries = computed(() => entries.value.slice(0, capacity.value))
 const overflowEntries = computed(() => [...entries.value.slice(capacity.value), ...hiddenEntries.value])
@@ -88,7 +90,7 @@ const overflowGroups = computed(() => {
     .filter(group => group.entries.length > 0)
 })
 
-const cardWidth = computed(() => (visibleEntries.value.length + 1) * itemWidth.value + (overflowEntries.value.length ? MORE_WIDTH : 0) + 2)
+const cardWidth = computed(() => (visibleEntries.value.length + 1) * itemWidth.value + (overflowEntries.value.length ? moreWidth.value : 0) + 2)
 
 function entryActive(entry: NavEntry) {
   return entry.to ? linkActive({...entry, to: entry.to}) : false
@@ -386,7 +388,9 @@ onUnmounted(() => {
   &:active { background: rgba(var(--v-theme-primary), 0.18); }
   &:disabled { opacity: 0.4; cursor: default; }
   .v-icon { font-size: 24px; }
-  &.btn-hidden { flex-basis: 24px; width: 24px; }
+  @media (min-width: 600px) {
+    &.btn-hidden { flex-basis: 24px; width: 24px; }
+  }
 }
 
 .bottom-menu__button--separator::before {

@@ -79,7 +79,7 @@
           hotkey="s"
         />
 
-        <AppBarOverflowActions :actions="pageActions"/>
+        <AppBarOverflowActions :actions="pageActions" :menu-only="xs"/>
 
         <ItemsEditMeta
           v-if="itemsStore.type == 'tag'"

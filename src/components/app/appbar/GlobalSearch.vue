@@ -1459,7 +1459,7 @@ function getNameHighlighted(text: string) {
 
     <v-card class="global-search" rounded="xl">
       <div class="global-search__header pa-4 pb-3">
-        <div class="d-flex align-center justify-space-between mb-3">
+        <div class="d-flex align-center justify-space-between mb-3 flex-wrap ga-2">
           <div class="d-flex align-center ga-3 min-w-0">
             <div class="text-h6 text-truncate">{{ headerTitle }}</div>
             <v-chip
@@ -1537,66 +1537,68 @@ function getNameHighlighted(text: string) {
             </div>
           </div>
 
-          <v-btn
-            v-if="isSearchMode && query.trim()"
-            class="global-search__input-semantic"
-            variant="tonal"
-            color="primary"
-            density="compact"
-            size="small"
-            rounded="pill"
-            tabindex="-1"
-            prepend-icon="mdi-brain"
-            :loading="loading"
-            :disabled="loading"
-            @mousedown.prevent
-            @click.stop="searchSemantic"
-          >
-            {{ t('globalSearch.findScene') }}
-            <v-tooltip activator="parent" location="top">
-              {{ t('globalSearch.findSceneTip') }}
-            </v-tooltip>
-          </v-btn>
+          <div class="global-search__tools">
+            <v-btn
+              v-if="isSearchMode && query.trim()"
+              class="global-search__input-semantic"
+              variant="tonal"
+              color="primary"
+              density="compact"
+              size="small"
+              rounded="pill"
+              tabindex="-1"
+              prepend-icon="mdi-brain"
+              :loading="loading"
+              :disabled="loading"
+              @mousedown.prevent
+              @click.stop="searchSemantic"
+            >
+              {{ t('globalSearch.findScene') }}
+              <v-tooltip activator="parent" location="top">
+                {{ t('globalSearch.findSceneTip') }}
+              </v-tooltip>
+            </v-btn>
 
-          <v-btn
-            :aria-label="t('globalSearch.ai_tip')"
-            v-if="isSearchMode && (localAiReady || aiBusy)"
-            class="global-search__input-ai"
-            icon
-            variant="text"
-            density="compact"
-            size="small"
-            :loading="aiBusy"
-            :disabled="aiBusy || !query.trim()"
-            tabindex="-1"
-            @mousedown.prevent
-            @click.stop="runAiInterpret"
-          >
-            <v-icon size="18">mdi-creation-outline</v-icon>
-            <v-tooltip activator="parent" location="top">
-              {{ t('globalSearch.ai_tip') }}
-            </v-tooltip>
-          </v-btn>
+            <v-btn
+              :aria-label="t('globalSearch.ai_tip')"
+              v-if="isSearchMode && (localAiReady || aiBusy)"
+              class="global-search__input-ai"
+              icon
+              variant="text"
+              density="compact"
+              size="small"
+              :loading="aiBusy"
+              :disabled="aiBusy || !query.trim()"
+              tabindex="-1"
+              @mousedown.prevent
+              @click.stop="runAiInterpret"
+            >
+              <v-icon size="18">mdi-creation-outline</v-icon>
+              <v-tooltip activator="parent" location="top">
+                {{ t('globalSearch.ai_tip') }}
+              </v-tooltip>
+            </v-btn>
 
-          <v-btn
-            :aria-label="t('globalSearch.play_mix')"
-            v-if="isSearchMode && query.trim()"
-            class="global-search__input-mix"
-            icon
-            variant="text"
-            density="compact"
-            size="small"
-            :loading="mixBusy"
-            :disabled="mixBusy"
-            tabindex="-1"
-            @mousedown.prevent
-            @click.stop="playAsMix"
-          >
-            <v-icon size="18">mdi-playlist-music</v-icon>
-            <v-tooltip activator="parent" location="top">
-              {{ t('globalSearch.play_mix') }}
-            </v-tooltip>
-          </v-btn>
+            <v-btn
+              :aria-label="t('globalSearch.play_mix')"
+              v-if="isSearchMode && query.trim()"
+              class="global-search__input-mix"
+              icon
+              variant="text"
+              density="compact"
+              size="small"
+              :loading="mixBusy"
+              :disabled="mixBusy"
+              tabindex="-1"
+              @mousedown.prevent
+              @click.stop="playAsMix"
+            >
+              <v-icon size="18">mdi-playlist-music</v-icon>
+              <v-tooltip activator="parent" location="top">
+                {{ t('globalSearch.play_mix') }}
+              </v-tooltip>
+            </v-btn>
+          </div>
 
           <v-btn
             :aria-label="t('browser_layout.clear_search')"
@@ -2490,10 +2492,42 @@ function getNameHighlighted(text: string) {
   background: rgb(var(--v-theme-surface));
 }
 
-/* Touch screens have no such keys; the results take the room. */
-@media (hover: none) {
+.global-search__tools {
+  display: contents;
+}
+
+@media (max-width: 600px) {
+  .global-search__input {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    border-radius: 18px;
+  }
+
+  .global-search__input-body {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .global-search__input:has(.global-search__input-clear) .global-search__input-body {
+    grid-column-end: 3;
+  }
+
+  .global-search__input-clear {
+    grid-area: 1 / 3;
+  }
+
+  .global-search__tools:has(.v-btn) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 600px) {
   .global-search__key-hints {
-    display: none;
+    display: none !important;
   }
 }
 </style>

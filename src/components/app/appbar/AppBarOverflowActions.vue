@@ -1,7 +1,7 @@
 <template>
   <!-- Every action renders as a button; the row wraps and clips its later lines, and whatever
        landed there (did not fit) is hidden here and listed in the "more" menu instead. -->
-  <div ref="rowRef" class="app-bar-overflow">
+  <div v-show="!menuOnly" ref="rowRef" class="app-bar-overflow">
     <div
       v-for="action in actions"
       :key="action.id"
@@ -105,7 +105,8 @@ import {
   type AppBarOverflowMenuEntry,
 } from '@/components/app/appbar/overflowActions'
 
-const {actions} = defineProps<{
+const {actions, menuOnly} = defineProps<{
+  menuOnly?: boolean
   actions: AppBarOverflowAction[]
 }>()
 
@@ -115,7 +116,7 @@ const rowRef = ref<HTMLElement | null>(null)
 const hiddenIds = ref<Set<string>>(new Set())
 const menuOpen = ref(false)
 
-const hiddenActions = computed(() => actions.filter(action => hiddenIds.value.has(action.id)))
+const hiddenActions = computed(() => menuOnly ? actions : actions.filter(action => hiddenIds.value.has(action.id)))
 const hiddenEntries = computed(() => flattenForMoreMenu(hiddenActions.value))
 
 function runFromMenu(entry: Exclude<AppBarOverflowMenuEntry, {header: string}>): void {
