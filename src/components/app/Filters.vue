@@ -268,12 +268,17 @@ import {cloneFilters, filtersEqual} from '@/utils/filterClone'
 import {typedApi} from '@/services/typedApi'
 import {getSavedFilters} from '@/services/filterService'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
-import {quickFilterCount} from '@/utils/quickFilters'
+import {isQuickFilterActive, quickFilterCount} from '@/utils/quickFilters'
 import {
   captureSavedViewLayout,
   hasSavedViewLayout,
   pickSavedViewLayout,
 } from '@/utils/savedViewLayout'
+import {
+  finishSavedQuickRestore,
+  restoreSavedQuickFilter,
+  serializeQuickFilterForSave,
+} from '@/utils/savedQuickFilters'
 import {
   getFilterObject,
   getListCond,
@@ -525,7 +530,8 @@ const filtersChangeCount = computed(() => {
 })
 
 const hasSavableFilters = computed(() =>
-  filters.value.some((filter) => !filter.removed && !filter.lock),
+  filters.value.some((filter) => !filter.removed && !filter.lock)
+  || isQuickFilterActive(itemsStore.quick, itemsStore.type === 'tag' ? 'tag' : 'media'),
 )
 
 /** Views can be saved with filters and/or current sort/group/card size. */
@@ -968,6 +974,7 @@ const saveCurrentAsNamed = async (name: string, icon?: string) => {
       view: layout.view == null ? null : Number(layout.view),
       groupBy: layout.groupBy,
       filtersJoin: layout.filtersJoin,
+      quickFilters: serializeQuickFilterForSave(itemsStore.quick, itemsStore.type),
       icon: icon ?? null,
     })
     const data = response.data
@@ -978,9 +985,12 @@ const saveCurrentAsNamed = async (name: string, icon?: string) => {
     return
   }
 
-  if (savedFilter?.id && hasSavableFilters.value) {
+  if (savedFilter?.id && filters.value.some((filter) => !filter.removed && !filter.lock)) {
     const rowsError = await addFilterRows(savedFilter.id, true)
-    if (rowsError) void notifyRequestError(rowsError)
+    if (rowsError) {
+      void notifyRequestError(rowsError)
+      return
+    }
   }
 
   await getSavedFilters()
@@ -1002,13 +1012,19 @@ const loadSavedFilter = (loadedFilters: FilterObject[]) => {
 
 const applySavedView = async (savedFilter: SavedFilter) => {
   const layout = pickSavedViewLayout(savedFilter as Record<string, unknown>)
-  if (hasSavedViewLayout(layout)) {
-    await pageCommands.applySavedViewLayout(layout)
+  itemsStore.quick = restoreSavedQuickFilter(savedFilter.quickFilters, itemsStore.type)
+  try {
+    if (hasSavedViewLayout(layout)) {
+      await pageCommands.applySavedViewLayout(layout)
+    }
+    loadSavedFilter(
+      (savedFilter.filters || []).map((filter) => ({...filter, id: null})),
+    )
+    itemsStore.updateState({key: 'page', value: 1})
+    await apply()
+  } finally {
+    finishSavedQuickRestore()
   }
-  loadSavedFilter(
-    (savedFilter.filters || []).map((filter) => ({...filter, id: null})),
-  )
-  await apply()
 }
 
 const pickDate = (index: number) => {

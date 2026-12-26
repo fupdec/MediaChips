@@ -15,6 +15,7 @@ import {
 } from '@/utils/cardOptimisticPatch'
 import {setNotification} from '@/services/notificationService'
 import {getErrorResponseData} from '@/types/vue'
+import {isInvalidBulkRatingReplace} from '@/utils/bulkEditPreview'
 import type {Meta} from '@/types/stores'
 import type {MediaItem} from '@shared/entities/media'
 
@@ -167,6 +168,14 @@ export function useBulkMetaEdit(options: {
 
   const activeChangesCount = computed(() => changedFields.value.length)
 
+  const hasInvalidRatingReplace = computed(() =>
+    changedFields.value.some((field) =>
+      isInvalidBulkRatingReplace(field, getEditType(field.key), values.value[field.key]),
+    )
+  )
+
+  const canSave = computed(() => activeChangesCount.value > 0 && !hasInvalidRatingReplace.value)
+
   const editModes = computed((): BulkEditMode[] => [
     {
       type: 0,
@@ -234,6 +243,9 @@ export function useBulkMetaEdit(options: {
     if (!selected_items_ids.length || saving.value) return
 
     if (items_type !== 'media' && items_type !== 'tag') return
+
+    // Guard the handler and hotkeys even if a button is still enabled.
+    if (hasInvalidRatingReplace.value) return
 
     const changes = pinnedFields.value
       .map((field) => ({
@@ -389,6 +401,8 @@ export function useBulkMetaEdit(options: {
     datePicker,
     changedFields,
     activeChangesCount,
+    hasInvalidRatingReplace,
+    canSave,
     getEditType,
     isFieldInputDisabled,
     setEditMode,

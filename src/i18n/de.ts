@@ -458,6 +458,11 @@ const de = {
     ai_failed: 'Suchanfrage konnte nicht interpretiert werden',
     play_mix: 'Als Mix abspielen',
     loadMoreMatches: "Mehr laden",
+    show_in_library: 'In der Bibliothek zeigen',
+    show_in_library_missing: 'Dieser Eintrag ist nicht mehr in der Bibliothek.',
+    show_in_library_filtered: 'Dieser Eintrag ist durch die aktuellen Filter ausgeblendet.',
+    show_in_library_open_unfiltered: 'Ohne Filter öffnen',
+    show_in_library_return_filters: 'Vorherige Filter wiederherstellen',
   },
   settings: {
     tabs: {
@@ -2185,6 +2190,7 @@ const de = {
     affected_count: 'Geänderte Elemente: {count} von {total}',
     warn_pick_tags: 'Wähle Tags aus, sonst ändert sich nichts',
     warn_will_clear: 'Kein Wert angegeben, das Feld wird geleert',
+    warn_pick_rating: 'Wähle eine Bewertung oder drücke „Leeren“',
     preview_partial: 'Aktuelle Werte werden für {loaded} von {total} ausgewählten Elementen angezeigt. Änderungen gelten für alle.',
   },
   empty_states: {

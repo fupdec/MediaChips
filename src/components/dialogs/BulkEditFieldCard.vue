@@ -160,6 +160,13 @@
         {{ t('bulk_editing.hint_delete') }}
       </div>
 
+      <div
+        v-if="!previewItems && ratingReplaceInvalid"
+        class="bulk-row__note bulk-row__note--warning"
+      >
+        {{ t('bulk_editing.warn_pick_rating') }}
+      </div>
+
       <BulkEditFieldPreview
         v-if="previewItems"
         :field="field"
@@ -179,7 +186,7 @@ import type {PropType} from 'vue'
 import {useI18n} from 'vue-i18n'
 import MetaInputArray from '@/components/meta/input/MetaInputArray.vue'
 import BulkEditFieldPreview from '@/components/dialogs/BulkEditFieldPreview.vue'
-import type {BulkPreviewItem} from '@/utils/bulkEditPreview'
+import {isInvalidBulkRatingReplace, type BulkPreviewItem} from '@/utils/bulkEditPreview'
 
 interface BulkEditFieldMeta {
   ratingMax?: number
@@ -295,6 +302,10 @@ const labelIconColor = computed(() => {
 })
 
 const fieldMeta = computed(() => props.field.meta || {})
+
+const ratingReplaceInvalid = computed(() =>
+  isInvalidBulkRatingReplace(props.field, props.editType, props.value)
+)
 </script>
 
 <style scoped>
@@ -410,6 +421,10 @@ const fieldMeta = computed(() => props.field.meta || {})
 
 .bulk-row__note--delete {
   color: rgb(var(--v-theme-error));
+}
+
+.bulk-row__note--warning {
+  color: rgb(var(--v-theme-warning));
 }
 
 @media (max-width: 600px) {

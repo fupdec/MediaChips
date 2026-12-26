@@ -39,10 +39,34 @@ export function buildTagValueRows(itemIds: number[], metaId: number, value: unkn
   }))
 }
 
+export function isValidReplaceRating(value: unknown): boolean {
+  if (value == null || value === '') return false
+  const rating = Number(value)
+  return Number.isFinite(rating) && rating > 0 && Number.isInteger(rating * 2)
+}
+
+export function assertValidBulkRatingReplace(metaType: string, editType: number, value: unknown) {
+  if (metaType !== 'rating' || editType !== 2) return
+  if (!isValidReplaceRating(value)) {
+    const error = new Error('Replace rating requires a non-zero rating') as Error & {status: number}
+    error.status = 400
+    throw error
+  }
+}
+
 export function normalizePresetValue(field: string, editType: number, value: unknown) {
   if (editType === 1) {
     if (field === 'favorite') return false
     return 0
+  }
+
+  if (field === 'rating' && editType === 2) {
+    if (!isValidReplaceRating(value)) {
+      const error = new Error('Replace rating requires a non-zero rating') as Error & {status: number}
+      error.status = 400
+      throw error
+    }
+    return Number(value)
   }
 
   if (field === 'favorite') {

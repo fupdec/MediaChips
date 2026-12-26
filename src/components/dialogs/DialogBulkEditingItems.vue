@@ -187,6 +187,7 @@ const {
   datePicker,
   changedFields,
   activeChangesCount,
+  canSave,
   getEditType,
   isFieldInputDisabled,
   setEditMode,
@@ -215,7 +216,7 @@ const {build: buildButtons} = useEditDialogButtons()
 
 const buttons = computed(() => buildButtons({onSave: save}).map((button) => ({
   ...button,
-  disabled: saving.value || activeChangesCount.value === 0,
+  disabled: saving.value || !canSave.value,
 })))
 
 const requestClose = () => {

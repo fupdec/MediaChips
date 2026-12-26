@@ -458,6 +458,11 @@ const ja = {
     ai_failed: '検索クエリを解釈できませんでした',
     play_mix: 'ミックス再生',
     loadMoreMatches: "さらに読み込む",
+    show_in_library: 'ライブラリで表示',
+    show_in_library_missing: 'この項目はライブラリにありません。',
+    show_in_library_filtered: 'この項目は現在のフィルターで非表示です。',
+    show_in_library_open_unfiltered: 'フィルターなしで開く',
+    show_in_library_return_filters: '以前のフィルターに戻す',
   },
   settings: {
     tabs: {
@@ -2185,6 +2190,7 @@ const ja = {
     affected_count: '変更される項目: {total} 件中 {count} 件',
     warn_pick_tags: 'タグを選択しないと何も変更されません',
     warn_will_clear: '値が未設定のため、フィールドは空になります',
+    warn_pick_rating: '評価を選ぶか、「クリア」を押してください',
     preview_partial: '選択した {total} 件中 {loaded} 件の現在の値を表示しています。変更はすべてに適用されます。',
   },
   empty_states: {

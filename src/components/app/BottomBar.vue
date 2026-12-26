@@ -6,6 +6,7 @@ import {useI18n} from 'vue-i18n'
 import {useLibraryNavItems} from '@/composable/useLibraryNavItems'
 import {isLibraryNavLinkActive} from '@/utils/libraryNavActive'
 import {useFixedGridBarBounds} from '@/composable/useFixedGridBarBounds'
+import {useBottomBarAutoHide} from '@/composable/useBottomBarAutoHide'
 
 const CONTENT_HEIGHT = 56
 /** Floating bar: free space above / below the card (keep in sync with the CSS below). */
@@ -14,6 +15,7 @@ const FLOAT_GAP_BOTTOM = 12
 
 const inboxHovered = ref(false)
 const hiddenMetaMenu = ref(false)
+const {hidden: barHidden} = useBottomBarAutoHide(hiddenMetaMenu)
 const safeAreaBottom = ref(0)
 
 const {mobile} = useDisplay()
@@ -223,7 +225,7 @@ onUnmounted(() => {
   <nav
     ref="navigation"
     class="bottom-menu"
-    :class="{'bottom-menu--mobile': mobile}"
+    :class="{'bottom-menu--mobile': mobile, 'bottom-menu--hidden': barHidden}"
     :style="floatStyle"
     :aria-label="t('navigation.section_library')"
   >
@@ -317,6 +319,23 @@ onUnmounted(() => {
     calc(var(--bottom-bar-inset-left, 0px) + var(--bottom-bar-gap-x));
   pointer-events: none;
   z-index: 1004;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.bottom-menu--hidden {
+  transform: translateY(calc(100% + 8px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bottom-menu--hidden .bottom-menu__content {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-menu {
+    transition: none;
+  }
 }
 
 .bottom-menu__content {

@@ -84,4 +84,14 @@ describe('getBulkEditWarning', () => {
     expect(getBulkEditWarning(genre, 0, [])).toBeNull()
     expect(getBulkEditWarning({key: 6, type: 'boolean'}, 2, 0)).toBeNull()
   })
+
+  it('asks for a rating instead of treating an empty replace as a clear', () => {
+    const rating = {key: 'rating', kind: 'preset', type: 'preset-rating'}
+    expect(getBulkEditWarning(rating, 2, 0)).toBe('pick_rating')
+    expect(getBulkEditWarning(rating, 2, null)).toBe('pick_rating')
+    expect(getBulkEditWarning(rating, 2, 0.5)).toBeNull()
+    expect(getBulkEditWarning(rating, 2, 4)).toBeNull()
+    expect(getBulkEditWarning(rating, 1, 0)).toBeNull()
+    expect(buildBulkFieldPreview(rating, [{rating: 5}, {rating: 4}], 2, 0).affected).toBe(0)
+  })
 })

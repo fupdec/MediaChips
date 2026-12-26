@@ -77,8 +77,10 @@ describe('schemaRepair', () => {
     const repaired = repairSchemaColumns(sqlite)
 
     expect(repaired).toContain('savedFilters.icon')
+    expect(repaired).toContain('savedFilters.quickFilters')
     const columns = sqlite.pragma('table_info(savedFilters)') as Array<{name: string}>
     expect(columns.some((column) => column.name === 'icon')).toBe(true)
+    expect(columns.some((column) => column.name === 'quickFilters')).toBe(true)
   })
 
   it('adds missing meta.synonyms column for legacy databases', () => {

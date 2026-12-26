@@ -16,6 +16,7 @@ import { chunkArray } from '../db/utils/chunk'
 import {withChangeOperation} from '../db/changeHistory'
 import {
   PRESET_FIELDS,
+  assertValidBulkRatingReplace,
   buildMediaValueRows,
   buildTagRows,
   buildTagValueRows,
@@ -65,6 +66,17 @@ function applyBulkMetaEditSync(db: ApiDb, options: BulkMetaEditOptions): BulkMet
   const uniqueItemIds = [...new Set(itemIds.filter(Boolean).map((id) => Number(id)))]
   if (!uniqueItemIds.length) {
     return {updated: 0, changes: 0}
+  }
+
+  // Reject the whole batch before any write: an empty rating replace must not
+  // sneak in as 0, and a sibling tag change must not apply on its own.
+  for (const change of changes) {
+    assertValidBulkRatingReplace(String(change.metaType || ''), Number(change.editType), change.value)
+  }
+  for (const change of presetChanges) {
+    if (String(change.field || '') === 'rating') {
+      assertValidBulkRatingReplace('rating', Number(change.editType), change.value)
+    }
   }
 
   const tagsInMediaRepo = createTagsInMediaRepository(db.drizzle)

@@ -126,6 +126,26 @@ it('gives existing tag categories the generic kind when upgrading', async () => 
   }
 })
 
+
+it('adds saved-view quick filters without changing existing views', async () => {
+  const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
+  const {runDrizzleMigrations} = await import('./drizzleMigrations')
+  const handle = createTestDb('saved-quick-upgrade', '0055_marks_lookup_indexes')
+  try {
+    handle.sqlite.exec(`
+      INSERT INTO savedFilters (id, name, mediaTypeId, sortBy, sortDir, createdAt, updatedAt)
+      VALUES (3, 'Keep me', 1, 'rating', 'desc', '2026', '2026');
+    `)
+    expect((handle.sqlite.prepare('PRAGMA table_info(savedFilters)').all() as Array<{name: string}>)
+      .some((column) => column.name === 'quickFilters')).toBe(false)
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT name, sortBy, sortDir, quickFilters FROM savedFilters WHERE id=3').get())
+      .toEqual({name: 'Keep me', sortBy: 'rating', sortDir: 'desc', quickFilters: null})
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT count(*) AS n FROM savedFilters').get()).toEqual({n: 1})
+  } finally { closeTestDb(handle) }
+})
+
 it('adds photo attribution without changing existing photos on upgrade', async () => {
   const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
   const {runDrizzleMigrations} = await import('./drizzleMigrations')

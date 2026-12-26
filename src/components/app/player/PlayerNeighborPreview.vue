@@ -75,7 +75,12 @@
         class="neighbor-preview__title"
         :title="title"
       >
-        {{ title }}
+        <span v-if="numberedTitle" class="numbered-title" :aria-label="title">
+          <span>{{ numberedTitle.prefix }}</span>
+          <span>{{ numberedTitle.number }}</span>
+          <span>{{ numberedTitle.suffix }}</span>
+        </span>
+        <template v-else>{{ title }}</template>
       </div>
       <div
         v-if="variant === 'up-next'"
@@ -94,6 +99,7 @@ import {getReadableDuration} from '@/services/formatUtils'
 import {getSegmentEnd, getSegmentStart} from '@/utils/mediaItem'
 import type {MediaItem} from '@/types/stores'
 import {applyPlayerEdgeShift} from '@/utils/playerEdgeClamp'
+import {splitNumberedTitle} from '@/utils/numberedTitle'
 
 const props = withDefaults(defineProps<{
   item: MediaItem
@@ -120,6 +126,7 @@ watch(() => props.thumb, () => { thumbFailed.value = false })
 const hasThumb = computed(() => !!props.thumb && !thumbFailed.value)
 
 const title = computed(() => props.item.name || props.item.basename || '')
+const numberedTitle = computed(() => splitNumberedTitle(title.value))
 
 const durationLabel = computed(() => {
   const start = getSegmentStart(props.item)

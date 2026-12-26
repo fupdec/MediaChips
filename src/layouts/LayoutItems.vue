@@ -257,6 +257,16 @@
       </template>
     </Filters>
 
+    <v-btn
+      v-if="libraryRevealReturn"
+      class="mb-2"
+      variant="tonal"
+      rounded="xl"
+      @click="restoreLibraryRevealFilters"
+    >
+      {{ t('globalSearch.show_in_library_return_filters') }}
+    </v-btn>
+
     <ItemsBrowseSkeleton
       v-if="loader.is_busy && !ITEMS.itemsOnPage.length"
       class="items-page-grid"
@@ -628,11 +638,14 @@ import ItemsMasonryGrid from '@/components/items/ItemsMasonryGrid.vue'
 import ItemsVirtualGrid from '@/components/items/ItemsVirtualGrid.vue'
 import {getLayoutMetrics, hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
+import {useLibraryReveal} from '@/composable/useLibraryReveal'
+import {libraryRevealReturn} from '@/utils/libraryReveal'
 import Filters from '@/components/app/Filters.vue'
 import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
 import FiltersChips from '@/components/elements/FiltersChips.vue'
 import SavedFilters from '@/components/elements/FiltersSaved.vue'
 import {emptyQuickFilter, quickFilterCount} from '@/utils/quickFilters'
+import {consumePendingSavedQuickRestore} from '@/utils/savedQuickFilters'
 import ItemsPaginationBar from '@/components/elements/ItemsPaginationBar.vue'
 import QuickActionButton from '@/components/app/QuickActionButton.vue'
 import ToolbarSort from '@/components/app/toolbar/ToolbarSort.vue'
@@ -1123,6 +1136,15 @@ useInfiniteWindowSeek({
   jump: jumpInfiniteWindow,
 })
 
+const {restorePrevious: restoreLibraryRevealFilters} = useLibraryReveal({
+  props,
+  pageInitialized,
+  isInfinite: is_infinite_scroll,
+  jumpInfiniteWindow,
+  changePage,
+  getItemsFromDb,
+})
+
 const itemsGridClasses = computed(() => [
   `item__size-${[1, 3, 4, 6].includes(Number(ITEMS.value.view)) ? 3 : Math.round(ITEMS.value.size)}`,
   'gap-size-xs',
@@ -1277,7 +1299,8 @@ const quickAllHidden = computed(() => (
 ))
 
 // Quick filters belong to the page they were set on: start every list with none.
-itemsStore.quick = emptyQuickFilter()
+// A saved view applied in the same tick may already have queued its conditions.
+itemsStore.quick = consumePendingSavedQuickRestore() ?? emptyQuickFilter()
 
 // Duration only exists for video libraries: drop a leftover range after switching media type.
 watch(mediaType, (type) => {
@@ -1740,5 +1763,10 @@ defineEmits<{
 
 .items-layout-container .items-pagination--bottom {
   margin: 40px 0 calc(32px + var(--floating-bottom-dock-reserve, 0px));
+}
+
+.item--library-reveal {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
 }
 </style>

@@ -5,6 +5,8 @@ import {
   resolvePlaylistIndex,
   shouldDisableTimelineHoverPreview,
   shouldShowUpNextPreview,
+  shouldShowNeighborHoverPreview,
+  playerTransportDensity,
   UP_NEXT_SECONDS,
 } from '@/composable/usePlayerTransportPlayback'
 
@@ -105,5 +107,18 @@ describe('up next preview timing', () => {
     expect(shouldDisableTimelineHoverPreview(4.2)).toBe(true)
     expect(shouldDisableTimelineHoverPreview(0)).toBe(true)
     expect(shouldDisableTimelineHoverPreview(5.01)).toBe(false)
+  })
+})
+
+describe('touch transport', () => {
+  it('keeps neighbor previews for mouse hover only', () => {
+    expect(shouldShowNeighborHoverPreview('mouse')).toBe(true)
+    expect(shouldShowNeighborHoverPreview('touch')).toBe(false)
+    expect(shouldShowNeighborHoverPreview('pen')).toBe(false)
+  })
+
+  it('uses default density on coarse pointers instead of 28px compact buttons', () => {
+    expect(playerTransportDensity({smAndDown: true, mdAndDown: true, coarsePointer: true})).toBe('default')
+    expect(playerTransportDensity({smAndDown: true, mdAndDown: true, coarsePointer: false})).toBe('compact')
   })
 })

@@ -217,6 +217,7 @@ function createTestDb() {
       view INTEGER,
       groupBy TEXT,
       filtersJoin TEXT DEFAULT 'and',
+      quickFilters TEXT,
       icon TEXT,
       deletedAt TEXT,
       createdAt TEXT NOT NULL,

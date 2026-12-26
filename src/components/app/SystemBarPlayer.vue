@@ -7,7 +7,14 @@
     window
   >
     <v-spacer></v-spacer>
-    <div class="app-system-bar-title" :title="appTitle">{{ appTitle }}</div>
+    <div class="app-system-bar-title" :title="appTitle">
+      <span v-if="numberedTitle" class="numbered-title" :aria-label="appTitle">
+        <span>{{ numberedTitle.prefix }}</span>
+        <span>{{ numberedTitle.number }}</span>
+        <span>{{ numberedTitle.suffix }}</span>
+      </span>
+      <template v-else>{{ appTitle }}</template>
+    </div>
     <v-spacer></v-spacer>
 
     <!-- Импортируем компонент кнопок окна -->
@@ -32,6 +39,7 @@ import WindowControls from '@/components/ui/WindowControls.vue'
 import {useDisplay} from 'vuetify'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
 import {injectPlayerOverlayTheme} from '@/composable/usePlayerOverlayTheme'
+import {splitNumberedTitle} from '@/utils/numberedTitle'
 
 defineProps<{
   disabled?: boolean
@@ -50,6 +58,7 @@ const appTitle = computed(() => {
   if (mediaWindowTitle.value) return mediaWindowTitle.value
   return appStore.app_title || 'MediaChips'
 })
+const numberedTitle = computed(() => mediaWindowTitle.value ? splitNumberedTitle(appTitle.value) : null)
 
 // Методы окон (теперь вызываются из WindowControls через emits)
 function minimize() {
@@ -132,6 +141,26 @@ onUnmounted(() => {
     text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
+
+    .numbered-title {
+      display: flex;
+      justify-content: center;
+      white-space: pre;
+    }
+
+    .numbered-title > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .numbered-title > span:nth-child(2) {
+      flex: none;
+      max-width: 45%;
+    }
+
+    .numbered-title > span:last-child {
+      flex: 1 1 0;
+    }
   }
 }
 </style>

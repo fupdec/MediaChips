@@ -34,9 +34,9 @@
 
   <div v-if="warning" class="bulk-preview-note bulk-preview-note--warning">
     <v-icon size="14" icon="mdi-alert-outline" />
-    {{ warning === 'pick_tags' ? t('bulk_editing.warn_pick_tags') : t('bulk_editing.warn_will_clear') }}
+    {{ warningText }}
   </div>
-  <div v-if="editType && !partial && warning !== 'pick_tags'" class="bulk-preview-note">
+  <div v-if="editType && !partial && warning !== 'pick_tags' && warning !== 'pick_rating'" class="bulk-preview-note">
     {{ t('bulk_editing.affected_count', {count: preview.affected, total}) }}
   </div>
 </template>
@@ -75,6 +75,11 @@ const preview = computed(() =>
 const visibleEntries = computed(() => pickVisibleEntries(preview.value.entries, VISIBLE_LIMIT))
 const hiddenCount = computed(() => preview.value.entries.length - visibleEntries.value.length)
 const warning = computed(() => getBulkEditWarning(props.field, props.editType, props.value))
+const warningText = computed(() => {
+  if (warning.value === 'pick_tags') return t('bulk_editing.warn_pick_tags')
+  if (warning.value === 'pick_rating') return t('bulk_editing.warn_pick_rating')
+  return t('bulk_editing.warn_will_clear')
+})
 const partial = computed(() => props.items.length < props.total)
 
 function entryState(entry: BulkPreviewEntry) {

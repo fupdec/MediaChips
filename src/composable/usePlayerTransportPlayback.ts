@@ -79,3 +79,20 @@ export function shouldShowUpNextPreview(input: {
   if (!input.hasNext) return false
   return input.remainingSeconds > 0 && input.remainingSeconds <= UP_NEXT_SECONDS
 }
+
+/** Neighbor posters belong to mouse hover; touch and pen leave a sticky preview. */
+export function shouldShowNeighborHoverPreview(pointerType: string | undefined): boolean {
+  return pointerType !== 'touch' && pointerType !== 'pen'
+}
+
+export function playerTransportDensity(input: {
+  smAndDown: boolean
+  mdAndDown: boolean
+  coarsePointer: boolean
+}): 'compact' | 'comfortable' | 'default' {
+  // Compact shrinks skip buttons to 28px; touch needs a 44–48px hit target.
+  if (input.coarsePointer) return 'default'
+  if (input.smAndDown) return 'compact'
+  if (input.mdAndDown) return 'comfortable'
+  return 'default'
+}

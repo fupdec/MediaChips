@@ -131,7 +131,14 @@
             />
             <div class="audio-info">
               <v-icon v-if="!showAudioCover" class="audio-icon" size="72">mdi-music-circle</v-icon>
-              <div class="audio-title" :title="currentPlaying">{{ currentPlaying }}</div>
+              <div class="audio-title" :title="currentPlaying">
+                <span v-if="numberedPlayingTitle" class="numbered-title" :aria-label="currentPlaying">
+                  <span>{{ numberedPlayingTitle.prefix }}</span>
+                  <span>{{ numberedPlayingTitle.number }}</span>
+                  <span>{{ numberedPlayingTitle.suffix }}</span>
+                </span>
+                <template v-else>{{ currentPlaying }}</template>
+              </div>
               <div v-if="audioDuration" class="audio-duration">{{ audioDuration }}</div>
               <div
                 v-if="audioMetaLine"
@@ -239,7 +246,12 @@
                 mdi-{{ player.displayStatusIcon }}
               </v-icon>
               <span class="status-text__label" :title="playbackStatusText">
-                {{ playbackStatusText }}
+                <span v-if="player.statusLarge && numberedStatusTitle" class="numbered-title" :aria-label="playbackStatusText">
+                  <span>{{ numberedStatusTitle.prefix }}</span>
+                  <span>{{ numberedStatusTitle.number }}</span>
+                  <span>{{ numberedStatusTitle.suffix }}</span>
+                </span>
+                <template v-else>{{ playbackStatusText }}</template>
               </span>
             </div>
             <v-progress-linear
@@ -326,6 +338,7 @@ import {
 } from '@/composable/usePlayerTransportPlayback'
 import {shouldHidePlayerCursor} from '@/utils/playerControlsVisibility'
 import {isMpvNativeChromeActive} from '@/utils/mpvNativeChrome'
+import {splitNumberedTitle} from '@/utils/numberedTitle'
 
 const {t} = useI18n()
 const overlayTheme = providePlayerOverlayTheme()
@@ -454,6 +467,8 @@ const remoteConnectionStatus = computed(() => {
 const playbackStatusText = computed(() => showTranscodeSpinner.value
   ? remoteConnectionStatus.value || getTranscodePlayerStatus(player.value, t)?.text || t('player.transcode_preparing')
   : player.value.displayStatusText)
+const numberedPlayingTitle = computed(() => splitNumberedTitle(currentPlaying.value || ''))
+const numberedStatusTitle = computed(() => splitNumberedTitle(playbackStatusText.value || ''))
 
 const {
   setSurfaceEl,

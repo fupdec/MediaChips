@@ -72,7 +72,12 @@ it('moves "select visible" to the menu on phones', () => {
   expect(phone.children()).not.toContain('appbar.buttons.selectVisible')
   phone.root.querySelector<HTMLElement>('button:last-of-type')!.click()
   const {content} = mocks.showContextMenu.mock.calls[0]![0]
-  expect(content.map((entry: any) => entry.name)).toEqual(['appbar.buttons.selectVisible', 'common.delete'])
+  expect(content.map((entry: any) => entry.name ?? entry.type)).toEqual([
+    'appbar.buttons.selectVisible',
+    'appbar.buttons.selectAll',
+    'divider',
+    'common.delete',
+  ])
   content[0].action()
   expect(mocks.items.selectAllOnPage).toHaveBeenCalledOnce()
   phone.app.unmount()

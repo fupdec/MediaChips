@@ -92,6 +92,13 @@ describe('SavedFilter.controller', () => {
       expect(res.body).toEqual([{id: 3}, false])
     })
 
+    it('rejects invalid quick filters before writing', () => {
+      const res = createResponse()
+      controller.create(request({body: {name: 'Broken', quickFilters: '{'}}), res)
+      expect(mocks.repo.create).not.toHaveBeenCalled()
+      expect(res.statusCode).toBe(400)
+    })
+
     it('answers with an error and does not touch caches when the repository fails', () => {
       mocks.repo.create.mockImplementation(() => { throw new Error('disk full') })
       const res = createResponse()
@@ -128,6 +135,12 @@ describe('SavedFilter.controller', () => {
       expect(mocks.repo.updateById).toHaveBeenCalledWith(4, {name: 'Renamed'})
       expect(res.statusCode).toBe(200)
       expect(mocks.invalidate).toHaveBeenCalled()
+    })
+
+    it('does not drop stored quick filters when only the name changes', () => {
+      const res = createResponse()
+      controller.update(request({params: {id: '4'}, body: {name: 'Renamed'}}), res)
+      expect(mocks.repo.updateById).toHaveBeenCalledWith(4, {name: 'Renamed'})
     })
   })
 

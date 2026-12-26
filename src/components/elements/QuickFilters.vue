@@ -269,7 +269,11 @@ function reset() {
 
 // The store can be reset elsewhere (reset chip, leaving the page): follow it.
 watch(() => itemsStore.quick, (state) => {
-  if (textTimer) return
+  // Applying a saved view replaces the store; drop a pending search so it cannot overwrite the restored text.
+  if (textTimer) {
+    clearTimeout(textTimer)
+    textTimer = null
+  }
   text.value = state.text
   range.value = toRange(state)
 })

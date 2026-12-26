@@ -12,4 +12,13 @@ describe('global search overlay coordination', () => {
     expect(source).toContain("openInMode('search')")
     expect(source).toContain("openInMode('commands')")
   })
+
+  it('keeps Enter and a result click on the existing open path', () => {
+    const source = readFileSync(path.join(__dirname, 'GlobalSearch.vue'), 'utf8')
+    expect(source).toContain('function showMediaInLibrary(')
+    expect(source).toContain('beginLibraryReveal(id, typeId)')
+    const openSelected = source.slice(source.indexOf('function openSelectedResult('), source.indexOf('function scrollSelectedIntoView('))
+    expect(openSelected).toContain('openMedia(row.item as GlobalSearchMedia, row.group.mediaTypeId)')
+    expect(openSelected).not.toContain('showMediaInLibrary')
+  })
 })

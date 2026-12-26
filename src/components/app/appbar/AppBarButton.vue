@@ -1,6 +1,6 @@
 <template>
   <!-- MOBILE VERSION -->
-  <v-tooltip v-if="mdAndDown" location="bottom">
+  <v-tooltip v-if="mdAndDown || iconOnly" location="bottom">
     <template #activator="{ props }">
       <v-btn
         :aria-label="badge ? `${text} (${badge})` : text"
@@ -45,7 +45,7 @@
     <!-- In the sidebar the label may be hidden (collapsed rail): the tooltip names the button. -->
     <v-tooltip v-if="tooltipLocation" activator="parent" :location="tooltipLocation">{{ text }}</v-tooltip>
     <span v-if="badge" class="ml-1">({{ badge }})</span>
-    <template v-if="hotkey" #append>
+    <template v-if="hotkey && !hideHotkey" #append>
       <v-hotkey :keys="hotkey" variant="flat"/>
     </template>
   </v-btn>
@@ -84,6 +84,8 @@ const props = defineProps({
     type: String as PropType<'bottom' | 'end'>,
     default: undefined,
   },
+  iconOnly: Boolean,
+  hideHotkey: Boolean,
 })
 
 const {mdAndDown} = useDisplay()

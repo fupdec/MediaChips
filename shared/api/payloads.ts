@@ -284,6 +284,7 @@ export interface CreateSavedFilterPayload {
   view?: number | null
   groupBy?: string | null
   filtersJoin?: 'and' | 'or' | null
+  quickFilters?: string | null
   icon?: string | null
   [key: string]: unknown
 }

@@ -33,6 +33,7 @@ import {getDefaultMediaTypeId, isVideoMediaType} from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
 import {useOpenMediaList} from '@/utils/openMediaList'
+import {beginLibraryReveal} from '@/utils/libraryReveal'
 import {highlightGlobalSearchText} from '@/services/formatUtils'
 import {debounce} from '@/utils/debounce'
 import {navigateAfterDialogClose} from '@/utils/dialogNavigation'
@@ -1089,6 +1090,16 @@ function openGroup(group: SearchGroup) {
   else openMeta(group.metaId)
 }
 
+function showMediaInLibrary(media: GlobalSearchMedia, mediaTypeId?: number) {
+  const id = Number(media.id)
+  const typeId = Number(mediaTypeId || media.mediaTypeId)
+  if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(typeId) || typeId <= 0) return
+  closeThenNavigate(() => {
+    beginLibraryReveal(id, typeId)
+    void router.push(`/media?mediaTypeId=${typeId}`)
+  })
+}
+
 function openMedia(media: GlobalSearchMedia, mediaTypeId?: number) {
   closeThenNavigate(() => {
     const type = mediaTypes.value.find(item => item.id === Number(mediaTypeId || media.mediaTypeId))
@@ -1355,8 +1366,16 @@ async function showResultContextMenu(event: MouseEvent, row: FlatResultRow, inde
     {singleItem: true},
   )
 
+  const mediaMenu = getContextMenu() as ContextMenuEntry[]
   contextMenuStore.showContextMenu({
-    content: getContextMenu() as ContextMenuEntry[],
+    content: isMedia
+      ? [{
+        type: 'item',
+        name: t('globalSearch.show_in_library'),
+        icon: 'image-filter-center-focus',
+        action: () => showMediaInLibrary(item as GlobalSearchMedia, row.group.mediaTypeId),
+      }, {type: 'divider'}, ...mediaMenu]
+      : mediaMenu,
     x: event.clientX,
     y: event.clientY,
     tagMeta,
@@ -1988,6 +2007,18 @@ function getNameHighlighted(text: string) {
                 </span>
               </div>
 
+              <v-btn
+                v-if="row.group.is_media"
+                class="global-search__reveal ml-1"
+                icon
+                size="x-small"
+                variant="text"
+                :aria-label="t('globalSearch.show_in_library')"
+                @click.stop="showMediaInLibrary(row.item as GlobalSearchMedia, row.group.mediaTypeId)"
+              >
+                <v-icon size="16">mdi-image-filter-center-focus</v-icon>
+              </v-btn>
+
               <div
                 v-if="rowMatchedTags(row).length"
                 class="global-search__matched-tags ml-2"
@@ -2393,6 +2424,10 @@ function getNameHighlighted(text: string) {
 
 .global-search__show-more:hover {
   background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.global-search__reveal {
+  flex: 0 0 auto;
 }
 
 .global-search__item-title {

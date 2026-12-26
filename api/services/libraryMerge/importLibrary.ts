@@ -1022,6 +1022,7 @@ async function importRows(
         view: row.view,
         groupBy: row.groupBy,
         filtersJoin: row.filtersJoin,
+        quickFilters: row.quickFilters,
         icon: row.icon,
         deletedAt: null,
         createdAt: row.createdAt || stamp,

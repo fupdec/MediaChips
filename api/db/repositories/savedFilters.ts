@@ -10,7 +10,7 @@ export type SavedFilterInsert = typeof savedFilters.$inferInsert
 
 const SAVED_FILTER_MUTABLE_COLUMNS = new Set([
   'name', 'metaId', 'mediaTypeId', 'tagId', 'tabId',
-  'sortBy', 'sortDir', 'size', 'view', 'groupBy', 'filtersJoin', 'icon',
+  'sortBy', 'sortDir', 'size', 'view', 'groupBy', 'filtersJoin', 'quickFilters', 'icon',
 ])
 
 function pickSavedFilterFields(data: Record<string, unknown>): Partial<SavedFilterInsert> {
@@ -56,6 +56,7 @@ export function createSavedFiltersRepository(db: DrizzleClient) {
           view: nullableNumber(data.view),
           groupBy: nullableText(data.groupBy),
           filtersJoin: filtersJoinValue(data.filtersJoin),
+          quickFilters: nullableText(data.quickFilters),
           icon: nullableText(data.icon),
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -139,6 +140,9 @@ export function createSavedFiltersRepository(db: DrizzleClient) {
       const picked = pickSavedFilterFields(data)
       if (Object.prototype.hasOwnProperty.call(picked, 'filtersJoin')) {
         picked.filtersJoin = filtersJoinValue(picked.filtersJoin)
+      }
+      if (Object.prototype.hasOwnProperty.call(picked, 'quickFilters')) {
+        picked.quickFilters = nullableText(picked.quickFilters)
       }
       db.update(savedFilters)
         .set({

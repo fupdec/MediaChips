@@ -367,6 +367,25 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
       color: #fff;
       font-size: 24px;
       font-weight: 500;
+
+      .numbered-title {
+        display: flex;
+        white-space: pre;
+      }
+
+      .numbered-title > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .numbered-title > span:nth-child(2) {
+        flex: none;
+        max-width: 45%;
+      }
+
+      .numbered-title > span:last-child {
+        flex: 1 1 0;
+      }
       line-height: 1.3;
       overflow-wrap: anywhere;
     }
@@ -2416,6 +2435,25 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+
+      .numbered-title {
+        display: flex;
+        white-space: pre;
+      }
+
+      .numbered-title > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .numbered-title > span:nth-child(2) {
+        flex: none;
+        max-width: 45%;
+      }
+
+      .numbered-title > span:last-child {
+        flex: 1 1 0;
+      }
     }
 
     &__hint {
@@ -2633,6 +2671,25 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    .numbered-title {
+      display: flex;
+      white-space: pre;
+    }
+
+    .numbered-title > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .numbered-title > span:nth-child(2) {
+      flex: none;
+      max-width: 45%;
+    }
+
+    .numbered-title > span:last-child {
+      flex: 1 1 0;
+    }
   }
 
   &--timed &__content {
@@ -3135,6 +3192,19 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
 @media (hover: none) {
   .mark-item__actions {
     opacity: 0.7;
+  }
+}
+
+@media (pointer: coarse), (hover: none) {
+  .player .buttons .v-btn,
+  .player .neighbor-nav__btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .player .neighbor-nav__btn {
+    min-width: 48px;
+    min-height: 48px;
   }
 }
 

@@ -1,9 +1,10 @@
 <template>
-  <div class="d-flex align-center flex-nowrap" style="height: 40px;">
+  <div ref="barEl" class="items-selection d-flex align-center flex-nowrap" style="height: 40px;">
     <AppBarButton
       :icon="xs ? 'close' : 'select-off'"
       :text="t('appbar.buttons.unselect')"
       :action="toggleSelect"
+      :icon-only="iconOnly"
     />
 
     <!-- Only the count on the chip; the full wording (with size) is in the tooltip.
@@ -21,18 +22,21 @@
       <v-tooltip activator="parent" location="bottom">{{ selectedText }}</v-tooltip>
     </v-chip>
 
-    <!-- On phones it is in the "more" menu, so that the row fits the header. -->
+    <!-- Secondary commands leave the bar when the header is narrow; full labels stay in More. -->
     <AppBarButton
-      v-if="!xs"
+      v-if="!hideSecondary"
       icon="select-group"
       :text="t('appbar.buttons.selectVisible')"
       :action="selectVisible"
+      :icon-only="iconOnly"
     />
 
     <AppBarButton
+      v-if="!hideSecondary"
       icon="select-all"
       :text="t('appbar.buttons.selectAll')"
       :action="selectAll"
+      :icon-only="iconOnly"
     />
 
     <AppBarButton
@@ -42,15 +46,20 @@
       :action="openBulkEdit"
       :disabled="itemsStore.selection.length === 0"
       hotkey="e"
+      :icon-only="iconOnly"
+      :hide-hotkey="!showHotkeys"
     />
 
     <AppBarButton
+      v-if="!hideSecondary"
       icon="delete"
       :text="t('common.delete')"
       :action="openDelete"
       :disabled="itemsStore.selection.length === 0"
       color="error"
       hotkey="delete"
+      :icon-only="iconOnly"
+      :hide-hotkey="!showHotkeys"
     />
 
     <!-- Same body-teleported context menu as cards — nested flyouts, dividers, frosted panel. -->
@@ -67,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useRoute} from 'vue-router'
 import {selectAllMixedGridEntries} from '@/composable/mixedGridSelection'
@@ -85,6 +94,17 @@ import {typedApi} from '@/services/typedApi'
 import {runBulkDeleteJob} from '@/services/bulkDeleteJob'
 import {useEventBus} from '@/utils/eventBus'
 import type {ContextMenuEntry, MediaItem, Tag} from '@/types/stores'
+import {
+  resolveSelectionBarMode,
+  selectionBarIconOnly,
+  selectionBarShowsHotkeys,
+  type SelectionBarMode,
+} from '@/utils/selectionBarLayout'
+import {
+  selectionBarHidesSecondary,
+  selectionOverflowDelete,
+  selectionOverflowLead,
+} from '@/utils/selectionBarMenu'
 
 const fsSelection = useFsBrowseSelection()
 const route = useRoute()
@@ -95,6 +115,46 @@ const contextMenuStore = useContextMenu()
 const eventBus = useEventBus()
 const {t} = useI18n()
 const {xs} = useDisplay()
+const barEl = ref<HTMLElement | null>(null)
+const barMode = ref<SelectionBarMode>('full')
+let barObserver: ResizeObserver | null = null
+
+const showHotkeys = computed(() => selectionBarShowsHotkeys(barMode.value))
+const iconOnly = computed(() => selectionBarIconOnly(barMode.value))
+const hideSecondary = computed(() => selectionBarHidesSecondary(barMode.value, xs.value))
+
+function availableBarWidth(): number {
+  const bar = barEl.value
+  const left = bar?.closest('.app-header__left') as HTMLElement | null
+  const container = bar?.closest('.app-bar-container') as HTMLElement | null
+  if (!left || !container) return left?.clientWidth ?? bar?.clientWidth ?? 0
+  const leftBox = left.getBoundingClientRect()
+  const containerBox = container.getBoundingClientRect()
+  let usedAfter = 0
+  let sibling = left.nextElementSibling as HTMLElement | null
+  while (sibling) {
+    usedAfter += sibling.getBoundingClientRect().width
+    sibling = sibling.nextElementSibling as HTMLElement | null
+  }
+  return Math.max(0, containerBox.right - leftBox.left - usedAfter)
+}
+
+function measureBar() {
+  barMode.value = resolveSelectionBarMode(availableBarWidth())
+}
+
+onMounted(() => {
+  measureBar()
+  const host = (barEl.value?.closest('.app-bar-container') as HTMLElement | null) ?? barEl.value
+  if (!host || typeof ResizeObserver === 'undefined') return
+  barObserver = new ResizeObserver(() => measureBar())
+  barObserver.observe(host)
+})
+
+onBeforeUnmount(() => {
+  barObserver?.disconnect()
+  barObserver = null
+})
 
 const supportsBulkEdit = computed(() =>
   itemsStore.type === 'media' || itemsStore.type === 'tag',
@@ -142,15 +202,18 @@ function toggleSelect() {
   itemsStore.toggleSelectMode()
 }
 
-/** Entries for the buttons that do not fit the header on phones. */
-function phoneMenuEntries(): ContextMenuEntry[] {
-  if (!xs.value) return []
-  return [{
-    type: 'item',
-    name: t('appbar.buttons.selectVisible'),
-    icon: 'select-group',
-    action: selectVisible,
-  }]
+function overflowLead(): ContextMenuEntry[] {
+  return selectionOverflowLead({
+    hideSecondary: hideSecondary.value,
+    selectVisible: t('appbar.buttons.selectVisible'),
+    selectAll: t('appbar.buttons.selectAll'),
+    onSelectVisible: selectVisible,
+    onSelectAll: () => { void selectAll() },
+  })
+}
+
+function menuHasDelete(entries: ContextMenuEntry[]): boolean {
+  return entries.some((entry) => entry.type === 'item' && entry.name === t('common.delete'))
 }
 
 function openMoreMenu(event: MouseEvent) {
@@ -161,7 +224,7 @@ function openMoreMenu(event: MouseEvent) {
   // Markers/playlists only expose delete from the app bar (same as before).
   if (!supportsBulkEdit.value) {
     contextMenuStore.showContextMenu({
-      content: [...phoneMenuEntries(), {
+      content: [...overflowLead(), {
         type: 'item',
         name: t('common.delete'),
         icon: 'delete',
@@ -186,8 +249,19 @@ function openMoreMenu(event: MouseEvent) {
     null,
   )
 
+  const cardMenu = getContextMenu() as ContextMenuEntry[]
   contextMenuStore.showContextMenu({
-    content: [...phoneMenuEntries(), ...getContextMenu() as ContextMenuEntry[]],
+    content: [
+      ...overflowLead(),
+      ...cardMenu,
+      ...selectionOverflowDelete({
+        hideDelete: hideSecondary.value,
+        alreadyListed: menuHasDelete(cardMenu),
+        name: t('common.delete'),
+        disabled: itemsStore.selection.length === 0,
+        action: openDelete,
+      }),
+    ],
     selectionCount: selectedCount.value,
     x,
     y,
@@ -296,6 +370,11 @@ async function selectAll() {
 </script>
 
 <style scoped>
+.items-selection {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .items-selection__count {
   flex-shrink: 0;
   margin-inline: 4px;

@@ -1,4 +1,4 @@
-import {ref, computed, watch, inject, nextTick} from 'vue'
+import {ref, computed, watch, inject, nextTick, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute} from 'vue-router'
 import {useDisplay} from 'vuetify'
@@ -26,6 +26,7 @@ import {
 } from '@/utils/playerWheel'
 import {
   isPlaylistNavDisabled,
+  playerTransportDensity,
   resolvePlaylistIndex,
 } from '@/composable/usePlayerTransportPlayback'
 import {PLAYER_SESSION_KEY, type PlayerSessionContext} from '@/composable/usePlayerSession'
@@ -88,11 +89,25 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
   const canOpenSourcePage = computed(() => isWebVideoPath(video.value?.path))
   const openWebVideoPage = () => canOpenSourcePage.value && video.value?.path && openExternal(video.value.path)
 
-  const density = computed(() => {
-    if (smAndDown.value) return 'compact'
-    if (mdAndDown.value) return 'comfortable'
-    return 'default'
+  const coarsePointer = ref(typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches)
+  let coarsePointerMedia: MediaQueryList | null = null
+  const syncCoarsePointer = () => {
+    coarsePointer.value = !!coarsePointerMedia?.matches
+  }
+  onMounted(() => {
+    coarsePointerMedia = window.matchMedia('(pointer: coarse)')
+    syncCoarsePointer()
+    coarsePointerMedia.addEventListener('change', syncCoarsePointer)
   })
+  onBeforeUnmount(() => {
+    coarsePointerMedia?.removeEventListener('change', syncCoarsePointer)
+  })
+
+  const density = computed(() => playerTransportDensity({
+    smAndDown: smAndDown.value,
+    mdAndDown: mdAndDown.value,
+    coarsePointer: !!coarsePointer.value,
+  }))
 
   const isPrevDisabled = computed(() => isPlaylistNavDisabled({
     playlistMode: player.value.playlistMode,

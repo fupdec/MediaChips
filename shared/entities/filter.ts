@@ -42,6 +42,7 @@ export interface SavedFilter {
   view?: number | string | null
   groupBy?: string | null
   filtersJoin?: 'and' | 'or' | null
+  quickFilters?: string | null
   icon?: string | null
   [key: string]: unknown
 }

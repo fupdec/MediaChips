@@ -113,6 +113,8 @@ import {
   hasSavedViewLayout,
   pickSavedViewLayout,
 } from '@/utils/savedViewLayout'
+import {describeSavedQuickFilter} from '@/utils/savedQuickFilters'
+import {quickFiltersBlockedByOr} from '@/utils/quickFilters'
 import {MEDIA_SORT_PARAMS} from '@/utils/mediaSortFilter'
 import {BASE_GROUP_BY_OPTIONS} from '@/utils/itemsGroupByMenu'
 import {parseGroupBySetting} from '@/utils/itemsGroupBy'
@@ -174,7 +176,7 @@ function activeFilterCount(filter: SavedFilter): number {
 
 function layoutMeta(filter: SavedFilter): LayoutMetaPart[] {
   const layout = pickSavedViewLayout(filter as Record<string, unknown>)
-  if (!hasSavedViewLayout(layout)) return []
+  if (!hasSavedViewLayout(layout) && !filter.quickFilters) return []
 
   const parts: LayoutMetaPart[] = []
 
@@ -207,6 +209,28 @@ function layoutMeta(filter: SavedFilter): LayoutMetaPart[] {
       icon: 'mdi-set-split',
       label: t('filters.join_or'),
     })
+  }
+
+  const listType = filter.metaId ? 'tag' : 'media'
+  const blocked = layout.filtersJoin === 'or'
+    && quickFiltersBlockedByOr(filter.filters || [], 'or')
+  for (const label of describeSavedQuickFilter(filter.quickFilters, listType, {
+    search: (text) => `${t('filters.quick_search')} «${text}»`,
+    rating: (value) => `★ ≥ ${value}`,
+    favorite: t('filters.quick_favorite'),
+    unwatched: t('filters.quick_unwatched'),
+    added: (days) => days === 7
+      ? t('filters.quick_added_week')
+      : days === 30
+        ? t('filters.quick_added_month')
+        : days === 365
+          ? t('filters.quick_added_year')
+          : `${t('filters.quick_added')} ${days}`,
+    durationMin: (seconds) => `${t('filters.quick_duration')} ≥ ${seconds}`,
+    durationMax: (seconds) => `${t('filters.quick_duration')} ≤ ${seconds}`,
+    blocked: t('filters.quick_or_hint'),
+  }, blocked)) {
+    parts.push({icon: 'mdi-flash-outline', label})
   }
 
   return parts

@@ -216,6 +216,7 @@ function createTestDb() {
       mediaTypeId INTEGER,
       tagId INTEGER,
       tabId INTEGER,
+      quickFilters TEXT,
       createdAt TEXT NOT NULL,
       updatedAt TEXT NOT NULL
     );

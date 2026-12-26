@@ -22,9 +22,11 @@
       class="px-0 ml-3 neighbor-nav">
       <v-btn
         v-if="!isPrevDisabled"
-        @click="prev()"
-        @mouseenter="prevHover = true"
-        @mouseleave="prevHover = false"
+        :aria-label="t('player.controls.previous')"
+        @click="onNeighborClick(prev)"
+        @pointerenter="onNeighborEnter('prev', $event)"
+        @pointerleave="onNeighborLeave('prev', $event)"
+        @pointercancel="clearNeighborPreview"
         class="neighbor-nav__btn neighbor-nav__btn--prev"
         icon
 
@@ -47,7 +49,7 @@
         </Transition>
       </v-btn>
 
-      <v-btn :aria-label="t('player.controls.stop')" @click="stop" icon>
+      <v-btn :aria-label="t('player.controls.stop')" @click="onNeighborClick(stop)" icon>
         <v-icon>mdi-stop</v-icon>
         <div class="tip">
           <span class="mr-2" v-html="t('player.controls.stop')"/>
@@ -57,9 +59,11 @@
 
       <v-btn
         v-if="!isNextDisabled"
-        @click="next()"
-        @mouseenter="nextHover = true"
-        @mouseleave="nextHover = false"
+        :aria-label="t('player.controls.next')"
+        @click="onNeighborClick(next)"
+        @pointerenter="onNeighborEnter('next', $event)"
+        @pointerleave="onNeighborLeave('next', $event)"
+        @pointercancel="clearNeighborPreview"
         class="neighbor-nav__btn neighbor-nav__btn--next"
         icon
 
@@ -105,9 +109,10 @@
 </template>
 
 <script setup lang="ts">
-import {inject, ref} from 'vue'
+import {inject, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {PLAYER_TRANSPORT_KEY} from '@/composable/playerTransportKey'
+import {shouldShowNeighborHoverPreview} from '@/composable/usePlayerTransportPlayback'
 import {usePlayerNeighborPreview} from '@/composable/usePlayerNeighborPreview'
 import PlayerNeighborPreview from '@/components/app/player/PlayerNeighborPreview.vue'
 
@@ -133,4 +138,28 @@ const {
 
 const prevHover = ref(false)
 const nextHover = ref(false)
+
+const clearNeighborPreview = () => {
+  prevHover.value = false
+  nextHover.value = false
+}
+
+const onNeighborEnter = (side: 'prev' | 'next', event: PointerEvent) => {
+  if (!shouldShowNeighborHoverPreview(event.pointerType)) return
+  if (side === 'prev') prevHover.value = true
+  else nextHover.value = true
+}
+
+const onNeighborLeave = (side: 'prev' | 'next', event: PointerEvent) => {
+  if (!shouldShowNeighborHoverPreview(event.pointerType) && event.pointerType) return
+  if (side === 'prev') prevHover.value = false
+  else nextHover.value = false
+}
+
+const onNeighborClick = (action: () => void) => {
+  clearNeighborPreview()
+  action()
+}
+
+watch(() => [player.value.nowPlaying, player.value.active], clearNeighborPreview)
 </script>

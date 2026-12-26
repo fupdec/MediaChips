@@ -44,7 +44,7 @@ function normalizeValue(field: BulkPreviewField, value: unknown): string {
   if (field.type === 'boolean') {
     return value === true || value === 'true' || Number(value) === 1 ? '1' : '0'
   }
-  if (field.type === 'rating' || field.type === 'preset-rating') {
+  if (isBulkRatingField(field)) {
     const rating = Number(value)
     return Number.isFinite(rating) && rating > 0 ? String(rating) : EMPTY
   }
@@ -69,6 +69,25 @@ function currentValues(field: BulkPreviewField, item: BulkPreviewItem): Set<stri
   return new Set([normalizeValue(field, raw)])
 }
 
+export function isBulkRatingField(field: BulkPreviewField): boolean {
+  return field.type === 'rating' || field.type === 'preset-rating'
+}
+
+/** Half-star steps only: 0.5, 1, 1.5, … Empty replace must not count as a rating. */
+export function isValidBulkReplaceRating(value: unknown): boolean {
+  if (value == null || value === '') return false
+  const rating = Number(value)
+  return Number.isFinite(rating) && rating > 0 && Number.isInteger(rating * 2)
+}
+
+export function isInvalidBulkRatingReplace(
+  field: BulkPreviewField,
+  editType: number,
+  value: unknown,
+): boolean {
+  return isBulkRatingField(field) && editType === BULK_REPLACE && !isValidBulkReplaceRating(value)
+}
+
 /** What selected items hold in a field now and what they will hold after the edit. */
 export function buildBulkFieldPreview(
   field: BulkPreviewField,
@@ -81,12 +100,14 @@ export function buildBulkFieldPreview(
     ? (Array.isArray(value) ? value.map(String) : [])
     : [normalizeValue(field, value)]
   const cleared = isArray ? [] : [normalizeValue(field, field.kind === 'preset' ? 0 : null)]
+  // An empty rating replace is invalid, so the preview must not show the ratings being wiped.
+  const previewEditType = isInvalidBulkRatingReplace(field, editType, value) ? BULK_KEEP : editType
 
   const nextValues = (current: Set<string>): Set<string> => {
-    if (editType === BULK_CLEAR) return new Set(cleared)
-    if (editType === BULK_REPLACE) return new Set(picked)
-    if (isArray && editType === BULK_ADD) return new Set([...current, ...picked])
-    if (isArray && editType === BULK_REMOVE) {
+    if (previewEditType === BULK_CLEAR) return new Set(cleared)
+    if (previewEditType === BULK_REPLACE) return new Set(picked)
+    if (isArray && previewEditType === BULK_ADD) return new Set([...current, ...picked])
+    if (isArray && previewEditType === BULK_REMOVE) {
       return new Set([...current].filter((entry) => !picked.includes(entry)))
     }
     return current
@@ -125,7 +146,7 @@ export function pickVisibleEntries(entries: BulkPreviewEntry[], limit: number): 
   return entries.filter((entry) => visible.has(entry))
 }
 
-export type BulkEditWarning = 'pick_tags' | 'will_clear' | null
+export type BulkEditWarning = 'pick_tags' | 'pick_rating' | 'will_clear' | null
 
 /** An active mode without a value either does nothing or wipes the field; both need to be said. */
 export function getBulkEditWarning(
@@ -133,6 +154,7 @@ export function getBulkEditWarning(
   editType: number,
   value: unknown,
 ): BulkEditWarning {
+  if (isInvalidBulkRatingReplace(field, editType, value)) return 'pick_rating'
   const isEmpty = field.type === 'array'
     ? !Array.isArray(value) || !value.length
     : normalizeValue(field, value) === EMPTY

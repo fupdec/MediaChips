@@ -458,6 +458,11 @@ const cn = {
     ai_failed: '无法理解该搜索请求',
     play_mix: '作为混播播放',
     loadMoreMatches: "加载更多",
+    show_in_library: '在库中显示',
+    show_in_library_missing: '该项目已不在媒体库中。',
+    show_in_library_filtered: '该项目被当前筛选条件隐藏。',
+    show_in_library_open_unfiltered: '不使用筛选打开',
+    show_in_library_return_filters: '恢复先前的筛选',
   },
   settings: {
     tabs: {
@@ -2185,6 +2190,7 @@ const cn = {
     affected_count: '将更改的项目：{count} / {total}',
     warn_pick_tags: '请选择标签，否则不会有任何更改',
     warn_will_clear: '未设置值，该字段将被清空',
+    warn_pick_rating: '请选择评分，或点击“清除”',
     preview_partial: '当前值仅显示所选 {total} 个项目中的 {loaded} 个。更改将应用于全部项目。',
   },
   empty_states: {

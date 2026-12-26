@@ -98,6 +98,41 @@ describe('useBulkMetaEdit', () => {
     expect(mocks.getItemsFromDb).not.toHaveBeenCalled()
   })
 
+  it('does not save an empty rating replace, including mixed fields', async () => {
+    const edit = setup({keepSelection: true})
+    edit.setEditMode(edit.presetFields.value[0], 2)
+    edit.setEditMode(edit.pinnedFields.value[0], 3)
+    edit.setVal([9], 5)
+    expect(edit.canSave.value).toBe(false)
+    await edit.save()
+    expect(mocks.applyBulkMeta).not.toHaveBeenCalled()
+    expect(edit.values.value[5]).toEqual([9])
+    expect(edit.getEditType(5)).toBe(3)
+
+    edit.setVal(0.5, 'rating')
+    expect(edit.canSave.value).toBe(true)
+    await edit.save()
+    expect(mocks.applyBulkMeta).toHaveBeenCalledWith({
+      itemType: 'media',
+      itemIds: [1, 2],
+      changes: [{metaId: 5, editType: 3, metaType: 'array', value: [9]}],
+      presetChanges: [{field: 'rating', editType: 2, value: 0.5}],
+    })
+  })
+
+  it('still allows an explicit rating clear', async () => {
+    const edit = setup({keepSelection: true})
+    edit.setEditMode(edit.presetFields.value[0], 1)
+    expect(edit.canSave.value).toBe(true)
+    await edit.save()
+    expect(mocks.applyBulkMeta).toHaveBeenCalledWith({
+      itemType: 'media',
+      itemIds: [1, 2],
+      changes: [],
+      presetChanges: [{field: 'rating', editType: 1, value: 0}],
+    })
+  })
+
   it('keeps the draft when pinned fields are reloaded', async () => {
     const edit = setup()
     edit.setEditMode(edit.pinnedFields.value[0], 3)

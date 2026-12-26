@@ -26,6 +26,7 @@ import {
   softDeleteSavedFilter,
 } from '../services/entityTrash'
 import {startEntityDeleteJob} from '../services/entityDeleteJob'
+import {assertSavedQuickFilterWrite} from '@shared/savedQuickFilters'
 
 export default function (db: ApiDb) {
   const savedFiltersRepo = createSavedFiltersRepository(db.drizzle)
@@ -44,6 +45,7 @@ export default function (db: ApiDb) {
         view: req.body.view ?? null,
         groupBy: req.body.groupBy ?? null,
         filtersJoin: req.body.filtersJoin ?? null,
+        quickFilters: assertSavedQuickFilterWrite(req.body.quickFilters ?? null),
         icon: req.body.icon ?? null,
       }
 
@@ -81,7 +83,11 @@ export default function (db: ApiDb) {
 
   const update = function (req: ApiRequest, res: ApiResponse) {
     try {
-      savedFiltersRepo.updateById(Number(req.params.id), req.body)
+      const body = {...(req.body || {})} as Record<string, unknown>
+      if (Object.prototype.hasOwnProperty.call(body, 'quickFilters')) {
+        body.quickFilters = assertSavedQuickFilterWrite(body.quickFilters)
+      }
+      savedFiltersRepo.updateById(Number(req.params.id), body)
       invalidateMediaDerivedCaches()
       sendOk(res)
     } catch (err: unknown) {

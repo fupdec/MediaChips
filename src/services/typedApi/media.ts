@@ -252,6 +252,10 @@ export const mediaApi = {
     }))
   },
 
+  getMediaById(id: number) {
+    return apiClient.get(`/api/Media/${id}`)
+  },
+
   similarByVisual(body: {seedId: number, limit?: number}) {
     return apiClient.post<{
       seedId: number

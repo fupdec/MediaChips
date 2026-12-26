@@ -63,7 +63,7 @@
         size="small"
         prepend-icon="mdi-content-save"
         :loading="saving"
-        :disabled="!activeChangesCount || saving"
+        :disabled="!canSave || saving"
         @click="save"
       >
         {{ t('common.apply') }} ({{ itemsStore.selection.length }})
@@ -115,6 +115,7 @@ const {
   saving,
   datePicker,
   activeChangesCount,
+  canSave,
   getEditType,
   isFieldInputDisabled,
   setEditMode,

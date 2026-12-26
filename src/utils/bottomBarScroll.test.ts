@@ -1,0 +1,35 @@
+import {describe, expect, it} from 'vitest'
+import {
+  emptyBottomBarScrollState,
+  nextBottomBarScrollState,
+} from './bottomBarScroll'
+
+const viewport = {scrollHeight: 2000, clientHeight: 800}
+
+describe('bottomBarScroll', () => {
+  it('hides after a sustained downward scroll and returns on the way up', () => {
+    let state = emptyBottomBarScrollState(0)
+    state = nextBottomBarScrollState(state, {...viewport, scrollTop: 20, fromUser: true})
+    expect(state.hidden).toBe(true)
+    state = nextBottomBarScrollState(state, {...viewport, scrollTop: 4, fromUser: true})
+    expect(state.hidden).toBe(false)
+  })
+
+  it('ignores jitter, rubber-band and programmatic jumps', () => {
+    let state = emptyBottomBarScrollState(40)
+    state = {...state, hidden: true}
+    state = nextBottomBarScrollState(state, {...viewport, scrollTop: 44, fromUser: true})
+    expect(state.hidden).toBe(true)
+    state = nextBottomBarScrollState(state, {...viewport, scrollTop: 1300, fromUser: true})
+    expect(state.hidden).toBe(true)
+    state = nextBottomBarScrollState(state, {...viewport, scrollTop: 200, fromUser: false})
+    expect(state.hidden).toBe(false)
+  })
+
+  it('keeps the bar visible at the top, with an open menu or keyboard focus', () => {
+    const hidden = {...emptyBottomBarScrollState(80), hidden: true}
+    expect(nextBottomBarScrollState(hidden, {...viewport, scrollTop: 0, fromUser: true}).hidden).toBe(false)
+    expect(nextBottomBarScrollState(hidden, {...viewport, scrollTop: 120, fromUser: true, menuOpen: true}).hidden).toBe(false)
+    expect(nextBottomBarScrollState(hidden, {...viewport, scrollTop: 120, fromUser: true, keyboardFocus: true}).hidden).toBe(false)
+  })
+})

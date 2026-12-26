@@ -23,5 +23,14 @@ describe('bulkMetaEditRows', () => {
     expect(normalizePresetValue('favorite', 1, true)).toBe(false)
     expect(normalizePresetValue('favorite', 2, '1')).toBe(true)
     expect(normalizePresetValue('rating', 2, '4')).toBe(4)
+    expect(normalizePresetValue('rating', 2, '4.5')).toBe(4.5)
+    expect(normalizePresetValue('rating', 1, '')).toBe(0)
+  })
+
+  it('rejects an empty rating replace without banning a zero from clear', () => {
+    expect(() => normalizePresetValue('rating', 2, '')).toThrow(/non-zero rating/)
+    expect(() => normalizePresetValue('rating', 2, 0)).toThrow(/non-zero rating/)
+    expect(() => normalizePresetValue('rating', 2, 'nope')).toThrow(/non-zero rating/)
+    expect(normalizePresetValue('views', 2, '')).toBe(0)
   })
 })

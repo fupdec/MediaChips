@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Global search can show a media result in the library without opening it. Enter and a click still open the item. If filters hide the card, the app asks before opening it without those filters and can restore them.
 - Move history and guarded restore for new tag organization runs. Both directions require a single volume with hard links and never fall back to copying.
 - Organize by tags now previews local file moves, explains skips and lets you exclude files before confirming. Missing tag folders are created during the move.
 - AI video upscale for videos in the library (card menu → File operations → AI upscale…): a free local Real-ESRGAN engine restores and enlarges old low-resolution videos 2×, 3× or 4× on the GPU, in a fast video mode or a slower detailed mode. The result is saved as a new MP4 next to the original or in a chosen folder and can be added to the library as a new card; the original is never changed. The engine (about 50 MB) is downloaded on the first run, and jobs keep running in the Tasks panel after the dialog is closed.
@@ -32,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Saved views remember quick filters such as favorite, unwatched, rating, search, added days and duration, and restore them separately from the regular filter rows.
+- On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
+- On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
+- Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
 - Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
 - The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
 - On phones, the editor keeps a row of buttons at the top that jump to the file, tags and other sections.
@@ -97,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An empty rating in bulk Replace no longer clears existing ratings. Replace needs a real score, including half stars; clearing a rating stays an explicit Clear. A bad rating blocks the whole batch.
 - Text files in UTF-16, Windows-1251 and other legacy encodings open readable in the text preview. Their card excerpt and search text are right after the file is added or refreshed.
 - The number of filtered markers no longer shows the English word “of” in other languages.
 - Editing a smart playlist shows its conditions also after visiting another media type.

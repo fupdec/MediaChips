@@ -34,6 +34,7 @@ import {
   hasSavedViewLayout,
   pickSavedViewLayout,
 } from '@/utils/savedViewLayout'
+import {finishSavedQuickRestore, restoreSavedQuickFilter} from '@/utils/savedQuickFilters'
 import type { SavedFilter, ContextMenuEntry } from '@/types/stores'
 
 defineProps<{label?: string}>()
@@ -52,16 +53,22 @@ const renaming = ref<SavedFilter | null>(null)
 
 const activate = async (savedFilter: SavedFilter) => {
   const layout = pickSavedViewLayout(savedFilter as Record<string, unknown>)
-  if (hasSavedViewLayout(layout)) {
-    await pageCommands.applySavedViewLayout(layout)
-  }
+  itemsStore.quick = restoreSavedQuickFilter(savedFilter.quickFilters, itemsStore.type)
+  try {
+    if (hasSavedViewLayout(layout)) {
+      await pageCommands.applySavedViewLayout(layout)
+    }
 
-  let filters = savedFilter.filters
-  if (filters && Array.isArray(filters)) {
-    filters = filters.map((filter) => ({...filter, id: null}))
-  }
+    let filters = savedFilter.filters
+    if (filters && Array.isArray(filters)) {
+      filters = filters.map((filter) => ({...filter, id: null}))
+    }
 
-  await Promise.resolve(filtersController.applySaved(filters || []))
+    itemsStore.updateState({key: 'page', value: 1})
+    await Promise.resolve(filtersController.applySaved(filters || []))
+  } finally {
+    finishSavedQuickRestore()
+  }
 }
 
 const deleteSavedFilter = async (savedFilter: SavedFilter) => {
