@@ -69,6 +69,17 @@ describe('durable original operations', () => {
     expect((await run([undo(job)])).state).toBe('failed')
   })
 
+  it('restores after the volume came back under another device number', async () => {
+    const job = await organize()
+    const row = fixture.sqlite.prepare('SELECT payload FROM originalOperationJobs WHERE id = ?').get(job.id) as {payload: string}
+    const stored = JSON.parse(row.payload)
+    const receipt = stored.items[0].moveReceipt
+    for (const key of ['file', 'from', 'to']) receipt[key] = receipt[key].replace(/^\d+/, '987654')
+    fixture.sqlite.prepare('UPDATE originalOperationJobs SET payload = ? WHERE id = ?').run(JSON.stringify(stored), job.id)
+    expect((await run([undo(job)])).state).toBe('completed')
+    expect(card().path).toBe(original)
+  })
+
   it('leaves both files untouched on conflict even when retry requests keep-both', async () => {
     const job = await organize()
     fs.writeFileSync(original, 'different')

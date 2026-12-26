@@ -46,6 +46,15 @@ function fileIdentity(file: string, includeChangeTime = true) {
   return [info.dev, info.ino, info.size, info.mtimeNs, ...(includeChangeTime ? [info.ctimeNs] : [])].join(':')
 }
 
+/**
+ * Receipts outlive a reboot or a reconnected drive, which can give the same volume another device number.
+ * Inode, size, times and the real path still have to match.
+ */
+const sameReceipt = (current: string, stored: string) => {
+  const withoutDevice = (value: string) => value.slice(value.indexOf(':') + 1)
+  return withoutDevice(current) === withoutDevice(stored)
+}
+
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 // Session URLs authorize an upload and belong only in the private recovery journal.
 const publicJob = (job: OriginalJob): OriginalJob => {
@@ -238,10 +247,10 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         || item.conflict !== 'fail') throw sourceError('card_changed')
       const receipt = prior.moveReceipt
       undoReceipt = receipt
-      if (directoryIdentity(item.target!.key) !== receipt.from || directoryIdentity(item.source!.key) !== receipt.to) {
+      if (!sameReceipt(directoryIdentity(item.target!.key), receipt.from) || !sameReceipt(directoryIdentity(item.source!.key), receipt.to)) {
         throw sourceError('invalid_path')
       }
-      if (['pending', 'prepared'].includes(item.phase) && fileIdentity(item.source!.key) !== receipt.file) {
+      if (['pending', 'prepared'].includes(item.phase) && !sameReceipt(fileIdentity(item.source!.key), receipt.file)) {
         throw sourceError('source_changed')
       }
     }
@@ -425,8 +434,8 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         await checkVersion(); item.phase = 'mutating'; save()
         assertCurrent(); assertCard(db, item)
         if (undoReceipt) {
-          if (fileIdentity(item.source!.key) !== undoReceipt.file) throw sourceError('source_changed')
-          if (directoryIdentity(item.target!.key) !== undoReceipt.from || directoryIdentity(item.source!.key) !== undoReceipt.to) {
+          if (!sameReceipt(fileIdentity(item.source!.key), undoReceipt.file)) throw sourceError('source_changed')
+          if (!sameReceipt(directoryIdentity(item.target!.key), undoReceipt.from) || !sameReceipt(directoryIdentity(item.source!.key), undoReceipt.to)) {
             throw sourceError('invalid_path')
           }
         }
@@ -458,7 +467,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
         if (linkOnly) {
           const from = directoryIdentity(item.source!.key)
           const to = directoryIdentity(item.target!.key)
-          if (undoReceipt && (from !== undoReceipt.to || to !== undoReceipt.from)) throw sourceError('invalid_path')
+          if (undoReceipt && (!sameReceipt(from, undoReceipt.to) || !sameReceipt(to, undoReceipt.from))) throw sourceError('invalid_path')
           const identityBefore = fileIdentity(item.source!.key, false)
           if (identityBefore !== fileIdentity(item.target!.key, false)) throw sourceError('source_changed')
           await fs.promises.unlink(item.source!.key)
