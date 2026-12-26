@@ -11,7 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Move history and guarded restore for new tag organization runs. Both directions require a single volume with hard links and never fall back to copying.
 - Organize by tags now previews local file moves, explains skips and lets you exclude files before confirming. Missing tag folders are created during the move.
-
 - AI video upscale for videos in the library (card menu → File operations → AI upscale…): a free local Real-ESRGAN engine restores and enlarges old low-resolution videos 2×, 3× or 4× on the GPU, in a fast video mode or a slower detailed mode. The result is saved as a new MP4 next to the original or in a chosen folder and can be added to the library as a new card; the original is never changed. The engine (about 50 MB) is downloaded on the first run, and jobs keep running in the Tasks panel after the dialog is closed.
 - Trial export in AI video upscale: upscale 1, 2, 5 or 30 seconds or one minute from the middle of a video to check the quality and the speed before the full run, then see how long the whole video would take and start it from the same dialog. The clip is saved next to the result and is not added to the library. The upscale dialog now looks like the rest of the app (sections, segmented choices for the mode, factor, codec and trial length, a switch for adding to the library), keeps the video and its resolution in view while scrolling and remembers the last settings, and its notification card shows the engine download and upscale progress with buttons to cancel the download or the upscale and to reopen the dialog, also after the page is reloaded.
 - Model catalog for AI video upscale: Settings → Processing → AI upscale models lists ten free models (Real-ESRGAN General and its denoising variant, LSDIR Compact, AnimeVideo 2×, HFA2k, LSDIR+C, Nomos8k SC, NMKD Siax, UltraSharp, Remacri) with a short description, speed, size and license of each, and lets you download or delete them. The upscale dialog gets an "Other model" choice where any catalog model can be picked and downloaded right away; a model that is not installed yet is downloaded on the first run. Fast mode now uses Real-ESRGAN General v3 and Quality mode uses 4x HFA2k, both of which give visibly sharper results than before.
@@ -22,23 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialogs with a form ask before dropping unsaved input: tag category and field settings, media types, playlists, saved filters, tabs, watched folders, NAS and cloud connections, and editing from the player.
 - The inspector asks before unsaved edits, including a bulk edit draft, are lost by switching to another card, changing filters or leaving the page; you can go back to the edited cards or continue without saving.
 - Enter saves simple dialogs, and Ctrl/⌘+S saves in every editing dialog, including non-Latin keyboard layouts.
-
 - Moving files can be stopped and continued; files that were not moved are listed with reasons, stay selected, and can be retried or saved under a different name.
 - Restoring and permanently deleting many Trash items shows a counter and can be stopped.
 - Deleting many tags, markers and playlists runs as one server job with progress, stop and retry.
-
 - Configure visible video marker tag categories from Marker Studio or the Video media type settings.
-
 - Optional automatic system-player playback for unsupported local videos; the built-in player starts transcoding when the browser reports an unsupported video codec or container.
-
 - The bulk editing dialog shows the current values of the selected items under each field, previews the result (what is added, removed or replaced and how many items change), and warns when a chosen mode has no value.
-
 - Selecting several cards opens a compact bulk editor right in the inspector; the selection stays after applying, so further edits can follow.
-
 - Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
 ### Changed
 
+- The Top tags widget on Home shows a personal top by default, based on what you open and mark as favorite. Each category can switch to favorites, recently viewed, views, number of files or the order of its tag page, and be pinned to the top.
 - Rows in the context menu, the sidebar and all other lists highlight on hover immediately, without a fade.
 - Popup menus and select dropdowns across the app now share the translucent frosted look of the context menu. Where the blur cannot work (native mpv video, no GPU acceleration, an older browser, or transparency turned off in the OS) menus become solid instead of see-through.
 - The File copies list is more compact: smaller path text, a denser actions menu, and tooltips on its icon buttons.
@@ -77,7 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.
 - Deleting a folder’s media says that library entries go to Trash and the files stay on disk, instead of announcing file deletion.
 - Confirmations for deleting markers and playlists mention Trash in every language, and the Italian, Korean, Polish, Turkish and Traditional Chinese playlist confirmation no longer shows a stray “\n”.
-
 - Tags can be added from the names of files that were imported before the import was stopped.
 - Scanning a folder for duplicates no longer shows files added by the previous run.
 - Deleting duplicates after adding media or scanning a folder can no longer remove every copy of a file: each file is compared in full with the copy that stays, files used by a card are kept, and the confirmation and summary show how many files are deleted, kept and why.
@@ -100,25 +93,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Selections above the request limits no longer fail in “Apply tags from similar”, “Add to tag photos”, “Add to gallery”, video conversion and original file operations.
 - Removing missing files from the folder check window reports files that were not removed and can be retried.
 - An interrupted unit change, playlist reorder or restore from Trash no longer leaves half of the records updated.
-
 - Scene and performer scraping passes tag name conflict options through to the server, preventing save failures when a scraped tag name is in Trash.
-
 - File names sort naturally (1, 2, 10), and the portrait 2:3 card preset now uses the correct ratio.
 - Root-folder relinking supports selecting all confirmed matches; missing-file repair shows unresolved choices first.
 - Applying repaired file paths reports progress and supports stopping validation without partial path updates; legacy files are no longer fully read twice during the same validation.
-
 - Moving files starts in the original file’s folder on Windows, and the native folder picker opens at the current destination.
-
 - Timeline hover previews no longer fail for 4096×2160 videos and other aspect ratios that produced odd preview tile dimensions.
-
 - Native mpv on macOS initializes layer-backed video rendering before its OpenGL context so the video does not cover the HTML controls.
-
 - Desktop builds include bundled chip recipes so applying a profile works when the online catalog is unavailable.
-
 - Opening global search or the command palette closes the notifications panel so it cannot cover the dialog.
-
 - Notifications for tag images and bulk edits/deletions retain concise object names and image roles so their history remains understandable.
-
 - "Update paths" for moved files in the Add media dialog no longer fails with "Original file identity must be confirmed" for files matched by fingerprint or by name and size (common in libraries from 2.x): it now asks for confirmation once, and one failing file no longer stops the rest.
 
 ## [3.4.1] - 2026-12-10
