@@ -20,6 +20,7 @@
       max-width="720"
       scrollable
       persistent
+      @click:outside="onClickOutside"
     >
       <v-card class="backups-dialog" rounded="xl">
         <DialogHeader
@@ -262,6 +263,7 @@
           </div>
         </v-card-text>
       </v-card>
+      <OutsideCloseHint :visible="hintVisible" />
     </v-dialog>
 
     <DialogConfirm
@@ -464,6 +466,8 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useTasksStore} from '@/stores/tasks'
 import {runLibraryBackupTask} from '@/composable/libraryBackupTask'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
+import {useOutsideDoubleClickClose} from '@/composable/useOutsideDoubleClickClose'
+import OutsideCloseHint from '@/components/elements/OutsideCloseHint.vue'
 import type {BackupEntry, DatabaseEntry} from '@/types/settings'
 import {getApiErrorMessage, getErrorResponseData} from '@/types/vue'
 
@@ -516,6 +520,10 @@ const isFolderExists = ref<boolean | null>(null)
 
 const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
+const {hintVisible, onClickOutside} = useOutsideDoubleClickClose({
+  enabled: () => dialog.value && !busy.value && !creatingBackup.value && !dialogsStore.process.show,
+  close: () => { dialog.value = false },
+})
 const databases = computed(() => appStore.databases as DatabaseEntry[])
 const pickerDatabases = computed(() => [...databases.value].sort((a, b) => Number(b.active) - Number(a.active)))
 const databaseSizes = ref<Record<string, number>>({})

@@ -528,6 +528,7 @@ const ja = {
     },
   },
   common: {
+    double_click_outside_to_close: 'ウィンドウの外側をダブルクリックすると閉じます',
     settings: '設定',
     add: '追加',
     add_count: '追加 ({count})',

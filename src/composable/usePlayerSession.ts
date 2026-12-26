@@ -64,6 +64,7 @@ import {
   PLAYER_CLICK_SHAKE_MS,
   shouldCloseHtmlPlayerOnOutsideClick,
 } from '@/utils/playerOutsideClose'
+import {useOutsideCloseHint} from '@/composable/useOutsideCloseHint'
 
 export function usePlayerSession() {
   const appStore = useAppStore()
@@ -238,6 +239,7 @@ export function usePlayerSession() {
   )
 
   const outsideDoubleClick = createOutsideDoubleClickCloser()
+  const outsideCloseHint = useOutsideCloseHint()
   const closeAfterShake = createDelayedClose({
     delayMs: PLAYER_CLICK_SHAKE_MS,
     close: () => {
@@ -264,6 +266,7 @@ export function usePlayerSession() {
 
     abortVideoPlayback(playerStore.player)
     outsideDoubleClick.reset()
+    outsideCloseHint.hide()
     closeAfterShake.cancel()
     playerStore.active = false
     playerStore.playbackError = false
@@ -329,7 +332,11 @@ export function usePlayerSession() {
       paused: playerStore.paused,
       fullscreen: playerStore.fullscreen,
       isDoubleClick,
-    })) return
+    })) {
+      if (!playerStore.paused && !playerStore.fullscreen) outsideCloseHint.show()
+      return
+    }
+    outsideCloseHint.hide()
     // click:outside runs before Vuetify starts the 150ms shake; wait so it can finish.
     closeAfterShake.request()
   }
@@ -884,6 +891,11 @@ export function usePlayerSession() {
     document.removeEventListener('webkitfullscreenchange', exitHandler)
   })
 
+  // The hint is only true while a single scrim click is blocked.
+  watch(() => playerStore.paused || playerStore.fullscreen, (hintObsolete) => {
+    if (hintObsolete) outsideCloseHint.hide()
+  })
+
   watch(() => playerStore.active, (active) => {
     if (active) attachHotkeys()
     else detachHotkeys()
@@ -912,6 +924,7 @@ export function usePlayerSession() {
     isPlayerWindow,
     isActive,
     playerWrapperProps,
+    outsideCloseHintVisible: outsideCloseHint.visible,
     reg,
     videoPlayer,
     bindVideoElement,

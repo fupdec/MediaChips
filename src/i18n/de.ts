@@ -528,6 +528,7 @@ const de = {
     },
   },
   common: {
+    double_click_outside_to_close: 'Doppelklick außerhalb des Fensters schließt es',
     settings: 'Einstellungen',
     add: 'Hinzufügen',
     add_count: 'Hinzufügen ({count})',

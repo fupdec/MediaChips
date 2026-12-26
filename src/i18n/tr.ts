@@ -175,6 +175,7 @@ const tr = {
     minimize_to_tray: 'Sistem tepsisine küçült',
   },
   common: {
+    double_click_outside_to_close: 'Kapatmak için pencerenin dışına çift tıklayın',
     settings: 'Ayarlar',
     add: 'Ekle',
     add_count: 'Ekle ({count})',

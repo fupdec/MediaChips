@@ -1115,6 +1115,7 @@ const en = {
     },
   },
   common: {
+    double_click_outside_to_close: 'Double-click outside the window to close it',
     settings: 'Settings',
     add: 'Add',
     add_count: 'Add ({count})',

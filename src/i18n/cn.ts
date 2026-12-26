@@ -528,6 +528,7 @@ const cn = {
     },
   },
   common: {
+    double_click_outside_to_close: '双击窗口外部即可关闭',
     settings: '设置',
     add: '添加',
     add_count: '添加（{count}）',

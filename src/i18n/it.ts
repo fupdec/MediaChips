@@ -175,6 +175,7 @@ const it = {
     minimize_to_tray: "Riduci nell'area di notifica",
   },
   common: {
+    double_click_outside_to_close: 'Fai doppio clic fuori dalla finestra per chiuderla',
     settings: 'Impostazioni',
     add: 'Aggiungi',
     add_count: 'Aggiungi ({count})',

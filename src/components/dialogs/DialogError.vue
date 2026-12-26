@@ -4,6 +4,7 @@
     width="420"
     scrollable
     persistent
+    @click:outside="onClickOutside"
     :aria-labelledby="textId"
   >
     <v-card
@@ -53,6 +54,7 @@
         </v-btn>
       </v-card-actions>
     </v-card>
+    <OutsideCloseHint :visible="hintVisible" />
   </v-dialog>
 </template>
 
@@ -61,6 +63,8 @@ import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, useId} from 'vue'
 import type {ComponentPublicInstance} from 'vue'
 import {useDialogHotkeys} from '@/composable/useDialogHotkeys'
+import {useOutsideDoubleClickClose} from '@/composable/useOutsideDoubleClickClose'
+import OutsideCloseHint from '@/components/elements/OutsideCloseHint.vue'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useI18n} from 'vue-i18n'
 
@@ -73,6 +77,10 @@ useDialogHotkeys({
   element: () => body.value?.$el,
   canEscape: () => true,
   onEscape: () => { dialogsStore.error.show = false },
+})
+const {hintVisible, onClickOutside} = useOutsideDoubleClickClose({
+  enabled: () => dialogsStore.error.show,
+  close: () => { dialogsStore.error.show = false },
 })
 </script>
 

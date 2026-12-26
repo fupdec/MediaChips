@@ -528,6 +528,7 @@ const pt = {
     },
   },
   common: {
+    double_click_outside_to_close: 'Clique duas vezes fora da janela para fechá-la',
     settings: 'Configurações',
     add: 'Adicionar',
     add_count: 'Adicionar ({count})',

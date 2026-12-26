@@ -175,6 +175,7 @@ const ko = {
     minimize_to_tray: '트레이로 최소화',
   },
   common: {
+    double_click_outside_to_close: '창 바깥쪽을 두 번 클릭하면 닫힙니다',
     settings: '설정',
     add: '추가',
     add_count: '추가 ({count})',

@@ -1115,6 +1115,7 @@ const ru = {
     },
   },
   common: {
+    double_click_outside_to_close: 'Чтобы закрыть окно, дважды кликните вне его',
     settings: 'Настройки',
     add: 'Добавить',
     add_count: 'Добавить ({count})',

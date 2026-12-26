@@ -175,6 +175,7 @@ const tw = {
     minimize_to_tray: '最小化至系統匣',
   },
   common: {
+    double_click_outside_to_close: '按兩下視窗外部即可關閉',
     settings: '設定',
     add: '新增',
     add_count: '新增 ({count})',

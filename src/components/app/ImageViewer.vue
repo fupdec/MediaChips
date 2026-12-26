@@ -444,6 +444,7 @@
         </div>
       </Transition>
     </div>
+    <OutsideCloseHint :visible="outsideCloseHintVisible" />
   </v-dialog>
 </template>
 
@@ -458,6 +459,8 @@ import {useImageViewerStore, type ImageViewerSource} from '@/stores/imageViewer'
 import {useEventBus} from '@/utils/eventBus'
 import {clearStashedViewImage, takeStashedViewImage} from '@/utils/imageViewerShellState'
 import {useImageViewerFullscreen} from '@/composable/useImageViewerFullscreen'
+import {useOutsideDoubleClickClose} from '@/composable/useOutsideDoubleClickClose'
+import OutsideCloseHint from '@/components/elements/OutsideCloseHint.vue'
 import {
   loadThumbDisplayUrl,
   loadFilmstripThumbDisplayUrl,
@@ -606,6 +609,12 @@ const zoomLabel = computed(() => `${Math.round(viewer.scale * 100)}%`)
 const blockOutsideClose = computed(() =>
   Math.abs(viewer.scale - 1) > 0.02 || panState.value.active,
 )
+
+const {hintVisible: outsideCloseHintVisible, onClickOutside: onBlockedOutsideClick} = useOutsideDoubleClickClose({
+  // A drag released over the scrim is not an attempt to close.
+  enabled: () => viewer.active && blockOutsideClose.value && !panState.value.active && !viewer.fullscreen,
+  close: () => closeViewer(),
+})
 
 const chromeHidden = computed(() =>
   // Auto-hide chrome only in fullscreen; keep controls visible in windowed mode.
@@ -1303,8 +1312,8 @@ const onDialogToggle = (value: boolean) => {
 }
 
 const onOutsideClick = () => {
-  if (blockOutsideClose.value) return
-  closeViewer()
+  if (blockOutsideClose.value) onBlockedOutsideClick()
+  else closeViewer()
 }
 
 const syncPlaylistFromStore = (anchorId?: number) => {

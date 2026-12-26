@@ -528,6 +528,7 @@ const fr = {
     },
   },
   common: {
+    double_click_outside_to_close: 'Double-cliquez en dehors de la fenêtre pour la fermer',
     settings: 'Paramètres',
     add: 'Ajouter',
     add_count: 'Ajouter ({count})',

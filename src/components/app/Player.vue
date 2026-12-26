@@ -4,6 +4,7 @@
     v-bind="playerWrapperProps"
   >
     <PlayerSurface />
+    <OutsideCloseHint :visible="outsideCloseHintVisible" />
   </component>
 </template>
 
@@ -11,6 +12,7 @@
 import {provide, watch, onBeforeUnmount} from 'vue'
 import {VDialog} from 'vuetify/components/VDialog'
 import PlayerSurface from '@/components/app/player/PlayerSurface.vue'
+import OutsideCloseHint from '@/components/elements/OutsideCloseHint.vue'
 import {PLAYER_SESSION_KEY, usePlayerSession} from '@/composable/usePlayerSession'
 import {isPlayerUiActive} from '@/utils/playerShellState'
 import {resolveNowPlayingMediaId, setNowPlayingMediaId} from '@/utils/nowPlayingMedia'
@@ -18,7 +20,7 @@ import {resolveNowPlayingMediaId, setNowPlayingMediaId} from '@/utils/nowPlaying
 const session = usePlayerSession()
 provide(PLAYER_SESSION_KEY, session)
 
-const {isPlayerWindow, playerWrapperProps, playerStore} = session
+const {isPlayerWindow, playerWrapperProps, outsideCloseHintVisible, playerStore} = session
 
 const stopPlayerUiSync = watch(
   () => playerStore.active,

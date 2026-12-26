@@ -175,6 +175,7 @@ const pl = {
     minimize_to_tray: 'Minimalizuj do zasobnika',
   },
   common: {
+    double_click_outside_to_close: 'Kliknij dwukrotnie poza oknem, aby je zamknąć',
     settings: 'Ustawienia',
     add: 'Dodaj',
     add_count: 'Dodaj ({count})',
