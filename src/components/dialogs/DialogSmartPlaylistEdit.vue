@@ -73,7 +73,7 @@ import type {VFormInstance} from '@/types/vue'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'
-import {getFilters} from '@/services/filterService'
+import {loadSmartPlaylistFilter} from '@/services/playlistItems'
 import {validateName} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import AppDialog from '@/components/elements/AppDialog.vue'
@@ -162,7 +162,7 @@ const loadFilterRows = async () => {
   filterRows.value = []
 
   try {
-    filterRows.value = await getFilters(props.playlist.id) || []
+    filterRows.value = (await loadSmartPlaylistFilter(props.playlist.id))?.filters || []
   } catch (error) {
     console.error(error)
   } finally {

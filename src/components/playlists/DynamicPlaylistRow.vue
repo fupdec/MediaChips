@@ -133,6 +133,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   play: []
+  /** Show what the playlist holds. */
+  open: []
   edit: []
   delete: []
   'update:selected': [value: boolean, meta?: {shiftKey?: boolean}]
@@ -177,10 +179,22 @@ function showContextMenu(event: MouseEvent) {
     || (Number.isFinite(id) && id !== 0 && itemsStore.selectedIds.has(id))
   const content: ContextMenuEntry[] = [
     {
+      name: t('common.play'),
+      type: 'item',
+      icon: 'play',
+      action: () => emit('play'),
+    },
+    {
       name: t('documentation.open'),
       type: 'item',
       icon: 'playlist-play',
-      action: () => emit('play'),
+      action: () => emit('open'),
+    },
+    {
+      name: t('common.edit'),
+      type: 'item',
+      icon: 'pencil',
+      action: () => emit('edit'),
     },
     {
       name: isSelected ? t('appbar.buttons.unselect') : t('appbar.buttons.select'),
@@ -211,7 +225,7 @@ const handleClick = (event: MouseEvent) => {
     emit('update:selected', !props.selected, {shiftKey: event.shiftKey})
     return
   }
-  emit('play')
+  emit('open')
 }
 </script>
 

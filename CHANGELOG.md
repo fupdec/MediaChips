@@ -32,7 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
 - The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
+- Empty smart playlists are folded into one line below the others. Opening an empty one shows the conditions that fill it.
 - Global search no longer shows keyboard hints on touch screens.
 - NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
 - The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
@@ -77,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Editing a smart playlist shows its conditions also after visiting another media type.
 - Global search finds media and tags also when the query was typed before the library finished loading.
 - Global search keeps the result picked with the arrow keys when media and tags appear a moment after settings and help.
 - Refused operations in the file browser (no access to the folder, name already taken) are explained in the app language, and a refused copy or move is no longer silent. Missing permissions and a full disk are explained too.

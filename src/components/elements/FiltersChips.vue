@@ -57,7 +57,7 @@
       :color="getChipColor(filter)"
       size="small"
       variant="tonal"
-      :disabled="(filter.lock && !isTooltip) || !itemsStore.isFiltersLoaded"
+      :disabled="(filter.lock && !isTooltip) || (!readonly && !itemsStore.isFiltersLoaded)"
       :title="getChipTitle(filter)"
       @click="deactivate(index)"
     >

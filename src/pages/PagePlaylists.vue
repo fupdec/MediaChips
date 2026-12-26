@@ -151,6 +151,7 @@
           :selected="isPlaylistSelected(playlistSelectId(playlist, 'smart'))"
           :select-id="playlistSelectId(playlist, 'smart')"
           @play="playDynamic(playlist)"
+          @open="view(playlist, 'smart')"
           @edit="editDynamic(playlist)"
           @delete="confirmDeletePlaylist(playlist, 'smart')"
           @update:selected="(_, meta) => onPlaylistCardSelect(playlistSelectId(playlist, 'smart'), meta)"
@@ -183,10 +184,40 @@
           :selected="isPlaylistSelected(playlistSelectId(playlist, 'smart'))"
           :select-id="playlistSelectId(playlist, 'smart')"
           @play="playDynamic(playlist)"
+          @open="view(playlist, 'smart')"
           @edit="editDynamic(playlist)"
           @delete="confirmDeletePlaylist(playlist, 'smart')"
           @update:selected="(_, meta) => onPlaylistCardSelect(playlistSelectId(playlist, 'smart'), meta)"
         />
+      </div>
+
+      <div v-if="!is_dynamic_loading && emptyDynamic.length" class="empty-playlists">
+        <button
+          type="button"
+          class="empty-playlists__toggle"
+          :aria-expanded="emptyDynamicOpen"
+          @click="showEmptyDynamic = !showEmptyDynamic"
+        >
+          <v-icon size="20" :icon="emptyDynamicOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" aria-hidden="true"/>
+          {{ t('playlists.empty_smart_playlists', {count: emptyDynamic.length}) }}
+        </button>
+        <div v-if="emptyDynamicOpen" class="dynamic-playlists-list">
+          <DynamicPlaylistRow
+            v-for="playlist in emptyDynamic"
+            :key="`dynamic-empty-${playlist.id}`"
+            :playlist="playlist"
+            :thumbs-loading="!is_dynamic_thumbs_loaded"
+            :playing="playingPlaylistId === playlist.id"
+            :selectable="itemsStore.isSelect"
+            :selected="isPlaylistSelected(playlistSelectId(playlist, 'smart'))"
+            :select-id="playlistSelectId(playlist, 'smart')"
+            @play="playDynamic(playlist)"
+            @open="view(playlist, 'smart')"
+            @edit="editDynamic(playlist)"
+            @delete="confirmDeletePlaylist(playlist, 'smart')"
+            @update:selected="(_, meta) => onPlaylistCardSelect(playlistSelectId(playlist, 'smart'), meta)"
+          />
+        </div>
       </div>
     </section>
 
@@ -225,6 +256,7 @@
         :selected="isPlaylistSelected(playlistSelectId(playlist, 'manual'))"
         :select-id="playlistSelectId(playlist, 'manual')"
         @play="play(playlist)"
+        @open="view(playlist, 'manual')"
         @edit="edit(playlist)"
         @delete="confirmDeletePlaylist(playlist, 'manual')"
         @update:selected="(_, meta) => onPlaylistCardSelect(playlistSelectId(playlist, 'manual'), meta)"
@@ -244,6 +276,16 @@
       :dialog="dialogPlaylistMix"
       @close="dialogPlaylistMix = false"
       @saved="onMixSaved"
+    />
+
+    <!-- Hidden while its playlist is edited, then loaded again with the changes. -->
+    <DialogPlaylistView
+      v-if="viewed && viewedPlaylist && !dialogPlaylistEdit && !dialogSmartPlaylistEdit"
+      :playlist="viewedPlaylist"
+      :kind="viewed.kind"
+      @close="viewed = null"
+      @edit="editViewed"
+      @play="playViewed"
     />
 
     <DialogPlaylistEdit
@@ -279,10 +321,13 @@ import {typedApi} from '@/services/typedApi'
 import DialogPlaylistAdd from "@/components/dialogs/DialogPlaylistAdd.vue"
 import DialogPlaylistEdit from "@/components/dialogs/DialogPlaylistEdit.vue"
 import DialogSmartPlaylistEdit from "@/components/dialogs/DialogSmartPlaylistEdit.vue"
+import DialogPlaylistView from "@/components/dialogs/DialogPlaylistView.vue"
 import DialogPlaylistMix from "@/components/dialogs/DialogPlaylistMix.vue"
 import PlaylistCard from "@/components/playlists/PlaylistCard.vue"
 import DynamicPlaylistRow from "@/components/playlists/DynamicPlaylistRow.vue"
+import {loadPlaylistItems, type PlaylistKind} from '@/services/playlistItems'
 import {loadPlaylistThumbs} from '@/utils/playlistThumbs'
+import {splitEmptyPlaylists} from '@/utils/smartPlaylists'
 import {openSeparatePlayer, canOpenSeparatePlayer} from '@/utils/playerWindow'
 import {setNotification} from '@/services/notificationService'
 import {useEventBus} from '@/utils/eventBus'
@@ -338,6 +383,11 @@ const dialogPlaylistMix = ref(false)
 const playlist_edit = ref<PagePlaylist | null>(null)
 const smart_playlist_edit = ref<PagePlaylist | null>(null)
 const eventBus = useEventBus()
+const viewed = ref<{id: number; kind: PlaylistKind} | null>(null)
+const viewedPlaylist = computed(() => {
+  const list = viewed.value?.kind === 'smart' ? dynamicPlaylists.value : playlists.value
+  return list.find((playlist) => playlist.id === viewed.value?.id) ?? null
+})
 
 /** Smart playlists use negative ids so they never collide with manual playlist ids. */
 function playlistSelectId(playlist: PagePlaylist, kind: 'manual' | 'smart') {
@@ -414,8 +464,13 @@ const dynamicCardsPerRow = computed(() => {
   return 1
 })
 
-const dynamicFeatured = computed(() => dynamicPlaylists.value.slice(0, dynamicCardsPerRow.value))
-const dynamicList = computed(() => dynamicPlaylists.value.slice(dynamicCardsPerRow.value))
+const splitDynamic = computed(() => splitEmptyPlaylists(dynamicPlaylists.value))
+const dynamicFeatured = computed(() => splitDynamic.value.filled.slice(0, dynamicCardsPerRow.value))
+const dynamicList = computed(() => splitDynamic.value.filled.slice(dynamicCardsPerRow.value))
+const emptyDynamic = computed(() => splitDynamic.value.empty)
+const showEmptyDynamic = ref(false)
+// "Select all" takes the empty ones too: never leave a selected playlist out of sight.
+const emptyDynamicOpen = computed(() => showEmptyDynamic.value || itemsStore.isSelect)
 const dynamicRowSkeletonCount = 4
 const dynamicSkeletonPlaylist: PagePlaylist = { id: 0, name: '', thumbs: [], count: 0 }
 
@@ -500,11 +555,7 @@ const play = async (playlist: PagePlaylist) => {
       }
     }
 
-    const res = await typedApi.getMediaInPlaylist(playlist.id)
-    const videos = (res.data || [])
-      .map((link) => link.media as MediaItem | undefined)
-      .filter((item): item is MediaItem => Boolean(item?.id || item?.path))
-      .map(enrichMediaItem)
+    const videos = await loadPlaylistItems('manual', playlist.id)
 
     const videoCount = videos.length
     if (playlist.count !== videoCount) {
@@ -729,6 +780,7 @@ const loadAllPlaylists = async () => {
 }
 
 const deletePlaylist = async () => {
+  viewed.value = null
   dialogPlaylistEdit.value = false
 
   if (!playlist_edit.value?.id) return
@@ -785,6 +837,28 @@ const addNewPlaylist = async () => {
   await getPlaylists()
 }
 
+function view(playlist: PagePlaylist, kind: PlaylistKind) {
+  viewed.value = {id: playlist.id, kind}
+}
+
+function editViewed() {
+  const playlist = viewedPlaylist.value
+  if (!playlist) return
+  if (viewed.value?.kind === 'smart') editDynamic(playlist)
+  else edit(playlist)
+}
+
+async function playViewed(items: MediaItem[], start?: MediaItem) {
+  viewed.value = null
+  try {
+    const video = start || await itemsStore.findFirstPlayableVideo(items) || items[0]
+    if (await itemsStore.playVideo({video, videos: items, trustPath: true})) return
+  } catch (error) {
+    console.error(error)
+  }
+  setNotification({type: 'error', title: t('playlists.preparing_playback_failed')})
+}
+
 const edit = (playlist: PagePlaylist) => {
   playlist_edit.value = playlist
   dialogPlaylistEdit.value = true
@@ -805,6 +879,7 @@ const onSmartPlaylistUpdated = async () => {
 }
 
 const deleteSmartPlaylist = async () => {
+  viewed.value = null
   dialogSmartPlaylistEdit.value = false
 
   if (!smart_playlist_edit.value?.id) return
@@ -873,6 +948,29 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.empty-playlists {
+  margin-top: 8px;
+}
+
+.empty-playlists__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: rgba(var(--v-theme-on-surface), .7);
+  font-size: .9rem;
+
+  &:hover {
+    background: rgba(var(--v-theme-on-surface), .06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+  }
 }
 
 .playlists-section-title {

@@ -70,7 +70,11 @@
     <div
       v-else
       class="playlist-card__footer"
+      role="button"
+      tabindex="0"
       @click="onFooterClick"
+      @keydown.enter.self="onFooterClick"
+      @keydown.space.self.prevent="onFooterClick"
       v-ripple="{ class: 'text-primary' }"
     >
       <div class="playlist-card__info">
@@ -153,6 +157,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   play: []
+  /** Show what the playlist holds. */
+  open: []
   edit: []
   delete: []
   'update:selected': [value: boolean, meta?: {shiftKey?: boolean}]
@@ -174,13 +180,12 @@ function onCoverClick(event: MouseEvent) {
   emit('play')
 }
 
-function onFooterClick(event: MouseEvent) {
+function onFooterClick(event: MouseEvent | KeyboardEvent) {
   if (props.selectable) {
     emit('update:selected', !props.selected, {shiftKey: event.shiftKey})
     return
   }
-  if (props.showEdit) emit('edit')
-  else emit('play')
+  emit('open')
 }
 
 function selectPlaylist(event?: MouseEvent | null) {
@@ -200,10 +205,22 @@ function showContextMenu(event: MouseEvent) {
     || (Number.isFinite(id) && id !== 0 && itemsStore.selectedIds.has(id))
   const content: ContextMenuEntry[] = [
     {
+      name: t('common.play'),
+      type: 'item',
+      icon: 'play',
+      action: () => emit('play'),
+    },
+    {
       name: t('documentation.open'),
       type: 'item',
       icon: 'playlist-play',
-      action: () => emit('play'),
+      action: () => emit('open'),
+    },
+    {
+      name: t('common.edit'),
+      type: 'item',
+      icon: 'pencil',
+      action: () => emit('edit'),
     },
     {
       name: isSelected ? t('appbar.buttons.unselect') : t('appbar.buttons.select'),
@@ -307,6 +324,19 @@ const videoCountLabel = computed(() => {
 
 .playlist-cover__overlay--visible {
   opacity: 1;
+}
+
+// Without hover the play button is always there, so the cover and the title do not look like one action.
+@media (hover: none) {
+  .playlist-cover__overlay {
+    background: none;
+    opacity: 1;
+  }
+}
+
+.playlist-card__footer:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: -2px;
 }
 
 .playlist-cover--thumbs-loading:hover .playlist-cover__overlay,
