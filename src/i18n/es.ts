@@ -832,6 +832,7 @@ const es = {
     nothing_matches: "Nada coincide con la búsqueda o el filtro",
     purge_confirm_count: "¿Eliminar para siempre {count} elemento(s)? No se puede deshacer.",
     batch_items: "{count} elementos",
+    restore_blocked: "Sin restaurar: {count}. Ya hay un elemento con el mismo nombre o archivo en la biblioteca.",
   },
   session_focus: {
     start: 'Foco de sesión',

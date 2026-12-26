@@ -15,6 +15,14 @@ describe('runTrashChunks', () => {
     expect(onProgress.mock.calls.map(([done]) => done)).toEqual([2, 4, 5, 6])
   })
 
+  it('names items the server did not restore although it accepted the request', async () => {
+    const tag = vi.fn(async ({ids}: {ids: number[]}) => ({data: {restoredIds: ids.filter(id => id !== 2)}}))
+    const purge = vi.fn(async () => ({data: {}}))
+    const result = await runTrashChunks({tag: range(3), media: [9]}, {tag, media: purge})
+    expect(result.blocked).toEqual([{kind: 'tag', id: 2}])
+    expect(result.failed).toEqual([])
+  })
+
   it('stops before the next chunk', async () => {
     let stop = false
     const media = vi.fn(async () => { stop = true })

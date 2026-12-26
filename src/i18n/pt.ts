@@ -832,6 +832,7 @@ const pt = {
     nothing_matches: "Nada corresponde à pesquisa ou ao filtro",
     purge_confirm_count: "Excluir para sempre {count} item(ns)? Isso não pode ser desfeito.",
     batch_items: "{count} itens",
+    restore_blocked: "Não restaurados: {count}. Já existe um item com o mesmo nome ou arquivo na biblioteca.",
   },
   session_focus: {
     start: 'Foco da sessão',

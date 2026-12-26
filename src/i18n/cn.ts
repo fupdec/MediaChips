@@ -832,6 +832,7 @@ const cn = {
     nothing_matches: "没有符合搜索或筛选条件的项目",
     purge_confirm_count: "永久删除 {count} 个项目？此操作无法撤销。",
     batch_items: "{count} 项",
+    restore_blocked: "未恢复：{count} 项。资料库中已有同名或使用相同文件的项目。",
   },
   session_focus: {
     start: '会话焦点',

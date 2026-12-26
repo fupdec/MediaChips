@@ -832,6 +832,7 @@ const de = {
     nothing_matches: "Nichts passt zur Suche oder zum Filter",
     purge_confirm_count: "{count} Element(e) endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
     batch_items: "{count} Elemente",
+    restore_blocked: "Nicht wiederhergestellt: {count}. Ein Element mit demselben Namen oder derselben Datei ist bereits in der Bibliothek.",
   },
   session_focus: {
     start: 'Sitzungsfokus',

@@ -836,11 +836,19 @@ async function processItems(
     })
     // Refresh in every case: the chunks before a failure or a stop did go through.
     await refresh()
-    if (result.failed.length) {
-      const failedKeys = new Set(result.failed.map(item => itemKey(item)))
-      selected.value = new Set(items.value.map(itemKey).filter(key => failedKeys.has(key)))
-      const reason = result.error instanceof Error ? result.error.message : String(result.error)
-      error.value = `${t('media_trash.partial', {count: result.failed.length})} ${reason}`
+    // Items another tab has already restored are gone from the list and need no explanation.
+    const listed = new Set(items.value.map(itemKey))
+    const blocked = result.blocked.map(item => itemKey(item)).filter(key => listed.has(key))
+    if (result.failed.length || blocked.length) {
+      const left = new Set([...result.failed.map(item => itemKey(item)), ...blocked])
+      selected.value = new Set([...listed].filter(key => left.has(key)))
+      const messages: string[] = []
+      if (result.failed.length) {
+        const reason = result.error instanceof Error ? result.error.message : String(result.error)
+        messages.push(`${t('media_trash.partial', {count: result.failed.length})} ${reason}`)
+      }
+      if (blocked.length) messages.push(t('media_trash.restore_blocked', {count: blocked.length}))
+      error.value = messages.join(' ')
     }
   } finally {
     busy.value = false

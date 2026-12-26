@@ -4517,6 +4517,7 @@ const pl = {
     nothing_matches: "Nic nie pasuje do wyszukiwania lub filtra",
     purge_confirm_count: "Usunąć na zawsze elementy ({count})? Tego nie można cofnąć.",
     batch_items: "Elementy: {count}",
+    restore_blocked: "Nie przywrócono: {count}. W bibliotece jest już element o tej samej nazwie lub z tym samym plikiem.",
   },
   session_focus: {
     start: 'Sesja skupienia',

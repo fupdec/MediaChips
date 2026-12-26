@@ -4517,6 +4517,7 @@ const ko = {
     nothing_matches: "검색 또는 필터와 일치하는 항목이 없습니다",
     purge_confirm_count: "{count}개 항목을 영구 삭제할까요? 되돌릴 수 없습니다.",
     batch_items: "{count}개 항목",
+    restore_blocked: "복원되지 않음: {count}개. 같은 이름이나 파일의 항목이 이미 라이브러리에 있습니다.",
   },
   session_focus: {
     start: '집중 세션',

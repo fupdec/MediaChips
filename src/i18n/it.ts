@@ -4517,6 +4517,7 @@ const it = {
     nothing_matches: "Nessun risultato per la ricerca o il filtro",
     purge_confirm_count: "Eliminare definitivamente {count} elemento/i? L'operazione non può essere annullata.",
     batch_items: "{count} elementi",
+    restore_blocked: "Non ripristinati: {count}. Nella libreria c'è già un elemento con lo stesso nome o file.",
   },
   session_focus: {
     start: 'Sessione di concentrazione',

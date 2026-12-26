@@ -832,6 +832,7 @@ const fr = {
     nothing_matches: "Rien ne correspond à la recherche ou au filtre",
     purge_confirm_count: "Supprimer définitivement {count} élément(s) ? Action irréversible.",
     batch_items: "{count} éléments",
+    restore_blocked: "Non restaurés : {count}. Un élément avec le même nom ou fichier est déjà dans la bibliothèque.",
   },
   session_focus: {
     start: 'Focus de session',

@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Restoring from Trash says when an item stays there because its name or file is already used in the library, instead of skipping it silently.
 - While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams. Reloading within the same video (transcoding, seeking, quality change) keeps its last frame instead of flashing the thumbnail.
 - The player seek bar no longer drops onto the transport buttons. It stays in the timeline instead of being pinned from a measured offset.
 - Mark range bars on the player timeline keep their own height again and sit centred on the seek track.

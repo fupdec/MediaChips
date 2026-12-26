@@ -4517,6 +4517,7 @@ const tr = {
     nothing_matches: "Arama veya filtreyle eşleşen öğe yok",
     purge_confirm_count: "{count} öğe kalıcı olarak silinsin mi? Bu geri alınamaz.",
     batch_items: "{count} öğe",
+    restore_blocked: "Geri yüklenmedi: {count}. Kitaplıkta aynı ada veya dosyaya sahip bir öğe zaten var.",
   },
   session_focus: {
     start: 'Odak oturumu',

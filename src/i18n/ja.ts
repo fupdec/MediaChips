@@ -832,6 +832,7 @@ const ja = {
     nothing_matches: "検索またはフィルターに一致する項目はありません",
     purge_confirm_count: "{count} 件を完全に削除しますか？元に戻せません。",
     batch_items: "{count} 件",
+    restore_blocked: "復元できませんでした: {count} 件。同じ名前またはファイルの項目がすでにライブラリにあります。",
   },
   session_focus: {
     start: 'セッションフォーカス',

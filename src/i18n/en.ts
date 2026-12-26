@@ -1498,6 +1498,7 @@ const en = {
     nothing_matches: "Nothing matches the search or filter",
     purge_confirm_count: "Permanently delete {count} item(s)? This cannot be undone.",
     batch_items: "{count} items",
+    restore_blocked: "Not restored: {count}. An item with the same name or file is already in the library.",
   },
   session_focus: {
     start: 'Focus session',

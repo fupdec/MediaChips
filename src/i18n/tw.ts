@@ -4517,6 +4517,7 @@ const tw = {
     nothing_matches: "沒有符合搜尋或篩選條件的項目",
     purge_confirm_count: "永久刪除 {count} 個項目？此操作無法復原。",
     batch_items: "{count} 項",
+    restore_blocked: "未還原：{count} 項。媒體庫中已有同名或使用相同檔案的項目。",
   },
   session_focus: {
     start: '專注工作階段',
