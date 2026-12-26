@@ -4648,6 +4648,7 @@ const pl = {
     test_frame_refresh: 'Aktualizuj',
     mode_other: 'Inny model',
     mode_other_hint: 'Model z katalogu lub własny.',
+    job_lost: "Serwer został uruchomiony ponownie, więc skalowanie zostało przerwane. Uruchom je ponownie.",
     other_hint: 'Niezainstalowany model zostanie pobrany przy pierwszym uruchomieniu albo kliknij Pobierz teraz.',
     model_downloading: 'Pobieranie modelu AI…',
     model_installed: '{name} · pobrany',

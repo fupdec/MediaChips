@@ -4648,6 +4648,7 @@ const ko = {
     test_frame_refresh: '업데이트',
     mode_other: '다른 모델',
     mode_other_hint: '카탈로그 모델 또는 직접 추가한 모델.',
+    job_lost: "서버가 다시 시작되어 업스케일이 중단되었습니다. 다시 시작하세요.",
     other_hint: '아직 설치되지 않은 모델은 첫 실행 시 다운로드됩니다. 지금 다운로드를 눌러도 됩니다.',
     model_downloading: 'AI 모델 다운로드 중…',
     model_installed: '{name} · 다운로드됨',

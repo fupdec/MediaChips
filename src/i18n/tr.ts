@@ -4648,6 +4648,7 @@ const tr = {
     test_frame_refresh: 'Güncelle',
     mode_other: 'Diğer model',
     mode_other_hint: 'Katalogdan bir model veya kendi modeliniz.',
+    job_lost: "Sunucu yeniden başlatıldığı için büyütme kesildi. Yeniden başlatın.",
     other_hint: 'Henüz kurulmamış bir model ilk çalıştırmada indirilir ya da şimdi İndir düğmesine basın.',
     model_downloading: 'Yapay zeka modeli indiriliyor…',
     model_installed: '{name} · indirildi',

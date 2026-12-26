@@ -1002,6 +1002,7 @@ const de = {
     test_frame_refresh: 'Aktualisieren',
     mode_other: 'Anderes Modell',
     mode_other_hint: 'Ein Modell aus dem Katalog oder ein eigenes.',
+    job_lost: "Der Server wurde neu gestartet, daher wurde das Upscaling abgebrochen. Bitte erneut starten.",
     other_hint: 'Ein noch nicht installiertes Modell wird beim ersten Lauf geladen, oder klicke jetzt auf Herunterladen.',
     model_downloading: 'KI-Modell wird heruntergeladen…',
     model_installed: '{name} · heruntergeladen',

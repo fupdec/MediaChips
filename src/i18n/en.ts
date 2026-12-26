@@ -1668,6 +1668,7 @@ const en = {
     test_frame_refresh: 'Update',
     mode_other: 'Other model',
     mode_other_hint: 'Pick a model from the catalog or your own.',
+    job_lost: "The server was restarted, so this upscale was interrupted. Start it again.",
     other_hint: 'A model that is not installed yet is downloaded on the first run, or press Download now.',
     model_downloading: 'Downloading the AI model…',
     model_installed: '{name} · downloaded',

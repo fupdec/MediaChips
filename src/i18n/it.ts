@@ -4648,6 +4648,7 @@ const it = {
     test_frame_refresh: 'Aggiorna',
     mode_other: 'Altro modello',
     mode_other_hint: 'Un modello dal catalogo o uno tuo.',
+    job_lost: "Il server è stato riavviato e l’upscaling si è interrotto. Avvialo di nuovo.",
     other_hint: 'Un modello non ancora installato viene scaricato al primo avvio, oppure premi Scarica ora.',
     model_downloading: 'Download del modello IA…',
     model_installed: '{name} · scaricato',

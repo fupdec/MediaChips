@@ -1002,6 +1002,7 @@ const pt = {
     test_frame_refresh: 'Atualizar',
     mode_other: 'Outro modelo',
     mode_other_hint: 'Um modelo do catálogo ou o seu próprio.',
+    job_lost: "O servidor foi reiniciado e o upscale foi interrompido. Inicie-o novamente.",
     other_hint: 'Um modelo ainda não instalado é baixado na primeira execução, ou clique em Baixar agora.',
     model_downloading: 'Baixando o modelo de IA…',
     model_installed: '{name} · baixado',

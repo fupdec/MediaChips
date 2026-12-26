@@ -127,4 +127,18 @@ describe('trackUpscaleJob', () => {
       vi.useRealTimers()
     }
   })
+
+  it('ends a job the restarted server no longer knows', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.api.getUpscaleJob.mockRejectedValue({response: {status: 404}})
+      trackUpscaleJob(job({id: 'j3', items: [entry({status: 'done'}), entry({id: 2, status: 'running', etaSeconds: 9})]}))
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(upscaleJobs.get('j3')).toMatchObject({status: 'error', items: [{status: 'done'}, {status: 'error', error: 'video_upscale.job_lost'}]})
+      expect(mocks.tasks.removeTask).toHaveBeenCalledWith('task-1')
+      expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({type: 'error'}))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

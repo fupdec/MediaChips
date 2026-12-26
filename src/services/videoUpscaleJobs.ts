@@ -155,6 +155,17 @@ function notifyResult(job: Job, t: Translate) {
   })
 }
 
+/** Jobs live in the server's memory: after its restart nobody will ever finish this one. */
+function lostJob(job: Job, t: Translate): Job {
+  return {
+    ...job,
+    status: 'error',
+    items: job.items.map((item) => ['done', 'error', 'cancelled'].includes(item.status)
+      ? item
+      : {...item, status: 'error' as const, etaSeconds: undefined, error: t('video_upscale.job_lost')}),
+  }
+}
+
 async function follow(initial: Job) {
   const app = useAppStore()
   const tasks = useTasksStore()
@@ -180,7 +191,13 @@ async function follow(initial: Job) {
         if (!data) return
         job = data
         misses = 0
-      } catch {
+      } catch (error) {
+        if (app.dbPath !== library) return
+        if ((error as {response?: {status?: number}} | null)?.response?.status === 404) {
+          job = lostJob(job, t)
+          remember(job)
+          break
+        }
         // The job goes on on the server; the background tasks poll still shows it.
         if (++misses >= MAX_LOST_POLLS) return
         continue

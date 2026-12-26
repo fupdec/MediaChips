@@ -4648,6 +4648,7 @@ const tw = {
     test_frame_refresh: '更新',
     mode_other: '其他模型',
     mode_other_hint: '從目錄中選擇模型或使用自己的模型。',
+    job_lost: "伺服器已重新啟動，放大處理已中斷。請重新開始。",
     other_hint: '尚未安裝的模型會在首次執行時下載，也可以現在點選「下載」。',
     model_downloading: '正在下載 AI 模型…',
     model_installed: '{name} · 已下載',

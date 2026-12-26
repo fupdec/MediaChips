@@ -1002,6 +1002,7 @@ const es = {
     test_frame_refresh: 'Actualizar',
     mode_other: 'Otro modelo',
     mode_other_hint: 'Un modelo del catálogo o uno propio.',
+    job_lost: "El servidor se reinició y el escalado se interrumpió. Vuelve a iniciarlo.",
     other_hint: 'Un modelo aún no instalado se descarga en la primera ejecución, o pulsa Descargar ahora.',
     model_downloading: 'Descargando el modelo de IA…',
     model_installed: '{name} · descargado',

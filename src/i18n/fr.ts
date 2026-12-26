@@ -1002,6 +1002,7 @@ const fr = {
     test_frame_refresh: 'Mettre à jour',
     mode_other: 'Autre modèle',
     mode_other_hint: 'Un modèle du catalogue ou le vôtre.',
+    job_lost: "Le serveur a redémarré et l’agrandissement a été interrompu. Relancez-le.",
     other_hint: 'Un modèle pas encore installé est téléchargé au premier lancement, ou cliquez sur Télécharger maintenant.',
     model_downloading: 'Téléchargement du modèle IA…',
     model_installed: '{name} · téléchargé',

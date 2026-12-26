@@ -1002,6 +1002,7 @@ const ja = {
     test_frame_refresh: '更新',
     mode_other: 'その他のモデル',
     mode_other_hint: 'カタログのモデルまたは独自モデル。',
+    job_lost: "サーバーが再起動したため、アップスケールが中断されました。もう一度開始してください。",
     other_hint: '未インストールのモデルは初回実行時にダウンロードされます。今すぐ「ダウンロード」を押すこともできます。',
     model_downloading: 'AI モデルをダウンロード中…',
     model_installed: '{name} · ダウンロード済み',
