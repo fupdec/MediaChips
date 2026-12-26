@@ -3331,6 +3331,7 @@ const cn = {
       backup_kind_reset: '导入旧资料库前',
       backup_kind_import: '导入资料库前',
       backup_db_only: '仅数据库',
+      last_backup: '最近备份：{age}',
       compact_database: '压缩 · 释放 {size}',
       compact_database_hint: '清理后数据库文件中留下的未使用空间。压缩会去掉这些空间重写文件，数据保持不变。',
       compact_database_confirm: '压缩“{name}”的数据库？这将释放约 {size} 磁盘空间。数据不会改变。压缩期间（通常几秒）资料库不可用。',

@@ -2206,6 +2206,7 @@ const tw = {
       backup_kind_reset: '匯入舊資料庫前',
       backup_kind_import: '匯入資料庫前',
       backup_db_only: '僅資料庫',
+      last_backup: '最近備份：{age}',
       compact_database: '壓縮 · 釋出 {size}',
       compact_database_hint: '清理後資料庫檔案中留下的未使用空間。壓縮會去掉這些空間重寫檔案，資料保持不變。',
       compact_database_confirm: '壓縮「{name}」的資料庫？這將釋出約 {size} 磁碟空間。資料不會改變。壓縮期間（通常幾秒）資料庫無法使用。',

@@ -4010,6 +4010,7 @@ const en = {
       backup_kind_reset: 'Before importing an old library',
       backup_kind_import: 'Before importing a library',
       backup_db_only: 'database only',
+      last_backup: 'last backup {age}',
       compact_database: 'Compact · frees {size}',
       compact_database_hint: 'Space left unused in the database file after cleanups. Compacting rewrites the file without it; your data stays the same.',
       compact_database_confirm: 'Compact the database of “{name}”? This frees about {size} on disk. Your data does not change. While it runs (usually seconds) the library cannot be used.',

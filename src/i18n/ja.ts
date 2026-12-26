@@ -3331,6 +3331,7 @@ const ja = {
       backup_kind_reset: '旧ライブラリのインポート前',
       backup_kind_import: 'ライブラリのインポート前',
       backup_db_only: 'データベースのみ',
+      last_backup: '最新のバックアップ: {age}',
       compact_database: '圧縮 · {size} 解放',
       compact_database_hint: '整理後にデータベースファイル内に残った未使用領域です。圧縮するとこの領域を除いてファイルを書き直します。データは変わりません。',
       compact_database_confirm: '「{name}」のデータベースを圧縮しますか？ディスク上の約 {size} が解放されます。データは変わりません。実行中（通常は数秒）はライブラリを使用できません。',

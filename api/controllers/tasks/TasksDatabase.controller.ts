@@ -10,7 +10,7 @@ import { getAppConfigPath } from '../../utils/appConfigPath'
 import { loadConfigFile, createDefaultConfig } from '../../../app/server/configFile'
 import { getDirectorySize } from '../../services/directorySize'
 import { createDirectorySizeCache } from '../../services/directorySizeCache'
-import { listAutoBackups } from '../../services/autoBackups'
+import { summarizeBackups } from '../../services/autoBackups'
 import { copyDatabaseDirectory } from '../../services/duplicateDatabase'
 import { importLibraryIntoActive } from '../../services/libraryMerge'
 import { compactDatabaseInWorker, hasRoomToCompact, measureDatabase } from '../../services/libraryCompaction'
@@ -29,15 +29,11 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
 
   const rmrf = (folder: string) => rimraf(folder)
 
-  const countBackupArchives = (dbDir: string): number => {
-    const backupsPath = path.join(dbDir, 'backups')
+  const readBackupSummary = (dbDir: string): ReturnType<typeof summarizeBackups> => {
     try {
-      const archives = fs.existsSync(backupsPath)
-        ? fs.readdirSync(backupsPath).filter((file) => path.extname(file) === '.zip').length
-        : 0
-      return archives + listAutoBackups(dbDir).length
+      return summarizeBackups(dbDir)
     } catch {
-      return 0
+      return {count: 0, latest: null}
     }
   }
 
@@ -136,16 +132,19 @@ export default function createTasksDatabaseController(shared: TaskControllerShar
     try {
       const sizes: DatabaseSizesResponse['sizes'] = {}
       const backupCounts: NonNullable<DatabaseSizesResponse['backupCounts']> = {}
+      const latestBackups: NonNullable<DatabaseSizesResponse['latestBackups']> = {}
       const reclaimable: NonNullable<DatabaseSizesResponse['reclaimable']> = {}
       await Promise.all(ids.map(async (id) => {
         const key = String(id)
         const dbDir = resolveDatabaseDir(key)
         // An id that is not a plain folder name never refers to a library: report it as empty.
         sizes![key] = dbDir ? await librarySizes.get(dbDir) : 0
-        backupCounts[key] = dbDir ? countBackupArchives(dbDir) : 0
+        const backups = dbDir ? readBackupSummary(dbDir) : null
+        backupCounts[key] = backups?.count ?? 0
+        if (backups?.latest) latestBackups[key] = backups.latest
         reclaimable[key] = dbDir ? reclaimableBytes(path.join(dbDir, 'db.sqlite')) : 0
       }))
-      const payload: DatabaseSizesResponse = { sizes, backupCounts, reclaimable }
+      const payload: DatabaseSizesResponse = { sizes, backupCounts, latestBackups, reclaimable }
       sendOk(res, payload)
     } catch (err) {
       sendAsClientError(res, err, 'Request failed')

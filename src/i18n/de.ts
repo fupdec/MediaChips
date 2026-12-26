@@ -3331,6 +3331,7 @@ const de = {
       backup_kind_reset: 'Vor dem Import einer alten Bibliothek',
       backup_kind_import: 'Vor dem Import einer Bibliothek',
       backup_db_only: 'nur Datenbank',
+      last_backup: 'letzte Sicherung: {age}',
       compact_database: 'Komprimieren · gibt {size} frei',
       compact_database_hint: 'Ungenutzter Platz in der Datenbankdatei nach Bereinigungen. Komprimieren schreibt die Datei ohne ihn neu; Ihre Daten bleiben gleich.',
       compact_database_confirm: 'Datenbank von „{name}“ komprimieren? Das gibt etwa {size} auf der Festplatte frei. Ihre Daten ändern sich nicht. Währenddessen (meist Sekunden) ist die Bibliothek nicht nutzbar.',

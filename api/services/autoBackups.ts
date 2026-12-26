@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
-import type {BackupEntry} from '../../shared/api/responses'
+import type {BackupEntry, LatestBackup} from '../../shared/api/responses'
 import {AUTO_SNAPSHOT_DIR} from './librarySnapshots'
 import {unpackLibrarySnapshot} from './librarySnapshotWrite'
 
@@ -60,6 +60,24 @@ export function listAutoBackups(root: string): BackupEntry[] {
     entries.push({date: AUTO_BACKUP_ID_PREFIX + name, name, size: (size / 1024 / 1024).toFixed(2), auto: true, ...parsed})
   }
   return entries
+}
+
+/** How many backups a library has, ZIP archives and automatic copies together, and the newest of them. */
+export function summarizeBackups(root: string): {count: number; latest: LatestBackup | null} {
+  const directory = path.join(root, 'backups')
+  const archives = fs.existsSync(directory)
+    ? fs.readdirSync(directory).filter((file) => path.extname(file) === '.zip')
+    : []
+  const all: LatestBackup[] = [
+    ...archives.map((name) => ({
+      createdAt: manualBackupCreatedAt(name, fs.statSync(path.join(directory, name)).mtimeMs),
+      auto: false,
+    })),
+    ...listAutoBackups(root).map((entry) => ({createdAt: entry.createdAt ?? '', auto: true})),
+  ]
+  const latest = all.reduce<LatestBackup | null>(
+    (newest, entry) => !newest || entry.createdAt > newest.createdAt ? entry : newest, null)
+  return {count: all.length, latest}
 }
 
 export function isAutoBackupId(id: string): boolean {

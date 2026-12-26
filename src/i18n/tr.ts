@@ -2206,6 +2206,7 @@ const tr = {
       backup_kind_reset: 'Eski kitaplığı içe aktarmadan önce',
       backup_kind_import: 'Kitaplığı içe aktarmadan önce',
       backup_db_only: 'yalnızca veritabanı',
+      last_backup: 'son yedek: {age}',
       compact_database: 'Sıkıştır · {size} boşaltır',
       compact_database_hint: 'Temizliklerden sonra veritabanı dosyasında kullanılmadan kalan alan. Sıkıştırma dosyayı bu alan olmadan yeniden yazar; verileriniz aynı kalır.',
       compact_database_confirm: '“{name}” veritabanı sıkıştırılsın mı? Diskte yaklaşık {size} boşaltır. Verileriniz değişmez. İşlem sürerken (genellikle birkaç saniye) kitaplık kullanılamaz.',

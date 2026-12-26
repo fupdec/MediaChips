@@ -2206,6 +2206,7 @@ const it = {
       backup_kind_reset: 'Prima di importare una vecchia libreria',
       backup_kind_import: 'Prima di importare una libreria',
       backup_db_only: 'solo database',
+      last_backup: 'ultimo backup: {age}',
       compact_database: 'Compatta · libera {size}',
       compact_database_hint: 'Spazio inutilizzato nel file del database dopo le pulizie. La compattazione riscrive il file senza di esso; i tuoi dati restano uguali.',
       compact_database_confirm: 'Compattare il database di «{name}»? Libera circa {size} su disco. I tuoi dati non cambiano. Durante l’operazione (di solito pochi secondi) la libreria non è disponibile.',

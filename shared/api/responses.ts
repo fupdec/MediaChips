@@ -218,10 +218,19 @@ export interface MediaIdsResponse {
   navigation?: MediaItem[]
 }
 
+export interface LatestBackup {
+  /** ISO time. */
+  createdAt: string
+  /** An automatic copy: it holds the database without pictures. */
+  auto: boolean
+}
+
 export interface DatabaseSizesResponse {
   sizes?: Record<string, number>
   /** Number of .zip backups under each database folder. */
   backupCounts?: Record<string, number>
+  /** The newest backup of each database that has one. */
+  latestBackups?: Record<string, LatestBackup>
   /** Bytes of unused pages in each library database that compacting would give back. */
   reclaimable?: Record<string, number>
 }

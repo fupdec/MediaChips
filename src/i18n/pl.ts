@@ -2206,6 +2206,7 @@ const pl = {
       backup_kind_reset: 'Przed importem starej biblioteki',
       backup_kind_import: 'Przed importem biblioteki',
       backup_db_only: 'tylko baza danych',
+      last_backup: 'ostatnia kopia: {age}',
       compact_database: 'Kompaktuj · zwolni {size}',
       compact_database_hint: 'Nieużywane miejsce w pliku bazy po porządkach. Kompaktowanie zapisuje plik od nowa bez niego; dane się nie zmieniają.',
       compact_database_confirm: 'Skompaktować bazę „{name}”? Zwolni to około {size} na dysku. Dane się nie zmienią. W trakcie (zwykle kilka sekund) biblioteka jest niedostępna.',

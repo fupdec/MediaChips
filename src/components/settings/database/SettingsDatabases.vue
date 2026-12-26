@@ -131,6 +131,16 @@
               <v-icon icon="mdi-archive-outline" size="14" class="mr-1"/>
               {{ backupCountOf(item.id) ?? '…' }}
             </span>
+            <span v-if="backupCountOf(item.id) === 0" class="databases-card__stat">
+              {{ t('settings_labels.database.no_backups') }}
+            </span>
+            <span
+              v-else-if="lastBackupOf(item.id)"
+              v-tooltip:top="lastBackupOf(item.id)?.exact"
+              class="databases-card__stat"
+            >
+              {{ lastBackupOf(item.id)?.text }}
+            </span>
             <v-btn
               v-if="reclaimableOf(item.id)"
               v-tooltip:top="t('settings_labels.database.compact_database_hint')"
@@ -310,6 +320,7 @@ import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useTasksStore} from '@/stores/tasks'
 import type { DatabaseEntry } from '@/types/settings'
+import type { LatestBackup } from '@shared/api/responses'
 import type {VFormInstance} from '@/types/vue'
 import {getApiErrorMessage, getErrorResponseData} from '@/types/vue'
 
@@ -375,6 +386,7 @@ const buttons = ref<DialogHeaderButton[]>([])
 const formRef = ref<VFormInstance>(null)
 const dbSizes = ref<Record<string, number>>({})
 const dbBackupCounts = ref<Record<string, number>>({})
+const dbLatestBackups = ref<Record<string, LatestBackup | undefined>>({})
 const databaseSort = ref('date')
 const databaseSortDirection = ref<'asc' | 'desc'>('desc')
 const databaseSortOptions = computed(() => [
@@ -457,6 +469,7 @@ async function loadDatabaseSizes() {
       if (typeof size === 'number') {
         dbSizes.value = {...dbSizes.value, [id]: size}
       }
+      dbLatestBackups.value = {...dbLatestBackups.value, [id]: data.latestBackups?.[id]}
       dbReclaimable.value = {...dbReclaimable.value, [id]: data.reclaimable?.[id] ?? 0}
       // Older servers may omit backupCounts — fall back to 0 once sizes are known.
       dbBackupCounts.value = {
@@ -538,6 +551,18 @@ async function compactDatabase(item: DatabaseEntry) {
 function backupCountOf(id: string): number | null {
   if (!(id in dbBackupCounts.value)) return null
   return dbBackupCounts.value[id] ?? 0
+}
+
+/** Automatic copies hold no pictures, so a fresh one is not passed off as a full backup. */
+function lastBackupOf(id: string): {text: string; exact: string} | null {
+  const latest = dbLatestBackups.value[id]
+  const time = Date.parse(latest?.createdAt ?? '')
+  if (!latest || !Number.isFinite(time)) return null
+  const text = t('settings_labels.database.last_backup', {age: formatBackupAge(time, now.value, intlLocale.value)})
+  return {
+    text: latest.auto ? `${text} · ${t('settings_labels.database.backup_db_only')}` : text,
+    exact: formatBackupExactTime(time, intlLocale.value),
+  }
 }
 
 function shareOf(id: string): number | null {

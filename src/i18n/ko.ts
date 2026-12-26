@@ -2206,6 +2206,7 @@ const ko = {
       backup_kind_reset: '이전 라이브러리 가져오기 전',
       backup_kind_import: '라이브러리 가져오기 전',
       backup_db_only: '데이터베이스만',
+      last_backup: '최근 백업: {age}',
       compact_database: '압축 · {size} 확보',
       compact_database_hint: '정리 후 데이터베이스 파일에 남은 사용되지 않는 공간입니다. 압축하면 이 공간 없이 파일을 다시 씁니다. 데이터는 그대로입니다.',
       compact_database_confirm: '“{name}” 데이터베이스를 압축할까요? 디스크에서 약 {size}를 확보합니다. 데이터는 바뀌지 않습니다. 진행 중(보통 몇 초)에는 라이브러리를 사용할 수 없습니다.',

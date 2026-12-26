@@ -3331,6 +3331,7 @@ const pt = {
       backup_kind_reset: 'Antes de importar uma biblioteca antiga',
       backup_kind_import: 'Antes de importar uma biblioteca',
       backup_db_only: 'apenas banco de dados',
+      last_backup: 'último backup: {age}',
       compact_database: 'Compactar · libera {size}',
       compact_database_hint: 'Espaço não usado no arquivo do banco de dados após limpezas. Compactar reescreve o arquivo sem ele; seus dados continuam iguais.',
       compact_database_confirm: 'Compactar o banco de dados de “{name}”? Isso libera cerca de {size} no disco. Seus dados não mudam. Enquanto roda (geralmente segundos), a biblioteca fica indisponível.',

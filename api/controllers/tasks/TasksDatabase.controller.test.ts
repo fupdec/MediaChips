@@ -208,6 +208,23 @@ describe('sizes', () => {
     expect((res.body as {backupCounts: Record<string, number>}).backupCounts).toEqual({a: 3, b: 1})
   })
 
+  it('reports the newest backup of each database and whether it is an automatic copy', async () => {
+    const backupsOf = (id: string) => path.join(root, 'databases', id, 'backups')
+    write(path.join(backupsOf('a'), '2026-12-08T10-00-00.000Z-manual.zip'))
+    write(path.join(backupsOf('a'), 'auto', 'snapshot-2026-12-09T10-35-00-000Z-periodic.sqlite.gz'))
+    write(path.join(backupsOf('b'), '2026-12-10T10-00-00.000Z-manual.zip'))
+    write(path.join(backupsOf('b'), 'auto', 'snapshot-2026-12-09T10-35-00-000Z-periodic.sqlite.gz'))
+    fs.mkdirSync(path.join(root, 'databases', 'empty'), {recursive: true})
+
+    const res = createResponse()
+    await build().controller.getDatabaseSizes(request({ids: ['a', 'b', 'empty']}), res)
+
+    expect((res.body as {latestBackups: unknown}).latestBackups).toEqual({
+      a: {createdAt: '2026-12-09T10:35:00.000Z', auto: true},
+      b: {createdAt: '2026-12-10T10:00:00.000Z', auto: false},
+    })
+  })
+
   it('reports size and backup archive count per database', async () => {
     write(path.join(root, 'databases', 'a', 'db.sqlite'), '12345')
     write(path.join(root, 'databases', 'a', 'backups', 'one.zip'), 'zz')
@@ -230,6 +247,7 @@ describe('sizes', () => {
     expect(res.body).toEqual({
       sizes: {'..': 0, '../outside': 0, 'a/b': 0},
       backupCounts: {'..': 0, '../outside': 0, 'a/b': 0},
+      latestBackups: {},
       reclaimable: {'..': 0, '../outside': 0, 'a/b': 0},
     })
   })

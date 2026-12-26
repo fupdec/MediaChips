@@ -49,9 +49,11 @@ describe('task schemas', () => {
     expect(parseDatabaseSizesResponse({
       sizes: {db1: 1024},
       backupCounts: {db1: 3},
+      latestBackups: {db1: {createdAt: '2026-12-03T10:00:00.000Z', auto: true}},
     })).toEqual({
       sizes: {db1: 1024},
       backupCounts: {db1: 3},
+      latestBackups: {db1: {createdAt: '2026-12-03T10:00:00.000Z', auto: true}},
     })
     const links = parseWatchedFolderLinks([
       {
