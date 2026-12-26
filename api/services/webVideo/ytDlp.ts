@@ -2,6 +2,7 @@ import axios from 'axios'
 import {execFile} from 'child_process'
 import {promisify} from 'util'
 import fs from 'fs/promises'
+import os from 'os'
 import path from 'path'
 import {createHash, randomUUID} from 'crypto'
 import type {ApiDb} from '../../types/db'
@@ -13,6 +14,8 @@ import {extractHtml5Video} from './html5'
 const run = promisify(execFile)
 const installing = new Map<string, Promise<string>>()
 const UPDATE_INTERVAL = 24 * 60 * 60 * 1000
+/** Far longer than an install can take (20 s for the release info + 120 s for the file). */
+const LOCK_MAX_AGE = 10 * 60 * 1000
 
 export function ytDlpAssetName(platform = process.platform, arch = process.arch): string {
   if (platform === 'darwin' && (arch === 'x64' || arch === 'arm64')) return 'yt-dlp_macos'
@@ -76,6 +79,47 @@ async function install(db: ApiDb): Promise<string> {
   return destination
 }
 
+function processIsRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    // EPERM: it exists but belongs to someone else.
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/** A crash or a power cut leaves the lock behind; without this check it would block installs forever. */
+async function isStaleLock(lockPath: string): Promise<boolean> {
+  try {
+    const [content, stat] = await Promise.all([fs.readFile(lockPath, 'utf8'), fs.stat(lockPath)])
+    if (Date.now() - stat.mtimeMs > LOCK_MAX_AGE) return true
+    const [host, pid] = content.split('\n')
+    // A pid means nothing on another computer (shared folder); an empty lock has no owner. Only age counts there.
+    if (host !== os.hostname() || !/^[1-9]\d*$/.test(pid || '')) return false
+    // Our own pid can only be a reused one (Docker is always pid 1): this process installs one at a time.
+    return Number(pid) === process.pid || !processIsRunning(Number(pid))
+  } catch {
+    return false
+  }
+}
+
+/** Returns null while another process is installing. */
+async function acquireLock(lockPath: string) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const lock = await fs.open(lockPath, 'wx', 0o600)
+      // Without the owner (disk full) the lock still works; it then expires by age only.
+      await lock.writeFile(`${os.hostname()}\n${process.pid}\n`).catch(() => {})
+      return lock
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      if (attempt > 0 || !await isStaleLock(lockPath)) return null
+      await fs.rm(lockPath, {force: true})
+    }
+  }
+}
+
 /** External executables are owned by the user and are never replaced. */
 export async function updateYtDlp(db: ApiDb): Promise<string> {
   const configured = process.env.MEDIA_CHIPS_YTDLP_PATH?.trim()
@@ -87,12 +131,9 @@ export async function updateYtDlp(db: ApiDb): Promise<string> {
     await fs.mkdir(path.dirname(destination), {recursive: true})
     // Exclusive on disk as well as in memory: multiple app/server processes may share tools.
     const lockPath = `${destination}.lock`
-    let lock
-    try {
-      lock = await fs.open(lockPath, 'wx', 0o600)
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-      // An active (or interrupted) updater must never be overwritten by another process.
+    const lock = await acquireLock(lockPath)
+    if (!lock) {
+      // An active updater must never be overwritten by another process.
       await fs.access(destination)
       return destination
     }

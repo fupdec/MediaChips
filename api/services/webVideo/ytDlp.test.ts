@@ -132,6 +132,48 @@ describe('managed yt-dlp installation', () => {
     expect(await fs.readFile(destination, 'utf8')).toBe('working')
   })
 
+  describe('a lock left behind before the first install', () => {
+    const name = ytDlpAssetName()
+    const bytes = Buffer.from('verified executable')
+    let destination = ''
+    beforeEach(async () => {
+      destination = path.join(directory, 'tools', 'yt-dlp', name)
+      await fs.mkdir(path.dirname(destination), {recursive: true})
+      vi.mocked(axios.get).mockReset()
+    })
+    const serveRelease = () => vi.mocked(axios.get).mockResolvedValueOnce({data: {assets: [{name,
+      digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+      browser_download_url: `https://github.com/yt-dlp/yt-dlp/releases/download/test/${name}`,
+    }]}}).mockResolvedValueOnce({data: bytes})
+    /** Above every platform's pid limit, so no such process exists. */
+    const deadPid = () => 2_147_483_646
+
+    it.each([
+      ['its process is gone', () => `${os.hostname()}\n${deadPid()}\n`, 0],
+      ['its pid was reused by this process', () => `${os.hostname()}\n${process.pid}\n`, 0],
+      ['it is old and names no owner', () => '', 11 * 60_000],
+      ['it is old and from another computer', () => `other-host\n${process.ppid}\n`, 11 * 60_000],
+    ])('is replaced when %s', async (_case, content, age) => {
+      await fs.writeFile(`${destination}.lock`, content())
+      const at = new Date(Date.now() - age)
+      await fs.utimes(`${destination}.lock`, at, at)
+      serveRelease()
+      expect(await getYtDlpPath({} as ApiDb)).toBe(destination)
+      expect(await fs.readFile(destination)).toEqual(bytes)
+      expect(await fs.readdir(path.dirname(destination))).toEqual([name, `${name}.checked`])
+    })
+
+    it.each([
+      ['a running process', () => `${os.hostname()}\n${process.ppid}\n`],
+      ['another computer', () => `other-host\n${deadPid()}\n`],
+    ])('is kept while fresh and owned by %s', async (_case, content) => {
+      await fs.writeFile(`${destination}.lock`, content())
+      await expect(updateYtDlp({} as ApiDb)).rejects.toThrow()
+      expect(axios.get).not.toHaveBeenCalled()
+      await expect(fs.access(`${destination}.lock`)).resolves.toBeUndefined()
+    })
+  })
+
   it('rejects download redirects outside the official HTTPS asset hosts', async () => {
     const name = ytDlpAssetName()
     vi.mocked(axios.get).mockResolvedValueOnce({data: {assets: [{name,
