@@ -152,8 +152,9 @@ export default function createTaskController(db: ApiDb) {
   }
   const upscalePreviewFrame = async (req: ApiRequest, res: ApiResponse) => {
     const controller = new AbortController()
+    // The request closes as soon as its body is read; only the response tells that the client left.
     const onClose = () => { if (!res.writableEnded) controller.abort() }
-    req.on('close', onClose)
+    res.on('close', onClose)
     try {
       const body = req.body as unknown as UpscalePreviewFramePayload
       const mediaRepo = createMediaRepository(db.drizzle)
@@ -169,7 +170,7 @@ export default function createTaskController(db: ApiDb) {
       if (controller.signal.aborted || res.writableEnded) return
       return sendBadRequest(res, error instanceof Error ? error.message : String(error))
     } finally {
-      req.off('close', onClose)
+      res.off('close', onClose)
     }
   }
 

@@ -174,6 +174,21 @@ export function uniqueUpscaleOutput(destination: string, source: string, scale: 
   return candidate
 }
 
+/** Work folders left by a crash hold gigabytes of frames. A running job touches its folder with every batch. */
+const STALE_WORK_MS = 24 * 60 * 60 * 1000
+export async function removeStaleUpscaleWork(workRoot: string, now = Date.now()): Promise<void> {
+  const entries = await fs.promises.readdir(workRoot, {withFileTypes: true}).catch(() => [])
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const dir = path.join(workRoot, entry.name)
+    try {
+      if (now - (await fs.promises.stat(dir)).mtimeMs > STALE_WORK_MS) await fs.promises.rm(dir, {recursive: true, force: true})
+    } catch {
+      // Leftovers only cost space; they must not stop a new run.
+    }
+  }
+}
+
 type Running = {proc: ChildProcess; done: Promise<void>}
 
 function startProcess(binary: string, args: string[], options: {signal: AbortSignal; cwd?: string; stdin?: boolean; stdout?: boolean}): Running {
@@ -350,6 +365,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
   const batchFrames = planUpscaleBatchFrames(output.width, output.height)
   const workRoot = path.join(getModelsRoot(db), 'tmp', 'video-upscale')
   fs.mkdirSync(workRoot, {recursive: true})
+  await removeStaleUpscaleWork(workRoot)
   const needed = batchFrames * 3 * (output.width * output.height + inputWidth * inputHeight) + WORK_SPACE_RESERVE_BYTES
   const available = await freeBytes(workRoot)
   if (available != null && available < needed) {
@@ -359,7 +375,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
   const workDir = path.join(workRoot, randomUUID())
   const inDir = path.join(workDir, 'in')
   const outDir = path.join(workDir, 'out')
-  const finalPath = uniqueUpscaleOutput(destination, source, options.scale, options.preview)
+  let finalPath = uniqueUpscaleOutput(destination, source, options.scale, options.preview)
   const temp = `${finalPath}.${randomUUID()}.part`
   const frameRate = formatFrameRate(rate)
   const resize = output.width !== inputWidth * modelScale || output.height !== inputHeight * modelScale
@@ -432,6 +448,8 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
       throw new Error('Upscaled file has an unexpected video stream')
     }
     flushFile(temp)
+    // The run can take hours: a file that appeared under this name meanwhile must not be replaced.
+    finalPath = uniqueUpscaleOutput(destination, source, options.scale, options.preview)
     fs.renameSync(temp, finalPath)
     flushDirectory(path.dirname(finalPath))
     item.outputPath = finalPath

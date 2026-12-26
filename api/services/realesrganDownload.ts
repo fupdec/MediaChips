@@ -18,6 +18,17 @@ export function getRealesrganZipFileName(platform: NodeJS.Platform = process.pla
   return PLATFORM_ZIP[key]
 }
 
+/** Exact sizes of the pinned release assets; a file of any other size is damaged or not the package. */
+const PLATFORM_ZIP_BYTES: Record<PlatformZipKey, number> = {
+  darwin: 51_817_124,
+  win32: 45_474_481,
+  linux: 46_931_474,
+}
+
+export function getRealesrganZipBytes(platform: NodeJS.Platform = process.platform): number {
+  return PLATFORM_ZIP_BYTES[platform === 'darwin' || platform === 'win32' ? platform : 'linux']
+}
+
 export function getRealesrganZipUrl(platform: NodeJS.Platform = process.platform): string {
   const file = getRealesrganZipFileName(platform)
   return `https://github.com/xinntao/Real-ESRGAN/releases/download/${REALESRGAN_NCNN_RELEASE}/${file}`

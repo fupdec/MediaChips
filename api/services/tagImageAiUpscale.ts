@@ -33,6 +33,7 @@ import {
 import {parseBooleanSetting} from '../utils/parseBooleanSetting'
 import {isPathInside} from '../utils/isPathInside'
 import {
+  getRealesrganZipBytes,
   getRealesrganZipFileName,
   getRealesrganZipUrl,
   needsTagAiUpscale,
@@ -118,7 +119,7 @@ export function getTagUpscaleZipCacheDir(db: ApiDb): string {
 
 function hasUsableZip(zipPath: string): boolean {
   try {
-    return fs.existsSync(zipPath) && fs.statSync(zipPath).size >= MIN_ZIP_BYTES
+    return fs.existsSync(zipPath) && fs.statSync(zipPath).size === getRealesrganZipBytes()
   } catch {
     return false
   }

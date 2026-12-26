@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {afterEach, describe, expect, it} from 'vitest'
-import {buildUpscaleDecoderArgs, buildUpscaleEncoderArgs, buildUpscaleSingleFrameArgs, startVideoUpscale, uniqueUpscaleOutput} from './videoUpscaleService'
+import {buildUpscaleDecoderArgs, buildUpscaleEncoderArgs, buildUpscaleSingleFrameArgs, removeStaleUpscaleWork, startVideoUpscale, uniqueUpscaleOutput} from './videoUpscaleService'
 import type {ApiDb} from '../types/db'
 
 const tempDirs: string[] = []
@@ -74,6 +74,20 @@ describe('uniqueUpscaleOutput', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-upscale-'))
     tempDirs.push(dir)
     expect(uniqueUpscaleOutput(dir, path.join(dir, 'tape.avi'), 2, 30)).toBe(path.join(dir, 'tape_AI_x2_preview_30s.mp4'))
+  })
+})
+
+describe('removeStaleUpscaleWork', () => {
+  it('removes only work folders that no run has touched for a day', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-upscale-'))
+    tempDirs.push(root)
+    fs.mkdirSync(path.join(root, 'crashed', 'out'), {recursive: true})
+    fs.mkdirSync(path.join(root, 'running'))
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000)
+    fs.utimesSync(path.join(root, 'crashed'), old, old)
+    await removeStaleUpscaleWork(root)
+    expect(fs.readdirSync(root)).toEqual(['running'])
+    await expect(removeStaleUpscaleWork(path.join(root, 'missing'))).resolves.toBeUndefined()
   })
 })
 
