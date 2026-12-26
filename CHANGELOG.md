@@ -81,6 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Closing that window no longer cancels the enhancement: it goes on in the background and can be stopped from the task list.
 - Dialogs for playlists, tabs, media types, tag categories and fields, saved filters, watched folders, NAS and cloud connections, and the icon, folder, gallery, tag photo and marker category pickers share one layout: standard widths, full screen on phones and every action in the header. Saving a playlist closes its dialog.
 - Icons in the icon picker can be chosen from the keyboard, and the current icon is highlighted.
+- Adding or refreshing local audio reads duration, bitrate, codec, title, artist, album and the embedded cover in-process with music-metadata instead of starting ffprobe and ffmpeg for each file; ffprobe and ffmpeg remain the fallback for files it cannot read.
 
 ### Security
 

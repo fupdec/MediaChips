@@ -19,7 +19,15 @@ const {
   refreshCloudMediaMetadata,
   readCloudMediaMetadata,
   isMediaVolumeResponsive,
+  postProcessorDeps,
+  readAudioFileMetadata,
+  ffprobe,
+  resolveFfprobeDuration,
 } = vi.hoisted(() => ({
+  postProcessorDeps: {current: null as null | {getAudioMetadata: (path: string) => Promise<unknown>}},
+  readAudioFileMetadata: vi.fn(),
+  ffprobe: vi.fn(),
+  resolveFfprobeDuration: vi.fn(),
   isMediaVolumeResponsive: vi.fn(async (_path: string) => true),
   nasRequest: vi.fn(),
   nasRefresh: vi.fn(),
@@ -68,12 +76,23 @@ vi.mock('../../db/repositories/mediaTypes', () => ({
 }))
 
 vi.mock('../../services/mediaPostProcess', () => ({
-  createMediaPostProcessor: () => ({
+  createMediaPostProcessor: (deps: {getAudioMetadata: (path: string) => Promise<unknown>}) => {
+    postProcessorDeps.current = deps
+    return {
     refreshMediaInfo,
     processNewMedia: vi.fn(),
     ensureImageDimensions: vi.fn(),
     ensureMediaMetadata,
-  }),
+    }
+  },
+}))
+
+vi.mock('../../services/audioFileMetadata', () => ({readAudioFileMetadata}))
+
+vi.mock('../../utils/ffmpeg', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/ffmpeg')>()),
+  ffprobe,
+  resolveFfprobeDuration,
 }))
 
 vi.mock('../../services/contentHash', () => ({
@@ -293,5 +312,45 @@ describe('TasksMedia.controller ensureMediaMetadataBulk', () => {
     expect(nasRequest).toHaveBeenCalledWith(8)
     expect(refreshCloudMediaMetadata).not.toHaveBeenCalled()
     expect(res.body).toEqual({items: [{id: 8, path: nasPath, width: 0, height: 0, duration: 0, filesize: 5}]})
+  })
+})
+
+describe('TasksMedia.controller getAudioMetadata', () => {
+  createTasksMediaController(createShared())
+  const getAudioMetadata = (path: string) => postProcessorDeps.current!.getAudioMetadata(path)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('uses the in-process read and does not start ffprobe', async () => {
+    const metadata = {duration: 215, bitrate: 320000, codec: 'mp3', title: 'Song', artist: 'Band', album: 'Record'}
+    readAudioFileMetadata.mockResolvedValue(metadata)
+
+    await expect(getAudioMetadata('/music/song.mp3')).resolves.toEqual(metadata)
+    expect(readAudioFileMetadata).toHaveBeenCalledWith('/music/song.mp3')
+    expect(ffprobe).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['gives no duration', () => readAudioFileMetadata.mockResolvedValue(null)],
+    ['fails', () => readAudioFileMetadata.mockRejectedValue(new Error('Unsupported file type'))],
+  ])('falls back to ffprobe when the in-process read %s', async (_label, arrange) => {
+    arrange()
+    ffprobe.mockResolvedValue({
+      format: {duration: 61.9, bit_rate: 96000, tags: {TITLE: 'Track', ARTIST: 'Artist', ALBUM: 'Album'}},
+      streams: [{codec_type: 'audio', codec_name: 'amr_wb'}],
+    })
+    resolveFfprobeDuration.mockResolvedValue(61.9)
+
+    await expect(getAudioMetadata('/music/voice.awb')).resolves.toEqual({
+      duration: 61,
+      bitrate: 96000,
+      codec: 'amr_wb',
+      title: 'Track',
+      artist: 'Artist',
+      album: 'Album',
+    })
+    expect(ffprobe).toHaveBeenCalledWith('/music/voice.awb')
   })
 })
