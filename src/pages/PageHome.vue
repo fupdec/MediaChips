@@ -4,7 +4,7 @@
     <template v-for="block in homeBlocks" :key="block">
       <div v-if="block === 'hints'" :class="{'mt-6': homeBlocks[0] !== 'hints'}">
         <v-card
-          v-if="settingsStore.show_salutation === '1'"
+          v-if="!showChooseLibraryFolder && settingsStore.show_salutation === '1'"
           class="home-welcome rounded-xl mb-6"
           variant="flat"
         >
@@ -129,6 +129,16 @@
                   <v-icon start size="22">mdi-folder-plus-outline</v-icon>
                   {{ t('empty_states.choose_library_folder') }}
                 </v-btn>
+                <div v-if="!IS_DEMO_BUILD" class="d-flex flex-wrap ga-2 mt-3">
+                  <v-btn variant="text" rounded prepend-icon="mdi-file-plus-outline"
+                    @click="appShell.showAddMediaDialog({source: 'local'})">
+                    {{ t('onboarding.add_files') }}
+                  </v-btn>
+                  <v-btn variant="text" rounded prepend-icon="mdi-server-network-outline"
+                    @click="appShell.showAddMediaDialog({source: 'sources'})">
+                    {{ t('sources.title') }}
+                  </v-btn>
+                </div>
               </div>
             </div>
           </v-card-text>
@@ -167,14 +177,15 @@
         </v-alert>
 
         <PwaInstallBanner
+          v-if="!showChooseLibraryFolder"
           spaced
           dismissible
         />
 
-        <HomeHighlights/>
+        <HomeHighlights v-if="!showChooseLibraryFolder"/>
 
         <div
-          v-if="showCustomizeWidgetsHint"
+          v-if="!showChooseLibraryFolder && showCustomizeWidgetsHint"
           class="home-customize-hint mb-3"
         >
           <v-icon icon="mdi-view-dashboard-edit-outline" color="primary" size="28"/>
@@ -245,10 +256,12 @@ import {useSettingsStore} from "@/stores/settings"
 import {useItemsStore} from "@/stores/items"
 import {useWatcherStore} from "@/stores/watcher"
 import {useEventBus} from "@/utils/eventBus"
+import {IS_DEMO_BUILD} from '@/demo/demoMode'
 import {useAppShell} from '@/composable/appShell'
 import {chooseLibraryFolderAndImport} from '@/composable/useChooseLibraryFolder'
 import {onMediaAdded} from '@/composable/mediaAddedSync'
 import {resolveLanShareUrl} from "@/utils/apiBaseUrl"
+import {initialLibraryTotal} from '@/composable/useEmptyLibraryLanding'
 import {useHomeWidgets} from '@/composable/useHomeWidgets'
 import {homeBlockOrder, homeWidgetOrder} from '@/utils/homeWidgets'
 import {invalidateHomeMediaCache, useHomeMedia} from '@/composable/useHomeMedia'
@@ -293,7 +306,11 @@ const { loadHomeMedia } = useHomeMedia()
 
 const showWidgetsDialog = ref(false)
 const mediaTotal = ref<number | null>(null)
-const homeBlocks = computed(() => homeBlockOrder(mediaTotal.value))
+const libraryChecked = ref(false)
+const homeBlocks = computed(() => {
+  if (!libraryChecked.value) return []
+  return showChooseLibraryFolder.value ? ['hints'] : homeBlockOrder(mediaTotal.value)
+})
 const shownWidgets = computed(() => homeWidgetOrder(orderedEnabledWidgets.value, mediaTotal.value))
 const choosingLibraryFolder = ref(false)
 const openingLibraryProfile = ref(false)
@@ -337,13 +354,17 @@ async function hideLibraryProfileBanner() {
   await setOption('dismissed:hidden', 'libraryProfileSuggestion')
 }
 
-async function refreshLibraryEmptyState() {
+let libraryRequest = 0
+async function refreshLibraryEmptyState(initial = false) {
+  const request = ++libraryRequest
   try {
-    const {data} = await typedApi.getHomeExtendedStats()
-    mediaTotal.value = Number(data?.total || 0)
+    const total = initial ? await initialLibraryTotal() : Number((await typedApi.getHomeExtendedStats()).data.total)
+    if (request === libraryRequest) mediaTotal.value = total
   } catch (error) {
     console.error('Failed to load home library empty state:', error)
-    mediaTotal.value = null
+    if (request === libraryRequest) mediaTotal.value = null
+  } finally {
+    if (request === libraryRequest) libraryChecked.value = true
   }
 }
 
@@ -527,7 +548,7 @@ const stopMediaAdded = onMediaAdded(() => {
 })
 
 onMounted(() => {
-  void refreshLibraryEmptyState()
+  void refreshLibraryEmptyState(true)
 })
 
 onBeforeUnmount(() => {
@@ -585,7 +606,6 @@ onBeforeUnmount(() => {
       color-mix(in srgb, rgb(var(--v-theme-success)) 14%, rgb(var(--v-theme-surface))) 0%,
       color-mix(in srgb, rgb(var(--v-theme-primary)) 10%, rgb(var(--v-theme-surface))) 100%
     );
-  animation: home-choose-folder-glow 2.4s ease-in-out infinite;
 
   &__layout {
     display: flex;
@@ -643,20 +663,6 @@ onBeforeUnmount(() => {
     &__cta {
       width: 100%;
     }
-  }
-}
-
-@keyframes home-choose-folder-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, rgb(var(--v-theme-success)) 18%, transparent),
-      0 14px 32px color-mix(in srgb, rgb(var(--v-theme-success)) 20%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, rgb(var(--v-theme-success)) 28%, transparent),
-      0 18px 38px color-mix(in srgb, rgb(var(--v-theme-success)) 30%, transparent);
   }
 }
 

@@ -1,18 +1,21 @@
-import router from '@/router'
 import { useAppStore } from '@/stores/app'
 import { typedApi } from '@/services/typedApi'
 import { ensureStarterMeta } from '@/services/ensureStarterMeta'
 import { isManagedMediaType } from '@/utils/mediaType'
 
-/** Returns true when the active database has no media rows. */
-export async function isLibraryEmpty(): Promise<boolean> {
-  try {
-    const {data} = await typedApi.getHomeExtendedStats()
-    return Number(data?.total || 0) === 0
-  } catch (error) {
-    console.error('Failed to check empty library:', error)
-    return false
-  }
+// Bootstrap and Home can mount together. Share only the in-flight read for this library.
+let pending: {path: string; request: Promise<number>} | undefined
+
+export function initialLibraryTotal(): Promise<number> {
+  const path = useAppStore().dbPath
+  if (pending && pending.path === path) return pending.request
+  const request = typedApi.getHomeExtendedStats()
+    .then(({data}) => Number(data.total))
+    .finally(() => {
+      if (pending?.request === request) pending = undefined
+    })
+  pending = {path, request}
+  return request
 }
 
 /** Ensure starter Tags exist for the current (possibly new) empty database. */
@@ -32,34 +35,15 @@ export async function ensureSilentStarterMetaForEmptyLibrary(): Promise<void> {
   }
 }
 
-/**
- * Empty libraries stay on Home (choose-folder CTA lives there).
- * Still seeds starter meta; does not yank the user into /media.
- */
-export async function navigateToLibraryIfEmpty(): Promise<void> {
-  if (!(await isLibraryEmpty())) return
-
-  await ensureSilentStarterMetaForEmptyLibrary()
-
-  const route = router.currentRoute.value
-  if (
-    route.path === '/'
-    || route.path === '/media'
-    || route.path === '/meta'
-    || route.path === '/settings'
-    || route.path === '/drive-spike'
-  ) {
-    return
+/** Seed defaults without changing the route requested by the user. */
+export async function prepareEmptyLibrary(): Promise<void> {
+  const app = useAppStore()
+  const path = app.dbPath
+  try {
+    if (await initialLibraryTotal() === 0 && path === app.dbPath) {
+      await ensureSilentStarterMetaForEmptyLibrary()
+    }
+  } catch (error) {
+    console.error('Failed to check empty library:', error)
   }
-
-  await router.replace('/')
-}
-
-/**
- * After app ready / DB switch: empty libraries land on Home with starter meta.
- * Non-empty libraries keep the caller’s navigation (usually Home).
- */
-export async function landEmptyLibraryAfterReady(): Promise<void> {
-  if (!(await isLibraryEmpty())) return
-  await navigateToLibraryIfEmpty()
 }

@@ -30,7 +30,7 @@ import {
 } from '@/composable/appCatalogs'
 import {useAppUpdater} from '@/composable/useAppUpdater'
 import {openOnboardingIfNeeded} from '@/composable/useOnboarding'
-import {landEmptyLibraryAfterReady, isLibraryEmpty} from '@/composable/useEmptyLibraryLanding'
+import {prepareEmptyLibrary} from '@/composable/useEmptyLibraryLanding'
 import {openWhatsNewIfNeeded} from '@/composable/useWhatsNew'
 import {migrateOnboardingFromDbIfNeeded} from '@/services/onboardingConfig'
 import {
@@ -579,11 +579,8 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     if (!store.isServerError) {
       await markAppReady()
       await registrationStore.refreshLibraryCount()
-      if (await isLibraryEmpty()) {
-        await landEmptyLibraryAfterReady()
-      } else {
-        await router.push('/')
-      }
+      // Routes can reference IDs from the previous database.
+      await router.push('/')
     }
   }
 
@@ -651,7 +648,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       openOnboardingIfNeeded(isPlayerWindow.value)
       void openWhatsNewIfNeeded(isPlayerWindow.value)
       if (!isPlayerWindow.value) {
-        void landEmptyLibraryAfterReady()
+        void prepareEmptyLibrary()
       }
     }
     await nextTick()

@@ -71,7 +71,7 @@ import {
   dismissOnboarding,
   skipOnboarding,
 } from '@/composable/useOnboarding'
-import {navigateToLibraryIfEmpty} from '@/composable/useEmptyLibraryLanding'
+import {prepareEmptyLibrary} from '@/composable/useEmptyLibraryLanding'
 
 const {t} = useI18n()
 const dialogs = useDialogsStore()
@@ -83,12 +83,12 @@ async function dismiss() {
 
 async function skip() {
   await skipOnboarding()
-  await navigateToLibraryIfEmpty()
+  await prepareEmptyLibrary()
 }
 
 async function finish() {
   await completeOnboarding()
-  await navigateToLibraryIfEmpty()
+  await prepareEmptyLibrary()
 }
 
 function onDialogToggle(value: boolean) {

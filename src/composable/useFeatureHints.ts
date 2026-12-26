@@ -177,6 +177,8 @@ export function useFeatureHints(options: {isPlayerWindow: Ref<boolean>; isShellR
     const routeType = itemsStore.type === 'media' || String(route.name || '').includes('media')
       ? 'media'
       : itemsStore.type
+    // Leave the first import and its source choices unobstructed.
+    if (route.path === '/' || (routeType === 'media' && !itemsStore.itemsOnPage.length)) return
     const hint = findNextHint(routeType)
     if (!hint) return
 

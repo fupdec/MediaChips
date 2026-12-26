@@ -193,6 +193,7 @@ const props = defineProps({
     type: Boolean,
     default: undefined,
   },
+  initialSource: String as PropType<'local' | 'sources'>,
   initialPaths: {
     type: String,
     default: '',
@@ -464,6 +465,7 @@ watch(isDialogVisible, (newValue) => {
 const resetDialogState = () => {
   const previousSource = activeSource.value
   restoreSourceTab()
+  if (isDialogVisible.value && props.initialSource) activeSource.value = props.initialSource
   dragActive.value = false
   if (isDialogVisible.value && (props.initialPaths || props.initialBrowsePath)) activeSource.value = 'local'
   if (activeSource.value === 'sources' && previousSource === 'sources') void remoteSources.value?.refresh()

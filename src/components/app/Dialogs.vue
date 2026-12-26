@@ -44,6 +44,7 @@
       v-if="addMediaDialogOpen || keepMediaAddingHost"
       v-model="addMediaDialogOpen"
       hide-activator
+      :initial-source="addMediaSource"
       :initial-paths="addMediaInitialPaths"
       :initial-browse-path="addMediaInitialBrowsePath"
     />
@@ -276,7 +277,7 @@ import {useBrowserLayoutHotkeys} from '@/composable/useBrowserLayoutHotkeys'
 import {useItemsSelectionScope} from '@/composable/useItemsSelectionScope'
 import {useItemsSelectionHotkeys} from '@/composable/useItemsSelectionHotkeys'
 import useItemContextMenu from '@/composable/ItemContextMenu'
-import {registerAppShellHandler} from '@/composable/appShell'
+import {registerAppShellHandler, type AddMediaOptions} from '@/composable/appShell'
 import {useChooseLibraryFolderDialog} from '@/composable/useChooseLibraryFolder'
 import {useWatchFolderRiskGateState} from '@/composable/useWatchFolderRiskGate'
 import {eventBus} from '@/utils/eventBus'
@@ -501,7 +502,9 @@ const addMediaInitialPaths = ref('')
 const addMediaInitialBrowsePath = ref('')
 const keepMediaAddingHost = computed(() => shouldKeepMediaAddingHost(tasksStore.mediaAdding))
 
-function openAddMediaDialog(options?: {paths?: string; browsePath?: string}) {
+const addMediaSource = ref<AddMediaOptions['source']>()
+
+function openAddMediaDialog(options?: AddMediaOptions) {
   if (tasksStore.mediaAdding.active) {
     tasksStore.mediaAdding.dialogProcess = true
     return
@@ -511,6 +514,7 @@ function openAddMediaDialog(options?: {paths?: string; browsePath?: string}) {
     const gate = useFreeLibraryGate()
     if (!(await gate.ensureCanImportMedia())) return
 
+    addMediaSource.value = options?.source
     addMediaInitialPaths.value = options?.paths || ''
     addMediaInitialBrowsePath.value = options?.browsePath || ''
     addMediaDialogOpen.value = true

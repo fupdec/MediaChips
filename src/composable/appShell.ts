@@ -1,9 +1,11 @@
 import type { OpenTagsAddWithNamesEvent } from '../../shared/api/responses'
 
+export type AddMediaOptions = {paths?: string; browsePath?: string; source?: 'local' | 'sources'}
+
 export type AppShellHandlers = {
   showDocumentation: (id: string) => void
   showGlobalSearch: () => void
-  showAddMediaDialog: (options?: {paths?: string; browsePath?: string}) => void
+  showAddMediaDialog: (options?: AddMediaOptions) => void
   showKeyboardShortcuts: () => void
   showCommandPalette: () => void
   toggleCommandPalette: () => void

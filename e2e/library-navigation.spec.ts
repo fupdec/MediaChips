@@ -18,7 +18,7 @@ test('local-only home does not advertise a loopback share link', async ({page}) 
   })
   await page.goto('/')
   await waitForAppShell(page)
-  await expect(page.locator('.home-welcome')).toBeVisible()
+  await expect(page.locator('.home-welcome, .home-choose-folder')).toBeVisible()
   await expect(page.locator('.v-alert button').filter({hasText: /127\.0\.0\.1|localhost/})).toHaveCount(0)
 })
 
@@ -81,4 +81,17 @@ test('phone library puts secondary actions and extra destinations in menus', asy
   await page.keyboard.press('Escape')
   await page.locator('.bottom-menu__button.btn-hidden').click()
   await expect(page.locator('.bottom-more-menu')).toBeVisible()
+})
+
+test('empty Home offers import before widget setup', async ({page}) => {
+  await page.route('**/api/home/extended-stats', async route => {
+    const response = await route.fetch()
+    await route.fulfill({response, json: {...await response.json(), total: 0}})
+  })
+  await page.goto('/')
+  await waitForAppShell(page)
+  await expect(page.locator('.home-choose-folder__cta')).toBeVisible()
+  await expect(page.locator('.home-welcome, .home-customize-hint, [data-feature-hint="customize-home-widgets"]')).toHaveCount(0)
+  await page.locator('.home-choose-folder button').filter({has: page.locator('.mdi-server-network-outline')}).click()
+  await expect(page.locator('.media-adding-dialog__tabs [aria-selected="true"] .mdi-server-network-outline')).toBeVisible()
 })

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
 - On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
 - Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
+- Simplified first import on Home.
 - Mobile search gives the query more space. Secondary phone actions moved into More.
 - The media editor puts fields before file details.
 - Numbered cards keep the number visible.
@@ -108,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An empty rating in bulk Replace no longer clears existing ratings. Replace needs a real score, including half stars; clearing a rating stays an explicit Clear. A bad rating blocks the whole batch.
+- Opening a direct link in an empty library now keeps the requested page.
 - Text files in UTF-16, Windows-1251 and other legacy encodings open readable in the text preview. Their card excerpt and search text are right after the file is added or refreshed.
 - The number of filtered markers no longer shows the English word “of” in other languages.
 - Editing a smart playlist shows its conditions also after visiting another media type.
