@@ -1,5 +1,5 @@
 import type { BrowserWindow as BrowserWindowInstance } from 'electron'
-import { app, powerMonitor, session } from 'electron'
+import { app, powerMonitor, session, webContents } from 'electron'
 import os from 'os'
 import path from 'path'
 
@@ -27,6 +27,7 @@ import { registerBridgeIpc } from './electron/bridgeIpc'
 import { createMpvNativeController, isNativePlayerEnabled } from './electron/mpvNative'
 import { registerWindowChromeIpc } from './electron/windowChromeIpc'
 import { installIpcSenderGuard, setTrustedRendererUrl } from './electron/ipcSenderGuard'
+import { watchMenuGlass } from './electron/menuGlass'
 import { clearStaleServiceWorkers } from './electron/serviceWorkerCleanup'
 import {
   createWindowBoundsPersistence,
@@ -129,6 +130,8 @@ const dataDir = resolveElectronDataDir({
 })
 
 attachLogDir(path.join(dataDir, 'logs'))
+
+watchMenuGlass(app, () => webContents.getAllWebContents())
 
 app.on('child-process-gone', (_event, details) => {
   console.error(

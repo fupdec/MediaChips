@@ -3,7 +3,7 @@
   width: min(720px, 92vw);
   border: 1px solid rgba(var(--v-theme-primary), 0.14);
   border-radius: 12px;
-  background: rgb(var(--v-theme-surface));
+  background: rgba(var(--v-theme-surface), var(--menu-surface-opacity));
   box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
   overflow: hidden;
 }

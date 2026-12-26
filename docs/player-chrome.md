@@ -21,6 +21,9 @@ The separate window always prefers mpv when the native backend is available.
 native session in the standalone player window. It never sets `mpv-native-embedded`
 or `--mpv-hole` on the main library window.
 
+App popup menus (context menu, selects) also turn solid under `html.mpv-native-active`;
+see `--menu-surface-opacity` in `src/assets/styles/app.scss`.
+
 Tint tokens and transport-button fills live under `html.mpv-native-active`. The
 separate window needs the opaque panel token so sidebars do not show the desktop
 through a clear Electron frame.

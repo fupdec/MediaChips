@@ -172,7 +172,6 @@ html.dev-text-selection body * {
   border-radius: 16px !important;
 }
 
-
 /* List rows (menus, sidebar, selects) highlight at once: a fading hover trails behind the pointer. */
 .v-list-item,
 .v-list-item > .v-list-item__overlay {
@@ -184,15 +183,46 @@ html.dev-text-selection body * {
   z-index: 2800 !important;
 }
 
-/* Frosted popup menus (every v-menu whose panel is a list, card or sheet).
-   The blur sits on .v-overlay__content itself, not on the panel inside it:
-   Vuetify animates that wrapper's opacity/transform on open, and an ancestor
-   with opacity becomes the backdrop root, so a blur on the child would only
-   see the empty wrapper. Write only the standard backdrop-filter: the CSS
-   minifier keeps just the last of the two spellings, and Chromium ignores
-   the -webkit- one (see backdropFilter.test.ts). */
-.v-overlay.v-menu > .v-overlay__content:has(> .v-list, > .v-card, > .v-sheet) {
-  backdrop-filter: blur(20px) saturate(1.6);
+/* One frosted look for the context menu and every popup menu. Solid is the default; the glass is
+   switched on only where the blur really works, so a menu is never see-through without a blur. */
+:root {
+  --menu-surface-opacity: 1;
+}
+
+/* The blur sits on .v-overlay__content itself, not on the panel inside it: Vuetify animates that
+   wrapper's opacity/transform on open, and an ancestor with opacity becomes the backdrop root, so a
+   blur on the child would only see the empty wrapper. Write only the standard backdrop-filter: the
+   CSS minifier adds the -webkit- spelling (see backdropFilter.test.ts). Keep the value literal:
+   Safari before 18 ignores var() in the -webkit- spelling. */
+@mixin menu-backdrop($value) {
+  .v-overlay.v-menu > .v-overlay__content:has(> .v-list, > .v-card, > .v-sheet),
+  .v-overlay.v-menu > .v-overlay__content.filters-picker-menu,
+  .app-context-menu .context-menu {
+    backdrop-filter: $value;
+  }
+}
+
+/* No glass over native mpv video (CSS cannot sample it) or without GPU compositing
+   (class set by electron/menuGlass.ts). */
+@supports (backdrop-filter: blur(1px)) and selector(:has(*)) {
+  html:not(.mpv-native-active, .no-menu-glass) {
+    --menu-surface-opacity: 0.85;
+    @include menu-backdrop(blur(20px) saturate(1.6));
+  }
+}
+
+/* The OS setting "Reduce transparency" (macOS) / "Transparency effects" off (Windows). A separate
+   reset, not a `not` query: browsers that do not know the feature must keep the glass. */
+@media (prefers-reduced-transparency: reduce) {
+  html:not(.mpv-native-active, .no-menu-glass) {
+    --menu-surface-opacity: 1;
+    @include menu-backdrop(none);
+  }
+}
+
+/* Same corners as the context menu; :where() lets a menu's own content class override them. */
+.v-overlay.v-menu > .v-overlay__content:where(:has(> .v-list, > .v-sheet)) {
+  border-radius: 8px;
 }
 
 /* Cards are forced to 16px below; match it so the blur has the same corners. */
@@ -203,7 +233,24 @@ html.dev-text-selection body * {
 .v-overlay.v-menu > .v-overlay__content > .v-list,
 .v-overlay.v-menu > .v-overlay__content > .v-card,
 .v-overlay.v-menu > .v-overlay__content > .v-sheet {
-  background: rgba(var(--v-theme-surface), 0.85);
+  background: rgba(var(--v-theme-surface), var(--menu-surface-opacity));
+}
+
+/* The player's menus draw their own edge on the wrapper. */
+.v-overlay.v-menu > .v-overlay__content:not(.player-menu-card) > :is(.v-list, .v-card, .v-sheet) {
+  border: thin solid rgba(var(--v-border-color), 0.12);
+}
+
+/* Selects and autocompletes nest their list in a sheet; its own solid fill would hide the glass. */
+.v-overlay.v-menu > .v-overlay__content > .v-card .v-list,
+.v-overlay.v-menu > .v-overlay__content > .v-sheet .v-list {
+  background: transparent;
+}
+
+/* Without a solid fill a sticky heading would overlap the rows scrolling under it. */
+.v-overlay.v-menu > .v-overlay__content .v-list-subheader--sticky {
+  position: static;
+  background: transparent;
 }
 
 /* Compact tooltips — denser than Vuetify defaults (0.875rem / 5px 16px).
@@ -1492,8 +1539,7 @@ html.dev-text-selection body * {
 // Frosted glass panel for the custom context menu and its nested submenus
 // (both are body-teleported .app-context-menu wrappers).
 .app-context-menu .context-menu {
-  background: rgba(var(--v-theme-surface), 0.85);
-  backdrop-filter: blur(20px) saturate(1.6);
+  background: rgba(var(--v-theme-surface), var(--menu-surface-opacity));
   border: thin solid rgba(var(--v-border-color), 0.12);
 }
 
@@ -1983,6 +2029,7 @@ html.dev-text-selection body * {
 }
 
 // These menus teleport outside the compact media dialogs.
+.v-overlay.v-menu > .v-overlay__content.media-detail-select-menu { border-radius: 10px; }
 .media-detail-select-menu {
   .v-list { padding-block: 4px; border-radius: 10px !important; }
   .v-list-item { min-height: 28px; padding: 4px 10px; }

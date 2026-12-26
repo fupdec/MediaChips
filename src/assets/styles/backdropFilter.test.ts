@@ -28,3 +28,26 @@ describe('backdrop-filter declarations', () => {
     expect(offenders).toEqual([])
   })
 })
+
+describe('popup menus', () => {
+  // VSelect/VAutocomplete render VSheet > VList: a solid inner list hides the frosted sheet.
+  it('keeps lists nested in a menu panel transparent', () => {
+    const app = readFileSync(join(__dirname, 'app.scss'), 'utf8')
+    expect(app).toMatch(/\.v-menu > \.v-overlay__content > \.v-sheet \.v-list \{\s*background: transparent;/)
+  })
+
+  // Safari before 18 ignores var() in -webkit-backdrop-filter, leaving a see-through panel without a blur.
+  it('never puts a variable into a menu backdrop-filter', () => {
+    for (const file of ['app.scss', 'picker-panel.scss']) {
+      expect(readFileSync(join(__dirname, file), 'utf8')).not.toMatch(/backdrop-filter:\s*var\(/)
+    }
+  })
+
+  it('is solid unless the blur is supported', () => {
+    const app = readFileSync(join(__dirname, 'app.scss'), 'utf8')
+    expect(app).toMatch(/:root \{\s*--menu-surface-opacity: 1;/)
+    const glass = app.indexOf('--menu-surface-opacity: 0.85')
+    expect(app.lastIndexOf('@supports (backdrop-filter', glass)).toBeGreaterThan(-1)
+    expect(app.indexOf('@media (prefers-reduced-transparency: reduce)')).toBeGreaterThan(glass)
+  })
+})

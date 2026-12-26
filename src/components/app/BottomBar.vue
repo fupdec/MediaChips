@@ -401,7 +401,7 @@ onUnmounted(() => {
 .bottom-menu--mobile .bottom-menu__label { display: none; }
 
 /* Hidden categories sub-menu (teleported to the overlay container). */
-.v-menu > .v-overlay__content.bottom-more-menu {
+.v-overlay.v-menu > .v-overlay__content.bottom-more-menu {
   border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
 }
