@@ -2301,6 +2301,7 @@ const en = {
     },
   },
   documentation: {
+    contents: 'Contents',
     title: 'Documentation',
     search: 'Search...',
     select_item: 'Select an item to view details',

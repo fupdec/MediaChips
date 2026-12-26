@@ -4979,6 +4979,7 @@ const it = {
     tabs_in_sidebar_action: 'Sposta nella barra laterale',
   },
   documentation: {
+    contents: 'Indice',
     title: 'Documentazione',
     search: 'Cerca...',
     select_item: 'Seleziona un elemento per vedere i dettagli',

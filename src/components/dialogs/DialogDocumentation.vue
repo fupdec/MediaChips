@@ -17,14 +17,14 @@
       <v-card-text class="pa-0">
         <div class="documentation-container">
           <!-- Левая колонка: TreeView -->
-          <div class="treeview-column">
+          <div v-show="!stacked || contentsOpen" class="treeview-column">
             <div class="sidebar-header">
               <SettingsSearch
                 class="documentation-search"
                 input-id="documentation-search"
                 :placeholder="t('documentation.search')"
                 :items="searchItems"
-                @select="selectById($event.section, {scroll: true})"
+                @select="openArticle($event.section)"
               />
 
               <v-btn
@@ -72,7 +72,11 @@
           <v-divider vertical />
 
           <!-- Правая колонка: Контент -->
-          <div class="content-column" :class="{ 'no-selection': !selected.name }">
+          <div
+            v-show="!stacked || !contentsOpen"
+            class="content-column"
+            :class="{ 'no-selection': !selected.name }"
+          >
             <!-- Заглушка при отсутствии выбора -->
             <div v-if="!selected.name" class="no-selection-placeholder">
               <v-icon icon="mdi-file-tree-outline" size="large" color="grey" />
@@ -86,6 +90,17 @@
 
             <!-- Контент выбранного элемента -->
             <div v-else class="selected-content">
+              <v-btn
+                v-if="stacked"
+                class="documentation-back"
+                variant="text"
+                color="primary"
+                prepend-icon="mdi-arrow-left"
+                @click="showContents"
+              >
+                {{ t('documentation.contents') }}
+              </v-btn>
+
               <!-- Заголовок -->
               <div class="content-header">
                 <div class="header-left">
@@ -178,7 +193,7 @@ interface DocumentationItem {
 }
 
 // Инициализация
-const { xs } = useDisplay()
+const { xs, width } = useDisplay()
 const { t, locale } = useI18n()
 const router = useRouter()
 const dialogsStore = useDialogsStore()
@@ -187,6 +202,9 @@ const elementSpotlight = useElementSpotlightStore()
 // Реактивные данные
 const isOpenAll = ref(false)
 const errorSelector = ref(false)
+/** Same width as the stacked layout in the styles: the contents and the article take turns on the screen. */
+const stacked = computed(() => width.value <= 768)
+const contentsOpen = ref(true)
 const keepSelectionOnClose = ref(false)
 const activatedIds = ref<string[]>([])
 const openedIds = ref<string[]>([])
@@ -271,13 +289,29 @@ const selectById = (id: string, { scroll = false }: { scroll?: boolean } = {}) =
   if (scroll) scrollToArticle(id)
 }
 
+const openArticle = (id: string) => {
+  selectById(id, { scroll: true })
+  contentsOpen.value = false
+}
+
+const showContents = () => {
+  contentsOpen.value = true
+  if (selected.value.id) scrollToArticle(selected.value.id)
+}
+
 const updateActivated = (ids: string[]) => {
+  // Back in the contents, a tap on the article that was just read opens it again instead of clearing it.
+  if (!ids.length && stacked.value && selected.value.id) {
+    openArticle(selected.value.id)
+    return
+  }
   if (!ids.length) {
     selected.value = {}
     return
   }
 
   selectById(ids[ids.length - 1], { scroll: false })
+  contentsOpen.value = false
 }
 
 const collectOpenableIds = (nodes: DocumentationItem[]): string[] => {
@@ -314,6 +348,7 @@ const resetSelection = () => {
   openedIds.value = []
   isOpenAll.value = false
   selected.value = {}
+  contentsOpen.value = true
 }
 
 const scrollToArticle = (id: string) => {
@@ -368,7 +403,7 @@ watch(() => dialogsStore.documentation, (isOpen) => {
 const handleShowDocumentation = (payload: unknown) => {
   const id = payload as string
   dialogs.value.documentation = true
-  nextTick(() => selectById(id, { scroll: true }))
+  nextTick(() => openArticle(id))
 }
 
 let unregisterShowDocumentation: (() => void) | null = null
@@ -606,14 +641,20 @@ onBeforeUnmount(() => {
   }
 
   .treeview-column {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
     max-width: 100%;
-    max-height: 250px; /* Уменьшил высоту для мобилок */
     border-right: none;
-    border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   }
 
-  .v-divider {
+  .documentation-back {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-bottom: 8px;
+  }
+
+  /* Only the one between the columns: these styles are global. */
+  .documentation-container > .v-divider {
     display: none;
   }
 

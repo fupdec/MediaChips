@@ -4979,6 +4979,7 @@ const tr = {
     tabs_in_sidebar_action: 'Kenar çubuğuna taşı',
   },
   documentation: {
+    contents: 'İçindekiler',
     title: 'Belgeler',
     search: 'Ara...',
     select_item: 'Ayrıntıları görmek için bir öğe seçin',

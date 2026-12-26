@@ -1629,6 +1629,7 @@ const ja = {
     },
   },
   documentation: {
+    contents: '目次',
     title: 'ドキュメント',
     search: '検索...',
     select_item: '項目を選択して詳細を表示します',

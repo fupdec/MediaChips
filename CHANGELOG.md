@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Global search no longer shows keyboard hints on touch screens.
 - The filter panel shows how many items match, next to removing the filters.
 - Clicking the file name in the image viewer shows it in full, with a button to copy it.
+- On narrow screens, the documentation shows either the contents or the article, with a button back to the contents.
 - NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
 - The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
 
@@ -93,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Global search finds media and tags also when the query was typed before the library finished loading.
 - Global search keeps the result picked with the arrow keys when media and tags appear a moment after settings and help.
 - Refused operations in the file browser (no access to the folder, name already taken) are explained in the app language, and a refused copy or move is no longer silent. Missing permissions and a full disk are explained too.
+- Divider lines are visible again on phones; the styles of the documentation hid all of them.
 - Files and folders can be moved to another disk or Docker volume in the file browser. The original is removed only after the copy is complete.
 - Copying, moving or deleting large files in the file browser is no longer reported as failed after 15–30 seconds while it is still running. Files selected meanwhile stay selected.
 - A gallery image without a preview has a button to create the preview again. Gallery covers show the number of images while they load.

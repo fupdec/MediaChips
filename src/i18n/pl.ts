@@ -4979,6 +4979,7 @@ const pl = {
     tabs_in_sidebar_action: 'Przenieś na pasek boczny',
   },
   documentation: {
+    contents: 'Spis treści',
     title: 'Dokumentacja',
     search: 'Szukaj...',
     select_item: 'Wybierz element, aby zobaczyć szczegóły',

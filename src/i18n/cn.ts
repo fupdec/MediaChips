@@ -1629,6 +1629,7 @@ const cn = {
     },
   },
   documentation: {
+    contents: '目录',
     title: '文档',
     search: '搜索...',
     select_item: '选择一个项目以查看详情',

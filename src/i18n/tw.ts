@@ -4979,6 +4979,7 @@ const tw = {
     tabs_in_sidebar_action: '移到側邊欄',
   },
   documentation: {
+    contents: '目錄',
     title: '說明文件',
     search: '搜尋...',
     select_item: '選取項目以查看詳細資料',

@@ -1629,6 +1629,7 @@ const de = {
     },
   },
   documentation: {
+    contents: 'Inhalt',
     title: 'Dokumentation',
     search: 'Suchen...',
     select_item: 'Wählen Sie ein Element aus, um Details anzuzeigen',

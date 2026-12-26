@@ -4979,6 +4979,7 @@ const ko = {
     tabs_in_sidebar_action: '사이드바로 이동',
   },
   documentation: {
+    contents: '목차',
     title: '문서',
     search: '검색...',
     select_item: '항목을 선택하면 세부 정보가 표시됩니다',
