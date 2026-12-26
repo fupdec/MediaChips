@@ -61,6 +61,7 @@ import {
   getMatchedTags,
   matchedTagChipLabel,
   navigableRowIndices,
+  selectionAfterUpdate,
   normalizeSearchMedia,
   normalizeSearchTags,
   shouldShowMatchedBookmark,
@@ -235,6 +236,15 @@ const flatResults = computed((): FlatResultRow[] => buildFlatResults({
   },
 }))
 
+// Settings and docs are listed at once, media and tags after the debounce: keep the row picked in between.
+watch(flatResults, (rows, previous) => {
+  if (selectedIndex.value < 0) return
+  const next = selectionAfterUpdate(previous, rows, selectedIndex.value)
+  if (next === selectedIndex.value) return
+  selectedIndex.value = next
+  if (next >= 0) scrollSelectedIntoView()
+}, {flush: 'sync'})
+
 const resultsScrollHeight = computed(() => {
   const contentHeight = flatResults.value.length * ROW_HEIGHT
   return Math.min(Math.max(contentHeight, 120), RESULTS_MAX_HEIGHT)
@@ -329,6 +339,7 @@ function trackRecentQuery(value: string) {
 
 function runRecentQuery(value: string) {
   query.value = value
+  selectedIndex.value = -1
   trackRecentQuery(value)
   focusSearchField()
   void search()
@@ -935,7 +946,6 @@ async function search() {
   loading.value = true
   results.value = []
   resetExpandedGroups()
-  selectedIndex.value = -1
 
   try {
     const fetchResults = (text: string) => typedApi.searchGlobal(
@@ -1060,6 +1070,11 @@ function unpinTag(tagId: number) {
 
 watch(query, (value) => {
   if (!value) onQueryInput()
+})
+
+// A query typed before the media types arrive finds no media: search again once they are there.
+watch(() => mediaTypes.value.length, (count, previous) => {
+  if (count && !previous && dialog.value && isSearchMode.value && hasActiveSearch.value) void search()
 })
 
 watch(
@@ -1450,7 +1465,7 @@ function getNameHighlighted(text: string) {
               ]"
               compact
             />
-            <v-hotkey :keys="isCommandsMode ? 'meta+k' : 'slash'" variant="flat"/>
+            <v-hotkey :keys="isCommandsMode ? 'meta+k' : 'slash'" variant="flat" class="global-search__key-hints"/>
           </div>
         </div>
 
@@ -2001,9 +2016,9 @@ function getNameHighlighted(text: string) {
         </v-virtual-scroll>
       </v-card-text>
 
-      <v-divider/>
+      <v-divider class="global-search__key-hints"/>
 
-      <v-card-actions class="global-search__footer px-4 py-2 text-caption text-medium-emphasis">
+      <v-card-actions class="global-search__footer global-search__key-hints px-4 py-2 text-caption text-medium-emphasis">
         <template v-if="isCommandsMode">
           <v-hotkey keys="esc" variant="flat"/>
           <span class="ml-1">{{ t('commandPalette.footer_close') }}</span>
@@ -2438,6 +2453,13 @@ function getNameHighlighted(text: string) {
   position: sticky;
   bottom: 0;
   background: rgb(var(--v-theme-surface));
+}
+
+/* Touch screens have no such keys; the results take the room. */
+@media (hover: none) {
+  .global-search__key-hints {
+    display: none;
+  }
 }
 </style>
 

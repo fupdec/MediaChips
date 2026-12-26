@@ -225,6 +225,17 @@ export function navigableRowIndices(rows: FlatResultRow[]): number[] {
   }, [])
 }
 
+/**
+ * Where the keyboard selection goes when the list changes: it follows its row, or is dropped with it.
+ * "Show more" keeps its place instead, where the first revealed item appears.
+ */
+export function selectionAfterUpdate(previous: FlatResultRow[], next: FlatResultRow[], index: number): number {
+  const row = previous[index]
+  if (!row) return -1
+  if (row.kind === 'show-more') return index < next.length ? index : -1
+  return next.findIndex((entry) => entry.id === row.id)
+}
+
 export function getMatchedSynonymsText(item: GlobalSearchTag): string {
   if (item.matchedSynonyms?.length) return item.matchedSynonyms.join(', ')
   if (item.matchSource === 'synonym' && item.synonyms) return item.synonyms

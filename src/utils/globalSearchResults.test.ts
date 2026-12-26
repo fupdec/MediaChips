@@ -8,10 +8,12 @@ import {
   getMatchedTags,
   matchedTagChipLabel,
   navigableRowIndices,
+  selectionAfterUpdate,
   normalizeSearchMedia,
   normalizeSearchTags,
   shouldShowMatchedSynonyms,
   sortGroups,
+  type FlatResultRow,
   type GlobalSearchTag,
   type SearchGroup,
 } from './globalSearchResults'
@@ -149,6 +151,25 @@ describe('buildFlatResults', () => {
       titles,
     })
     expect(navigableRowIndices(rows).map((index) => rows[index].kind)).toEqual(['item', 'show-more', 'setting'])
+  })
+})
+
+describe('selectionAfterUpdate', () => {
+  const setting = (id: string) => ({kind: 'setting', id, item: {}}) as unknown as FlatResultRow
+  const more = {kind: 'show-more', id: 'more-1'} as unknown as FlatResultRow
+
+  it('follows the picked row when results are inserted above it', () => {
+    expect(selectionAfterUpdate([setting('a'), setting('b')], [setting('x'), setting('y'), setting('a'), setting('b')], 1)).toBe(3)
+  })
+
+  it('drops the selection together with its row', () => {
+    expect(selectionAfterUpdate([setting('a')], [setting('b')], 0)).toBe(-1)
+    expect(selectionAfterUpdate([setting('a')], [setting('a')], -1)).toBe(-1)
+  })
+
+  it('keeps the place of "show more", where the first revealed item appears', () => {
+    expect(selectionAfterUpdate([setting('a'), more], [setting('a'), setting('b'), more], 1)).toBe(1)
+    expect(selectionAfterUpdate([setting('a'), more], [setting('a')], 1)).toBe(-1)
   })
 })
 
