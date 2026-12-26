@@ -61,6 +61,11 @@
           :media="item"
           :is-file-exists="is_file_exists"
         />
+        <ItemPreviewComic
+          v-else-if="type === 'media' && isComicMedia"
+          :media="item"
+          :is-file-exists="is_file_exists"
+        />
         <ItemPreviewTag
           v-if="type=='tag'"
           :tag="item"
@@ -143,7 +148,7 @@
       </div>
 
       <div
-        v-if="!isImageOnlyView && type === 'media' && (isVideoMedia || isAudioMedia) && item.duration"
+        v-if="!isImageOnlyView && type === 'media' && ((isVideoMedia || isAudioMedia) && item.duration || isComicMedia && playbackPercent > 0)"
         class="item-playback-progress"
         role="progressbar"
         :aria-label="cardTitle"
@@ -185,6 +190,12 @@
           </span>
           <span v-else v-text="cardTitle" :title="cardTitle" />
         </div>
+        <div
+          v-if="comicSeries && !lean"
+          class="px-1 synonyms text-medium-emphasis"
+          :title="comicSeries"
+          v-text="comicSeries"
+        />
         <div
           v-if="advancedUi && !lean && meta?.synonyms && item.synonyms"
           class="px-1 synonyms text-medium-emphasis"
@@ -331,6 +342,7 @@ import ItemPreviewVideo from '@/components/items/ItemPreviewVideo.vue'
 import ItemPreviewImage from '@/components/items/ItemPreviewImage.vue'
 import ItemPreviewAudio from '@/components/items/ItemPreviewAudio.vue'
 import ItemPreviewText from '@/components/items/ItemPreviewText.vue'
+import ItemPreviewComic from '@/components/items/ItemPreviewComic.vue'
 import ItemPreviewTag from '@/components/items/ItemPreviewTag.vue'
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'
 import ItemRating from '@/components/items/ItemRating.vue'
@@ -338,7 +350,9 @@ import ItemFavorite from '@/components/items/ItemFavorite.vue'
 import useItemContextMenu from '@/composable/ItemContextMenu'
 import {useLazyInView} from '@/composable/useLazyInView'
 import {useBrowserLayout, isInspectorRoute} from '@/composable/useBrowserLayout'
-import {isAudioMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
+import {COMIC_CARD_ASPECT} from '@/utils/gridLayout'
+import {comicReadPercent, comicSeriesLabel} from '@shared/comics'
+import {isAudioMediaType, isComicMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
 import {isMediaFileAvailable} from '@/services/mediaCopyAvailability'
 import {getTagChipTextStyle, hexToRgba} from '@/services/formatUtils'
@@ -467,6 +481,7 @@ const isVideoMedia = computed(() => isVideoMediaType(resolvedMediaType.value))
 const isImageMedia = computed(() => isImageMediaType(resolvedMediaType.value))
 const isAudioMedia = computed(() => isAudioMediaType(resolvedMediaType.value))
 const isTextMedia = computed(() => isTextMediaType(resolvedMediaType.value))
+const isComicMedia = computed(() => isComicMediaType(resolvedMediaType.value))
 
 const isImageOnlyView = computed(() => isImageOnlyItemsView(itemsStore.view))
 
@@ -529,7 +544,16 @@ const minimalFilename = computed(() => {
   return props.item.name || ''
 })
 
+const comicSeries = computed(() => {
+  const media = mediaItem.value
+  if (!isComicMedia.value || !media) return ''
+  return comicSeriesLabel({series: media.series, volume: media.seriesVolume, number: media.seriesNumber})
+})
+
 const playbackPercent = computed(() => {
+  if (isComicMedia.value && mediaItem.value) {
+    return comicReadPercent({...mediaItem.value, finished: mediaItem.value.comicFinished})
+  }
   const duration = Number(mediaItem.value?.duration) || 0
   const time = Number(props.item.time) || 0
   return duration > 0 ? Math.min(100, Math.max(0, time / duration * 100)) : 0
@@ -563,6 +587,7 @@ const itemRootStyle = computed(() => tagPreviewAspectStyle.value)
 
 /** Preview width/height in the card view: media thumbs are 16:9, tag thumbs follow the category. */
 const cardPreviewAspect = computed((): number => {
+  if (isComicMedia.value) return COMIC_CARD_ASPECT
   if (props.type !== 'tag') return 16 / 9
   const ratio = Number(previewMeta.value.imageAspectRatio)
   return ratio > 0 ? ratio : 1

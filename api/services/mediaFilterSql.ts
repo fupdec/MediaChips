@@ -61,6 +61,22 @@ const VIDEO_COLUMNS = new Set(['duration', 'bitrate', 'codec', 'fps', 'time'])
 const DIMENSION_COLUMNS = new Set(['width', 'height'])
 const IMAGE_ONLY_COLUMNS = new Set(['orientation'])
 
+const comicColumn = (column: string) =>
+  `(SELECT comicMetadata.${column} FROM comicMetadata WHERE comicMetadata.mediaId = media.id)`
+
+/** Read through subqueries, so lists of other media types keep their joins as they are. */
+const COMIC_COLUMNS: Record<string, string> = {
+  pageCount: comicColumn('pageCount'),
+  comicFinished: comicColumn('finished'),
+  comicReadAt: comicColumn('readAt'),
+  comicYear: comicColumn('year'),
+  series: comicColumn('series'),
+  comicWriter: comicColumn('writer'),
+  comicArtist: comicColumn('artist'),
+  publisher: comicColumn('publisher'),
+  genre: comicColumn('genre'),
+}
+
 const SORT_COLUMNS = {
   id: 'media.id',
   rating: 'media.rating',
@@ -84,6 +100,14 @@ const SORT_COLUMNS = {
   width: 'COALESCE(videoMetadata.width, imageMetadata.width)',
   height: 'COALESCE(videoMetadata.height, imageMetadata.height)',
   orientation: 'imageMetadata.orientation',
+  pageCount: COMIC_COLUMNS.pageCount,
+  comicReadAt: COMIC_COLUMNS.comicReadAt,
+  comicYear: COMIC_COLUMNS.comicYear,
+  // Issues in order within a series; comics without one go by name after the rest.
+  series: `(SELECT mc_natural_sort(COALESCE(
+    NULLIF(comicMetadata.series, '') || ' ' || COALESCE(comicMetadata.volume, '') || ' ' || COALESCE(comicMetadata.number, ''),
+    char(65535) || media.name))
+    FROM comicMetadata WHERE comicMetadata.mediaId = media.id)`,
 }
 
 const MEDIA_FROM_JOIN = `
@@ -126,6 +150,7 @@ function sqlColumn(param: string | number) {
     return `COALESCE(videoMetadata.${key}, imageMetadata.${key})`
   }
   if (IMAGE_ONLY_COLUMNS.has(key)) return `imageMetadata.${key}`
+  if (key in COMIC_COLUMNS) return COMIC_COLUMNS[key]
   return null
 }
 

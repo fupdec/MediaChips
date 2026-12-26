@@ -13,6 +13,7 @@ import {
 } from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic} from '@/utils/openComic'
 import {resolveGalleryPlaylistVideos} from '@/utils/galleryPlaylist'
 import {getDuplicatesGroupKey} from '@/utils/mediaSortFilter'
 import type {
@@ -396,6 +397,8 @@ export function useItemsPageEvents({
         })
       } else if (kind === 'preview-text' || kind === 'open-path') {
         openTextMedia(media)
+      } else if (kind === 'read-comic') {
+        openComic(media)
       }
     }
   }

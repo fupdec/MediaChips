@@ -16,6 +16,7 @@ import {setOption} from '@/services/settingsService'
 import {findMediaTypeById} from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic} from '@/utils/openComic'
 import {useEventBus} from '@/utils/eventBus'
 import {isBlockingOverlayOpen, isTypingTarget} from '@/utils/keyboardTarget'
 import {useReviewModeLauncher} from '@/composable/useReviewModeLauncher'
@@ -579,6 +580,11 @@ export function useBrowserLayoutHotkeys() {
 
     if (kind === 'preview-text' || kind === 'open-path') {
       openTextMedia(media)
+      return
+    }
+
+    if (kind === 'read-comic') {
+      openComic(media)
       return
     }
 

@@ -2,12 +2,14 @@ export const MEDIA_TYPE_VIDEO = 'video' as const
 export const MEDIA_TYPE_IMAGE = 'image' as const
 export const MEDIA_TYPE_AUDIO = 'audio' as const
 export const MEDIA_TYPE_TEXT = 'text' as const
+export const MEDIA_TYPE_COMIC = 'comic' as const
 
 export type MediaTypeKey =
   | typeof MEDIA_TYPE_VIDEO
   | typeof MEDIA_TYPE_IMAGE
   | typeof MEDIA_TYPE_AUDIO
   | typeof MEDIA_TYPE_TEXT
+  | typeof MEDIA_TYPE_COMIC
   | string
 
 export interface MediaType {
@@ -63,6 +65,13 @@ export interface MediaItem {
   time?: number
   color?: string
   bookmark?: string
+  /** Comics: see shared/comics.ts. */
+  pageCount?: number | null
+  currentPage?: number | null
+  comicFinished?: boolean | number | null
+  series?: string | null
+  seriesNumber?: string | null
+  seriesVolume?: string | null
   synonyms?: string
   values?: ItemValueRef[]
   tags?: ItemTagRef[]

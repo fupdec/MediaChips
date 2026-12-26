@@ -491,7 +491,7 @@
       </div>
       <div class="mt-4 d-flex justify-center flex-wrap ga-2">
         <v-btn
-          v-if="items_type === 'media' && !xs"
+          v-if="items_type === 'media'"
           color="success"
           variant="flat"
           rounded="xl"
@@ -504,7 +504,7 @@
           {{ t('empty_states.choose_library_folder') }}
         </v-btn>
         <DialogMediaAdding
-          v-if="items_type === 'media'"
+          v-if="items_type === 'media' && !xs"
           button-color="primary"
           button-size="large"
           button-variant="tonal"
@@ -636,7 +636,7 @@ import Item from '@/components/items/Item.vue'
 import ItemsBrowseSkeleton from '@/components/items/ItemsBrowseSkeleton.vue'
 import ItemsMasonryGrid from '@/components/items/ItemsMasonryGrid.vue'
 import ItemsVirtualGrid from '@/components/items/ItemsVirtualGrid.vue'
-import {getLayoutMetrics, hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted} from '@/utils/gridLayout'
+import {getLayoutMetrics, hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted, COMIC_CARD_ASPECT} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import {useLibraryReveal} from '@/composable/useLibraryReveal'
 import {libraryRevealReturn} from '@/utils/libraryReveal'
@@ -659,7 +659,7 @@ import MetaSettingsPinned from '@/components/dialogs/meta/MetaSettingsPinned.vue
 import {chooseLibraryFolderAndImport} from '@/composable/useChooseLibraryFolder'
 import {ensureSilentStarterMetaForEmptyLibrary} from '@/composable/useEmptyLibraryLanding'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
-import {isVideoMediaType, isImageMediaType} from '@/utils/mediaType'
+import {isVideoMediaType, isImageMediaType, isComicMediaType} from '@/utils/mediaType'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {useItemsThumbPrefetch} from '@/composable/useItemsThumbPrefetch'
 import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
@@ -935,10 +935,10 @@ const tagImageAspectRatio = computed(() => {
   const ratio = Number(meta.value?.imageAspectRatio)
   return Number.isFinite(ratio) && ratio > 0 ? ratio : undefined
 })
-/** Tag meta aspect only on tag pages; media cards always estimate as 16:9. */
+/** Tag meta aspect only on tag pages; media cards estimate as 16:9, except portrait comic covers. */
 const virtualCardAspectRatio = computed(() => {
   if (tagImageAspectRatio.value) return tagImageAspectRatio.value
-  if (props.items_type === 'media') return 16 / 9
+  if (props.items_type === 'media') return isComicMediaType(mediaType.value) ? COMIC_CARD_ASPECT : 16 / 9
   return undefined
 })
 const listItemType = computed((): ItemsPageType =>

@@ -29,7 +29,7 @@ describe('postMigrations', () => {
 
     const sqlite = new Database(dbPath)
     try {
-      expect(sqlite.prepare(`SELECT COUNT(*) as count FROM mediaTypes WHERE custom = 0`).get()).toEqual({count: 4})
+      expect(sqlite.prepare(`SELECT COUNT(*) as count FROM mediaTypes WHERE custom = 0`).get()).toEqual({count: 5})
       expect(sqlite.prepare(`SELECT COUNT(*) as count FROM settings`).get()).toMatchObject({count: expect.any(Number)})
       // 5 media fields + 10 performer children
       expect(sqlite.prepare(`SELECT COUNT(*) as count FROM meta`).get()).toEqual({count: 15})

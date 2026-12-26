@@ -162,13 +162,14 @@ function createStorageDirectories(config: ServerConfig, databasesPath: string) {
     const imagePath = path.join(mediaPath, 'images')
     const audioPath = path.join(mediaPath, 'audios')
     const textPath = path.join(mediaPath, 'texts')
+    const comicPath = path.join(mediaPath, 'comics')
 
     const videoSubDirs = ['thumbs', 'marks', 'grids'].map(subDir =>
       path.join(videoPath, subDir),
     )
 
     userDirs = [...userDirs, dbPath, mediaPath, metaPath, backupPath,
-      videoPath, imagePath, audioPath, textPath, ...videoSubDirs]
+      videoPath, imagePath, audioPath, textPath, comicPath, ...videoSubDirs]
   }
 
   for (const dir of userDirs) {

@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import { nowIso } from './utils/timestamps'
 import { loadDefaultSettingsList } from '../utils/defaultSettings'
+import { COMIC_EXTENSIONS } from '../../shared/comics'
 
 const IMAGE_EXTENSIONS = 'jpg,jpeg,bmp,png,webp,gif,tiff,tif,heic,avif,svg'
 
@@ -40,6 +41,15 @@ const DEFAULT_MEDIA_TYPES = [
     custom: 0,
     hidden: 1,
     order: 4,
+  },
+  {
+    type: 'comic',
+    name: 'Comics',
+    icon: 'book-open-page-variant-outline',
+    extensions: COMIC_EXTENSIONS.join(','),
+    custom: 0,
+    hidden: 1,
+    order: 5,
   },
 ] as const
 
@@ -108,9 +118,13 @@ function seedMediaTypes(sqlite: Database.Database) {
     'SELECT COUNT(*) as count FROM mediaTypes WHERE custom = 0',
   ).get() as {count: number}
 
-  if (Number(row.count) > 0) {
-    return
-  }
+  // Built-in types cannot be deleted, so an older library only lacks the ones added after it was created.
+  const missing = Number(row.count) > 0
+    ? DEFAULT_MEDIA_TYPES.filter((mediaType) => mediaType.type === 'comic' && !sqlite.prepare(
+      'SELECT 1 FROM mediaTypes WHERE custom = 0 AND type = ?',
+    ).get(mediaType.type))
+    : DEFAULT_MEDIA_TYPES
+  if (!missing.length) return
 
   const timestamp = nowIso()
   const insert = sqlite.prepare(`
@@ -119,7 +133,7 @@ function seedMediaTypes(sqlite: Database.Database) {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
-  for (const mediaType of DEFAULT_MEDIA_TYPES) {
+  for (const mediaType of missing) {
     insert.run(
       mediaType.type,
       mediaType.name,

@@ -120,6 +120,7 @@
     "gsap": "^3.14.1",
     "hls.js": "^1.7.3",
     "jimp": "^1.6.1",
+    "libarchive-wasm": "^1.2.0",
     "lodash": "^4.17.21",
     "mitt": "^3.0.1",
     "music-metadata": "^13.2.2",

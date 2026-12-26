@@ -1,8 +1,9 @@
 import path from 'path-browserify'
 import {isNasMediaPath, isRemoteMediaPath} from '@shared/remoteMedia'
 import { typedApi } from '@/services/typedApi'
+import { ensureComicCover } from '@/services/comicCovers'
 import { buildLocalFileUrl } from '@/services/fileService'
-import { getMediaDeleteAssetFolder, findMediaTypeById, isImageMediaType, isVideoMediaType } from '@/utils/mediaType'
+import { getMediaDeleteAssetFolder, findMediaTypeById, isComicMediaType, isImageMediaType, isVideoMediaType } from '@/utils/mediaType'
 import { loadMediaThumbUrls } from '@/utils/mediaThumbLoader'
 import { IMAGE_UNAVAILABLE_URL } from '@/utils/imageSource'
 import { CARD_THUMB_MAX_EDGE, isThumbUnavailable } from '@/utils/thumbSource'
@@ -79,6 +80,8 @@ async function ensureHomeItemThumb(
     if ((Number(item.duration) || 0) <= 0 || (Number(item.width) || 0) <= 0) {
       void enqueueQuietMetaBackfill(item.id)
     }
+  } else if (isComicMediaType(mediaType)) {
+    if (!await ensureComicCover(item.id)) return null
   } else {
     return null
   }

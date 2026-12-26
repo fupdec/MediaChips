@@ -419,6 +419,7 @@ function kindIcon(kind: TrashKind, mediaTypeId?: number | null) {
     const folder = getMediaDeleteAssetFolder(mediaType)
     if (folder === 'images') return 'mdi-image-outline'
     if (folder === 'audios') return 'mdi-music-note-outline'
+    if (folder === 'comics') return 'mdi-book-open-page-variant-outline'
     return 'mdi-movie-outline'
   }
   switch (kind) {

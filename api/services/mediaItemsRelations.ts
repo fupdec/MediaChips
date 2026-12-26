@@ -244,11 +244,18 @@ export const MEDIA_BASE_SELECT = `SELECT
   COALESCE(videoMetadata.width, imageMetadata.width) AS width,
   COALESCE(videoMetadata.height, imageMetadata.height) AS height,
   imageMetadata.orientation,
-  textContent.excerpt AS textExcerpt
+  textContent.excerpt AS textExcerpt,
+  comicMetadata.pageCount,
+  comicMetadata.currentPage,
+  comicMetadata.finished AS comicFinished,
+  comicMetadata.series,
+  comicMetadata.number AS seriesNumber,
+  comicMetadata.volume AS seriesVolume
 FROM media
 LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId
 LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId
-LEFT JOIN textContent ON media.id = textContent.mediaId`
+LEFT JOIN textContent ON media.id = textContent.mediaId
+LEFT JOIN comicMetadata ON media.id = comicMetadata.mediaId`
 
 export async function attachPinnedMetaForGrouping(
   db: ApiDb,

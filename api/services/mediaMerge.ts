@@ -22,6 +22,7 @@ import {faces} from '../db/schema/faces'
 import {videoMetadata} from '../db/schema/videoMetadata'
 import {imageMetadata} from '../db/schema/imageMetadata'
 import {textContent} from '../db/schema/textContent'
+import {comicMetadata} from '../db/schema/comicMetadata'
 import {nowIso} from '../db/utils/timestamps'
 import {uniquePositiveIds} from '../utils/uniqueIds'
 import {createMediaTypesRepository} from '../db/repositories/mediaTypes'
@@ -108,6 +109,22 @@ export interface MergeMediaResult {
 }
 
 type MergeTx = Parameters<Parameters<ApiDb['drizzle']['transaction']>[0]>[0]
+
+/** Two copies of one comic were read as separate cards: keep the furthest place, then drop the merged rows. */
+function foldComicProgress(tx: MergeTx, survivorId: number, sourceIds: number[]) {
+  const survivor = tx.select().from(comicMetadata).where(eq(comicMetadata.mediaId, survivorId)).get()
+  const sources = tx.select().from(comicMetadata).where(inArray(comicMetadata.mediaId, sourceIds)).all()
+  if (!sources.length) return
+  if (survivor) {
+    const same = [survivor, ...sources.filter((row) => row.pageCount === survivor.pageCount)]
+    tx.update(comicMetadata).set({
+      currentPage: Math.max(...same.map((row) => row.currentPage ?? 0)),
+      finished: same.some((row) => row.finished) ? 1 : 0,
+      readAt: same.map((row) => row.readAt).filter((at): at is string => Boolean(at)).sort().pop() ?? null,
+    }).where(eq(comicMetadata.mediaId, survivorId)).run()
+  }
+  tx.delete(comicMetadata).where(inArray(comicMetadata.mediaId, sourceIds)).run()
+}
 
 export function mergeMediaItemsTx(
   tx: MergeTx,
@@ -235,6 +252,7 @@ export function mergeMediaItemsTx(
   tx.delete(videoMetadata).where(inArray(videoMetadata.mediaId, sourceIds)).run()
   tx.delete(imageMetadata).where(inArray(imageMetadata.mediaId, sourceIds)).run()
   tx.delete(textContent).where(inArray(textContent.mediaId, sourceIds)).run()
+  foldComicProgress(tx, survivorId, sourceIds)
 
   const folded = foldMediaPresetFields(survivor, sources)
   tx.update(media)

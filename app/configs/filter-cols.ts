@@ -220,6 +220,71 @@ const Cols = {
       "text": "Codec",
       "textKey": "filters.sort.codec"
     }
+  ],
+  "comic": [
+    {
+      "param": "series",
+      "type": "string",
+      "icon": "bookshelf",
+      "text": "Series",
+      "textKey": "comics.series"
+    },
+    {
+      "param": "comicWriter",
+      "type": "string",
+      "icon": "account-edit-outline",
+      "text": "Writer",
+      "textKey": "comics.writer"
+    },
+    {
+      "param": "comicArtist",
+      "type": "string",
+      "icon": "draw",
+      "text": "Artist",
+      "textKey": "comics.artist"
+    },
+    {
+      "param": "publisher",
+      "type": "string",
+      "icon": "domain",
+      "text": "Publisher",
+      "textKey": "comics.publisher"
+    },
+    {
+      "param": "genre",
+      "type": "string",
+      "icon": "drama-masks",
+      "text": "Genre",
+      "textKey": "comics.genre"
+    },
+    {
+      "param": "comicYear",
+      "type": "number",
+      "icon": "calendar",
+      "text": "Year",
+      "textKey": "comics.year"
+    },
+    {
+      "param": "pageCount",
+      "type": "number",
+      "icon": "file-multiple-outline",
+      "text": "Pages",
+      "textKey": "comics.page_count"
+    },
+    {
+      "param": "comicFinished",
+      "type": "boolean",
+      "icon": "book-check-outline",
+      "text": "Finished",
+      "textKey": "comics.finished"
+    },
+    {
+      "param": "comicReadAt",
+      "type": "date",
+      "icon": "calendar-check",
+      "text": "Last read",
+      "textKey": "comics.last_read"
+    }
   ]
 }
 

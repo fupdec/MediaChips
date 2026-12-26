@@ -32,6 +32,7 @@ import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import {getDefaultMediaTypeId, isVideoMediaType} from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic} from '@/utils/openComic'
 import {useOpenMediaList} from '@/utils/openMediaList'
 import {beginLibraryReveal} from '@/utils/libraryReveal'
 import {highlightGlobalSearchText} from '@/services/formatUtils'
@@ -1111,6 +1112,8 @@ function openMedia(media: GlobalSearchMedia, mediaTypeId?: number) {
       itemsStore.playVideo({video: media})
     } else if (kind === 'preview-text' || kind === 'open-path') {
       openTextMedia(media)
+    } else if (kind === 'read-comic') {
+      openComic(media)
     } else {
       router.push(`/media?mediaTypeId=${mediaTypeId || media.mediaTypeId}`)
     }

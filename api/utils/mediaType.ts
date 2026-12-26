@@ -14,9 +14,11 @@ const isAudioMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType
 
 const isTextMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType) === 'text'
 
+const isComicMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType) === 'comic'
+
 const isManagedMediaType = (mediaType: MediaTypeLike) => {
   const key = getMediaTypeKey(mediaType)
-  return key === 'video' || key === 'image' || key === 'audio' || key === 'text'
+  return key === 'video' || key === 'image' || key === 'audio' || key === 'text' || key === 'comic'
 }
 
 const getMediaDeleteAssetFolder = (mediaType: MediaTypeLike) => {
@@ -25,6 +27,7 @@ const getMediaDeleteAssetFolder = (mediaType: MediaTypeLike) => {
   if (key === 'image') return 'images'
   if (key === 'audio') return 'audios'
   if (key === 'text') return 'texts'
+  if (key === 'comic') return 'comics'
   return null
 }
 
@@ -35,6 +38,7 @@ export {
   isImageMediaType,
   isAudioMediaType,
   isTextMediaType,
+  isComicMediaType,
   isManagedMediaType,
   getMediaDeleteAssetFolder,
 }

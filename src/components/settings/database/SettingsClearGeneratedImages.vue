@@ -160,6 +160,11 @@ const folders: GeneratedFolderConfig[] = [
     labelKey: 'settings_labels.database.image_thumbnails',
     icon: 'mdi-image-outline',
   },
+  {
+    id: 'comic-thumbs',
+    labelKey: 'comics.covers',
+    icon: 'mdi-book-open-page-variant-outline',
+  },
 ]
 
 const folderSizes = ref<Partial<Record<GeneratedMediaFolderKey, number>>>({})

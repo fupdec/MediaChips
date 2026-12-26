@@ -395,6 +395,13 @@
       "breakpoints": true
     },
     {
+      "idx": 56,
+      "version": "6",
+      "when": 1796676908096,
+      "tag": "0056_comic_metadata",
+      "breakpoints": true
+    },
+    {
       "idx": 57,
       "version": "6",
       "when": 1796763308096,

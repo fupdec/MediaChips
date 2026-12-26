@@ -7,6 +7,7 @@ import { resolveExistingPath } from './contentHash'
 import { getMediaDeleteAssetFolder } from '../utils/mediaType'
 import { createMarksRepository } from '../db/repositories/marks'
 import { createFacesRepository } from '../db/repositories/faces'
+import { createComicMetadataRepository } from '../db/repositories/comicMetadata'
 
 const TIMELINE_PARTS = [5, 15, 25, 35, 45, 55, 65, 75, 85, 95]
 const TAG_IMAGE_SUFFIXES = ['main', 'avatar', 'alt', 'header', 'custom1', 'custom2']
@@ -53,6 +54,10 @@ function deleteImageGeneratedAssets(dbPath: string, mediaId: unknown) {
 
 function deleteAudioGeneratedAssets(dbPath: string, mediaId: unknown) {
   unlinkIfExists(path.join(dbPath, 'media/audios/thumbs', `${mediaId}.jpg`))
+}
+
+function deleteComicGeneratedAssets(dbPath: string, mediaId: unknown) {
+  unlinkIfExists(path.join(dbPath, 'media/comics/thumbs', `${mediaId}.jpg`))
 }
 
 function deleteMarkGeneratedAsset(dbPath: string, markId: unknown) {
@@ -115,6 +120,12 @@ async function deleteMediaGeneratedAssets(
 
   if (assetFolder === 'audios') {
     deleteAudioGeneratedAssets(dbPath, media.id)
+    return
+  }
+
+  if (assetFolder === 'comics') {
+    deleteComicGeneratedAssets(dbPath, media.id)
+    createComicMetadataRepository(db.drizzle).deleteByMediaId(Number(media.id))
   }
 }
 

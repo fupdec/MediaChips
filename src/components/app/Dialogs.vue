@@ -120,6 +120,10 @@
       v-if="dialogsStore.textPreview.show"
     />
 
+    <DialogComicReader
+      v-if="dialogsStore.comicReader.show"
+    />
+
     <DialogTagCategoryMerge
       v-if="dialogsStore.tagCategoryMerge.show"
     />
@@ -403,6 +407,9 @@ const DialogVideoConversion = defineAsyncComponent(() =>
 )
 const DialogVideoUpscale = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogVideoUpscale.vue')
+)
+const DialogComicReader = defineAsyncComponent(() =>
+  import('@/components/dialogs/DialogComicReader.vue')
 )
 const DialogTextPreview = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogTextPreview.vue')

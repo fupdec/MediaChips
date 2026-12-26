@@ -1,3 +1,4 @@
+import {comicReadPercent, comicSeriesLabel} from '@shared/comics'
 import dayjs from 'dayjs'
 import {
   getReadableBitrate,
@@ -56,6 +57,16 @@ export function buildMediaFacts(media: MediaItem, options: MediaFactsOptions): I
   const height = positive(media.height) || positive(options.fallbackHeight)
   if (width > 0 && height > 0) {
     pushFact(facts, 'resolution', t('settings_labels.appearance.resolution'), `${width}×${height}`)
+  }
+
+  const pages = positive(media.pageCount)
+  if (pages) {
+    pushFact(facts, 'series', t('comics.series'), comicSeriesLabel({
+      series: media.series, volume: media.seriesVolume, number: media.seriesNumber,
+    }))
+    pushFact(facts, 'pageCount', t('comics.page_count'), String(pages))
+    const read = comicReadPercent({...media, finished: media.comicFinished})
+    if (read) pushFact(facts, 'readProgress', t('comics.progress'), `${read}%`)
   }
 
   const duration = positive(media.duration)

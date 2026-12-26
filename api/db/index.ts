@@ -39,6 +39,7 @@ export {
   createTagsRepository,
   createTabsRepository,
   createTextContentRepository,
+  createComicMetadataRepository,
   createValuesInMediaRepository,
   createValuesInTagRepository,
   createVideoMetadataRepository,

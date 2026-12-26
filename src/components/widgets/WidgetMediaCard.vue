@@ -155,6 +155,7 @@ import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
 import {findMediaTypeById, isVideoMediaType} from '@/utils/mediaType'
+import {comicReadPercent} from '@shared/comics'
 import {IMAGE_UNAVAILABLE_URL} from '@/utils/imageSource'
 import {isThumbUnavailable} from '@/utils/thumbSource'
 import ItemPreviewVideo from '@/components/items/ItemPreviewVideo.vue'
@@ -265,7 +266,10 @@ const continuePlayTime = computed(() => {
   return time > 0 ? time : undefined
 })
 
+const comicPercent = computed(() => comicReadPercent({...props.item, finished: props.item.comicFinished}))
+
 const progress = computed(() => {
+  if (props.item.pageCount) return comicPercent.value
   const duration = Number(props.item.duration || 0)
   const time = Number(props.item.time || 0)
   if (!duration) return 0
@@ -285,7 +289,7 @@ const metaLine = computed(() => {
     }
   }
 
-  const hasContinueProgress = props.variant === 'continue' && Number(props.item.time || 0) > 0
+  const hasContinueProgress = props.variant === 'continue' && (Number(props.item.time || 0) > 0 || comicPercent.value > 0)
   if (hasContinueProgress) {
     const percent = Math.round(progress.value)
     const percentText = t('home.widgets.continue_progress_short', {percent})

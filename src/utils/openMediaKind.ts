@@ -1,6 +1,7 @@
 import type {MediaType} from '@/types/stores'
 import {
   isAudioMediaType,
+  isComicMediaType,
   isImageMediaType,
   isTextMediaType,
   isVideoMediaType,
@@ -11,6 +12,7 @@ export type OpenMediaKind =
   | 'play-av'
   | 'view-image'
   | 'preview-text'
+  | 'read-comic'
   | 'open-path'
   | 'browse-list'
 
@@ -30,6 +32,7 @@ export function resolveOpenMediaKind(
   } = {},
 ): OpenMediaKind {
   if (isImageMediaType(mediaType)) return 'view-image'
+  if (isComicMediaType(mediaType)) return 'read-comic'
   if (isTextMediaType(mediaType)) {
     return isInAppTextPreviewPath(path) ? 'preview-text' : 'open-path'
   }

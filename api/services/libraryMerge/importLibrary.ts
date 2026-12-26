@@ -623,7 +623,7 @@ async function importRows(
     await report('links', 0, 1, undefined, true)
 
     const copyMetaTable = <T extends {mediaId: number}>(
-      table: typeof schema.videoMetadata | typeof schema.imageMetadata | typeof schema.textContent | typeof schema.mediaClipEmbeddings,
+      table: typeof schema.videoMetadata | typeof schema.imageMetadata | typeof schema.textContent | typeof schema.comicMetadata | typeof schema.mediaClipEmbeddings,
       rows: T[],
     ) => {
       for (const row of rows) {
@@ -659,6 +659,10 @@ async function importRows(
         copyMetaTable(
           schema.textContent,
           source.select().from(schema.textContent).where(inArray(schema.textContent.mediaId, chunk)).all(),
+        )
+        copyMetaTable(
+          schema.comicMetadata,
+          source.select().from(schema.comicMetadata).where(inArray(schema.comicMetadata.mediaId, chunk)).all(),
         )
         copyMetaTable(
           schema.mediaClipEmbeddings,

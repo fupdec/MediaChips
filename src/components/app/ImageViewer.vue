@@ -2077,6 +2077,7 @@ const shouldIgnoreViewerHotkeys = (event: KeyboardEvent): boolean => {
     || dialogsStore.error.show
     || dialogsStore.process.show
     || dialogsStore.textPreview.show
+    || dialogsStore.comicReader.show
   ) {
     return true
   }

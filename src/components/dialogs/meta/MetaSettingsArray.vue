@@ -441,7 +441,7 @@ import {aspectRatioPresets, type AspectRatioPreset} from '@/utils/tagAspectRatio
 import {ref, computed, onMounted, watch, nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
-import {isVideoMediaType, isImageMediaType, isAudioMediaType, isTextMediaType} from '@/utils/mediaType'
+import {isVideoMediaType, isImageMediaType, isAudioMediaType, isTextMediaType, isComicMediaType} from '@/utils/mediaType'
 import {approxAspectRatioParts} from '@/utils/aspectRatioParts'
 import {typedApi} from '@/services/typedApi'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
@@ -755,7 +755,8 @@ const checkPinnedMediaTypes = async () => {
       isVideoMediaType(toMediaType(item.mediaType)) ||
       isImageMediaType(toMediaType(item.mediaType)) ||
       isAudioMediaType(toMediaType(item.mediaType)) ||
-      isTextMediaType(toMediaType(item.mediaType))
+      isTextMediaType(toMediaType(item.mediaType)) ||
+      isComicMediaType(toMediaType(item.mediaType))
     )
     const becamePinned = pinStateInitialized.value && !isPinnedForMediaParser.value && nowPinned
     isPinnedForMediaParser.value = nowPinned

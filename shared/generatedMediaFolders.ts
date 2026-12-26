@@ -5,6 +5,7 @@ export const GENERATED_MEDIA_FOLDERS = {
   faces: 'media/videos/faces',
   'image-thumbs': 'media/images/thumbs',
   'audio-thumbs': 'media/audios/thumbs',
+  'comic-thumbs': 'media/comics/thumbs',
 } as const
 
 export type GeneratedMediaFolderKey = keyof typeof GENERATED_MEDIA_FOLDERS

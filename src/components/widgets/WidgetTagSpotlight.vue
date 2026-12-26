@@ -385,6 +385,7 @@ import {getDefaultMediaTypeId, findMediaTypeById} from '@/utils/mediaType'
 import {metaPath} from '@/composable/useLibraryNavItems'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic} from '@/utils/openComic'
 import {getMetaName} from '@/utils/metaI18n'
 import {isThumbUnavailable, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {
@@ -669,7 +670,9 @@ async function openMedia(item: MediaItem) {
   }
   if (kind === 'preview-text' || kind === 'open-path') {
     openTextMedia(item)
+    return
   }
+  if (kind === 'read-comic') openComic(item)
 }
 
 function runTip(tip: ParsedTagSpotlightTip) {

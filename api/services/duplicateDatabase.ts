@@ -3,6 +3,7 @@ import path from 'path'
 import fse from 'fs-extra'
 import {rimraf} from 'rimraf'
 import {GENERATED_MEDIA_FOLDERS} from '../../shared/generatedMediaFolders'
+import {COMIC_CACHE_FOLDER} from '../../shared/comics'
 
 const SQLITE_SIDE_FILES = new Set(['db.sqlite-wal', 'db.sqlite-shm'])
 const ALWAYS_SKIP_TOP_DIRS = new Set(['backups'])
@@ -11,6 +12,7 @@ const ALWAYS_SKIP_TOP_DIRS = new Set(['backups'])
 export function getGeneratedCacheSkipPaths(): string[] {
   return [
     'transcode_cache',
+    COMIC_CACHE_FOLDER,
     ...Object.values(GENERATED_MEDIA_FOLDERS),
   ]
 }

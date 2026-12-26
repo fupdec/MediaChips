@@ -28,7 +28,7 @@
           <template #after-overview>
             <MediaMarks v-if="isVideoMedia && media" :media-id="media.id" :video-path="media.path" class="mt-2" />
           </template>
-          <template v-if="!isAudioMedia && !isTextMedia && (isVideoMedia || thumb)" #rail-media>
+          <template v-if="!isAudioMedia && !isTextMedia && !isComicMedia && (isVideoMedia || thumb)" #rail-media>
             <EditDialogMediaPanel
               rail
               mode="media"
@@ -73,6 +73,16 @@
               min-height="240"
             >
               <v-icon size="72" color="grey">mdi-file-document-outline</v-icon>
+            </v-sheet>
+            <v-sheet
+              v-else-if="isComicMedia"
+              color="grey-darken-3"
+              rounded="lg"
+              class="d-flex align-center justify-center"
+              min-height="240"
+            >
+              <v-img v-if="thumb" :src="thumb" max-height="480"/>
+              <v-icon v-else size="72" color="grey">mdi-book-open-page-variant-outline</v-icon>
             </v-sheet>
             <EditDialogMediaPanel
               v-else-if="isVideoMedia"
@@ -163,6 +173,7 @@ import {
   isAudioMediaType,
   isImageMediaType,
   isTextMediaType,
+  isComicMediaType,
   isVideoMediaType,
 } from '@/utils/mediaType'
 
@@ -228,6 +239,7 @@ const currentMediaType = computed(() =>
 const isAudioMedia = computed(() => isAudioMediaType(currentMediaType.value))
 const isImageMedia = computed(() => isImageMediaType(currentMediaType.value))
 const isTextMedia = computed(() => isTextMediaType(currentMediaType.value))
+const isComicMedia = computed(() => isComicMediaType(currentMediaType.value))
 const isVideoMedia = computed(() => isVideoMediaType(currentMediaType.value))
 
 const navList = computed(() => itemsStore.itemsOnPage)

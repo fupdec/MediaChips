@@ -14,6 +14,8 @@ const MEDIA_TYPE_KEYS: Record<string, string> = {
   music: 'audio',
   text: 'text',
   texts: 'text',
+  comic: 'comic',
+  comics: 'comic',
   book: 'book',
   books: 'book',
   document: 'document',

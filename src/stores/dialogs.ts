@@ -95,6 +95,10 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       show: false,
       media: null as MediaItem | null,
     },
+    comicReader: {
+      show: false,
+      media: null as MediaItem | null,
+    },
     tagCategoryMerge: { show: false, categories: [] as Meta[] },
     bulkEditingItems: false,
     markAdding: {
@@ -430,6 +434,14 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     closeTextPreview() {
       this.textPreview.show = false
       this.textPreview.media = null
+    },
+    openComicReader(media: MediaItem) {
+      this.comicReader.media = {...media}
+      this.comicReader.show = true
+    },
+    closeComicReader() {
+      this.comicReader.show = false
+      this.comicReader.media = null
     },
     openTagCategoryMerge(categories: Meta[]) {
       this.tagCategoryMerge.categories = categories

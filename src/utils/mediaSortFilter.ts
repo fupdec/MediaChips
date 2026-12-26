@@ -5,6 +5,7 @@ import type { AssignedMeta } from '@/types/stores'
 import {
   getMediaTypeKey,
   isAudioMediaType,
+  isComicMediaType,
   isImageMediaType,
   isTextMediaType,
   isVideoMediaType,
@@ -129,6 +130,34 @@ export const MEDIA_SORT_PARAMS = [
     media_types: ['video', 'image'],
   },
   {
+    param: 'series',
+    icon: 'bookshelf',
+    textKey: 'comics.series',
+    types: ['media'],
+    media_types: ['comic'],
+  },
+  {
+    param: 'pageCount',
+    icon: 'file-multiple-outline',
+    textKey: 'comics.page_count',
+    types: ['media'],
+    media_types: ['comic'],
+  },
+  {
+    param: 'comicYear',
+    icon: 'calendar',
+    textKey: 'comics.year',
+    types: ['media'],
+    media_types: ['comic'],
+  },
+  {
+    param: 'comicReadAt',
+    icon: 'calendar-check',
+    textKey: 'comics.last_read',
+    types: ['media'],
+    media_types: ['comic'],
+  },
+  {
     param: 'shuffle',
     icon: 'shuffle-variant',
     textKey: 'filters.sort.shuffle',
@@ -216,6 +245,7 @@ const FILE_SORT_PARAMS = new Set(['path', 'filesize'])
 const VIDEO_SORT_PARAMS = new Set(['duration', 'bitrate', 'fps', 'codec', 'width', 'height'])
 const AUDIO_SORT_PARAMS = new Set(['duration', 'bitrate', 'codec'])
 const IMAGE_SORT_PARAMS = new Set(['width', 'height'])
+const COMIC_SORT_PARAMS = new Set(['series', 'pageCount', 'comicYear', 'comicReadAt'])
 
 /** Section order shared by the sort and group-by menus. */
 export const SORT_GROUP_ORDER = [
@@ -226,6 +256,7 @@ export const SORT_GROUP_ORDER = [
   'Video',
   'Image',
   'Audio',
+  'Comic',
   'Other',
 ] as const
 
@@ -260,6 +291,9 @@ export function getSortParamGroup(
   }
   if (AUDIO_SORT_PARAMS.has(key) && isAudioMediaType(mediaType)) {
     return 'Audio'
+  }
+  if (COMIC_SORT_PARAMS.has(key)) {
+    return 'Comic'
   }
   if (VIDEO_SORT_PARAMS.has(key)) {
     return 'Video'
@@ -360,6 +394,11 @@ export function getAllowedFilterParams(itemsType: string, mediaType: MediaType |
         params.add(item.param)
       }
     }
+    if (isComicMediaType(mediaType)) {
+      for (const item of Cols.comic || []) {
+        params.add(item.param)
+      }
+    }
   } else if (itemsType === 'tag') {
     for (const item of Cols.metaTag || []) {
       params.add(item.param)
@@ -419,7 +458,7 @@ export function getDuplicateMenuModes(
       {value: 'path', labelKey: 'filters.duplicates_menu_path', icon: 'mdi-folder'},
     ]
   }
-  if (isAudioMediaType(mediaType)) {
+  if (isAudioMediaType(mediaType) || isComicMediaType(mediaType)) {
     return [
       {value: 'fingerprint', labelKey: 'filters.duplicates_menu_fingerprint', icon: 'mdi-fingerprint'},
       {value: 'filesize', labelKey: 'filters.duplicates_menu_filesize', icon: 'mdi-harddisk'},
@@ -439,7 +478,7 @@ export function getDuplicatesGroupKey(
 ) {
   if (override) return override
   if (isImageMediaType(mediaType) || isTextMediaType(mediaType)) return 'path'
-  if (isAudioMediaType(mediaType) || isVideoMediaType(mediaType)) return 'fingerprint'
+  if (isAudioMediaType(mediaType) || isVideoMediaType(mediaType) || isComicMediaType(mediaType)) return 'fingerprint'
   return 'filesize'
 }
 

@@ -16,7 +16,7 @@ import path from 'path-browserify'
 // Card tile for media without a thumbnail — same calm look as the tag card
 // initials tile (see `.tag-thumb-placeholder`), with a type icon instead.
 const props = withDefaults(defineProps<{
-  type: 'image' | 'video' | 'audio'
+  type: 'image' | 'video' | 'audio' | 'comic'
   /** Source file path; its extension is shown as a small caption. */
   filePath?: string | null
 }>(), {
@@ -27,6 +27,7 @@ const ICONS = {
   image: 'mdi-image-outline',
   video: 'mdi-movie-open-outline',
   audio: 'mdi-music-note-outline',
+  comic: 'mdi-book-open-page-variant-outline',
 } as const
 
 const icon = computed(() => ICONS[props.type])

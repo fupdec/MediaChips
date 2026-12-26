@@ -3,6 +3,7 @@ import {
   MEDIA_TYPE_IMAGE,
   MEDIA_TYPE_AUDIO,
   MEDIA_TYPE_TEXT,
+  MEDIA_TYPE_COMIC,
   type MediaType,
   type MediaTypeFilterParam,
 } from '@/types/media'
@@ -12,6 +13,7 @@ export {
   MEDIA_TYPE_IMAGE,
   MEDIA_TYPE_AUDIO,
   MEDIA_TYPE_TEXT,
+  MEDIA_TYPE_COMIC,
 }
 
 export const normalizeMediaTypeKey = (value: unknown): string =>
@@ -42,11 +44,15 @@ export const isAudioFilePath = (filePath: string | null | undefined): boolean =>
 export const isTextMediaType = (mediaType: MediaType | null | undefined): boolean =>
   getMediaTypeKey(mediaType) === MEDIA_TYPE_TEXT
 
+export const isComicMediaType = (mediaType: MediaType | null | undefined): boolean =>
+  getMediaTypeKey(mediaType) === MEDIA_TYPE_COMIC
+
 export const isEditableMediaType = (mediaType: MediaType | null | undefined): boolean =>
   isVideoMediaType(mediaType) ||
   isImageMediaType(mediaType) ||
   isAudioMediaType(mediaType) ||
-  isTextMediaType(mediaType)
+  isTextMediaType(mediaType) ||
+  isComicMediaType(mediaType)
 
 export const isManagedMediaType = (mediaType: MediaType | null | undefined): boolean =>
   isEditableMediaType(mediaType)
@@ -125,6 +131,7 @@ export const getMediaDeleteAssetFolder = (mediaType: MediaType | null | undefine
   if (key === MEDIA_TYPE_IMAGE) return 'images'
   if (key === MEDIA_TYPE_AUDIO) return 'audios'
   if (key === MEDIA_TYPE_TEXT) return 'texts'
+  if (key === MEDIA_TYPE_COMIC) return 'comics'
   return null
 }
 

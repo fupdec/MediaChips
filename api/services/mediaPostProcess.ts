@@ -10,6 +10,7 @@ import {
   isImageMediaType,
   isAudioMediaType,
   isTextMediaType,
+  isComicMediaType,
 } from '../utils/mediaType'
 import { createVideoMetadataRepository } from '../db/repositories/videoMetadata'
 import { createImageMetadataRepository } from '../db/repositories/imageMetadata'
@@ -21,6 +22,7 @@ import {
   type MediaCreatedKind,
 } from './mediaSystemDates'
 import {findFolderThumbPath, writeFolderThumbTo} from './folderThumb'
+import {comics} from './comics'
 import path from 'path'
 
 function createMediaPostProcessor({
@@ -191,6 +193,15 @@ function createMediaPostProcessor({
     await applyMediaCreatedAt(media.id, textPath, 'other')
   }
 
+  async function indexComicMedia(mediaId: unknown, comicPath: string) {
+    try {
+      await comics.index(db, Number(mediaId), comicPath)
+    } catch (error: unknown) {
+      console.error(`Comic indexing failed for ${comicPath}:`, error instanceof Error ? error.message : String(error))
+    }
+    await applyMediaCreatedAt(mediaId, comicPath, 'other')
+  }
+
   async function processNewMedia(media: {id?: unknown; path?: unknown}, mediaType: MediaTypeLike) {
     if (isRemoteMediaPath(media.path)) return
     if (isVideoMediaType(mediaType)) {
@@ -210,6 +221,11 @@ function createMediaPostProcessor({
 
     if (isTextMediaType(mediaType)) {
       await processTextMedia(media)
+      return
+    }
+
+    if (isComicMediaType(mediaType)) {
+      await indexComicMedia(media.id, String(media.path || ''))
     }
   }
 
@@ -366,6 +382,11 @@ function createMediaPostProcessor({
 
     if (isTextMediaType(mediaType)) {
       await refreshTextMedia(mediaId, mediaPath)
+      return
+    }
+
+    if (isComicMediaType(mediaType)) {
+      await indexComicMedia(mediaId, mediaPath)
     }
   }
 

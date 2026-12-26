@@ -65,7 +65,11 @@ it('upgrades tagged 1.12.0 data and preserves identity and metadata across resta
     expect(location).toBeTruthy()
     installChangeHistory(db)
     withChangeOperation('upgrade-test', () => db.exec('UPDATE media SET rating=3 WHERE id=42'))
-    db.exec(`INSERT INTO verifiedMediaCopies(id,mediaId,path,version,sha256,size,contentType,verifiedAt)
+    // The comics type is added to a library created before it existed, hidden and only once.
+    expect(db.prepare("SELECT extensions, hidden FROM mediaTypes WHERE custom = 0 AND type = 'comic'").all())
+      .toEqual([{extensions: 'cbz,cbr,cb7,cbt', hidden: 1}])
+    db.exec(`INSERT INTO comicMetadata(mediaId,format,pageCount,series,currentPage,finished,userDirection,readAt) VALUES(42,'zip',20,'Серия',7,0,'rtl','now');
+      INSERT INTO verifiedMediaCopies(id,mediaId,path,version,sha256,size,contentType,verifiedAt)
       VALUES('copy',42,'/Другой компьютер/фильм.mp4','v','hash',100,'video/mp4','now');
       INSERT INTO mediaCopyPreferences(mediaId,copyId) VALUES(42,'copy');
       INSERT INTO tagPhotos(id,tagId,sortOrder,source,width,height,favorite,caption,year,sourceMediaId,phash,createdAt) VALUES(1,71,0,'upload',640,480,1,'Подпись',2019,42,'ffff0000ffff0000','now');
@@ -77,7 +81,7 @@ it('upgrades tagged 1.12.0 data and preserves identity and metadata across resta
       INSERT INTO copyDiscoveryJobs(id,state,method,roots,createdAt,updatedAt) VALUES('job','paused','sha256','[]','now','now');
       INSERT INTO automaticTagAssignments(mediaId,tagId,metaId,neighborIds,createdAt) VALUES(42,71,7,'[43,44]','now');
       INSERT INTO automaticTagScans(mediaId,signature,embeddingUpdatedAt) VALUES(42,'revision','now');`)
-    const snapshotTables = [...tables, 'mediaLocations', 'sourceConnections', 'verifiedMediaCopies', 'mediaCopyPreferences', 'sceneIdentifications', 'tagPhotos', 'tagImageSlots', 'galleries', 'galleryImages', 'tagsInGalleries', 'changeHistory', 'copyDiscoveryJobs', 'automaticTagAssignments', 'automaticTagScans']
+    const snapshotTables = [...tables, 'mediaLocations', 'sourceConnections', 'verifiedMediaCopies', 'mediaCopyPreferences', 'sceneIdentifications', 'tagPhotos', 'tagImageSlots', 'galleries', 'galleryImages', 'tagsInGalleries', 'changeHistory', 'copyDiscoveryJobs', 'automaticTagAssignments', 'automaticTagScans', 'comicMetadata', 'mediaTypes']
     const snapshot = () => Object.fromEntries(snapshotTables.map(t => [t, db.prepare(`SELECT * FROM "${t}" ORDER BY rowid`).all()]))
     const upgraded = snapshot()
     const archive = path.join(root, 'upgrade.zip')
@@ -126,11 +130,10 @@ it('gives existing tag categories the generic kind when upgrading', async () => 
   }
 })
 
-
 it('adds saved-view quick filters without changing existing views', async () => {
   const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
   const {runDrizzleMigrations} = await import('./drizzleMigrations')
-  const handle = createTestDb('saved-quick-upgrade', '0055_marks_lookup_indexes')
+  const handle = createTestDb('saved-quick-upgrade', '0056_comic_metadata')
   try {
     handle.sqlite.exec(`
       INSERT INTO savedFilters (id, name, mediaTypeId, sortBy, sortDir, createdAt, updatedAt)

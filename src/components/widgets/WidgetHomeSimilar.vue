@@ -110,6 +110,7 @@ import {openLibrarySetupWizardQuery} from '@/composable/useLibrarySetupWizard'
 import {loadHomeMediaThumbs} from '@/utils/homeMediaThumbs'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic} from '@/utils/openComic'
 import {findMediaTypeById} from '@/utils/mediaType'
 import WidgetMediaCard from '@/components/widgets/WidgetMediaCard.vue'
 import HomeCardSkeleton from '@/components/widgets/HomeCardSkeleton.vue'
@@ -178,6 +179,10 @@ async function onOpen(item: HomeMediaItem) {
   }
   if (kind === 'preview-text' || kind === 'open-path') {
     openTextMedia(item)
+    return
+  }
+  if (kind === 'read-comic') {
+    openComic(item)
     return
   }
   await openMediaList({mediaTypeId: item.mediaTypeId})

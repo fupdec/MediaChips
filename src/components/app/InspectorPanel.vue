@@ -400,6 +400,7 @@ import {
   isAudioMediaType,
   isImageMediaType,
   isTextMediaType,
+  isComicMediaType,
   isVideoMediaType,
 } from '@/utils/mediaType'
 import {
@@ -663,6 +664,7 @@ const fallbackIcon = computed(() => {
   if (isImageMediaType(mediaType.value ?? undefined)) return 'mdi-image-outline'
   if (isAudioMediaType(mediaType.value ?? undefined)) return 'mdi-music-note'
   if (isTextMediaType(mediaType.value ?? undefined)) return 'mdi-file-document-outline'
+  if (isComicMediaType(mediaType.value ?? undefined)) return 'mdi-book-open-page-variant-outline'
   return 'mdi-video-outline'
 })
 
@@ -678,6 +680,7 @@ const mediaThumbSrc = computed(() => {
   if (isImageMediaType(mediaType.value ?? undefined)) folder = 'images'
   else if (isAudioMediaType(mediaType.value ?? undefined)) folder = 'audio'
   else if (isTextMediaType(mediaType.value ?? undefined)) folder = 'text'
+  else if (isComicMediaType(mediaType.value ?? undefined)) folder = 'comics'
   else if (!isVideoMediaType(mediaType.value ?? undefined)) folder = 'videos'
 
   if (isVideoMediaType(mediaType.value ?? undefined)) {

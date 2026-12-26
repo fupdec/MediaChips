@@ -30,6 +30,7 @@ import {
 } from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic, setComicFinished} from '@/utils/openComic'
 import {isInAppTextPreviewPath} from '@/utils/textPreview'
 import {setNotification} from '@/services/notificationService'
 import {notificationContext} from '@/utils/notificationContext'
@@ -527,6 +528,18 @@ export default function useItemContextMenu(
       group.push(menuItem(t('context_menu.open_image_file'), 'file-image', () => {
         openPath(mediaPageItemPath(item, type))
       }))
+    }
+
+    if (resolveOpenMediaKind(mediaType) === 'read-comic' && isMediaPageItem(item, type)) {
+      const finished = Boolean(Number(item.comicFinished))
+      const started = !finished && Number(item.currentPage) > 0
+      group.push(menuItem(t(started ? 'comics.continue_reading' : 'comics.read'), 'book-open-page-variant-outline', () => {
+        openComic(item)
+      }))
+      group.push(finished || started
+        ? menuItem(t('comics.mark_unread'), 'book-remove-outline', () => { void setComicFinished(item, false) })
+        : menuItem(t('comics.mark_read'), 'book-check-outline', () => { void setComicFinished(item, true) }))
+      group.push(menuItem(t('comics.open_external'), 'open-in-new', () => { void openPath(mediaPageItemPath(item, type)) }))
     }
 
     const path = mediaPageItemPath(item, type)

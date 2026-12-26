@@ -35,6 +35,7 @@ export function copyGeneratedMediaAssets(options: {
     {rel: GENERATED_MEDIA_FOLDERS.grids, name: (id) => `${id}.jpg`},
     {rel: GENERATED_MEDIA_FOLDERS['image-thumbs'], name: (id) => `${id}.jpg`},
     {rel: GENERATED_MEDIA_FOLDERS['audio-thumbs'], name: (id) => `${id}.jpg`},
+    {rel: GENERATED_MEDIA_FOLDERS['comic-thumbs'], name: (id) => `${id}.jpg`},
   ]
 
   for (const entry of pairCopies) {

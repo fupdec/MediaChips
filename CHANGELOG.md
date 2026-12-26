@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Global search can show a media result in the library without opening it. Enter and a click still open the item. If filters hide the card, the app asks before opening it without those filters and can restore them.
+- Comics: a new built-in media type for CBZ, CBR, CB7 and CBT files (turn it on in Settings → Media types). Cards show the cover, the series and issue from ComicInfo.xml, the page count and how much has been read. The built-in reader has single-page, two-page and vertical layouts, left-to-right and right-to-left (manga) reading, page thumbnails, zoom, full screen, keyboard, wheel and swipe control, and remembers the page, the layout and the direction of every comic. Comics can be sorted by series, pages, year and last reading, filtered by series, authors, publisher, genre, year and finished state, found by the text of ComicInfo.xml, marked as read or unread, and continued from the home page. Only comics stored on this computer can be read; password-protected archives are not supported.
 - Move history and guarded restore for new tag organization runs. Both directions require a single volume with hard links and never fall back to copying.
 - Organize by tags now previews local file moves, explains skips and lets you exclude files before confirming. Missing tag folders are created during the move.
 - AI video upscale for videos in the library (card menu → File operations → AI upscale…): a free local Real-ESRGAN engine restores and enlarges old low-resolution videos 2×, 3× or 4× on the GPU, in a fast video mode or a slower detailed mode. The result is saved as a new MP4 next to the original or in a chosen folder and can be added to the library as a new card; the original is never changed. The engine (about 50 MB) is downloaded on the first run, and jobs keep running in the Tasks panel after the dialog is closed.
@@ -37,12 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
 - On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
 - Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
-- Simplified first import on Home.
-- Mobile search gives the query more space. Secondary phone actions moved into More.
-- The media editor puts fields before file details.
-- Numbered cards keep the number visible.
-- Collapsed filters show individually removable conditions.
-- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback.
+- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback. Mobile search gives the query more space, collapsed filters show individually removable conditions, numbered cards keep the number visible, and the media editor puts fields before file details.
+
+- Simplified first import on Home and moved secondary phone actions into More.
 - Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
 - The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
 - On phones, the editor keeps a row of buttons at the top that jump to the file, tags and other sections.

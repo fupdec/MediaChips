@@ -271,9 +271,10 @@ import {
   buildFavoritesFilters,
   buildInboxFilters,
 } from "@/utils/homeMediaListFilters"
-import {findMediaTypeById, isAudioMediaType, isVideoMediaType} from "@/utils/mediaType"
+import {findMediaTypeById, isAudioMediaType, isComicMediaType, isVideoMediaType} from "@/utils/mediaType"
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
+import {openComic} from '@/utils/openComic'
 import HomeWidgetRenderer from '@/components/widgets/HomeWidgetRenderer.vue'
 import HomeHighlights from '@/components/widgets/HomeHighlights.vue'
 import DialogHomeWidgets from '@/components/dialogs/DialogHomeWidgets.vue'
@@ -425,11 +426,21 @@ async function openMediaItem(item: MediaItem) {
     return
   }
 
+  if (kind === 'read-comic') {
+    openComic(item)
+    return
+  }
+
   await openMediaList({mediaTypeId: item.mediaTypeId})
 }
 
 async function openContinueItem(item: MediaItem) {
   const mediaType = findMediaTypeById(store.mediaTypes, item.mediaTypeId)
+
+  if (isComicMediaType(mediaType)) {
+    openComic(item)
+    return
+  }
 
   if (!isVideoMediaType(mediaType) && !isAudioMediaType(mediaType)) {
     await openMediaList({sortBy: 'viewedAt', sortDir: 'desc', mediaTypeId: item.mediaTypeId})

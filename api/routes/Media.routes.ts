@@ -35,6 +35,7 @@ import {
 import createMediaController from '../controllers/Media.controller'
 import {createMediaCopiesBulkController, DetachCopiesQuerySchema, DetachCopiesApplySchema} from '../controllers/MediaCopiesBulk.controller'
 import {createMediaSubtitlesController} from '../controllers/MediaSubtitles.controller'
+import {ComicProgressSchema, ComicViewSchema, createMediaComicController} from '../controllers/MediaComic.controller'
 import {listCatalogSources} from '../services/mediaCatalogSources'
 
 export default function registerRoutes(app: Express, db: ApiDb) {
@@ -42,6 +43,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   const router = express.Router()
   const relink = createMediaRelinkController(db)
   const subtitles = createMediaSubtitlesController(db)
+  const comic = createMediaComicController(db)
   const relinkItem = z.object({
     id: z.number().int().positive(),
     oldPath: z.string().min(1),
@@ -113,6 +115,11 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   router.get('/:id/subtitles', subtitles.list)
   router.get('/:id/subtitles/:name', subtitles.read)
+
+  router.get('/:id/comic', comic.details)
+  router.get('/:id/comic/pages/:index', comic.page)
+  router.put('/:id/comic/progress', validateBody(ComicProgressSchema), comic.progress)
+  router.put('/:id/comic/view', validateBody(ComicViewSchema), comic.view)
 
   router.get('/:id', Media.getOneById)
 

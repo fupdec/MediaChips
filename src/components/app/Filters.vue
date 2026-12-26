@@ -295,7 +295,7 @@ import {
   getCurrentMediaType,
   isImageMediaType,
   isVideoMediaType,
-  isAudioMediaType,
+  isAudioMediaType, isComicMediaType,
 } from '@/utils/mediaType'
 import {sanitizeFiltersForMediaType} from '@/utils/mediaSortFilter'
 import {registerItemsFiltersController} from '@/composable/itemsFiltersController'
@@ -593,6 +593,12 @@ const init = () => {
       const audio = withFilterI18n(cols.audio || [], "Audio")
       audio.sort((a, b) => translateFilterText(a) > translateFilterText(b) ? 1 : translateFilterText(b) > translateFilterText(a) ? -1 : 0)
       listByArray = [...listByArray, ...audio]
+    }
+
+    if (isComicMediaType(currentMediaType.value)) {
+      const comic = withFilterI18n(cols.comic || [], "Comic")
+      comic.sort((a, b) => translateFilterText(a).localeCompare(translateFilterText(b)))
+      listByArray = [...listByArray, ...comic]
     }
   } else if (ITEMS.value.type === 'tag') {
     const metaTag = withFilterI18n(cols.metaTag || [], "Tag")

@@ -19,11 +19,16 @@ const MEDIA_HOME_SELECT = `SELECT media.id,
   videoMetadata.duration,
   videoMetadata.time,
   COALESCE(videoMetadata.width, imageMetadata.width) AS width,
-  COALESCE(videoMetadata.height, imageMetadata.height) AS height`
+  COALESCE(videoMetadata.height, imageMetadata.height) AS height,
+  comicMetadata.pageCount,
+  comicMetadata.currentPage,
+  comicMetadata.finished AS comicFinished,
+  comicMetadata.readAt AS comicReadAt`
 
 const MEDIA_HOME_FROM = `FROM media
 LEFT JOIN videoMetadata ON media.id = videoMetadata.mediaId
-LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId`
+LEFT JOIN imageMetadata ON media.id = imageMetadata.mediaId
+LEFT JOIN comicMetadata ON media.id = comicMetadata.mediaId`
 
 const mapHomeItem = (row: AnyRecord) => ({
   id: row.id,
@@ -43,6 +48,10 @@ const mapHomeItem = (row: AnyRecord) => ({
   time: row.time,
   width: row.width,
   height: row.height,
+  pageCount: row.pageCount,
+  currentPage: row.currentPage,
+  comicFinished: row.comicFinished,
+  comicReadAt: row.comicReadAt,
   tags: [],
   values: [],
   key: String(row.id),
@@ -74,7 +83,21 @@ async function getContinueWatching(db: ApiDb, limit = 12) {
        )
      ORDER BY media.viewedAt DESC
      LIMIT :limit`, {limit})
-  return rows.map(mapHomeItem)
+  const comics = queryAll(db, `${MEDIA_HOME_SELECT}
+     ${MEDIA_HOME_FROM}
+     WHERE comicMetadata.currentPage > 0
+       AND comicMetadata.finished = 0
+       AND comicMetadata.readAt IS NOT NULL
+       AND ${MEDIA_NOT_IN_TRASH_SQL}
+     ORDER BY comicMetadata.readAt DESC
+     LIMIT :limit`, {limit})
+  if (!comics.length) return rows.map(mapHomeItem)
+  // The reading date also exists when counting views is turned off.
+  const lastOpened = (row: AnyRecord) => new Date(String(row.comicReadAt || row.viewedAt)).getTime() || 0
+  return [...rows, ...comics]
+    .sort((a, b) => lastOpened(b) - lastOpened(a))
+    .slice(0, limit)
+    .map(mapHomeItem)
 }
 
 async function getFavoriteMedia(db: ApiDb, limit = 12) {
