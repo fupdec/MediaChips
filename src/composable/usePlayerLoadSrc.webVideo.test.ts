@@ -99,6 +99,17 @@ describe('web video quality changes and recovery', () => {
     expect(player.playbackError).toBe(false)
   })
 
+  it.each([[17, false], [18, true]])('in mpv with video 17 on screen, opening %s stops the old file: %s', async (id, stops) => {
+    const media = {...item, id, path: `/tmp/${id}.mp4`}
+    player.nativeEngine = true
+    player.media = {...item, path: '/tmp/17.mp4'}
+    player.playlist = [{...media, key: String(id)} as PlayerPlaylistItem]
+    const removeAttribute = vi.spyOn(video, 'removeAttribute')
+    await loader.loadSrc(media)
+    expect(removeAttribute.mock.calls.some(([name]) => name === 'src')).toBe(stops)
+    expect(video.getAttribute('src')).toBe(`/tmp/${id}.mp4`)
+  })
+
   it('still tries original playback if the advisory probe request fails', async () => {
     vi.mocked(fetchPlayableInfo).mockRejectedValueOnce(new Error('probe unavailable'))
     const media = {...item, path: '/tmp/movie.mp4'}

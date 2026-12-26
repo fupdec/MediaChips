@@ -60,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams.
+- While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams. Reloading within the same video (transcoding, seeking, quality change) keeps its last frame instead of flashing the thumbnail.
 - The player seek bar no longer drops onto the transport buttons. It stays in the timeline instead of being pinned from a measured offset.
 - Mark range bars on the player timeline keep their own height again and sit centred on the seek track, together with the hover highlight.
 - “Download to this device” in the desktop app opened the system browser. The app now asks where to save the file and downloads it itself, with progress, a stop button and a notification that opens the folder; the download is also listed in the operations history of Manage originals.

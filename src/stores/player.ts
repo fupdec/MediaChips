@@ -68,8 +68,10 @@ export const usePlayerStore = defineStore('player', {
     /** Reported by the server once it picked the copy (or offline cache) it streams from. */
     playbackSourceInfo: null as PlaybackSourceInfo | null,
     webVideoFrameReady: false,
-    /** True while a new file is opening and the previous picture must stay covered. */
+    /** True while a file is opening: see usePlayerOpeningPicture for what covers the player. */
     mediaOpening: false,
+    /** Bumped right before the current video gets another source, so its last frame can be held. */
+    sourceReplaceCount: 0,
 
     duration: 1,
     volume: 1,

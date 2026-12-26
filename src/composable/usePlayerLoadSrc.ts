@@ -36,6 +36,7 @@ import {
   playlistItemKey,
 } from '@/utils/mediaItem'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import {playerPictureKey} from '@/utils/playerOpeningPoster'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 
 import {startNativeAt} from '@/services/nativePlayer'
@@ -304,8 +305,13 @@ export function createPlayerLoadSrc({
       // (or keep playing) while the next source is still being prepared.
       if (playerStore.player) {
         playerStore.player.pause()
-        playerStore.player.removeAttribute('src')
-        playerStore.player.load()
+        // mpv keeps the last frame until the next file decodes, which is wanted within one video.
+        const keepNativeFrame = playerStore.nativeEngine
+          && playerPictureKey(playerStore.media) === playerPictureKey(media)
+        if (!keepNativeFrame) {
+          playerStore.player.removeAttribute('src')
+          playerStore.player.load()
+        }
       }
       liveSession.resetTranscodeState()
       state.directPlaybackFallbackAttempted = false
@@ -633,7 +639,6 @@ export function createPlayerLoadSrc({
     })
     isReady.value = false
     playerStore.playbackError = false
-    playerStore.mediaOpening = true
     playerStore.active = true
     const foundIndex = playerStore.playlist.findIndex((item) => {
       if (media.key && item.key) return item.key === media.key
@@ -641,6 +646,8 @@ export function createPlayerLoadSrc({
       return Number(item.id) === Number(media.id)
     })
     if (foundIndex >= 0) playerStore.nowPlaying = foundIndex
+    // After the index: the opening picture depends on which video it is.
+    playerStore.mediaOpening = true
     updatePlayerWindowTitle(media)
     await nextTick()
     const startTime = time != null && Number.isFinite(Number(time))

@@ -273,6 +273,7 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
         seekLiveStream(time)
       }
       markLiveTranscodeSession(mediaId)
+      playerStore.sourceReplaceCount += 1
       playerStore.player.src = buildLiveStreamUrl(
         buildApiUrl,
         mediaId,
@@ -355,6 +356,7 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
       seekLiveStream(time)
     }
     markLiveTranscodeSession(mediaId)
+    playerStore.sourceReplaceCount += 1
     videoEl.src = buildLiveStreamUrl(
       buildApiUrl,
       mediaId,
@@ -390,6 +392,7 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
     playerStore.liveTranscodeOfferable = true
     if (!playerStore.active) return
     const seekGeneration = ++state.liveStreamSeekGeneration
+    playerStore.sourceReplaceCount += 1
     videoEl.src = buildVideoStreamUrl(buildApiUrl, mediaId, 'direct')
     playerStore.currentTime = time
     try {
@@ -435,6 +438,7 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
     playerStore.playbackError = false
     playerStore.liveStreamOffset = nextChunkStart
     playerStore.bufferedRanges = []
+    playerStore.sourceReplaceCount += 1
     playerStore.player.src = buildLiveStreamUrl(
       buildApiUrl,
       state.currentLiveMediaId,
@@ -532,6 +536,7 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
     playerStore.playbackError = false
     playerStore.liveStreamOffset = seekTime
     playerStore.bufferedRanges = []
+    playerStore.sourceReplaceCount += 1
     playerStore.player.src = buildLiveStreamUrl(
       buildApiUrl,
       state.currentLiveMediaId,
@@ -614,6 +619,7 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
     playerStore.liveStreamOffset = time
     playerStore.bufferedRanges = []
     playerStore.currentTime = time
+    playerStore.sourceReplaceCount += 1
     playerStore.player.src = buildLiveStreamUrl(
       buildApiUrl,
       liveMediaId,

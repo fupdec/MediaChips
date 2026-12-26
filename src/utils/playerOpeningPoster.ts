@@ -57,3 +57,28 @@ export function createPlayerOpeningPosterGate() {
     },
   }
 }
+
+/** Identifies the video behind a playlist item: clips and marks of one file share its picture. */
+export function playerPictureKey(item: {id?: number | null; path?: string | null} | null | undefined): string {
+  if (!item) return ''
+  const id = Number(item.id)
+  return id > 0 ? `id:${id}` : item.path ? `path:${item.path}` : ''
+}
+
+const HELD_FRAME_MAX_SIDE = 1920
+
+/** Copy the frame on screen; false when the element has none. The canvas is only shown, never read back. */
+export function drawHeldFrame(canvas: HTMLCanvasElement | null, video: HTMLVideoElement | null | undefined): boolean {
+  if (!canvas || !video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return false
+  const scale = Math.min(1, HELD_FRAME_MAX_SIDE / Math.max(video.videoWidth, video.videoHeight))
+  try {
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) return false
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    return true
+  } catch {
+    return false
+  }
+}

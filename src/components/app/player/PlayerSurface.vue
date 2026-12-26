@@ -91,14 +91,21 @@
             :style="videoStyle"
             :class="{ 'audio-hidden': isAudioMode }"
             :autoplay="!player.usesLiveTranscode && !player.paused"
-            :poster="videoPoster"
             preload="metadata"
             playsinline
           />
 
-          <!-- Cover the previous file until the opening one has a frame of its own. -->
+          <!-- Same video, new source (transcode, seek, quality): keep its last frame. -->
+          <div
+            v-show="heldFrameVisible && !isAudioMode && !showPlaybackError"
+            class="player-video-poster player-held-frame"
+            aria-hidden="true"
+          >
+            <canvas ref="heldFrameEl" :style="videoStyle"/>
+          </div>
+          <!-- Another video: cover the previous one until the opening one has a frame of its own. -->
           <img
-            v-if="openingPosterVisible && videoPoster && !isAudioMode && !showPlaybackError"
+            v-if="posterVisible && videoPoster && !isAudioMode && !showPlaybackError"
             :key="videoPoster"
             :src="videoPoster"
             class="player-video-poster"
@@ -106,7 +113,7 @@
             draggable="false"
           >
           <div
-            v-else-if="openingPosterVisible && !isAudioMode && !showPlaybackError"
+            v-else-if="posterVisible && !isAudioMode && !showPlaybackError"
             class="player-video-poster"
             aria-hidden="true"
           />
@@ -284,11 +291,8 @@ import {useNativePlayerProps} from '@/composable/useNativePlayerProps'
 import {useRemotePlaybackSpeed} from '@/composable/useRemotePlaybackSpeed'
 import {useAppStore} from '@/stores/app'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
-import {
-  createPlayerOpeningPosterGate,
-  readPlayerOpeningSrc,
-  resolvePlayerOpeningPosterUrl,
-} from '@/utils/playerOpeningPoster'
+import {resolvePlayerOpeningPosterUrl} from '@/utils/playerOpeningPoster'
+import {usePlayerOpeningPicture} from '@/composable/usePlayerOpeningPicture'
 import {isWebVideoPath} from '@shared/webVideo'
 import {isCloudMediaPath} from '@shared/cloudAccounts'
 import {driveFileViewUrl, isDriveMediaPath} from '@shared/cloudDrive'
@@ -482,80 +486,8 @@ useNativeVideoRect(
 )
 useNativePlayerProps(playerStore, surfaceSize)
 
-// Until the opened file shows its first frame, HTML5 and mpv still hold the previous picture.
-const openingPosterGate = createPlayerOpeningPosterGate()
-const openingPosterVisible = ref(false)
-let posterRevealTimer = 0
-let detachPosterListeners: (() => void) | null = null
-const hideOpeningPoster = () => {
-  window.clearTimeout(posterRevealTimer)
-  openingPosterVisible.value = false
-  playerStore.mediaOpening = false
-}
-const scheduleOpeningPosterCheck = () => {
-  window.clearTimeout(posterRevealTimer)
-  posterRevealTimer = window.setTimeout(() => {
-    tryRevealOpeningPoster()
-  }, 250)
-}
-const tryRevealOpeningPoster = () => {
-  const el = playerStore.player
-  const src = readPlayerOpeningSrc(el)
-  openingPosterGate.noteSrc(src)
-  if (!openingPosterVisible.value && !playerStore.mediaOpening) return
-  if (!openingPosterGate.canReveal({
-    src,
-    readyState: el?.readyState ?? 0,
-    seeking: Boolean(el?.seeking),
-    webVideoLoading: playerStore.webVideoLoading,
-    playbackError: playerStore.playbackError,
-  })) {
-    if (playerStore.mediaOpening) scheduleOpeningPosterCheck()
-    return
-  }
-  window.clearTimeout(posterRevealTimer)
-  // mpv reports loadeddata a hair before the picture is actually on screen.
-  const delay = playerStore.nativeEngine ? 200 : 0
-  if (delay > 0) posterRevealTimer = window.setTimeout(hideOpeningPoster, delay)
-  else hideOpeningPoster()
-}
-watch(() => playerStore.mediaOpening, (opening) => {
-  window.clearTimeout(posterRevealTimer)
-  if (!opening) {
-    if (!playerStore.webVideoLoading) openingPosterVisible.value = false
-    return
-  }
-  openingPosterGate.begin(readPlayerOpeningSrc(playerStore.player))
-  openingPosterVisible.value = true
-  tryRevealOpeningPoster()
-}, {flush: 'sync', immediate: true})
-watch(() => [playerStore.webVideoLoading, playerStore.playbackError] as const, () => {
-  tryRevealOpeningPoster()
-})
-watch(() => playerStore.player, (el) => {
-  detachPosterListeners?.()
-  detachPosterListeners = null
-  if (!el) return
-  const onReady = () => tryRevealOpeningPoster()
-  const onError = () => hideOpeningPoster()
-  el.addEventListener('playing', onReady)
-  el.addEventListener('loadeddata', onReady)
-  el.addEventListener('canplay', onReady)
-  el.addEventListener('seeked', onReady)
-  el.addEventListener('error', onError)
-  detachPosterListeners = () => {
-    el.removeEventListener('playing', onReady)
-    el.removeEventListener('loadeddata', onReady)
-    el.removeEventListener('canplay', onReady)
-    el.removeEventListener('seeked', onReady)
-    el.removeEventListener('error', onError)
-  }
-  tryRevealOpeningPoster()
-}, {immediate: true})
-onBeforeUnmount(() => {
-  window.clearTimeout(posterRevealTimer)
-  detachPosterListeners?.()
-})
+const heldFrameEl = ref<HTMLCanvasElement | null>(null)
+const {heldFrameVisible, posterVisible} = usePlayerOpeningPicture(playerStore, heldFrameEl)
 // Separate player window only. Drop any leftover embedded hole from older sessions / HMR.
 watch([nativeChromeOn, isPlayerWindow], ([on, standalone]) => {
   const root = document.documentElement
