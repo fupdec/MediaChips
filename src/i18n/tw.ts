@@ -1726,6 +1726,7 @@ const tw = {
       mute_card_tag_colors: '淡化卡片上的標籤顏色',
       show_default_metadata: '顯示預設中繼資料',
       show_bookmark_on_card: '在卡片上顯示書籤',
+      show_remote_source_badge: '在影片卡片上顯示遠端來源圖示',
       show_thumb_resolution: '在縮圖上顯示解析度',
       label_chips_default_metadata: '預設中繼資料使用標籤樣式',
       filesize: '檔案大小',

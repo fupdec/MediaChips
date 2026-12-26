@@ -91,6 +91,7 @@ describe('settings search', () => {
     }
     expect(searchSettings(items(en),'conversion resolution').map(item=>item.section)).toContain('video_player')
     expect(searchSettings(items(ru),'разрешение конвертации').map(item=>item.section)).toContain('video_player')
+    expect(searchSettings(items(ru), 'значок источника').map(item => item.section)).toContain('appearance_cards')
     expect(searchSettings(items(en),'Dropbox').map(item=>item.section)).toContain('sources')
     expect(searchSettings(items(en),'CLIP').map(item=>item.section)).toContain('clip_embedding_backfill')
     expect(searchSettings(items(ru),'слайд').map(item=>item.section)).toContain('appearance_image_viewer')

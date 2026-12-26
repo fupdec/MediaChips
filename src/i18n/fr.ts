@@ -2859,6 +2859,7 @@ const fr = {
       mute_card_tag_colors: 'Atténuer les couleurs des étiquettes sur les cartes',
       show_default_metadata: 'Afficher les métadonnées par défaut',
       show_bookmark_on_card: 'Afficher le signet sur les cartes',
+      show_remote_source_badge: 'Afficher l’icône de la source distante sur les fiches vidéo',
       show_thumb_resolution: 'Afficher la résolution sur les miniatures',
       label_chips_default_metadata: 'Utilisation des puces d\'étiquettes pour les métadonnées par défaut',
       filesize: 'Taille du fichier',

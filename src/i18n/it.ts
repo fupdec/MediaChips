@@ -1726,6 +1726,7 @@ const it = {
       mute_card_tag_colors: 'Attenua i colori dei tag sulle schede',
       show_default_metadata: 'Mostra i metadati predefiniti',
       show_bookmark_on_card: 'Mostra il segnalibro sulle schede',
+      show_remote_source_badge: 'Mostra l’icona della sorgente remota sulle schede video',
       show_thumb_resolution: 'Mostra la risoluzione sulle miniature',
       label_chips_default_metadata: 'Etichetta dei chip usata per i metadati predefiniti',
       filesize: 'Dimensione file',

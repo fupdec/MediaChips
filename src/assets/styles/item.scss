@@ -1738,10 +1738,15 @@
     pointer-events: auto;
     cursor: pointer;
   }
+  .duration ~ .item-remote-source-badge {
+    // Duration has one line of text and 0.4em padding on each side.
+    bottom: calc(var(--chip-gap, 8px) * 2 + var(--chip-font, 12px) * 1.8);
+  }
+
   .item-remote-source-badge {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    bottom: var(--chip-gap, 8px);
+    right: var(--chip-gap, 8px);
     z-index: 5;
     display: inline-flex;
     align-items: center;

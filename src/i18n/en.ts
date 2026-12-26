@@ -3525,6 +3525,7 @@ const en = {
       mute_card_tag_colors: 'Mute tag colors on cards',
       show_default_metadata: 'Show default metadata',
       show_bookmark_on_card: 'Show bookmark on cards',
+      show_remote_source_badge: 'Show remote source icon on video cards',
       show_thumb_resolution: 'Show resolution on thumbnails',
       label_chips_default_metadata: 'Label chips use for default metadata',
       filesize: 'Filesize',

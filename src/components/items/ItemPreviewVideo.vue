@@ -459,7 +459,8 @@ const remoteSourceKinds = computed((): string[] => {
   }
 })
 const showRemoteSourceBadge = computed(() =>
-  isRemoteVideo.value && !isCompactHost.value && !isImageOnlyView.value,
+  settingsStore.show_remote_source_badge === '1'
+  && isRemoteVideo.value && !isCompactHost.value && !isImageOnlyView.value,
 )
 const remoteSourceIcon = computed(() => {
   const kind = remoteSourceKinds.value[0]

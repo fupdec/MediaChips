@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
 - The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
 
 - The edit form shows every file of a card once, in one “File” block that is always open. It replaces “File operations” and “File copies”, which repeated the same path. Opening the folder and copying the path are buttons; everything else, including changing the path, is in the menu of the file. A missing file gets a “Locate original file” button. Marks that compare copies appear only when a card has several files, and both ways to add a copy are under “Add a copy”.

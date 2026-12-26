@@ -277,6 +277,7 @@ export type SettingsState = {
   /** '1' shows the bookmark icon overlay on media cards. */
   show_bookmark_on_card: string
   /** '1' shows resolution badges on video/image thumbnails. */
+  show_remote_source_badge: string
   show_thumb_resolution: string
   count_number_of_views: string
   meta_sort_mode: string
@@ -462,6 +463,7 @@ export const defaultSettingsState = (): SettingsState => ({
   show_preset_metadata_in_card: '1',
   marker_tag_categories: 'null',
   show_bookmark_on_card: '1',
+  show_remote_source_badge: import.meta.env.DEV ? '1' : '0',
   show_thumb_resolution: '1',
   count_number_of_views: '1',
   meta_sort_mode: 'menu',

@@ -1726,6 +1726,7 @@ const tr = {
       mute_card_tag_colors: 'Kartlarda etiket renklerini yumuşat',
       show_default_metadata: 'Varsayılan meta verileri göster',
       show_bookmark_on_card: 'Kartlarda yer imini göster',
+      show_remote_source_badge: 'Video kartlarında uzak kaynak simgesini göster',
       show_thumb_resolution: 'Küçük resimlerde çözünürlüğü göster',
       label_chips_default_metadata: 'Varsayılan meta veriler için etiket çipleri kullan',
       filesize: 'Dosya boyutu',

@@ -2859,6 +2859,7 @@ const de = {
       mute_card_tag_colors: 'Tag-Farben auf Karten abdämpfen',
       show_default_metadata: 'Standardmetadaten anzeigen',
       show_bookmark_on_card: 'Lesezeichen auf Karten anzeigen',
+      show_remote_source_badge: 'Symbol für Remotequellen auf Videokarten anzeigen',
       show_thumb_resolution: 'Auflösung auf Miniaturansichten anzeigen',
       label_chips_default_metadata: 'Label-Chips werden für Standardmetadaten verwendet',
       filesize: 'Dateigröße',

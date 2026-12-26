@@ -2859,6 +2859,7 @@ const ja = {
       mute_card_tag_colors: 'カード上のタグの色を抑える',
       show_default_metadata: 'デフォルトのメタデータを表示する',
       show_bookmark_on_card: 'カードにブックマークを表示',
+      show_remote_source_badge: '動画カードにリモートソースのアイコンを表示',
       show_thumb_resolution: 'サムネイルに解像度を表示',
       label_chips_default_metadata: 'デフォルトのメタデータに使用するラベル チップ',
       filesize: 'ファイルサイズ',

@@ -2859,6 +2859,7 @@ const cn = {
       mute_card_tag_colors: '淡化卡片上的标签颜色',
       show_default_metadata: '显示默认元数据',
       show_bookmark_on_card: '在卡片上显示书签',
+      show_remote_source_badge: '在视频卡片上显示远程来源图标',
       show_thumb_resolution: '在缩略图上显示分辨率',
       label_chips_default_metadata: '默认元数据使用带标签的标签片',
       filesize: '文件大小',

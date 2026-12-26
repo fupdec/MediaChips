@@ -1726,6 +1726,7 @@ const ko = {
       mute_card_tag_colors: '카드의 태그 색상 약화',
       show_default_metadata: '기본 메타데이터 표시',
       show_bookmark_on_card: '카드에 북마크 표시',
+      show_remote_source_badge: '동영상 카드에 원격 소스 아이콘 표시',
       show_thumb_resolution: '썸네일에 해상도 표시',
       label_chips_default_metadata: '기본 메타데이터에 라벨 칩 사용',
       filesize: '파일 크기',

@@ -76,6 +76,11 @@ const chips_default_data: Array<{icon: string; textKey: string; value: DefaultMe
       :title="t('settings_labels.appearance.show_thumb_resolution')"
       option="show_thumb_resolution"
     />
+
+    <settings-switch
+      :title="t('settings_labels.appearance.show_remote_source_badge')"
+      option="show_remote_source_badge"
+    />
   </SettingsGroupPanel>
 
   <SettingsGroupPanel icon="tag-multiple-outline"

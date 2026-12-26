@@ -294,6 +294,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.appearance.rating_favorite_description",
       "settings_labels.appearance.show_bookmark_on_card",
       "settings_labels.appearance.show_default_metadata",
+      "settings_labels.appearance.show_remote_source_badge",
       "settings_labels.appearance.show_thumb_resolution"
     ]
   },

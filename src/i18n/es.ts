@@ -2859,6 +2859,7 @@ const es = {
       mute_card_tag_colors: 'Atenuar los colores de las etiquetas en las tarjetas',
       show_default_metadata: 'Mostrar metadatos predeterminados',
       show_bookmark_on_card: 'Mostrar marcador en las tarjetas',
+      show_remote_source_badge: 'Mostrar el icono de origen remoto en las tarjetas de vídeo',
       show_thumb_resolution: 'Mostrar resolución en las miniaturas',
       label_chips_default_metadata: 'Usar chips con etiqueta para metadatos predeterminados',
       filesize: 'Tamaño de archivo',

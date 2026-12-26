@@ -3525,6 +3525,7 @@ const ru = {
       mute_card_tag_colors: 'Приглушать цвета тегов на карточках',
       show_default_metadata: 'Показывать метаданные по умолчанию',
       show_bookmark_on_card: 'Показывать закладку на карточках',
+      show_remote_source_badge: 'Показывать значок источника на карточках видео (NAS, облако, веб)',
       show_thumb_resolution: 'Показывать разрешение на миниатюрах',
       label_chips_default_metadata: 'Использовать чипы с подписями для метаданных по умолчанию',
       filesize: 'Размер файла',

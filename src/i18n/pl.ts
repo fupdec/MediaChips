@@ -1726,6 +1726,7 @@ const pl = {
       mute_card_tag_colors: 'Wycisz kolory tagów na kartach',
       show_default_metadata: 'Pokaż domyślne metadane',
       show_bookmark_on_card: 'Pokaż zakładkę na kartach',
+      show_remote_source_badge: 'Pokaż ikonę zdalnego źródła na kartach wideo',
       show_thumb_resolution: 'Pokaż rozdzielczość na miniaturach',
       label_chips_default_metadata: 'Etykiety chipów dla domyślnych metadanych',
       filesize: 'Rozmiar pliku',
