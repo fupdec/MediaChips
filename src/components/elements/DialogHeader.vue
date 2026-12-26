@@ -68,6 +68,7 @@
             </template>
             <span
               class="headline__subheader-text"
+              :class="{'headline__subheader-text--wrap': subheaderWrap}"
               :title="subheader"
             >{{ subheader }}</span>
             <v-btn
@@ -202,6 +203,8 @@ const props = defineProps({
   subheader: String,
   subheaderCopyText: String,
   subheaderCopyTitle: String,
+  /** Show the whole subheader on several lines instead of cutting it (sentences, not paths). */
+  subheaderWrap: Boolean,
   buttons: {
     type: Array as PropType<DialogHeaderButton[]>,
     default: () => [],
@@ -695,6 +698,10 @@ onBeforeUnmount(() => {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      &--wrap {
+        white-space: normal;
+      }
     }
   }
 

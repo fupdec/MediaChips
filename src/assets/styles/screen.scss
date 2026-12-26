@@ -1,3 +1,16 @@
+// Hints that differ by input: keyboard and mouse wording, or tap wording.
+@media (hover: none) {
+  .hint-pointer {
+    display: none !important;
+  }
+}
+
+@media not all and (hover: none) {
+  .hint-touch {
+    display: none !important;
+  }
+}
+
 @media (hover: none) {
   .meta-card {
     .btn-edit {

@@ -1,5 +1,8 @@
 <template>
-  <div class="notifications-pool">
+  <div
+    class="notifications-pool"
+    :class="{'notifications-pool--review': reviewStore.active}"
+  >
     <transition name="toast-slide" @before-leave="onBeforeLeave">
       <div
         v-if="taskSummaryItem"
@@ -97,6 +100,7 @@
 <script setup lang="ts">
 import {computed, nextTick, onUnmounted, ref, watch} from 'vue'
 import {useNotificationsStore} from '@/stores/notifications'
+import {useReviewModeStore} from '@/stores/reviewMode'
 import {useTasksStore} from '@/stores/tasks'
 import {useI18n} from 'vue-i18n'
 import {useSwipeToDismiss} from '@/composable/useSwipeToDismiss'
@@ -124,6 +128,7 @@ interface NotificationPoolItem extends PoolItemBase {
 
 const notificationsStore = useNotificationsStore()
 const tasksStore = useTasksStore()
+const reviewStore = useReviewModeStore()
 const {t} = useI18n()
 const taskSummaryVisible = ref(false)
 const knownTaskIds = ref(new Set<string>())
@@ -474,6 +479,14 @@ onUnmounted(() => {
     top: 30px;
     right: 5px;
     max-width: calc(100vw - 10px);
+  }
+}
+
+@media (max-width: 768px) {
+  // Toasts span the width of a phone: keep the review header with its close button reachable.
+  .notifications-pool--review {
+    top: 74px;
+    max-height: calc(100vh - 84px);
   }
 }
 </style>

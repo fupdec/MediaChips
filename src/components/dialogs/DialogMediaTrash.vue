@@ -11,6 +11,7 @@
       <DialogHeader
         :header="t('media_trash.title')"
         :subheader="t('media_trash.subtitle', {days: retentionDays})"
+        subheader-wrap
         icon="delete-outline"
         tone="error"
         closable
@@ -341,7 +342,8 @@
       </div>
 
       <div class="media-trash__footer text-caption text-medium-emphasis">
-        {{ t('media_trash.selection_hint') }}
+        <span class="hint-pointer">{{ t('media_trash.selection_hint') }}</span>
+        <span class="hint-touch">{{ t('media_trash.selection_hint_touch') }}</span>
       </div>
     </v-card>
   </v-dialog>

@@ -22,6 +22,8 @@
           :aria-label="t('review_mode.tile_clip', {index: index + 1})"
           @mouseenter="setActiveTile(index)"
           @focus="setActiveTile(index)"
+          @pointerdown="onTilePointerDown(index, $event)"
+          @pointercancel="onTilePointerCancel"
           @click.stop="onTileClick(index)"
         >
           <span
@@ -181,6 +183,7 @@
 
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
+import {tapOnlyStartsClip} from '@/utils/reviewTileTap'
 import {useI18n} from 'vue-i18n'
 import path from 'path-browserify'
 import {buildApiUrl} from '@/services/apiClient'
@@ -681,8 +684,24 @@ async function probePreviewAvailability() {
   }
 }
 
+let tapStartsClip = false
+
+function onTilePointerDown(index: number, event: PointerEvent) {
+  tapStartsClip = tapOnlyStartsClip({
+    pointerType: event.pointerType,
+    clipOn: activeTile.value === index && clipArmed.value,
+    clipsUnavailable: previewUnavailable.value,
+  })
+}
+
+function onTilePointerCancel() {
+  tapStartsClip = false
+}
+
 function onTileClick(index: number) {
-  if (activeTile.value !== index || !clipArmed.value) {
+  const startsClip = tapStartsClip
+  tapStartsClip = false
+  if (startsClip || activeTile.value !== index || !clipArmed.value) {
     setActiveTile(index)
     return
   }

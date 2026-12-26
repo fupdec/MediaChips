@@ -199,7 +199,25 @@
       </div>
 
       <div class="review-mode__dock">
-        <div class="review-mode__hints">
+        <!-- With a keyboard this is the D key. -->
+        <div v-if="review.fromInbox" class="review-mode__inbox-done hint-touch">
+          <v-btn
+            color="primary"
+            variant="flat"
+            rounded="pill"
+            prepend-icon="mdi-check"
+            @click="markInboxDoneAndNext"
+          >
+            {{ t('review_mode.inbox_done_next') }}
+          </v-btn>
+        </div>
+        <div class="review-mode__hints hint-touch">
+          <span><v-icon size="16" icon="mdi-star-outline"/> {{ t('review_mode.hint_rating_touch') }}</span>
+          <span><v-icon size="16" icon="mdi-heart-outline"/> {{ t('review_mode.hint_favorite') }}</span>
+          <span><v-icon size="16" icon="mdi-play"/> {{ t('review_mode.hint_play') }}</span>
+          <span v-if="isVideoCurrent">{{ t('review_mode.hint_tile_clip_touch') }}</span>
+        </div>
+        <div class="review-mode__hints hint-pointer">
           <span><kbd>←</kbd>/<kbd>→</kbd> {{ t('review_mode.hint_nav') }}</span>
           <span><kbd>1</kbd>–<kbd>5</kbd> {{ t('review_mode.hint_rating') }}</span>
           <span><kbd>F</kbd> {{ t('review_mode.hint_favorite') }}</span>
@@ -256,7 +274,7 @@
             :title="slotSourceTitle(entry.slot)"
             @click="toggleTag(entry.slot)"
           >
-            <kbd>{{ entry.slot.label }}</kbd>
+            <kbd class="hint-pointer">{{ entry.slot.label }}</kbd>
             <v-icon
               v-if="entry.slot.source === 'focus'"
               icon="mdi-target"
@@ -1046,6 +1064,12 @@ onBeforeUnmount(() => {
   padding: 12px 16px 18px;
   background: rgba(0, 0, 0, 0.4);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.review-mode__inbox-done {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
 }
 
 .review-mode__hints {
