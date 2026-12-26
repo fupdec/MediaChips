@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, openMediaAddingDialog} from './helpers'
 
 test.beforeEach(async ({page}) => {
   await disableFeatureHints(page)
@@ -24,8 +24,7 @@ test('Google Drive remembers its folder and breadcrumb names across sessions and
   const openDrive = async () => {
     await waitForAppShell(page)
     await dismissOnboardingIfVisible(page)
-    await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-    const adding = page.locator('.media-adding-dialog')
+    const adding = await openMediaAddingDialog(page)
     await adding.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
     return adding.locator('.google-drive-source .media-folder-browser')
   }
@@ -73,8 +72,7 @@ test('Google Drive adds remote selections with the shared action and keeps other
   await page.goto('/media?mediaTypeId=1')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
-  await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-  const dialog = page.locator('.media-adding-dialog')
+  const dialog = await openMediaAddingDialog(page)
   await dialog.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
   const header = dialog.locator('.dialog-header').first()
   const add = header.getByRole('button', {name: /^(Add|Добавить)$/})
@@ -144,8 +142,7 @@ test('Google connection settings open in a dialog, discard cancelled edits and p
   await page.goto('/media?mediaTypeId=1')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
-  await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-  const adding = page.locator('.media-adding-dialog')
+  const adding = await openMediaAddingDialog(page)
   await adding.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
   const source = adding.locator('.google-drive-source')
   const actions = adding.locator('.sources-panel__account-actions')
@@ -204,8 +201,7 @@ test('Google sign-in runs in a separate window and refreshes the open adding dia
   await page.goto('/media?mediaTypeId=1')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
-  await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-  const dialog = page.locator('.media-adding-dialog')
+  const dialog = await openMediaAddingDialog(page)
   await dialog.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
   const popupPromise = page.waitForEvent('popup')
   await dialog.getByRole('button', {name: /Подключить Google Drive|Connect Google Drive/}).click()

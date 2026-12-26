@@ -1,5 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, expectNoHorizontalOverflow, openMediaAddingDialog} from './helpers'
 const connection = {id: '11111111-1111-4111-8111-111111111111', name: 'Studio NAS', protocol: 'sftp',
   host: 'nas.test', port: 22, username: 'reader', root: '/media', hasCredentials: true, hasPassword: true, hasPrivateKey: false,
   capabilities: {view: true, seek: true, download: true, move: false, delete: false}}
@@ -123,8 +123,7 @@ test('remembers import and connection tabs across reopening, reloads and setting
   const open = async () => {
     await waitForAppShell(page)
     await dismissOnboardingIfVisible(page)
-    await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-    await expect(dialog).toBeVisible()
+    await openMediaAddingDialog(page)
   }
   const close = async () => {
     await dialog.locator('.dialog-header__close').first().click()

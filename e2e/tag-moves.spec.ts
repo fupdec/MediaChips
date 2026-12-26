@@ -31,7 +31,15 @@ test('organizes local originals, restores and retries an occupied path without r
 
     await page.goto('/media?mediaTypeId=' + type.id)
     const organize = async () => {
-      await page.locator('.masonry-meta-overlay').filter({hasText: 'smoke-000'}).first().click({button: 'right'})
+      // Other specs share this library: names repeat, and the virtual grid may not have rendered this card yet.
+      const item = page.locator(`[data-item-id="${card.id}"]`)
+      await expect(page.locator('[data-item-id]').first()).toBeVisible()
+      await page.mouse.move(640, 500)
+      await expect(async () => {
+        if (!await item.count()) await page.mouse.wheel(0, 600)
+        await expect(item).toBeVisible({timeout: 150})
+      }).toPass({timeout: 15_000, intervals: [50]})
+      await item.click({button: 'right'})
       await page.getByText('Операции с файлом', {exact: true}).hover()
       await page.getByText('Разложить по папкам по тегам…').click()
     }

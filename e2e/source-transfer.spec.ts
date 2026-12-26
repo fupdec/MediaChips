@@ -40,9 +40,9 @@ test('transfers to another source with a safe default and explicit source remova
       {id: 'local', provider: 'local', name: '', writable: true},
       {id: 'google-drive', provider: 'gdrive', name: '', writable: true},
     ]})
-    if (url.includes('/media/')) return route.fulfill({json: {
+    if (url.endsWith('/media/sources')) return route.fulfill({json: {items: [{mediaId: medium.id, info: {
       provider: 'nas', source: {connectionId, key: 'movie.mp4'}, path: medium.path, name: 'movie.mp4', writable: true,
-    }})
+    }}]}})
     if (request.method() === 'POST') {
       const items = request.postDataJSON().items as OriginalOperation[]
       submissions.push(items)
@@ -91,6 +91,5 @@ test('transfers to another source with a safe default and explicit source remova
   await page.setViewportSize({width: 1280, height: 720})
   await dialog.getByRole('button', {name: /^(Close|Закрыть)$/}).click()
   const editor = page.locator('.edit-dialog-card')
-  await editor.getByRole('button', {name: /^(File copies|Копии файла)$/}).click()
   await expect(editor.getByText('transfer-backup', {exact: true})).toBeVisible()
 })

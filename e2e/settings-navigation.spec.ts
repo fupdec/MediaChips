@@ -137,9 +137,12 @@ test('missing file review keeps manual choices separate from bulk confirmation',
     body: JSON.stringify({type: 'complete', scanned: 3, matched: 2, missing: 2, matches}) + '\n',
   }))
   let relink: unknown
-  await page.route('**/api/Task/relinkMissingMedia', route => {
+  await page.route('**/api/Media/relink/apply-stream', route => {
     relink = route.request().postDataJSON()
-    return route.fulfill({json: {updated: 1}})
+    return route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: JSON.stringify({type: 'done', updated: 1}) + '\n',
+    })
   })
 
   await open(page, '/settings?tab=maintenance&section=find_missing')

@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
+import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, openMediaAddingDialog} from './helpers'
 for (const provider of ['gdrive', 'onedrive', 'dropbox']) {
   test(`${provider}: selects an account, imports a file and starts bounded background processing`, async ({page}) => {
     await disableFeatureHints(page)
@@ -31,9 +31,7 @@ for (const provider of ['gdrive', 'onedrive', 'dropbox']) {
     })
     await page.setViewportSize({width: 1440, height: 1200})
     await page.goto('/media?mediaTypeId=1'); await waitForAppShell(page); await dismissOnboardingIfVisible(page)
-    await page.getByRole('button', {name: /^(Add media|Добавить медиа)$/}).first().click()
-    const dialog = page.locator('.media-adding-dialog')
-    await expect(dialog).toBeVisible()
+    const dialog = await openMediaAddingDialog(page)
     await dialog.getByRole('tab', {name: /^(Sources|Источники)$/}).click()
     await dialog.getByRole('radio', {name: /^(Cloud|Облако)$/}).click()
     await dialog.getByRole('combobox', {name: /Cloud account|Облачный аккаунт/}).press('ArrowDown')
