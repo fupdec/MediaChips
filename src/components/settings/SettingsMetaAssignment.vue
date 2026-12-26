@@ -36,7 +36,20 @@
 
     <div v-else class="settings-meta-assignment__layout">
       <aside class="settings-meta-assignment__sidebar">
-        <nav class="assignment-nav" :aria-label="navTitle">
+        <button
+          v-if="xs && selectedItem"
+          type="button"
+          class="assignment-picker"
+          :aria-expanded="navOpen"
+          :aria-label="`${navTitle}: ${selectedItem.title}`"
+          @click="pickerOpen = !pickerOpen"
+        >
+          <v-icon size="20" color="primary">mdi-{{ selectedItem.icon || 'shape' }}</v-icon>
+          <span class="assignment-picker__title">{{ selectedItem.title }}</span>
+          <span class="assignment-nav__count" :title="selectedItem.pinnedCountHint">{{ selectedItem.pinnedCount }}</span>
+          <v-icon size="20" :icon="navOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'"/>
+        </button>
+        <nav v-show="navOpen" class="assignment-nav" :class="{'assignment-nav--list': xs}" :aria-label="navTitle">
           <button
             v-for="item in listItems"
             :key="item.id"
@@ -44,7 +57,7 @@
             class="assignment-nav__item"
             :class="{'assignment-nav__item--active': selectedIds[0] === item.id}"
             :aria-current="selectedIds[0] === item.id ? 'true' : undefined"
-            @click="selectedIds = [item.id]"
+            @click="selectItem(item.id)"
           >
             <v-icon size="18" class="assignment-nav__icon">mdi-{{ item.icon || 'shape' }}</v-icon>
             <span class="assignment-nav__title">{{ item.title }}</span>
@@ -96,6 +109,7 @@ import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.v
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useRoute} from 'vue-router'
 import {useI18n} from 'vue-i18n'
+import {useDisplay} from 'vuetify'
 import {typedApi} from '@/services/typedApi'
 import orderBy from 'lodash/orderBy'
 import {useAppStore} from '@/stores/app'
@@ -124,6 +138,9 @@ const route = useRoute()
 
 const viewMode = ref<AssignmentViewMode>('media')
 const selectedIds = ref<number[]>([])
+const {xs} = useDisplay()
+/** Phones: the list opens from a button with the current choice, so the fields stay right below it. */
+const pickerOpen = ref(false)
 const pinnedFieldsByMediaType = ref<Record<number, number>>({})
 const childPinnedByMeta = ref<Record<number, number>>({})
 
@@ -178,6 +195,13 @@ const selectedItem = computed(() => {
   if (!id) return null
   return listItems.value.find((item) => item.id === id) || null
 })
+
+const navOpen = computed(() => !xs.value || pickerOpen.value || !selectedItem.value)
+
+function selectItem(id: number) {
+  selectedIds.value = [id]
+  pickerOpen.value = false
+}
 
 const selectedMediaTypeItem = computed((): MediaType | null => {
   if (viewMode.value !== 'media') return null
@@ -262,6 +286,7 @@ const onAssignmentUpdated = (items?: MetaInMediaTypeRow[]) => {
 }
 
 watch(viewMode, () => {
+  pickerOpen.value = false
   ensureSelection()
 })
 

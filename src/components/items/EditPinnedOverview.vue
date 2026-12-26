@@ -92,7 +92,7 @@
         </div>
       </v-expand-transition>
     </div>
-    <div v-if="isMedia" class="edit-pinned-overview__surface mt-2">
+    <div v-if="isMedia" ref="filesEl" class="edit-pinned-overview__surface edit-pinned-overview__files mt-2">
       <button
         type="button"
         class="edit-pinned-overview__toggle"
@@ -171,6 +171,15 @@ const panels = useEditDialogPanelsStore()
 const {t} = useI18n()
 
 const expanded = computed(() => panels.overview)
+const filesEl = ref<HTMLElement | null>(null)
+
+/** Opens the file block and brings it into view. */
+function showFiles() {
+  panels.files = true
+  filesEl.value?.scrollIntoView({behavior: 'smooth', block: 'start'})
+}
+
+defineExpose({showFiles})
 
 const toggleExpanded = () => {
   panels.overview = !panels.overview

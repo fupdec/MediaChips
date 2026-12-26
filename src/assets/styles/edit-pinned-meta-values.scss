@@ -47,7 +47,21 @@
   }
 
   @media (max-width: 760px) {
-    grid-template-columns: minmax(0, 1fr);
+    // Not a grid: a sticky grid item cannot leave its own row, and the section jumps must stay for the whole form.
+    display: block;
+
+    .editing-nav {
+      display: none;
+    }
+
+    .editing-jumps {
+      display: flex;
+    }
+
+    .edit-pinned-overview__files,
+    .editing-grid .editing-group-header.editing-group-header {
+      scroll-margin-top: 60px;
+    }
 
     .editing-aside.editing-aside {
       width: 100%;
@@ -56,10 +70,6 @@
       position: relative;
       max-height: none;
       overflow: visible;
-    }
-
-    .editing-nav__item {
-      display: none;
     }
   }
 }
@@ -195,6 +205,47 @@
       margin-block: 0;
       margin-inline: 2px;
     }
+  }
+}
+
+.editing-jumps {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: none;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 6px 0;
+  overflow-x: auto;
+  background: rgb(var(--v-theme-surface));
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &__item {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(var(--v-theme-primary), 0.08);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid rgb(var(--v-theme-primary));
+      outline-offset: -2px;
+    }
+  }
+
+  &__count {
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.65;
   }
 }
 

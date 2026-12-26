@@ -935,6 +935,54 @@
   }
 }
 
+/* Phones: the pills become a plain list that opens from one button. */
+.assignment-nav--list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+  max-height: 50vh;
+  margin-top: 8px;
+  overflow-y: auto;
+
+  .assignment-nav__item {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    text-align: start;
+  }
+
+  .assignment-nav__title {
+    flex: 1;
+  }
+}
+
+.assignment-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.07);
+  font-size: 0.9375rem;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: -2px;
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .settings-meta-assignment__layout {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;

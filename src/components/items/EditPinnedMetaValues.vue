@@ -8,6 +8,30 @@
       'editing--sections': useSections,
     }"
   >
+    <!-- Phones only: the side navigation has no room there, and the form starts below a large preview. -->
+    <nav v-if="layout === 'hero'" class="editing-jumps" :aria-label="t('editing.sections_nav')">
+      <button
+        v-if="isMedia"
+        type="button"
+        class="editing-jumps__item"
+        @click="overviewEl?.showFiles()"
+      >
+        <v-icon size="16" icon="mdi-file-outline"/>
+        {{ t('context_menu.file_group_menu') }}
+      </button>
+      <button
+        v-for="section in sectionNav"
+        :key="section.id"
+        type="button"
+        class="editing-jumps__item"
+        @click="scrollToSection(section.id)"
+      >
+        <v-icon size="16" :icon="section.icon"/>
+        {{ section.title }}
+        <span v-if="section.total" class="editing-jumps__count">{{ section.filled }}/{{ section.total }}</span>
+      </button>
+    </nav>
+
     <aside
       v-if="layout === 'hero'"
       class="editing-aside"
@@ -107,6 +131,7 @@
     <div class="editing-main">
     <div v-if="layout === 'hero'" class="edit-dialog-hero__overview mb-1">
       <EditPinnedOverview
+        ref="overviewEl"
         :item="overviewItem"
         :is-media="isMedia"
         :completion-status="completionStatus"
@@ -1435,6 +1460,7 @@ const sectionNav = computed(() => {
   return ids.map((id) => ({id, ...sectionMeta.value[id]}))
 })
 
+const overviewEl = ref<InstanceType<typeof EditPinnedOverview> | null>(null)
 const sectionEls: Partial<Record<SectionId, Element>> = {}
 
 const setSectionEl = (id: SectionId, el: unknown) => {

@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import useItemContextMenu from './ItemContextMenu'
 import type {ItemContextMenuEntry} from '@/types/itemsPage'
 import type {MediaItem} from '@/types/stores'
@@ -138,6 +138,42 @@ describe('media context menu structure', () => {
   it('does not duplicate the locate command for a missing file', () => {
     const names = outline(menuFor(media('video'), {missing: true})).join(', ')
     expect(names.match(/Locate original file/g)).toHaveLength(1)
+  })
+
+  describe('image menu on a phone', () => {
+    const width = window.innerWidth
+    beforeEach(() => { window.innerWidth = 390 })
+    afterEach(() => { window.innerWidth = width })
+
+    it('groups everything but opening, editing, selecting and deleting', () => {
+      expect(outline(menuFor(media('image')))).toEqual([
+        'View image',
+        'Edit',
+        '|',
+        'Add to… [Add to gallery…, Add to photos of a tag…]',
+        'Tags and metadata [Parse Tags in path, Change history and undo, Import and export metadata]',
+        'Similar and duplicates [Similar by meaning, Find duplicates]',
+        "File [Open image file, Open file's folder, Copy [Card title, File name, Full path], Move file to..., File operations [Organize into folders by tags…, File copies, Detach all copies, Manage originals, Locate original file, Update File Info]]",
+        '|',
+        'Select',
+        '|',
+        'Delete',
+      ])
+    })
+
+    it('keeps bulk actions of a selection', () => {
+      const names = outline(menuFor(media('image'), {select: [1, 2]}))
+      expect(names[0]).toBe('Bulk Edit')
+      expect(names).toContain('Similar and duplicates [Find duplicates, Merge media…]')
+    })
+
+    it('offers to locate a missing image first', () => {
+      expect(outline(menuFor(media('image'), {missing: true}))[0]).toBe('Locate original file')
+    })
+
+    it('leaves the video menu as it is', () => {
+      expect(outline(menuFor(media('video')))).toContain('Find duplicates')
+    })
   })
 
   it('flattens the single similar-image action', () => {

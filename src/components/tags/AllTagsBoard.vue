@@ -1,9 +1,23 @@
 <template>
   <div class="all-tags-board">
-    <aside class="all-tags-board__categories">
+    <aside class="all-tags-board__categories" :class="{'all-tags-board__categories--closed': !categoriesOpen}">
       <div class="all-tags-board__section-label">
-        <span>{{ t('settings_labels.library.tag_categories') }}</span>
-        <span class="all-tags-board__total">{{ categoryRows.length }}</span>
+        <button
+          v-if="xs && selectedCategory"
+          type="button"
+          class="all-tags-board__picker"
+          :aria-expanded="categoriesOpen"
+          :aria-label="`${t('all_tags.select_category')}: ${selectedCategory.name}`"
+          @click="pickerOpen = !pickerOpen"
+        >
+          <v-icon size="20" color="primary">mdi-{{ selectedCategory.icon || 'tag' }}</v-icon>
+          <span class="all-tags-board__picker-name">{{ selectedCategory.name }}</span>
+          <v-icon size="20" :icon="categoriesOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'"/>
+        </button>
+        <template v-else>
+          <span>{{ t('settings_labels.library.tag_categories') }}</span>
+          <span class="all-tags-board__total">{{ categoryRows.length }}</span>
+        </template>
         <div class="d-flex align-center ga-1">
           <v-btn
             :aria-label="t('all_tags.add_category')"
@@ -18,7 +32,8 @@
           </v-btn>
         </div>
       </div>
-      <div class="all-tags-board__pane-header">
+      <!-- Phones keep one search on the screen: the one for tags. -->
+      <div v-if="!xs" class="all-tags-board__pane-header">
         <v-text-field
           ref="categorySearchFieldRef"
           :model-value="categorySearch"
@@ -64,6 +79,7 @@
 
       <div
         v-else
+        v-show="categoriesOpen"
         ref="categoryListRef"
         class="all-tags-board__category-list"
       >
@@ -163,10 +179,10 @@
       <template v-if="selectedCategory">
         <div class="all-tags-board__pane-header">
           <div class="all-tags-board__tags-title">
-            <div class="all-tags-board__title-icon">
+            <div v-if="!xs" class="all-tags-board__title-icon">
               <v-icon size="23">mdi-{{ selectedCategory.icon || 'tag' }}</v-icon>
             </div>
-            <span class="all-tags-board__title-name">{{ selectedCategory.name }}</span>
+            <span v-if="!xs" class="all-tags-board__title-name">{{ selectedCategory.name }}</span>
             <span class="all-tags-board__title-count">
               {{ t('all_tags.tags_count', {count: filteredTags.length}) }}
             </span>
@@ -235,7 +251,7 @@
             </v-btn>
           </div>
 
-          <div v-else class="all-tags-board__list-hint">
+          <div v-else-if="categoriesOpen" class="all-tags-board__list-hint">
             <v-icon size="16">mdi-cursor-move</v-icon>
             <span>{{ t('all_tags.drag_hint') }}</span>
           </div>
@@ -359,6 +375,7 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useDisplay} from 'vuetify'
 import TagsAdd from '@/components/app/appbar/elements/TagsAdd.vue'
 import DialogMetaManager from '@/components/dialogs/DialogMetaManager.vue'
 import {useAppStore} from '@/stores/app'
@@ -399,6 +416,9 @@ const tagSearch = ref('')
 const categorySearchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
 const tagSearchFieldRef = ref<{ $el?: HTMLElement } | null>(null)
 const selectedMetaId = ref<number | null>(null)
+const {xs} = useDisplay()
+/** Phones: the category list opens from a button with the current category. */
+const pickerOpen = ref(false)
 const selectedIds = ref<number[]>([])
 const dropTargetMetaId = ref<number | null>(null)
 const draggingTagIds = ref<number[]>([])
@@ -482,6 +502,13 @@ const tagCountByMetaId = computed(() => {
 const selectedCategory = computed(() =>
   categoryRows.value.find((category) => category.id === selectedMetaId.value) ?? null,
 )
+
+const categoriesOpen = computed(() => !xs.value || pickerOpen.value || !selectedCategory.value)
+
+// The category search is hidden on phones: do not leave its filter behind.
+watch(xs, (phone) => {
+  if (phone) categorySearch.value = ''
+})
 
 const categoryTags = computed(() => {
   if (!selectedMetaId.value) return [] as Tag[]
@@ -602,6 +629,8 @@ function categoryTreeDepth(category: Meta): number {
 
 function selectCategory(metaId: number) {
   selectedMetaId.value = metaId
+  // A group holds no tags itself: leave the list open to pick a category inside it.
+  if (!isCategoryGroup(selectedCategory.value)) pickerOpen.value = false
 }
 
 function clearSelection() {
@@ -836,7 +865,7 @@ async function onMetaUpdated() {
 async function onMetaCreated(created?: Meta | null) {
   await reloadMetaCatalog()
   if (created?.id) {
-    selectedMetaId.value = created.id
+    selectCategory(created.id)
   }
   closeMetaDialog()
 }
@@ -884,6 +913,38 @@ async function onMetaDeleted() {
   font-size: 12px;
   font-weight: 650;
   color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.all-tags-board__picker {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.07);
+  color: rgb(var(--v-theme-on-surface));
+  font-size: 15px;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: -2px;
+  }
+}
+
+.all-tags-board__picker-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.all-tags-board__categories--closed {
+  padding-bottom: 0;
 }
 
 .all-tags-board__total {

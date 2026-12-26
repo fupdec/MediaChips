@@ -34,7 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
 - The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
+- On phones, the editor keeps a row of buttons at the top that jump to the file, tags and other sections.
+- On phones, choosing a media type or tag category under “Fields for media and tags” takes one button, with the fields right below it.
+- On phones, All tags shows the current category as a button that opens the category list, and a single search for tags.
 - Empty smart playlists are folded into one line below the others. Opening an empty one shows the conditions that fill it.
+- On phones, the menu of an image is about half as long: adding to collections, tags and metadata, similar and duplicates, and file actions are in expandable groups.
 - Global search no longer shows keyboard hints on touch screens.
 - NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
 - The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.

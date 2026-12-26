@@ -62,6 +62,7 @@ import {useSessionFocusStore} from '@/stores/sessionFocus'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import type { DeleteEntityOnePayload, ParsePathTagEntry } from '@shared/api/responses'
 import type { ItemContextMenuEntry } from '@/types/itemsPage'
+import {isPhoneWidth} from '@/utils/phoneWidth'
 import {joinMenuGroups, normalizeMenuDividers} from '@/utils/menuDividers'
 import type { MediaItem, Meta, Playlist, Tag } from '@/types/stores'
 import {
@@ -455,6 +456,7 @@ export default function useItemContextMenu(
       pageItem: isMediaPageItem(item, type),
       missing: isSingleTarget() && !is_file_exists,
     }
+    if (ctx.isImage && ctx.pageItem && isPhoneWidth()) return getImagePhoneMenu(t, ctx)
     return joinMenuGroups([
       isSingleTarget() ? getMediaOpenGroup(t, ctx) : [],
       getMediaEditGroup(t, ctx),
@@ -479,6 +481,23 @@ export default function useItemContextMenu(
     if (!items.length) return []
     if (items.length === 1) return items
     return [{name, type: 'menu', icon, menu: entries}]
+  }
+
+  /** The image menu of phones: opening and editing on top, the rest in expandable groups to fit the screen. */
+  const getImagePhoneMenu = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    const [open, ...openFile] = isSingleTarget() ? getMediaOpenGroup(t, ctx) : []
+    return joinMenuGroups([
+      [...(open ? [open] : []), ...getMediaEditActions(t, ctx)],
+      [
+        ...submenu(t('context_menu.add_to_menu'), 'image-plus', getImageCollections(t, ctx)),
+        ...submenu(t('context_menu.tags_metadata_menu'), 'tag-outline', [
+          ...getMediaAutoFill(t, ctx),
+          ...getMediaMetadata(t, ctx),
+        ]),
+        ...submenu(t('context_menu.similar_duplicates_menu'), 'image-search-outline', getMediaSimilarGroup(t, ctx)),
+        ...submenu(t('context_menu.file_group_menu'), 'file-outline', [...openFile, ...getMediaFileGroup(t, ctx)]),
+      ],
+    ])
   }
 
   const getMediaOpenGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
@@ -525,8 +544,7 @@ export default function useItemContextMenu(
     return group
   }
 
-  /** The card's data: editing, automatic filling, history, and the collections the card belongs to. */
-  const getMediaEditGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+  const getMediaEditActions = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
     const {select, selectionEmpty, selectedIds} = ctx
     const group: ItemContextMenuEntry[] = [select
       ? menuItem(t('context_menu.bulk_edit'), 'pencil-plus', () => {
@@ -546,6 +564,22 @@ export default function useItemContextMenu(
         selectionEmpty,
       ))
     }
+    return group
+  }
+
+  const getImageCollections = (t: MenuTranslate, {selectedIds, selectionEmpty}: MediaMenuContext): ItemContextMenuEntry[] => [
+    menuItem(t('galleries.add_to_gallery'), 'image-album', () => {
+      dialogsStore.openAddToGallery(selectedIds())
+    }, selectionEmpty),
+    menuItem(t('tags.photos_add_to_tag'), 'account-box-outline', () => {
+      dialogsStore.openAddToTagPhotos(selectedIds())
+    }, selectionEmpty),
+  ]
+
+  /** The card's data: editing, automatic filling, history, and the collections the card belongs to. */
+  const getMediaEditGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    const {selectionEmpty, selectedIds} = ctx
+    const group = getMediaEditActions(t, ctx)
 
     if (ctx.isVideo || ctx.isAudio) {
       const menuPlaylists: ItemContextMenuEntry[] = [
@@ -567,16 +601,15 @@ export default function useItemContextMenu(
       })
     }
 
-    if (ctx.isImage) {
-      group.push(menuItem(t('galleries.add_to_gallery'), 'image-album', () => {
-        dialogsStore.openAddToGallery(selectedIds())
-      }, selectionEmpty))
-      group.push(menuItem(t('tags.photos_add_to_tag'), 'account-box-outline', () => {
-        dialogsStore.openAddToTagPhotos(selectedIds())
-      }, selectionEmpty))
-    }
+    if (ctx.isImage) group.push(...getImageCollections(t, ctx))
+    group.push(...submenu(t('context_menu.auto_fill'), 'auto-fix', getMediaAutoFill(t, ctx)))
+    group.push(...submenu(t('context_menu.metadata_menu'), 'database-outline', getMediaMetadata(t, ctx)))
+    return group
+  }
 
-    // Everything that fills tags and marks from the path, similar cards, the picture or an online database.
+  /** Everything that fills tags and marks from the path, similar cards, the picture or an online database. */
+  const getMediaAutoFill = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
+    const {select, selectionEmpty} = ctx
     const autoFill: ItemContextMenuEntry[] = [
       menuItem(t('context_menu.parse_tags_in_path'), 'text-box-search', parseMetadata, selectionEmpty),
     ]
@@ -614,16 +647,15 @@ export default function useItemContextMenu(
         }
       }
     }
-    group.push(...submenu(t('context_menu.auto_fill'), 'auto-fix', autoFill))
+    return autoFill
+  }
 
-    if (ctx.pageItem) {
-      const metadata: ItemContextMenuEntry[] = []
-      if (isSingleTarget()) metadata.push(menuItem(t('change_history.title'), 'history', () => openCardAction('history', select)))
-      metadata.push(menuItem(t('metadata_transfer.title'), 'database-export-outline', () => openCardAction('metadata', select), selectionEmpty))
-      group.push(...submenu(t('context_menu.metadata_menu'), 'database-outline', metadata))
-    }
-
-    return group
+  const getMediaMetadata = (t: MenuTranslate, {pageItem, select, selectionEmpty}: MediaMenuContext): ItemContextMenuEntry[] => {
+    if (!pageItem) return []
+    const metadata: ItemContextMenuEntry[] = []
+    if (isSingleTarget()) metadata.push(menuItem(t('change_history.title'), 'history', () => openCardAction('history', select)))
+    metadata.push(menuItem(t('metadata_transfer.title'), 'database-export-outline', () => openCardAction('metadata', select), selectionEmpty))
+    return metadata
   }
 
   const getMediaSimilarGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {

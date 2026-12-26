@@ -1,5 +1,5 @@
 import {expect, it, vi} from 'vitest'
-import {createApp, h, inject, nextTick, type Ref} from 'vue'
+import {createApp, h, inject, nextTick, ref, type Ref} from 'vue'
 import type {MediaItem} from '@/types/stores'
 import {additionalFileCountKey} from './mediaFileGroups'
 import EditPinnedOverview from './EditPinnedOverview.vue'
@@ -83,6 +83,29 @@ it('keeps the live copy count visible in both states and hides it for a single f
     count.value = 0
     await nextTick()
     expect(badge()).toBeNull()
+  } finally {
+    app.unmount()
+  }
+})
+
+it('opens a collapsed file block and brings it into view', async () => {
+  const host = document.createElement('div')
+  const view = ref<{showFiles: () => void} | null>(null)
+  const app = createApp(() => h(EditPinnedOverview, {
+    ref: view, item: {} as MediaItem, isMedia: true, completionStatus: 0, presetMeta: [],
+  }))
+  app.mount(host)
+  try {
+    const block = host.querySelector<HTMLElement>('.edit-pinned-overview__files')!
+    block.scrollIntoView = vi.fn()
+    const toggle = block.querySelector('button')!
+    toggle.click()
+    await nextTick()
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    view.value!.showFiles()
+    await nextTick()
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(block.scrollIntoView).toHaveBeenCalled()
   } finally {
     app.unmount()
   }
