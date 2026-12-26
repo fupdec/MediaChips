@@ -16,9 +16,18 @@ const SETTINGS = useSettingsStore()
 const appStore = useAppStore()
 const {t} = useI18n()
 // Separate-window mpv is always on when the native backend is built in.
-const nativePlayerSupported = ref(false)
+// Null until the desktop app answers, so the hints do not switch engines on screen.
+const nativePlayerSupported = ref<boolean | null>(null)
 const clearingCache = ref(false)
 const cacheBytes = ref(0)
+
+const systemPlayerHint = computed(() => t(appStore.isElectron
+  ? 'settings_labels.video_player.open_system_player_hint'
+  : 'settings_labels.video_player.open_system_player_browser_hint'))
+
+const separateWindowHint = computed(() => t(nativePlayerSupported.value === false
+  ? 'settings_labels.video_player.open_separate_window_html5_hint'
+  : 'settings_labels.video_player.open_separate_window_hint'))
 
 const cacheUsageLabel = computed(() =>
   t('settings_labels.video_player.transcode_cache_usage', {
@@ -63,7 +72,10 @@ const clearTranscodeCache = async () => {
 
 onMounted(loadCacheStats)
 onMounted(async () => {
-  if (!window.mpvAPI) return
+  if (!window.mpvAPI) {
+    nativePlayerSupported.value = false
+    return
+  }
   const availability = await window.mpvAPI.availability().catch(() => null)
   nativePlayerSupported.value = Boolean(availability?.supported)
 })
@@ -80,7 +92,7 @@ onMounted(async () => {
     <settings-switch
       option="isPlayVideoInSystemPlayer"
       :title="$t('settings_labels.video_player.open_system_player')"
-      :hint="$t('settings_labels.video_player.open_system_player_hint')"
+      :hint="systemPlayerHint"
     />
 
     <settings-switch
@@ -94,7 +106,7 @@ onMounted(async () => {
       v-if="appStore.isElectron"
       option="open_player_in_separate_window"
       :title="$t('settings_labels.video_player.open_separate_window')"
-      :hint="$t('settings_labels.video_player.open_separate_window_hint')"
+      :hint="separateWindowHint"
       :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
     />
 
@@ -114,6 +126,7 @@ onMounted(async () => {
     <settings-switch
       option="transcodeUnsupportedFormats"
       :title="$t('settings_labels.video_player.transcode_unsupported')"
+      :scope="nativePlayerSupported ? $t('settings_labels.video_player.scope_in_app') : undefined"
       :hint="$t('settings_labels.video_player.transcode_unsupported_hint') + (nativePlayerSupported ? ' ' + $t('settings_labels.video_player.transcode_unsupported_native_hint') : '')"
       :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
     />

@@ -186,6 +186,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.video_player.open_separate_window_hint",
       "settings_labels.video_player.open_system_player",
       "settings_labels.video_player.open_system_player_hint",
+      "settings_labels.video_player.open_system_player_browser_hint",
       "settings_labels.video_player.restore_playback_time",
       "settings_labels.video_player.restore_playback_time_hint",
       "settings_labels.video_player.title",

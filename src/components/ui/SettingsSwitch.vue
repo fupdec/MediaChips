@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<{
   option: keyof SettingsState
   title?: string
   hint?: string
+  /** Short label for a setting that works only in some players or platforms. */
+  scope?: string
   iconText?: string
   iconColor?: string
   disabled?: boolean
@@ -54,6 +56,7 @@ const setOption = (value: SettingsState[keyof SettingsState]) => {
             start>mdi-{{iconText}}
           </v-icon>
           {{ title }}
+          <v-chip v-if="scope" size="x-small" variant="tonal" class="ml-1">{{ scope }}</v-chip>
         </div>
         <div v-if="hint" class="text-caption text-medium-emphasis mt-1">{{ hint }}</div>
       </div>
