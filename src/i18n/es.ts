@@ -1821,8 +1821,6 @@ const es = {
   },
   onboarding: {
     title: 'Primeros pasos',
-    simple_mode_title: "Vista simplificada",
-    simple_mode_note: "Ahora la aplicación muestra una vista simplificada con lo básico. Para ver todas las funciones, activa «Funciones avanzadas» en Ajustes → General.",
     step_counter: 'Paso {current} de {total}',
     skip: 'Omitir',
     back: 'Atrás',
@@ -2783,8 +2781,6 @@ const es = {
       startup_health_notifications_hint: 'Al iniciar y en el widget de inicio: alertas de mantenimiento pendiente (huellas, códecs, mejora de imágenes de etiquetas, etc.). Desactívelo para comprobar solo manualmente.',
       search_layout_correction: "Corrección de la distribución del teclado en la búsqueda",
       search_layout_correction_hint: "Si la búsqueda no encuentra nada, probar la consulta como si se hubiera escrito con otra distribución de teclado (p. ej. ruso ↔ inglés, coreano, japonés) o en letras latinas, e indicarlo encima de los resultados.",
-      advanced_ui: 'Funciones avanzadas',
-      advanced_ui_hint: 'Mostrar categorías de etiquetas, marcadores en la línea de tiempo, pestañas, filtros con condiciones y mantenimiento de la biblioteca. No son necesarias para el uso diario.',
       minimize_to_tray: 'Mostrar icono en la bandeja del sistema',
       minimize_to_tray_hint: 'Cuando está activado, aparece un icono junto al reloj mientras la aplicación está en ejecución. Al cerrar la ventana, la aplicación se oculta en la bandeja en lugar de salir.',
       language: 'Idioma',

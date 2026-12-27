@@ -1821,8 +1821,6 @@ const cn = {
   },
   onboarding: {
     title: '入门指南',
-    simple_mode_title: "简化视图",
-    simple_mode_note: "应用目前使用简化视图，只显示基本功能。若要查看全部功能，请在 设置 → 常规 中开启“高级功能”。",
     step_counter: '第 {current} 步，共 {total} 步',
     skip: '跳过',
     back: '上一步',
@@ -2783,8 +2781,6 @@ const cn = {
       startup_health_notifications_hint: '启动时和主页小组件：显示待处理维护提醒（指纹、编码、标签图片升级等）。关闭后仅手动检查。',
       search_layout_correction: "搜索时纠正键盘布局",
       search_layout_correction_hint: "搜索无结果时，按其他键盘布局（如俄语 ↔ 英语、韩语、日语）或拉丁字母拼写重新尝试，并在结果上方提示。",
-      advanced_ui: '高级功能',
-      advanced_ui_hint: '显示标签分类、时间轴标记、标签页、条件筛选和媒体库维护。日常使用无需开启。',
       minimize_to_tray: '在系统托盘显示图标',
       minimize_to_tray_hint: '启用后，应用运行期间会在通知区域显示图标。关闭窗口时应用会隐藏到托盘，而不是退出。',
       language: '语言',

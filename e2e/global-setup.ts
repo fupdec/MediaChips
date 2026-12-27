@@ -26,10 +26,6 @@ async function updateConfig(baseURL: string, partial: Record<string, unknown>) {
 export default async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]?.use.baseURL
   if (!baseURL) throw new Error('E2E baseURL is not configured')
-  // Specs cover the full interface (all settings sections, tag categories,
-  // condition filters). Force "Advanced features" on for the isolated E2E
-  // profile so a local default flip cannot hide those surfaces.
-  await putSetting(baseURL, 'advancedUi', '1')
   // First successful import would otherwise open the persistent library-profile
   // chooser on top of the adding-process dialog and break Retry/Stop assertions.
   await putSetting(baseURL, 'libraryProfileSuggestion', 'dismissed')

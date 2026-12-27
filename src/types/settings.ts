@@ -136,12 +136,6 @@ export type SettingsState = {
   /** '1' when the browser-layout inspector panel is collapsed. */
   inspectorCollapsed: string
   /**
-   * '1' — full interface (tag categories, markers, tabs, condition filters, maintenance).
-   * '0' — simple interface for everyday use. New and upgraded databases are seeded with '1'
-   * (see api/db/seedDefaults.ts); users can still turn simple mode on in Settings.
-   */
-  advancedUi: string
-  /**
    * '1' — inspector shows the inline edit form.
    * '0' — inspector shows read-only details (classic view).
    */
@@ -364,8 +358,6 @@ export const defaultSettingsState = (): SettingsState => ({
   bottomBar: '0',
   browserLayout: '1',
   inspectorCollapsed: '0',
-  // Frontend fallback matches the server seed (full interface for new databases).
-  advancedUi: '1',
   inspectorInlineEdit: '1',
   stickyControlDeck: '1',
   contextMenuCardPreview: '1',

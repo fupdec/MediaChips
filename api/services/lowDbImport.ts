@@ -96,8 +96,6 @@ function importLowDbDataSync(db: ApiDb, obj: LowDbImportObject) {
 
   settingsRepo.bulkUpsertByOptions([
     ...Object.entries(filteredOptions).map(([option, value]) => ({option, value})),
-    // Users migrating from the legacy app keep the full interface.
-    {option: 'advancedUi', value: '1'},
   ])
 
   for (const m of obj.meta) {

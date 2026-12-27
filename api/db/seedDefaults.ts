@@ -152,10 +152,7 @@ function seedSettings(sqlite: Database.Database) {
   const timestamp = nowIso()
   const defaults = loadDefaultSettingsList() as Array<{option: string; value: unknown}>
   const seen = new Set<string>()
-  // Full interface for new and upgraded databases. Simple mode remains available
-  // via Settings → General; temporarily not the default for brand-new libraries.
-  const advancedUiDefault = {option: 'advancedUi', value: '1'}
-  const rows = [advancedUiDefault, ...defaults, ...MIGRATION_SETTINGS]
+  const rows = [...defaults, ...MIGRATION_SETTINGS]
 
   const insert = sqlite.prepare(`
     INSERT INTO settings (option, value, createdAt, updatedAt)

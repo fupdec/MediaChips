@@ -970,8 +970,6 @@ const it = {
         body: 'Sfoglia, filtra e valuta la tua libreria. Suggerimento: premi / e descrivi una scena, poi Trova scena per saltare al momento corrispondente. Puoi anche aggiungere una cartella monitorata in Impostazioni → File per far comparire automaticamente i nuovi file.',
       },
     },
-    simple_mode_title: 'Vista semplificata',
-    simple_mode_note: "L'app è ora in vista semplificata: vengono mostrate solo le funzioni di base, così puoi prendere confidenza. Per vedere tutte le funzioni, attiva «Funzioni avanzate» in Impostazioni → Generale.",
   },
   library_profile_suggest: {
     title: 'What kind of library is this?',
@@ -1491,8 +1489,6 @@ const it = {
       home_widget_tag_spotlight: 'Tag in primo piano',
       lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: 'Chiunque nella tua rete può aprire questa app e leggere, modificare o eliminare i file della tua libreria perché non è impostata alcuna password. Attiva la protezione con password in Impostazioni → Sicurezza.',
-      advanced_ui: 'Funzioni avanzate',
-      advanced_ui_hint: "Mostra categorie di tag, marcatori della timeline, schede, filtri con condizioni e manutenzione della libreria. Non necessarie per l'uso quotidiano.",
     },
     local_ai: {
       title: 'Assistente IA locale',

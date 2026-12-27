@@ -1821,8 +1821,6 @@ const ja = {
   },
   onboarding: {
     title: 'はじめる',
-    simple_mode_title: "シンプル表示",
-    simple_mode_note: "現在はシンプル表示で、基本的な機能だけが表示されています。すべての機能を見るには、設定 → 一般で「高度な機能」をオンにしてください。",
     step_counter: 'ステップ {current}/{total}',
     skip: 'スキップ',
     back: '戻る',
@@ -2783,8 +2781,6 @@ const ja = {
       startup_health_notifications_hint: '起動時とホームウィジェットで、保留中のメンテナンス（フィンガープリント、コーデック、タグ画像アップグレードなど）を通知します。オフにすると手動チェックのみになります。',
       search_layout_correction: "検索時のキーボード配列の補正",
       search_layout_correction_hint: "検索結果がない場合、別のキーボード配列（ロシア語 ↔ 英語、韓国語、日本語など）やローマ字で入力したものとして再検索し、結果の上に表示します。",
-      advanced_ui: '高度な機能',
-      advanced_ui_hint: 'タグカテゴリ、タイムラインのマーカー、タブ、条件付きフィルター、ライブラリのメンテナンスを表示します。通常の使用には不要です。',
       minimize_to_tray: 'システムトレイにアイコンを表示',
       minimize_to_tray_hint: '有効にすると、アプリの実行中に通知領域にアイコンが表示されます。ウィンドウを閉じると、アプリは終了するのではなくトレイに非表示になります。',
       language: '言語',

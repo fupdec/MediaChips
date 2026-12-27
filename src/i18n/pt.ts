@@ -1821,8 +1821,6 @@ const pt = {
   },
   onboarding: {
     title: 'Primeiros passos',
-    simple_mode_title: "Visualização simplificada",
-    simple_mode_note: "O aplicativo está em visualização simplificada, com o essencial. Para ver todas as funções, ative “Recursos avançados” em Configurações → Geral.",
     step_counter: 'Etapa {current} de {total}',
     skip: 'Pular',
     back: 'Voltar',
@@ -2783,8 +2781,6 @@ const pt = {
       startup_health_notifications_hint: 'Na inicialização e no widget da página inicial: alertas de manutenção pendente (impressões digitais, codecs, upgrade de imagens de tags, etc.). Desative para verificar apenas manualmente.',
       search_layout_correction: "Correção do layout do teclado na pesquisa",
       search_layout_correction_hint: "Se a pesquisa não encontrar nada, tentar a consulta como se tivesse sido digitada em outro layout de teclado (ex.: russo ↔ inglês, coreano, japonês) ou em letras latinas, e avisar acima dos resultados.",
-      advanced_ui: 'Recursos avançados',
-      advanced_ui_hint: 'Mostrar categorias de tags, marcadores na linha do tempo, abas, filtros com condições e manutenção da biblioteca. Não são necessários para o uso diário.',
       minimize_to_tray: 'Mostrar ícone na bandeja do sistema',
       minimize_to_tray_hint: 'Quando ativado, um ícone aparece na área de notificação enquanto o aplicativo está em execução. Fechar a janela oculta o aplicativo na bandeja em vez de encerrá-lo.',
       language: 'Idioma',

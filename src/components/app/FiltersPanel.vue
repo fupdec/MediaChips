@@ -49,7 +49,7 @@
         </v-switch>
 
         <SettingsSegmentedControl
-          v-if="advancedUi && conditionsCount >= 2"
+          v-if="conditionsCount >= 2"
           :disabled="activeConditionsCount < 2"
           :model-value="filtersJoin"
           @update:model-value="onFiltersJoinChange"
@@ -381,10 +381,8 @@ import FiltersAdd from '@/components/dialogs/filters/FiltersAdd.vue'
 import LocalAiAssistPanel from '@/components/regex/LocalAiAssistPanel.vue'
 import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {useItemsStore} from '@/stores/items'
-import {useSettingsStore} from '@/stores/settings'
 import type {FilterObject, FilterListParam} from '@/types/common'
 
-const advancedUi = computed(() => useSettingsStore().advancedUi === '1')
 
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 

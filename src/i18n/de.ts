@@ -1821,8 +1821,6 @@ const de = {
   },
   onboarding: {
     title: 'Erste Schritte',
-    simple_mode_title: "Vereinfachte Ansicht",
-    simple_mode_note: "Die App zeigt derzeit eine vereinfachte Ansicht mit den wichtigsten Funktionen. Um alle Funktionen zu sehen, aktivieren Sie „Erweiterte Funktionen“ unter Einstellungen → Allgemein.",
     step_counter: 'Schritt {current} von {total}',
     skip: 'Überspringen',
     back: 'Zurück',
@@ -2783,8 +2781,6 @@ const de = {
       startup_health_notifications_hint: 'Beim Start und im Home-Widget: Hinweise zu ausstehender Wartung (Fingerprints, Codecs, Tag-Bild-Upgrade usw.). Deaktivieren, um nur manuell zu prüfen.',
       search_layout_correction: "Tastaturlayout-Korrektur in der Suche",
       search_layout_correction_hint: "Findet die Suche nichts, wird die Eingabe auch so versucht, als wäre sie in einem anderen Tastaturlayout getippt (z. B. Russisch ↔ Englisch, QWERTZ, Koreanisch, Japanisch) oder in lateinischen Buchstaben geschrieben; ein Hinweis erscheint über den Ergebnissen.",
-      advanced_ui: 'Erweiterte Funktionen',
-      advanced_ui_hint: 'Tag-Kategorien, Zeitleisten-Marker, Tabs, Filter mit Bedingungen und Bibliothekswartung anzeigen. Für den normalen Gebrauch nicht nötig.',
       minimize_to_tray: 'Symbol in der Taskleiste anzeigen',
       minimize_to_tray_hint: 'Wenn diese Option aktiviert ist, wird im Benachrichtigungsbereich ein Symbol angezeigt, während die App ausgeführt wird. Wenn Sie das Fenster schließen, wird die App in der Taskleiste ausgeblendet, anstatt sie zu beenden.',
       language: 'Sprache',

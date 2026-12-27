@@ -168,7 +168,7 @@
           class="d-flex align-center app-bar-actions app-header__group"
         >
         <template v-if="!compactChromePreview">
-          <MediaTrash v-if="advancedUi"/>
+          <MediaTrash/>
           <DialogChangeHistory v-if="settingsStore.showHistoryInAppBar === '1'">
             <template #activator="{open}">
               <v-btn class="history-toolbar-trigger" icon :title="t('change_history.title')" :aria-label="t('change_history.title')" @click="open">
@@ -336,8 +336,6 @@ const settingsStore = useSettingsStore()
 const {showInspector} = useBrowserLayout()
 const {inspectorOpen, toggleInspector} = useInspectorVisibility()
 const showInspectorToggle = computed(() => showInspector.value && !inspectorOpen.value)
-// Simple mode keeps only the everyday actions in the top bar; the rest is in the advanced interface.
-const advancedUi = computed(() => settingsStore.advancedUi === '1')
 const itemsStore = useItemsStore()
 const dialogsStore = useDialogsStore()
 const app = useAppStore()
@@ -513,7 +511,6 @@ const pageActions = computed<AppBarOverflowAction[]>(() => {
     disabled: randomItemLoading.value || itemsStore.totalFiltered == 0,
     run: openRandomItem,
   }]
-  if (!advancedUi.value) return list
   if (itemsStore.type === 'media') {
     list.push({
       id: 'review-mode',

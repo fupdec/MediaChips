@@ -970,8 +970,6 @@ const tw = {
         body: '瀏覽、篩選並為您的媒體庫評分。提示：按 / 並描述一個場景，再按「尋找場景」即可跳到相符的時刻。您也可以在「設定 → 檔案」中新增監看資料夾，讓新檔案自動出現。',
       },
     },
-    simple_mode_title: '簡化檢視',
-    simple_mode_note: '應用程式目前處於簡化檢視：僅顯示基本功能，讓你先熟悉環境。若要查看所有功能，請在設定 → 一般中開啟「進階功能」。',
   },
   library_profile_suggest: {
     title: 'What kind of library is this?',
@@ -1491,8 +1489,6 @@ const tw = {
       home_widget_tag_spotlight: '焦點標籤',
       lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: '由於未設定密碼，你網路上的任何人都可以開啟此應用程式，並讀取、變更或刪除你的媒體庫檔案。請在設定 → 安全性中開啟密碼保護。',
-      advanced_ui: '進階功能',
-      advanced_ui_hint: '顯示標籤類別、時間軸標記、分頁、帶條件的篩選器與媒體庫維護。日常使用不需要。',
     },
     local_ai: {
       title: '本機 AI 助理',

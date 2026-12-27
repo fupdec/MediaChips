@@ -126,7 +126,7 @@ const settingsStore = useSettingsStore()
 
 /** Same conditions as the rating/favorite row in Item.vue's description. */
 const showRatingRow = computed(() => {
-  if (settingsStore.ratingAndFavoriteInCard != '1' || settingsStore.advancedUi !== '1') return false
+  if (settingsStore.ratingAndFavoriteInCard != '1') return false
   return props.itemsType === 'tag'
     ? Boolean(props.meta?.rating || props.meta?.favorite)
     : true

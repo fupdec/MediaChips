@@ -74,7 +74,7 @@
         </v-menu>
 
         <ToolbarGroupBy
-          v-else-if="advancedUi"
+          v-else
           compact
           class="items-control-deck__group-by-icon"
         />
@@ -136,7 +136,7 @@
               <v-icon size="18">mdi-close</v-icon>
             </v-btn>
           </div>
-          <ToolbarAppearance embedded :simple="!advancedUi"/>
+          <ToolbarAppearance embedded/>
         </div>
 
       <div
@@ -581,7 +581,7 @@
       />
     </div>
 
-    <QuickActionButton v-if="advancedUi && SETTINGS.show_quick_action_button == '1'"/>
+    <QuickActionButton v-if="SETTINGS.show_quick_action_button == '1'"/>
 
     <v-dialog
       v-model="dialogEditingPinnedMeta"
@@ -1283,14 +1283,12 @@ const quickToggles = computed(() => {
   return toggles
 })
 
-const advancedUi = computed(() => settingsStore.advancedUi === '1')
-/** The simple interface has no grouping, so there is nothing to fold. */
-const deckMoreMenu = computed(() => xs.value && advancedUi.value)
+const deckMoreMenu = computed(() => xs.value)
 const deckMoreOpen = ref(false)
 const isGrouped = computed(() => normalizeItemsGroupBy(itemsStore.groupBy) !== 'none')
 
 const showSavedChips = computed(() => (
-  advancedUi.value && settingsStore.showSavedFilters === '1' && (itemsStore.filters_saved?.length ?? 0) > 0
+  settingsStore.showSavedFilters === '1' && (itemsStore.filters_saved?.length ?? 0) > 0
 ))
 
 // "Presets" section of the filters panel can be folded; state is remembered.

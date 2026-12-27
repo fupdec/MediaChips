@@ -36,7 +36,7 @@ export async function createDemoProfile() {
   try {
     const now = new Date().toISOString()
     for (const [option, value] of Object.entries({
-      onboardingCompleted: '1', onboardingPaused: '0', locale: 'en', advancedUi: '1', allowLanAccess: '0',
+      onboardingCompleted: '1', onboardingPaused: '0', locale: 'en', allowLanAccess: '0',
       show_ip_at_home_screen: '0', startupHealthNotifications: '0', count_number_of_views: '0',
       open_player_in_separate_window: '0', isPlayVideoInSystemPlayer: '0',
       videoPreviewStatic: 'thumbnail', videoPreviewHover: 'none',

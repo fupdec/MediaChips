@@ -970,8 +970,6 @@ const pl = {
         body: 'Przeglądaj, filtruj i oceniaj bibliotekę. Wskazówka: naciśnij / i opisz scenę, a potem Znajdź scenę, aby przejść do pasującego momentu. Możesz też dodać obserwowany folder w Ustawienia → Pliki, aby nowe pliki pojawiały się automatycznie.',
       },
     },
-    simple_mode_title: 'Widok uproszczony',
-    simple_mode_note: 'Aplikacja jest teraz w widoku uproszczonym: pokazane są tylko podstawy, abyś mógł się najpierw oswoić. Aby zobaczyć wszystkie funkcje, włącz „Funkcje zaawansowane” w Ustawienia → Ogólne.',
   },
   library_profile_suggest: {
     title: 'What kind of library is this?',
@@ -1491,8 +1489,6 @@ const pl = {
       home_widget_tag_spotlight: 'Tag w centrum uwagi',
       lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: 'Każdy w Twojej sieci może otworzyć tę aplikację oraz odczytywać, zmieniać lub usuwać pliki biblioteki, ponieważ nie ustawiono hasła. Włącz ochronę hasłem w Ustawienia → Bezpieczeństwo.',
-      advanced_ui: 'Funkcje zaawansowane',
-      advanced_ui_hint: 'Pokaż kategorie tagów, znaczniki na osi czasu, karty, filtry z warunkami i konserwację biblioteki. Niepotrzebne na co dzień.',
     },
     local_ai: {
       title: 'Lokalny asystent AI',

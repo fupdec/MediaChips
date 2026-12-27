@@ -1821,8 +1821,6 @@ const fr = {
   },
   onboarding: {
     title: 'Commencer',
-    simple_mode_title: "Affichage simplifié",
-    simple_mode_note: "L’application utilise actuellement un affichage simplifié avec l’essentiel. Pour voir toutes les fonctions, activez « Fonctions avancées » dans Paramètres → Général.",
     step_counter: 'Étape {current} sur {total}',
     skip: 'Sauter',
     back: 'Retour',
@@ -2783,8 +2781,6 @@ const fr = {
       startup_health_notifications_hint: 'Au démarrage et sur le widget d’accueil : alertes de maintenance en attente (empreintes, codecs, mise à niveau des images de tags, etc.). Désactivez pour vérifier uniquement manuellement.',
       search_layout_correction: "Correction de la disposition du clavier dans la recherche",
       search_layout_correction_hint: "Si la recherche ne trouve rien, réessayer la requête comme si elle avait été tapée avec une autre disposition (par ex. russe ↔ anglais, AZERTY, coréen, japonais) ou en lettres latines, et l’indiquer au-dessus des résultats.",
-      advanced_ui: 'Fonctions avancées',
-      advanced_ui_hint: 'Afficher les catégories de tags, les repères sur la timeline, les onglets, les filtres avec conditions et la maintenance de la bibliothèque. Inutile pour un usage courant.',
       minimize_to_tray: 'Afficher l\'icône dans la barre d\'état système',
       minimize_to_tray_hint: 'Lorsqu\'elle est activée, une icône apparaît dans la zone de notification pendant l\'exécution de l\'application. La fermeture de la fenêtre masque l\'application dans la barre d\'état au lieu de la quitter.',
       language: 'Langue',

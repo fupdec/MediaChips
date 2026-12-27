@@ -197,7 +197,7 @@
           v-text="comicSeries"
         />
         <div
-          v-if="advancedUi && !lean && meta?.synonyms && item.synonyms"
+          v-if="!lean && meta?.synonyms && item.synonyms"
           class="px-1 synonyms text-medium-emphasis"
           :title="synonymsPlainText"
           v-html="sanitizeInlineHtml(item.synonyms)"
@@ -228,7 +228,7 @@
       </div>
 
       <v-icon
-        v-if="advancedUi && !isImageOnlyView && item.bookmark && settingsStore.show_bookmark_on_card === '1'"
+        v-if="!isImageOnlyView && item.bookmark && settingsStore.show_bookmark_on_card === '1'"
         :title="item.bookmark"
         icon="mdi-bookmark"
         class="bookmark"
@@ -430,11 +430,7 @@ const emit = defineEmits<{
 
 const itemsStore = useItemsStore()
 const settingsStore = useSettingsStore()
-// Simple mode keeps the card to preview + title: rating/favorite appear on hover (the "off"
-// layout of ratingAndFavoriteInCard), and synonyms and the bookmark are hidden. Pinned tag
-// chips stay in every mode: they only render for meta the user marked visible.
-const advancedUi = computed(() => settingsStore.advancedUi === '1')
-const ratingFavoriteInCard = computed(() => settingsStore.ratingAndFavoriteInCard == '1' && advancedUi.value)
+const ratingFavoriteInCard = computed(() => settingsStore.ratingAndFavoriteInCard == '1')
 const dialogsStore = useDialogsStore()
 const appStore = useAppStore()
 const contextMenuStore = useContextMenu()

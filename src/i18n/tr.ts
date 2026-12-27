@@ -970,8 +970,6 @@ const tr = {
         body: "Kütüphanenize göz atın, filtreleyin ve puanlayın. İpucu: / tuşuna basın ve bir sahneyi tarif edin, ardından eşleşen ana gitmek için Sahneyi bul'a tıklayın. Yeni dosyaların otomatik görünmesi için Ayarlar → Dosyalar bölümünden bir izlenen klasör de ekleyebilirsiniz.",
       },
     },
-    simple_mode_title: 'Basitleştirilmiş görünüm',
-    simple_mode_note: 'Uygulama şu anda basitleştirilmiş görünümde: önce rahatça alışmanız için yalnızca temel özellikler gösteriliyor. Tüm özellikleri görmek için Ayarlar → Genel bölümünde “Gelişmiş özellikler”i açın.',
   },
   library_profile_suggest: {
     title: 'What kind of library is this?',
@@ -1491,8 +1489,6 @@ const tr = {
       home_widget_tag_spotlight: 'Öne çıkan etiket',
       lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: 'Parola ayarlanmadığı için ağınızdaki herkes bu uygulamayı açıp kütüphane dosyalarınızı okuyabilir, değiştirebilir veya silebilir. Ayarlar → Güvenlik bölümünde parola korumasını açın.',
-      advanced_ui: 'Gelişmiş özellikler',
-      advanced_ui_hint: 'Etiket kategorilerini, zaman çizelgesi işaretçilerini, sekmeleri, koşullu filtreleri ve kütüphane bakımını gösterir. Günlük kullanım için gerekli değildir.',
     },
     local_ai: {
       title: 'Yerel YZ asistanı',

@@ -208,7 +208,7 @@ const showRating = computed(() => props.source.kind === 'media' || Boolean(meta.
 const showFavorite = computed(() => props.source.kind === 'media' || Boolean(meta.value?.favorite))
 /** Same setting as grid cards: rating and favorite in the description instead of on the preview. */
 const ratingInDescription = computed(() =>
-  settingsStore.ratingAndFavoriteInCard == '1' && settingsStore.advancedUi === '1',
+  settingsStore.ratingAndFavoriteInCard == '1',
 )
 
 const placeholderIcon = computed(() => (
