@@ -114,6 +114,7 @@ describe('touch transport', () => {
   it('keeps neighbor previews for mouse hover only', () => {
     expect(shouldShowNeighborHoverPreview('mouse')).toBe(true)
     expect(shouldShowNeighborHoverPreview('touch')).toBe(false)
+    expect(shouldShowNeighborHoverPreview(undefined)).toBe(false)
     expect(shouldShowNeighborHoverPreview('pen')).toBe(false)
   })
 

@@ -12,6 +12,7 @@
       >
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps"
+          :aria-label="t('player.settings')"
           :density="density"
           :class="{'player-settings__btn--speed': player.speed !== 1}"
           variant="tonal"

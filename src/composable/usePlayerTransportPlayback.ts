@@ -82,7 +82,7 @@ export function shouldShowUpNextPreview(input: {
 
 /** Neighbor posters belong to mouse hover; touch and pen leave a sticky preview. */
 export function shouldShowNeighborHoverPreview(pointerType: string | undefined): boolean {
-  return pointerType !== 'touch' && pointerType !== 'pen'
+  return pointerType === 'mouse'
 }
 
 export function playerTransportDensity(input: {

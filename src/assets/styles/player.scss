@@ -1881,8 +1881,8 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
     .v-btn {
       overflow: visible;
 
-      &:hover {
-        .tip:not(.tip--suppressed) {
+      @media (hover: hover) {
+        &:hover .tip:not(.tip--suppressed) {
           opacity: 1;
           transform: scale(1);
         }
@@ -3210,6 +3210,13 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
 
 @media (max-width: 480px) {
   .player {
+    .controls .buttons {
+      gap: 2px;
+      justify-content: space-between;
+
+      > .v-spacer { display: none; }
+      > .v-btn-group, > .player-settings { margin-inline: 0 !important; }
+    }
     .time,
     .volume,
     .speed,

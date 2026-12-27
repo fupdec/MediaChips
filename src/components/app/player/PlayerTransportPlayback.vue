@@ -26,6 +26,7 @@
         @click="onNeighborClick(prev)"
         @pointerenter="onNeighborEnter('prev', $event)"
         @pointerleave="onNeighborLeave('prev', $event)"
+        @pointerdown="clearNeighborPreview"
         @pointercancel="clearNeighborPreview"
         class="neighbor-nav__btn neighbor-nav__btn--prev"
         icon
@@ -63,6 +64,7 @@
         @click="onNeighborClick(next)"
         @pointerenter="onNeighborEnter('next', $event)"
         @pointerleave="onNeighborLeave('next', $event)"
+        @pointerdown="clearNeighborPreview"
         @pointercancel="clearNeighborPreview"
         class="neighbor-nav__btn neighbor-nav__btn--next"
         icon
@@ -89,6 +91,7 @@
 
     <v-btn
       @click="player.timeRemain = !player.timeRemain"
+      :aria-label="t('player.controls.switch_time')"
       class="time px-2 mx-1 body-2"
       variant="tonal"
       :density="density"
@@ -145,7 +148,7 @@ const clearNeighborPreview = () => {
 }
 
 const onNeighborEnter = (side: 'prev' | 'next', event: PointerEvent) => {
-  if (!shouldShowNeighborHoverPreview(event.pointerType)) return
+  if (!shouldShowNeighborHoverPreview(event.pointerType)) return clearNeighborPreview()
   if (side === 'prev') prevHover.value = true
   else nextHover.value = true
 }
