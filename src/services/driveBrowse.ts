@@ -1,7 +1,8 @@
 import {importExtensionMatcher} from './remoteImportOptions'
 import {apiClient} from './apiClient'
 import {collectRemoteDirectoryPages} from './remoteDirectoryPages'
-import {driveMediaKind, DriveFileIdSchema, type DriveFolder} from '@shared/cloudDrive'
+import {DriveFileIdSchema, type DriveFolder} from '@shared/cloudDrive'
+import {remoteImportKind} from '@shared/mediaFormats'
 import type {BrowseDirectoryInput, BrowseDirectoryResult} from './typedApi/browse'
 
 export const driveBrowserRoot = '/Google Drive'
@@ -36,7 +37,7 @@ export async function listDriveDirectory(input: BrowseDirectoryInput, signal?: A
       size: file.size ?? null, mtimeMs: file.modifiedTime ? Date.parse(file.modifiedTime) : null,
       extension: file.isFolder ? null : file.name.split('.').pop()?.toLowerCase() ?? null,
       inLibrary: file.mediaId != null, mediaId: file.mediaId ?? null,
-      addable: !file.isFolder && file.mediaId == null && matchesExtension(file.name) && !!driveMediaKind(file.name) && (file.size || 0) > 0,
+      addable: !file.isFolder && file.mediaId == null && matchesExtension(file.name) && !!remoteImportKind(file.name) && (file.size || 0) > 0,
     })),
   }
 }

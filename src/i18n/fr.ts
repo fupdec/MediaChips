@@ -1909,7 +1909,7 @@ const fr = {
     retry: 'Réessayer',
     errors: {
       not_found: 'Le fichier de la BD est introuvable.',
-      remote: 'Seules les BD stockées sur cet ordinateur peuvent être ouvertes.',
+      remote: 'Cette BD est stockée sur une source qui ne peut pas être ouverte.',
       unsupported: 'Ce fichier n’est pas une archive ZIP, RAR, 7z ou TAR.',
       encrypted: 'L’archive est protégée par un mot de passe.',
       too_large: 'L’archive est trop volumineuse pour être ouverte.',
@@ -5988,7 +5988,7 @@ const fr = {
       expired_session: "La session de lecture a expiré. Actualisez le flux.",
       not_found: "Fichier ou dossier n'est pas disponible sur le NAS.",
       library_changed: "La bibliothèque active a changé. Réessayez.",
-      unsupported_format: "Sélectionnez un fichier vidéo, audio ou image pris en charge.",
+      unsupported_format: "Sélectionnez un fichier vidéo, audio, image ou BD pris en charge.",
     },
     select_all: "Tout sélectionner",
     clear_selection: "Effacer la sélection",

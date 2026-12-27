@@ -7,7 +7,8 @@ import {media} from '../../db/schema/media'
 import {createMediaRepository} from '../../db/repositories/media'
 import {createMediaTypesRepository} from '../../db/repositories/mediaTypes'
 import {fillCloudMediaMetadata} from '../cloudAccounts/libraryMetadata'
-import {driveMediaPath, driveMediaKind, parseDriveMediaPath, DriveFileIdSchema} from '../../../shared/cloudDrive'
+import {driveMediaPath, parseDriveMediaPath, DriveFileIdSchema} from '../../../shared/cloudDrive'
+import {remoteImportKind} from '../../../shared/mediaFormats'
 import type {CloudDriveService} from './index'
 import {createDriveSourceAdapter} from '../mediaSources/driveAdapter'
 import {resolveMediaLocation, recordDriveLocation, ensureDriveConnection} from '../mediaSources/locations'
@@ -43,9 +44,9 @@ export async function importDriveFile(db: ApiDb, service: CloudDriveService, fil
   const sqlite = db.sqlite
   const file = await createDriveSourceAdapter(service.transport).stat(fileId)
   if (db.sqlite !== sqlite) throw Object.assign(new Error('The active library changed.'), {status: 409})
-  const kind = driveMediaKind(file.name)
-  if (!kind || !file.contentType.startsWith(`${kind}/`) || !Number.isSafeInteger(file.size) || file.size <= 0) {
-    throw Object.assign(new Error('Select a supported non-empty video, audio or image file.'), {status: 415})
+  const kind = remoteImportKind(file.name)
+  if (!kind || (kind !== 'comic' && !file.contentType.startsWith(`${kind}/`)) || !Number.isSafeInteger(file.size) || file.size <= 0) {
+    throw Object.assign(new Error('Select a supported non-empty video, audio, image or comic file.'), {status: 415})
   }
   const type = createMediaTypesRepository(db.drizzle).findByType(kind)
   if (!type) throw Object.assign(new Error('This media type is unavailable in the library.'), {status: 400})

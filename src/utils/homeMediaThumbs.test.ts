@@ -30,16 +30,22 @@ vi.mock('@/services/fileService', () => ({
     `/api/get-file?url=${encodeURIComponent(filePath)}${bust ? `&_t=${bust}` : ''}`,
 }))
 
+vi.mock('@/services/comicCovers', () => ({
+  ensureComicCover: vi.fn(),
+}))
+
 vi.mock('@/utils/mediaType', () => ({
   getMediaDeleteAssetFolder: (mediaType: {type?: string} | null | undefined) => {
     if (mediaType?.type === 'image') return 'images'
     if (mediaType?.type === 'video') return 'videos'
+    if (mediaType?.type === 'comic') return 'comics'
     return 'videos'
   },
   findMediaTypeById: (types: Array<{id: number; type: string}>, id: unknown) =>
     types.find((item) => item.id === Number(id)) || null,
   isImageMediaType: (mediaType: {type?: string} | null | undefined) => mediaType?.type === 'image',
   isVideoMediaType: (mediaType: {type?: string} | null | undefined) => mediaType?.type === 'video',
+  isComicMediaType: (mediaType: {type?: string} | null | undefined) => mediaType?.type === 'comic',
 }))
 
 import { loadHomeMediaThumbs } from './homeMediaThumbs'

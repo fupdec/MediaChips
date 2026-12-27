@@ -1909,7 +1909,7 @@ const pt = {
     retry: 'Tentar novamente',
     errors: {
       not_found: 'O arquivo do quadrinho não foi encontrado.',
-      remote: 'Só é possível abrir quadrinhos armazenados neste computador.',
+      remote: 'Este quadrinho está numa fonte que não pode ser aberta.',
       unsupported: 'Este arquivo não é um ZIP, RAR, 7z ou TAR.',
       encrypted: 'O arquivo está protegido por senha.',
       too_large: 'O arquivo é grande demais para ser aberto.',
@@ -5988,7 +5988,7 @@ const pt = {
       expired_session: "A sessão de reprodução expirou. Atualize a transmissão.",
       not_found: "O arquivo ou pasta não está disponível no NAS.",
       library_changed: "A biblioteca ativa mudou. Tente novamente.",
-      unsupported_format: "Selecione um arquivo de vídeo, áudio ou imagem suportado.",
+      unsupported_format: "Selecione um arquivo de vídeo, áudio, imagem ou quadrinho suportado.",
     },
     select_all: "Selecionar tudo",
     clear_selection: "Limpar seleção",

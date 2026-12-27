@@ -1,3 +1,5 @@
+import {isComicFileName} from './comics'
+
 // Recognized video containers. Playback is decided by the player, not the extension.
 export const VIDEO_CONTENT_TYPES: Record<string, string> = {
   mp4: 'video/mp4', m4v: 'video/mp4', mp4v: 'video/mp4', webm: 'video/webm',
@@ -22,6 +24,12 @@ export function mediaFileKind(name: string): 'video' | 'audio' | 'image' | null 
   if (Object.prototype.hasOwnProperty.call(AUDIO_CONTENT_TYPES, ext)) return 'audio'
   if (Object.prototype.hasOwnProperty.call(IMAGE_CONTENT_TYPES, ext)) return 'image'
   return null
+}
+
+/** Files a remote source can add to the library. Comics stay out of playback and preview kinds. */
+export function remoteImportKind(name: string): 'video' | 'audio' | 'image' | 'comic' | null {
+  if (isComicFileName(name)) return 'comic'
+  return mediaFileKind(name)
 }
 export function mediaFileContentType(name: string): string | null {
   const kind = mediaFileKind(name)

@@ -160,7 +160,7 @@ import {useFreeLibraryGate} from '@/composable/useFreeLibraryGate'
 import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import {useRemoteMediaAddingProcess} from '@/composable/useRemoteMediaAddingProcess'
 import {type CloudAccount, type CloudAccountInput, type CloudProvider} from '@shared/cloudAccounts'
-import {mediaFileKind} from '@shared/mediaFormats'
+import {remoteImportKind} from '@shared/mediaFormats'
 import {googleClientRedirect, parseGoogleOAuthClientFile} from '@shared/googleOAuthClient'
 import {importExtensionMatcher, remotePathExcluder, type RemoteImportOptions} from '@/services/remoteImportOptions'
 import {parseAndAssignImportPathTags} from '@/services/importPathAutoTag'
@@ -416,7 +416,7 @@ function isExcludedPath(path: string) {
   })
 }
 const excludesName = computed(() => props.importOptions && remotePathExcluder(props.importOptions))
-const isAddableFile = (name: string, folderPath: string) => !isExcludedPath(folderPath) && !!mediaFileKind(name)
+const isAddableFile = (name: string, folderPath: string) => !isExcludedPath(folderPath) && !!remoteImportKind(name)
   && importExtensionMatcher(props.extensions)(name) && !excludesName.value?.(name)
 function rememberEntries(result: {currentPath: string; entries: Array<{path: string; name: string; isDirectory: boolean}>}) {
   directories.add(result.currentPath)

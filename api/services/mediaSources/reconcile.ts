@@ -9,7 +9,7 @@ import {sourceCatalogEntries, sourceCatalogRoots, sourceConnections, mediaLocati
 import {createMediaRepository} from '../../db/repositories/media'
 import {createMediaTypesRepository} from '../../db/repositories/mediaTypes'
 import {createVideoMetadataRepository} from '../../db/repositories/videoMetadata'
-import {mediaFileKind} from '../../../shared/mediaFormats'
+import {remoteImportKind} from '../../../shared/mediaFormats'
 import {driveMediaPath} from '../../../shared/cloudDrive'
 import {nasMediaPath} from '../../../shared/remoteMedia'
 import type {CatalogResult} from '../../../shared/sourceCatalog'
@@ -104,13 +104,13 @@ export function commitCatalog(db: ApiDb, rootId: string, files: Map<string, Sour
       const trashed = tx.select().from(media).where(eq(media.trashOriginalPath, mediaPath)).get()
       if (card?.deletedAt || trashed) continue
       if (!card) {
-        const kind = mediaFileKind(file.name)
+        const kind = remoteImportKind(file.name)
         if (!kind || !file.size) continue
         const type = createMediaTypesRepository(tx).findByType(kind)
         if (!type) throw sourceError('media_type_unavailable')
         card = repo.findOrCreateByPath(mediaPath, {name: file.name, basename: file.name, filesize: file.size,
           ext: path.posix.extname(file.name).slice(1).toLowerCase(), mediaTypeId: type.id}).row
-        if (kind !== 'image') createVideoMetadataRepository(tx).create({mediaId: card.id, duration: 0})
+        if (kind !== 'image' && kind !== 'comic') createVideoMetadataRepository(tx).create({mediaId: card.id, duration: 0})
         report('new', key, file.name, card.id)
       } else if (previous && !matches(previous.version)) {
         report('changed', key, file.name, card.id)

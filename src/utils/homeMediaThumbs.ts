@@ -58,8 +58,10 @@ async function ensureHomeItemThumb(
 
   const mediaType = findMediaTypeById(mediaTypes, item.mediaTypeId)
 
-  if (isNasMediaPath(item.path)) return null
-  if (isRemoteMediaPath(item.path)) {
+  if (isComicMediaType(mediaType) && (isNasMediaPath(item.path) || isRemoteMediaPath(item.path))) {
+    if (!await ensureComicCover(item.id)) return null
+  } else if (isNasMediaPath(item.path)) return null
+  else if (isRemoteMediaPath(item.path)) {
     return isImageMediaType(mediaType) ? buildLocalFileUrl(item.path!, true) : null
   }
 

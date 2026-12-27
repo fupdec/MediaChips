@@ -1909,7 +1909,7 @@ const es = {
     retry: 'Reintentar',
     errors: {
       not_found: 'No se encontró el archivo del cómic.',
-      remote: 'Solo se pueden abrir cómics guardados en este equipo.',
+      remote: 'Este cómic está en una fuente que no se puede abrir.',
       unsupported: 'Este archivo no es un ZIP, RAR, 7z ni TAR.',
       encrypted: 'El archivo está protegido con contraseña.',
       too_large: 'El archivo es demasiado grande para abrirlo.',
@@ -5988,7 +5988,7 @@ const es = {
       expired_session: "La sesión de reproducción ha caducado. Actualiza la transmisión.",
       not_found: "El archivo o la carpeta no está disponible en el NAS.",
       library_changed: "La biblioteca activa ha cambiado. Inténtalo de nuevo.",
-      unsupported_format: "Seleccione un archivo de vídeo, audio o imagen compatible.",
+      unsupported_format: "Seleccione un archivo de vídeo, audio, imagen o cómic compatible.",
     },
     select_all: "Seleccionar todo",
     clear_selection: "Borrar selección",

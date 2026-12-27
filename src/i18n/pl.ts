@@ -1055,7 +1055,7 @@ const pl = {
     retry: 'Spróbuj ponownie',
     errors: {
       not_found: 'Nie znaleziono pliku komiksu.',
-      remote: 'Można otwierać tylko komiksy zapisane na tym komputerze.',
+      remote: 'Ten komiks znajduje się w źródle, którego nie można otworzyć.',
       unsupported: 'Ten plik nie jest archiwum ZIP, RAR, 7z ani TAR.',
       encrypted: 'Archiwum jest chronione hasłem.',
       too_large: 'Archiwum jest za duże, aby je otworzyć.',
@@ -4277,7 +4277,7 @@ const pl = {
       expired_session: 'Sesja odtwarzania wygasła. Odśwież strumień.',
       not_found: 'Plik lub folder jest niedostępny na NAS.',
       library_changed: 'Aktywna biblioteka uległa zmianie. Spróbuj ponownie.',
-      unsupported_format: 'Wybierz obsługiwany plik wideo, audio lub obraz.',
+      unsupported_format: 'Wybierz obsługiwany plik wideo, audio, obraz lub komiks.',
     },
   },
   aboutApp: {

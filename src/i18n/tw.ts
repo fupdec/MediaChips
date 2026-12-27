@@ -1055,7 +1055,7 @@ const tw = {
     retry: '重試',
     errors: {
       not_found: '找不到漫畫檔案。',
-      remote: '只能開啟儲存在此電腦上的漫畫。',
+      remote: '這本漫畫位於無法開啟的來源。',
       unsupported: '此檔案不是 ZIP、RAR、7z 或 TAR 壓縮檔。',
       encrypted: '壓縮檔受密碼保護。',
       too_large: '壓縮檔過大，無法開啟。',
@@ -4277,7 +4277,7 @@ const tw = {
       expired_session: '播放工作階段已過期。請重新整理串流。',
       not_found: 'NAS 上的檔案或資料夾無法使用。',
       library_changed: '使用中的媒體庫已變更。請再試一次。',
-      unsupported_format: '請選擇支援的影片、音訊或圖片檔案。',
+      unsupported_format: '請選擇支援的影片、音訊、圖片或漫畫檔案。',
     },
   },
   aboutApp: {

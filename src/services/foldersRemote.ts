@@ -5,7 +5,7 @@ import {listNasDirectory, nasBrowserPath, nasRelativePath} from './nasBrowse'
 import type {BrowseDirectoryEntry, BrowseDirectoryInput, BrowseDirectoryResult, BrowsePlace} from './typedApi/browse'
 import {cloudMediaPath, parseCloudMediaPath, type CloudAccount} from '@shared/cloudAccounts'
 import {driveMediaPath, parseDriveMediaPath, type DriveStatus} from '@shared/cloudDrive'
-import {mediaFileKind} from '@shared/mediaFormats'
+import {remoteImportKind} from '@shared/mediaFormats'
 import type {NasConnection} from '@shared/nas'
 import {isNasMediaPath, nasMediaPath, parseNasMediaPath} from '@shared/remoteMedia'
 
@@ -117,7 +117,7 @@ async function cloudAccount(id: string): Promise<CloudAccount> {
 async function listInner(parsed: ParsedRemotePath, input: BrowseDirectoryInput): Promise<BrowseDirectoryResult> {
   if (parsed.kind === 'nas') return listNasDirectory(await nasConnection(parsed.connectionId), input)
   if (parsed.kind === 'cloud') {
-    return listCloudDirectory(parsed.connectionId, cloudRoot(parsed.connectionId), input, {files: {addable: file => Boolean(mediaFileKind(file.name))}})
+    return listCloudDirectory(parsed.connectionId, cloudRoot(parsed.connectionId), input, {files: {addable: file => Boolean(remoteImportKind(file.name))}})
   }
   return listDriveDirectory(input)
 }

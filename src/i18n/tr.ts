@@ -1055,7 +1055,7 @@ const tr = {
     retry: 'Tekrar dene',
     errors: {
       not_found: 'Çizgi roman dosyası bulunamadı.',
-      remote: 'Yalnızca bu bilgisayarda saklanan çizgi romanlar açılabilir.',
+      remote: 'Bu çizgi roman açılamayan bir kaynakta duruyor.',
       unsupported: 'Bu dosya bir ZIP, RAR, 7z veya TAR arşivi değil.',
       encrypted: 'Arşiv parola korumalı.',
       too_large: 'Arşiv açılamayacak kadar büyük.',
@@ -4277,7 +4277,7 @@ const tr = {
       expired_session: 'Oynatma oturumunun süresi doldu. Akışı yenileyin.',
       not_found: "Dosya veya klasör NAS'ta kullanılamıyor.",
       library_changed: 'Etkin kütüphane değişti. Tekrar deneyin.',
-      unsupported_format: 'Desteklenen bir video, ses veya görsel dosyası seçin.',
+      unsupported_format: 'Desteklenen bir video, ses, görsel veya çizgi roman dosyası seçin.',
     },
   },
   aboutApp: {

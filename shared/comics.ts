@@ -1,5 +1,10 @@
 export const COMIC_EXTENSIONS = ['cbz', 'cbr', 'cb7', 'cbt'] as const
 
+export function isComicFileName(name: string): boolean {
+  const ext = name.split('.').pop()?.toLowerCase() || ''
+  return (COMIC_EXTENSIONS as readonly string[]).includes(ext)
+}
+
 /** Unpacked pages of RAR and 7z comics, inside the library folder. */
 export const COMIC_CACHE_FOLDER = 'comic_cache'
 

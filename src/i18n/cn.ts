@@ -1909,7 +1909,7 @@ const cn = {
     retry: '重试',
     errors: {
       not_found: '找不到漫画文件。',
-      remote: '只能打开存储在此计算机上的漫画。',
+      remote: '这本漫画位于无法打开的来源中。',
       unsupported: '此文件不是 ZIP、RAR、7z 或 TAR 压缩包。',
       encrypted: '压缩包受密码保护。',
       too_large: '压缩包过大，无法打开。',
@@ -5988,7 +5988,7 @@ const cn = {
       expired_session: "播放会话已过期。请刷新媒体流。",
       not_found: "在 NAS 上无法获取文件或文件夹 。",
       library_changed: "当前资料库已切换。请重试。",
-      unsupported_format: "选择一个支持的视频,音频或图像文件.",
+      unsupported_format: "选择一个支持的视频,音频,图像或漫画文件.",
     },
     select_all: "全选",
     clear_selection: "清除选择",

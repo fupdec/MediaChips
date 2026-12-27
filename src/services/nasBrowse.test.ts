@@ -27,7 +27,7 @@ describe('NAS provider for the shared folder browser', () => {
   it('allows expanded video containers, audio and images for selection and folder import', async () => {
     const names = ['movie.MKV', 'movie.AVI', 'movie.WMV', 'movie.ASF', 'movie.MPEG', 'movie.FLV',
       'movie.MTS', 'movie.M2TS', 'movie.TS', 'movie.3GP', 'movie.OGV', 'music.FLAC', 'music.M4A',
-      'photo.AVIF', 'photo.BMP', 'notes.txt', 'page.html']
+      'photo.AVIF', 'photo.BMP', 'book.cbz', 'notes.txt', 'page.html']
     vi.mocked(apiClient.get).mockResolvedValue({data: {path: '', entries: names.map(name => ({
       name, path: name, isDirectory: false, size: 100,
     }))}} as never)

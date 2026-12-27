@@ -24,7 +24,7 @@ import {parseSourceRange} from '../mediaSources/range'
 import {createNasCredentialStore, type NasCredentialStore, type NasCredentials} from './credentials'
 import {connectNas, normalizeNasRelativePath, type NasTransport, type NasFile} from './transport'
 import {NasError, normalizeNasError} from './errors'
-import {mediaFileKind, mediaFileContentType} from '../../../shared/mediaFormats'
+import {mediaFileKind, mediaFileContentType, remoteImportKind} from '../../../shared/mediaFormats'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {markCatalogSourceDisconnected} from '../mediaCatalogSources'
 import {beginNasForegroundWork} from './foregroundActivity'
@@ -135,8 +135,8 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
   const importPath = (input: string) => {
     const resourceKey = normalizeNasRelativePath(input)
     const ext = path.posix.extname(resourceKey).slice(1).toLowerCase()
-    const kind = mediaFileKind(resourceKey)
-    if (!kind) throw new NasError('unsupported_format', 'Select a supported video, audio or image file.', 415)
+    const kind = remoteImportKind(resourceKey)
+    if (!kind) throw new NasError('unsupported_format', 'Select a supported video, audio, image or comic file.', 415)
     return {resourceKey, ext, kind}
   }
   const storeFile = async (db: ApiDb, connectionId: string, input: string, file: NasFile,
@@ -190,7 +190,7 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       if (item.row.deletedAt) throw new NasError('in_trash', 'Restore this file from Trash before importing it again.', 409)
       tx.insert(mediaLocations).values({id: randomUUID(), mediaId: item.row.id, connectionId, resourceKey, version: fileVersion(file), availability: 'available', lastVerifiedAt: new Date().toISOString()}).onConflictDoNothing().run()
       if (item.created && oshash) txRepo.updateById(item.row.id, {oshash})
-      if (item.created && kind !== 'image') createVideoMetadataRepository(tx).create({mediaId: item.row.id, duration: 0})
+      if (item.created && kind !== 'image' && kind !== 'comic') createVideoMetadataRepository(tx).create({mediaId: item.row.id, duration: 0})
       return {id: item.row.id, title: item.row.name || path.posix.basename(resourceKey), created: item.created}
     })
     requestAutomaticCopyDiscovery(db, [{connectionId, key: resourceKey}], 'import')
@@ -299,7 +299,8 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
       } finally { invalidateMediaDerivedCaches() }
     },
     async preparePreview(db: ApiDb, connectionId: string, input: string, signal?: AbortSignal) {
-      const {resourceKey} = importPath(input)
+      const {resourceKey, kind} = importPath(input)
+      if (kind === 'comic') throw new NasError('unsupported_format', 'Comics are opened from the library, not as a video preview.', 415)
       const file = await withTransport(db, connectionId, transport => transport.stat(resourceKey), signal, {pool: true})
       if (file.isDirectory || !Number.isSafeInteger(file.size) || file.size <= 0) throw new NasError('invalid_file', 'Select a non-empty media file.')
       return playbackPlan(db, {mediaId: null, mediaPath: null, locationId: null, connectionId,

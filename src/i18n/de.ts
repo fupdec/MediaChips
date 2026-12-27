@@ -1909,7 +1909,7 @@ const de = {
     retry: 'Erneut versuchen',
     errors: {
       not_found: 'Die Comic-Datei wurde nicht gefunden.',
-      remote: 'Nur auf diesem Computer gespeicherte Comics können geöffnet werden.',
+      remote: 'Dieser Comic liegt auf einer Quelle, die nicht geöffnet werden kann.',
       unsupported: 'Diese Datei ist kein ZIP-, RAR-, 7z- oder TAR-Archiv.',
       encrypted: 'Das Archiv ist passwortgeschützt.',
       too_large: 'Das Archiv ist zu groß zum Öffnen.',
@@ -5989,7 +5989,7 @@ const de = {
       expired_session: "Wiedergabesitzung abgelaufen. Aktualisieren Sie den Stream.",
       not_found: "Datei oder Ordner ist auf NAS nicht verfügbar.",
       library_changed: "Die aktive Bibliothek wurde gewechselt. Versuchen Sie es erneut.",
-      unsupported_format: "Wählen Sie eine unterstützte Video-, Audio- oder Bilddatei aus.",
+      unsupported_format: "Wählen Sie eine unterstützte Video-, Audio-, Bild- oder Comicdatei aus.",
     },
     select_all: "Alle auswählen",
     clear_selection: "Auswahl aufheben",

@@ -177,8 +177,8 @@ describe('comics', () => {
     expect((await service.page(db, 1, 0)).data).toEqual(red)
   })
 
-  it('refuses remote and missing files', async () => {
-    fixture.sqlite.prepare("INSERT INTO media(id,path,createdAt,updatedAt) VALUES (1,'gdrive://x','2026','2026'),(2,'/nope/a.cbz','2026','2026')").run()
+  it('refuses unsupported remote sources and missing files', async () => {
+    fixture.sqlite.prepare("INSERT INTO media(id,path,createdAt,updatedAt) VALUES (1,'https://example.com/a.cbz','2026','2026'),(2,'/nope/a.cbz','2026','2026')").run()
     await expect(service.details(db, 1)).rejects.toMatchObject({code: 'comic_remote'})
     await expect(service.details(db, 2)).rejects.toMatchObject({code: 'comic_not_found'})
   })

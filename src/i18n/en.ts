@@ -788,7 +788,7 @@ const en = {
         "expired_session": "Playback session expired. Refresh the stream.",
         "not_found": "File or folder is unavailable on the NAS.",
         "library_changed": "The active library changed. Try again.",
-        "unsupported_format": "Select a supported video, audio or image file."
+        "unsupported_format": "Select a supported video, audio, image or comic file."
     }
 },
   appbar: {
@@ -2581,7 +2581,7 @@ const en = {
     retry: 'Try again',
     errors: {
       not_found: 'The comic file was not found.',
-      remote: 'Only comics stored on this computer can be opened.',
+      remote: 'This comic is stored on a source that cannot be opened.',
       unsupported: 'This file is not a ZIP, RAR, 7z or TAR archive.',
       encrypted: 'The archive is password protected.',
       too_large: 'The archive is too large to open.',

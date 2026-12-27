@@ -1,5 +1,5 @@
 import {importExtensionMatcher} from './remoteImportOptions'
-import {mediaFileKind} from '@shared/mediaFormats'
+import {remoteImportKind} from '@shared/mediaFormats'
 import type {NasConnection, NasDirectoryResult} from '@shared/nas'
 import type {BrowseDirectoryInput, BrowseDirectoryResult} from '@/services/typedApi/browse'
 import {apiClient} from '@/services/apiClient'
@@ -45,7 +45,7 @@ export async function listNasDirectory(connection: NasConnection, input: BrowseD
       size: entry.isDirectory ? null : entry.size, mtimeMs: entry.modifiedAt ?? null,
       extension: entry.isDirectory ? null : entry.name.match(/\.([^.]+)$/)?.[1]?.toLowerCase() ?? null,
       inLibrary: entry.mediaId != null, mediaId: entry.mediaId ?? null,
-      addable: !entry.isDirectory && entry.mediaId == null && matchesExtension(entry.name) && !!mediaFileKind(entry.name) && entry.size > 0,
+      addable: !entry.isDirectory && entry.mediaId == null && matchesExtension(entry.name) && !!remoteImportKind(entry.name) && entry.size > 0,
     })),
   }
 }

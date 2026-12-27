@@ -19,11 +19,27 @@ import {
 } from '../../shared/comics'
 import {resolveExistingPath} from './contentHash'
 import {parseComicInfo, type ComicInfo} from './comicInfo'
-import {detectComicFormat, readComicInfoFile, withRandomAccessComic, type ComicFormat} from './comicArchive'
+import {
+  detectComicFormat,
+  detectComicFormatFromBytes,
+  readComicInfoFile,
+  withRandomAccessComic,
+  withRandomAccessComicBytes,
+  type ComicFormat,
+} from './comicArchive'
+import type {ComicByteSource} from './comicBytes'
 import {ComicError, comicPageMime} from './comicPages'
 import {createComicUnpackRunner, type ComicUnpackRunner} from './comicUnpackRunner'
+import {
+  isReadableRemoteComicPath,
+  isUnsupportedRemoteComicPath,
+  materializeRemoteComic,
+  openRemoteComic,
+  type RemoteComicHandle,
+} from './comicRemote'
 import {writeImageBufferThumbTo} from './folderThumb'
 import {pinSourceDb} from './mediaSources/context'
+import type {OpenCopySource} from './mediaSources/copies'
 
 const COVER_HEIGHT = 640
 const CACHE_LIMIT_BYTES = 2 * 1024 ** 3
@@ -62,18 +78,31 @@ async function comicFormat(file: string): Promise<ComicFormat> {
   return format
 }
 
+async function comicFormatFromBytes(source: ComicByteSource): Promise<ComicFormat> {
+  const format = await detectComicFormatFromBytes(source)
+  if (!format) throw new ComicError('comic_unsupported', 'This is not a ZIP, RAR, 7z or TAR archive')
+  return format
+}
+
+async function indexRandomAccess(
+  format: 'zip' | 'tar',
+  open: <T>(use: (comic: import('./comicArchive').RandomAccessComic) => Promise<T>) => Promise<T>,
+): Promise<ComicIndex> {
+  return open(async (comic) => {
+    const xml = await readComicInfoFile(comic)
+    const info = xml && parseComicInfo(xml)
+    const marked = info?.coverPage ?? 0
+    const coverPage = marked < comic.pages.length ? marked : 0
+    // A broken first page should not make the whole comic unreadable.
+    const cover = await comic.read(comic.pages[coverPage]).catch(() => null)
+    return {format, pageCount: comic.pages.length, coverPage, info, cover}
+  })
+}
+
 export async function readComicIndex(file: string, runner: ComicUnpackRunner): Promise<ComicIndex> {
   const format = await comicFormat(file)
   if (format === 'zip' || format === 'tar') {
-    return withRandomAccessComic(file, format, async (comic) => {
-      const xml = await readComicInfoFile(comic)
-      const info = xml && parseComicInfo(xml)
-      const marked = info?.coverPage ?? 0
-      const coverPage = marked < comic.pages.length ? marked : 0
-      // A broken first page should not make the whole comic unreadable.
-      const cover = await comic.read(comic.pages[coverPage]).catch(() => null)
-      return {format, pageCount: comic.pages.length, coverPage, info, cover}
-    })
+    return indexRandomAccess(format, (use) => withRandomAccessComic(file, format, use))
   }
   const index = await runner.index(file)
   return {
@@ -83,6 +112,14 @@ export async function readComicIndex(file: string, runner: ComicUnpackRunner): P
     info: index.info && parseComicInfo(index.info),
     cover: index.cover && Buffer.from(index.cover),
   }
+}
+
+async function readComicIndexFromBytes(source: ComicByteSource): Promise<ComicIndex> {
+  const format = await comicFormatFromBytes(source)
+  if (format !== 'zip' && format !== 'tar') {
+    throw new ComicError('comic_unsupported', 'This is not a ZIP, RAR, 7z or TAR archive')
+  }
+  return indexRandomAccess(format, (use) => withRandomAccessComicBytes(source, format, use))
 }
 
 /** Everything worth finding by, kept where the global search already looks. */
@@ -131,29 +168,65 @@ function createSharedJobs<T>() {
   }
 }
 
-export function createComicService(options: {runner?: ComicUnpackRunner; cacheLimitBytes?: number} = {}) {
+type LocatedComic =
+  | {kind: 'local'; file: string; stamp: string}
+  | {kind: 'remote'; handle: RemoteComicHandle}
+
+export function createComicService(options: {
+  runner?: ComicUnpackRunner
+  cacheLimitBytes?: number
+  openRemote?: OpenCopySource
+} = {}) {
   const runner = options.runner ?? createComicUnpackRunner()
   const shareIndex = createSharedJobs<void>()
   const shareUnpack = createSharedJobs<{dir: string; files: string[]}>()
 
-  async function locate(db: ApiDb, mediaId: number): Promise<string> {
+  async function locate(db: ApiDb, mediaId: number): Promise<LocatedComic> {
     const media = createMediaRepository(db.drizzle).findById(mediaId)
     if (!media || media.deletedAt) throw new ComicError('comic_not_found', 'Comic not found')
-    if (!media.path || isRemoteMediaPath(media.path)) {
-      throw new ComicError('comic_remote', 'Only comics stored on this computer can be opened')
+    if (!media.path) throw new ComicError('comic_not_found', 'The comic file is missing')
+    if (isUnsupportedRemoteComicPath(media.path) || (isRemoteMediaPath(media.path) && !isReadableRemoteComicPath(media.path))) {
+      throw new ComicError('comic_remote', 'This comic is stored on a source that cannot be opened')
+    }
+    if (isReadableRemoteComicPath(media.path)) {
+      return {kind: 'remote', handle: await openRemoteComic(db, mediaId, media.path, options.openRemote)}
     }
     const file = await resolveExistingPath(media.path)
     if (!file) throw new ComicError('comic_not_found', 'The comic file is missing')
-    return file
+    return {kind: 'local', file, stamp: fileStamp(await fs.promises.stat(file))}
+  }
+
+  async function withLocated<T>(located: LocatedComic, use: (located: LocatedComic) => Promise<T>): Promise<T> {
+    try {
+      return await use(located)
+    } finally {
+      if (located.kind === 'remote') located.handle.close()
+    }
+  }
+
+  async function localArchive(dbPath: string, located: LocatedComic): Promise<string> {
+    if (located.kind === 'local') return located.file
+    return materializeRemoteComic(dbPath, located.handle)
+  }
+
+  async function readIndex(dbPath: string, located: LocatedComic): Promise<ComicIndex> {
+    if (located.kind === 'local') return readComicIndex(located.file, runner)
+    const format = await comicFormatFromBytes(located.handle.bytes)
+    if (format === 'zip' || format === 'tar') return readComicIndexFromBytes(located.handle.bytes)
+    return readComicIndex(await localArchive(dbPath, located), runner)
   }
 
   /** Reads the file into the library: page count, ComicInfo fields, search text and cover. Progress is left alone. */
   async function index(sourceDb: ApiDb, mediaId: number, file: string): Promise<void> {
+    return indexLocated(sourceDb, mediaId, {kind: 'local', file, stamp: fileStamp(await fs.promises.stat(file))})
+  }
+
+  async function indexLocated(sourceDb: ApiDb, mediaId: number, located: LocatedComic): Promise<void> {
     const {db, assertCurrent} = pinSourceDb(sourceDb)
     const dbPath = db.path!
     return shareIndex(`${dbPath}|${mediaId}`, async () => {
-      const stamp = fileStamp(await fs.promises.stat(file))
-      const result = await readComicIndex(file, runner)
+      const stamp = located.kind === 'local' ? located.stamp : located.handle.stamp
+      const result = await readIndex(dbPath, located)
       assertCurrent()
       const {info} = result
       if (result.cover) {
@@ -189,12 +262,12 @@ export function createComicService(options: {runner?: ComicUnpackRunner; cacheLi
     })
   }
 
-  async function ensureIndexed(db: ApiDb, mediaId: number, file: string): Promise<ComicMetadataRow> {
+  async function ensureIndexed(db: ApiDb, mediaId: number, located: LocatedComic): Promise<ComicMetadataRow> {
     const repo = createComicMetadataRepository(db.drizzle)
     const row = repo.findByMediaId(mediaId)
-    const stat = await fs.promises.stat(file)
-    if (!row || row.fileStamp !== fileStamp(stat) || !fs.existsSync(comicCoverPath(db.path!, mediaId))) {
-      await index(db, mediaId, file)
+    const stamp = located.kind === 'local' ? located.stamp : located.handle.stamp
+    if (!row || row.fileStamp !== stamp || !fs.existsSync(comicCoverPath(db.path!, mediaId))) {
+      await indexLocated(db, mediaId, located)
     }
     return repo.findByMediaId(mediaId)!
   }
@@ -207,6 +280,19 @@ export function createComicService(options: {runner?: ComicUnpackRunner; cacheLi
       // Another comic is being unpacked there right now, or a crash left it behind: age tells them apart.
       const stat = await fs.promises.stat(dir).catch(() => null)
       if (!stat?.isDirectory()) continue
+      if (name === 'archives') {
+        for (const archive of await fs.promises.readdir(dir)) {
+          const file = path.join(dir, archive)
+          const archiveStat = await fs.promises.stat(file).catch(() => null)
+          if (!archiveStat?.isFile()) continue
+          if (archive.endsWith('.partial') && Date.now() - archiveStat.mtimeMs > 24 * 60 * 60_000) {
+            await fs.promises.rm(file, {force: true})
+            continue
+          }
+          entries.push({dir: file, bytes: archiveStat.size, at: archiveStat.mtimeMs})
+        }
+        continue
+      }
       if (name.endsWith('.partial')) {
         if (Date.now() - stat.mtimeMs > 24 * 60 * 60_000) await fs.promises.rm(dir, {recursive: true, force: true})
         continue
@@ -266,29 +352,38 @@ export function createComicService(options: {runner?: ComicUnpackRunner; cacheLi
     index,
 
     async details(db: ApiDb, mediaId: number): Promise<ComicDetails> {
-      return toDetails(await ensureIndexed(db, mediaId, await locate(db, mediaId)))
+      return withLocated(await locate(db, mediaId), async (located) =>
+        toDetails(await ensureIndexed(db, mediaId, located)))
     },
 
     async page(sourceDb: ApiDb, mediaId: number, pageIndex: number): Promise<{data: Buffer; mime: string}> {
       const {db} = pinSourceDb(sourceDb)
-      const file = await locate(db, mediaId)
-      const format = await comicFormat(file)
-      const missing = () => new ComicError('comic_page_missing', 'There is no such page')
-      if (format === 'zip' || format === 'tar') {
-        return withRandomAccessComic(file, format, async (comic) => {
+      return withLocated(await locate(db, mediaId), async (located) => {
+        const missing = () => new ComicError('comic_page_missing', 'There is no such page')
+        const fromArchive = async (comic: {pages: string[]; read: (name: string) => Promise<Buffer>}) => {
           const name = comic.pages[pageIndex]
           if (name === undefined) throw missing()
           const data = await comic.read(name)
           return {data, mime: comicPageMime(data, name.slice(name.lastIndexOf('.') + 1).toLowerCase())}
-        })
-      }
-      const {dir, files} = await unpacked(db.path!, file)
-      if (files[pageIndex] === undefined) throw missing()
-      // The folder's own date marks when the comic was last read; trimming starts from the oldest.
-      const now = new Date()
-      void fs.promises.utimes(dir, now, now).catch(() => {})
-      const data = await fs.promises.readFile(path.join(dir, files[pageIndex]))
-      return {data, mime: comicPageMime(data, path.extname(files[pageIndex]).slice(1))}
+        }
+        const fromUnpack = async (file: string) => {
+          const {dir, files} = await unpacked(db.path!, file)
+          if (files[pageIndex] === undefined) throw missing()
+          // The folder's own date marks when the comic was last read; trimming starts from the oldest.
+          const now = new Date()
+          void fs.promises.utimes(dir, now, now).catch(() => {})
+          const data = await fs.promises.readFile(path.join(dir, files[pageIndex]))
+          return {data, mime: comicPageMime(data, path.extname(files[pageIndex]).slice(1))}
+        }
+        if (located.kind === 'local') {
+          const format = await comicFormat(located.file)
+          if (format === 'zip' || format === 'tar') return withRandomAccessComic(located.file, format, fromArchive)
+          return fromUnpack(located.file)
+        }
+        const format = await comicFormatFromBytes(located.handle.bytes)
+        if (format === 'zip' || format === 'tar') return withRandomAccessComicBytes(located.handle.bytes, format, fromArchive)
+        return fromUnpack(await localArchive(db.path!, located))
+      })
     },
 
     saveProgress(db: ApiDb, mediaId: number, input: {page?: number; finished?: boolean}): ComicProgress {

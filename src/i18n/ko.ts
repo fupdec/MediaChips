@@ -1055,7 +1055,7 @@ const ko = {
     retry: '다시 시도',
     errors: {
       not_found: '만화 파일을 찾을 수 없습니다.',
-      remote: '이 컴퓨터에 저장된 만화만 열 수 있습니다.',
+      remote: '이 만화는 열 수 없는 소스에 있습니다.',
       unsupported: '이 파일은 ZIP, RAR, 7z 또는 TAR 압축 파일이 아닙니다.',
       encrypted: '압축 파일이 암호로 보호되어 있습니다.',
       too_large: '압축 파일이 너무 커서 열 수 없습니다.',
@@ -4277,7 +4277,7 @@ const ko = {
       expired_session: '재생 세션이 만료되었습니다. 스트림을 새로고침하세요.',
       not_found: 'NAS에서 파일 또는 폴더를 사용할 수 없습니다.',
       library_changed: '활성 라이브러리가 변경되었습니다. 다시 시도하세요.',
-      unsupported_format: '지원되는 동영상, 오디오 또는 이미지 파일을 선택하세요.',
+      unsupported_format: '지원되는 동영상, 오디오, 이미지 또는 만화 파일을 선택하세요.',
     },
   },
   aboutApp: {

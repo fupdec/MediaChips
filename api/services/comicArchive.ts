@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import StreamZip from 'node-stream-zip'
 import {MAX_COMIC_INFO_BYTES} from './comicInfo'
+import {openLocalComicBytes, type ComicByteSource} from './comicBytes'
+import {openZipBytes} from './comicZip'
 import {
   ComicError,
   MAX_COMIC_PAGE_BYTES,
@@ -13,21 +15,31 @@ import {isEncryptedZipEntry} from './zipVirtualPath'
 
 export type ComicFormat = 'zip' | 'tar' | 'rar' | '7z'
 
+function formatFromHead(head: Buffer, bytesRead: number): ComicFormat | null {
+  if (bytesRead < 8) return null
+  if (head.readUInt32LE(0) === 0x04034b50) return 'zip'
+  if (head.toString('latin1', 0, 6) === 'Rar!\x1a\x07') return 'rar'
+  if (head.toString('latin1', 0, 6) === '7z\xbc\xaf\x27\x1c') return '7z'
+  if (bytesRead >= 262 && head.toString('latin1', 257, 262) === 'ustar') return 'tar'
+  return null
+}
+
 /** By content: many .cbr files in the wild are renamed ZIPs. */
 export async function detectComicFormat(file: string): Promise<ComicFormat | null> {
   const handle = await fs.promises.open(file, 'r')
   try {
     const head = Buffer.alloc(265)
     const {bytesRead} = await handle.read(head, 0, head.length, 0)
-    if (bytesRead < 8) return null
-    if (head.readUInt32LE(0) === 0x04034b50) return 'zip'
-    if (head.toString('latin1', 0, 6) === 'Rar!\x1a\x07') return 'rar'
-    if (head.toString('latin1', 0, 6) === '7z\xbc\xaf\x27\x1c') return '7z'
-    if (head.toString('latin1', 257, 262) === 'ustar') return 'tar'
-    return null
+    return formatFromHead(head, bytesRead)
   } finally {
     await handle.close()
   }
+}
+
+export async function detectComicFormatFromBytes(source: ComicByteSource): Promise<ComicFormat | null> {
+  const length = Math.min(265, source.size)
+  if (length < 8) return null
+  return formatFromHead(await source.read(0, length), length)
 }
 
 /** ZIP and TAR allow reading one page without touching the others. */
@@ -86,17 +98,11 @@ const tarNumber = (block: Buffer, from: number, length: number) => {
 
 const paxPath = (data: Buffer) => /(?:^|\n)\d+ path=([^\n]*)\n/.exec(data.toString('latin1'))?.[1]
 
-async function openTar(file: string): Promise<RandomAccessComic> {
-  const handle = await fs.promises.open(file, 'r')
+async function openTarBytes(source: ComicByteSource, closeSource: boolean): Promise<RandomAccessComic> {
   try {
-    const {size: fileSize} = await handle.stat()
+    const fileSize = source.size
     const files = new Map<string, {offset: number; size: number}>()
-    const readAt = async (offset: number, size: number) => {
-      const data = Buffer.alloc(size)
-      const {bytesRead} = await handle.read(data, 0, size, offset)
-      if (bytesRead !== size) throw new ComicError('comic_damaged', 'The archive is cut short')
-      return data
-    }
+    const readAt = (offset: number, size: number) => source.read(offset, size)
 
     let longName: string | undefined
     for (let offset = 0; offset + 512 <= fileSize;) {
@@ -130,23 +136,25 @@ async function openTar(file: string): Promise<RandomAccessComic> {
         if (entry.size > maxBytes) throw tooLarge()
         return readAt(entry.offset, entry.size)
       },
-      close: () => handle.close(),
+      close: () => closeSource ? source.close() : Promise.resolve(),
     }
   } catch (error) {
-    await handle.close().catch(() => {})
+    if (closeSource) await source.close().catch(() => {})
     throw error
   }
 }
 
-/** Opens a ZIP or TAR comic for the duration of `use`; pages arrive in reading order. */
-export async function withRandomAccessComic<T>(
-  file: string,
-  format: 'zip' | 'tar',
+async function openTar(file: string): Promise<RandomAccessComic> {
+  return openTarBytes(await openLocalComicBytes(file), true)
+}
+
+async function useRandomAccessComic<T>(
+  open: () => Promise<RandomAccessComic>,
   use: (comic: RandomAccessComic) => Promise<T>,
 ): Promise<T> {
   let comic: RandomAccessComic | undefined
   try {
-    comic = await (format === 'zip' ? openZip(file) : openTar(file))
+    comic = await open()
     assertPageCount(comic.pages.length)
     comic.pages.sort(compareComicPageNames)
     return await use(comic)
@@ -156,6 +164,27 @@ export async function withRandomAccessComic<T>(
   } finally {
     await comic?.close().catch(() => {})
   }
+}
+
+/** Opens a ZIP or TAR comic for the duration of `use`; pages arrive in reading order. */
+export async function withRandomAccessComic<T>(
+  file: string,
+  format: 'zip' | 'tar',
+  use: (comic: RandomAccessComic) => Promise<T>,
+): Promise<T> {
+  return useRandomAccessComic(() => format === 'zip' ? openZip(file) : openTar(file), use)
+}
+
+/** Same as `withRandomAccessComic`, for a remote archive that is read in parts. */
+export async function withRandomAccessComicBytes<T>(
+  source: ComicByteSource,
+  format: 'zip' | 'tar',
+  use: (comic: RandomAccessComic) => Promise<T>,
+): Promise<T> {
+  return useRandomAccessComic(
+    () => format === 'zip' ? openZipBytes(source) : openTarBytes(source, false),
+    use,
+  )
 }
 
 export const readComicInfoFile = (comic: RandomAccessComic) =>

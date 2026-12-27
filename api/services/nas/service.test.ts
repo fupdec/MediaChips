@@ -57,7 +57,7 @@ describe('NAS library and HTTP playback', () => {
     fixture = createTestDb('nas')
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-nas-vault-'))
     db = {...fixture, path: directory, config: {id: 'test-library'}}
-    for (const type of ['video', 'audio', 'image']) createMediaTypesRepository(fixture.drizzle).create({name: type, type})
+    for (const type of ['video', 'audio', 'image', 'comic']) createMediaTypesRepository(fixture.drizzle).create({name: type, type})
     modifiedAt = 1000; closed = 0
     connect = vi.fn(async (): Promise<NasTransport> => ({
       async list() { return [{name: 'video.mp4', path: 'video.mp4', size: bytes.length, modifiedAt, isDirectory: false}] },
@@ -137,6 +137,20 @@ describe('NAS library and HTTP playback', () => {
       expect(createVideoMetadataRepository(fixture.drizzle).findByMediaId(row.id) != null).toBe(index !== 6)
     }
     expect((await service.importFiles(db, connection.id, files)).results.every(result => result.ok && !result.created)).toBe(true)
+  })
+  it('imports a comic without creating video metadata', async () => {
+    const connection = await service.saveConnection(db, config)
+    connect.mockImplementation(async () => ({
+      list: vi.fn(),
+      async stat() { return {size: bytes.length, modifiedAt, isDirectory: false} },
+      async read(_input, start, end) { return Readable.from([bytes.subarray(start, end + 1)]) },
+      close: vi.fn(),
+    }))
+    const item = await service.importFile(db, connection.id, 'book.cbz')
+    const row = createMediaRepository(fixture.drizzle).findById(item.id)!
+    expect(createMediaTypesRepository(fixture.drizzle).findById(row.mediaTypeId!)?.type).toBe('comic')
+    expect(createVideoMetadataRepository(fixture.drizzle).findByMediaId(row.id)).toBeUndefined()
+    await expect(service.preparePreview(db, connection.id, 'book.cbz')).rejects.toMatchObject({code: 'unsupported_format'})
   })
   it.each([
     ['clip.MKV', 'video/x-matroska'], ['clip.WMV', 'video/x-ms-wmv'], ['clip.AVI', 'video/x-msvideo'],

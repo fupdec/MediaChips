@@ -1055,7 +1055,7 @@ const it = {
     retry: 'Riprova',
     errors: {
       not_found: 'Il file del fumetto non è stato trovato.',
-      remote: 'Si possono aprire solo i fumetti salvati su questo computer.',
+      remote: 'Questo fumetto si trova su una sorgente che non può essere aperta.',
       unsupported: 'Questo file non è un archivio ZIP, RAR, 7z o TAR.',
       encrypted: 'L’archivio è protetto da password.',
       too_large: 'L’archivio è troppo grande per essere aperto.',
@@ -4277,7 +4277,7 @@ const it = {
       expired_session: 'Sessione di riproduzione scaduta. Aggiorna il flusso.',
       not_found: 'File o cartella non disponibile sul NAS.',
       library_changed: 'La libreria attiva è cambiata. Riprova.',
-      unsupported_format: 'Seleziona un file video, audio o immagine supportato.',
+      unsupported_format: 'Seleziona un file video, audio, immagine o fumetto supportato.',
     },
   },
   aboutApp: {
