@@ -4746,6 +4746,7 @@ const ru = {
       open_without_import: 'Просмотреть без добавления в библиотеку',
       generating_timeline: 'Генерация изображений таймлайна',
       frames_in_progress: 'Создание кадров…',
+      play_from_frame: 'Смотреть с этого кадра ({time})',
       drop_video_or_folder: 'Перетащите видео, файлы или папку, чтобы добавить их',
       mute: 'Выключить звук',
       unmute: 'Включить звук',

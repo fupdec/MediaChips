@@ -4746,6 +4746,7 @@ const en = {
       open_without_import: 'Preview without adding to library',
       generating_timeline: 'Generating timeline images',
       frames_in_progress: 'Creating frames…',
+      play_from_frame: 'Play from this frame ({time})',
       drop_video_or_folder: 'Drop video or files to add them',
       mute: 'Mute',
       unmute: 'Unmute',

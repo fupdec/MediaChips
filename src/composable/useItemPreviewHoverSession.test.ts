@@ -27,6 +27,7 @@ import {
   shouldIgnoreMouseLeave,
   shouldSoftDismissOnMouseLeave,
   useItemPreviewHoverSession,
+  findPreviewOverlayHost,
 } from './useItemPreviewHoverSession'
 
 describe('shouldIgnoreMouseLeave', () => {
@@ -714,5 +715,31 @@ describe('useItemPreviewHoverSession', () => {
     expect(isHovered.value).toBe(true)
     expect(playbackError.value).toBe(true)
     expect(scheduleHoverPreviewUi).not.toHaveBeenCalled()
+  })
+})
+
+describe('findPreviewOverlayHost', () => {
+  const mount = () => {
+    const card = document.createElement('div')
+    card.innerHTML = '<div class="item_preview"><div class="preview-el"></div><div class="rating"><i></i></div></div><p></p>'
+    return {
+      host: card.querySelector<HTMLElement>('.item_preview')!,
+      preview: card.querySelector<HTMLElement>('.preview-el')!,
+      star: card.querySelector('i')!,
+      description: card.querySelector('p')!,
+    }
+  }
+
+  it('finds the poster when the pointer moves onto an overlay', () => {
+    const {host, preview, star} = mount()
+    expect(findPreviewOverlayHost(preview, star)).toBe(host)
+  })
+
+  it('returns null when the pointer leaves the poster', () => {
+    const {host, preview, description} = mount()
+    expect(findPreviewOverlayHost(preview, description)).toBeNull()
+    expect(findPreviewOverlayHost(preview, host)).toBeNull()
+    expect(findPreviewOverlayHost(preview, null)).toBeNull()
+    expect(findPreviewOverlayHost(document.createElement('div'), description)).toBeNull()
   })
 })

@@ -141,6 +141,19 @@ export function isPreviewPointerStillOver(
   return false
 }
 
+/**
+ * Poster element shared by the preview and its rating / favorite overlays when the
+ * pointer moved onto one of them; null when it really left the poster.
+ */
+export function findPreviewOverlayHost(
+  preview: HTMLElement | null | undefined,
+  relatedTarget: EventTarget | null,
+): HTMLElement | null {
+  const host = preview?.closest<HTMLElement>('.item_preview')
+  if (!host || !(relatedTarget instanceof Node)) return null
+  return relatedTarget !== host && host.contains(relatedTarget) ? host : null
+}
+
 export function useItemPreviewHoverSession(options: ItemPreviewHoverSessionOptions) {
   installHoverPreviewScrollGuard()
   let lastHoverClientX: number | null = null

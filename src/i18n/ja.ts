@@ -4026,6 +4026,7 @@ const ja = {
     preview: {
       generating_timeline: 'タイムライン画像の生成',
       frames_in_progress: 'フレームを作成中…',
+      play_from_frame: 'このフレームから再生（{time}）',
       drop_video_or_folder: 'ビデオまたはファイルをドロップして追加します',
       mute: 'ミュート',
       unmute: 'ミュートを解除する',

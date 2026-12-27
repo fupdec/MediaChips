@@ -1,5 +1,5 @@
 <template>
-  <div :class="hostClasses">
+  <div :class="[hostClasses, {'video-preview-host--frames': hasFrameHover}]">
     <!-- CARD VIEW -->
     <div
       v-if="isViewCard && showCardAnchor"
@@ -229,12 +229,13 @@
       <!-- TIMELINE PREVIEW -->
       <div
         v-if="showTimelinePreview"
-        :class="{ 'no-frame': isFrameLost }"
+        :class="{ 'no-frame': !hoverFramesReady }"
         class="timeline"
         @click.stop="handleMediaClick"
         @dblclick.stop="handlePreviewDblClick"
       >
-        <div v-if="isFrameLost && (isTaskRunning || gridLoading)"
+        <!-- Until the frames are ready the poster below stays visible. -->
+        <div v-if="!hoverGridSheetStyle && (isTaskRunning || gridLoading)"
           class="text-gen">
           <v-progress-circular
             indeterminate
@@ -244,15 +245,18 @@
         </div>
 
         <div
-          v-if="hoverGridFrameStyle"
-          class="grid-sprite-frame"
-          :style="hoverGridFrameStyle"
+          v-if="hoverFramesReady && hoverGridSheetStyle && hoverGridFrameStyle"
+          class="timeline-frames"
         >
           <div
-            v-if="hoverGridSheetStyle"
-            class="grid-sprite-sheet"
-            :style="hoverGridSheetStyle"
-          />
+            class="grid-sprite-frame"
+            :style="hoverGridFrameStyle"
+          >
+            <div
+              class="grid-sprite-sheet"
+              :style="hoverGridSheetStyle"
+            />
+          </div>
         </div>
 
         <div class="sections">
@@ -260,8 +264,18 @@
             v-for="frameIndex in GRID_FRAME_INDEXES"
             :key="frameIndex"
             class="section"
+            :class="{
+              'section--passed': frameIndex < hoverFrameIndex,
+              'section--active': frameIndex === hoverFrameIndex,
+            }"
             @mouseover="setHoverFrameIndex(frameIndex)"
-          />
+          >
+            <div
+              class="section__seek"
+              :title="getFrameSeekTitle(frameIndex)"
+              @click.stop="onFrameSeekClick(frameIndex, $event)"
+            />
+          </div>
         </div>
       </div>
     </v-responsive>
@@ -350,6 +364,7 @@
 <script setup lang="ts">
 import {IMG_NO_TRANSITION} from '@/utils/imgTransition'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
+import {warmDisplayImageUrl} from '@/utils/probeImageUrl'
 import {resolveGridSpriteDisplayUrl} from '@/utils/thumbSource'
 import {ref, computed, watch, onBeforeUnmount} from 'vue'
 import type {ComponentPublicInstance} from 'vue'
@@ -363,8 +378,9 @@ import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {typedApi} from '@/services/typedApi'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
-import {GRID_FRAME_INDEXES, isNearPreviewContainerAspect} from '@/utils/gridSprite'
+import {GRID_FRAME_INDEXES, pickGridFrameIndex, isNearPreviewContainerAspect} from '@/utils/gridSprite'
 import {setNotification} from '@/services/notificationService'
+import {getReadableDuration} from '@/services/formatUtils'
 import {setOption} from '@/services/settingsService'
 import {isImageOnlyItemsView} from '@/utils/itemsView'
 import {buildVideoGridTaskParams} from '@shared/videoPreview'
@@ -374,7 +390,7 @@ import {useItemPreviewBigPreviewSession} from '@/composable/useItemPreviewBigPre
 import {useItemPreviewCardActions} from '@/composable/useItemPreviewCardActions'
 import {useItemPreviewContextMenu} from '@/composable/useItemPreviewContextMenu'
 import {useItemPreviewDisplay} from '@/composable/useItemPreviewDisplay'
-import {useItemPreviewHoverSession} from '@/composable/useItemPreviewHoverSession'
+import {findPreviewOverlayHost, useItemPreviewHoverSession} from '@/composable/useItemPreviewHoverSession'
 import {useItemPreviewLifecycle} from '@/composable/useItemPreviewLifecycle'
 import {useItemPreviewTimelineFrames} from '@/composable/useItemPreviewTimelineFrames'
 import {useStaticGridPoster} from '@/composable/useStaticGridPoster'
@@ -448,6 +464,8 @@ const effectiveHoverMode = computed(() => {
   if (isGridFallbackActive.value) return 'timeline'
   return settingsStore.videoPreviewHover
 })
+/** Hover shows the frame strip: overlays make room for its bars. */
+const hasFrameHover = computed(() => canHoverPreview.value && effectiveHoverMode.value === 'timeline')
 const remoteSourceKinds = computed((): string[] => {
   try {
     const tokens = JSON.parse(props.media.sourceTokens || '[]')
@@ -803,11 +821,13 @@ const onTimelineTrackMouseDown = (e: MouseEvent) => {
 }
 
 const {
+  hoverFrameIndex,
+  hoverFramesReady,
   getGridFrameDuration,
+  getGridFrameSeekTime,
   hoverGridFrameStyle,
   hoverGridSheetStyle,
   storyFrameStyles,
-  isFrameLost,
   gridLoading,
   showFramesInProgressMessage,
   setHoverFrameIndex,
@@ -832,6 +852,7 @@ const {
   resolveThumbFallback,
   getImg,
   runImageProbe,
+  warmImage: warmDisplayImageUrl,
   createGrid: (input, output) => typedApi.taskCreateGrid(buildVideoGridTaskParams(input, output)),
   getStoryEl: () => storyRef.value,
   getStoryWrapperEl: () => storyWrapperRef.value,
@@ -879,8 +900,18 @@ watch(playbackError, (failed) => {
   if (failed && props.isFileExists) void checkGridFallback()
 })
 
+/** Start on the frame under the pointer instead of flashing the last shown one. */
+const prepareHoverFrames = (e: MouseEvent) => {
+  if (!hasFrameHover.value || showTimelinePreview.value) return
+  const rect = getPreviewEl()?.getBoundingClientRect()
+  if (!rect?.width) return
+  setHoverFrameIndex(pickGridFrameIndex((e.clientX - rect.left) / rect.width * 100))
+}
+
 const onPreviewMouseEnter = (e: MouseEvent) => {
+  stopOverlayHold()
   pointerInsidePreview = true
+  prepareHoverFrames(e)
   // Missing local files and remote paths need a grid probe before hover can start.
   const needsGridProbe = isGridFallbackCandidate.value
     && !gridFallbackAvailable.value
@@ -892,15 +923,41 @@ const onPreviewMouseEnter = (e: MouseEvent) => {
   const clientX = e.clientX
   void checkGridFallback().then((exists) => {
     if (exists && pointerInsidePreview) {
+      prepareHoverFrames(e)
       handleMouseEnter({clientX} as MouseEvent)
     }
   })
 }
 
-const onPreviewMouseLeave = () => {
+let overlayHost: HTMLElement | null = null
+
+const stopOverlayHold = () => {
+  overlayHost?.removeEventListener('mouseleave', onOverlayHostLeave)
+  overlayHost = null
+}
+
+function onOverlayHostLeave() {
+  stopOverlayHold()
   pointerInsidePreview = false
   handleMouseLeave()
 }
+
+const onPreviewMouseLeave = (e: MouseEvent) => {
+  stopOverlayHold()
+  // Rating / favorite float over the frames but are siblings of the preview:
+  // keep the frames until the pointer leaves the whole poster.
+  if (showTimelinePreview.value) {
+    overlayHost = findPreviewOverlayHost(getPreviewEl(), e.relatedTarget)
+    if (overlayHost) {
+      overlayHost.addEventListener('mouseleave', onOverlayHostLeave)
+      return
+    }
+  }
+  pointerInsidePreview = false
+  handleMouseLeave()
+}
+
+onBeforeUnmount(stopOverlayHold)
 
 const clearPreviewResources = () => {
   // Keep the last thumb URL mounted — clearing it mid-load trips a Vuetify VImg bug.
@@ -955,6 +1012,7 @@ const {
 const {
   handlePreviewClick,
   handleMediaClick,
+  handleFrameSeekClick,
   handlePreviewDblClick,
   handlePreviewKeydown,
   handlePreviewBlur,
@@ -981,6 +1039,16 @@ const {
     listSync.getItemsFromDb({ids: [mediaId], type: 'media'})
   },
 })
+
+const getFrameSeekTitle = (frameIndex: number) => {
+  const time = getGridFrameSeekTime(frameIndex)
+  if (time == null) return undefined
+  return t('media.preview.play_from_frame', {time: getReadableDuration(time)})
+}
+
+const onFrameSeekClick = (frameIndex: number, event: MouseEvent) => {
+  handleFrameSeekClick(getGridFrameSeekTime(frameIndex), event)
+}
 
 watch(() => gridBigPreview.isVisual.value, (visual) => {
   if (visual) {

@@ -4026,6 +4026,7 @@ const fr = {
     preview: {
       generating_timeline: 'Générer des images de chronologie',
       frames_in_progress: 'Création des images…',
+      play_from_frame: 'Lire à partir de cette image ({time})',
       drop_video_or_folder: 'Déposez des vidéos ou des fichiers pour les ajouter',
       mute: 'Muet',
       unmute: 'Activer le son',

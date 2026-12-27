@@ -4026,6 +4026,7 @@ const cn = {
     preview: {
       generating_timeline: '正在生成时间线图像',
       frames_in_progress: '正在创建帧…',
+      play_from_frame: '从此帧开始播放（{time}）',
       drop_video_or_folder: '拖放视频、文件或文件夹以添加',
       mute: '静音',
       unmute: '取消静音',

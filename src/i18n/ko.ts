@@ -2932,6 +2932,7 @@ const ko = {
       open_without_import: '라이브러리에 추가하지 않고 미리보기',
       generating_timeline: '타임라인 이미지 생성 중',
       frames_in_progress: '프레임 만드는 중…',
+      play_from_frame: '이 프레임부터 재생({time})',
       drop_video_or_folder: '동영상이나 파일을 놓아 추가하세요',
       mute: '음소거',
       unmute: '음소거 해제',

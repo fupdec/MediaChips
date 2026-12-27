@@ -4026,6 +4026,7 @@ const de = {
     preview: {
       generating_timeline: 'Generieren von Timeline-Bildern',
       frames_in_progress: 'Frames werden erstellt…',
+      play_from_frame: 'Ab diesem Bild abspielen ({time})',
       drop_video_or_folder: 'Legen Sie Videos oder Dateien ab, um sie hinzuzufügen',
       mute: 'Stumm',
       unmute: 'Stummschaltung aufheben',

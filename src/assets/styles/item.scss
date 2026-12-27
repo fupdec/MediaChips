@@ -885,6 +885,10 @@
   }
 }
 
+// Bottom strip of the hover frames: a click there opens the player at the frame.
+// Rating and duration sit above it.
+$frame-seek-zone: 18px;
+
 // VIDEOS
 .item-media {
   .duration {
@@ -967,8 +971,17 @@
     inset: -1px;
     width: auto;
     height: auto;
-    background-color: #000;
-    animation: appearing 0.3s both;
+    // Frame and its letterbox backdrop dissolve in as one layer over the poster.
+    // Frames themselves switch instantly: no motion here on purpose.
+    .timeline-frames {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #000;
+      animation: appearing 220ms ease-out;
+    }
     .grid-sprite-frame {
       flex-shrink: 0;
       overflow: hidden;
@@ -982,7 +995,6 @@
       height: 100%;
     }
     &.no-frame {
-      background-color: #111;
       img {
         display: none;
       }
@@ -994,6 +1006,8 @@
         align-items: center;
         justify-content: center;
         color: white;
+        // Ready frames load faster than this, so the spinner does not blink.
+        animation: appearing 150ms 250ms both;
       }
     }
     .sections {
@@ -1001,30 +1015,50 @@
       height: 100%;
       position: absolute;
       display: flex;
+      // Shade under the bars keeps them readable on bright frames.
+      &::before {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: $frame-seek-zone * 2;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent);
+        pointer-events: none;
+      }
     }
     .section {
       height: 100%;
-      width: 100%;
+      flex: 1 1 0;
+      min-width: 0;
       position: relative;
-      &:before {
+    }
+    .section__seek {
+      // Taller than the visible bar so it is easy to hit.
+      position: absolute;
+      inset: auto 0 0;
+      height: $frame-seek-zone;
+      cursor: pointer;
+      &::before {
         content: "";
         position: absolute;
-        height: 5px;
-        left: 1px;
-        right: 1px;
-        bottom: 1px;
-        border-radius: 1px;
-        background-color: white;
-        box-shadow: 0 0 3px #333;
-        opacity: 0.5;
-        transition: 0.3s all;
+        left: 1.5px;
+        right: 1.5px;
+        bottom: 5px;
+        height: 4px;
+        border-radius: 999px;
+        background-color: #fff;
+        opacity: 0.35;
+        transition: opacity 140ms ease-out, background-color 140ms ease-out;
       }
-      &:hover {
-        &:before {
-          opacity: 1;
-          height: 8px;
-        }
+      &:hover::before {
+        height: 9px;
+        background-color: rgb(var(--v-theme-primary));
       }
+    }
+    .section--passed .section__seek::before {
+      opacity: 0.7;
+    }
+    .section--active .section__seek::before {
+      opacity: 1;
     }
   }
   .story {
@@ -1816,6 +1850,10 @@
       pointer-events: none;
       transform: none !important;
       z-index: 1;
+    }
+
+    .duration {
+      translate: 0 calc(var(--chip-gap, 1px) - #{$frame-seek-zone} - 2px);
     }
 
     .timeline {
@@ -5264,6 +5302,11 @@ body > .video-preview-container.video-preview-container--expanded {
     .v-btn:hover .v-icon {
       transform: scale(1.18);
     }
+  }
+
+  // Always lifted (not only while frames are shown), so the stars never move under the cursor.
+  .item_preview > .video-preview-host--frames ~ .rating {
+    bottom: calc(#{$frame-seek-zone} + 2px);
   }
 
   // Compact "★ 4" badge: same glass chip, gold star.

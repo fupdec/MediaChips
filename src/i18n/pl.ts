@@ -2932,6 +2932,7 @@ const pl = {
       open_without_import: 'Podgląd bez dodawania do biblioteki',
       generating_timeline: 'Generowanie obrazów osi czasu',
       frames_in_progress: 'Tworzenie klatek…',
+      play_from_frame: 'Odtwórz od tej klatki ({time})',
       drop_video_or_folder: 'Upuść wideo lub pliki, aby je dodać',
       mute: 'Wycisz',
       unmute: 'Włącz dźwięk',

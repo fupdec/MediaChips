@@ -2932,6 +2932,7 @@ const tr = {
       open_without_import: 'Kütüphaneye eklemeden önizle',
       generating_timeline: 'Zaman çizelgesi görselleri oluşturuluyor',
       frames_in_progress: 'Kareler oluşturuluyor…',
+      play_from_frame: 'Bu kareden oynat ({time})',
       drop_video_or_folder: 'Eklemek için video veya dosyaları bırakın',
       mute: 'Sessize al',
       unmute: 'Sesi aç',

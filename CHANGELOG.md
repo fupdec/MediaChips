@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Hover frame previews on video cards keep the poster visible until the frames are loaded, dissolve into them and start on the frame under the cursor. Clicking a frame bar at the bottom of the preview opens the built-in player at that frame, and a tooltip shows its time. A click elsewhere on the preview opens the video as usual; the rating and duration sit above the bars, and the frames stay visible while the cursor is on the rating or favorite button.
 - Saved views remember quick filters such as favorite, unwatched, rating, search, added days and duration, and restore them separately from the regular filter rows.
 - On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
 - On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.

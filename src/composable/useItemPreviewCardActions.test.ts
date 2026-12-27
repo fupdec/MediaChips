@@ -161,4 +161,54 @@ describe('useItemPreviewCardActions', () => {
     expect(playVideo).toHaveBeenCalledTimes(1)
     expect(playVideo).toHaveBeenCalledWith({video: media, player: 'system'})
   })
+
+  describe('frame bar click', () => {
+    const setup = (isVisual = false) => {
+      const playVideo = vi.fn()
+      const stopPlayingPreview = vi.fn()
+      const media = {id: 7, path: '/a.mp4'} as MediaItem
+      const actions = useItemPreviewCardActions({
+        media: () => media,
+        playTime: () => 12,
+        isShrinking: () => false,
+        isBigPreviewOpen: () => false,
+        gridBigPreview: {
+          isCollapsing: ref(false),
+          isVisual: ref(isVisual),
+        } as never,
+        bigPreviewMenuActive: ref(false),
+        stopPlayingPreview,
+        clearContextMenu: () => {},
+        playVideo,
+        syncMediaItem: () => {},
+      })
+      return {...actions, playVideo, stopPlayingPreview, media}
+    }
+
+    it('opens the built-in player at the frame time, including zero', () => {
+      const {handleFrameSeekClick, playVideo, media} = setup()
+      handleFrameSeekClick(350)
+      vi.advanceTimersByTime(PREVIEW_PLAY_CLICK_DELAY_MS)
+      expect(playVideo).toHaveBeenLastCalledWith({video: media, player: 'builtin', time: 350})
+
+      handleFrameSeekClick(0)
+      vi.advanceTimersByTime(PREVIEW_PLAY_CLICK_DELAY_MS)
+      expect(playVideo).toHaveBeenLastCalledWith({video: media, player: 'builtin', time: 0})
+    })
+
+    it('acts as a normal click while the frame time is unknown', () => {
+      const {handleFrameSeekClick, playVideo, media} = setup()
+      handleFrameSeekClick(null)
+      vi.advanceTimersByTime(PREVIEW_PLAY_CLICK_DELAY_MS)
+      expect(playVideo).toHaveBeenCalledWith({video: media, player: 'default', time: 12})
+    })
+
+    it('dismisses the big preview instead of playing', () => {
+      const {handleFrameSeekClick, playVideo, stopPlayingPreview} = setup(true)
+      handleFrameSeekClick(350)
+      vi.advanceTimersByTime(PREVIEW_PLAY_CLICK_DELAY_MS)
+      expect(stopPlayingPreview).toHaveBeenCalled()
+      expect(playVideo).not.toHaveBeenCalled()
+    })
+  })
 })

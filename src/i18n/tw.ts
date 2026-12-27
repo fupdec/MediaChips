@@ -2932,6 +2932,7 @@ const tw = {
       open_without_import: '預覽但不新增到媒體庫',
       generating_timeline: '正在產生時間軸圖片',
       frames_in_progress: '正在建立影格…',
+      play_from_frame: '從此影格開始播放（{time}）',
       drop_video_or_folder: '拖放影片或檔案以新增',
       mute: '靜音',
       unmute: '取消靜音',

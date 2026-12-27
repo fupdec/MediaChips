@@ -1,4 +1,5 @@
 import {isRemoteMediaPath} from '@shared/remoteMedia'
+import {gridTileSeekSeconds} from '@shared/videoPreview'
 import {
   computed,
   onBeforeUnmount,
@@ -72,6 +73,8 @@ export type ItemPreviewTimelineFramesOptions = {
   resolveThumbFallback: () => string | null | undefined
   getImg: () => Promise<void>
   runImageProbe: (url: string) => Promise<boolean>
+  /** Load and decode the sprite; the probe only checks that it exists. */
+  warmImage?: (url: string, signal?: AbortSignal) => Promise<void>
   createGrid?: (input: string, output: string) => Promise<unknown>
   getStoryEl: () => HTMLElement | null
   getStoryWrapperEl: () => HTMLElement | null
@@ -105,6 +108,10 @@ export function useItemPreviewTimelineFrames(options: ItemPreviewTimelineFramesO
       toValue(options.mediaDuration),
       toValue(options.durationLabel),
     )
+
+  /** Second the sprite tile was captured at; null while the duration is unknown. */
+  const getGridFrameSeekTime = (frameIndex: number) =>
+    gridTileSeekSeconds(toValue(options.mediaDuration), frameIndex)
 
   const hoverGridFrameStyle = computed(() => {
     const thumbFallback = options.resolveThumbFallback()
@@ -321,21 +328,44 @@ export function useItemPreviewTimelineFrames(options: ItemPreviewTimelineFramesO
     }
   })
 
+  // Poster stays until the sprite can really be painted, on every hover: the
+  // browser may have dropped it from memory since the last one.
+  const hoverFramesReady = ref(false)
+  let warmController: AbortController | null = null
+
+  watch(
+    () => toValue(options.showTimelinePreview) ? gridSpriteUrl.value : null,
+    async (url) => {
+      warmController?.abort()
+      warmController = null
+      hoverFramesReady.value = false
+      if (!url) return
+      const controller = new AbortController()
+      warmController = controller
+      await options.warmImage?.(url, controller.signal)
+      if (!controller.signal.aborted) hoverFramesReady.value = true
+    },
+    {immediate: true},
+  )
+
   onMounted(() => {
     options.onUpdateVideoFrames?.(handleUpdateVideoFrames)
   })
 
   onBeforeUnmount(() => {
     options.offUpdateVideoFrames?.(handleUpdateVideoFrames)
+    warmController?.abort()
     clearTimelineFrames()
   })
 
   return {
     hoverFrameIndex,
+    hoverFramesReady,
     gridSpriteUrl,
     storyUsesThumbFallback,
     gridLoading,
     getGridFrameDuration,
+    getGridFrameSeekTime,
     hoverGridFrameStyle,
     hoverGridSheetStyle,
     storyFrameStyles,

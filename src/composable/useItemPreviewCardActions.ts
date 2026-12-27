@@ -95,12 +95,12 @@ export function useItemPreviewCardActions(options: ItemPreviewCardActionsOptions
     options.stopPlayingPreview()
   }
 
-  const play = (player?: unknown) => {
+  const play = (player?: unknown, time?: number) => {
     clearPlayClickTimer()
     // Always open the real player from an explicit thumb click / dblclick.
     options.stopPlayingPreview({force: true})
     const media = toValue(options.media)
-    const playTime = toValue(options.playTime)
+    const playTime = time ?? toValue(options.playTime)
     options.playVideo({
       video: media,
       player: resolvePreviewPlayer(player),
@@ -108,11 +108,11 @@ export function useItemPreviewCardActions(options: ItemPreviewCardActionsOptions
     })
   }
 
-  const schedulePlay = (player: PreviewPlayer = 'default') => {
+  const schedulePlay = (player: PreviewPlayer = 'default', time?: number) => {
     clearPlayClickTimer()
     playClickTimer = setTimeout(() => {
       playClickTimer = undefined
-      play(player)
+      play(player, time)
     }, PREVIEW_PLAY_CLICK_DELAY_MS)
   }
 
@@ -133,6 +133,18 @@ export function useItemPreviewCardActions(options: ItemPreviewCardActionsOptions
 
   const handleMediaClick = (event?: MouseEvent) => {
     runClickAction(resolveMediaClickAction(clickInput()), event)
+  }
+
+  /** Click on a hover-frame bar: open the player at that frame. */
+  const handleFrameSeekClick = (time: number | null, event?: MouseEvent) => {
+    const action = resolveMediaClickAction(clickInput())
+    if (action !== 'play' || time == null) {
+      runClickAction(action, event)
+      return
+    }
+    if (event && event.detail > 1) return
+    // The system player cannot be opened at a timestamp, so always use the built-in one.
+    schedulePlay('builtin', time)
   }
 
   const handlePreviewDblClick = () => {
@@ -169,6 +181,7 @@ export function useItemPreviewCardActions(options: ItemPreviewCardActionsOptions
   return {
     handlePreviewClick,
     handleMediaClick,
+    handleFrameSeekClick,
     handlePreviewDblClick,
     handlePreviewKeydown,
     handlePreviewBlur,

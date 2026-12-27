@@ -2932,6 +2932,7 @@ const it = {
       open_without_import: 'Anteprima senza aggiungere alla libreria',
       generating_timeline: 'Generazione delle immagini della timeline',
       frames_in_progress: 'Creazione dei fotogrammi…',
+      play_from_frame: 'Riproduci da questo fotogramma ({time})',
       drop_video_or_folder: 'Trascina un video o dei file per aggiungerli',
       mute: 'Disattiva audio',
       unmute: 'Riattiva audio',

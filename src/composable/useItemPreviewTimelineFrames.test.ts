@@ -291,3 +291,51 @@ describe('timeline request lifecycle', () => {
   })
 
 })
+
+describe('hoverFramesReady', () => {
+  const setup = () => {
+    const show = ref(false)
+    const pending: Array<() => void> = []
+    const warmImage = vi.fn((_url: string, _signal?: AbortSignal) =>
+      new Promise<void>((resolve) => { pending.push(resolve) }))
+    const api = useItemPreviewTimelineFrames({
+      media: {id: 7} as never,
+      isFileExists: true, isMounted: true, isViewTimeline: false,
+      showTimelinePreview: () => show.value, mediaDuration: 100, durationLabel: '01:40',
+      mediaAspectRatio: 16 / 9, isTaskRunning: false, mediaPath: '/media',
+      itemsView: 1, previewActive: true, thumb: null,
+      resolveThumbFallback: () => null, getImg: async () => {},
+      runImageProbe: async () => true, warmImage,
+      getStoryEl: () => null, getStoryWrapperEl: () => null,
+    })
+    return {show, pending, warmImage, api}
+  }
+
+  it('waits for the sprite to load, on every hover', async () => {
+    const {show, pending, warmImage, api} = setup()
+    show.value = true
+    await vi.waitFor(() => expect(warmImage).toHaveBeenCalledTimes(1))
+    expect(api.hoverFramesReady.value).toBe(false)
+    pending[0]()
+    await vi.waitFor(() => expect(api.hoverFramesReady.value).toBe(true))
+
+    show.value = false
+    await nextTick()
+    expect(api.hoverFramesReady.value).toBe(false)
+    show.value = true
+    await vi.waitFor(() => expect(warmImage).toHaveBeenCalledTimes(2))
+    expect(api.hoverFramesReady.value).toBe(false)
+  })
+
+  it('ignores a sprite that finishes loading after the hover ended', async () => {
+    const {show, pending, warmImage, api} = setup()
+    show.value = true
+    await vi.waitFor(() => expect(warmImage).toHaveBeenCalledTimes(1))
+    show.value = false
+    await nextTick()
+    expect(warmImage.mock.calls[0][1]?.aborted).toBe(true)
+    pending[0]()
+    await nextTick()
+    expect(api.hoverFramesReady.value).toBe(false)
+  })
+})

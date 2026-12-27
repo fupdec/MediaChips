@@ -4026,6 +4026,7 @@ const pt = {
     preview: {
       generating_timeline: 'Gerando imagens da linha do tempo',
       frames_in_progress: 'Criando quadros…',
+      play_from_frame: 'Reproduzir a partir deste quadro ({time})',
       drop_video_or_folder: 'Solte vídeos ou arquivos para adicioná-los',
       mute: 'Mudo',
       unmute: 'Ativar som',
