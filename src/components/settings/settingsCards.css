@@ -459,3 +459,316 @@
   line-height: 1.5;
   color: rgba(var(--v-theme-on-surface), .6);
 }
+
+/* Maintenance and file tools use the same grouped cards as Appearance. */
+.settings-page--styled-sections .settings-compact-group {
+  padding-block: 4px !important;
+}
+
+.settings-page--styled-sections .settings-compact-group > *,
+.settings-page--styled-sections .settings-compact-group > .maintenance-duplicate-index > * {
+  min-width: 0;
+}
+
+.settings-page--styled-sections .settings-compact-group > :not(.v-card__loader, .v-card__image),
+.settings-page--styled-sections .settings-compact-group .maintenance-duplicate-index > .health-task {
+  padding-block: 16px;
+}
+
+.settings-page--styled-sections .settings-compact-group .maintenance-duplicate-index {
+  padding-block: 0;
+}
+
+/* Vuetify renders a loader before the card content; only separate actual content. */
+.settings-page--styled-sections .settings-compact-group > :not(.v-card__loader, .v-card__image) + *,
+.settings-page--styled-sections .settings-compact-group .maintenance-duplicate-index > * + * {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .08);
+}
+
+.settings-page--styled-sections .settings-compact-group .health-task {
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  overflow: visible;
+  box-shadow: none;
+}
+
+.settings-page--styled-sections .settings-compact-group > .health-task + .health-task,
+.settings-page--styled-sections .settings-compact-group .maintenance-duplicate-index > .health-task + .health-task,
+.settings-page--styled-sections .settings-compact-group > .maintenance-duplicate-index + .health-task,
+.settings-page--styled-sections .settings-compact-group > .health-task + .maintenance-duplicate-index {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .08);
+}
+
+.settings-page--styled-sections .settings-compact-group .health-task > .health-task__body {
+  padding: 0;
+}
+
+.settings-page--styled-sections .settings-compact-group .health-section-header {
+  align-items: center;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 20px;
+  align-items: center;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .health-section-header {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 2px;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .maintenance-task__hint {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0 0 4px 48px;
+  font-size: .8125rem;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .health-progress {
+  --maintenance-progress: var(--v-theme-primary);
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin: 14px 0 0 48px;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .health-progress:has(.health-progress__track--done) {
+  --maintenance-progress: var(--v-theme-success);
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .health-progress:has(.health-progress__track--pending) {
+  --maintenance-progress: var(--v-theme-warning);
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .health-progress .health-progress__row {
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__label {
+  color: rgba(var(--v-theme-on-surface), .68);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: color-mix(in srgb, rgb(var(--maintenance-progress)) 78%, rgb(var(--v-theme-on-surface)));
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__track {
+  display: block;
+  height: 6px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), .08);
+  box-shadow: none;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__fill {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--maintenance-progress), .72),
+    rgb(var(--maintenance-progress))
+  );
+  transition: width .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__track--active .health-progress__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .4), transparent);
+  animation: maintenance-progress-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes maintenance-progress-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .maintenance-row__actions {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .backfill-task__prerequisite {
+  grid-column: 1;
+  grid-row: 4;
+  justify-self: start;
+  margin: 8px 0 0 48px;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > :not(.health-section-header):not(.maintenance-task__hint):not(.health-progress):not(.maintenance-row__actions):not(.backfill-task__prerequisite) {
+  grid-row-start: auto;
+}
+
+.settings-page--styled-sections .settings-maintenance .backfill-task__extra {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .07);
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .maintenance-row__actions > * {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row--stacked > .maintenance-row__actions {
+  grid-column: 1;
+  grid-row: 3;
+  justify-content: flex-start;
+  margin: 10px 0 0 48px;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row--stacked > .health-progress {
+  grid-row: 4;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row--stacked > .backfill-task__prerequisite {
+  grid-row: 5;
+}
+
+@media (max-width: 760px) {
+  .settings-page--styled-sections .settings-maintenance .maintenance-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-page--styled-sections .settings-maintenance .maintenance-row > .maintenance-row__actions {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: flex-start;
+    margin: 10px 0 0;
+  }
+
+  .settings-page--styled-sections .settings-maintenance .maintenance-row > .health-progress {
+    grid-row: 4;
+  }
+
+  .settings-page--styled-sections .settings-maintenance .maintenance-row > .backfill-task__prerequisite {
+    grid-row: 5;
+  }
+}
+
+.settings-page--styled-sections .settings-maintenance .backfill-task__extra {
+  margin-inline-start: 48px;
+}
+
+@media (max-width: 760px) {
+  .settings-page--styled-sections .settings-maintenance .backfill-task__extra {
+    margin-inline-start: 0;
+  }
+}
+
+/* Keep each maintenance task recognizable through a restrained status accent. */
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> .health-task > .health-task__body > .maintenance-row),
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> #settings-detect-faces) {
+  --maintenance-accent: var(--v-theme-primary);
+  border-color: rgba(var(--maintenance-accent), .16);
+  background:
+    linear-gradient(115deg, rgba(var(--maintenance-accent), .065), transparent 58%),
+    rgba(var(--v-theme-surface), .6) !important;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> .health-task--done > .health-task__body > .maintenance-row),
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> #settings-detect-faces.health-task--done) {
+  --maintenance-accent: var(--v-theme-success);
+}
+
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> .health-task--pending > .health-task__body > .maintenance-row),
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> #settings-detect-faces.health-task--pending) {
+  --maintenance-accent: var(--v-theme-warning);
+}
+
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> .health-task--error > .health-task__body > .maintenance-row),
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(> #settings-detect-faces.health-task--error) {
+  --maintenance-accent: var(--v-theme-error);
+}
+
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(.maintenance-row .health-progress__track--active),
+.settings-page--styled-sections .settings-maintenance .settings-compact-group:has(.maintenance-row > .v-progress-linear) {
+  --maintenance-accent: var(--v-theme-primary);
+  border-color: rgba(var(--v-theme-primary), .32);
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .health-section-header__icon,
+.settings-page--styled-sections .settings-maintenance #settings-detect-faces .settings-tool-panel__icon {
+  border-radius: 11px !important;
+  background: linear-gradient(145deg, rgba(var(--maintenance-accent, var(--v-theme-primary)), .18), rgba(var(--maintenance-accent, var(--v-theme-primary)), .08)) !important;
+  color: rgb(var(--maintenance-accent, var(--v-theme-primary))) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--maintenance-accent, var(--v-theme-primary)), .12) !important;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row .maintenance-row__actions .v-btn--variant-outlined {
+  border-radius: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > :is(.text-caption, .text-body-2, .heavy-task-blocked-hint, .v-progress-linear) {
+  margin-inline-start: 48px;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .text-caption,
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .text-body-2 {
+  margin-top: 10px;
+  margin-bottom: 0 !important;
+  overflow-wrap: anywhere;
+}
+
+.settings-page--styled-sections .settings-maintenance .maintenance-row > .text-caption + .text-caption {
+  margin-top: 4px;
+}
+
+/* Vuetify collapses inactive progress bars to zero height, including card loaders. */
+.settings-page--styled-sections .settings-maintenance .v-progress-linear:not([aria-hidden="true"]) {
+  height: 6px !important;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .settings-page--styled-sections .settings-maintenance .maintenance-row > .health-progress {
+    margin: 14px 0 0;
+  }
+
+  .settings-page--styled-sections .settings-maintenance .maintenance-row > :is(.text-caption, .text-body-2, .heavy-task-blocked-hint, .v-progress-linear) {
+    margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__fill {
+    transition: none;
+  }
+
+  .settings-page--styled-sections .settings-maintenance .maintenance-row .health-progress__fill::after {
+    animation: none;
+    display: none;
+  }
+}

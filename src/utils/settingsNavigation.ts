@@ -65,18 +65,18 @@ export const CORE_SETTINGS_TABS = [
     "docId": "settings-doc-tab-maintenance"
   },
   {
-    "value": "connections",
-    "icon": "mdi-connection",
-    "labelKey": "settingsLayout.connections",
-    "descKey": "settingsLayout.connections_hint",
-    "docId": "settings-doc-tab-connections"
-  },
-  {
     "value": "copies",
     "icon": "mdi-folder-search-outline",
     "labelKey": "settingsLayout.copies",
     "descKey": "settingsLayout.copies_hint",
     "docId": "settings-doc-tab-copies"
+  },
+  {
+    "value": "connections",
+    "icon": "mdi-connection",
+    "labelKey": "settingsLayout.connections",
+    "descKey": "settingsLayout.connections_hint",
+    "docId": "settings-doc-tab-connections"
   },
   {
     "value": "database",
@@ -102,6 +102,22 @@ export const CORE_SETTINGS_TABS = [
 ]
 
 export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
+  {
+    key: 'file_availability',
+    icon: 'mdi-file-check-outline',
+    elementId: 'settings-file-availability',
+    tab: 'copies',
+    titleKey: 'fileAvailability.title',
+    searchKeys: ['fileAvailability.title', 'fileAvailability.hint', 'fileAvailability.start'],
+  },
+  {
+    key: 'file_fingerprints',
+    icon: 'mdi-fingerprint',
+    elementId: 'settings-file-fingerprints',
+    tab: 'copies',
+    titleKey: 'maintenanceView.duplicateIndex',
+    searchKeys: ['fileAvailability.fingerprintsShort'],
+  },
   {
     key: 'server_logs',
     elementId: 'settings-server-logs',
@@ -510,16 +526,31 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ]
   },
   {
+    "key": "change_root",
+    "icon": "mdi-folder-move-outline",
+    "elementId": "settings-change-root",
+    "tab": "copies",
+    "titleKey": "media.relink.change_root",
+    "searchKeys": [
+      "media.relink.change_root",
+      "media.relink.root_hint",
+      "media.relink.old_root",
+      "media.relink.new_root",
+      "fileAvailability.rootShort",
+      "copyDiscovery.manage_paths",
+      "copyDiscovery.edit_paths"
+    ]
+  },
+  {
     "key": "bulk_paths",
     "icon": "mdi-find-replace",
     "elementId": "settings-bulk-paths",
     "tab": "copies",
-    "titleKey": "copyDiscovery.manage_paths",
+    "titleKey": "settings_labels.tools.bulk_edit_paths_btn",
     "searchKeys": [
+      "fileAvailability.replaceShort",
       "copyDiscovery.manage_paths",
       "copyDiscovery.edit_paths",
-      "media.relink.change_root",
-      "media.detach_copies.title",
       "settings_labels.tools.bulk_edit_paths",
       "settings_labels.tools.bulk_edit_paths_btn",
       "settings_labels.tools.case_sensitive",
@@ -537,6 +568,21 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.tools.search_paths_prompt",
       "settings_labels.tools.total_files",
       "settings_labels.tools.update_with"
+    ]
+  },
+  {
+    "key": "detach_copies",
+    "icon": "mdi-link-variant-off",
+    "elementId": "settings-detach-copies",
+    "tab": "copies",
+    "titleKey": "media.detach_copies.title",
+    "searchKeys": [
+      "media.detach_copies.title",
+      "media.detach_copies.hint",
+      "media.detach_copies.prefix",
+      "media.detach_copies.only_unavailable",
+      "fileAvailability.detachShort",
+      "copyDiscovery.manage_paths"
     ]
   },
   {
@@ -883,6 +929,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.local_ai.needs_enable_title",
       "settings_labels.local_ai.open_chat",
       "settings_labels.local_ai.status",
+      "settings_labels.local_ai.summary",
       "settings_labels.local_ai.status_disabled_downloaded",
       "settings_labels.local_ai.title"
     ],
@@ -967,12 +1014,14 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
     "key": "find_missing",
     "icon": "mdi-file-search-outline",
+    "keywords": ["Find missing files", "Поиск потерянных файлов"],
     "elementId": "settings-find-missing-media",
-    "tab": "maintenance",
+    "tab": "copies",
     "titleKey": "settings_labels.database.find_missing_media",
     "searchKeys": [
       "settings_labels.database.find_missing_media",
       "settings_labels.database.find_missing_media_complete",
+      "settingsLayout.copies_missing_description",
       "settings_labels.database.find_missing_media_hint",
       "settings_labels.database.find_missing_media_match_hash",
       "settings_labels.database.find_missing_media_match_size",
@@ -994,7 +1043,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "key": "find_duplicates",
     "icon": "mdi-content-duplicate",
     "elementId": "settings-find-duplicates",
-    "tab": "maintenance",
+    "tab": "copies",
     "titleKey": "settings_labels.database.find_duplicates",
     "searchKeys": [
       "duplicateSimilarity.searchHint",
@@ -1009,10 +1058,12 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
     "key": "copy_discovery",
     "icon": "mdi-folder-search-outline",
+    "keywords": ["Find files and copies", "Поиск файлов и копий"],
     "elementId": "settings-copy-discovery",
     "tab": "copies",
     "titleKey": "duplicateSimilarity.foldersTitle",
     "searchKeys": [
+      "settingsLayout.copies_discovery_description",
       "copyDiscovery.title",
       "duplicateSimilarity.foldersHint",
       "duplicateSimilarity.foldersTitle"
@@ -1025,6 +1076,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "tab": "copies",
     "titleKey": "sourceMapping.title",
     "searchKeys": [
+      "settingsLayout.copies_mapping_description",
       "sourceMapping.title",
       "sourceMapping.hint",
       "sourceMapping.local_root",
@@ -1036,42 +1088,74 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   },
   {
     "key": "duplicate_options",
-    "icon": "mdi-tune-variant",
+    "icon": "mdi-layers-outline",
     "elementId": "settings-duplicate-options",
-    "tab": "maintenance",
-    "titleKey": "maintenanceView.duplicateOptions",
+    "tab": "copies",
+    "titleKey": "duplicateSimilarity.levelsTitle",
     "searchKeys": [
-      "copies.full_verification",
-      "duplicateSimilarity.afterMerge",
-      "duplicateSimilarity.autoExactHint",
-      "duplicateSimilarity.autoMerge",
-      "duplicateSimilarity.balanced",
-      "duplicateSimilarity.deleteVerified",
-      "duplicateSimilarity.discoveryHint",
-      "duplicateSimilarity.discoveryTitle",
+      "duplicateSimilarity.levelsTitle",
       "duplicateSimilarity.level_exact",
       "duplicateSimilarity.level_pending",
       "duplicateSimilarity.level_version",
-      "duplicateSimilarity.levelsTitle",
+      "duplicateSimilarity.strictness",
       "duplicateSimilarity.moreMatches",
-      "duplicateSimilarity.onFolder",
-      "duplicateSimilarity.onFolderHint",
-      "duplicateSimilarity.onImport",
-      "duplicateSimilarity.onImportHint",
-      "duplicateSimilarity.onReconnect",
-      "duplicateSimilarity.onReconnectHint",
+      "duplicateSimilarity.balanced",
+      "duplicateSimilarity.stricter",
+      "duplicateSimilarity.subtitle",
+      "duplicateSimilarity.title",
+      "maintenanceView.duplicateOptions"
+    ]
+  },
+  {
+    "key": "duplicate_merge",
+    "icon": "mdi-call-merge",
+    "elementId": "settings-duplicate-merge",
+    "tab": "copies",
+    "titleKey": "duplicateSimilarity.afterMerge",
+    "searchKeys": [
+      "duplicateSimilarity.afterMerge",
       "duplicateSimilarity.original",
       "duplicateSimilarity.otherFiles",
       "duplicateSimilarity.overrideShort",
+      "duplicateSimilarity.deleteVerified",
+      "duplicateSimilarity.autoMerge",
+      "duplicateSimilarity.autoExactHint",
       "duplicateSimilarity.save",
-      "duplicateSimilarity.saveFailed",
-      "duplicateSimilarity.shaHint",
-      "duplicateSimilarity.stricter",
-      "duplicateSimilarity.strictness",
-      "duplicateSimilarity.subtitle",
-      "duplicateSimilarity.title",
+      "duplicateSimilarity.saveFailed"
+    ]
+  },
+  {
+    "key": "duplicate_verification",
+    "icon": "mdi-shield-check-outline",
+    "elementId": "settings-duplicate-verification",
+    "tab": "copies",
+    "titleKey": "duplicateSimilarity.verificationTitle",
+    "searchKeys": [
+      "duplicateSimilarity.verificationTitle",
       "duplicateSimilarity.verificationHint",
-      "duplicateSimilarity.verificationTitle"
+      "duplicateSimilarity.reliabilityTitle",
+      "copies.full_verification",
+      "duplicateSimilarity.shaHint"
+    ]
+  },
+  {
+    "key": "duplicate_automation",
+    "icon": "mdi-sync",
+    "elementId": "settings-duplicate-automation",
+    "tab": "copies",
+    "titleKey": "duplicateSimilarity.discoveryTitle",
+    "searchKeys": [
+      "duplicateSimilarity.discoveryTitle",
+      "duplicateSimilarity.discoveryHint",
+      "duplicateSimilarity.reliabilityTitle",
+      "duplicatesOnAdd.setting",
+      "duplicatesOnAdd.setting_hint",
+      "duplicateSimilarity.onImport",
+      "duplicateSimilarity.onImportHint",
+      "duplicateSimilarity.onFolder",
+      "duplicateSimilarity.onFolderHint",
+      "duplicateSimilarity.onReconnect",
+      "duplicateSimilarity.onReconnectHint"
     ]
   },
   {
@@ -1500,28 +1584,28 @@ export function settingsSectionQuery(section: string): {tab: string; section: st
 
 const LEGACY_MAINTENANCE_VIEWS: Record<string, {tab: string; elementId?: string}> = {
   files: {tab: 'copies'},
-  missing: {tab: 'maintenance', elementId: 'settings-find-missing-media'},
-  duplicates: {tab: 'maintenance', elementId: 'settings-find-duplicates'},
+  missing: {tab: 'copies', elementId: 'settings-find-missing-media'},
+  duplicates: {tab: 'copies', elementId: 'settings-find-duplicates'},
   tools: {tab: 'maintenance'},
   faces: {tab: 'maintenance', elementId: 'settings-detect-faces'},
   cleanup: {tab: 'maintenance', elementId: 'settings-clear-generated-images'},
 }
 
 const FILES_AND_COPIES_TASK_ELEMENTS: Record<string, {tab: string; elementId: string}> = {
-  paths: {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  paths: {tab: 'copies', elementId: 'settings-find-missing-media'},
   copies: {tab: 'copies', elementId: 'settings-copy-discovery'},
-  duplicates: {tab: 'maintenance', elementId: 'settings-find-duplicates'},
+  duplicates: {tab: 'copies', elementId: 'settings-find-duplicates'},
   preparation: {tab: 'maintenance', elementId: 'settings-duplicate-index'},
-  missing: {tab: 'maintenance', elementId: 'settings-find-missing-media'},
-  'find-missing': {tab: 'maintenance', elementId: 'settings-find-missing-media'},
-  'change-root': {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  missing: {tab: 'copies', elementId: 'settings-find-missing-media'},
+  'find-missing': {tab: 'copies', elementId: 'settings-find-missing-media'},
+  'change-root': {tab: 'copies', elementId: 'settings-change-root'},
   'bulk-paths': {tab: 'copies', elementId: 'settings-bulk-paths'},
   'copy-discovery': {tab: 'copies', elementId: 'settings-copy-discovery'},
   'source-mapping': {tab: 'copies', elementId: 'settings-source-mapping'},
-  'detach-copies': {tab: 'copies', elementId: 'settings-copy-discovery'},
-  'find-duplicates': {tab: 'maintenance', elementId: 'settings-find-duplicates'},
+  'detach-copies': {tab: 'copies', elementId: 'settings-detach-copies'},
+  'find-duplicates': {tab: 'copies', elementId: 'settings-find-duplicates'},
   'duplicate-index': {tab: 'maintenance', elementId: 'settings-duplicate-index'},
-  'duplicate-options': {tab: 'maintenance', elementId: 'settings-duplicate-options'},
+  'duplicate-options': {tab: 'copies', elementId: 'settings-duplicate-options'},
 }
 
 /** Old Maintenance inner-tab URLs after files, previews and faces moved out. */

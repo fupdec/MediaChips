@@ -1,36 +1,26 @@
 <template>
-  <div class="path-actions">
-    <v-tooltip location="top" max-width="360">
-      <template #activator="{props: tooltipProps}">
-        <button v-bind="tooltipProps" type="button" class="path-actions__tile path-actions__tile--primary" @click="openEditor">
-          <span class="path-actions__icon"><v-icon size="20" aria-hidden="true">mdi-folder-move-outline</v-icon></span>
-          <span class="path-actions__label">{{ t('copyDiscovery.edit_paths') }}</span>
-          <v-icon class="path-actions__open" size="18" aria-hidden="true">mdi-chevron-right</v-icon>
-        </button>
-      </template>
-      <div>{{ t('media.relink.root_hint') }}</div>
-      <div class="mt-2">{{ t('settings_labels.tools.replace_paths_hint_use_case') }}</div>
-    </v-tooltip>
-    <v-tooltip location="top" max-width="360">
-      <template #activator="{props: tooltipProps}">
-        <button v-bind="tooltipProps" type="button" class="path-actions__tile" @click="detachDialog = true">
-          <span class="path-actions__icon"><v-icon size="20" aria-hidden="true">mdi-link-variant-off</v-icon></span>
-          <span class="path-actions__label">{{ t('media.detach_copies.title') }}</span>
-          <v-icon class="path-actions__open" size="18" aria-hidden="true">mdi-chevron-right</v-icon>
-        </button>
-      </template>
-      {{ t('media.detach_copies.hint') }}
-    </v-tooltip>
-    <DialogDetachCopies v-model="detachDialog" />
-    <DialogRelinkMedia v-model="dialog" :fullscreen="xs" :width="xl ? 1400 : 1100" @applied="onRelinkApplied">
-      <template #modes="{busy}">
-        <div class="path-modes">
-          <v-tabs v-model="mode" :disabled="busy || searching || dialogsStore.process.show" color="primary" show-arrows>
-            <v-tab value="root">{{ t('media.relink.change_root') }}</v-tab>
-            <v-tab value="text">{{ t('settings_labels.tools.bulk_edit_paths_btn') }}</v-tab>
-          </v-tabs>
-        </div>
-      </template>
+  <SettingsToolPanel
+    :title="t(section.title)"
+    :icon="section.icon"
+    :description="t(section.description)"
+    :info="t(section.info)"
+    inline-actions
+  >
+    <template #actions>
+      <v-btn
+        class="path-actions__button"
+        color="primary"
+        variant="tonal"
+        rounded
+        :prepend-icon="`mdi-${section.icon}`"
+        :aria-label="`${t('fileAvailability.openPathTool')}: ${t(section.title)}`"
+        @click="openEditor"
+      >
+        {{ t('fileAvailability.openPathTool') }}
+      </v-btn>
+    </template>
+    <DialogDetachCopies v-if="operation === 'detach'" v-model="detachDialog" />
+    <DialogRelinkMedia v-if="operation !== 'detach'" v-model="dialog" :fullscreen="xs" :width="xl ? 1400 : 1100" @applied="onRelinkApplied">
       <template v-if="mode === 'text'" #header>
           <DialogHeader
             icon="find-replace"
@@ -259,10 +249,11 @@
         />
       </template>
     </DialogRelinkMedia>
-  </div>
+  </SettingsToolPanel>
 </template>
 
 <script setup lang="ts">
+import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import DialogRelinkMedia from '@/components/dialogs/DialogRelinkMedia.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import DialogDetachCopies from '@/components/dialogs/DialogDetachCopies.vue'
@@ -290,10 +281,32 @@ const dialogsStore = useDialogsStore()
 const notificationsStore = useNotificationsStore()
 const {xs, xl} = useDisplay()
 const {t} = useI18n()
-const mode = ref<'root' | 'text'>('root')
+const props = defineProps<{operation: 'root' | 'text' | 'detach'}>()
+const sections = {
+  root: {
+    title: 'media.relink.change_root',
+    icon: 'folder-move-outline',
+    description: 'fileAvailability.rootShort',
+    info: 'media.relink.root_hint',
+  },
+  text: {
+    title: 'settings_labels.tools.bulk_edit_paths_btn',
+    icon: 'find-replace',
+    description: 'fileAvailability.replaceShort',
+    info: 'settings_labels.tools.replace_paths_hint_use_case',
+  },
+  detach: {
+    title: 'media.detach_copies.title',
+    icon: 'link-variant-off',
+    description: 'fileAvailability.detachShort',
+    info: 'media.detach_copies.hint',
+  },
+}
+const section = computed(() => sections[props.operation])
+const mode = computed(() => props.operation)
 function openEditor() {
-  mode.value = 'root'
-  dialog.value = true
+  if (props.operation === 'detach') detachDialog.value = true
+  else dialog.value = true
 }
 
 const detachDialog = ref(false)
@@ -455,36 +468,7 @@ const replaceFiles = async () => {
 </script>
 
 <style scoped>
-.path-modes { padding-inline: 24px; flex: 0 0 auto; min-width: 0; }
-.path-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.path-actions__tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  min-height: 60px;
-  padding: 10px 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), .09);
-  border-radius: 14px;
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-on-surface));
-  font: inherit;
-  font-size: .8125rem;
-  font-weight: 600;
-  text-align: start;
-  cursor: pointer;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-.path-actions__tile:hover { border-color: rgba(var(--v-theme-primary), .4); background: linear-gradient(rgba(var(--v-theme-primary), .04), rgba(var(--v-theme-primary), .04)), rgb(var(--v-theme-surface)); }
-.path-actions__tile:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
-.path-actions__icon { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 10px; background: rgba(var(--v-theme-on-surface), .05); color: rgba(var(--v-theme-on-surface), .7); }
-.path-actions__tile--primary .path-actions__icon { background: rgba(var(--v-theme-primary), .1); color: rgb(var(--v-theme-primary)); }
-.path-actions__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.path-actions__open { flex-shrink: 0; color: rgba(var(--v-theme-on-surface), .4); }
-@media (max-width: 600px) {
-  .path-actions { grid-template-columns: minmax(0, 1fr); }
-}
-
+.path-actions__button { flex-shrink: 0; margin-inline-start: 4px; }
 .bulk-paths__body {
   display: flex;
   flex-direction: column;
@@ -682,7 +666,6 @@ const replaceFiles = async () => {
 }
 
 @media (max-width: 700px) {
-  .path-modes { padding-inline: 16px; }
   .bulk-paths__arrow {
     display: none;
   }

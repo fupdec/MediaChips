@@ -465,10 +465,13 @@ function scheduleScrollToSection(sectionId: string) {
     if (request !== scrollRequest) return
     const container = getScrollContainer()
     const element = document.getElementById(sectionId)
-    const details = tab.value === 'maintenance' || tab.value === 'processing' || tab.value === 'copies'
-      ? element?.closest('details')
-      : null
-    if (details && !details.open) details.open = true
+    if (element && (tab.value === 'maintenance' || tab.value === 'processing' || tab.value === 'copies')) {
+      let details = element.closest('details')
+      while (details) {
+        if (!details.open) details.open = true
+        details = details.parentElement?.closest('details') ?? null
+      }
+    }
     if (container && element && element.getClientRects().length) {
       const top = element.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
       stable = previousTop !== undefined && Math.abs(top - previousTop) < 1 ? stable + 1 : 0

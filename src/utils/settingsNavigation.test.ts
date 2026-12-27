@@ -10,8 +10,8 @@ describe('settings navigation compatibility', () => {
   it('places related settings sections next to each other', () => {
     expect(CORE_SETTINGS_TABS.map(tab => tab.value)).toEqual([
       'general', 'appearance', 'viewing',
-      'library', 'processing', 'maintenance',
-      'connections', 'copies', 'database',
+      'library', 'processing', 'maintenance', 'copies',
+      'connections', 'database',
       'plugins', 'about',
     ])
   })
@@ -29,8 +29,8 @@ describe('settings navigation compatibility', () => {
     ['files', 'bulk_paths', 'copies', 'settings-bulk-paths'],
     ['files', 'folder_tags', 'library', 'settings-folder-tags'],
     ['files', 'watched_folders', 'connections', 'settings-watched-folders'],
-    ['database', 'find_duplicates', 'maintenance', 'settings-find-duplicates'],
-    ['database', 'find_missing', 'maintenance', 'settings-find-missing-media'],
+    ['database', 'find_duplicates', 'copies', 'settings-find-duplicates'],
+    ['database', 'find_missing', 'copies', 'settings-find-missing-media'],
     ['maintenance', 'source_mapping', 'copies', 'settings-source-mapping'],
     ['database', 'backups', 'database', 'database_backups'],
     ['database', 'library_reset', 'maintenance', 'settings-library-reset'],
@@ -51,23 +51,30 @@ describe('settings navigation compatibility', () => {
     }
     expect(new Set(SETTINGS_SECTIONS.map(item => item.key)).size).toBe(SETTINGS_SECTIONS.length)
   })
-  it('sends library-preparation tools to Maintenance and leaves copy tools on Files & copies', () => {
+  it('sends library-preparation tools to Maintenance and file and duplicate tools to Files, paths & duplicates', () => {
     for (const section of [
       'generate_video_images', 'generate_image_thumbs', 'clip_embedding_backfill', 'detect_faces',
-      'tag_image_ai_upscale', 'oshash_backfill', 'find_duplicates', 'find_missing',
-      'video_codec_backfill', 'clear_generated', 'library_reset', 'duplicate_options',
+      'tag_image_ai_upscale', 'oshash_backfill',
+      'video_codec_backfill', 'clear_generated', 'library_reset',
     ]) {
       expect(resolveSettingsLocation('database', section).tab, section).toBe('maintenance')
     }
-    for (const section of ['bulk_paths', 'copy_discovery', 'source_mapping']) {
+    for (const section of ['bulk_paths', 'copy_discovery', 'source_mapping', 'find_duplicates', 'find_missing', 'duplicate_options']) {
       expect(resolveSettingsLocation('database', section).tab, section).toBe('copies')
     }
   })
   it('opens old Maintenance inner-tab links on the new owners', () => {
     expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'files'})).toEqual({tab: 'copies', elementId: undefined})
-    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'missing'})).toEqual({tab: 'maintenance', elementId: 'settings-find-missing-media'})
-    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'duplicates'})).toEqual({tab: 'maintenance', elementId: 'settings-find-duplicates'})
+    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'missing'})).toEqual({tab: 'copies', elementId: 'settings-find-missing-media'})
+    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'duplicates'})).toEqual({tab: 'copies', elementId: 'settings-find-duplicates'})
     expect(resolveSettingsRoute({tab: 'maintenance', maintenanceTask: 'copy-discovery'})).toEqual({tab: 'copies', elementId: 'settings-copy-discovery'})
+    for (const maintenanceTask of ['paths', 'missing', 'find-missing']) {
+      expect(resolveSettingsRoute({tab: 'maintenance', maintenanceTask})).toEqual({tab: 'copies', elementId: 'settings-find-missing-media'})
+    }
+    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceTask: 'change-root'})).toEqual({tab: 'copies', elementId: 'settings-change-root'})
+    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceTask: 'detach-copies'})).toEqual({tab: 'copies', elementId: 'settings-detach-copies'})
+    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceTask: 'find-duplicates'})).toEqual({tab: 'copies', elementId: 'settings-find-duplicates'})
+    expect(resolveSettingsRoute({tab: 'maintenance', maintenanceTask: 'duplicate-options'})).toEqual({tab: 'copies', elementId: 'settings-duplicate-options'})
     expect(resolveSettingsRoute({tab: 'copies', maintenanceTask: 'preparation'})).toEqual({tab: 'maintenance', elementId: 'settings-duplicate-index'})
     expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'tools'})).toEqual({tab: 'maintenance'})
     expect(resolveSettingsRoute({tab: 'maintenance', maintenanceView: 'faces'})).toEqual({tab: 'maintenance', elementId: 'settings-detect-faces'})

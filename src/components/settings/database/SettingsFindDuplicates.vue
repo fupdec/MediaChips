@@ -1,13 +1,11 @@
 <template>
   <section id="settings-find-duplicates" class="duplicates-section">
-    <section class="duplicates-panel duplicates-search">
-      <div class="duplicates-panel__heading">
-        <span class="duplicates-panel__icon"><v-icon size="20">mdi-magnify</v-icon></span>
-        <div>
-          <h3>{{ t('duplicateSimilarity.searchTitle') }}</h3>
-          <p>{{ t('duplicateSimilarity.searchHint') }}</p>
-        </div>
-      </div>
+    <SettingsToolPanel
+      class="duplicates-search"
+      :title="t('duplicateSimilarity.searchTitle')"
+      icon="magnify"
+      :description="t('duplicateSimilarity.searchHint')"
+    >
       <div class="duplicates-search__controls">
         <v-select v-model="mediaTypeId" :items="mediaTypeItems" item-title="title" item-value="value"
           :label="t('settings_labels.database.find_duplicates_media_type')"
@@ -23,7 +21,7 @@
           <ButtonDocumentation id="settings.duplicates" dense/>
         </div>
       </div>
-    </section>
+    </SettingsToolPanel>
 
     <section v-if="mergeProposals.length" class="duplicates-panel" data-testid="merge-proposals">
       <div class="duplicates-panel__heading">
@@ -50,6 +48,7 @@
 
 <script setup lang="ts">
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
+import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import {computed, onMounted, ref, watch} from 'vue'
 import {apiClient} from '@/services/apiClient'
 import {useI18n} from 'vue-i18n'
@@ -128,7 +127,7 @@ async function openReview() {
 </script>
 
 <style scoped>
-.duplicates-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--settings-block-gap); }
+.duplicates-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .duplicates-panel { padding: var(--settings-card-padding, 20px); border: 1px solid rgba(var(--v-theme-on-surface), .09); border-radius: 18px; background: rgb(var(--v-theme-surface)); }
 .duplicates-panel__heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: var(--settings-heading-gap, 12px); }
 .duplicates-panel__icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .08); }

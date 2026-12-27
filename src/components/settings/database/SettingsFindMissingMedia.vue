@@ -1,39 +1,47 @@
 <template>
   <SettingsHealthTask id="settings-find-missing-media">
-    <SettingsHealthSectionHeader
-      documentation-id="settings.files.find_missing"
+    <SettingsToolPanel
       :title="t('settings_labels.database.find_missing_media')"
       icon="file-search-outline"
-      :hint="t('settings_labels.database.find_missing_media_hint')"
-    />
-
+      :description="t('fileAvailability.missingShort')"
+      documentation-id="settings.files.find_missing"
+      :info="[t('settingsLayout.copies_missing_description'), t('settings_labels.database.find_missing_media_hint')]"
+    >
     <v-form class="search-form" @submit.prevent="startSearch">
-      <v-text-field
-        v-model="originalFolder"
-        :label="t('maintenanceView.originalFolder')"
-        :hint="t('maintenanceView.originalFolderHint')"
-        :disabled="active || relinking"
-        persistent-hint
-        variant="outlined"
-        rounded="lg"
-      >
-        <template #append-inner>
-          <v-btn
-            icon="mdi-folder-search-outline"
-            variant="text"
-            size="small"
-            :disabled="active || relinking"
-            :aria-label="t('video_conversion.choose_folder')"
-            :title="t('video_conversion.choose_folder')"
-            @click.stop="showOriginalBrowse = true"
-          />
-        </template>
-      </v-text-field>
+      <div class="search-field">
+        <label for="missing-originalFolder">{{ t('maintenanceView.originalFolder') }}</label>
+        <v-text-field
+          v-model="originalFolder"
+          id="missing-originalFolder"
+          density="compact"
+          color="primary"
+          :hint="t('maintenanceView.originalFolderHint')"
+          :disabled="active || relinking"
+          persistent-hint
+          variant="outlined"
+          rounded="lg"
+        >
+          <template #append-inner>
+            <v-btn
+              icon="mdi-folder-search-outline"
+              variant="text"
+              size="small"
+              :disabled="active || relinking"
+              :aria-label="t('video_conversion.choose_folder')"
+              :title="t('video_conversion.choose_folder')"
+              @click.stop="showOriginalBrowse = true"
+            />
+          </template>
+        </v-text-field>
+      </div>
 
-      <div>
+      <div class="search-field">
+        <label for="missing-searchFolders">{{ t('maintenanceView.searchFolders') }}</label>
         <v-textarea
           :model-value="searchPaths"
-          :label="t('maintenanceView.searchFolders')"
+          id="missing-searchFolders"
+          density="compact"
+          color="primary"
           :hint="t('media.adding.paths_hint')"
           :disabled="active || relinking"
           persistent-hint
@@ -44,32 +52,30 @@
           max-rows="6"
           @update:model-value="onSearchPathsInput"
         />
-        <div class="d-flex flex-wrap ga-2 mt-2">
-          <v-btn
-            v-if="appStore.isElectron"
-            :disabled="active || relinking"
-            color="primary"
-            variant="tonal"
-            rounded
-            prepend-icon="mdi-folder-open-outline"
-            @click="selectFoldersNative"
-          >
-            {{ t('media.adding.select_folders') }}
-          </v-btn>
-          <v-btn
-            :disabled="active || relinking"
-            color="primary"
-            :variant="appStore.isElectron ? 'text' : 'tonal'"
-            rounded
-            prepend-icon="mdi-folder-search-outline"
-            @click="showBrowseDialog = true"
-          >
-            {{ t('media.adding.browse_folders') }}
-          </v-btn>
-        </div>
       </div>
 
       <div class="search-actions">
+        <v-btn
+          v-if="appStore.isElectron"
+          :disabled="active || relinking"
+          color="primary"
+          variant="tonal"
+          rounded
+          prepend-icon="mdi-folder-open-outline"
+          @click="selectFoldersNative"
+        >
+          {{ t('media.adding.select_folders') }}
+        </v-btn>
+        <v-btn
+          :disabled="active || relinking"
+          color="primary"
+          :variant="appStore.isElectron ? 'text' : 'tonal'"
+          rounded
+          prepend-icon="mdi-folder-search-outline"
+          @click="showBrowseDialog = true"
+        >
+          {{ t('media.adding.browse_folders') }}
+        </v-btn>
         <v-btn
           v-if="active"
           :disabled="stopping"
@@ -229,6 +235,7 @@
       :header="t('maintenanceView.originalFolder')"
       @confirm="([path]) => { originalFolder = path }"
     />
+    </SettingsToolPanel>
   </SettingsHealthTask>
 </template>
 
@@ -240,7 +247,7 @@ import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {useTasksStore} from '@/stores/tasks'
 import {typedApi} from '@/services/typedApi'
-import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
+import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import {normalizePastedFilePathsText} from '@/utils/filePathInput'
@@ -260,7 +267,23 @@ const appStore = useAppStore()
 const tasksStore = useTasksStore()
 const {blocked: heavyBlocked} = useHeavyTaskLock('findMissing')
 
+const emit = defineEmits<{relinked: []}>()
 const originalFolder = ref('')
+
+function selectOriginalFolder(folder: string): boolean {
+  if (active.value || relinking.value) return false
+  if (originalFolder.value !== folder) {
+    matches.value = []
+    selectedIds.value = []
+    lastSummary.value = null
+    searchError.value = ''
+    relinkedCount.value = 0
+  }
+  originalFolder.value = folder
+  return true
+}
+
+defineExpose({selectOriginalFolder})
 const searchPaths = ref('')
 const showBrowseDialog = ref(false)
 const showOriginalBrowse = ref(false)
@@ -507,6 +530,7 @@ const relinkSelected = async () => {
     matches.value = matches.value.filter((item) => !relinkedIds.has(item.id))
     selectedIds.value = []
     relinkedCount.value += data.updated ?? selectedMatches.length
+    emit('relinked')
 
     setNotification({
       type: 'success',
@@ -537,7 +561,27 @@ const relinkSelected = async () => {
 
 .search-actions {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-actions > :last-child {
+  margin-inline-start: auto;
+}
+
+.search-field {
+  min-width: 0;
+}
+
+.search-field > label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.search-field :deep(.v-input__details) {
+  padding-inline: 0;
 }
 
 .search-status,

@@ -630,13 +630,13 @@ export const docs: DocumentationEntry[] = [
           },
           {
             "id": "settings.files.find_missing",
-            "name": "Find missing files",
+            "name": "Restore paths of moved files",
             "icon": "mdi-file-search-outline",
             "selector": [
-              "#settings-doc-tab-maintenance",
+              "#settings-doc-tab-copies",
               "#settings-find-missing-media"
             ],
-            "navigate": "/settings?tab=maintenance&section=find_missing"
+            "navigate": "/settings?tab=copies&section=find_missing"
           },
           {
             "id": "settings.files.generated_previews",
@@ -710,13 +710,13 @@ export const docs: DocumentationEntry[] = [
           },
           {
             "id": "settings.duplicates",
-            "name": "Find duplicates",
+            "name": "Find duplicate cards",
             "icon": "mdi-content-duplicate",
             "selector": [
-              "#settings-doc-tab-maintenance",
+              "#settings-doc-tab-copies",
               "#settings-find-duplicates"
             ],
-            "navigate": "/settings?tab=maintenance&section=find_duplicates"
+            "navigate": "/settings?tab=copies&section=find_duplicates"
           },
           {
             "id": "settings.visual_hash",

@@ -1,14 +1,11 @@
 <template>
   <SettingsHealthTask id="settings-clear-generated-images" status="error" compact>
+    <SettingsToolPanel
+      :title="t('settings_labels.database.clear_generated_images')"
+      icon="delete-sweep"
+      :description="t('settings_labels.database.clear_generated_images_hint')"
+    >
     <div>
-      <SettingsHealthSectionHeader
-        :title="t('settings_labels.database.clear_generated_images')"
-        icon="delete-sweep"
-        :hint="t('settings_labels.database.clear_generated_images_hint')"
-        status="error"
-        :show-status="false"
-        compact
-      />
 
       <v-alert
         v-if="sizesError"
@@ -108,6 +105,7 @@
         @delete="clearPending"
       />
     </div>
+    </SettingsToolPanel>
   </SettingsHealthTask>
 </template>
 
@@ -115,7 +113,7 @@
 import {computed, onMounted, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
-import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
+import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import {typedApi} from '@/services/typedApi'
 import {useDialogsStore} from '@/stores/dialogs'
@@ -268,8 +266,8 @@ onMounted(loadFolderSizes)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgb(var(--v-theme-error));
-  background: rgba(var(--v-theme-error), 0.1);
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
 }
 
 .clear-gen__meta {
@@ -309,8 +307,8 @@ onMounted(loadFolderSizes)
   border-radius: inherit;
   background: linear-gradient(
     90deg,
-    rgba(var(--v-theme-error), 0.55),
-    rgba(var(--v-theme-error), 0.9)
+    rgba(var(--v-theme-primary), 0.55),
+    rgba(var(--v-theme-primary), 0.9)
   );
   transition: width 0.35s ease;
 }

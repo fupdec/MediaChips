@@ -1,112 +1,118 @@
 <template>
-  <SettingsHealthTask
+  <SettingsSection
     v-for="item in mediaTypes"
-    :id="item.domId"
     :key="item.id"
-    class="maintenance-task--compact"
-    :status="taskStatusOf(item.id)"
-    compact
+    class="settings-compact-group"
+    padded
   >
-    <div>
-      <SettingsHealthSectionHeader
-        documentation-id="settings.files.generated_previews"
-        :title="t(item.titleKey)"
-        :icon="item.icon"
-        :status="taskStatusOf(item.id)"
-        :show-status="false"
-        compact
-      />
+    <SettingsHealthTask
+      :id="item.domId"
+      class="maintenance-task--compact"
+      :status="taskStatusOf(item.id)"
+      compact
+    >
+      <SettingsMaintenanceRow>
+        <SettingsHealthSectionHeader
+          documentation-id="settings.files.generated_previews"
+          :title="t(item.titleKey)"
+          :icon="item.icon"
+          :status="taskStatusOf(item.id)"
+          :show-status="false"
+          compact
+        />
 
-      <v-alert
-        v-if="statusError"
-        type="error"
-        variant="tonal"
-        density="compact"
-        rounded="xl"
-        class="mb-3"
-      >
-        <span class="text-caption">{{ statusError }}</span>
-      </v-alert>
-
-      <SettingsHealthProgress
-        v-if="statusLoaded || statusLoading"
-        :label="statusLabelOf(item)"
-        :percent="statusPercentOf(item.id)"
-        :active="activeId === item.id"
-        :striped="activeId === item.id"
-      />
-      <p class="maintenance-task__hint">{{ t(item.hintKey) }}</p>
-
-      <div
-        v-if="activeId === item.id && currentPath"
-        class="text-caption text-medium-emphasis mb-3 selectable"
-      >
-        {{ currentPath }}
-      </div>
-
-      <div
-        v-if="activeId === item.id"
-        class="text-caption text-medium-emphasis mb-3"
-      >
-        {{ t(item.progressKey, counters) }}
-      </div>
-
-      <div
-        v-else-if="lastSummary[item.id]"
-        class="text-body-2 mb-3"
-      >
-        {{ t(item.completeKey, lastSummary[item.id]!) }}
-      </div>
-
-      <div class="d-flex flex-wrap ga-2">
-        <v-btn
-          v-if="activeId !== item.id"
-          :disabled="!canStart(item.id, false)"
-          :loading="statusLoading && !statusLoaded"
-          color="primary"
-          rounded
-          size="small"
-          variant="flat"
-          class="pr-4"
-          @click="startGeneration(item.id, false)"
+        <v-alert
+          v-if="statusError"
+          type="error"
+          variant="tonal"
+          density="compact"
+          rounded="xl"
+          class="mb-3"
         >
-          <v-icon icon="mdi-play" start/>
-          {{ t(item.startKey) }}
-        </v-btn>
+          <span class="text-caption">{{ statusError }}</span>
+        </v-alert>
 
-        <v-btn
-          v-if="activeId !== item.id"
-          :disabled="!canStart(item.id, true)"
-          color="secondary"
-          rounded
-          size="small"
-          variant="outlined"
-          class="pr-4"
-          @click="startGeneration(item.id, true)"
-        >
-          <v-icon icon="mdi-refresh" start/>
-          {{ t(item.regenerateKey) }}
-        </v-btn>
+        <SettingsHealthProgress
+          v-if="statusLoaded || statusLoading"
+          :label="statusLabelOf(item)"
+          :percent="statusPercentOf(item.id)"
+          :active="activeId === item.id"
+          :striped="activeId === item.id"
+        />
+        <p class="maintenance-task__hint">{{ t(item.hintKey) }}</p>
 
-        <v-btn
-          v-else
-          color="error"
-          rounded
-          size="small"
-          variant="flat"
-          class="pr-4"
-          @click="stopGeneration"
+        <div
+          v-if="activeId === item.id && currentPath"
+          class="text-caption text-medium-emphasis mb-3 selectable"
         >
-          <v-icon icon="mdi-stop" start/>
-          {{ t('common.stop') }}
-        </v-btn>
-      </div>
-      <HeavyTaskBlockedHint kind="videoImages" :active="activeId !== null"/>
-    </div>
-  </SettingsHealthTask>
+          {{ currentPath }}
+        </div>
+
+        <div
+          v-if="activeId === item.id"
+          class="text-caption text-medium-emphasis mb-3"
+        >
+          {{ t(item.progressKey, counters) }}
+        </div>
+
+        <div
+          v-else-if="lastSummary[item.id]"
+          class="text-body-2 mb-3"
+        >
+          {{ t(item.completeKey, lastSummary[item.id]!) }}
+        </div>
+
+        <div class="d-flex flex-wrap ga-2 maintenance-row__actions">
+          <v-btn
+            v-if="activeId !== item.id"
+            :disabled="!canStart(item.id, false)"
+            :loading="statusLoading && !statusLoaded"
+            color="primary"
+            rounded
+            size="small"
+            variant="tonal"
+            class="pr-4"
+            @click="startGeneration(item.id, false)"
+          >
+            <v-icon icon="mdi-play" start/>
+            {{ t(item.startKey) }}
+          </v-btn>
+
+          <v-btn
+            v-if="activeId !== item.id"
+            :disabled="!canStart(item.id, true)"
+            color="secondary"
+            rounded
+            size="small"
+            variant="outlined"
+            class="pr-4"
+            @click="startGeneration(item.id, true)"
+          >
+            <v-icon icon="mdi-refresh" start/>
+            {{ t(item.regenerateKey) }}
+          </v-btn>
+
+          <v-btn
+            v-else
+            color="error"
+            rounded
+            size="small"
+            variant="flat"
+            class="pr-4"
+            @click="stopGeneration"
+          >
+            <v-icon icon="mdi-stop" start/>
+            {{ t('common.stop') }}
+          </v-btn>
+        </div>
+        <HeavyTaskBlockedHint kind="videoImages" :active="activeId !== null"/>
+      </SettingsMaintenanceRow>
+    </SettingsHealthTask>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import SettingsMaintenanceRow from '@/components/settings/database/SettingsMaintenanceRow.vue'
 import {ref, onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useTasksStore} from '@/stores/tasks'
@@ -114,6 +120,7 @@ import {typedApi} from '@/services/typedApi'
 import {getErrorStatus} from '@/types/vue'
 import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
+import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsHealthProgress from '@/components/settings/database/SettingsHealthProgress.vue'
 import {setNotification} from '@/services/notificationService'
 import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'

@@ -431,7 +431,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: 'Dedup fingerprints', content: `<p>See <b>Database → Dedup fingerprints</b>. All media use OpenSubtitles oshash for duplicate detection.</p>` },
     'database.fingerprint': { name: 'Dedup fingerprints', content: `<p>Fingerprint backfill fills OpenSubtitles oshash values used for duplicate detection. Oshash is fast: it only reads small chunks from the start and end of each file. New files usually get fingerprints on import; run the backfill for older media. Fingerprints are also used for scene matching and moved-file recovery.</p>` },
     'database.video_codec': { name: 'Video codec backfill', content: `<p>Scans videos to store codec metadata used by filters and player decisions. Run from <b>Settings → Maintenance</b> for older media that lack codec info.</p>` },
-    'settings.files.find_missing': { name: 'Find missing files', content: `<p>Scans folders on connected drives to find files that match media with broken paths in the database. Strong matches use oshash; size matches require the filename to match as well.</p>` },
+    'settings.files.find_missing': { name: "Restore paths of moved files", content: `<p>Scans folders on connected drives to find files that match media with broken paths in the database. Strong matches use oshash; size matches require the filename to match as well.</p>` },
     'settings.files.generated_previews': { name: 'Generated previews', content: `<p>Generate or clear preview thumbnails, grids and marker images stored on disk for videos in the database. Generation runs as background tasks. Image thumbnail generation and clearing tools are also on the Database tab.</p><p>For videos, prefer 3×3 contact-sheet <b>grids</b> over a single thumb: CLIP indexes each tile, giving about 9× more scene samples for Find scene, semantically similar, and similar radio.</p>` },
     'settings.files.image_thumbs': { name: 'Image thumbnails', content: `<p>Generate thumbnails for image media types. Generation runs as a background task from <b>Settings → Maintenance</b>.</p>` },
     'settings.files.detect_faces': { name: 'Face recognition', content: `<p>Entry point under <b>Settings → Maintenance</b> for face detection and matching. See the full <b>Face recognition</b> article for setup and everyday use.</p>` },
@@ -523,7 +523,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: 'Fingerprints de duplicatas', content: `<p>Consulte <b>Banco de dados → Fingerprints de duplicatas</b>. Os fingerprints híbridos substituíram as antigas ferramentas separadas de hash de conteúdo e oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprints de duplicatas', content: `<p>O preenchimento de fingerprints cria fingerprints híbridos usados para detectar duplicatas: oshash para vídeos e arquivos grandes, SHA-256 para mídias menores que não são vídeo. Arquivos novos geralmente recebem fingerprints durante a importação; execute o preenchimento para mídias mais antigas. Os fingerprints também são usados para correspondência de cenas e recuperação de arquivos movidos.</p>` },
     'database.video_codec': { name: 'Preenchimento de codec de vídeo', content: `<p>Escaneia vídeos para armazenar metadados de codec usados por filtros e decisões do player. Execute em <b>Configurações → Processamento e manutenção</b> para mídia antiga sem informações de codec.</p>` },
-    'settings.files.find_missing': { name: 'Localizar arquivos ausentes', content: `<p>Verifica pastas em unidades conectadas para localizar arquivos que correspondam a mídias com caminhos inválidos no banco de dados. Correspondências fortes usam hashes/fingerprints armazenados; correspondências por tamanho também exigem que o nome do arquivo seja igual.</p>` },
+    'settings.files.find_missing': { name: "Restaurar caminhos de arquivos movidos", content: `<p>Verifica pastas em unidades conectadas para localizar arquivos que correspondam a mídias com caminhos inválidos no banco de dados. Correspondências fortes usam hashes/fingerprints armazenados; correspondências por tamanho também exigem que o nome do arquivo seja igual.</p>` },
     'settings.files.generated_previews': { name: 'Prévias geradas', content: `<p>Gere ou limpe miniaturas de prévia, grades e imagens de marcadores armazenadas no disco para os vídeos do banco de dados. A geração é executada como tarefas em segundo plano. As ferramentas para gerar e limpar miniaturas de imagens também ficam na aba Banco de dados.</p>` },
     'settings.files.image_thumbs': { name: 'Miniaturas de imagens', content: `<p>Gera miniaturas para tipos de mídia de imagem. A geração roda como tarefa em segundo plano a partir de <b>Configurações → Processamento e manutenção</b>.</p>` },
     'settings.files.detect_faces': { name: 'Reconhecimento facial', content: `<p>Ponto de entrada em <b>Configurações → Processamento e manutenção</b> para detecção e correspondência facial. Veja o artigo completo <b>Reconhecimento facial</b> para configuração e uso diário.</p>` },
@@ -615,7 +615,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: 'Duplikat-Fingerprints', content: `<p>Siehe <b>Datenbank → Dedup-Fingerprints</b>. Hybride fingerprints haben die früheren getrennten Werkzeuge für Inhalts-Hash und oshash ersetzt.</p>` },
     'database.fingerprint': { name: 'Dedup-Fingerprints', content: `<p>Der fingerprint-Backfill ergänzt hybride fingerprints zur Duplikaterkennung: oshash für Videos und große Dateien, SHA-256 für kleinere Medien, die keine Videos sind. Neue Dateien erhalten beim Import normalerweise fingerprints; führen Sie den Backfill für ältere Medien aus. fingerprints werden auch für Szenenabgleich und die Wiederherstellung verschobener Dateien verwendet.</p>` },
     'database.video_codec': { name: 'Video-Codec-Backfill', content: `<p>Scannt Videos, um Codec-Metadaten für Filter und Player-Entscheidungen zu speichern. Ausführen unter <b>Einstellungen → Verarbeitung & Wartung</b> für ältere Medien ohne Codec-Info.</p>` },
-    'settings.files.find_missing': { name: 'Fehlende Dateien suchen', content: `<p>Durchsucht Ordner auf verbundenen Laufwerken nach Dateien, die Medien mit fehlerhaften Pfaden in der Datenbank entsprechen. Starke Übereinstimmungen verwenden gespeicherte Hashes/fingerprints; Größenübereinstimmungen erfordern zusätzlich einen passenden Dateinamen.</p>` },
+    'settings.files.find_missing': { name: "Pfade verschobener Dateien wiederherstellen", content: `<p>Durchsucht Ordner auf verbundenen Laufwerken nach Dateien, die Medien mit fehlerhaften Pfaden in der Datenbank entsprechen. Starke Übereinstimmungen verwenden gespeicherte Hashes/fingerprints; Größenübereinstimmungen erfordern zusätzlich einen passenden Dateinamen.</p>` },
     'settings.files.generated_previews': { name: 'Generierte Vorschauen', content: `<p>Erzeugen oder löschen Sie auf dem Datenträger gespeicherte Vorschauminiaturen, Raster und Markierungsbilder für Videos in der Datenbank. Die Erzeugung erfolgt als Hintergrundaufgabe. Werkzeuge zum Erzeugen und Löschen von Bildminiaturen befinden sich ebenfalls auf der Registerkarte Datenbank.</p>` },
     'settings.files.image_thumbs': { name: 'Bildminiaturen', content: `<p>Erzeugt Miniaturansichten für Bild-Medientypen. Erzeugung als Hintergrundaufgabe aus <b>Einstellungen → Verarbeitung & Wartung</b>.</p>` },
     'settings.files.detect_faces': { name: 'Gesichtserkennung', content: `<p>Einstieg unter <b>Einstellungen → Verarbeitung & Wartung</b> für Gesichtserkennung und -zuordnung. Vollständiger Artikel <b>Gesichtserkennung</b> für Einrichtung und Alltag.</p>` },
@@ -707,7 +707,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: 'Fingerprints de déduplication', content: `<p>Voir <b>Base de données → Fingerprints de déduplication</b>. Les fingerprints hybrides ont remplacé les anciens outils distincts de hash de contenu et d’oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprints de déduplication', content: `<p>Le remplissage des fingerprints crée les fingerprints hybrides utilisés pour détecter les doublons : oshash pour les vidéos et les gros fichiers, SHA-256 pour les médias non vidéo plus petits. Les nouveaux fichiers reçoivent généralement leurs fingerprints à l’importation ; exécutez le remplissage pour les anciens médias. Les fingerprints servent aussi à la correspondance de scènes et à la récupération de fichiers déplacés.</p>` },
     'database.video_codec': { name: 'Remplissage des codecs vidéo', content: `<p>Analyse les vidéos pour stocker les métadonnées de codec utilisées par les filtres et le lecteur. Exécutez depuis <b>Paramètres → Traitement et maintenance</b> pour les anciens médias sans info codec.</p>` },
-    'settings.files.find_missing': { name: 'Rechercher les fichiers manquants', content: `<p>Analyse les dossiers des lecteurs connectés pour trouver les fichiers correspondant à des médias dont les chemins sont rompus dans la base de données. Les correspondances fortes utilisent les hash/fingerprints enregistrés ; les correspondances par taille exigent aussi le même nom de fichier.</p>` },
+    'settings.files.find_missing': { name: "Restaurer les chemins des fichiers déplacés", content: `<p>Analyse les dossiers des lecteurs connectés pour trouver les fichiers correspondant à des médias dont les chemins sont rompus dans la base de données. Les correspondances fortes utilisent les hash/fingerprints enregistrés ; les correspondances par taille exigent aussi le même nom de fichier.</p>` },
     'settings.files.generated_previews': { name: 'Aperçus générés', content: `<p>Générez ou effacez les miniatures d’aperçu, grilles et images de repères stockées sur le disque pour les vidéos de la base de données. La génération s’exécute en tâches d’arrière-plan. Les outils de génération et d’effacement des miniatures d’images se trouvent également dans l’onglet Base de données.</p>` },
     'settings.files.image_thumbs': { name: 'Miniatures d’images', content: `<p>Génère des miniatures pour les types de médias image. Génération en tâche d'arrière-plan depuis <b>Paramètres → Traitement et maintenance</b>.</p>` },
     'settings.files.detect_faces': { name: 'Reconnaissance faciale', content: `<p>Point d'entrée sous <b>Paramètres → Traitement et maintenance</b> pour la détection et la correspondance faciales. Voir l'article complet <b>Reconnaissance faciale</b> pour la configuration et l'usage quotidien.</p>` },
@@ -800,7 +800,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: 'Fingerprint для дедупа', content: `<p>См. <b>База данных → Fingerprint для дедупа</b>. Для всех медиа используется OpenSubtitles oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprint для дедупа', content: `<p>Заполнение fingerprint записывает OpenSubtitles oshash для поиска дубликатов. Oshash быстрый: читаются только небольшие куски в начале и конце файла. У новых файлов fingerprint обычно появляется при импорте; для старых запустите заполнение. Также используется для сопоставления сцен и восстановления перемещённых файлов.</p>` },
     'database.video_codec': { name: 'Заполнение кодеков видео', content: `<p>Сканирует видео и сохраняет метаданные кодека для фильтров и решений плеера. Запускайте из <b>Настройки → Обслуживание</b> для старых медиа без сведений о кодеке.</p>` },
-    'settings.files.find_missing': { name: 'Поиск потерянных файлов', content: `<p>Сканирует папки на подключённых дисках и ищет файлы, соответствующие медиа с битым путём в базе. Точные совпадения — по oshash; по размеру — только если совпадает имя файла.</p>` },
+    'settings.files.find_missing': { name: "Восстановление путей перемещённых файлов", content: `<p>Сканирует папки на подключённых дисках и ищет файлы, соответствующие медиа с битым путём в базе. Точные совпадения — по oshash; по размеру — только если совпадает имя файла.</p>` },
     'settings.files.generated_previews': { name: 'Сгенерированные превью', content: `<p>Создание и очистка превью, сеток и изображений меток на диске для видео из базы. Генерация выполняется фоновыми задачами. На вкладке База данных также есть генерация превью изображений и очистка.</p><p>Для видео лучше 3×3 <b>сетки</b> (contact sheet), а не один thumb: CLIP индексирует каждый тайл и даёт примерно в 9 раз больше сэмплов сцен для «Найти сцену», семантически похожих и similar radio.</p>` },
     'settings.files.image_thumbs': { name: 'Миниатюры изображений', content: `<p>Генерация миниатюр для типов медиа-изображений. Выполняется фоновой задачей из <b>Настройки → Обслуживание</b>.</p>` },
     'settings.files.detect_faces': { name: 'Распознавание лиц', content: `<p>Точка входа в <b>Настройки → Обслуживание</b> для поиска и сопоставления лиц. Полное описание — в статье <b>Распознавание лиц</b>.</p>` },
@@ -892,7 +892,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: 'Fingerprints de deduplicación', content: `<p>Vea <b>Base de datos → Fingerprints de deduplicación</b>. Los fingerprints híbridos sustituyeron las herramientas separadas de content hash y oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprints de deduplicación', content: `<p>El relleno crea fingerprints híbridos para detectar duplicados: oshash para videos y archivos grandes, SHA-256 para medios no video más pequeños. Los archivos nuevos suelen obtenerlos al importar; ejecute el relleno para medios antiguos. También se usan para coincidencia de escenas y recuperación de archivos movidos.</p>` },
     'database.video_codec': { name: 'Relleno de códec de video', content: `<p>Escanea vídeos para almacenar metadatos de códec usados por filtros y decisiones del reproductor. Ejecute desde <b>Configuración → Base de datos</b> para medios antiguos sin info de códec.</p>` },
-    'settings.files.find_missing': { name: 'Buscar archivos perdidos', content: `<p>Escanea carpetas en unidades conectadas para encontrar archivos que coincidan con medios de ruta rota. Las coincidencias fuertes usan hashes/fingerprints; las de tamaño solo si el nombre también coincide.</p>` },
+    'settings.files.find_missing': { name: "Restaurar rutas de archivos movidos", content: `<p>Escanea carpetas en unidades conectadas para encontrar archivos que coincidan con medios de ruta rota. Las coincidencias fuertes usan hashes/fingerprints; las de tamaño solo si el nombre también coincide.</p>` },
     'settings.files.generated_previews': { name: 'Vistas previas generadas', content: `<p>Generar o borrar miniaturas, cuadrículas e imágenes de marcadores en disco. La generación se ejecuta en tareas de fondo. En Base de datos también hay generación de miniaturas de imagen y limpieza.</p>` },
     'settings.files.image_thumbs': { name: 'Miniaturas de imágenes', content: `<p>Genera miniaturas para tipos de medios de imagen. La generación se ejecuta como tarea en segundo plano desde <b>Configuración → Base de datos</b>.</p>` },
     'settings.files.detect_faces': { name: 'Reconocimiento facial', content: `<p>Punto de entrada en <b>Configuración → Base de datos</b> para detección y coincidencia facial. Vea el artículo completo <b>Reconocimiento facial</b> para configuración y uso diario.</p>` },
@@ -984,7 +984,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: '去重 fingerprint', content: `<p>请参阅 <b>数据库 → 去重 fingerprint</b>。混合 fingerprint 已取代原先分离的内容哈希与 oshash 工具。</p>` },
     'database.fingerprint': { name: '去重 fingerprint', content: `<p>回填用于重复检测的混合 fingerprint：视频与大文件用 oshash，较小的非视频媒体用 SHA-256。新文件通常在导入时获得；旧媒体请运行回填。也用于场景匹配与移动文件恢复。</p>` },
     'database.video_codec': { name: '视频编解码器回填', content: `<p>扫描视频以存储筛选和播放器决策使用的编解码器元数据。对缺少编解码器信息的旧媒体从<b>设置 → 处理与维护</b>运行。</p>` },
-    'settings.files.find_missing': { name: '查找丢失文件', content: `<p>扫描已连接驱动器上的文件夹，查找与数据库中路径失效的媒体匹配的文件。强匹配使用已存哈希/fingerprint；大小匹配仅在文件名也一致时显示。</p>` },
+    'settings.files.find_missing': { name: "恢复已移动文件的路径", content: `<p>扫描已连接驱动器上的文件夹，查找与数据库中路径失效的媒体匹配的文件。强匹配使用已存哈希/fingerprint；大小匹配仅在文件名也一致时显示。</p>` },
     'settings.files.generated_previews': { name: '生成的预览', content: `<p>为数据库中的视频生成或清除磁盘上的预览缩略图、网格与标记图像。生成作为后台任务运行。数据库页还有图片缩略图生成与清理工具。</p>` },
     'settings.files.image_thumbs': { name: '图片缩略图', content: `<p>为图像媒体类型生成缩略图。从<b>设置 → 处理与维护</b>作为后台任务运行生成。</p>` },
     'settings.files.detect_faces': { name: '人脸识别', content: `<p><b>设置 → 处理与维护</b>下的人脸检测和匹配入口。完整设置和日常使用见<b>人脸识别</b>文章。</p>` },
@@ -1076,7 +1076,7 @@ export const documentationTranslations = {
     'settings.files.content_hash': { name: '重複検出 fingerprint', content: `<p><b>データベース → 重複検出 fingerprint</b>を参照してください。ハイブリッド fingerprint は、以前の別々のコンテンツハッシュおよび oshash ツールに置き換わりました。</p>` },
     'database.fingerprint': { name: '重複検出 fingerprint', content: `<p>fingerprint の補完は、重複検出用のハイブリッド fingerprint を追加します。動画と大きなファイルには oshash、小さな非動画メディアには SHA-256 を使用します。新しいファイルには通常インポート時に fingerprint が付加されます。古いメディアには補完を実行してください。fingerprint はシーン照合や移動したファイルの復元にも使われます。</p>` },
     'database.video_codec': { name: 'ビデオコーデックのバックフィル', content: `<p>動画をスキャンしてフィルターとプレーヤー判断に使うコーデックメタデータを保存。コーデック情報のない旧メディアは<b>設定 → 処理とメンテナンス</b>から実行。</p>` },
-    'settings.files.find_missing': { name: '欠落ファイルを検索', content: `<p>接続済みドライブ上のフォルダーをスキャンし、データベース内でパスが壊れているメディアと一致するファイルを探します。強い一致には保存済みのハッシュ/fingerprint を使い、サイズの一致はファイル名も一致する場合にのみ使用されます。</p>` },
+    'settings.files.find_missing': { name: "移動したファイルのパスを復元", content: `<p>接続済みドライブ上のフォルダーをスキャンし、データベース内でパスが壊れているメディアと一致するファイルを探します。強い一致には保存済みのハッシュ/fingerprint を使い、サイズの一致はファイル名も一致する場合にのみ使用されます。</p>` },
     'settings.files.generated_previews': { name: '生成済みプレビュー', content: `<p>データベース内の動画について、ディスクに保存されたプレビューサムネイル、グリッド、マーカー画像を生成または削除します。生成はバックグラウンドタスクとして実行されます。画像サムネイルの生成および削除ツールもデータベースタブにあります。</p>` },
     'settings.files.image_thumbs': { name: '画像サムネイル', content: `<p>画像メディアタイプのサムネイルを生成。<b>設定 → 処理とメンテナンス</b>からバックグラウンドタスクで実行。</p>` },
     'settings.files.detect_faces': { name: '顔認識', content: `<p><b>設定 → 処理とメンテナンス</b>の顔検出とマッチングの入口。セットアップと日常使用は<b>顔認識</b>記事を参照。</p>` },
@@ -1102,7 +1102,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "en": {
     "sets": {
       "name": "Settings",
-      "content": "<p>General · Appearance · Viewing · Library & tags · Media processing · Maintenance · Sources & import · Files & copies · Data & backups · Plugins · About.</p><p>Search settings.</p><p>Existing tab and section links remain valid. Use the search above the settings menu to jump to a section. Quick tags and field pinning no longer require an Advanced switch.</p>"
+      "content": "<p>General · Appearance · Viewing · Library & tags · Media processing · Maintenance · Files, paths & duplicates · Sources & import · Data & backups · Plugins · About.</p><p>Search settings.</p><p>Existing tab and section links remain valid. Use the search above the settings menu to jump to a section. Quick tags and field pinning no longer require an Advanced switch.</p>"
     },
     "settings.general": {
       "name": "General",
@@ -1178,7 +1178,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       "name": "Duplicates and copies",
-      "content": "<p>Open Maintenance. Choose the media type and comparison method, then open the review. Similarity, verification and automatic copy discovery are on the same page. Review the primary file and file actions before merging.</p>"
+      "content": "<p>Open Files, paths & duplicates. Choose the media type and comparison method, then open the review. Similarity, verification and automatic copy discovery are on the same page. Review the primary file and file actions before merging.</p>"
     },
     "settings.visual_hash": {
       "name": "Similar file index",
@@ -1216,7 +1216,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "ru": {
     "sets": {
       "name": "Настройки",
-      "content": "<p>Основные · Внешний вид · Просмотр · Библиотека и теги · Обработка медиа · Обслуживание · Источники и импорт · Файлы и копии · Данные и резервные копии · Плагины · О программе.</p><p>Поиск по настройкам.</p><p>Старые ссылки на вкладки и секции продолжают работать. Для перехода к параметру используйте поиск над меню настроек. Быстрые теги и закрепление полей доступны без переключателя «Расширенные».</p>"
+      "content": "<p>Основные · Внешний вид · Просмотр · Библиотека и теги · Обработка медиа · Обслуживание · Файлы, пути и дубликаты · Источники и импорт · Данные и резервные копии · Плагины · О программе.</p><p>Поиск по настройкам.</p><p>Старые ссылки на вкладки и секции продолжают работать. Для перехода к параметру используйте поиск над меню настроек. Быстрые теги и закрепление полей доступны без переключателя «Расширенные».</p>"
     },
     "settings.general": {
       "name": "Основные",
@@ -1292,7 +1292,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       "name": "Дубликаты и копии",
-      "content": "<p>Откройте Обслуживание. Выберите тип медиа и способ сравнения, затем откройте просмотр результатов. Сходство, проверка файлов и автоматическое обнаружение копий находятся на той же странице. Перед объединением проверьте основной файл и действия с остальными файлами.</p>"
+      "content": "<p>Откройте раздел «Файлы, пути и дубликаты». Выберите тип медиа и способ сравнения, затем откройте просмотр результатов. Сходство, проверка файлов и автоматическое обнаружение копий находятся на той же странице. Перед объединением проверьте основной файл и действия с остальными файлами.</p>"
     },
     "settings.visual_hash": {
       "name": "Индекс похожих файлов",
@@ -1330,7 +1330,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "de": {
     "sets": {
       "name": "Einstellungen",
-      "content": "<p>Allgemein · Darstellung · Wiedergabe · Bibliothek & Tags · Medienverarbeitung · Wartung · Quellen & Import · Dateien & Kopien · Daten & Sicherungen · Plugins · Über.</p><p>Einstellungen durchsuchen.</p>"
+      "content": "<p>Allgemein · Darstellung · Wiedergabe · Bibliothek & Tags · Medienverarbeitung · Wartung · Quellen & Import · Dateien, Pfade & Duplikate · Daten & Sicherungen · Plugins · Über.</p><p>Einstellungen durchsuchen.</p>"
     },
     "settings.general": {
       "name": "Allgemein",
@@ -1410,7 +1410,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       name: "Duplikate und Kopien",
-      content: "<p>Öffnen Sie Verarbeitung & Wartung → Finden Sie Duplikate. Wählen Sie Medientyp und Vergleichsmethode und prüfen Sie die Treffer. Hier konfigurieren Sie Ähnlichkeit, Dateiprüfung und automatische Kopiensuche. Prüfen Sie vor dem Zusammenführen die Hauptdatei und den Umgang mit den übrigen Dateien.</p>",
+      content: "<p>Öffnen Sie Dateien, Pfade & Duplikate → Doppelte Karten suchen. Wählen Sie Medientyp und Vergleichsmethode und prüfen Sie die Treffer. Hier konfigurieren Sie Ähnlichkeit, Dateiprüfung und automatische Kopiensuche. Prüfen Sie vor dem Zusammenführen die Hauptdatei und den Umgang mit den übrigen Dateien.</p>",
     },
     "settings.visual_hash": {
       name: "Index für ähnliche Dateien",
@@ -1448,7 +1448,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "es": {
     "sets": {
       "name": "Ajustes",
-      "content": "<p>General · Apariencia · Visualización · Biblioteca y etiquetas · Procesamiento multimedia · Mantenimiento · Fuentes e importación · Archivos y copias · Datos y copias de seguridad · Plugins · Acerca de.</p><p>Buscar en ajustes.</p>"
+      "content": "<p>General · Apariencia · Visualización · Biblioteca y etiquetas · Procesamiento multimedia · Mantenimiento · Fuentes e importación · Archivos, rutas y duplicados · Datos y copias de seguridad · Plugins · Acerca de.</p><p>Buscar en ajustes.</p>"
     },
     "settings.general": {
       "name": "General",
@@ -1528,7 +1528,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       name: "Duplicados y copias",
-      content: "<p>Abre Mantenimiento → encontrar duplicados. Elige el tipo de contenido y el método de comparación y revisa los resultados. Aquí configuras la similitud, la verificación y la búsqueda automática de copias. Antes de fusionar, revisa el archivo principal y qué se hará con cada archivo.</p>",
+      content: "<p>Abre Archivos, rutas y duplicados → Buscar tarjetas duplicadas. Elige el tipo de contenido y el método de comparación y revisa los resultados. Aquí configuras la similitud, la verificación y la búsqueda automática de copias. Antes de fusionar, revisa el archivo principal y qué se hará con cada archivo.</p>",
     },
     "settings.visual_hash": {
       name: "Índice de archivos similares",
@@ -1566,7 +1566,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "fr": {
     "sets": {
       "name": "Paramètres",
-      "content": "<p>Général · Apparence · Lecture · Bibliothèque et tags · Traitement des médias · Maintenance · Sources et importation · Fichiers et copies · Données et sauvegardes · Plugins · À propos.</p><p>Rechercher dans les paramètres.</p>"
+      "content": "<p>Général · Apparence · Lecture · Bibliothèque et tags · Traitement des médias · Maintenance · Fichiers, chemins et doublons · Sources et importation · Données et sauvegardes · Plugins · À propos.</p><p>Rechercher dans les paramètres.</p>"
     },
     "settings.general": {
       "name": "Général",
@@ -1646,7 +1646,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       name: "Doublons et copies",
-      content: "<p>Ouvrez Traitement et maintenance → Rechercher des doublons. Choisissez le type de média et la méthode de comparaison, puis examinez les résultats. Configurez ici la similarité, la vérification et la recherche automatique de copies. Avant de fusionner, vérifiez le fichier principal et les actions prévues pour chaque fichier.</p>",
+      content: "<p>Ouvrez Fichiers, chemins et doublons → Rechercher les fiches en double. Choisissez le type de média et la méthode de comparaison, puis examinez les résultats. Configurez ici la similarité, la vérification et la recherche automatique de copies. Avant de fusionner, vérifiez le fichier principal et les actions prévues pour chaque fichier.</p>",
     },
     "settings.visual_hash": {
       name: "Index des fichiers similaires",
@@ -1684,7 +1684,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "pt": {
     "sets": {
       "name": "Configurações",
-      "content": "<p>Geral · Aparência · Visualização · Biblioteca e tags · Processamento de mídia · Manutenção · Fontes e importação · Arquivos e cópias · Dados e backups · Plugins · Sobre.</p><p>Pesquisar configurações.</p>"
+      "content": "<p>Geral · Aparência · Visualização · Biblioteca e tags · Processamento de mídia · Manutenção · Fontes e importação · Arquivos, caminhos e duplicatas · Dados e backups · Plugins · Sobre.</p><p>Pesquisar configurações.</p>"
     },
     "settings.general": {
       "name": "Geral",
@@ -1764,7 +1764,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       name: "Duplicatas e cópias",
-      content: "<p>Abra Processamento e manutenção → Encontre duplicatas. Escolha o tipo de mídia e o método de comparação e revise os resultados. Configure aqui a semelhança, a verificação e a busca automática de cópias. Antes de mesclar, confira o arquivo principal e o tratamento de cada arquivo.</p>",
+      content: "<p>Abra Arquivos, caminhos e duplicatas → Encontrar cartões duplicados. Escolha o tipo de mídia e o método de comparação e revise os resultados. Configure aqui a semelhança, a verificação e a busca automática de cópias. Antes de mesclar, confira o arquivo principal e o tratamento de cada arquivo.</p>",
     },
     "settings.visual_hash": {
       name: "Índice de arquivos semelhantes",
@@ -1802,7 +1802,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "ja": {
     "sets": {
       "name": "設定",
-      "content": "<p>一般 · 外観 · 表示と再生 · ライブラリとタグ · メディア処理 · メンテナンス · ソースとインポート · ファイルとコピー · データとバックアップ · プラグイン · このアプリについて.</p><p>設定を検索.</p>"
+      "content": "<p>一般 · 外観 · 表示と再生 · ライブラリとタグ · メディア処理 · メンテナンス · ソースとインポート · ファイル、パス、重複 · データとバックアップ · プラグイン · このアプリについて.</p><p>設定を検索.</p>"
     },
     "settings.general": {
       "name": "一般",
@@ -1882,7 +1882,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       name: "重複とコピー",
-      content: "<p>「処理とメンテナンス → 重複の検索」を開き、メディアの種類と比較方法を選んで結果を確認します。類似度、検証方法、コピーの自動検索もここで設定できます。結合前にメインファイルと各ファイルの処理方法を確認してください。</p>",
+      content: "<p>「ファイル、パス、重複 → 重複カードを検索」を開き、メディアの種類と比較方法を選んで結果を確認します。類似度、検証方法、コピーの自動検索もここで設定できます。結合前にメインファイルと各ファイルの処理方法を確認してください。</p>",
     },
     "settings.visual_hash": {
       name: "類似ファイルのインデックス",
@@ -1920,7 +1920,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "cn": {
     "sets": {
       "name": "设置",
-      "content": "<p>常规 · 外观 · 查看与播放 · 媒体库与标签 · 媒体处理 · 维护 · 来源与导入 · 文件与副本 · 数据与备份 · 插件 · 关于.</p><p>搜索设置.</p>"
+      "content": "<p>常规 · 外观 · 查看与播放 · 媒体库与标签 · 媒体处理 · 维护 · 来源与导入 · 文件、路径与重复项 · 数据与备份 · 插件 · 关于.</p><p>搜索设置.</p>"
     },
     "settings.general": {
       "name": "常规",
@@ -2000,7 +2000,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.duplicates": {
       name: "重复项与副本",
-      content: "<p>打开“处理与维护 → 查找重复项”，选择媒体类型和比较方式，再查看匹配结果。可在此设置相似度、验证方式和自动副本搜索。合并前，请检查主文件及各文件的处理方式。</p>",
+      content: "<p>打开“文件、路径与重复项 → 查找重复卡片”，选择媒体类型和比较方式，再查看匹配结果。可在此设置相似度、验证方式和自动副本搜索。合并前，请检查主文件及各文件的处理方式。</p>",
     },
     "settings.visual_hash": {
       name: "相似文件索引",

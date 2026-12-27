@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
+import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+
 const props = defineProps<{
   modelValue: T
   label: string
@@ -8,6 +10,127 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{'update:modelValue': [value: T]}>()
+const root = ref<HTMLElement>()
+const stacked = ref(false)
+let observer: ResizeObserver | undefined
+let frame: number | undefined
+
+const pixels = (value: string) => parseFloat(value) || 0
+
+// Shrink-wrapped parents change width when the control stacks, so measure the
+// nearest ancestor whose width is independent of the control.
+function layoutAncestors(element: HTMLElement): HTMLElement[] {
+  const ancestors: HTMLElement[] = []
+  let parent = element.parentElement
+  while (parent) {
+    ancestors.push(parent)
+    const grand = parent.parentElement
+    if (!grand) break
+    const style = getComputedStyle(parent)
+    const outer = getComputedStyle(grand)
+    const inline = style.display.startsWith('inline')
+    const flexParent = outer.display === 'flex' || outer.display === 'inline-flex'
+    const rowFlex = flexParent && !outer.flexDirection.startsWith('column')
+    const gridParent = outer.display === 'grid' || outer.display === 'inline-grid'
+    const shrinkFlex = rowFlex && (style.flexBasis === 'auto' || style.flexBasis === 'content') && pixels(style.flexGrow) === 0
+    const shrinkGrid = gridParent && ['start', 'flex-start', 'end', 'flex-end', 'center'].includes(style.justifySelf === 'auto' ? outer.justifyItems : style.justifySelf)
+    if (!inline && !shrinkFlex && !shrinkGrid) break
+    parent = grand
+  }
+  return ancestors
+}
+
+function measure() {
+  const element = root.value
+  if (!element || !element.getClientRects().length) return
+  const buttons = Array.from(element.querySelectorAll<HTMLButtonElement>(':scope > .settings-segmented__option'))
+  if (buttons.length < 2) {
+    stacked.value = false
+    return
+  }
+  const ancestors = layoutAncestors(element)
+  const container = ancestors[ancestors.length - 1]
+  if (!container) return
+
+  // Measure a detached-from-flow copy to retain the natural horizontal widths.
+  const clone = element.cloneNode(true) as HTMLElement
+  clone.classList.remove('settings-segmented--stacked')
+  clone.setAttribute('aria-hidden', 'true')
+  clone.inert = true
+  clone.removeAttribute('id')
+  clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'))
+  Object.assign(clone.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    pointerEvents: 'none',
+    display: 'inline-flex',
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    width: 'max-content',
+    minWidth: '0',
+    maxWidth: 'none',
+    margin: '0',
+    inset: '0 auto auto 0',
+  })
+  clone.querySelectorAll<HTMLElement>(':scope > .settings-segmented__option').forEach(button => {
+    button.style.flex = '0 0 auto'
+    button.style.width = 'auto'
+    button.style.maxWidth = 'none'
+    button.style.whiteSpace = 'nowrap'
+  })
+  element.parentElement!.appendChild(clone)
+  const required = clone.getBoundingClientRect().width
+  clone.remove()
+
+  const outer = getComputedStyle(container)
+  let available = container.getBoundingClientRect().width
+    - pixels(outer.paddingLeft) - pixels(outer.paddingRight)
+    - pixels(outer.borderLeftWidth) - pixels(outer.borderRightWidth)
+
+  // Account for padding and borders of intermediate shrink-wrapped parents.
+  for (const ancestor of ancestors.slice(0, -1)) {
+    const style = getComputedStyle(ancestor)
+    available -= pixels(style.paddingLeft) + pixels(style.paddingRight)
+      + pixels(style.borderLeftWidth) + pixels(style.borderRightWidth)
+      + pixels(style.marginLeft) + pixels(style.marginRight)
+  }
+  const style = getComputedStyle(element)
+  available -= pixels(style.marginLeft) + pixels(style.marginRight)
+
+  stacked.value = required > available + 1
+}
+
+function scheduleMeasure() {
+  if (frame !== undefined) return
+  frame = requestAnimationFrame(() => {
+    frame = undefined
+    measure()
+  })
+}
+
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    observer = new ResizeObserver(scheduleMeasure)
+    observer.observe(root.value)
+    for (const ancestor of layoutAncestors(root.value)) observer.observe(ancestor)
+  }
+  document.fonts?.ready.then(() => {
+    if (root.value) scheduleMeasure()
+  })
+})
+
+watch(() => [props.items, props.compact], async () => {
+  await nextTick()
+  measure()
+}, {deep: true})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  if (frame !== undefined) cancelAnimationFrame(frame)
+})
+
+
 function moveSelection(event: KeyboardEvent, value: T) {
   const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
     : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
@@ -25,7 +148,7 @@ function moveSelection(event: KeyboardEvent, value: T) {
 </script>
 
 <template>
-  <div class="settings-segmented" :class="{'settings-segmented--compact': compact}" role="radiogroup" :aria-label="label">
+  <div ref="root" class="settings-segmented" :class="{'settings-segmented--compact': compact, 'settings-segmented--stacked': stacked}" role="radiogroup" :aria-label="label">
     <button
       v-for="item in items"
       :key="item.value"
@@ -52,6 +175,8 @@ function moveSelection(event: KeyboardEvent, value: T) {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
   padding: 4px;
   border: 1px solid rgba(var(--v-theme-on-surface), .07);
@@ -62,7 +187,9 @@ function moveSelection(event: KeyboardEvent, value: T) {
 .settings-segmented__option {
   position: relative;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  max-width: 100%;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -75,6 +202,27 @@ function moveSelection(event: KeyboardEvent, value: T) {
   line-height: 1.4;
   cursor: pointer;
   transition: background-color .15s, color .15s, box-shadow .15s;
+}
+
+.settings-segmented--stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 100%;
+}
+
+.settings-segmented--stacked .settings-segmented__option {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.settings-segmented__option > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-segmented__option > .v-icon {
+  flex-shrink: 0;
 }
 
 .settings-segmented__option:hover {

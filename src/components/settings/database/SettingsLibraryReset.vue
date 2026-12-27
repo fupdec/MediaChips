@@ -1,15 +1,11 @@
 <template>
   <SettingsHealthTask id="settings-library-reset" status="error" compact>
+    <SettingsToolPanel
+      :title="t('settings_labels.database.library_reset')"
+      icon="database-remove-outline"
+      :description="t('settings_labels.database.library_reset_hint')"
+    >
     <div>
-      <SettingsHealthSectionHeader
-        :title="t('settings_labels.database.library_reset')"
-        icon="database-remove-outline"
-        :hint="t('settings_labels.database.library_reset_hint')"
-        status="error"
-        :show-status="false"
-        compact
-      />
-
       <div class="library-reset__group">
         <div class="library-reset__group-title">
           {{ t('settings_labels.database.library_reset_media') }}
@@ -183,6 +179,7 @@
       />
       <HeavyTaskBlockedHint kind="libraryReset" :active="busy"/>
     </div>
+    </SettingsToolPanel>
   </SettingsHealthTask>
 </template>
 
@@ -191,7 +188,7 @@ import {computed, onMounted, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import orderBy from 'lodash/orderBy'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
-import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
+import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import {typedApi} from '@/services/typedApi'
 import {setNotification} from '@/services/notificationService'
@@ -545,6 +542,10 @@ onMounted(loadCounts)
   margin-top: 12px;
 }
 
+.library-reset__group + .library-reset__group {
+  margin-top: 32px;
+}
+
 .library-reset__group-title {
   font-size: 0.75rem;
   font-weight: 600;
@@ -577,6 +578,11 @@ onMounted(loadCounts)
   .library-reset__title {
     font-weight: 700;
   }
+
+  .library-reset__icon {
+    color: rgb(var(--v-theme-error));
+    background: rgba(var(--v-theme-error), 0.1);
+  }
 }
 
 .library-reset__icon {
@@ -587,8 +593,8 @@ onMounted(loadCounts)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgb(var(--v-theme-error));
-  background: rgba(var(--v-theme-error), 0.1);
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
 }
 
 .library-reset__meta {
@@ -628,8 +634,8 @@ onMounted(loadCounts)
   border-radius: inherit;
   background: linear-gradient(
     90deg,
-    rgba(var(--v-theme-error), 0.55),
-    rgba(var(--v-theme-error), 0.9)
+    rgba(var(--v-theme-primary), 0.55),
+    rgba(var(--v-theme-primary), 0.9)
   );
   transition: width 0.35s ease;
 }

@@ -20,12 +20,14 @@ virtualization preference is no longer shown or used by the card grid.
   Field pinning and quick tags no longer require an Advanced switch.
 - **Media processing**: chapters, automatic image tags, Local AI, upscale models
   and marker moments.
-- **Maintenance**: library preparation and diagnostics, then the same tools in
-  health-guide order — previews, fingerprints, codec data, CLIP, faces, duplicates,
-  tag-image upscaling and missing files — plus creation dates, cleanup and reset.
+- **Maintenance**: library preparation and diagnostics, followed by three groups.
+  **Data and analysis** contains video parameters, creation dates, file and frame
+  fingerprints, semantic search and face recognition. **Creating and improving images**
+  contains previews and tag-image upscaling. **Cleanup and reset** contains clearing
+  generated images and resetting the library. Each tool is displayed in its own separate card within its group. All sections are always visible and have a square icon to the left of their title.
+- **Files, paths & duplicates**: starts with a manual, read-only check of local file availability across the library. Missing files are grouped by folder. A single restore button above the list opens path restoration and fills in the common parent folder when there is one. Available copies count as available; remote-only locations are reported as not checked. Below are five groups. **Moved files and paths** contains four separate cards: Restore paths of moved files, Change root folder in bulk, Find and replace in paths, and Detach copies by path prefix. Each card has its own navigation and search entry. Existing `bulk_paths` links open Find and replace in paths. **Copies and duplicates** contains three separate cards: Find additional copies (scans and history), Match source roots and Find duplicate cards. **How copies are recognized** contains the matching levels and visual comparison settings. **After merging** contains the rules for keeping and merging files. **Verification and auto-discovery** contains separate cards for File verification, Automatic copy discovery and a summary of the fingerprint tasks managed in Maintenance. Existing `duplicate_options` links open How copies are recognized.
 - **Sources & import**: watched folders and exclusions, cloud accounts, NAS,
   import options, metadata transfer and path replacement.
-- **Files & copies**: Find files and copies (scans and history), File locations (folder and text replacements, detach), then Match source roots. Explanations are available through info tooltips.
 - **Data & backups**: library creation/switching, backups and restore, data folder
   and change history. Backup management has its own visible section.
 - **Plugins**: installation, permissions, status, enabling/disabling, removal,
@@ -44,7 +46,7 @@ between settings sections across all tabs, including standalone maintenance pane
 
 Extra spacing separates four groups in the settings navigation:
 General, Appearance and Viewing; Library & tags, Media processing and Maintenance;
-Sources & import, Files & copies and Data & backups; Plugins, About and plugin navigation entries.
+Files, paths & duplicates, Sources & import and Data & backups; Plugins, About and plugin navigation entries.
 
 ## Section contents
 
@@ -53,8 +55,8 @@ Links follow the section order and use the same destinations as settings search,
 nested processing and files tools and contributed plugin panels. Only the active category shows its contents.
 On desktop, search stays above the scrolling navigation and the active category heading sticks
 to the top of the list while its contents scroll beneath it.
-Maintenance links follow the health-guide order as one list.
-Files & copies links follow the page order as one list.
+Maintenance links follow the page order in the same three groups, after library preparation and diagnostics.
+Files, paths & duplicates links follow the page order in the same five groups.
 On touch devices the links remain visible without hovering. The current section is highlighted
 as the content scrolls, including when scrolling back up or reaching the end of the page.
 
@@ -89,11 +91,11 @@ The section determines the destination, even if an old URL names its former tab:
 - `/settings?tab=appearance&section=appearance_sfw` opens General.
 - `/settings?tab=files&section=watched_folders` opens Sources & import.
 - `/settings?tab=files&section=folder_tags` opens Library & tags.
-- `/settings?tab=files&section=bulk_paths` opens Files & copies.
+- `/settings?tab=files&section=bulk_paths` opens Files, paths & duplicates.
 - `/settings?tab=library&section=parse_library_tags` opens Library & tags.
-- `/settings?tab=database&section=find_duplicates` opens Maintenance.
+- `/settings?tab=database&section=find_duplicates` opens Files, paths & duplicates.
 - `/settings?tab=maintenance&section=detect_faces` opens Maintenance.
-- `/settings?tab=maintenance&maintenanceView=missing` and `maintenanceView=duplicates` open Maintenance.
+- `/settings?tab=maintenance&maintenanceView=missing` and `maintenanceView=duplicates` open Files, paths & duplicates.
 - `/settings?tab=database&section=backups` still opens backup management.
 - `oshash_backfill` and `content_hash_backfill` still target `fingerprint_backfill`.
 - `google_drive` and `nas` select the requested provider instead of the remembered

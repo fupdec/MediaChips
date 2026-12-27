@@ -47,7 +47,7 @@ it('separates groups with spacing and keeps expanded contents under their sectio
     'gap',
     'settingsLayout.library', 'Tags', 'settingsLayout.processing', 'settingsLayout.maintenance',
     'gap',
-    'settingsLayout.connections', 'settingsLayout.copies', 'settingsLayout.database',
+    'settingsLayout.copies', 'settingsLayout.connections', 'settingsLayout.database',
     'gap',
     'settingsLayout.plugins', 'settingsLayout.about', 'custom',
   ])

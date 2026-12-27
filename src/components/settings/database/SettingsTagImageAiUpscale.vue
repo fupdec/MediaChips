@@ -1,108 +1,114 @@
 <template>
-  <SettingsHealthTask
-    v-if="visible"
-    id="settings-tag-image-ai-upscale"
-    :status="taskStatus"
-  >
-    <div class="pb-1">
-      <SettingsHealthSectionHeader
-      documentation-id="settings.tag_upscale"
-        :title="t('settings_labels.database.tag_image_ai_upscale')"
-        icon="image-auto-adjust"
-        :hint="t('settings_labels.database.tag_image_ai_upscale_hint', {size: status.downloadSizeMb || 50})"
-        :status="taskStatus"
-        :status-label="statusChipLabel"
-      />
+  <SettingsSection v-if="visible" class="settings-compact-group" padded>
+    <SettingsHealthTask
+      id="settings-tag-image-ai-upscale"
+      :status="taskStatus"
+    >
+      <SettingsMaintenanceRow>
+        <SettingsHealthSectionHeader
+          documentation-id="settings.tag_upscale"
+          :title="t('settings_labels.database.tag_image_ai_upscale')"
+          icon="image-auto-adjust"
+          :status="taskStatus"
+          :status-label="statusChipLabel"
+          compact
+        />
+        <p class="maintenance-task__hint">
+          {{ t('settings_labels.database.tag_image_ai_upscale_hint', {size: status.downloadSizeMb || 50}) }}
+        </p>
 
-      <v-alert
-        v-if="statusError"
-        type="error"
-        variant="tonal"
-        density="compact"
-        rounded="xl"
-        class="mb-4"
-      >
-        <span class="text-caption">{{ statusError }}</span>
-      </v-alert>
-
-      <div v-if="statusLoading" class="text-body-2 text-medium-emphasis mb-4">
-        {{ t('common.loading') }}
-      </div>
-
-      <v-progress-linear
-        v-if="active"
-        :model-value="progress"
-        color="primary"
-        height="8"
-        rounded
-        striped
-        class="mb-2"
-      />
-
-      <div v-if="active && phaseLabel" class="text-caption text-medium-emphasis mb-2">
-        {{ phaseLabel }}
-      </div>
-
-      <div v-if="active && currentPath" class="text-caption text-medium-emphasis mb-4 selectable">
-        {{ currentPath }}
-      </div>
-
-      <div v-if="active" class="text-caption text-medium-emphasis mb-4">
-        {{ progressLabel || t('settings_labels.database.tag_image_ai_upscale_progress', counters) }}
-      </div>
-
-      <div class="text-body-2 text-medium-emphasis mb-3">
-        <template v-if="statusLoaded">
-          {{ t('settings_labels.database.tag_image_ai_upscale_status') }}
-        </template>
-        <template v-else>
-          {{ t('settings_labels.database.status_not_loaded') }}
-        </template>
-      </div>
-
-      <div class="d-flex flex-wrap ga-2">
-        <v-btn
-          v-if="!active"
-          @click="confirmDialog = true"
-          :disabled="!statusLoaded || statusLoading || heavyBlocked"
-          :loading="statusLoading"
-          color="primary"
-          rounded
-          variant="flat"
-          class="pr-4"
+        <v-alert
+          v-if="statusError"
+          type="error"
+          variant="tonal"
+          density="compact"
+          rounded="xl"
+          class="mb-4"
         >
-          <v-icon icon="mdi-play" start/>
-          {{ t('settings_labels.database.tag_image_ai_upscale_start') }}
-        </v-btn>
+          <span class="text-caption">{{ statusError }}</span>
+        </v-alert>
 
-        <v-btn
+        <div v-if="statusLoading" class="text-body-2 text-medium-emphasis mb-4">
+          {{ t('common.loading') }}
+        </div>
+
+        <v-progress-linear
           v-if="active"
-          @click="stopUpscale"
-          color="error"
+          :model-value="progress"
+          color="primary"
+          height="8"
           rounded
-          variant="flat"
-          class="pr-4"
-        >
-          <v-icon icon="mdi-stop" start/>
-          {{ t('common.stop') }}
-        </v-btn>
-      </div>
-      <HeavyTaskBlockedHint kind="tagImageUpscale" :active="active"/>
+          striped
+          class="mb-2"
+        />
 
-      <DialogConfirm
-        v-if="confirmDialog"
-        variant="confirm"
-        :dialog="confirmDialog"
-        @confirm="onConfirmStart"
-        @close="confirmDialog = false"
-        :text="t('settings_labels.database.tag_image_ai_upscale_confirm', {size: status.downloadSizeMb || 50})"
-        :confirm-text="t('common.continue')"
-      />
-    </div>
-  </SettingsHealthTask>
+        <div v-if="active && phaseLabel" class="text-caption text-medium-emphasis mb-2">
+          {{ phaseLabel }}
+        </div>
+
+        <div v-if="active && currentPath" class="text-caption text-medium-emphasis mb-4 selectable">
+          {{ currentPath }}
+        </div>
+
+        <div v-if="active" class="text-caption text-medium-emphasis mb-4">
+          {{ progressLabel || t('settings_labels.database.tag_image_ai_upscale_progress', counters) }}
+        </div>
+
+        <div class="text-body-2 text-medium-emphasis mb-3">
+          <template v-if="statusLoaded">
+            {{ t('settings_labels.database.tag_image_ai_upscale_status') }}
+          </template>
+          <template v-else>
+            {{ t('settings_labels.database.status_not_loaded') }}
+          </template>
+        </div>
+
+        <div class="d-flex flex-wrap ga-2 maintenance-row__actions">
+          <v-btn
+            v-if="!active"
+            @click="confirmDialog = true"
+            :disabled="!statusLoaded || statusLoading || heavyBlocked"
+            :loading="statusLoading"
+            color="primary"
+            rounded
+            size="small"
+            variant="tonal"
+            class="pr-4"
+          >
+            <v-icon icon="mdi-play" start/>
+            {{ t('settings_labels.database.tag_image_ai_upscale_start') }}
+          </v-btn>
+
+          <v-btn
+            v-if="active"
+            @click="stopUpscale"
+            color="error"
+            rounded
+            variant="flat"
+            class="pr-4"
+          >
+            <v-icon icon="mdi-stop" start/>
+            {{ t('common.stop') }}
+          </v-btn>
+        </div>
+        <HeavyTaskBlockedHint kind="tagImageUpscale" :active="active"/>
+
+        <DialogConfirm
+          v-if="confirmDialog"
+          variant="confirm"
+          :dialog="confirmDialog"
+          @confirm="onConfirmStart"
+          @close="confirmDialog = false"
+          :text="t('settings_labels.database.tag_image_ai_upscale_confirm', {size: status.downloadSizeMb || 50})"
+          :confirm-text="t('common.continue')"
+        />
+      </SettingsMaintenanceRow>
+    </SettingsHealthTask>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import SettingsMaintenanceRow from '@/components/settings/database/SettingsMaintenanceRow.vue'
 import {ref, computed, onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useTasksStore} from '@/stores/tasks'
@@ -114,6 +120,7 @@ import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import {getReadableDuration} from '@/services/formatUtils'
 import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
+import SettingsSection from '@/components/ui/SettingsSection.vue'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 
 const {t} = useI18n()

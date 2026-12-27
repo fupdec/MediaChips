@@ -17,63 +17,68 @@
         </template>
       </v-switch>
     </Teleport>
-    <div v-if="error" class="similarity-toolbar">
-      <div class="similarity-status similarity-status--error" role="status" aria-live="polite">
-        <v-icon size="15">mdi-alert-circle-outline</v-icon>{{ error }}
-        <v-btn size="x-small" variant="tonal" color="primary" rounded="lg" prepend-icon="mdi-refresh" class="similarity-status__retry" @click="save">{{ t('duplicateSimilarity.retry') }}</v-btn>
-      </div>
-    </div>
-    <SettingsGroupLabel id="similarity-criteria-label" :title="t('duplicateSimilarity.levelsTitle')" icon="layers-outline" accent />
-    <section class="similarity-levels" aria-labelledby="similarity-criteria-label">
-      <ul class="level-list">
-        <li v-for="level in levels" :key="level.key" class="level-row"
-          :class="[`level-row--${level.key}`, {'level-row--off': level.off}]">
-          <span class="level-row__icon" aria-hidden="true"><v-icon size="18">{{ level.icon }}</v-icon></span>
-          <div class="level-row__text">
-            <span class="level-row__title">{{ t(`duplicateSimilarity.level_${level.key}`) }}</span>
-            <span class="similarity-caption">{{ level.hint }}</span>
+    <SettingsGroupLabel id="similarity-criteria-label" :title="t('duplicateSimilarity.levelsTitle')" icon="layers-outline" accent class="similarity-group" />
+    <SettingsSection id="settings-duplicate-options" class="settings-compact-group" padded>
+      <div class="similarity-card">
+        <div v-if="error" class="similarity-toolbar">
+          <div class="similarity-status similarity-status--error" role="status" aria-live="polite">
+            <v-icon size="15">mdi-alert-circle-outline</v-icon>{{ error }}
+            <v-btn size="x-small" variant="tonal" color="primary" rounded="lg" prepend-icon="mdi-refresh" class="similarity-status__retry" @click="save">{{ t('duplicateSimilarity.retry') }}</v-btn>
           </div>
-          <span class="level-row__action">{{ level.off ? t('duplicateSimilarity.level_versionOff') : t(`duplicateSimilarity.level_${level.key}Action`) }}</span>
-        </li>
-      </ul>
-      <p class="similarity-caption level-note">
-        <v-icon size="15" aria-hidden="true">{{ levelIcons.none }}</v-icon><span>{{ t('duplicateSimilarity.level_noneHint') }}</span>
-      </p>
-      <div v-if="draft.searchSimilarVideos" class="similarity-strictness">
-        <span class="level-row__icon" aria-hidden="true"><v-icon size="18">mdi-tune-variant</v-icon></span>
-        <div class="similarity-strictness__text">
-          <h4 id="similarity-strictness-label">{{ t('duplicateSimilarity.strictness') }}</h4>
-          <p class="similarity-caption">{{ t('duplicateSimilarity.strictnessHint') }}</p>
         </div>
-        <v-btn-toggle v-model="draft.visualStrictness" mandatory divided density="compact" color="primary" variant="outlined"
-          rounded="lg" class="similarity-strictness__toggle" aria-labelledby="similarity-strictness-label">
-          <v-btn v-for="value in strictnessValues" :key="value" :value="value" size="small">{{ t(strictnessLabels[value]) }}</v-btn>
-        </v-btn-toggle>
+        <section class="similarity-levels" aria-labelledby="similarity-criteria-label">
+          <ul class="level-list">
+            <SettingsResponsiveRow v-for="level in levels" :key="level.key" as="li" class="level-row"
+              :class="[`level-row--${level.key}`, {'level-row--off': level.off}]"
+              :title="t(`duplicateSimilarity.level_${level.key}`)" :description="level.hint" :icon="level.icon" :off="level.off">
+              <template #actions>
+                <span class="level-row__action">{{ level.off ? t('duplicateSimilarity.level_versionOff') : t(`duplicateSimilarity.level_${level.key}Action`) }}</span>
+              </template>
+            </SettingsResponsiveRow>
+          </ul>
+          <p class="similarity-caption level-note">
+            <v-icon size="15" aria-hidden="true">{{ levelIcons.none }}</v-icon><span>{{ t('duplicateSimilarity.level_noneHint') }}</span>
+          </p>
+          <SettingsResponsiveRow v-if="draft.searchSimilarVideos" class="similarity-strictness"
+            title-id="similarity-strictness-label" title-tag="h4" icon="tune-variant"
+            :title="t('duplicateSimilarity.strictness')" :description="t('duplicateSimilarity.strictnessHint')">
+            <template #actions>
+              <SettingsSegmentedControl v-model="draft.visualStrictness" compact class="similarity-strictness__toggle"
+                :label="t('duplicateSimilarity.strictness')" :items="strictnessItems" />
+            </template>
+          </SettingsResponsiveRow>
+        </section>
       </div>
-    </section>
+    </SettingsSection>
 
-    <SettingsGroupLabel id="similarity-merge-label" :title="t('duplicateSimilarity.afterMerge')" icon="call-merge" accent />
-    <section class="similarity-panel" aria-labelledby="similarity-merge-label">
-      <div class="similarity-outcome">
-        <div class="similarity-fields">
-          <v-select v-model="draft.priority" :items="priorities" :label="t('duplicateSimilarity.original')"
-            density="compact" variant="outlined" rounded="lg" hide-details />
-          <v-select v-model="draft.files" :items="fileActions" :label="t('duplicateSimilarity.otherFiles')"
-            density="compact" variant="outlined" rounded="lg" hide-details />
-        </div>
-        <p class="similarity-caption mt-2">{{ t('duplicateSimilarity.overrideShort') }}</p>
-        <div v-if="draft.files === 'delete'" class="similarity-note mt-2">
-          <v-icon size="17">mdi-shield-check-outline</v-icon><span>{{ t('duplicateSimilarity.deleteVerified') }}</span>
-        </div>
-      </div>
+    <SettingsGroupLabel id="similarity-merge-label" :title="t('duplicateSimilarity.afterMerge')" icon="call-merge" accent class="similarity-group" />
+    <SettingsSection id="settings-duplicate-merge" class="settings-compact-group" padded>
+      <div class="similarity-card">
+        <section class="similarity-panel" aria-labelledby="similarity-merge-label">
+          <div class="similarity-outcome">
+            <div class="similarity-fields">
+              <v-select v-model="draft.priority" :items="priorities" :label="t('duplicateSimilarity.original')"
+                density="compact" variant="outlined" rounded="lg" hide-details />
+              <v-select v-model="draft.files" :items="fileActions" :label="t('duplicateSimilarity.otherFiles')"
+                density="compact" variant="outlined" rounded="lg" hide-details />
+            </div>
+            <p class="similarity-caption mt-2">{{ t('duplicateSimilarity.overrideShort') }}</p>
+            <div v-if="draft.files === 'delete'" class="similarity-note mt-2">
+              <v-icon size="17">mdi-shield-check-outline</v-icon><span>{{ t('duplicateSimilarity.deleteVerified') }}</span>
+            </div>
+          </div>
 
-      <div class="similarity-auto">
-        <div><h4>{{ t('duplicateSimilarity.autoMerge') }}</h4><p class="similarity-caption">{{ t('duplicateSimilarity.autoExactHint') }}</p></div>
-        <v-switch :model-value="draft.autoMerge" :disabled="draft.files !== 'keep'" color="primary" inset hide-details
-          @update:model-value="setAutoMerge"
-          :aria-label="t('duplicateSimilarity.autoMerge')" />
+          <SettingsResponsiveRow class="similarity-auto" title-tag="h4" icon="set-merge"
+            :title="t('duplicateSimilarity.autoMerge')" :description="t('duplicateSimilarity.autoExactHint')">
+            <template #actions>
+              <v-switch :model-value="draft.autoMerge" :disabled="draft.files !== 'keep'" color="primary" inset hide-details
+                @update:model-value="setAutoMerge"
+                :aria-label="t('duplicateSimilarity.autoMerge')" />
+            </template>
+          </SettingsResponsiveRow>
+        </section>
       </div>
-    </section>
+    </SettingsSection>
   </div>
 </template>
 <script setup lang="ts">
@@ -84,6 +89,9 @@ import {useSettingsStore} from '@/stores/settings'
 import {setOption} from '@/services/settingsService'
 import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import SettingsGroupLabel from '@/components/settings/SettingsGroupLabel.vue'
+import SettingsResponsiveRow from '@/components/settings/SettingsResponsiveRow.vue'
+import SettingsSection from '@/components/ui/SettingsSection.vue'
+import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import {settingsSectionQuery} from '@/utils/settingsNavigation'
 import {VISUAL_STRICTNESS, parseDuplicatePolicy, type SimilarityLevel, type VisualStrictness} from '@shared/duplicateSimilarity'
 withDefaults(defineProps<{similarityMode?: boolean}>(), {similarityMode: true})
@@ -98,6 +106,7 @@ const strictnessValues = Object.keys(VISUAL_STRICTNESS) as VisualStrictness[]
 const strictnessLabels: Record<VisualStrictness, string> = {
   loose: 'duplicateSimilarity.moreMatches', balanced: 'duplicateSimilarity.balanced', strict: 'duplicateSimilarity.stricter',
 }
+const strictnessItems = computed(() => strictnessValues.map(value => ({value, title: t(strictnessLabels[value])})))
 const levelIcons: Record<SimilarityLevel, string> = {
   exact: 'mdi-check-decagram-outline', pending: 'mdi-timer-sand', version: 'mdi-image-multiple-outline', none: 'mdi-close-circle-outline',
 }
@@ -158,12 +167,12 @@ onBeforeUnmount(() => {
 defineExpose({save})
 </script>
 <style scoped>
-.similarity-settings { container-type: inline-size; display: flex; flex-direction: column; gap: var(--settings-block-gap); }
-/* standalone panels — same surface as other settings panels */
-.similarity-levels, .similarity-panel { border: 1px solid rgba(var(--v-theme-on-surface), .09); border-radius: 18px; background: rgb(var(--v-theme-surface)); }
-.similarity-panel { padding: var(--settings-card-padding, 20px); }
-.similarity-settings h4 { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.45; }
-.similarity-caption { font-size: .8125rem; line-height: 1.55; color: rgba(var(--v-theme-on-surface), .6); margin: 0; }
+.similarity-settings { display: contents; }
+.similarity-card { container-type: inline-size; min-width: 0; }
+.similarity-group { margin-block: 0; }
+.similarity-levels, .similarity-panel { background: transparent; }
+.similarity-panel { padding: 0; }
+.similarity-caption { font-size: .8125rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), .65); margin: 0; }
 
 /* feature toggle — same look as SettingsSwitch; rendered in the "Search the library" panel via Teleport */
 .similarity-feature.settings-switch--with-description { padding-block: 6px; }
@@ -175,51 +184,33 @@ defineExpose({save})
 /* merge outcome */
 .similarity-note { padding: 10px 12px; border-radius: 12px; background: rgba(var(--v-theme-primary), .05); display: flex; align-items: flex-start; gap: 8px; font-size: .75rem; line-height: 1.6; color: rgba(var(--v-theme-on-surface), .68); }
 .similarity-note .v-icon { flex-shrink: 0; margin-top: 2px; color: rgb(var(--v-theme-primary)); }
-.similarity-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 20px; }
+.similarity-fields { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.similarity-fields > .v-input { flex: 1 1 260px; min-width: 0; max-width: 100%; }
 .similarity-settings :deep(.v-field__input) { font-size: .8125rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .similarity-settings :deep(.v-field-label) { font-size: .75rem; }
 .similarity-settings :deep(.v-label.v-field-label--floating) { font-size: .6875rem; }
-.similarity-auto { display: flex; align-items: center; gap: 16px; padding-top: 14px; border-top: 1px solid rgba(var(--v-theme-on-surface), .07); }
-.similarity-auto > div { flex: 1; min-width: 0; }
-.similarity-auto h4 { margin-bottom: 2px; }
-.similarity-auto > .v-input { flex: 0 0 auto; }
-.similarity-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-bottom: -6px; }
+.similarity-auto { margin-top: 12px; padding-bottom: 0; border-top: 1px solid rgba(var(--v-theme-on-surface), .08); }
+.similarity-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .similarity-status { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 20px; margin-left: auto; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .5); }
 .similarity-status .v-icon { color: rgb(var(--v-theme-success)); }
 .similarity-status--saving { color: rgb(var(--v-theme-primary)); }
 .similarity-status--error, .similarity-status--error .v-icon { color: rgb(var(--v-theme-error)); }
 .similarity-status__retry { margin-left: 4px; letter-spacing: normal; text-transform: none; }
-@container (max-width: 560px) {
-  .similarity-fields { grid-template-columns: minmax(0, 1fr); }
-}
 /* evidence levels */
-.similarity-levels { --level-pad: 12px 16px; --level-divider: 1px solid rgba(var(--v-theme-on-surface), .07); overflow: hidden; }
+.similarity-levels { --level-pad: 12px 0; --level-divider: 1px solid rgba(var(--v-theme-on-surface), .08); }
 .level-list { margin: 0; padding: 0; list-style: none; }
-.level-row { --tone: var(--v-theme-primary); display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: var(--level-pad); }
+.level-row { --tone: var(--v-theme-primary); }
+.level-row:first-child { padding-top: 0; }
+.similarity-levels > :last-child { padding-bottom: 0; }
 .level-row + .level-row, .level-note, .similarity-strictness { border-top: var(--level-divider); }
 .level-row--exact { --tone: var(--v-theme-success); }
 .level-row--pending { --tone: var(--v-theme-warning); }
-.level-row__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: rgb(var(--tone)); background: rgba(var(--tone), .1); }
-.level-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.level-row__title { font-size: .875rem; font-weight: 600; line-height: 1.45; }
-/* same columns as a level row: the icon sits in the 32px column, the text lines up with level descriptions */
-.level-note { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 0 14px; padding: var(--level-pad); }
+/* same columns as a level row: the icon sits in the 36px column, the text lines up with level descriptions */
+.level-note { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 0 12px; padding: var(--level-pad); overflow-wrap: anywhere; }
 .level-note .v-icon { justify-self: center; color: rgba(var(--v-theme-on-surface), .45); }
-.level-row__action { justify-self: end; padding: 2px 8px; border-radius: 6px; font-size: .6875rem; font-weight: 600; white-space: nowrap; color: rgb(var(--tone)); background: rgba(var(--tone), .1); }
-.level-row--off .level-row__icon, .level-row--off .level-row__title { opacity: .45; }
+.level-row__action { max-width: 100%; padding: 2px 8px; border-radius: 6px; font-size: .6875rem; font-weight: 600; white-space: normal; overflow-wrap: anywhere; color: rgb(var(--tone)); background: rgba(var(--tone), .1); }
 .level-row--off .level-row__action { color: rgba(var(--v-theme-on-surface), .55); background: rgba(var(--v-theme-on-surface), .06); }
-/* same grid as a level row: icon column, text column, control where the level badge sits */
-.similarity-strictness { --tone: var(--v-theme-primary); display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: var(--level-pad); background: rgba(var(--v-theme-on-surface), .02); }
-.similarity-strictness__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.similarity-strictness h4 { font-size: .875rem; }
-.similarity-strictness__toggle .v-btn { letter-spacing: normal; text-transform: none; }
-
-@container (max-width: 560px) {
-  .level-row { grid-template-columns: 32px minmax(0, 1fr); }
-  .level-row__action { grid-column: 2; justify-self: start; }
-  .similarity-strictness { grid-template-columns: 32px minmax(0, 1fr); }
-  .similarity-strictness__toggle { grid-column: 2; justify-self: start; }
-}
+.similarity-strictness__toggle { max-width: 100%; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) {
   .similarity-settings *, .similarity-settings *::before { transition: none !important; animation: none !important; }
 }

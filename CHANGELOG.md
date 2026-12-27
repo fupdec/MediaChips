@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Files, paths & duplicates can check local file availability across the whole library and shows the status of fingerprint indexing.
+
 - Click a step number or checkmark in library preparation to expand or collapse that step.
 
 - Stop automatic NAS previews and metadata from Tasks and re-enable them in Settings → Sources for each library.
@@ -22,15 +24,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Maintenance cleanup sections use the primary color for icons and progress bars, while delete buttons and warning triangles remain red.
+
+- Library cleanup has more space between the media section and the tags and categories section.
+
+- File availability results show color-coded summary cards with percentages and a clearer list of folders, with one restore button above the list.
+
+- Files, paths & duplicates is the first section in the settings navigation group with Sources & import and Data & backups.
+
+- Maintenance tasks always show progress bars alongside percentages, with subtle colors indicating each task's status.
+
+- Duplicate recognition and merging settings use the shared settings design, and segmented tabs stack vertically when there is not enough horizontal space.
+
+- The frame comparison setting in duplicate options uses the same background as the surrounding section.
+
+- Maintenance tools in each group are displayed as separate sections.
+
+- Duplicate settings are organized into separate groups for recognizing copies, merging and verification, with independent cards for file verification and automatic copy discovery.
+
+- Copies and duplicates settings now show copy discovery, source-root matching, duplicate search, duplicate options and fingerprint status as separate sections.
+
+- Moved files and paths settings now show restoring moved files, changing the root folder, replacing text in paths and detaching copies as separate sections.
+
 - Library preparation step titles link directly to the corresponding settings; nested task lists are shown only for steps with multiple tasks.
+- Moved-file search now has compact fields with persistent labels and grouped folder and search buttons.
+
+- The Saved sources menu in copy discovery now uses the compact frosted menu style.
+- Enabled metadata fields now have rounded ends to match the available fields.
+
+- Maintenance groups tools into data and analysis, image creation and improvement, and cleanup. Maintenance and file settings show all sections directly, with square icons to the left of their titles.
+
+- Moved file restoration, path editing, copy discovery and duplicate management are grouped in Files, paths & duplicates, with clearer names and descriptions.
 
 - Local AI settings show a Beta badge next to the section title.
 
 - Local AI and AI upscale model settings have a minimal layout, with explanations in tooltips and only relevant model actions shown.
-
-- The Saved sources menu in copy discovery now uses the compact frosted menu style.
-
-- Enabled metadata fields now have rounded ends to match the available fields.
 
 - Library cleanup highlights the actions that delete all media or all tags and categories with a warning icon and a red border.
 
@@ -72,8 +100,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Maintenance actions now move below the description when there is not enough room, keeping titles and descriptions readable.
+- Removed the unwanted gray stripe at the top of maintenance settings cards.
+- Removed the extra divider at the top of file and maintenance settings cards.
 - Fixed clipped text in the folder search field when adding copies in the media editor.
-
 - The clear buttons in the source-root mapping fields now empty the local and remote folder paths.
 
 - Show the stop icon on the button that cancels a source-root suggestion search in the compact settings layout.

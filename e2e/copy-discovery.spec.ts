@@ -75,26 +75,21 @@ test('offers per-file choices for ambiguous results in settings', async ({page})
   await expect(page.getByRole('button', {name: /Link to Archive movie|Привязать к «Archive movie»/})).toBeVisible()
 })
 
-test('switches path editing modes and opens the legacy source mapping link', async ({page}) => {
+test('opens separate path editing tools and the legacy source mapping link', async ({page}) => {
   await disableFeatureHints(page)
-  await page.goto('/settings?tab=files&section=bulk_paths')
-  await waitForAppShell(page)
-  await dismissOnboardingIfVisible(page)
-  const paths = page.locator('#settings-bulk-paths')
-  const root = /Change root folder in bulk|Пакетная смена корневой папки/
-  await expect(paths.getByRole('button', {name: root})).toHaveCount(0)
-  await expect(paths.getByRole('button', {name: /Find and replace in paths|Найти и заменить в путях/})).toHaveCount(0)
-  await paths.getByRole('button', {name: /Edit paths|Изменить пути/}).click()
   const editor = page.getByRole('dialog')
-  await expect(editor.locator('.relink-dialog__paths')).toBeVisible()
-  await expect.poll(async () => editor.evaluate(dialog => {
-    const left = (selector: string) => dialog.querySelector(selector)!.getBoundingClientRect().left
-    return Math.abs(left('.v-tabs') - left('.relink-dialog__body > .v-alert'))
-  })).toBeLessThan(1)
-  await editor.getByRole('tab', {name: /Find and replace in paths|Найти и заменить в путях/}).click()
-  await expect(editor.locator('.bulk-paths__toolbar')).toBeVisible()
-  await editor.getByRole('tab', {name: root}).click()
-  await expect(editor.locator('.relink-dialog__paths')).toBeVisible()
+  for (const [section, id, content] of [
+    ['bulk_paths', 'settings-bulk-paths', '.bulk-paths__toolbar'],
+    ['change_root', 'settings-change-root', '.relink-dialog__paths'],
+    ['detach_copies', 'settings-detach-copies', '.detach-dialog'],
+  ]) {
+    await page.goto(`/settings?tab=files&section=${section}`)
+    await waitForAppShell(page)
+    await dismissOnboardingIfVisible(page)
+    await page.locator(`#${id}`).getByRole('button').filter({hasText: /^(Open|Открыть)$/}).click()
+    await expect(editor.locator(content)).toBeVisible()
+    await expect(editor.getByRole('tab')).toHaveCount(0)
+  }
   await page.goto('/settings?tab=maintenance&section=source_mapping')
   await waitForAppShell(page)
   const mapping = page.locator('.files-copies__mapping')

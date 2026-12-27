@@ -26,7 +26,7 @@ test('eleven core sections, legacy links, and directly available tagging tools',
   await expect(page.locator('#settings-library-advanced')).toHaveCount(0)
   await page.goto('/settings?tab=database&section=find_duplicates')
   await waitForAppShell(page)
-  await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/, {timeout: 30_000})
+  await expect(page.locator('#settings-doc-tab-copies')).toHaveClass(/v-list-item--active/, {timeout: 30_000})
   await expect(page.locator('#settings-find-duplicates')).toBeVisible({timeout:30_000})
   await expect.poll(()=>page.locator('#settings-find-duplicates').evaluate(el=>{
     const container=el.closest('.settings-page-layout__content')!
@@ -47,14 +47,14 @@ test('eleven core sections, legacy links, and directly available tagging tools',
   expect(errors).toEqual([])
 })
 
-test('library preparation tools stay on Maintenance in health-guide order', async ({page}) => {
+test('library preparation tools stay on Maintenance in grouped sections', async ({page}) => {
   await open(page, '/settings?tab=maintenance&section=generate_video_images')
   await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/)
   await expect(page.locator('#settings-generate-video-images')).toBeVisible()
   for (const id of [
     'settings-fingerprint-backfill', 'settings-visual-hash-backfill', 'settings-video-codec-backfill',
-    'settings-clip-embedding-backfill', 'settings-detect-faces', 'settings-find-duplicates',
-    'settings-tag-image-ai-upscale', 'settings-find-missing-media',
+    'settings-clip-embedding-backfill', 'settings-detect-faces',
+    'settings-tag-image-ai-upscale',
   ]) {
     await expect(page.locator(`#${id}`)).toBeAttached()
   }
@@ -64,7 +64,7 @@ test('library preparation tools stay on Maintenance in health-guide order', asyn
   await page.goto('/settings?tab=maintenance&section=visual_hash_backfill')
   await expect(page.locator('#settings-visual-hash-backfill')).toBeVisible()
   await page.locator('#settings-search').fill('Full SHA-256 verification of copies')
-  await page.locator('.settings-search__results').getByText('Search and automation settings', {exact: true}).click()
+  await page.locator('.settings-search__results').getByText('File verification', {exact: true}).click()
   await expect(page.getByTestId('copy-sha256-setting')).toBeVisible()
   await page.goto('/settings?tab=maintenance&section=bulk_paths')
   await expect(page.locator('#settings-doc-tab-copies')).toHaveClass(/v-list-item--active/)
@@ -102,6 +102,10 @@ test('maintenance opens without a filesystem check and searches only the request
   await waitForAppShell(page)
   const start = page.locator('#settings-find-missing-media').getByRole('button', {name: /Start search/i})
   await expect(start).toBeDisabled()
+  const panel = page.locator('#settings-find-missing-media')
+  await expect(panel.locator('.settings-tool-panel__icon')).toBeVisible()
+  await expect(panel.locator('.settings-tool-panel__documentation')).toBeVisible()
+  await expect(page.getByLabel('Previous folder path')).toBeVisible()
   await page.getByLabel('Previous folder path').fill('/Volumes/Previous/Video')
   await page.getByLabel('Folders to search for the files').fill('/Volumes/Archive/Video')
   await start.click()

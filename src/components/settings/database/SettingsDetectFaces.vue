@@ -1,14 +1,13 @@
 <template>
   <SettingsHealthTask id="settings-detect-faces" :status="taskStatus">
+  <SettingsToolPanel
+    :title="t('settings_labels.database.face_workflow_title')"
+    icon="face-recognition"
+    :description="t('settings_labels.database.face_workflow_intro')"
+    :status="statusChipLabel"
+    documentation-id="media.face_recognition"
+  >
   <div class="pb-1">
-    <SettingsHealthSectionHeader
-      :title="t('settings_labels.database.face_workflow_title')"
-      icon="face-recognition"
-      :hint="t('settings_labels.database.face_workflow_intro')"
-      :status="taskStatus"
-      :status-label="statusChipLabel"
-      documentation-id="media.face_recognition"
-    />
 
     <v-alert
       v-if="statusError"
@@ -483,6 +482,7 @@
     </v-expansion-panels>
     <HeavyTaskBlockedHint kind="faceDetection" :active="activeJob !== null"/>
   </div>
+  </SettingsToolPanel>
   </SettingsHealthTask>
 </template>
 
@@ -499,7 +499,7 @@ import {useItemsListSync} from '@/composable/itemsListSync'
 import {setOption} from '@/services/settingsService'
 import {typedApi} from '@/services/typedApi'
 import {applyFaceDetectStatusEvent} from '@/utils/faceDetectStreamUi'
-import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
+import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import {setNotification} from '@/services/notificationService'

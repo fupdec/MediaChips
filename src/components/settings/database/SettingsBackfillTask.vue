@@ -1,6 +1,6 @@
 <template>
   <SettingsHealthTask :id="config.elementId" :status="taskStatus" compact class="maintenance-task--compact">
-    <div>
+    <SettingsMaintenanceRow>
       <SettingsHealthSectionHeader
         :title="t(titleKey)"
         :icon="config.icon"
@@ -52,7 +52,7 @@
         <span class="text-caption">{{ missingHint }}</span>
       </v-alert>
 
-      <div class="d-flex flex-wrap align-center ga-2">
+      <div class="d-flex flex-wrap align-center ga-2 maintenance-row__actions">
         <ModelDownloadMenu v-if="config.kind === 'clipEmbedding'" :kinds="['clip']" size="default" :disabled="active || modelBusy" @installed="refreshStatus" v-slot="{importing}">
           <v-btn color="primary" rounded :loading="modelBusy" :disabled="active || importing" @click="downloadClip">
             <v-icon icon="mdi-download" start/>{{ t('media.adding.download_video_recognition_model') }}
@@ -65,7 +65,7 @@
           color="primary"
           rounded
           size="small"
-          variant="flat"
+          variant="tonal"
           class="pr-4"
           @click="startBackfill(false)"
         >
@@ -105,11 +105,12 @@
       <div v-if="$slots.default" class="backfill-task__extra">
         <slot/>
       </div>
-    </div>
+    </SettingsMaintenanceRow>
   </SettingsHealthTask>
 </template>
 
 <script setup lang="ts">
+import SettingsMaintenanceRow from '@/components/settings/database/SettingsMaintenanceRow.vue'
 import ModelDownloadMenu from '@/components/ui/ModelDownloadMenu.vue'
 import {typedApi} from '@/services/typedApi'
 import {ensureModelsDownloaded} from '@/services/modelDownloadConsent'
