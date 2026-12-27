@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {Jimp} from 'jimp'
+import sharp from 'sharp'
 
 vi.mock('../db/repositories/tags', () => ({
   createTagsRepository: () => ({
@@ -30,6 +30,10 @@ import {
   TAG_IMAGES_AI_UPSCALED_SETTING,
 } from './tagImageAiUpscale'
 
+async function writeJpeg(filePath: string, width: number, height: number, background: string) {
+  await sharp({create: {width, height, channels: 3, background}}).jpeg().toFile(filePath)
+}
+
 describe('tagImageAiUpscale helpers', () => {
   const tempDirs: string[] = []
 
@@ -47,8 +51,7 @@ describe('tagImageAiUpscale helpers', () => {
     fs.mkdirSync(metaDir, {recursive: true})
     const type = opts.type || 'main'
     const filePath = path.join(metaDir, `42_${type}.jpg`)
-    const image = new Jimp({width: opts.width, height: opts.height, color: 0xff0000ff})
-    await image.write(filePath as `${string}.${string}`)
+    await writeJpeg(filePath, opts.width, opts.height, '#ff0000')
     return root
   }
 
@@ -120,9 +123,9 @@ describe('tagImageAiUpscale helpers', () => {
     const posterPath = path.join(metaDir, '10_main.jpg')
     const avatarPath = path.join(metaDir, '10_avatar.jpg')
     const okPath = path.join(metaDir, '10_alt.jpg')
-    await new Jimp({width: 1200, height: 800, color: 0xff0000ff}).write(posterPath as `${string}.${string}`)
-    await new Jimp({width: 640, height: 480, color: 0x00ff00ff}).write(avatarPath as `${string}.${string}`)
-    await new Jimp({width: 600, height: 400, color: 0x0000ffff}).write(okPath as `${string}.${string}`)
+    await writeJpeg(posterPath, 1200, 800, '#ff0000')
+    await writeJpeg(avatarPath, 640, 480, '#00ff00')
+    await writeJpeg(okPath, 600, 400, '#0000ff')
 
     const result = await cleanupMetaTagAssets({
       path: root,
@@ -132,7 +135,6 @@ describe('tagImageAiUpscale helpers', () => {
 
     expect(result.imagesResized).toBe(2)
 
-    const {default: sharp} = await import('sharp')
     const poster = await sharp(posterPath).metadata()
     const avatar = await sharp(avatarPath).metadata()
     const ok = await sharp(okPath).metadata()

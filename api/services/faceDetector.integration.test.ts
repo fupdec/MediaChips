@@ -12,7 +12,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
-import {Jimp} from 'jimp'
+import sharp from 'sharp'
 import {projectPath} from '../../shared/projectRoot'
 import type {ApiDb} from '../types/db'
 import {
@@ -55,8 +55,7 @@ describeIntegration('faceDetector integration (SCRFD)', () => {
     fs.copyFileSync(modelSource!, path.join(modelDir, SCRFD_FILENAME))
 
     blankFrame = path.join(tmpRoot, 'blank.jpg')
-    const image = new Jimp({width: 160, height: 160, color: 0xff808080})
-    await image.write(blankFrame as `${string}.${string}`)
+    await sharp({create: {width: 160, height: 160, channels: 3, background: '#808080'}}).jpeg().toFile(blankFrame)
 
     db = {path_databases: tmpRoot} as ApiDb
     expect(hasDownloadedModel(db)).toBe(true)

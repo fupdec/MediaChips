@@ -60,7 +60,7 @@ describe('imageMedia thumbs (sharp-first)', () => {
     expect(fs.statSync(out).size).toBeGreaterThan(200)
   })
 
-  it('reads metadata via sharp without jimp', async () => {
+  it('reads metadata via sharp', async () => {
     const meta = await getImageMetadata(samplePng)
     expect(meta).toEqual({
       width: 640,

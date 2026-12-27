@@ -1,11 +1,10 @@
-import type { JimpImage, ProcessAndSaveImageOptions } from '../types/imageMedia'
+import type { ProcessAndSaveImageOptions } from '../types/imageMedia'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {execFile} from 'child_process'
 import {promisify} from 'util'
 import exifr from 'exifr'
-import { Jimp } from 'jimp'
 import {getCenterCropRect, getDisplayDimensions} from './imageGeometry'
 import {writeFileAtomically} from './safeFileReplace'
 import {parseJpegDimensionsFromBuffer, readJpegDimensions} from './jpegDimensions'
@@ -61,7 +60,7 @@ export function assertNonEmptyImageSource(input: string | Buffer, label = 'image
 
 /**
  * macOS Preview stack can decode iPhone HEIC that bundled libheif cannot.
- * Returns a JPEG buffer suitable for sharp/jimp.
+ * Returns a JPEG buffer suitable for sharp.
  */
 async function rasterizeHeicWithSips(inputPath: string): Promise<Buffer> {
   const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'mc-heic-'))
@@ -102,6 +101,58 @@ async function withDecodableImageInput<T>(
     if (typeof input !== 'string' || !isHeicLikePath(input)) throw error
     const raster = await rasterizeHeicFallback(input)
     return run(raster, true)
+  }
+}
+
+async function isBmpSource(input: string | Buffer): Promise<boolean> {
+  if (Buffer.isBuffer(input)) return input.toString('latin1', 0, 2) === 'BM'
+  const handle = await fs.promises.open(input, 'r')
+  try {
+    const {bytesRead, buffer} = await handle.read(Buffer.alloc(2), 0, 2, 0)
+    return bytesRead === 2 && buffer.toString('latin1') === 'BM'
+  } finally {
+    await handle.close()
+  }
+}
+
+/** Decodes a BMP and hands the pixels to sharp as a lossless PNG. */
+async function rasterizeBmp(input: string | Buffer): Promise<Buffer> {
+  const {decode} = await import('bmp-ts')
+  const source = Buffer.isBuffer(input) ? input : await fs.promises.readFile(input)
+  const {data, width, height} = decode(source, {toRGBA: true})
+  const sharp = await getSharp()
+  return sharp(data, {raw: {width, height, channels: 4}, limitInputPixels: false})
+    // The decoder leaves alpha at 0 for BMPs without an alpha channel.
+    .removeAlpha()
+    .png({compressionLevel: 1})
+    .toBuffer()
+}
+
+/**
+ * The prebuilt libvips that ships with sharp has no BMP loader, and BMP is a default image
+ * extension. bmp-ts only decodes the pixels; sharp does the rest.
+ * Tried only after sharp fails, so other formats pay nothing for it.
+ */
+async function withBmpFallback<T, S extends string | Buffer>(
+  input: S,
+  run: (source: NoInfer<S> | Buffer) => Promise<T>,
+): Promise<T> {
+  try {
+    return await run(input)
+  } catch (error) {
+    if (!await isBmpSource(input).catch(() => false)) throw error
+    return run(await rasterizeBmp(input))
+  }
+}
+
+/** Applies EXIF orientation, so crop and resize work in display pixels. */
+async function orientImageBuffer(buffer: Buffer) {
+  const sharp = await getSharp()
+  try {
+    return await sharp(buffer, SHARP_READ_OPTIONS).rotate().toBuffer({resolveWithObject: true})
+  } catch {
+    // toBuffer() keeps the input format; some readable images cannot be written back in it.
+    return sharp(buffer, SHARP_READ_OPTIONS).rotate().png().toBuffer({resolveWithObject: true})
   }
 }
 
@@ -178,31 +229,6 @@ async function resizeImageToMaxEdge (
   })
 }
 
-async function decodeImageBuffer(buffer: Buffer): Promise<JimpImage> {
-  try {
-    return await Jimp.read(buffer) as unknown as JimpImage
-  } catch (jimpError) {
-    try {
-      const sharp = await getSharp()
-      const pngBuffer = await sharp(buffer, SHARP_READ_OPTIONS).png().toBuffer()
-      return await Jimp.read(pngBuffer) as unknown as JimpImage
-    } catch (sharpError) {
-      const jimpMessage = jimpError instanceof Error ? jimpError.message : String(jimpError)
-      const sharpMessage = sharpError instanceof Error ? sharpError.message : String(sharpError)
-      const error = new Error(`Unable to decode image: ${jimpMessage}; sharp fallback failed: ${sharpMessage}`)
-      ;(error as Error & {cause?: unknown}).cause = sharpError
-      throw error
-    }
-  }
-}
-
-async function writeJpeg(image: JimpImage, outputPath: string, quality = THUMB_JPEG_QUALITY) {
-  const buffer = await image.getBuffer('image/jpeg', {quality})
-  await writeFileAtomically(outputPath, async (tempPath) => {
-    await fs.promises.writeFile(tempPath, buffer)
-  })
-}
-
 async function readExifOrientation(pathToFile: string): Promise<number> {
   try {
     const orientation = await exifr.orientation(pathToFile)
@@ -214,38 +240,6 @@ async function readExifOrientation(pathToFile: string): Promise<number> {
   }
 
   return 1
-}
-
-async function applyExifOrientation(image: JimpImage, orientation: number) {
-  switch (orientation) {
-    case 2:
-      await image.flip({horizontal: true, vertical: false})
-      break
-    case 3:
-      await image.rotate(180)
-      break
-    case 4:
-      await image.flip({horizontal: false, vertical: true})
-      break
-    case 5:
-      await image.flip({horizontal: true, vertical: false})
-      await image.rotate(90)
-      break
-    case 6:
-      await image.rotate(90)
-      break
-    case 7:
-      await image.flip({horizontal: true, vertical: false})
-      await image.rotate(270)
-      break
-    case 8:
-      await image.rotate(270)
-      break
-    default:
-      break
-  }
-
-  return image
 }
 
 async function readExifOrientationFromBuffer(buffer: Buffer): Promise<number> {
@@ -312,16 +306,14 @@ async function processAndSaveImageWithSharp({
   sizes,
 }: ProcessAndSaveImageOptions) {
   const sharp = await getSharp()
-  // Auto-orient first so crop/resize use display pixels.
-  const orientedBuffer = await sharp(buffer, SHARP_READ_OPTIONS).rotate().toBuffer()
-  const meta = await sharp(orientedBuffer).metadata()
-  let width = Number(meta.width) || 0
-  let height = Number(meta.height) || 0
+  const {data: orientedBuffer, info} = await orientImageBuffer(buffer)
+  let width = Number(info.width) || 0
+  let height = Number(info.height) || 0
   if (width <= 0 || height <= 0) {
     throw new Error('Oriented image missing dimensions')
   }
 
-  let pipeline = sharp(orientedBuffer)
+  let pipeline = sharp(orientedBuffer, SHARP_READ_OPTIONS)
 
   if (sizes?.width && sizes?.height) {
     const targetWidth = sizes.width
@@ -354,51 +346,14 @@ async function processAndSaveImageWithSharp({
   return path.normalize(outputPath)
 }
 
-async function processAndSaveImageWithJimp({buffer, outputPath, sizes}: ProcessAndSaveImageOptions) {
-  const image = await decodeImageBuffer(buffer)
-  const width = image.width
-  const height = image.height
-  const aspectRatio = width / height
-
-  if (sizes?.width && sizes?.height) {
-    const targetWidth = sizes.width
-    const targetHeight = sizes.height
-    const targetAspectRatio = targetWidth / targetHeight
-
-    if (Math.abs(targetAspectRatio - aspectRatio) > 0.01) {
-      const crop = getCenterCropRect(width, height, targetAspectRatio)
-      await image.crop(crop)
-    }
-
-    if (targetWidth < image.width || targetHeight < image.height) {
-      await image.resize({w: targetWidth, h: targetHeight})
-    }
-  }
-
-  await writeJpeg(image, outputPath, THUMB_JPEG_QUALITY)
-  return path.normalize(outputPath)
-}
-
 const getImageMetadataFromBuffer = async (buffer: Buffer) => {
   try {
     assertNonEmptyImageSource(buffer, 'image')
-    return await readMetadataWithSharp(buffer)
-  } catch {
-    try {
-      assertNonEmptyImageSource(buffer, 'image')
-      const image = await decodeImageBuffer(buffer)
-      const orientation = await readExifOrientationFromBuffer(buffer)
-      const display = getDisplayDimensions(image.width, image.height, orientation)
-      return {
-        width: display.width,
-        height: display.height,
-        orientation,
-      }
-    } catch (fallbackError: unknown) {
-      const message = fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
-      console.error('Image metadata extraction failed for buffer:', message)
-      return null
-    }
+    return await withBmpFallback(buffer, readMetadataWithSharp)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('Image metadata extraction failed for buffer:', message)
+    return null
   }
 }
 
@@ -412,27 +367,11 @@ const getImageMetadata = async (pathToFile: string) => {
     }
 
     assertNonEmptyImageSource(pathToFile, 'image')
-    return await readMetadataWithSharp(pathToFile)
+    return await withBmpFallback(pathToFile, readMetadataWithSharp)
   } catch (error: unknown) {
-    const early = error instanceof Error ? error.message : String(error)
-    if (early.startsWith('Empty ') || early.startsWith('Missing ')) {
-      console.error(`Image metadata extraction failed for ${pathToFile}:`, early)
-      return null
-    }
-    try {
-      const image = await Jimp.read(pathToFile) as unknown as JimpImage
-      const orientation = await readExifOrientation(pathToFile)
-      const display = getDisplayDimensions(image.width, image.height, orientation)
-      return {
-        width: display.width,
-        height: display.height,
-        orientation,
-      }
-    } catch (fallbackError: unknown) {
-      const message = fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
-      console.error(`Image metadata extraction failed for ${pathToFile}:`, message)
-      return null
-    }
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`Image metadata extraction failed for ${pathToFile}:`, message)
+    return null
   }
 }
 
@@ -442,34 +381,13 @@ const ensureImageThumbDir = (dbPath: string) => {
   return outputDir
 }
 
-const createImageThumbFromBufferWithJimp = async (
-  buffer: Buffer,
-  outputPath: string,
-) => {
-  const orientation = await readExifOrientationFromBuffer(buffer)
-  const image = await decodeImageBuffer(buffer)
-
-  await applyExifOrientation(image, orientation)
-
-  if (image.height > THUMB_HEIGHT) {
-    await image.resize({h: THUMB_HEIGHT})
-  }
-
-  await writeJpeg(image, outputPath)
-  return outputPath
-}
-
 const createImageThumbFromBuffer = async (buffer: Buffer, id: string | number, dbPath: string) => {
   assertNonEmptyImageSource(buffer, 'image')
   const outputDir = ensureImageThumbDir(dbPath)
   const outputPath = path.join(outputDir, `${id}.jpg`)
 
-  try {
-    await writeThumbWithSharp(buffer, outputPath)
-    return outputPath
-  } catch {
-    return createImageThumbFromBufferWithJimp(buffer, outputPath)
-  }
+  await withBmpFallback(buffer, (source) => writeThumbWithSharp(source, outputPath))
+  return outputPath
 }
 
 const createImageThumb = async (pathToFile: string, id: string | number, dbPath: string) => {
@@ -487,37 +405,20 @@ const createImageThumb = async (pathToFile: string, id: string | number, dbPath:
   const outputPath = path.join(outputDir, `${id}.jpg`)
 
   try {
-    await writeThumbWithSharp(pathToFile, outputPath)
+    await withBmpFallback(pathToFile, (source) => writeThumbWithSharp(source, outputPath))
     return outputPath
-  } catch {
-    if (isHeicLikePath(pathToFile)) {
-      // Jimp cannot decode HEIC — surface the sharp/sips failure instead.
-      throw new Error(`Unable to create HEIC thumbnail for ${pathToFile}`)
-    }
-
-    const orientation = await readExifOrientation(pathToFile)
-    const image = await Jimp.read(pathToFile) as unknown as JimpImage
-
-    await applyExifOrientation(image, orientation)
-
-    if (image.height > THUMB_HEIGHT) {
-      await image.resize({h: THUMB_HEIGHT})
-    }
-
-    await writeJpeg(image, outputPath)
-    return outputPath
+  } catch (error) {
+    if (!isHeicLikePath(pathToFile)) throw error
+    throw Object.assign(new Error(`Unable to create HEIC thumbnail for ${pathToFile}`), {cause: error})
   }
 }
 
 async function processAndSaveImage(options: ProcessAndSaveImageOptions) {
   const outputPath = path.normalize(String(options.outputPath || ''))
-  const normalized = {...options, outputPath}
   fs.mkdirSync(path.dirname(outputPath), {recursive: true})
-  try {
-    return await processAndSaveImageWithSharp(normalized)
-  } catch {
-    return processAndSaveImageWithJimp(normalized)
-  }
+  return withBmpFallback(options.buffer, (source) => (
+    processAndSaveImageWithSharp({...options, buffer: source, outputPath})
+  ))
 }
 
 export interface CropAndSaveImageOptions {
@@ -533,30 +434,26 @@ export interface CropAndSaveImageOptions {
 async function cropAndSaveImage({buffer, outputPath, rect, size}: CropAndSaveImageOptions) {
   const target = path.normalize(String(outputPath || ''))
   fs.mkdirSync(path.dirname(target), {recursive: true})
-  const box = {
-    left: Math.max(0, Math.floor(rect.x)),
-    top: Math.max(0, Math.floor(rect.y)),
-    width: Math.max(1, Math.floor(rect.w)),
-    height: Math.max(1, Math.floor(rect.h)),
-  }
-  try {
+  await withBmpFallback(buffer, async (source) => {
     const sharp = await getSharp()
-    const oriented = await sharp(buffer, SHARP_READ_OPTIONS).rotate().toBuffer()
-    let pipeline = sharp(oriented).extract(box)
+    const {data: oriented, info} = await orientImageBuffer(source)
+    // sharp rejects a box that reaches past the image, e.g. after rounding in the caller.
+    const left = Math.min(Math.max(0, Math.floor(rect.x)), info.width - 1)
+    const top = Math.min(Math.max(0, Math.floor(rect.y)), info.height - 1)
+    const box = {
+      left,
+      top,
+      width: Math.min(Math.max(1, Math.floor(rect.w)), info.width - left),
+      height: Math.min(Math.max(1, Math.floor(rect.h)), info.height - top),
+    }
+    let pipeline = sharp(oriented, SHARP_READ_OPTIONS).extract(box)
     if (size.width < box.width || size.height < box.height) {
       pipeline = pipeline.resize(size.width, size.height, {fit: 'fill'})
     }
     await writeFileAtomically(target, async (tempPath) => {
       await pipeline.jpeg({quality: THUMB_JPEG_QUALITY, mozjpeg: true}).toFile(tempPath)
     })
-  } catch {
-    const image = await decodeImageBuffer(buffer)
-    await image.crop({x: box.left, y: box.top, w: box.width, h: box.height})
-    if (size.width < image.width || size.height < image.height) {
-      await image.resize({w: size.width, h: size.height})
-    }
-    await writeJpeg(image, target, THUMB_JPEG_QUALITY)
-  }
+  })
   return target
 }
 
@@ -570,7 +467,6 @@ export {
   getCenterCropRect,
   processAndSaveImage,
   readExifOrientation,
-  applyExifOrientation,
   getDisplayDimensions,
   resizeImageToMaxEdge,
 }

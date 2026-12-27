@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Docker image is smaller: it uses the system ffmpeg and ffprobe, drops UI packages already bundled into the web app and native libraries for other platforms, and no longer copies `/app` into a second layer just to change ownership.
 - The Docker image no longer includes the browser and WebAssembly builds of ONNX Runtime and Transformers.js (about 109 MB). AI search, translation and faces use the native runtime as before.
 - The Docker image no longer includes the OpenGL drivers that came with the system ffmpeg (about 160 MB). The ffmpeg build and its codecs are the same.
+- Image thumbnails, crops and tag pictures are made by one image library (sharp) for every format. BMP files, which sharp cannot open, are decoded by a small separate package, so their thumbnails now match the quality of other formats. Jimp is no longer bundled.
 
 ### Fixed
 

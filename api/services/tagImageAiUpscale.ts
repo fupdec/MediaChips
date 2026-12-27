@@ -168,7 +168,7 @@ async function* iterateMetaImageFiles(dbPath: string): AsyncGenerator<MetaImageF
   }
 }
 
-/** Fast path: headers only via sharp (no full decode). Falls back to Jimp. */
+/** Fast path: headers only via sharp (no full decode). Falls back to the full metadata reader. */
 async function probeImageDimensions(filePath: string): Promise<{width: number; height: number} | null> {
   try {
     const {default: sharp} = await import('sharp')
