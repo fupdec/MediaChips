@@ -2,6 +2,22 @@
 
 Short answer: MediaChips is open source (GPL-3.0), keeps your library on your computer, and contains no analytics, advertising or crash-reporting code. This page lists what it does on the network, how the installers are signed, and how to check all of it yourself. It describes version 2.1.0.
 
+## Electron window security requirements
+
+The main, player and loading windows must explicitly enable `sandbox`,
+`contextIsolation` and `webSecurity` and disable `nodeIntegration`. Keep these
+settings as literal properties so CI can inspect the TypeScript syntax tree.
+Add new renderer windows to `electron/windowSecurity.test.ts`.
+
+The main and player windows must bind `bindNavigationGuard` before loading
+content. Only same-origin navigation and redirects may stay in the window.
+Block webviews and child windows. External links must pass `parseExternalUrl`
+before opening in the system browser; redirects must never launch it.
+
+The CI coverage job runs the static checks and navigation regression tests.
+Run `npx vitest run electron/windowSecurity.test.ts` locally. These checks
+do not inspect runtime preferences or the separate port prompt.
+
 ## Your files and metadata stay local
 
 - The library database, thumbnails, previews and settings live in the data folder on your computer (or on your NAS when you run the Docker image).

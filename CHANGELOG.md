@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Windows update notifications now direct users to GitHub Releases for manual installation until signed installers are available.
+
+- Restrict OAuth and NAS vault permissions, mask connection credentials in diagnostics and exclude vault files from library backups.
+- Require `api.routes` before loading plugin server code. Limit FFmpeg job runtime to 24 hours and bound diagnostic logs for conversions and live streams.
+
+- Align file and API CORS with Host checks, restrict LAN origins, and default Compose to loopback publishing, reduced capabilities and read-only media mounts.
+
+- Restrict external resources in the app and HTML previews, and render player mark labels as plain text.
+
+- Restrict legacy file moves to the source directory or configured media roots and reject unsafe links during deletion and image generation.
+
+- Restricted public API exceptions by HTTP method, added per-IP limits to authentication endpoints and unified session revocation notifications.
+
 ### Added
 
 - Library search now locates cards in the current grouped order on the server and scrolls virtual rows into view. Saved views retain required filters and zero duration limits. Bulk rating validation, touch previews, mobile scroll behavior and selection toolbar sizing have been tightened.
@@ -108,6 +123,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The limit on wrong passwords also counts attempts sent at the same time.
 
 ### Fixed
+
+- Restoring a manual or automatic backup now rejects newer database schemas and broken foreign keys before replacing library files.
 
 - The server starts again: saved views can store quick filters without crashing route loading.
 - An empty rating in bulk Replace no longer clears existing ratings. Replace needs a real score, including half stars; clearing a rating stays an explicit Clear. A bad rating blocks the whole batch.
