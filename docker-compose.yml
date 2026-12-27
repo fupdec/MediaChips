@@ -9,16 +9,19 @@ services:
     # build: .
     container_name: mediachips
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     ports:
-      - "12321:12321"
+      - "${MEDIA_CHIPS_BIND_IP:-127.0.0.1}:12321:12321"
     volumes:
       # Config + SQLite DBs + generated thumbs (persistent)
       - ./docker-data:/data
       # Mount host media libraries, then add them in the UI as /media/...
       # Examples (uncomment and edit to your paths):
-      # - /Users/you/Movies:/media/movies
-      # - /volume1/video:/media/video
-      # - D:/Videos:/media/videos
+      # - /Users/you/Movies:/media/movies:ro
+      # - /volume1/video:/media/video:ro
+      # - D:/Videos:/media/videos:ro
     environment:
       - NODE_ENV=production
       - TZ=${TZ:-UTC}
@@ -28,6 +31,7 @@ services:
       - MEDIA_CHIPS_DATA_DIR=/data
       # LAN/NAS IP for the home-page share link (phones). Example: 192.168.1.50
       - MEDIA_CHIPS_PUBLIC_HOST=${MEDIA_CHIPS_PUBLIC_HOST:-}
+      - MEDIA_CHIPS_ALLOWED_HOSTS=${MEDIA_CHIPS_ALLOWED_HOSTS:-}
       - FFMPEG_PATH=/usr/bin/ffmpeg
       - FFPROBE_PATH=/usr/bin/ffprobe
     healthcheck:

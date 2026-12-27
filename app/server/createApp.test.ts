@@ -129,6 +129,11 @@ describe('setupStaticApp', () => {
 
     try {
       const indexHtml = await fetch(`http://127.0.0.1:${address.port}/`)
+      const policy = indexHtml.headers.get('content-security-policy')?.split('; ')
+      expect(policy).toContain("default-src 'self'")
+      expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'")
+      expect(policy).toContain("img-src 'self' data: blob:")
+      expect(policy).toContain("media-src 'self' blob: data:")
       const html = await indexHtml.text()
       const scriptMatch = html.match(/src="(\.\/)?(assets\/[^"]+\.js)"/)
       expect(scriptMatch?.[2] ?? scriptMatch?.[1]).toBeTruthy()

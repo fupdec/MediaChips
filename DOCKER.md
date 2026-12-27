@@ -11,6 +11,8 @@ docker compose up -d
 
 This pulls `vinsdoe/mediachips:latest` and publishes **http://localhost:12321** (port `12321`).
 
+Both Compose files publish on loopback only by default. For LAN access, enable password protection first, then set `MEDIA_CHIPS_BIND_IP` to the host's LAN IPv4 address in `.env` and recreate the container. `MEDIA_CHIPS_PUBLIC_HOST` alone does not publish a port. Keep `/data` writable; remove `:ro` only from media mounts where you need to modify originals.
+
 To rebuild from source instead of pulling:
 
 ```bash
@@ -47,7 +49,7 @@ Do **not** paste Mac/Windows host paths (`/Users/...`, `D:\...`) — the contain
    - `MEDIA_CHIPS_PUBLIC_HOST` → NAS IP from **Control Panel → Network**
    - `PUID` / `PGID` → DSM user that owns the media folders (`id youruser` over SSH)
    - `TZ`
-4. Start the project, open `http://NAS-IP:12321`.
+4. Start the project. Use an SSH tunnel for initial setup (`ssh -L 12321:127.0.0.1:12321 user@NAS-IP`, then open `http://localhost:12321`). After setting a password, set `MEDIA_CHIPS_BIND_IP` in the Compose project environment to the NAS IP and redeploy for direct LAN access.
 
 ### Phone companion (PWA)
 

@@ -5,7 +5,6 @@ import { apiErrorMessage } from '../../api/types/errors'
 import type { ResolveFilePathFn } from '../types/builtinRoutes'
 import path from 'path'
 import fs from 'fs'
-import { isAllowedOrigin } from './constants'
 import { isClientAbortError, safeJsonError } from './fileResolver'
 import { checkFilesExist } from '../../api/services/checkFilesExist'
 import { resolveVideoThumbFilePath } from '../../api/services/videoPreviewThumb'
@@ -97,19 +96,6 @@ function getFileRequestPath(req: ApiRequest): string | null {
   return null
 }
 
-function applyCorsHeaders(req: ApiRequest, res: ApiResponse) {
-  const requestOrigin = req.headers.origin
-  if (typeof requestOrigin === 'string' && isAllowedOrigin(requestOrigin, req.headers.host)) {
-    res.setHeader('Access-Control-Allow-Origin', requestOrigin)
-    res.setHeader('Vary', 'Origin')
-    return
-  }
-
-  if (!requestOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', '*')
-  }
-}
-
 function parseMaxEdge(req: ApiRequest): number | null {
   const raw = req.query?.maxEdge
   const value = Number(Array.isArray(raw) ? raw[0] : raw)
@@ -150,7 +136,6 @@ export function registerGetFileRoutes({
   const resizedImages = createResizedImageCache({resize: resizeImageToMaxEdge})
 
   async function handleGetFile(req: ApiRequest, res: ApiResponse, {headOnly = false} = {}) {
-    applyCorsHeaders(req, res)
     // Served bytes are user files (SVG/HTML-ish content included): never sniff them
     // and never let them run script if opened as a top-level page on the app origin.
     res.setHeader('X-Content-Type-Options', 'nosniff')

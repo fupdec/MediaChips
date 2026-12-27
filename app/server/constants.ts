@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
 import { FIXED_PORT } from './ports'
 import { getBindHost, isLanAccessEnabled } from './lanAccess'
-import { ALLOWED_HOSTS_ENV, isExplicitlyAllowedHost, isLanHostAllowed } from './allowedHosts'
+import { ALLOWED_HOSTS_ENV, isLanHostAllowed } from './allowedHosts'
+import { isIPv4 } from 'node:net'
 
 function getAllowLan(): boolean {
   return isLanAccessEnabled()
@@ -16,6 +17,7 @@ function isLoopbackHost(hostname: string): boolean {
 }
 
 function isPrivateIpv4(hostname: string): boolean {
+  if (!isIPv4(hostname)) return false
   return /^10\./.test(hostname) ||
     /^192\.168\./.test(hostname) ||
     /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
@@ -27,19 +29,18 @@ function isPrivateIpv4(hostname: string): boolean {
  * as that Host itself passes the rebinding guard.
  */
 function isAllowedOrigin(origin: string | string[] | undefined, requestHost?: string): boolean {
-  if (!origin || Array.isArray(origin)) return !origin
+  if (requestHost !== undefined && !isAllowedHostHeader(requestHost)) return false
+  if (origin === undefined) return true
+  if (typeof origin !== 'string') return false
 
   try {
     const parsed = new URL(origin)
-    if (!['http:', 'https:'].includes(parsed.protocol)) return false
-
-    const hostname = parsed.hostname.toLowerCase()
-    if (isLoopbackHost(hostname)) return true
-    if (!getAllowLan()) return false
-    if (isPrivateIpv4(hostname) || isExplicitlyAllowedHost(hostname)) return true
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) return false
 
     const host = requestHost?.trim().toLowerCase()
-    return Boolean(host) && parsed.host.toLowerCase() === host && isAllowedHostHeader(host)
+    if (isLoopbackHost(hostnameFromHostHeader(parsed.host)) &&
+      (!host || isLoopbackHost(hostnameFromHostHeader(host)))) return true
+    return parsed.host === host
   } catch {
     return false
   }
@@ -64,7 +65,13 @@ function hostnameFromHostHeader(host: string | undefined): string {
  */
 function isAllowedHostHeader(host: string | undefined): boolean {
   // A browser always sends Host; a missing one is a bare HTTP/1.0 or in-process caller.
-  if (!host) return true
+  if (host === undefined) return true
+  if (!/^(?:\[[a-f0-9:.]+\]|[a-z0-9_.-]+)(?::\d{1,5})?$/i.test(host)) return false
+  try {
+    new URL(`http://${host}`)
+  } catch {
+    return false
+  }
   const hostname = hostnameFromHostHeader(host)
   if (isLoopbackHost(hostname)) return true
   return getAllowLan() && isLanHostAllowed(hostname)
@@ -84,9 +91,9 @@ function createCorsMiddleware() {
       return res.status(403).json({error: 'Origin is not allowed'})
     }
 
+    res.header('Vary', 'Origin')
     if (origin) {
       res.header('Access-Control-Allow-Origin', origin)
-      res.header('Vary', 'Origin')
     }
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH')
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Content-Disposition, Range, X-MediaChips-Client')

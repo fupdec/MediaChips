@@ -34,7 +34,7 @@ function createExpressApp() {
       return
     }
 
-    const url = (req.originalUrl || req.url).replace(/([?&](?:token|session|code|state|oauthState)=)[^&]*/gi, '$1[redacted]')
+    const url = (req.originalUrl || req.url).split('?')[0]
     const isTranscodeStream = req.method === 'GET' && /\/api\/video\/\d+\/transcode\/stream(?:\?|$)/.test(url)
     const isQuietRoute = /^\/api\/(?:get-file|check-file|check-files|health|ping|auth\/status)(?:\?|$)/.test(url.split('?')[0])
 
@@ -81,12 +81,26 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
 
   // The renderer runs with a preload bridge, so injected script must not execute even if
   // some markup slips through: no inline/eval script, no plugins, no base-tag hijack.
-  // (default-src is left open on purpose — media, NAS and LAN peers load from many origins.)
+  // LAN peers use HTTP and WebSockets; keep those permissions scoped to connections.
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (!(req.path || '').toLowerCase().startsWith('/api/')) {
       res.setHeader(
         'Content-Security-Policy',
-        "script-src 'self' 'wasm-unsafe-eval' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+        [
+          "default-src 'self'",
+          "script-src 'self' 'wasm-unsafe-eval'",
+          "worker-src 'self' blob:",
+          "style-src 'self' 'unsafe-inline'",
+          "font-src 'self' data:",
+          "img-src 'self' data: blob:",
+          "media-src 'self' blob: data:",
+          "connect-src 'self' http: https: ws: wss: blob: data:",
+          "frame-src 'self' blob:",
+          "object-src 'none'",
+          "base-uri 'none'",
+          "form-action 'self'",
+          "frame-ancestors 'self'",
+        ].join('; '),
       )
       res.setHeader('X-Content-Type-Options', 'nosniff')
     }

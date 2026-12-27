@@ -54,6 +54,16 @@ describe('CORS / Host guard with LAN access on', () => {
     expect(isAllowedOrigin('http://rebind.attacker.example:12321', 'rebind.attacker.example:12321')).toBe(false)
   })
 
+  it.each(['http://192.168.1.21:12321', 'http://10.example.org', 'http://nas.local:3000'])(
+    'rejects unrelated LAN origin %s', origin => {
+      expect(isAllowedOrigin(origin, 'nas.local:12321')).toBe(false)
+    },
+  )
+
+  it.each(['[::1]extra', 'localhost:bad', 'nas:65536'])('rejects malformed Host %s', host => {
+    expect(isAllowedHostHeader(host)).toBe(false)
+  })
+
   it('rejects a foreign Origin aimed at a LAN Host', () => {
     const {res, next} = run({host: '192.168.1.20:12321', origin: 'https://evil.example'}, 'POST')
     expect(res.status).toHaveBeenCalledWith(403)

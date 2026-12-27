@@ -13,13 +13,16 @@ services:
     # Alternative: ghcr.io/fupdec/mediachips:latest
     container_name: mediachips
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     ports:
-      - "12321:12321"
+      - "${MEDIA_CHIPS_BIND_IP:-127.0.0.1}:12321:12321"
     volumes:
       - /volume1/docker/mediachips/data:/data
-      - /volume1/video:/media/video
-      - /volume1/photo:/media/photo
-      # - /volume1/homes/USER/movies:/media/movies
+      - /volume1/video:/media/video:ro
+      - /volume1/photo:/media/photo:ro
+      # - /volume1/homes/USER/movies:/media/movies:ro
     environment:
       NODE_ENV: production
       TZ: Europe/Moscow
