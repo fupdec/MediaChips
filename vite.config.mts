@@ -229,7 +229,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         "worker-src 'self' blob:",
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self' data:",
-        "img-src 'self' http://localhost:* http://127.0.0.1:* data: blob:",
+        "img-src 'self' http://localhost:* http://127.0.0.1:* https: data: blob:",
         "media-src 'self' http://localhost:* http://127.0.0.1:* blob: data:",
         "connect-src 'self' ws: http://localhost:* http://127.0.0.1:* https://mediachips.app blob: data:",
         "frame-src 'self' blob:",

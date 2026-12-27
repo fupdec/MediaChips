@@ -1,7 +1,10 @@
 <template>
   <div
     class="notifications-pool"
-    :class="{'notifications-pool--review': reviewStore.active}"
+    :class="{
+      'notifications-pool--review': reviewStore.active,
+      'notifications-pool--quiet': dialogOpen || isPlayerUiActive,
+    }"
   >
     <transition name="toast-slide" @before-leave="onBeforeLeave">
       <div
@@ -103,7 +106,9 @@ import {useNotificationsStore} from '@/stores/notifications'
 import {useReviewModeStore} from '@/stores/reviewMode'
 import {useTasksStore} from '@/stores/tasks'
 import {useI18n} from 'vue-i18n'
+import {useDialogPresence} from '@/composable/useDialogPresence'
 import {useSwipeToDismiss} from '@/composable/useSwipeToDismiss'
+import {isPlayerUiActive} from '@/utils/playerShellState'
 import Notification from '@/components/app/Notification.vue'
 import type {NotificationInput} from '@/services/notificationService'
 
@@ -130,6 +135,7 @@ const notificationsStore = useNotificationsStore()
 const tasksStore = useTasksStore()
 const reviewStore = useReviewModeStore()
 const {t} = useI18n()
+const dialogOpen = useDialogPresence()
 const taskSummaryVisible = ref(false)
 const knownTaskIds = ref(new Set<string>())
 const taskSummaryTimer = ref<ReturnType<typeof setTimeout> | null>(null)
@@ -325,7 +331,7 @@ onUnmounted(() => {
 @use "../../assets/styles/notification-card" as card;
 
 // Keep timers running so dismissed overlays do not replay stale messages.
-:global(body:has(.v-dialog.v-overlay--active, #player) .notifications-pool :is(.notification:not([data-critical]), .task-summary, .notifications-pool__actions)) {
+.notifications-pool--quiet :deep(:is(.notification:not([data-critical]), .task-summary, .notifications-pool__actions)) {
   display: none !important;
 }
 
