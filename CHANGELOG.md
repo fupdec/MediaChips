@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Library preparation step titles link directly to the corresponding settings; nested task lists are shown only for steps with multiple tasks.
+
 - Local AI settings show a Beta badge next to the section title.
 
 - Local AI and AI upscale model settings have a minimal layout, with explanations in tooltips and only relevant model actions shown.

@@ -163,21 +163,23 @@
             role="listitem"
           >
             <div class="health-guide__phase-track">
-              <button
-                type="button"
+              <component
+                :is="isSingleTaskPhase(phase) ? 'span' : 'button'"
+                :type="isSingleTaskPhase(phase) ? undefined : 'button'"
                 class="health-guide__phase-node"
-                :aria-labelledby="`${phaseDomId(phase.id)}-title`"
-                :aria-expanded="expandedPhaseId === phase.id"
-                :aria-controls="`${phaseDomId(phase.id)}-details`"
-                @click="togglePhase(phase.id)"
+                :aria-labelledby="isSingleTaskPhase(phase) ? undefined : `${phaseDomId(phase.id)}-title`"
+                :aria-expanded="isSingleTaskPhase(phase) ? undefined : isPhaseExpanded(phase)"
+                :aria-controls="isSingleTaskPhase(phase) ? undefined : `${phaseDomId(phase.id)}-details`"
                 :class="{
+                  'health-guide__phase-node--static': isSingleTaskPhase(phase),
                   'bg-success': phase.done && phase.id !== 'optional',
                   'bg-primary': !phase.done || phase.id === 'optional',
                 }"
+                @click="togglePhase(phase.id)"
               >
                 <v-icon v-if="phase.done && phase.id !== 'optional'" size="14">mdi-check</v-icon>
                 <span v-else>{{ index + 1 }}</span>
-              </button>
+              </component>
               <div
                 v-if="index < phases.length - 1"
                 class="health-guide__phase-line"
@@ -187,12 +189,9 @@
 
             <div class="health-guide__phase-card">
               <div class="health-guide__phase-header">
-                <button
-                  type="button"
+                <div
                   class="health-guide__phase-toggle"
-                  :aria-expanded="expandedPhaseId === phase.id"
-                  :aria-controls="`${phaseDomId(phase.id)}-details`"
-                  @click="togglePhase(phase.id)"
+                  @click="activatePhase(phase)"
                 >
                   <span class="health-guide__phase-icon" aria-hidden="true">
                     <v-icon size="20">{{ phase.icon }}</v-icon>
@@ -200,7 +199,15 @@
 
                   <span class="health-guide__phase-body">
                     <span class="health-guide__phase-title-row">
-                      <span :id="`${phaseDomId(phase.id)}-title`" class="health-guide__phase-title">{{ t(phase.titleKey) }}</span>
+                      <button
+                        type="button"
+                        class="health-guide__phase-title health-guide__phase-link"
+                        :title="`${t('settingsLayout.open_settings')}: ${t(phaseTarget(phase).titleKey)}`"
+                        :aria-label="`${t(phase.titleKey)} — ${t('settingsLayout.open_settings')}: ${t(phaseTarget(phase).titleKey)}`"
+                        @click.stop="openSection(phaseTarget(phase).settingsSection)"
+                      >
+                        <span :id="`${phaseDomId(phase.id)}-title`">{{ t(phase.titleKey) }}</span>
+                      </button>
                       <v-chip
                         v-if="phase.id === 'optional'"
                         size="x-small"
@@ -248,10 +255,20 @@
                     </span>
                   </span>
 
-                  <v-icon size="18" class="health-guide__phase-chevron" aria-hidden="true">
-                    {{ expandedPhaseId === phase.id ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
-                  </v-icon>
-                </button>
+                  <button
+                    v-if="!isSingleTaskPhase(phase)"
+                    type="button"
+                    class="health-guide__phase-expand"
+                    :aria-labelledby="`${phaseDomId(phase.id)}-title`"
+                    :aria-expanded="isPhaseExpanded(phase)"
+                    :aria-controls="`${phaseDomId(phase.id)}-details`"
+                    @click.stop="togglePhase(phase.id)"
+                  >
+                    <v-icon size="18" class="health-guide__phase-chevron" aria-hidden="true">
+                      {{ isPhaseExpanded(phase) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
+                    </v-icon>
+                  </button>
+                </div>
 
                 <v-btn
                   v-if="phase.autoFixable"
@@ -270,7 +287,8 @@
               </div>
 
               <div
-                v-show="expandedPhaseId === phase.id"
+                v-if="!isSingleTaskPhase(phase)"
+                v-show="isPhaseExpanded(phase)"
                 :id="`${phaseDomId(phase.id)}-details`"
                 class="health-guide__phase-details"
               >
@@ -319,7 +337,6 @@
                   >
                     {{ t('settings_labels.database.health_guide_eta', {eta: formatEta(task.etaSeconds)}) }}
                   </v-chip>
-                  <v-icon size="16" class="health-guide__task-chevron">mdi-chevron-right</v-icon>
                 </button>
               </div>
             </div>
@@ -360,6 +377,7 @@ import {
   phaseIdFromStage,
   primaryPrepareLibraryLabelKey,
   totalLibrarySetupEtaSeconds,
+  type LibrarySetupPhase,
   type LibrarySetupPhaseId,
 } from '@/composable/useLibrarySetupWizard'
 import {formatLibrarySetupEta} from '@/composable/librarySetupEta'
@@ -495,8 +513,32 @@ function phaseDomId(id: LibrarySetupPhaseId) {
   return `library-setup-phase-${id}`
 }
 
+type PhaseTasks = Pick<LibrarySetupPhase, 'id' | 'tasks'>
+
+function isSingleTaskPhase(phase: PhaseTasks) {
+  return phase.tasks.length === 1
+}
+
+function isPhaseExpanded(phase: PhaseTasks) {
+  return !isSingleTaskPhase(phase) && expandedPhaseId.value === phase.id
+}
+
 function togglePhase(id: LibrarySetupPhaseId) {
+  const phase = phases.value.find((item) => item.id === id)
+  if (!phase || isSingleTaskPhase(phase)) return
   expandedPhaseId.value = expandedPhaseId.value === id ? null : id
+}
+
+function phaseTarget(phase: LibrarySetupPhase) {
+  return phase.tasks.find((task) => !task.done && !task.tip) || phase.tasks[0]
+}
+
+function activatePhase(phase: LibrarySetupPhase) {
+  if (isSingleTaskPhase(phase)) {
+    openSection(phaseTarget(phase).settingsSection)
+    return
+  }
+  togglePhase(phase.id)
 }
 
 function focusPhase(id: LibrarySetupPhaseId) {
@@ -762,6 +804,12 @@ onBeforeUnmount(() => {
   outline-offset: 3px;
 }
 
+.health-guide__phase-node--static,
+.health-guide__phase-node--static:hover {
+  cursor: default;
+  outline: none;
+}
+
 .health-guide__phase--done .health-guide__phase-node {
   box-shadow: 0 0 0 4px rgba(var(--v-theme-success), 0.14);
   color: rgb(var(--v-theme-on-success));
@@ -869,6 +917,30 @@ onBeforeUnmount(() => {
   line-height: 1.3;
 }
 
+.health-guide__phase-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.health-guide__phase-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .health-guide__phase-hint,
 .health-guide__phase-meta {
   display: block;
@@ -911,10 +983,5 @@ onBeforeUnmount(() => {
   min-width: 0;
   font-size: 0.8125rem;
   font-weight: 550;
-}
-
-.health-guide__task-chevron {
-  color: rgba(var(--v-theme-on-surface), 0.4);
-  margin-left: auto;
 }
 </style>

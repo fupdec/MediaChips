@@ -174,6 +174,8 @@ test('runs a preparation step directly from its collapsed header', async ({page}
   await page.getByRole('button', {name: 'Run library health check'}).click()
   const step = page.locator('#library-setup-phase-reliability')
   const toggle = step.locator('button[aria-expanded]')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
