@@ -1,114 +1,88 @@
 <template>
-  <div class="maintenance">
-    <v-tabs
-      :model-value="view"
-      :aria-label="t('settingsLayout.maintenance')"
-      class="maintenance__nav"
-      @update:model-value="selectTab"
+  <SettingsList>
+    <SettingsLibraryHealthGuide/>
+    <SettingsGenerateVideoImages/>
+    <section
+      id="settings-duplicate-index"
+      class="maintenance-duplicate-index"
+      :aria-label="t('maintenanceView.duplicateIndex')"
     >
-      <v-tab
-        v-for="item in views"
-        :id="`maintenance-view-${item.id}`"
-        :key="item.id"
-        :value="item.id"
-        :prepend-icon="item.icon"
-        :aria-controls="`maintenance-panel-${item.id}`"
-        hide-slider
-      >{{ t(item.title) }}</v-tab>
-    </v-tabs>
+      <SettingsBackfillTask :config="FINGERPRINT_BACKFILL">
+        <SettingsSwitch
+          option="remoteOshashBackground"
+          :title="t('settings_labels.database.remote_oshash_background')"
+          :hint="t('settings_labels.database.remote_oshash_background_hint')"
+          data-testid="remote-oshash-background"
+        />
+      </SettingsBackfillTask>
+      <SettingsBackfillTask :config="VISUAL_HASH_BACKFILL"/>
+    </section>
+    <SettingsBackfillTask :config="VIDEO_CODEC_BACKFILL"/>
+    <SettingsBackfillTask :config="CLIP_EMBEDDING_BACKFILL"/>
+    <SettingsDetectFaces/>
+    <SettingsFindDuplicates :save-similarity="saveSimilarity"/>
+    <section
+      id="settings-duplicate-options"
+      class="maintenance-duplicate-options"
+      :aria-label="t('maintenanceView.duplicateOptions')"
+    >
+      <SettingsDuplicateSimilarity ref="similaritySettings" :similarity-mode="true" />
 
-    <section v-show="view === 'overview'" id="maintenance-panel-overview" role="tabpanel" aria-labelledby="maintenance-view-overview">
-      <SettingsList>
-        <SettingsLibraryHealthGuide v-if="visited.has('overview')"/>
+      <SettingsGroupLabel
+        id="settings-duplicate-reliability-title"
+        :title="t('duplicateSimilarity.reliabilityTitle')"
+        icon="shield-sync-outline"
+        accent
+      />
 
-        <div class="maintenance__quicklinks" role="list">
-          <v-btn
-            v-for="item in overviewCards"
-            :key="item.id"
-            color="primary"
-            variant="tonal"
-            rounded="lg"
-            :prepend-icon="item.icon"
-            append-icon="mdi-arrow-right"
-            class="maintenance__quicklink"
-            @click="navigate(item.id, true)"
-          >{{ t(item.action) }}</v-btn>
+      <section class="duplicates-panel">
+        <div class="duplicates-panel__heading">
+          <span class="duplicates-panel__icon"><v-icon size="20">mdi-shield-check-outline</v-icon></span>
+          <div>
+            <h4>{{ t('duplicateSimilarity.verificationTitle') }}</h4>
+            <p>{{ t('duplicateSimilarity.verificationHint') }}</p>
+          </div>
         </div>
-      </SettingsList>
+        <SettingsSwitch option="copyVerificationSha256" :title="t('copies.full_verification')"
+          :hint="t('duplicateSimilarity.shaHint')" data-testid="copy-sha256-setting" class="duplicates-setting" />
+      </section>
+
+      <section class="duplicates-panel">
+        <div class="duplicates-panel__heading">
+          <span class="duplicates-panel__icon"><v-icon size="20">mdi-sync</v-icon></span>
+          <div>
+            <h4>{{ t('duplicateSimilarity.discoveryTitle') }}</h4>
+            <p>{{ t('duplicateSimilarity.discoveryHint') }}</p>
+          </div>
+        </div>
+        <div class="duplicates-automation">
+          <SettingsSwitch option="duplicatesCheckOnAdd" :title="t('duplicatesOnAdd.setting')"
+          :hint="t('duplicatesOnAdd.setting_hint')" data-testid="duplicates-check-on-add" class="duplicates-setting" />
+          <SettingsSwitch option="copyDiscoveryOnImport" :title="t('duplicateSimilarity.onImport')"
+          :hint="t('duplicateSimilarity.onImportHint')" data-testid="copy-auto-import" class="duplicates-setting" />
+          <SettingsSwitch option="copyDiscoveryOnFolderUpdate" :title="t('duplicateSimilarity.onFolder')"
+          :hint="t('duplicateSimilarity.onFolderHint')" data-testid="copy-auto-folders" class="duplicates-setting" />
+          <SettingsSwitch option="copyDiscoveryOnReconnect" :title="t('duplicateSimilarity.onReconnect')"
+          :hint="t('duplicateSimilarity.onReconnectHint')" data-testid="copy-auto-reconnect" class="duplicates-setting" />
+        </div>
+      </section>
     </section>
-
-    <section v-show="view === 'missing'" id="maintenance-panel-missing" role="tabpanel" aria-labelledby="maintenance-view-missing">
-      <SettingsList v-if="visited.has('missing')">
-        <SettingsFindMissingMedia/>
-
-        <SettingsSection id="settings-bulk-paths">
-          <SettingsBulkPathEditing/>
-        </SettingsSection>
-      </SettingsList>
-    </section>
-
-    <section v-show="view === 'duplicates'" id="maintenance-panel-duplicates" role="tabpanel" aria-labelledby="maintenance-view-duplicates">
-      <SettingsFindDuplicates v-if="visited.has('duplicates')">
-        <template #indexing>
-          <SettingsBackfillTask :config="VISUAL_HASH_BACKFILL"/>
-
-          <SettingsBackfillTask :config="FINGERPRINT_BACKFILL">
-            <SettingsSwitch
-              option="remoteOshashBackground"
-              :title="t('settings_labels.database.remote_oshash_background')"
-              :hint="t('settings_labels.database.remote_oshash_background_hint')"
-              data-testid="remote-oshash-background"
-            />
-          </SettingsBackfillTask>
-        </template>
-      </SettingsFindDuplicates>
-    </section>
-
-    <section v-show="view === 'tools'" id="maintenance-panel-tools" role="tabpanel" aria-labelledby="maintenance-view-tools">
-      <SettingsList v-if="visited.has('tools')">
-        <SettingsGroupLabel :title="t('maintenanceView.previews')" icon="view-grid-outline" accent/>
-        <SettingsGenerateVideoImages/>
-        <SettingsTagImageAiUpscale/>
-
-        <SettingsGroupLabel :title="t('settingsLayout.maintenance_media_data')" icon="file-document-outline" accent/>
-        <SettingsBackfillTask :config="VIDEO_CODEC_BACKFILL"/>
-        <SettingsBackfillTask :config="MEDIA_CREATED_BACKFILL"/>
-
-        <SettingsGroupLabel :title="t('settingsLayout.maintenance_recognition')" icon="magnify-scan" accent/>
-        <SettingsBackfillTask :config="CLIP_EMBEDDING_BACKFILL"/>
-        <RouterLink
-          class="maintenance__related"
-          :to="{path: '/settings', query: {tab: 'maintenance', section: 'detect_faces'}}"
-        >
-          {{ t('maintenanceView.openFaces') }}
-          <v-icon icon="mdi-arrow-right" size="16" aria-hidden="true"/>
-        </RouterLink>
-      </SettingsList>
-    </section>
-
-    <section v-show="view === 'faces'" id="maintenance-panel-faces" role="tabpanel" aria-labelledby="maintenance-view-faces">
-      <SettingsList v-if="visited.has('faces')">
-        <SettingsDetectFaces/>
-      </SettingsList>
-    </section>
-
-    <!-- Everything here deletes data, so it stays apart from checks and previews. -->
-    <section v-show="view === 'cleanup'" id="maintenance-panel-cleanup" role="tabpanel" aria-labelledby="maintenance-view-cleanup">
-      <SettingsList v-if="visited.has('cleanup')">
-        <SettingsClearGeneratedImages/>
-        <SettingsLibraryReset/>
-      </SettingsList>
-    </section>
-  </div>
+    <SettingsTagImageAiUpscale/>
+    <SettingsFindMissingMedia/>
+    <SettingsGroupLabel :title="t('settingsLayout.maintenance_media_data')" icon="file-document-outline" accent/>
+    <SettingsBackfillTask :config="MEDIA_CREATED_BACKFILL"/>
+    <SettingsGroupLabel :title="t('settingsLayout.maintenance_cleanup')" icon="delete-sweep-outline" accent/>
+    <SettingsClearGeneratedImages/>
+    <SettingsLibraryReset/>
+  </SettingsList>
 </template>
 
 <script setup lang="ts">
-import {computed, defineAsyncComponent, nextTick, reactive, watch} from 'vue'
-import {useRoute, useRouter} from 'vue-router'
+import {defineAsyncComponent, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SettingsList from '@/components/ui/SettingsList.vue'
-import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsGroupLabel from '@/components/settings/SettingsGroupLabel.vue'
+import SettingsDuplicateSimilarity from './SettingsDuplicateSimilarity.vue'
 import {
   CLIP_EMBEDDING_BACKFILL,
   FINGERPRINT_BACKFILL,
@@ -118,99 +92,40 @@ import {
 } from '@/composable/useSettingsBackfillStream'
 
 const SettingsLibraryHealthGuide = defineAsyncComponent(() => import('./SettingsLibraryHealthGuide.vue'))
-const SettingsFindMissingMedia = defineAsyncComponent(() => import('./SettingsFindMissingMedia.vue'))
-const SettingsBulkPathEditing = defineAsyncComponent(() => import('@/components/settings/files/SettingsBulkPathEditing.vue'))
-const SettingsFindDuplicates = defineAsyncComponent(() => import('./SettingsFindDuplicates.vue'))
-const SettingsBackfillTask = defineAsyncComponent(() => import('./SettingsBackfillTask.vue'))
-const SettingsSwitch = defineAsyncComponent(() => import('@/components/ui/SettingsSwitch.vue'))
 const SettingsGenerateVideoImages = defineAsyncComponent(() => import('./SettingsGenerateVideoImages.vue'))
-const SettingsTagImageAiUpscale = defineAsyncComponent(() => import('./SettingsTagImageAiUpscale.vue'))
+const SettingsBackfillTask = defineAsyncComponent(() => import('./SettingsBackfillTask.vue'))
 const SettingsDetectFaces = defineAsyncComponent(() => import('./SettingsDetectFaces.vue'))
+const SettingsFindDuplicates = defineAsyncComponent(() => import('./SettingsFindDuplicates.vue'))
+const SettingsTagImageAiUpscale = defineAsyncComponent(() => import('./SettingsTagImageAiUpscale.vue'))
+const SettingsFindMissingMedia = defineAsyncComponent(() => import('./SettingsFindMissingMedia.vue'))
 const SettingsClearGeneratedImages = defineAsyncComponent(() => import('./SettingsClearGeneratedImages.vue'))
 const SettingsLibraryReset = defineAsyncComponent(() => import('./SettingsLibraryReset.vue'))
+const SettingsSwitch = defineAsyncComponent(() => import('@/components/ui/SettingsSwitch.vue'))
 
-const props = defineProps<{sectionId?: string}>()
-const emit = defineEmits<{navigate: []}>()
 const {t} = useI18n()
-const route = useRoute()
-const router = useRouter()
+const similaritySettings = ref<InstanceType<typeof SettingsDuplicateSimilarity> | null>(null)
 
-const views = [
-  {id: 'overview', icon: 'mdi-view-dashboard-outline', title: 'maintenanceView.overview'},
-  {id: 'missing', icon: 'mdi-folder-search-outline', title: 'maintenanceView.missing'},
-  {id: 'duplicates', icon: 'mdi-content-duplicate', title: 'maintenanceView.duplicates'},
-  {id: 'tools', icon: 'mdi-image-multiple-outline', title: 'maintenanceView.tools'},
-  {id: 'faces', icon: 'mdi-face-recognition', title: 'maintenanceView.faces'},
-  {id: 'cleanup', icon: 'mdi-delete-sweep-outline', title: 'settingsLayout.maintenance_cleanup'},
-] as const
-type View = typeof views[number]['id']
-const overviewCards = [
-  {...views[1], action: 'maintenanceView.restorePaths'},
-  {...views[2], action: 'maintenanceView.openDuplicates'},
-  {...views[3], action: 'maintenanceView.openTools'},
-]
-const view = computed<View>(() => {
-  const section = props.sectionId
-  if (section === 'settings-library-health-guide') return 'overview'
-  if (section === 'settings-find-missing-media' || section === 'settings-bulk-paths') return 'missing'
-  if (section === 'settings-find-duplicates' || section === 'settings-copy-discovery' || section === 'settings-source-mapping' || section === 'settings-duplicate-options' || section === VISUAL_HASH_BACKFILL.elementId || section === FINGERPRINT_BACKFILL.elementId) return 'duplicates'
-  if (section === 'settings-detect-faces') return 'faces'
-  if (section === 'settings-clear-generated-images' || section === 'settings-library-reset') return 'cleanup'
-  if (section) return 'tools'
-  return views.find(item => item.id === route.query.maintenanceView)?.id ?? 'overview'
-})
-
-// Keep visited panels mounted so changing tabs preserves input, results and running tasks.
-const visited = reactive(new Set<View>())
-watch(view, value => visited.add(value), {immediate: true})
-
-function selectTab(value: unknown) {
-  const item = views.find(item => item.id === value)
-  if (item) void navigate(item.id)
-}
-
-async function navigate(value: View, focusTab = false) {
-  if (value !== view.value || props.sectionId) {
-    await router.push({path: '/settings', query: {
-      tab: 'maintenance',
-      maintenanceView: value === 'overview' ? undefined : value,
-    }})
-    emit('navigate')
-  }
-  if (focusTab) {
-    await nextTick()
-    document.getElementById(`maintenance-view-${value}`)?.focus()
-  }
+async function saveSimilarity() {
+  return similaritySettings.value?.save() ?? true
 }
 </script>
 
 <style scoped>
-.maintenance {
-  container: maintenance / inline-size;
+.maintenance-duplicate-index,
+.maintenance-duplicate-options {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 16px;
+  min-width: 0;
 }
 
-.maintenance__nav.v-tabs.v-slide-group {
-  margin-block: 0;
-}
-
-.maintenance__quicklinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.maintenance__quicklink {
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.maintenance__related {
-  justify-self: start;
-  color: rgb(var(--v-theme-primary));
-  font-size: .875rem;
-  text-underline-offset: 3px;
-}
+.duplicates-panel { padding: var(--settings-card-padding, 20px); border: 1px solid rgba(var(--v-theme-on-surface), .09); border-radius: 18px; background: rgb(var(--v-theme-surface)); }
+.duplicates-panel__heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: var(--settings-heading-gap, 12px); }
+.duplicates-panel__icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .08); }
+.duplicates-panel__heading :is(h3, h4) { font-size: .9375rem; font-weight: 600; line-height: 1.5; }
+.duplicates-panel__heading p { margin: 3px 0 0; font-size: .8125rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), .6); }
+.duplicates-setting :deep(.v-selection-control) { align-items: flex-start; }
+.duplicates-automation .duplicates-setting :deep(.v-selection-control) { align-items: center; }
+.duplicates-setting :deep(.v-label) { margin-left: 8px !important; }
+.duplicates-setting :deep(.v-input__details) { display: none; }
+.duplicates-automation > :not(:last-child) { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .06); }
 </style>

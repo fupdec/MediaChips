@@ -1,7 +1,7 @@
 import {test, expect, type Page} from '@playwright/test'
 import {disableFeatureHints, dismissOnboardingIfVisible, waitForAppShell} from './helpers'
 import {defaultDuplicatePolicy, groupSimilarityItems} from '../shared/duplicateSimilarity'
-async function settings(page: Page, autoMerge = false) {
+async function settings(page: Page, autoMerge = false, section = 'find_duplicates') {
   let value = JSON.stringify({...defaultDuplicatePolicy(), autoMerge})
   await disableFeatureHints(page)
   await page.route('**/api/Setting', async route => {
@@ -13,13 +13,13 @@ async function settings(page: Page, autoMerge = false) {
     if (route.request().method() === 'PUT') value = String(route.request().postDataJSON().value)
     return route.fulfill({json: {option: 'duplicateSimilarityPolicy', value}})
   })
-  await page.goto('/settings?tab=database&section=find_duplicates')
+  await page.goto(`/settings?tab=maintenance&section=${section}`)
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
   return () => JSON.parse(value)
 }
 test('persists concise similarity settings and disables automatic deletion', async ({page}) => {
-  const read = await settings(page)
+  const read = await settings(page, false, 'duplicate_options')
   const card = page.locator('.similarity-settings')
   await card.getByRole('combobox', {name: /Primary file|Основной файл/}).press('ArrowDown')
   await page.getByRole('option', {name: /Largest file|Самый большой/, exact: true}).click()

@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Files & copies is one scrolling list of path edits, extra copies and source-root matching.
+- Maintenance keeps library preparation and diagnostics together with the matching tools in health-guide order: previews, fingerprints, codec data, CLIP, faces, duplicates, tag-image upscaling and missing files. Media processing keeps chapters, automatic tags and Local AI. Old Maintenance links still open the matching section.
 - Match source roots is laid out as two sides: the local folder and the saved connection. You can pick mounted volumes, browse folders, preview matches as counts, and see which files will not be linked.
 - Finding several copies of existing cards now asks whether to link all of them, only the selected files, or skip. A single unambiguous copy can still be linked automatically. Two existing cards stay separate until you confirm a merge.
 - Find missing treats a card as present when a verified copy is still readable. A folder scan does not offer a verified copy as a new import.

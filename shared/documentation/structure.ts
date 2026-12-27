@@ -821,10 +821,10 @@ export const docs: DocumentationEntry[] = [
             "name": "Bulk path editing",
             "icon": "mdi-cog-outline",
             "selector": [
-              "#settings-doc-tab-maintenance",
+              "#settings-doc-tab-copies",
               "#settings-bulk-paths"
             ],
-            "navigate": "/settings?tab=maintenance&section=bulk_paths"
+            "navigate": "/settings?tab=copies&section=bulk_paths"
           }
         ]
       },

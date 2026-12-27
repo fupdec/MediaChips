@@ -1,5 +1,5 @@
 <template>
-  <div class="settings-page settings-page--styled-sections" :class="{'settings-page--maintenance': tab === 'maintenance'}">
+  <div class="settings-page settings-page--styled-sections" :class="{'settings-page--maintenance': tab === 'maintenance' || tab === 'processing' || tab === 'copies'}">
     <div class="settings-page-layout">
       <aside class="settings-page-layout__sidebar">
         <div class="settings-page-layout__search">
@@ -174,10 +174,12 @@
             </SettingsList>
           </div>
 
+          <SettingsFilesAndCopies
+            v-else-if="tab === 'copies'"
+          />
+
           <SettingsMaintenance
             v-else-if="tab === 'maintenance'"
-            :section-id="maintenanceSection"
-            @navigate="scrollSettingsToTop"
           />
 
           <div v-else-if="tab === 'database'">
@@ -256,7 +258,7 @@ import SettingsPluginPanels from '@/components/settings/SettingsPluginPanels.vue
 import SettingsNetwork from '@/components/settings/general/SettingsNetwork.vue'
 import SettingsAppearanceNavigation from '@/components/settings/appearance/SettingsAppearanceNavigation.vue'
 import SettingsFilterBehavior from '@/components/settings/appearance/SettingsFilterBehavior.vue'
-import {CORE_SETTINGS_TABS, resolveSettingsLocation, settingsPanelTab} from '@/utils/settingsNavigation'
+import {CORE_SETTINGS_TABS, resolveSettingsLocation, resolveSettingsRoute, settingsPanelTab} from '@/utils/settingsNavigation'
 import type {SettingsSearchItem} from '@/utils/settingsNavigation'
 import DialogChangeHistory from '@/components/dialogs/DialogChangeHistory.vue'
 import SettingsChangeHistoryStorage from '@/components/settings/database/SettingsChangeHistoryStorage.vue'
@@ -290,6 +292,9 @@ import {LOCAL_AI_UI_ENABLED} from "@shared/features"
 
 const SettingsMaintenance = defineAsyncComponent(() =>
   import("@/components/settings/database/SettingsMaintenance.vue")
+)
+const SettingsFilesAndCopies = defineAsyncComponent(() =>
+  import("@/components/settings/database/SettingsFilesAndCopies.vue")
 )
 const SettingsWatchedFolders = defineAsyncComponent(() =>
   import("@/components/settings/tools/SettingsWatchedFolders.vue")
@@ -369,7 +374,6 @@ const About = defineAsyncComponent(() =>
 const {smAndDown} = useDisplay()
 const navOpen = ref(false)
 const tab = ref("general")
-const maintenanceSection = ref<string>()
 const contentRef = ref<HTMLElement | null>(null)
 const applyingRoute = ref(false)
 const route = useRoute()
@@ -478,7 +482,9 @@ function scheduleScrollToSection(sectionId: string) {
     if (request !== scrollRequest) return
     const container = getScrollContainer()
     const element = document.getElementById(sectionId)
-    const details = tab.value === 'maintenance' ? element?.closest('details') : null
+    const details = tab.value === 'maintenance' || tab.value === 'processing' || tab.value === 'copies'
+      ? element?.closest('details')
+      : null
     if (details && !details.open) details.open = true
     if (container && element && element.getClientRects().length) {
       const top = element.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
@@ -503,12 +509,8 @@ function applyRouteSettings() {
   navOpen.value = false
   applyingRoute.value = true
   ++scrollRequest
-  const location = resolveSettingsLocation(
-    String(route.query.tab || 'general'), String(route.query.section || ''),
-    pluginsStore.settingsPanels,
-  )
+  const location = resolveSettingsRoute(route.query, pluginsStore.settingsPanels)
   tab.value = navItems.value.some(item => item.value === location.tab) ? location.tab : 'general'
-  maintenanceSection.value = location.tab === 'maintenance' ? location.elementId : undefined
   nextTick(() => {
     if (location.elementId) scheduleScrollToSection(location.elementId)
     applyingRoute.value = false
@@ -521,7 +523,7 @@ function scrollSettingsToTop() {
 }
 
 function syncTabToRoute(nextTab: string) {
-  const currentTab = resolveSettingsLocation(String(route.query.tab || "general"), String(route.query.section || ""), pluginsStore.settingsPanels).tab
+  const currentTab = resolveSettingsRoute(route.query, pluginsStore.settingsPanels).tab
 
   // Same tab: keep current query (including section deep-links).
   if (currentTab === nextTab) return

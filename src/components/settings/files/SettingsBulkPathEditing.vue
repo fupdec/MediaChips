@@ -1,52 +1,24 @@
 <template>
-  <div class="mx-4">
-    <SettingsCategoryDivider
-      :title="t('settings_labels.tools.bulk_edit_paths')"
-      icon="find-replace"
-    />
-
-    <v-alert
-      type="info"
-      variant="tonal"
-      density="compact"
-      rounded="xl"
-      class="mb-4"
-    >
-      <span class="text-caption d-block">
-        {{ t('settings_labels.tools.replace_paths_hint') }}
-      </span>
-      <span class="text-caption d-block mt-1">
-        {{ t('settings_labels.tools.replace_paths_hint_use_case') }}
-      </span>
-    </v-alert>
-
-    <div class="tool-action">
-      <v-btn color="primary" rounded variant="flat" @click="rootDialog = true">
-        <v-icon icon="mdi-folder-move-outline" start />{{ t('media.relink.change_root') }}
-      </v-btn>
-      <DialogRelinkMedia v-model="rootDialog" @applied="onRelinkApplied" />
-      <v-btn color="primary" rounded variant="tonal" @click="detachDialog = true">
-        <v-icon icon="mdi-link-variant-off" start />{{ t('media.detach_copies.title') }}
-      </v-btn>
-      <DialogDetachCopies v-model="detachDialog" />
+  <section :id="sectionId" :class="compact ? 'path-task path-task--compact' : 'duplicates-panel path-task'">
+    <div v-if="!compact" class="duplicates-panel__heading">
+      <span class="duplicates-panel__icon"><v-icon size="20">{{ headingIcon }}</v-icon></span>
+      <div>
+        <h3>{{ t(headingTitle) }}</h3>
+        <p>{{ t(headingHint) }}</p>
+      </div>
+    </div>
+    <v-btn color="primary" rounded="lg" :variant="compact ? 'tonal' : 'flat'" @click="openTaskDialog">
+      <v-icon :icon="headingIcon" start />{{ t(actionLabel) }}
+    </v-btn>
+    <DialogRelinkMedia v-if="mode === 'relink'" v-model="rootDialog" @applied="onRelinkApplied" />
+    <DialogDetachCopies v-if="mode === 'detach'" v-model="detachDialog" />
+    <div v-if="mode === 'replace'" class="tool-action">
       <v-dialog
         v-model="dialog"
         :fullscreen="xs"
         :width="xl ? 1400 : 1100"
         scrollable
       >
-        <template v-slot:activator="{ props }">
-          <v-btn
-            v-bind="props"
-            color="primary"
-            rounded
-            variant="tonal"
-            @click="dialog = true"
-          >
-            <v-icon icon="mdi-find-replace" start/>
-            {{ t('settings_labels.tools.bulk_edit_paths_btn') }}
-          </v-btn>
-        </template>
 
         <v-card
           rounded="xl"
@@ -278,7 +250,7 @@
         />
       </v-dialog>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -295,7 +267,6 @@ import {useDialogsStore} from "@/stores/dialogs"
 import {useNotificationsStore} from "@/stores/notifications"
 import {useDisplay} from "vuetify"
 import DialogHeader from "@/components/elements/DialogHeader.vue"
-import SettingsCategoryDivider from "@/components/ui/SettingsCategoryDivider.vue"
 import type { MediaPathFile } from '@shared/api/responses'
 
 interface PathPart {
@@ -306,10 +277,21 @@ interface PathPart {
 const ROW_HEIGHT = 52
 const LIST_MAX = 420
 
+const props = withDefaults(defineProps<{mode?: 'replace' | 'relink' | 'detach'; compact?: boolean}>(), {mode: 'replace'})
 const dialogsStore = useDialogsStore()
 const notificationsStore = useNotificationsStore()
 const {xs, xl} = useDisplay()
 const {t} = useI18n()
+const sectionId = computed(() => props.mode === 'replace' ? 'settings-bulk-paths' : undefined)
+const headingIcon = computed(() => props.mode === 'relink' ? 'mdi-folder-move-outline' : props.mode === 'detach' ? 'mdi-link-variant-off' : 'mdi-find-replace')
+const headingTitle = computed(() => props.mode === 'relink' ? 'maintenanceView.taskChangeRoot' : props.mode === 'detach' ? 'maintenanceView.taskDetachCopies' : 'maintenanceView.taskBulkPaths')
+const headingHint = computed(() => props.mode === 'relink' ? 'media.relink.root_hint' : props.mode === 'detach' ? 'maintenanceView.taskDetachCopiesWhen' : 'settings_labels.tools.replace_paths_hint')
+const actionLabel = computed(() => props.mode === 'relink' ? 'media.relink.change_root' : props.mode === 'detach' ? 'media.detach_copies.title' : 'settings_labels.tools.bulk_edit_paths_btn')
+function openTaskDialog() {
+  if (props.mode === 'relink') rootDialog.value = true
+  else if (props.mode === 'detach') detachDialog.value = true
+  else dialog.value = true
+}
 
 const rootDialog = ref(false)
 const detachDialog = ref(false)
@@ -468,6 +450,14 @@ const replaceFiles = async () => {
 </script>
 
 <style scoped>
+.duplicates-panel { padding: var(--settings-card-padding, 20px); border: 1px solid rgba(var(--v-theme-on-surface), .09); border-radius: 18px; background: rgb(var(--v-theme-surface)); }
+.duplicates-panel__heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: var(--settings-heading-gap, 12px); }
+.duplicates-panel__icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .08); }
+.duplicates-panel__heading h3 { font-size: .9375rem; font-weight: 600; line-height: 1.5; }
+.duplicates-panel__heading p { margin: 3px 0 0; font-size: .8125rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), .6); }
+.path-task { display: grid; gap: 12px; justify-items: start; }
+.path-task--compact { display: inline-grid; }
+
 .tool-action {
   display: flex;
   flex-direction: column;

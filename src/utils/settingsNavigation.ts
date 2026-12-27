@@ -65,6 +65,13 @@ export const CORE_SETTINGS_TABS = [
     "docId": "settings-doc-tab-processing"
   },
   {
+    "value": "copies",
+    "icon": "mdi-folder-search-outline",
+    "labelKey": "settingsLayout.copies",
+    "descKey": "settingsLayout.copies_hint",
+    "docId": "settings-doc-tab-copies"
+  },
+  {
     "value": "maintenance",
     "icon": "mdi-wrench-outline",
     "labelKey": "settingsLayout.maintenance",
@@ -506,7 +513,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "key": "bulk_paths",
     "icon": "mdi-find-replace",
     "elementId": "settings-bulk-paths",
-    "tab": "maintenance",
+    "tab": "copies",
     "titleKey": "settings_labels.tools.bulk_edit_paths",
     "searchKeys": [
       "settings_labels.tools.bulk_edit_paths",
@@ -1002,7 +1009,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "key": "copy_discovery",
     "icon": "mdi-folder-search-outline",
     "elementId": "settings-copy-discovery",
-    "tab": "maintenance",
+    "tab": "copies",
     "titleKey": "duplicateSimilarity.foldersTitle",
     "searchKeys": [
       "copyDiscovery.title",
@@ -1014,7 +1021,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "key": "source_mapping",
     "icon": "mdi-folder-swap-outline",
     "elementId": "settings-source-mapping",
-    "tab": "maintenance",
+    "tab": "copies",
     "titleKey": "sourceMapping.title",
     "searchKeys": [
       "sourceMapping.title",
@@ -1482,6 +1489,57 @@ export function resolveSettingsLocation(tab = 'general', section = '', panels: P
   const panel = panels.find(panel => panel.sectionId === section)
   if (panel) return {tab: settingsPanelTab(panel), elementId: panel.sectionId}
   return {tab: TAB_ALIASES[tab] || tab, elementId: undefined}
+}
+
+/** Query for a settings section, using the tab that currently owns it. */
+export function settingsSectionQuery(section: string): {tab: string; section: string} {
+  return {tab: resolveSettingsLocation('general', section).tab, section}
+}
+
+const LEGACY_MAINTENANCE_VIEWS: Record<string, {tab: string; elementId?: string}> = {
+  files: {tab: 'copies'},
+  missing: {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  duplicates: {tab: 'maintenance', elementId: 'settings-find-duplicates'},
+  tools: {tab: 'maintenance'},
+  faces: {tab: 'maintenance', elementId: 'settings-detect-faces'},
+  cleanup: {tab: 'maintenance', elementId: 'settings-clear-generated-images'},
+}
+
+const FILES_AND_COPIES_TASK_ELEMENTS: Record<string, {tab: string; elementId: string}> = {
+  paths: {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  copies: {tab: 'copies', elementId: 'settings-copy-discovery'},
+  duplicates: {tab: 'maintenance', elementId: 'settings-find-duplicates'},
+  preparation: {tab: 'maintenance', elementId: 'settings-duplicate-index'},
+  missing: {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  'find-missing': {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  'change-root': {tab: 'maintenance', elementId: 'settings-find-missing-media'},
+  'bulk-paths': {tab: 'copies', elementId: 'settings-bulk-paths'},
+  'copy-discovery': {tab: 'copies', elementId: 'settings-copy-discovery'},
+  'source-mapping': {tab: 'copies', elementId: 'settings-source-mapping'},
+  'detach-copies': {tab: 'copies', elementId: 'settings-copy-discovery'},
+  'find-duplicates': {tab: 'maintenance', elementId: 'settings-find-duplicates'},
+  'duplicate-index': {tab: 'maintenance', elementId: 'settings-duplicate-index'},
+  'duplicate-options': {tab: 'maintenance', elementId: 'settings-duplicate-options'},
+}
+
+/** Old Maintenance inner-tab URLs after files, previews and faces moved out. */
+export function resolveSettingsRoute(
+  query: {tab?: unknown; section?: unknown; maintenanceView?: unknown; maintenanceTask?: unknown},
+  panels: PluginSettingsPanelContribution[] = [],
+) {
+  const tab = String(query.tab || 'general')
+  const section = String(query.section || '')
+  const location = resolveSettingsLocation(tab, section, panels)
+  if (section) return location
+  const aliased = TAB_ALIASES[tab] || tab
+  if (aliased !== 'maintenance' && aliased !== 'copies') return location
+  if (typeof query.maintenanceTask === 'string' && query.maintenanceTask) {
+    return FILES_AND_COPIES_TASK_ELEMENTS[query.maintenanceTask] || {tab: 'copies', elementId: undefined}
+  }
+  if (typeof query.maintenanceView === 'string') {
+    return LEGACY_MAINTENANCE_VIEWS[query.maintenanceView] || location
+  }
+  return location
 }
 
 export const normalizeSettingsSearch = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/ё/g, 'е')

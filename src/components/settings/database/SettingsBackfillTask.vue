@@ -19,7 +19,7 @@
       <p class="maintenance-task__hint">{{ t(hintKey) }}</p>
       <v-btn
         v-if="config.prerequisite"
-        :to="{path: '/settings', query: {tab: 'maintenance', section: config.prerequisite.section}}"
+        :to="{path: '/settings', query: settingsSectionQuery(config.prerequisite.section)}"
         color="primary"
         rounded
         size="small"
@@ -118,6 +118,7 @@ import {useI18n} from 'vue-i18n'
 import SettingsHealthSectionHeader from '@/components/settings/database/SettingsHealthSectionHeader.vue'
 import SettingsHealthTask from '@/components/settings/database/SettingsHealthTask.vue'
 import SettingsHealthProgress from '@/components/settings/database/SettingsHealthProgress.vue'
+import {settingsSectionQuery} from '@/utils/settingsNavigation'
 import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
 import {
   useSettingsBackfillStream,

@@ -761,6 +761,7 @@ import {reloadTagsCatalog} from '@/composable/appCatalogs'
 import {createTagsInteractive} from '@/composable/createTagsInteractive'
 import {isAdultUiAvailable} from '@/services/adultFeatures'
 import {useEventBus} from '@/utils/eventBus'
+import {settingsSectionQuery} from '@/utils/settingsNavigation'
 import {useItemsStore} from '@/stores/items'
 import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
 import {parseFaceTimestampSeconds} from '@shared/faceTimestamp'
@@ -1617,7 +1618,7 @@ const close = () => {
 
 async function openFaceSettings() {
   close()
-  await router.push({path: '/settings', query: {tab: 'maintenance', section: 'detect_faces'}})
+  await router.push({path: '/settings', query: settingsSectionQuery('detect_faces')})
 }
 
 const onVisibilityChange = (open: boolean) => {

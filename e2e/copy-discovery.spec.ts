@@ -25,7 +25,7 @@ test('starts a persistent background scan, restores its results and undoes a lin
     }
     return route.fulfill({json: job ? [job] : []})
   })
-  await page.goto('/settings?tab=database&section=find_duplicates')
+  await page.goto('/settings?tab=database&section=copy_discovery')
   await waitForAppShell(page); await dismissOnboardingIfVisible(page)
   const panel = page.getByTestId('copy-discovery')
   await panel.getByRole('textbox', {name: /Folders or files to check|Папки или файлы для проверки/}).fill('/Volumes/Archive')
@@ -57,7 +57,7 @@ test('summarizes an ambiguous result without per-file choices in settings', asyn
       size: 500000, version: 'v1', state: 'ambiguous', candidateIds: [41, 42], mediaId: null, copyId: null, error: null,
       candidates: [{id: 41, name: 'Original movie', path: '/Movies/original.mp4'}, {id: 42, name: 'Archive movie', path: '/Archive/movie.mp4'}]}]}
   await page.route('**/api/copy-discovery/jobs**', route => route.fulfill({json: [job]}))
-  await page.goto('/settings?tab=database&section=find_duplicates')
+  await page.goto('/settings?tab=database&section=copy_discovery')
   await waitForAppShell(page); await dismissOnboardingIfVisible(page)
   const panel = page.getByTestId('copy-discovery')
   const summary = panel.getByTestId('copy-discovery-summary')

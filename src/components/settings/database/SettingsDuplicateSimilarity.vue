@@ -78,30 +78,21 @@
 </template>
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 import {useSettingsStore} from '@/stores/settings'
 import {setOption} from '@/services/settingsService'
 import {useProFeatureGate} from '@/composable/useProFeatureGate'
 import SettingsGroupLabel from '@/components/settings/SettingsGroupLabel.vue'
+import {settingsSectionQuery} from '@/utils/settingsNavigation'
 import {VISUAL_STRICTNESS, parseDuplicatePolicy, type SimilarityLevel, type VisualStrictness} from '@shared/duplicateSimilarity'
 withDefaults(defineProps<{similarityMode?: boolean}>(), {similarityMode: true})
 const {t, locale} = useI18n()
+const router = useRouter()
 const settings = useSettingsStore()
 const draft = ref(parseDuplicatePolicy(settings.duplicateSimilarityPolicy))
-/** Scrolls to a related control (marked with data-duplicate-target) and briefly highlights it. */
-function revealTarget(name: 'index') {
-  const el = document.querySelector<HTMLElement>(`[data-duplicate-target="${name}"]`)
-  if (!el) return
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  el.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'center'})
-  el.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus({preventScroll: true})
-  if (!reduced) {
-    el.animate([
-      {boxShadow: '0 0 0 0 rgba(var(--v-theme-primary), 0)'},
-      {boxShadow: '0 0 0 4px rgba(var(--v-theme-primary), .35)', offset: .25},
-      {boxShadow: '0 0 0 0 rgba(var(--v-theme-primary), 0)'},
-    ], {duration: 1400, delay: 250, easing: 'ease-out'})
-  }
+function revealTarget(_name: 'index') {
+  void router.push({path: '/settings', query: settingsSectionQuery('visual_hash_backfill')})
 }
 const strictnessValues = Object.keys(VISUAL_STRICTNESS) as VisualStrictness[]
 const strictnessLabels: Record<VisualStrictness, string> = {

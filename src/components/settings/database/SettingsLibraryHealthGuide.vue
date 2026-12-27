@@ -358,6 +358,7 @@ import {
   type LibrarySetupPhaseId,
 } from '@/composable/useLibrarySetupWizard'
 import {formatLibrarySetupEta} from '@/composable/librarySetupEta'
+import {settingsSectionQuery} from '@/utils/settingsNavigation'
 import type {HomeHealthData} from '@/types/widgets'
 import {emptyHomeHealthUi, toHomeHealthUi} from '@/types/widgets'
 import type {Locale} from '@/utils/translate'
@@ -506,7 +507,7 @@ function focusPhase(id: LibrarySetupPhaseId) {
 function openSection(section: string) {
   void router.push({
     path: '/settings',
-    query: {tab: 'maintenance', section},
+    query: settingsSectionQuery(section),
   })
 }
 

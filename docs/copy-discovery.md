@@ -3,7 +3,7 @@
 ## Matching a local mount to the same NAS connection
 
 If the library already has cards under a mounted NAS path such as `/Volumes/Media`,
-open **Settings → Maintenance → Find duplicates → Match source roots**.
+open **Settings → Files & copies → Match source roots**.
 Choose the local folder and the saved WebDAV/NAS connection, preview the matches,
 then confirm. Files are paired by relative path and byte size. The hash of every
 file is not computed; an optional sample uses the library comparison method.
@@ -47,7 +47,7 @@ Find missing treats a card as present when the main path or any verified copy is
 readable. A folder scan does not offer a verified copy as a new import.
 
 
-Open **Settings → Maintenance → Find duplicates → Find and link file copies**,
+Open **Settings → Files & copies → Find copies in folders**,
 or expand **File copies** in a media card. Enter one server folder or
 file path per line and start the background search. A card-level search targets
 that card. The settings search considers every active card, across media types.
@@ -59,7 +59,7 @@ triggers use the same queue, verification methods and attachment rules.
 
 ## Automatic launches
 
-The three switches under **Find duplicates**
+The three switches under **Maintenance → Search and merge rules**
 are enabled by default and can be changed independently:
 
 - **Find copies when a known source returns** checks selected local search roots

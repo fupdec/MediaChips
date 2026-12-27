@@ -274,6 +274,7 @@ import {resumeUpscaleJobs} from '@/services/videoUpscaleJobs'
 import {useAppStore} from '@/stores/app'
 import type {CopyDiscoveryJob} from '@shared/copyDiscovery'
 import {copyDiscoveryProgress} from '@/utils/copyDiscoveryProgress'
+import {settingsSectionQuery} from '@/utils/settingsNavigation'
 
 import Notification from '@/components/app/Notification.vue'
 
@@ -309,7 +310,7 @@ const duplicateCheck = useDuplicatesOnAddEvents()
 useBackgroundTasksSync()
 const stopDeviceDownloads = listenDeviceDownloads()
 onBeforeUnmount(stopDeviceDownloads)
-const duplicatesSettings = {name: 'Settings', query: {tab: 'maintenance', section: 'copy_discovery'}}
+const duplicatesSettings = {name: 'Settings', query: settingsSectionQuery('copy_discovery')}
 
 // Computed свойства
 const notifications = computed(() => {
@@ -393,7 +394,7 @@ const pinnedTaskCount = computed(() => Number(copyJobs.value.length > 0) + Numbe
 const hasPinnedTasks = computed(() => copyJobs.value.length > 0 || duplicateCheck.visible.value || taskItems.value.length > 0)
 const copyAction = ref(false)
 const copyError = ref(false)
-const copySettings = {name: 'Settings', query: {tab: 'maintenance', section: 'copy_discovery'}}
+const copySettings = {name: 'Settings', query: settingsSectionQuery('copy_discovery')}
 const copyPolling = new AbortController()
 let copyTimer: ReturnType<typeof setTimeout> | undefined
 

@@ -11,12 +11,12 @@ async function open(page: Page, url: string, locale = 'en') {
   await expect(page.locator('#settings-search')).toBeVisible({timeout:30_000})
 }
 
-test('ten core sections, legacy links, and directly available tagging tools', async ({page}) => {
+test('eleven core sections, legacy links, and directly available tagging tools', async ({page}) => {
   test.setTimeout(120_000)
   const errors:string[]=[]
   page.on('pageerror',error=>errors.push(error.message))
   await open(page,'/settings?tab=general&section=video_player')
-  await expect(page.locator('.settings-nav .v-list-item')).toHaveCount(10)
+  await expect(page.locator('.settings-nav .v-list-item')).toHaveCount(11)
   await expect(page.locator('#settings-doc-tab-viewing')).toHaveClass(/v-list-item--active/, {timeout: 30_000})
   await expect(page.locator('#settings-video-player')).toBeVisible()
   await page.locator('#settings-doc-tab-library').click()
@@ -47,41 +47,36 @@ test('ten core sections, legacy links, and directly available tagging tools', as
   expect(errors).toEqual([])
 })
 
-test('maintenance keeps preparation tools together and supports legacy links', async ({page}) => {
+test('library preparation tools stay on Maintenance in health-guide order', async ({page}) => {
   await open(page, '/settings?tab=maintenance&section=generate_video_images')
   await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/)
   await expect(page.locator('#settings-generate-video-images')).toBeVisible()
-  for (const id of ['settings-clip-embedding-backfill', 'settings-tag-image-ai-upscale']) {
+  for (const id of [
+    'settings-fingerprint-backfill', 'settings-visual-hash-backfill', 'settings-video-codec-backfill',
+    'settings-clip-embedding-backfill', 'settings-detect-faces', 'settings-find-duplicates',
+    'settings-tag-image-ai-upscale', 'settings-find-missing-media',
+  ]) {
     await expect(page.locator(`#${id}`)).toBeAttached()
   }
-  await expect(page.locator('#settings-find-missing-media')).toHaveCount(0)
-  await expect(page.locator('#settings-detect-faces')).toHaveCount(0)
-  await page.goto('/settings?tab=maintenance&section=fingerprint_backfill')
-  await expect(page.locator('#maintenance-view-duplicates')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#settings-fingerprint-backfill')).toBeVisible()
   await expect(page.getByTestId('remote-oshash-background')).toBeVisible()
-  await page.goto('/settings?tab=maintenance&section=visual_hash_backfill')
-  await expect(page.locator('#maintenance-view-duplicates')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#settings-visual-hash-backfill')).toBeVisible()
+  await page.goto('/settings?tab=maintenance&section=fingerprint_backfill')
   await expect(page.locator('#settings-fingerprint-backfill')).toBeVisible()
+  await page.goto('/settings?tab=maintenance&section=visual_hash_backfill')
+  await expect(page.locator('#settings-visual-hash-backfill')).toBeVisible()
   await page.locator('#settings-search').fill('Full SHA-256 verification of copies')
   await page.locator('.settings-search__results').getByText('Search and automation settings', {exact: true}).click()
   await expect(page.getByTestId('copy-sha256-setting')).toBeVisible()
   await page.goto('/settings?tab=maintenance&section=bulk_paths')
-  await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/)
-  await expect(page.locator('#maintenance-view-missing')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#settings-doc-tab-copies')).toHaveClass(/v-list-item--active/)
   await expect(page.locator('#settings-bulk-paths')).toBeVisible()
   await page.goto('/settings?tab=maintenance&section=detect_faces')
   await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/)
-  await expect(page.locator('#maintenance-view-faces')).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('#settings-detect-faces')).toBeVisible()
-  await expect(page.locator('#settings-clip-embedding-backfill')).toHaveCount(0)
   await page.goto('/settings?tab=maintenance&section=parse_library_tags')
   await expect(page.locator('#settings-doc-tab-library')).toHaveClass(/v-list-item--active/)
   await expect(page.locator('#settings-parse-library-tags')).toBeVisible()
   await page.goto('/settings?tab=maintenance&section=clear_generated')
   await expect(page.locator('#settings-doc-tab-maintenance')).toHaveClass(/v-list-item--active/)
-  await expect(page.locator('#maintenance-view-cleanup')).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('#settings-clear-generated-images')).toBeVisible()
 })
 
@@ -101,16 +96,10 @@ test('maintenance opens without a filesystem check and searches only the request
     })
   })
   await open(page, '/settings?tab=maintenance')
-  const overview = page.getByRole('tabpanel', {name: 'Overview'})
-  await expect(overview.getByRole('heading').first()).toHaveText('Library preparation and diagnostics')
-  await expect(overview.getByRole('button', {name: 'Run library health check'})).toBeVisible()
-  await overview.getByRole('button', {name: 'Find duplicates'}).click()
-  await expect(page.getByRole('tab', {name: 'Duplicates'})).toBeFocused()
-  await page.getByRole('tab', {name: 'Overview'}).click()
-  await overview.getByRole('button', {name: 'Open tools'}).click()
-  await expect(page.getByRole('tab', {name: 'Previews & indexes'})).toBeFocused()
-  await page.getByRole('tab', {name: 'Overview'}).click()
-  await page.getByRole('button', {name: 'Restore file paths'}).click()
+  await expect(page.getByRole('heading', {name: 'Library preparation and diagnostics'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Run library health check'})).toBeVisible()
+  await page.goto('/settings?tab=maintenance&section=find_missing')
+  await waitForAppShell(page)
   const start = page.locator('#settings-find-missing-media').getByRole('button', {name: /Start search/i})
   await expect(start).toBeDisabled()
   await page.getByLabel('Previous folder path').fill('/Volumes/Previous/Video')

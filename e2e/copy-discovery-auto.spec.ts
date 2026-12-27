@@ -26,7 +26,7 @@ test('persists automatic trigger switches and identifies why a job started', asy
     roots: [{key: '/Archive'}], mediaId: null, createdAt: '2026-10-19', updatedAt: '2026-10-19', error: null,
     counts: {}, total: 0, items: [], truncated: false,
   }]}))
-  await page.goto('/settings?tab=database&section=find_duplicates')
+  await page.goto('/settings?tab=maintenance&section=duplicate_options')
   await waitForAppShell(page); await dismissOnboardingIfVisible(page)
   await expect(page.getByTestId('copy-auto-import')).toBeVisible()
   for (const name of ['copy-auto-reconnect', 'copy-auto-import', 'copy-auto-folders']) await expect(page.getByTestId(name).locator('input[type="checkbox"]')).toBeChecked()
@@ -36,6 +36,8 @@ test('persists automatic trigger switches and identifies why a job started', asy
   await expect(page.getByTestId('copy-auto-import')).toBeVisible()
   await expect(page.getByTestId('copy-auto-import').locator('input[type="checkbox"]')).not.toBeChecked()
   await expect(page.getByTestId('copy-auto-reconnect').locator('input[type="checkbox"]')).toBeChecked()
+  await page.goto('/settings?tab=maintenance&section=copy_discovery')
+  await waitForAppShell(page); await dismissOnboardingIfVisible(page)
   await page.getByTestId('copy-discovery').locator('.copy-discovery__group > summary').click()
   await expect(page.getByTestId('copy-discovery').getByText(/^(After import|После импорта)$/)).toBeVisible()
 })
@@ -57,7 +59,7 @@ test('scrolls through a long check history without rendering every job', async (
     truncated: false,
   }))
   await page.route('**/api/copy-discovery/jobs', route => route.fulfill({json: jobs}))
-  await page.goto('/settings?tab=maintenance&maintenanceView=duplicates')
+  await page.goto('/settings?tab=maintenance&maintenanceView=files&maintenanceTask=copy-discovery')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
   await page.getByTestId('copy-discovery').locator('.copy-discovery__group > summary').click()

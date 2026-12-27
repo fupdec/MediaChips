@@ -20,12 +20,14 @@ virtualization preference is no longer shown or used by the card grid.
   Field pinning and quick tags no longer require an Advanced switch.
 - **Sources & import**: watched folders and exclusions, cloud accounts, NAS,
   import options, metadata transfer and path replacement.
-- **Media processing**: chapters and Local AI.
-- **Maintenance**: library preparation and all its linked tools: video/image previews,
-  file/visual fingerprints, codec and creation-date backfills, CLIP search index,
-  face recognition, duplicates, AI tag image upscaling and missing-file recovery.
-- **Data & backups**: library creation/switching, backups and restore, data folder,
-  change history, generated-image cleanup and library reset. Backup management has its own visible section.
+- **Media processing**: chapters, automatic image tags, Local AI, upscale models
+  and marker moments.
+- **Files & copies**: path edits, extra copies and source-root matching, as one list.
+- **Maintenance**: library preparation and diagnostics, then the same tools in
+  health-guide order — previews, fingerprints, codec data, CLIP, faces, duplicates,
+  tag-image upscaling and missing files — plus creation dates, cleanup and reset.
+- **Data & backups**: library creation/switching, backups and restore, data folder
+  and change history. Backup management has its own visible section.
 - **Plugins**: installation, permissions, status, enabling/disabling, removal,
   and all plugin settings, including scrapers and Plex/Emby/Jellyfin/Stash imports.
   An enabled plugin's card links to its settings at their current location.
@@ -37,10 +39,11 @@ virtualization preference is no longer shown or used by the card grid.
 
 The active category expands a list of section links beneath its navigation button.
 Links follow the section order and use the same destinations as settings search, including
-nested maintenance tools and contributed plugin panels. Only the active category shows its contents.
+nested processing and files tools and contributed plugin panels. Only the active category shows its contents.
 On desktop, search stays above the scrolling navigation and the active category heading sticks
 to the top of the list while its contents scroll beneath it.
-Maintenance links are grouped under the corresponding tab headings.
+Maintenance links follow the health-guide order as one list.
+Files & copies links follow the page order as one list.
 On touch devices the links remain visible without hovering. The current section is highlighted
 as the content scrolls, including when scrolling back up or reaching the end of the page.
 
@@ -75,9 +78,11 @@ The section determines the destination, even if an old URL names its former tab:
 - `/settings?tab=appearance&section=appearance_sfw` opens General.
 - `/settings?tab=files&section=watched_folders` opens Sources & import.
 - `/settings?tab=files&section=folder_tags` opens Catalog & tags.
-- `/settings?tab=files&section=bulk_paths` opens Sources & import.
+- `/settings?tab=files&section=bulk_paths` opens Files & copies.
 - `/settings?tab=library&section=parse_library_tags` opens Catalog & tags.
 - `/settings?tab=database&section=find_duplicates` opens Maintenance.
+- `/settings?tab=maintenance&section=detect_faces` opens Maintenance.
+- `/settings?tab=maintenance&maintenanceView=missing` and `maintenanceView=duplicates` open Maintenance.
 - `/settings?tab=database&section=backups` still opens backup management.
 - `oshash_backfill` and `content_hash_backfill` still target `fingerprint_backfill`.
 - `google_drive` and `nas` select the requested provider instead of the remembered
@@ -107,7 +112,7 @@ People categories are excluded (use face recognition instead).
 
 This first version is a local nearest-neighbor classifier using the existing CLIP
 index, not fine-tuning CLIP or the JoyTag experiment. It downloads nothing by itself.
-Install the visual search model once using the linked maintenance tool. The worker
+Install the visual search model once using the linked Maintenance tool. The worker
 then indexes available image previews and processes existing and new indexed images
 in small batches. Missing previews need the existing image-thumbnail generation tool.
 Video markers, tag portraits and chip values are not training inputs in this version.

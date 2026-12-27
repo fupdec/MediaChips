@@ -66,7 +66,7 @@ test('keeps full SHA-256 comparison optional and persists the library setting', 
     }
     return route.fulfill({json: {option: 'copyVerificationSha256', value}})
   })
-  await page.goto('/settings?tab=database&section=find_duplicates')
+  await page.goto('/settings?tab=maintenance&section=duplicate_options')
   await waitForAppShell(page)
   await dismissOnboardingIfVisible(page)
   const setting = page.getByTestId('copy-sha256-setting')

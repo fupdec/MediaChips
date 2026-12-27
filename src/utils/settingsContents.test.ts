@@ -13,31 +13,43 @@ describe('settingsContents', () => {
     expect(settingsContents([item('locale'), item('login')], 'general', true).map(item => item.section)).toEqual(['locale'])
     expect(settingsContents([item('marker_moments', 'processing')], 'processing').map(item => item.section)).toEqual(['marker_moments'])
   })
-  it('orders maintenance destinations by view and then by section order', () => {
+  it('orders maintenance destinations after the health guide in guide order', () => {
     const order = [
-      'library_health_guide', 'find_missing', 'bulk_paths',
-      'find_duplicates', 'copy_discovery', 'visual_hash_backfill', 'fingerprint_backfill', 'duplicate_options',
-      'generate_video_images', 'generate_video_grids', 'generate_image_thumbs', 'tag_image_ai_upscale',
-      'video_codec_backfill', 'media_created_backfill', 'clip_embedding_backfill', 'detect_faces', 'clear_generated', 'library_reset',
+      'library_health_guide',
+      'generate_video_images', 'generate_video_grids', 'generate_image_thumbs',
+      'fingerprint_backfill', 'visual_hash_backfill',
+      'video_codec_backfill',
+      'clip_embedding_backfill',
+      'detect_faces',
+      'find_duplicates', 'duplicate_options',
+      'tag_image_ai_upscale',
+      'find_missing',
+      'media_created_backfill', 'clear_generated', 'library_reset',
     ]
     expect(settingsContents([...order].reverse().map(key => item(key, 'maintenance')), 'maintenance').map(item => item.section)).toEqual(order)
-  })
-  it('labels maintenance sections by their tab and leaves other categories ungrouped', () => {
-    const entries = settingsContents([
-      item('detect_faces', 'maintenance'), item('bulk_paths', 'maintenance'),
-      item('find_missing', 'maintenance'), item('clear_generated', 'maintenance'),
-      item('library_health_guide', 'maintenance'), item('copy_discovery', 'maintenance'),
-    ], 'maintenance')
-    expect(entries.map(entry => entry.groupTitleKey)).toEqual([
-      'maintenanceView.overview', 'maintenanceView.missing', 'maintenanceView.missing',
-      'maintenanceView.duplicates', 'maintenanceView.faces', 'settingsLayout.maintenance_cleanup',
-    ])
-    expect(settingsContents([item('locale')], 'general')[0]?.groupTitleKey).toBeUndefined()
+    expect(settingsContents([item('library_health_guide', 'maintenance')], 'maintenance')[0]?.groupTitleKey).toBeUndefined()
     expect(settingsContents([], 'maintenance')).toEqual([])
   })
-  it('includes contributed plugin panels and maintenance destinations', () => {
+  it('orders files and copies sections as one list', () => {
+    const order = ['bulk_paths', 'copy_discovery', 'source_mapping']
+    const entries = settingsContents([...order].reverse().map(key => item(key, 'copies')), 'copies')
+    expect(entries.map(entry => entry.section)).toEqual(order)
+    expect(entries.every(entry => entry.groupTitleKey === undefined)).toBe(true)
+  })
+  it('orders remaining processing sections and leaves them ungrouped', () => {
+    const entries = settingsContents([
+      item('marker_moments', 'processing'), item('local_ai', 'processing'),
+      item('automatic_image_tags', 'processing'),
+    ], 'processing')
+    expect(entries.map(entry => entry.section)).toEqual([
+      'automatic_image_tags', 'local_ai', 'marker_moments',
+    ])
+    expect(entries.every(entry => entry.groupTitleKey === undefined)).toBe(true)
+    expect(settingsContents([item('locale')], 'general')[0]?.groupTitleKey).toBeUndefined()
+  })
+  it('includes contributed plugin panels and processing destinations', () => {
     expect(settingsContents([item('plugins_list', 'plugins'), item('custom-panel', 'plugins')], 'plugins')).toHaveLength(2)
-    expect(settingsContents([item('detect_faces', 'maintenance')], 'maintenance')[0]?.section).toBe('detect_faces')
+    expect(settingsContents([item('local_ai', 'processing')], 'processing')[0]?.section).toBe('local_ai')
   })
 })
 
