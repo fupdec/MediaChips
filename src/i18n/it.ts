@@ -1935,6 +1935,7 @@ const it = {
     tools: {
       open_app_data_folder: "Apri la cartella locale in cui MediaChips salva il database attivo, i file multimediali generati e i dati dell'app",
       open_app_folder: "Apri la cartella dell'app",
+      data_folder_title: 'Cartella dati',
       open_data_folder_btn: 'Apri la cartella dei dati',
       bulk_edit_paths: 'Modifica in blocco dei percorsi dei file',
       bulk_edit_file_paths: 'Modifica in blocco i percorsi dei file',

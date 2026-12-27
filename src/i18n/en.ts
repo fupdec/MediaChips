@@ -3841,6 +3841,7 @@ const en = {
     tools: {
       open_app_data_folder: 'Open the local folder where MediaChips stores the active database, generated media files and app data',
       open_app_folder: 'Open app\'s folder',
+      data_folder_title: 'Data folder',
       open_data_folder_btn: 'Open data folder',
       bulk_edit_paths: 'Bulk editing of file paths',
       bulk_edit_file_paths: 'Bulk edit file paths',

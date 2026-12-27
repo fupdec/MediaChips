@@ -1935,6 +1935,7 @@ const tr = {
     tools: {
       open_app_data_folder: "MediaChips'in etkin veritabanını, oluşturulan medya dosyalarını ve uygulama verilerini sakladığı yerel klasörü açın",
       open_app_folder: 'Uygulama klasörünü aç',
+      data_folder_title: 'Veri klasörü',
       open_data_folder_btn: 'Veri klasörünü aç',
       bulk_edit_paths: 'Dosya yollarının toplu düzenlenmesi',
       bulk_edit_file_paths: 'Dosya yollarını toplu düzenle',

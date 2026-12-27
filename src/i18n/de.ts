@@ -3138,6 +3138,7 @@ const de = {
     tools: {
       open_app_data_folder: 'Öffnen Sie den lokalen Ordner, in dem MediaChips die aktive Datenbank, generierte Mediendateien und App-Daten speichert',
       open_app_folder: 'App-Ordner öffnen',
+      data_folder_title: 'Datenordner',
       open_data_folder_btn: 'Datenordner öffnen',
       bulk_edit_paths: 'Massenbearbeitung von Dateipfaden',
       bulk_edit_file_paths: 'Dateipfade in großen Mengen bearbeiten',

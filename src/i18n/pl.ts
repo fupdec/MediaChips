@@ -1935,6 +1935,7 @@ const pl = {
     tools: {
       open_app_data_folder: 'Otwórz lokalny folder, w którym MediaChips przechowuje aktywną bazę danych, wygenerowane pliki multimedialne i dane aplikacji',
       open_app_folder: 'Otwórz folder aplikacji',
+      data_folder_title: 'Folder danych',
       open_data_folder_btn: 'Otwórz folder danych',
       bulk_edit_paths: 'Zbiorcza edycja ścieżek plików',
       bulk_edit_file_paths: 'Edytuj zbiorczo ścieżki plików',

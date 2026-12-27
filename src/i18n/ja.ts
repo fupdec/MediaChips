@@ -3138,6 +3138,7 @@ const ja = {
     tools: {
       open_app_data_folder: 'MediaChips がアクティブなデータベース、生成されたメディア ファイル、およびアプリ データを保存するローカル フォルダーを開きます',
       open_app_folder: 'アプリのフォルダーを開く',
+      data_folder_title: 'データフォルダ',
       open_data_folder_btn: 'データフォルダを開く',
       bulk_edit_paths: 'ファイルパスの一括編集',
       bulk_edit_file_paths: 'ファイルパスの一括編集',

@@ -3138,6 +3138,7 @@ const pt = {
     tools: {
       open_app_data_folder: 'Abra a pasta local onde MediaChips armazena o banco de dados ativo, arquivos de mídia gerados e dados de aplicativos',
       open_app_folder: 'Abra a pasta do aplicativo',
+      data_folder_title: 'Pasta de dados',
       open_data_folder_btn: 'Abra a pasta de dados',
       bulk_edit_paths: 'Edição em massa de caminhos de arquivos',
       bulk_edit_file_paths: 'Editar caminhos de arquivo em massa',

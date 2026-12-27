@@ -1935,6 +1935,7 @@ const ko = {
     tools: {
       open_app_data_folder: 'MediaChips가 활성 데이터베이스, 생성된 미디어 파일, 앱 데이터를 저장하는 로컬 폴더를 엽니다',
       open_app_folder: '앱 폴더 열기',
+      data_folder_title: '데이터 폴더',
       open_data_folder_btn: '데이터 폴더 열기',
       bulk_edit_paths: '파일 경로 일괄 편집',
       bulk_edit_file_paths: '파일 경로 일괄 편집',

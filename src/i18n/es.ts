@@ -3138,6 +3138,7 @@ const es = {
     tools: {
       open_app_data_folder: 'Abrir la carpeta local donde MediaChips almacena la base de datos activa, archivos multimedia generados y datos de la aplicación',
       open_app_folder: 'Abrir carpeta de la aplicación',
+      data_folder_title: 'Carpeta de datos',
       open_data_folder_btn: 'Abrir carpeta de datos',
       bulk_edit_paths: 'Edición masiva de rutas de archivo',
       bulk_edit_file_paths: 'Editar rutas de archivo en masa',

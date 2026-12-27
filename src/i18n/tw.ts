@@ -1935,6 +1935,7 @@ const tw = {
     tools: {
       open_app_data_folder: '開啟 MediaChips 儲存目前資料庫、已產生的媒體檔案與應用程式資料的本機資料夾',
       open_app_folder: '開啟應用程式資料夾',
+      data_folder_title: '資料資料夾',
       open_data_folder_btn: '開啟資料資料夾',
       bulk_edit_paths: '批次編輯檔案路徑',
       bulk_edit_file_paths: '批次編輯檔案路徑',

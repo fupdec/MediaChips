@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Relinking an unavailable file now uses a compact button with a shorter label, leaving more room for the file path.
 - Show the Files & copies description directly below the settings page title.
 
+- Show the active data folder path with copy and open buttons in Database settings.
+
 - Files & copies has three compact sections for finding copies, editing file locations and matching source roots, with compact scan history and results, candidate menus and explanations in tooltips.
 - The metadata transfer settings section shows import and export options, supported formats and a link to the library.
 - Watched folder explanations are now in the built-in documentation, opened by the help button next to the section title.

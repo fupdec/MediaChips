@@ -3138,6 +3138,7 @@ const cn = {
     tools: {
       open_app_data_folder: '打开 MediaChips 存储活动数据库、生成的媒体文件和应用数据的本地文件夹',
       open_app_folder: '打开应用文件夹',
+      data_folder_title: '数据文件夹',
       open_data_folder_btn: '打开数据文件夹',
       bulk_edit_paths: '批量编辑文件路径',
       bulk_edit_file_paths: '批量编辑文件路径',
