@@ -9,7 +9,7 @@ const {stub} = await vi.hoisted(async () => {
 })
 
 vi.mock('vuetify/lib/components/VList/index.mjs', () => ({
-  VList: stub, VListItem: stub, VListItemTitle: stub, VListItemSubtitle: stub,
+  VList: stub, VListItem: stub, VListItemTitle: stub,
 }))
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => ({VIcon: stub}))
 vi.mock('vuetify', () => ({useDisplay: () => ({smAndDown: {value: false}})}))
@@ -25,33 +25,38 @@ function mount(items: SettingsNavItem[]) {
   app = createApp({render: () => h(SettingsNav, {
     modelValue: 'library',
     items: state.items,
-    sections: [{section: 'tags', title: 'Tags', href: '#tags'}],
   })})
   app.mount(host)
   return state
 }
 
 function outline() {
-  return [...host.querySelectorAll('.settings-nav__group-gap, .settings-nav__item, .settings-nav__contents a')]
+  return [...host.querySelectorAll('.settings-nav__group-gap, .settings-nav__item')]
     .map(element => {
       if (element.classList.contains('settings-nav__group-gap')) return 'gap'
-      if (!element.classList.contains('settings-nav__item')) return element.textContent?.trim()
       return element.firstElementChild?.textContent?.trim()
     })
 }
 
-it('separates groups with spacing and keeps expanded contents under their section', () => {
+it('separates groups with spacing and shows only top-level sections', () => {
   mount([...CORE_SETTINGS_TABS, {value: 'custom', icon: '', labelKey: 'custom', descKey: 'custom'}])
   expect(outline()).toEqual([
     'settingsLayout.general', 'settingsLayout.appearance', 'settingsLayout.viewing',
     'gap',
-    'settingsLayout.library', 'Tags', 'settingsLayout.processing', 'settingsLayout.maintenance',
+    'settingsLayout.library', 'settingsLayout.processing', 'settingsLayout.maintenance',
     'gap',
     'settingsLayout.copies', 'settingsLayout.connections', 'settingsLayout.database',
     'gap',
     'settingsLayout.plugins', 'settingsLayout.about', 'custom',
   ])
   expect(host.querySelectorAll('h2')).toHaveLength(0)
+  expect(host.querySelectorAll('.settings-nav a')).toHaveLength(0)
+  expect(host.querySelector('.settings-nav__description')).toBeNull()
+  const rows = [...host.querySelectorAll('.settings-nav__item')]
+  CORE_SETTINGS_TABS.forEach((item, index) => {
+    expect(rows[index].textContent).toContain(item.labelKey)
+    expect(rows[index].textContent).not.toContain(item.descKey)
+  })
 })
 
 it('adds spacing only between visible groups when some sections are hidden', async () => {

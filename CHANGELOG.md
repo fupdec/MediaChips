@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - You can stop a source-root match, preview or suggestion search while it is still running.
 
 ### Changed
+
+- Settings navigation shows only the main categories, without subsection links or descriptions that expand on hover.
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.
 

@@ -28,25 +28,7 @@
             </span>
           </template>
           <v-list-item-title>{{ t(item.labelKey) }}</v-list-item-title>
-          <div class="settings-nav__description">
-            <v-list-item-subtitle class="settings-nav__subtitle">
-              {{ t(item.descKey) }}
-            </v-list-item-subtitle>
-          </div>
         </v-list-item>
-        <div v-if="item.value === modelValue && sections?.length" class="settings-nav__contents">
-          <template v-for="(section, index) in sections" :key="section.section">
-            <h3
-              v-if="section.groupTitle && section.groupTitle !== sections[index - 1]?.groupTitle"
-              class="settings-nav__contents-heading"
-            >{{ section.groupTitle }}</h3>
-            <a
-              :href="section.href"
-              :aria-current="activeSection === section.section ? 'location' : undefined"
-              @click.prevent="emit('select-section', section.section)"
-            >{{ section.title }}</a>
-          </template>
-        </div>
       </template>
     </v-list>
   </nav>
@@ -68,13 +50,10 @@ export interface SettingsNavItem {
 const props = defineProps<{
   modelValue: string
   items: SettingsNavItem[]
-  sections?: Array<{section: string; title: string; href: string; groupTitle?: string}>
-  activeSection?: string
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
-  'select-section': [section: string]
   'select-tab': []
 }>()
 
@@ -118,43 +97,6 @@ const selected = computed({
   height: 16px;
 }
 
-.settings-nav__contents {
-  display: grid;
-  gap: 2px;
-  /* Same 6px as .settings-nav__item so expanded/collapsed section gaps match. */
-  margin: 0 0 6px 26px;
-  padding-left: 16px;
-  border-left: 1px solid rgba(var(--v-theme-primary), .2);
-}
-
-.settings-nav__contents-heading {
-  margin: 14px 8px 4px;
-  color: rgba(var(--v-theme-on-surface), .85);
-  font-size: .75rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.settings-nav__contents-heading:first-child {
-  margin-top: 4px;
-}
-
-.settings-nav__contents a {
-  padding: 6px 8px;
-  border-radius: 6px;
-  color: rgba(var(--v-theme-on-surface), .7);
-  text-decoration: none;
-  font-size: .8125rem;
-  line-height: 1.4;
-}
-
-.settings-nav__contents a:hover,
-.settings-nav__contents a:focus-visible,
-.settings-nav__contents a[aria-current] {
-  color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), .08);
-}
-
 .settings-nav__list {
   overflow: visible;
   background: transparent;
@@ -189,7 +131,7 @@ const selected = computed({
 .settings-nav__item.v-list-item--three-line :deep(.v-list-item__prepend) {
   margin-top: 0 !important;
   padding-top: 0 !important;
-  align-self: flex-start !important;
+  align-self: center !important;
 }
 
 .settings-nav__item :deep(.v-list-item__spacer) {
@@ -221,56 +163,6 @@ const selected = computed({
   line-height: 1.3;
   margin-bottom: 0;
   color: rgba(var(--v-theme-on-surface), 0.92);
-}
-
-.settings-nav__description {
-  display: none;
-}
-
-.settings-nav__subtitle {
-  min-height: 0;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  line-height: 1.35;
-  opacity: 0.72;
-}
-
-@media (min-width: 960px) {
-  .settings-nav__item.v-list-item--active {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    /* Keep the sticky item opaque so scrolling links don't show through it. */
-    background:
-      linear-gradient(rgba(var(--v-theme-primary), .1), rgba(var(--v-theme-primary), .1)),
-      rgb(var(--v-theme-background));
-  }
-}
-
-@media (hover: hover) {
-  .settings-nav__description {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    visibility: hidden;
-    transition: grid-template-rows 180ms ease, opacity 180ms ease, visibility 180ms;
-  }
-
-  .settings-nav__item:not(.v-list-item--active):hover .settings-nav__description {
-    grid-template-rows: 1fr;
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-nav__description {
-    transition: none;
-  }
 }
 
 .settings-nav__list--compact .settings-nav__item {
