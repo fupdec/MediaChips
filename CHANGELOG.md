@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed the simplified view and its settings switch. Everyone now sees the full interface, regardless of their previous setting.
 
+- Relinking an unavailable file now uses a compact button with a shorter label, leaving more room for the file path.
+- Show the Files & copies description directly below the settings page title.
+
+- Files & copies has three compact sections for finding copies, editing file locations and matching source roots, with compact scan history and results, candidate menus and explanations in tooltips.
+- Group Files & copies into discovery and path management, with per-file actions in scan history and one Edit paths button for folder and text replacements.
+
+- Files & copies now shows separate banners explaining when to change a root folder or replace text in paths.
+
 - Settings → Processing → AI upscale models is more compact: catalog rows are denser, and the longer notes sit behind info buttons.
 - Files & copies is one scrolling list of path edits, extra copies and source-root matching.
 - Maintenance keeps library preparation and diagnostics together with the matching tools in health-guide order: previews, fingerprints, codec data, CLIP, faces, duplicates, tag-image upscaling and missing files. Media processing keeps chapters, automatic tags and Local AI. Old Maintenance links still open the matching section.
@@ -40,6 +48,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OneDrive and Dropbox are no longer marked as beta.
 
 ### Fixed
+
+- The clear buttons in the source-root mapping fields now empty the local and remote folder paths.
+
+- Show the stop icon on the button that cancels a source-root suggestion search in the compact settings layout.
+
+- Align the source mapping spot-check description with its label and make both toggle the switch.
+
+- Long paths in copy discovery history no longer widen the Files & copies settings panel.
 
 - Similar file searches now cover the entire library or filtered selection, including more than 5,000 files.
 

@@ -118,6 +118,35 @@ describe('source root mapping', () => {
     expect(preferred.copies.some(copy => copy.path.startsWith('nas://'))).toBe(true)
   })
 
+  it('stops preview when the request is aborted instead of marking files missing', async () => {
+    writePair('clip.mp4', 'same-bytes')
+    const controller = new AbortController()
+    const blocked: MappingOpen = async (current, alias, signal) => {
+      const opened = await open(current, alias, signal)
+      return {
+        adapter: {
+          ...opened.adapter,
+          async stat() {
+            controller.abort()
+            signal.throwIfAborted()
+            throw new Error('unreachable')
+          },
+        },
+        close: opened.close,
+      }
+    }
+    await expect(previewStorageRootLink(db, roots(), controller.signal, blocked)).rejects.toThrow()
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM storageSourceAliases').get()).toEqual({n: 0})
+  })
+
+  it('does not map roots when confirm is aborted during inspection', async () => {
+    writePair('clip.mp4', 'same-bytes')
+    const controller = new AbortController()
+    controller.abort()
+    await expect(confirmStorageRootLink(db, roots(), controller.signal, open, openCopy)).rejects.toThrow()
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM storageSourceAliases').get()).toEqual({n: 0})
+  })
+
   it('keeps volume remap rewriting local alias roots without touching NAS aliases', async () => {
     writePair('clip.mp4', 'same-bytes')
     await confirmStorageRootLink(db, roots(), new AbortController().signal, open, openCopy)

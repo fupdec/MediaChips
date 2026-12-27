@@ -219,7 +219,7 @@ const en = {
     "onFolderHint": "Look for copies among new files.",
     "onReconnect": "When a drive reconnects",
     "onReconnectHint": "Check sources that are available again.",
-    "foldersTitle": "Find copies in folders",
+    "foldersTitle": 'Find files and copies',
     "foldersHint": "Add folders on this computer or a network drive.",
     "moreMatches": "More matches",
     "stricter": "Stricter matching",
@@ -297,6 +297,10 @@ const en = {
 },
 
   copyDiscovery: {
+    compact: {moved: "Moved", matches: "Matches", catalog: "In catalog", relink: "Relink", choose: "Choose", items: {candidate: "Waiting", checking: "Comparing", proposed: "Match", relink: "Moved", attached: "Linked", unmatched: "No match", ambiguous: "Multiple cards", existing: "In catalog", failed: "Error", dismissed: "Ignored"}},
+    find_copies: 'Find copies',
+    edit_paths: 'Edit paths',
+    manage_paths: 'File locations',
     browse_source: 'Choose a folder in {name}',
     saved_sources: 'Saved sources',
     pause: 'Pause',

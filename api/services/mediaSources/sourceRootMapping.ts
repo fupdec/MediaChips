@@ -150,6 +150,7 @@ async function inspectPair(db: ApiDb, left: StorageAliasInput, right: StorageAli
       try {
         file = await statAliasFile(db, to, resource.relativePath, signal, open)
       } catch {
+        signal.throwIfAborted()
         items.push({mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath, toPath, status: 'missing', size: resource.size})
         continue
       }
@@ -276,10 +277,11 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
   open: MappingOpen = defaultOpen, openCopy: OpenCopySource = openCopySource) {
   const pinned = pinSourceDb(db)
   db = pinned.db
-  const source = mapStorageRoots(db, input)
   const left = normalizeAlias(input.left)
   const right = normalizeAlias(input.right)
   const inspected = await inspectPair(db, left, right, signal, open)
+  signal.throwIfAborted()
+  const source = mapStorageRoots(db, input)
   const done: SourceRootLinkItem[] = []
   const method = copyVerificationMethod(db)
   let sampled = 0
@@ -291,6 +293,7 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
       const toAlias = relativeUnderAlias(item.toPath, left) != null ? left : right
       file = await statAliasFile(db, toAlias, item.relativePath, signal, open)
     } catch {
+      signal.throwIfAborted()
       done.push({...item, status: 'missing'})
       continue
     }
@@ -310,6 +313,7 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
           continue
         }
       } catch {
+        signal.throwIfAborted()
         done.push({...item, status: 'sample_mismatch'})
         continue
       }

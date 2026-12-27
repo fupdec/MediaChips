@@ -86,6 +86,23 @@ describe('source root suggestions', () => {
     })).toEqual([])
   })
 
+  it('stops looking for matching sources when the request is aborted', async () => {
+    const files = Array.from({length: 10}, (_, index) => {
+      const name = `clip-${index}.mp4`
+      addLocal(name, `contents-${index}-xxxxxxxxxx`)
+      return {name, size: fs.statSync(path.join(localRoot, name)).size}
+    })
+    const controller = new AbortController()
+    await expect(refreshSourceRootSuggestions(db, controller.signal, {
+      connectionId: CONNECTION,
+      openRemote: async () => {
+        controller.abort()
+        return remoteAdapter(files)
+      },
+    })).rejects.toThrow()
+    expect(listSourceRootSuggestions(db)).toEqual([])
+  })
+
   it('suggests mapping after a copy check finds many files of another folder', () => {
     const other = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-suggest-other-'))
     try {

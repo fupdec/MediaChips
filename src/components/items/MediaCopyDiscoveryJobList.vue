@@ -4,7 +4,7 @@
     :items="jobs"
     item-key="id"
     :item-height="100"
-    :max-height="320"
+    :max-height="maxHeight ?? 320"
     role="region"
     :aria-label="historyLabel"
     tabindex="0"
@@ -23,6 +23,6 @@
 <script setup lang="ts">
 import type {CopyDiscoveryJob} from '@shared/copyDiscovery'
 
-defineProps<{jobs: CopyDiscoveryJob[]; history: boolean; historyLabel?: string}>()
+defineProps<{jobs: CopyDiscoveryJob[]; history: boolean; historyLabel?: string; maxHeight?: number}>()
 defineSlots<{default(props: {job: CopyDiscoveryJob}): unknown}>()
 </script>

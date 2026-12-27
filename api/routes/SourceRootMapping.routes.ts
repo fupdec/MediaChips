@@ -30,10 +30,20 @@ export default function registerSourceRootMapping(app: Express, db: ApiDb) {
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next() })
   const handle = (action: (req: Request, res: Response) => unknown) => async (req: Request, res: Response) => {
     try { await action(req, res) } catch (err) {
+      if (res.headersSent || res.writableEnded) return
       const error = err as {status?: number; code?: string}
       res.status(err instanceof z.ZodError ? 400 : error.status || 500).json({code: error.code || 'source_mapping_failed'})
     }
   }
+  const withAbort = (timeoutMs: number, action: (req: Request, res: Response, signal: AbortSignal) => unknown) =>
+    handle(async (req, res) => {
+      const controller = new AbortController()
+      const abort = () => controller.abort()
+      res.once('close', abort)
+      try {
+        await action(req, res, AbortSignal.any([controller.signal, AbortSignal.timeout(timeoutMs)]))
+      } finally { res.removeListener('close', abort) }
+    })
   const requireRemote = (input: {left: {kind: string}; right: {kind: string}}) => {
     if (input.left.kind === 'local' && input.right.kind === 'local') return
     if (!canUseProFeature('nas_sources') && !canUseProFeature('cloud_sources')) {
@@ -42,8 +52,8 @@ export default function registerSourceRootMapping(app: Express, db: ApiDb) {
   }
   router.get('/', handle((_req, res) => res.json({sources: listStorageSources(db)})))
   router.get('/matches', handle((_req, res) => res.json({suggestions: listSourceRootSuggestions(db)})))
-  router.post('/matches/refresh', handle(async (_req, res) => {
-    res.json({suggestions: await refreshSourceRootSuggestions(db, AbortSignal.timeout(120_000))})
+  router.post('/matches/refresh', withAbort(120_000, async (_req, res, signal) => {
+    res.json({suggestions: await refreshSourceRootSuggestions(db, signal)})
   }))
   router.post('/matches/:id/dismiss', handle((req, res) => {
     res.json({suggestions: dismissSourceRootSuggestion(db, z.string().uuid().parse(req.params.id))})
@@ -57,15 +67,15 @@ export default function registerSourceRootMapping(app: Express, db: ApiDb) {
       })),
     })
   }))
-  router.post('/preview', express.json(), handle(async (req, res) => {
+  router.post('/preview', express.json(), withAbort(120_000, async (req, res, signal) => {
     const input = MapSchema.parse(req.body)
     requireRemote(input)
-    res.json(await previewStorageRootLink(db, input, AbortSignal.timeout(120_000)))
+    res.json(await previewStorageRootLink(db, input, signal))
   }))
-  router.post('/confirm', express.json(), handle(async (req, res) => {
+  router.post('/confirm', express.json(), withAbort(300_000, async (req, res, signal) => {
     const input = MapSchema.parse(req.body)
     requireRemote(input)
-    const result = await confirmStorageRootLink(db, input, AbortSignal.timeout(300_000))
+    const result = await confirmStorageRootLink(db, input, signal)
     if (input.suggestionId) acceptSourceRootSuggestion(db, input.suggestionId)
     res.json(result)
   }))

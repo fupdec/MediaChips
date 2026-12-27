@@ -47,7 +47,7 @@ Find missing treats a card as present when the main path or any verified copy is
 readable. A folder scan does not offer a verified copy as a new import.
 
 
-Open **Settings → Files & copies → Find copies in folders**,
+Open **Settings → Files & copies → Find files and copies**,
 or expand **File copies** in a media card. Enter one server folder or
 file path per line and start the background search. A card-level search targets
 that card. The settings search considers every active card, across media types.
@@ -156,7 +156,7 @@ One discovery job runs at a time. It shares source locks with managed original
 operations and catalog updates, so a move or transfer cannot race attachment.
 Library/connection changes and stale catalog snapshots prevent late publication.
 The current limit is 32 input roots and 100,000 discovered media files/directories.
-The UI shows the latest 20 jobs and up to 200 results per job, prioritizing conflicts
+Expand check history and the results of a check to review individual files, select candidates or undo attachments. The UI shows the latest 20 jobs and up to 200 results per job, prioritizing conflicts
 and errors; counts include all items. Remote validation uses adapter fixtures, not
 live NAS/Drive interoperability tests.
 

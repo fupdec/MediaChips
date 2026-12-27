@@ -34,8 +34,8 @@
                 </div>
               </div>
               <div class="media-copies__actions">
-                <v-btn v-if="needsRelink(copy)" class="media-copies__relink" color="primary" variant="tonal" size="small"
-                  prepend-icon="mdi-file-link-outline" @click="pathDialogs?.relink()">{{ t('media.relink.locate') }}</v-btn>
+                <v-btn v-if="needsRelink(copy)" type="button" class="media-copies__relink" color="primary" variant="tonal" size="small"
+                  prepend-icon="mdi-file-link-outline" v-tooltip:top="t('media.relink.locate')" @click="pathDialogs?.relink()">{{ t('copyDiscovery.compact.relink') }}</v-btn>
                 <v-btn v-if="multiple && (copy.verified || copy.id === data.preferredId)" class="media-copies__action" :class="{'media-copies__action--active': copy.id === data.preferredId}"
                   :icon="copy.id === data.preferredId ? 'mdi-star' : 'mdi-star-outline'" variant="text" size="small" :aria-pressed="copy.id === data.preferredId"
                   v-tooltip:top="t(copy.id === data.preferredId ? 'copies.unprefer' : 'copies.prefer')" :aria-label="t('copies.prefer') + ': ' + copyDisplayPath(copy.path)"
@@ -97,6 +97,7 @@
                     :media-id="mediaId"
                     :show-heading="false"
                     compact
+                    minimal
                     collapse-history
                     @changed="load"
                     @active="onDiscoveryActive"
@@ -304,7 +305,11 @@ watch([mediaId, () => props.media.path], ([id], [oldId]) => { if (id === oldId) 
   &__actions { display: flex; align-items: center; flex-shrink: 0; gap: 2px; }
   &__action { width: 28px; height: 28px; color: rgba(var(--v-theme-on-surface), .6); }
   &__action:hover, &__action--active { color: rgb(var(--v-theme-primary)); }
-  &__relink { border-radius: 8px; font-size: .75rem; letter-spacing: 0; }
+  // The edit dialog otherwise makes every text button at least 36–40px tall.
+  &__relink { height: 28px; min-height: 28px !important; min-width: 0; margin-inline-end: 4px; padding: 0 10px; border-radius: 8px; font-size: .75rem !important; letter-spacing: 0; text-transform: none; text-decoration: none; }
+  &__relink:hover, &__relink:focus { text-decoration: none; }
+  &__relink :deep(.v-btn__prepend) { margin-inline: 0 4px; }
+  &__relink :deep(.v-btn__prepend .v-icon) { font-size: 16px; }
   &__automatic { margin: 0 2px; font-size: .6875rem; color: rgba(var(--v-theme-on-surface), .6); }
   &__add-fields { display: flex; align-items: center; gap: 8px; }
   &__add-fields > .v-input { min-width: 0; }

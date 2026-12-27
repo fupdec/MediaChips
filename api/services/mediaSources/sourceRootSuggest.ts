@@ -176,6 +176,7 @@ export async function refreshSourceRootSuggestions(db: ApiDb, signal: AbortSigna
         if (score.suggest) rememberSuggestion(db, left, remoteRoot, score)
       }
     } catch {
+      signal.throwIfAborted()
       /* An unavailable source cannot produce a suggestion. */
     } finally { adapter?.close() }
   }
@@ -191,7 +192,10 @@ export async function refreshSourceRootSuggestions(db: ApiDb, signal: AbortSigna
           const localFiles = await listSourceFiles(localAdapter, localRoot, signal)
           const score = scoreRootOverlap(localFiles, remoteFiles)
           if (score.suggest) rememberSuggestion(db, left, alias, score)
-        } catch { /* Skip unreadable mounts. */ }
+        } catch {
+          signal.throwIfAborted()
+          /* Skip unreadable mounts. */
+        }
       }
     }
   }

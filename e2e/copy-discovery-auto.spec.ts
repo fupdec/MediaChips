@@ -39,16 +39,18 @@ test('persists automatic trigger switches and identifies why a job started', asy
   await page.goto('/settings?tab=maintenance&section=copy_discovery')
   await waitForAppShell(page); await dismissOnboardingIfVisible(page)
   await page.getByTestId('copy-discovery').locator('.copy-discovery__group > summary').click()
-  await expect(page.getByTestId('copy-discovery').getByText(/^(After import|После импорта)$/)).toBeVisible()
+  await page.getByTestId('copy-discovery').locator('.copy-discovery__job-icon').hover()
+  await expect(page.getByRole('tooltip').filter({hasText: /After import|После импорта/})).toBeVisible()
 })
 
 test('scrolls through a long check history without rendering every job', async ({page}) => {
   await disableFeatureHints(page)
+  const longPath = `/Archive/${'x'.repeat(220)}.mp4`
   const jobs: CopyDiscoveryJob[] = Array.from({length: 20}, (_, index) => ({
     id: `check-${index}`,
     state: index % 2 ? 'failed' : 'completed',
     method: 'oshash',
-    roots: [{key: `/Archive/Check ${index + 1}`}],
+    roots: index === 1 ? [{key: longPath}] : [{key: `/Archive/Check ${index + 1}`}],
     mediaId: null,
     createdAt: '2026-10-19',
     updatedAt: '2026-10-19',
@@ -67,6 +69,9 @@ test('scrolls through a long check history without rendering every job', async (
   const history = page.getByTestId('copy-discovery').getByRole('region', {name: /20/})
   const lastJob = history.getByText('/Archive/Check 20', {exact: true})
   await expect(history.getByText('/Archive/Check 1', {exact: true})).toBeVisible()
+  await expect(history.getByTitle(longPath)).toBeVisible()
+  const stack = page.locator('.files-copies')
+  expect(await stack.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
   await expect(lastJob).toHaveCount(0)
   await history.scrollIntoViewIfNeeded()
   // Rows are measured as Vuetify renders them, so the scroll height grows after each jump to the end.

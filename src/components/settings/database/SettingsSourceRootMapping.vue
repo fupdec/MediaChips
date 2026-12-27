@@ -1,23 +1,35 @@
 <template>
-  <section id="settings-source-mapping" class="duplicates-panel source-mapping" data-testid="source-root-mapping">
-    <div class="duplicates-panel__heading">
-      <span class="duplicates-panel__icon"><v-icon size="20">mdi-folder-swap-outline</v-icon></span>
-      <div>
-        <h3>{{ t('sourceMapping.title') }}</h3>
-        <p>{{ t('sourceMapping.hint') }}</p>
+  <section class="source-mapping" :class="{'source-mapping--minimal': minimal}" data-testid="source-root-mapping">
+    <p v-if="!minimal" class="text-body-2 text-medium-emphasis">{{ t('sourceMapping.hint') }}</p>
+    <Teleport :to="suggestionToolsTarget || suggestionsTarget || 'body'" :disabled="!suggestionToolsTarget && !suggestionsTarget">
+    <div class="source-mapping__toolbar" :class="{'source-mapping__toolbar--minimal': minimal}">
+      <p v-if="!minimal" class="source-mapping__toolbar-hint">{{ t('sourceMapping.suggestion_hint') }}</p>
+      <div class="source-mapping__toolbar-actions">
+        <span v-if="minimal" v-tooltip:top="t('sourceMapping.refresh_suggestions')" class="source-mapping__icon-action">
+          <v-btn icon="mdi-magnify" size="small" variant="text" rounded="lg"
+            :aria-label="t('sourceMapping.refresh_suggestions')"
+            :loading="pending && action === 'refresh'" :disabled="pending" @click="refreshSuggestions" />
+        </span>
+        <v-btn v-else size="small" variant="tonal" rounded="lg" prepend-icon="mdi-magnify"
+          :loading="pending && action === 'refresh'" :disabled="pending" @click="refreshSuggestions">
+          {{ t('sourceMapping.refresh_suggestions') }}
+        </v-btn>
+        <template v-if="pending && action === 'refresh'">
+          <v-btn v-if="minimal" size="small" variant="tonal" color="error" rounded="lg" icon="mdi-stop"
+            :aria-label="t('common.stop')" :title="t('common.stop')"
+            data-testid="source-root-mapping-stop" @click="stop" />
+          <v-btn v-else size="small" variant="tonal" color="error" rounded="lg" prepend-icon="mdi-stop"
+            data-testid="source-root-mapping-stop" @click="stop">
+            {{ t('common.stop') }}
+          </v-btn>
+        </template>
       </div>
     </div>
+    </Teleport>
 
-    <div class="source-mapping__toolbar">
-      <p class="source-mapping__toolbar-hint">{{ t('sourceMapping.suggestion_hint') }}</p>
-      <v-btn size="small" variant="tonal" rounded="lg" prepend-icon="mdi-magnify"
-        :loading="pending && action === 'refresh'" :disabled="pending" @click="refreshSuggestions">
-        {{ t('sourceMapping.refresh_suggestions') }}
-      </v-btn>
-    </div>
-
+    <Teleport :to="suggestionsTarget || 'body'" :disabled="!suggestionsTarget">
     <div v-if="suggestions.length" class="source-mapping__suggestions">
-      <article v-for="suggestion in suggestions" :key="suggestion.id" class="source-mapping__suggestion">
+      <article v-for="suggestion in suggestions" :key="suggestion.id" class="source-mapping__suggestion" :class="{'source-mapping__suggestion--minimal': minimal}">
         <div class="source-mapping__pair">
           <div class="source-mapping__pair-side">
             <v-icon size="18" aria-hidden="true">{{ aliasIcon(suggestion.left) }}</v-icon>
@@ -29,13 +41,28 @@
             <span :title="aliasPath(suggestion.right)">{{ aliasPath(suggestion.right) }}</span>
           </div>
         </div>
-        <p class="source-mapping__match">{{ t('sourceMapping.suggestion_match', {count: suggestion.matchCount, overlap: Math.round(suggestion.overlap * 100)}) }}</p>
+        <SettingsInfoHint v-if="minimal" v-slot="{props: tooltipProps}"
+          :text="[t('sourceMapping.suggestion_match', {count: suggestion.matchCount, overlap: Math.round(suggestion.overlap * 100)}), t('sourceMapping.suggestion_hint')]">
+          <p v-bind="tooltipProps" class="source-mapping__match source-mapping__match--minimal" tabindex="0"
+            :aria-label="t('sourceMapping.suggestion_match', {count: suggestion.matchCount, overlap: Math.round(suggestion.overlap * 100)})">
+            <v-icon size="15" aria-hidden="true">mdi-file-multiple-outline</v-icon>
+            <span>{{ suggestion.matchCount }}</span>
+            <strong>{{ Math.round(suggestion.overlap * 100) }}%</strong>
+          </p>
+        </SettingsInfoHint>
+        <p v-else class="source-mapping__match">{{ t('sourceMapping.suggestion_match', {count: suggestion.matchCount, overlap: Math.round(suggestion.overlap * 100)}) }}</p>
         <div class="source-mapping__suggestion-actions">
           <v-btn size="small" variant="flat" color="primary" rounded="lg" :disabled="pending" @click="review(suggestion)">{{ t('sourceMapping.suggestion_review') }}</v-btn>
-          <v-btn size="small" variant="text" rounded="lg" :disabled="pending" @click="dismiss(suggestion.id)">{{ t('sourceMapping.suggestion_dismiss') }}</v-btn>
+          <span v-if="minimal" v-tooltip:top="t('sourceMapping.suggestion_dismiss')" class="source-mapping__icon-action">
+            <v-btn icon="mdi-close" size="small" variant="text" rounded="lg" :disabled="pending"
+              :aria-label="t('sourceMapping.suggestion_dismiss')" @click="dismiss(suggestion.id)" />
+          </span>
+          <v-btn v-else size="small" variant="text" rounded="lg" :disabled="pending" @click="dismiss(suggestion.id)">{{ t('sourceMapping.suggestion_dismiss') }}</v-btn>
         </div>
       </article>
     </div>
+
+    </Teleport>
 
     <v-alert v-if="!connections.length" type="info" variant="tonal" density="compact" class="source-mapping__alert">
       {{ t('sourceMapping.no_connections') }}
@@ -45,12 +72,13 @@
       <div class="source-mapping__side">
         <div class="source-mapping__side-head">
           <span class="source-mapping__side-icon"><v-icon size="18">mdi-folder-outline</v-icon></span>
-          <div>
+          <div :class="{'source-mapping__side-title': minimal}">
             <strong>{{ t('sourceMapping.local_side') }}</strong>
-            <p>{{ t('sourceMapping.local_root_hint') }}</p>
+            <SettingsInfoHint v-if="minimal" :text="t('sourceMapping.local_root_hint')" />
+            <p v-else>{{ t('sourceMapping.local_root_hint') }}</p>
           </div>
         </div>
-        <v-text-field v-model="localRoot" :label="t('sourceMapping.local_root')" :placeholder="t('sourceMapping.local_placeholder')"
+        <v-text-field :model-value="localRoot" @update:model-value="localRoot = $event ?? ''" :label="t('sourceMapping.local_root')" :placeholder="t('sourceMapping.local_placeholder')"
           variant="outlined" density="compact" rounded="lg" hide-details clearable :disabled="pending"
           @keyup.enter="canPreview && preview()">
           <template #append-inner>
@@ -60,7 +88,10 @@
           </template>
         </v-text-field>
         <div v-if="volumes.length" class="source-mapping__volumes">
-          <span>{{ t('sourceMapping.volumes') }}</span>
+          <span v-if="minimal" v-tooltip:top="t('sourceMapping.volumes')" class="source-mapping__volumes-icon" tabindex="0" role="img" :aria-label="t('sourceMapping.volumes')">
+            <v-icon size="18" aria-hidden="true">mdi-harddisk</v-icon>
+          </span>
+          <span v-else>{{ t('sourceMapping.volumes') }}</span>
           <v-chip v-for="volume in volumes" :key="volume.rootKey" size="small" variant="tonal" rounded="lg"
             :disabled="pending" :title="volume.rootKey" @click="localRoot = volume.rootKey">
             {{ volume.label }}
@@ -75,9 +106,10 @@
       <div class="source-mapping__side">
         <div class="source-mapping__side-head">
           <span class="source-mapping__side-icon"><v-icon size="18">mdi-nas</v-icon></span>
-          <div>
+          <div :class="{'source-mapping__side-title': minimal}">
             <strong>{{ t('sourceMapping.remote_side') }}</strong>
-            <p>{{ t('sourceMapping.remote_root_hint') }}</p>
+            <SettingsInfoHint v-if="minimal" :text="t('sourceMapping.remote_root_hint')" />
+            <p v-else>{{ t('sourceMapping.remote_root_hint') }}</p>
           </div>
         </div>
         <v-select v-model="connectionId" :items="connectionItems" item-title="title" item-value="value"
@@ -94,7 +126,7 @@
             <v-list-item v-bind="itemProps" :prepend-icon="item.raw.icon" :subtitle="item.raw.subtitle" />
           </template>
         </v-select>
-        <v-text-field v-model="remoteRoot" :label="t('sourceMapping.remote_root')" :placeholder="t('sourceMapping.remote_root_placeholder')"
+        <v-text-field :model-value="remoteRoot" @update:model-value="remoteRoot = $event ?? ''" :label="t('sourceMapping.remote_root')" :placeholder="t('sourceMapping.remote_root_placeholder')"
           variant="outlined" density="compact" rounded="lg" hide-details clearable :disabled="pending || !connectionId"
           @keyup.enter="canPreview && preview()">
           <template #append-inner>
@@ -107,31 +139,57 @@
       </div>
     </div>
 
-    <div class="source-mapping__options">
-      <v-switch v-model="sample" color="primary" density="compact" hide-details inset :disabled="pending"
-        :label="t('sourceMapping.sample')" />
-      <p>{{ t('sourceMapping.sample_hint') }}</p>
+    <div class="source-mapping__controls" :class="{'source-mapping__controls--minimal': minimal}">
+    <div class="source-mapping__sample-row">
+    <v-switch v-model="sample" color="primary" hide-details inset :disabled="pending"
+      class="settings-switch settings-switch--with-description source-mapping__sample"
+      data-testid="source-mapping-sample">
+      <template #label>
+        <span class="d-flex flex-column ml-4">
+          <span class="text-body-1 text-high-emphasis">{{ t('sourceMapping.sample') }}</span>
+          <span v-if="!minimal" class="text-caption text-medium-emphasis mt-1">{{ t('sourceMapping.sample_hint') }}</span>
+        </span>
+      </template>
+    </v-switch>
+    <SettingsInfoHint v-if="minimal" :text="t('sourceMapping.sample_hint')" />
     </div>
 
     <div class="source-mapping__actions">
-      <v-btn variant="tonal" rounded="lg" prepend-icon="mdi-file-compare"
+      <v-btn v-tooltip:top="minimal ? t('sourceMapping.preview') : ''" variant="tonal" rounded="lg" prepend-icon="mdi-file-compare"
+        :aria-label="minimal ? t('sourceMapping.preview') : undefined"
         :loading="pending && action === 'preview'" :disabled="pending || !canPreview" @click="preview">
-        {{ t('sourceMapping.preview') }}
+        {{ minimal ? t('common.preview') : t('sourceMapping.preview') }}
       </v-btn>
       <v-btn variant="flat" color="primary" rounded="lg" prepend-icon="mdi-link-variant"
         :loading="pending && action === 'confirm'" :disabled="pending || !canConfirm" @click="confirm">
         {{ t('sourceMapping.confirm') }}
       </v-btn>
+      <v-btn v-if="pending && (action === 'preview' || action === 'confirm')" variant="tonal" color="error" rounded="lg"
+        prepend-icon="mdi-stop" data-testid="source-root-mapping-stop" @click="stop">
+        {{ t('common.stop') }}
+      </v-btn>
+    </div>
     </div>
 
+    <Teleport :to="suggestionsTarget || 'body'" :disabled="!suggestionsTarget || !suggestionError">
     <v-alert v-if="error" type="error" variant="tonal" density="compact" class="source-mapping__alert" role="alert">{{ error }}</v-alert>
 
+    </Teleport>
     <div v-if="report" class="source-mapping__report" data-testid="source-root-mapping-report">
       <div class="source-mapping__stats">
-        <div v-for="stat in reportStats" :key="stat.key" class="source-mapping__stat" :class="{'source-mapping__stat--alert': stat.alert && stat.value}">
-          <strong>{{ stat.value }}</strong>
-          <span>{{ t('sourceMapping.stats.' + stat.key) }}</span>
-        </div>
+        <template v-for="stat in reportStats" :key="stat.key">
+          <SettingsInfoHint v-if="minimal && (stat.key === 'linked' || stat.value)" v-slot="{props: tooltipProps}" :text="t('sourceMapping.stats.' + stat.key)">
+            <div v-bind="tooltipProps" tabindex="0" class="source-mapping__stat source-mapping__stat--minimal" :class="{'source-mapping__stat--alert': stat.alert && stat.value}">
+              <v-icon size="18" aria-hidden="true">{{ reportIcons[stat.key] }}</v-icon>
+              <strong>{{ stat.value }}</strong>
+              <span class="source-mapping__sr">{{ t('sourceMapping.stats.' + stat.key) }}</span>
+            </div>
+          </SettingsInfoHint>
+          <div v-else-if="!minimal" class="source-mapping__stat" :class="{'source-mapping__stat--alert': stat.alert && stat.value}">
+            <strong>{{ stat.value }}</strong>
+            <span>{{ t('sourceMapping.stats.' + stat.key) }}</span>
+          </div>
+        </template>
       </div>
       <p v-if="!canConfirm && report" class="source-mapping__stale">{{ t('sourceMapping.preview_stale') }}</p>
       <details v-if="problemItems.length" class="source-mapping__problems">
@@ -170,16 +228,21 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {apiClient} from '@/services/apiClient'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
+import SettingsInfoHint from '@/components/settings/SettingsInfoHint.vue'
 import {listCloudFolders} from '@/services/cloudFolderBrowse'
 import {listNasDirectory, nasBrowserPath, nasRelativePath} from '@/services/nasBrowse'
 import type {BrowseDirectoryLoader} from '@/services/typedApi/browse'
 import type {SourceRootLinkItem, SourceRootLinkReport, SourceRootSuggestion, StorageAliasInput, StorageSource} from '@shared/sourceRootMapping'
 import type {NasConnection} from '@shared/nas'
 import type {CloudAccount} from '@shared/cloudAccounts'
+
+const props = defineProps<{suggestionsTarget?: HTMLElement; suggestionToolsTarget?: HTMLElement; minimal?: boolean}>()
+const emit = defineEmits<{mappingChanged: []; review: []; suggestionsChanged: [count: number, reveal?: boolean]}>()
+defineExpose({reload: () => load().catch(() => {})})
 
 type ConnectionOption = {
   id: string
@@ -199,6 +262,7 @@ const sample = ref(false)
 const pending = ref(false)
 const action = ref<'refresh' | 'preview' | 'confirm' | 'dismiss' | ''>('')
 const error = ref('')
+const suggestionError = ref(false)
 const report = ref<SourceRootLinkReport | null>(null)
 const previewKey = ref('')
 const sources = ref<StorageSource[]>([])
@@ -213,6 +277,9 @@ const browserTitles = ref<Record<string, string>>({})
 let pathFromBrowser = (path: string) => path
 let remoteLabelFromBrowser = (_path: string) => ''
 const remoteRootLabel = ref('')
+let abort: AbortController | null = null
+const requestConfig = (signal: AbortSignal) => ({signal, timeout: 0})
+const stopped = (signal: AbortSignal) => signal.aborted
 
 const connectionItems = computed(() => connections.value.map(connection => ({
   title: connection.name, value: connection.id, subtitle: connection.subtitle, icon: connection.icon, raw: connection,
@@ -239,6 +306,14 @@ const reportStats = computed(() => {
     {key: 'sampleMismatch', value: current.sampleMismatch, alert: true},
   ]
 })
+const reportIcons: Record<string, string> = {
+  linked: 'mdi-link-variant',
+  alreadyLinked: 'mdi-check-all',
+  missing: 'mdi-file-question-outline',
+  sizeMismatch: 'mdi-resize',
+  occupied: 'mdi-file-lock-outline',
+  sampleMismatch: 'mdi-file-alert-outline',
+}
 const problemItems = computed(() => (report.value?.items || []).filter((item: SourceRootLinkItem) => item.status !== 'linked' && item.status !== 'already_linked'))
 
 const aliasIcon = (alias: StorageAliasInput) => {
@@ -289,6 +364,7 @@ async function load() {
 }
 
 function review(suggestion: SourceRootSuggestion) {
+  emit('review')
   const local = suggestion.left.kind === 'local' ? suggestion.left : suggestion.right
   const remote = suggestion.left.kind === 'local' ? suggestion.right : suggestion.left
   localRoot.value = local.rootKey
@@ -300,40 +376,67 @@ function review(suggestion: SourceRootSuggestion) {
   void preview()
 }
 
+function stop() {
+  abort?.abort()
+}
+
+async function run(next: typeof action.value, work: (signal: AbortSignal) => Promise<void>) {
+  abort?.abort()
+  const controller = new AbortController()
+  abort = controller
+  suggestionError.value = next === 'refresh'
+  pending.value = true; action.value = next; error.value = ''
+  try { await work(controller.signal) }
+  catch {
+    if (stopped(controller.signal)) {
+      if (next === 'confirm') await load().catch(() => {})
+      return
+    }
+    error.value = t('sourceMapping.failed')
+  } finally {
+    if (abort === controller) abort = null
+    pending.value = false; action.value = ''
+  }
+}
+
+watch(() => suggestions.value.length, count => emit('suggestionsChanged', count), {immediate: true})
+
 async function refreshSuggestions() {
-  pending.value = true; action.value = 'refresh'; error.value = ''
-  try { suggestions.value = (await apiClient.post<{suggestions: SourceRootSuggestion[]}>('/api/source-mapping/matches/refresh')).data.suggestions || [] }
-  catch { error.value = t('sourceMapping.failed') }
-  finally { pending.value = false; action.value = '' }
+  await run('refresh', async signal => {
+    suggestions.value = (await apiClient.post<{suggestions: SourceRootSuggestion[]}>('/api/source-mapping/matches/refresh', undefined, requestConfig(signal))).data.suggestions || []
+    emit('mappingChanged')
+  })
+  if (props.minimal && (suggestions.value.length || error.value)) emit('suggestionsChanged', suggestions.value.length, true)
 }
 
 async function dismiss(id: string) {
+  suggestionError.value = true
   pending.value = true; action.value = 'dismiss'; error.value = ''
-  try { suggestions.value = (await apiClient.post<{suggestions: SourceRootSuggestion[]}>(`/api/source-mapping/matches/${id}/dismiss`)).data.suggestions || [] }
+  try {
+    suggestions.value = (await apiClient.post<{suggestions: SourceRootSuggestion[]}>(`/api/source-mapping/matches/${id}/dismiss`)).data.suggestions || []
+    emit('mappingChanged')
+  }
   catch { error.value = t('sourceMapping.failed') }
   finally { pending.value = false; action.value = '' }
 }
 
 async function preview() {
-  pending.value = true; action.value = 'preview'; error.value = ''
   report.value = null; previewKey.value = ''
-  try {
-    report.value = (await apiClient.post<SourceRootLinkReport>('/api/source-mapping/preview', payload())).data
+  await run('preview', async signal => {
+    report.value = (await apiClient.post<SourceRootLinkReport>('/api/source-mapping/preview', payload(), requestConfig(signal))).data
     previewKey.value = formKey.value
-  } catch { error.value = t('sourceMapping.failed') }
-  finally { pending.value = false; action.value = '' }
+  })
 }
 
 async function confirm() {
-  pending.value = true; action.value = 'confirm'; error.value = ''
-  try {
-    const result = await apiClient.post<{report: SourceRootLinkReport}>('/api/source-mapping/confirm', payload())
+  await run('confirm', async signal => {
+    const result = await apiClient.post<{report: SourceRootLinkReport}>('/api/source-mapping/confirm', payload(), requestConfig(signal))
     report.value = result.data.report
     previewKey.value = formKey.value
+    emit('mappingChanged')
     suggestionId.value = ''
     await load()
-  } catch { error.value = t('sourceMapping.failed') }
-  finally { pending.value = false; action.value = '' }
+  })
 }
 
 async function setPreference(sourceId: string, aliasId: string | null) {
@@ -397,17 +500,14 @@ function applyBrowsedFolder(paths: string[]) {
 }
 
 onMounted(() => { void load().catch(() => {}) })
+onBeforeUnmount(() => { abort?.abort() })
 </script>
 
 <style scoped>
-.duplicates-panel { padding: var(--settings-card-padding, 20px); border: 1px solid rgba(var(--v-theme-on-surface), .09); border-radius: 18px; background: rgb(var(--v-theme-surface)); }
-.duplicates-panel__heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: var(--settings-heading-gap, 12px); }
-.duplicates-panel__icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), .08); }
-.duplicates-panel__heading h3 { font-size: .9375rem; font-weight: 600; line-height: 1.5; }
-.duplicates-panel__heading p { margin: 3px 0 0; font-size: .8125rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), .6); }
 .source-mapping { display: grid; gap: 16px; }
 .source-mapping__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .source-mapping__toolbar-hint { flex: 1 1 240px; margin: 0; font-size: .75rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), .6); }
+.source-mapping__toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .source-mapping__suggestions { display: grid; gap: 10px; }
 .source-mapping__suggestion { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid rgba(var(--v-theme-primary), .16); border-radius: 14px; background: rgba(var(--v-theme-primary), .04); }
 .source-mapping__pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
@@ -429,8 +529,8 @@ onMounted(() => { void load().catch(() => {}) })
 .source-mapping__connection { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .source-mapping__connection small { color: rgba(var(--v-theme-on-surface), .55); }
 .source-mapping__picked { margin: -4px 0 0; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); }
-.source-mapping__options { display: grid; gap: 4px; }
-.source-mapping__options p { margin: 0 0 0 48px; font-size: .75rem; line-height: 1.45; color: rgba(var(--v-theme-on-surface), .6); }
+.source-mapping__sample { padding-block: 6px; }
+.source-mapping__sample :deep(.v-label) { opacity: 1; white-space: normal; overflow-wrap: anywhere; }
 .source-mapping__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .source-mapping__report { display: grid; gap: 10px; }
 .source-mapping__stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
@@ -458,6 +558,54 @@ onMounted(() => { void load().catch(() => {}) })
   .source-mapping__join, .source-mapping__pair-link { justify-self: center; transform: rotate(90deg); }
   .source-mapping__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .source-mapping__actions > .v-btn { flex: 1; }
-  .source-mapping__options p { margin-left: 0; }
+}
+
+.source-mapping__controls, .source-mapping__sample-row { display: contents; }
+.source-mapping__icon-action { display: inline-flex; align-items: center; }
+.source-mapping__sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.source-mapping--minimal { gap: 12px; container-type: inline-size; }
+.source-mapping--minimal .source-mapping__sides { gap: 8px; }
+.source-mapping--minimal .source-mapping__side { gap: 10px; padding: 12px; border-radius: 14px; background: rgb(var(--v-theme-surface)); }
+.source-mapping--minimal .source-mapping__side-head { align-items: center; gap: 8px; }
+.source-mapping--minimal .source-mapping__side-icon { width: 28px; height: 28px; border-radius: 8px; }
+.source-mapping__side-title { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.source-mapping--minimal .source-mapping__join .v-icon { font-size: 18px !important; }
+.source-mapping__volumes-icon { display: inline-flex; align-items: center; }
+.source-mapping--minimal .source-mapping__controls--minimal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.source-mapping--minimal .source-mapping__controls--minimal > .source-mapping__sample-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.source-mapping--minimal .source-mapping__sample { flex: 0 1 auto; padding-block: 0; }
+.source-mapping--minimal .source-mapping__sample .text-body-1 { font-size: .8125rem !important; }
+.source-mapping--minimal .source-mapping__sample :deep(.v-label > .ml-4) { margin-left: 8px !important; }
+.source-mapping--minimal .source-mapping__actions { margin-inline-start: auto; }
+.source-mapping--minimal .source-mapping__stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.source-mapping--minimal .source-mapping__stat--minimal { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px; cursor: default; }
+.source-mapping--minimal .source-mapping__stat--minimal strong { font-size: .875rem; }
+.source-mapping--minimal .source-mapping__stat--minimal > .v-icon { color: rgba(var(--v-theme-on-surface), .6); }
+.source-mapping--minimal .source-mapping__stat--minimal.source-mapping__stat--alert > .v-icon { color: rgb(var(--v-theme-error)); }
+.source-mapping--minimal .source-mapping__mapped { gap: 6px; }
+.source-mapping--minimal .source-mapping__source { grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); align-items: center; gap: 12px; padding: 10px 12px; background: rgb(var(--v-theme-surface)); }
+.source-mapping--minimal .source-mapping__source-head { gap: 6px; min-width: 0; }
+.source-mapping--minimal .source-mapping__source-head strong { font-size: .8125rem; overflow-wrap: anywhere; }
+
+.source-mapping__suggestion--minimal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.source-mapping__suggestion--minimal .source-mapping__pair { flex: 1 1 280px; min-width: 0; }
+.source-mapping__match--minimal { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 8px; background: rgba(var(--v-theme-primary), .08); cursor: default; }
+.source-mapping__match--minimal strong { color: rgb(var(--v-theme-primary)); margin-inline-start: 3px; }
+.source-mapping__suggestion--minimal .source-mapping__suggestion-actions { align-items: center; }
+
+@container (max-width: 600px) {
+  .source-mapping--minimal .source-mapping__sides,
+  .source-mapping--minimal .source-mapping__source { grid-template-columns: minmax(0, 1fr); }
+  .source-mapping--minimal .source-mapping__join { transform: rotate(90deg); justify-self: center; }
+}
+@media (max-width: 800px) {
+  .source-mapping--minimal .source-mapping__actions { margin-inline-start: 0; width: 100%; }
 }
 </style>

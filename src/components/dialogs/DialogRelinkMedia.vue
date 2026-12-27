@@ -1,11 +1,15 @@
 <template>
-  <v-dialog v-model="dialog" width="960" scrollable :persistent="busy">
+  <v-dialog v-model="dialog" :width="width ?? 960" :fullscreen="fullscreen" scrollable :persistent="busy">
     <v-card rounded="xl" class="relink-dialog">
+      <slot name="header">
       <DialogHeader
         :header="t(media ? 'media.relink.locate' : 'media.relink.change_root')"
         icon="file-link-outline" :buttons="headerButtons" :closable="!busy" @close="dialog = false"
       />
-      <v-card-text class="relink-dialog__body">
+      </slot>
+      <slot name="modes" :busy="busy" />
+      <slot name="editor" v-if="$slots.editor" />
+      <v-card-text v-else class="relink-dialog__body">
         <v-alert type="info" variant="tonal" density="compact" class="mb-4">
           {{ t('media.relink.hint') }}
         </v-alert>
@@ -83,6 +87,8 @@ import DialogBrowseFolder from './DialogBrowseFolder.vue'
 
 const props = defineProps<{
   modelValue: boolean
+  width?: number
+  fullscreen?: boolean
   media?: {id: number; path?: string; ext?: string}
   initialDestination?: string
 }>()

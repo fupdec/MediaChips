@@ -220,7 +220,7 @@ const ru = {
     "onFolderHint": "Искать копии среди новых файлов.",
     "onReconnect": "При подключении диска",
     "onReconnectHint": "Проверять снова доступные источники.",
-    "foldersTitle": "Найти копии в папках",
+    "foldersTitle": 'Поиск файлов и копий',
     "foldersHint": "Добавьте папки на компьютере или сетевом диске.",
     "moreMatches": "Больше совпадений",
     "stricter": "Строже отбор",
@@ -298,6 +298,10 @@ const ru = {
 },
 
   copyDiscovery: {
+    compact: {moved: "Перемещено", matches: "Совпадения", catalog: "В каталоге", relink: "Перепривязать", choose: "Выбрать", items: {candidate: "Ожидает", checking: "Сравнение", proposed: "Совпадение", relink: "Перемещён", attached: "Привязан", unmatched: "Нет совпадений", ambiguous: "Несколько карточек", existing: "В каталоге", failed: "Ошибка", dismissed: "Пропущен"}},
+    find_copies: 'Найти копии',
+    edit_paths: 'Изменить пути',
+    manage_paths: 'Расположение файлов',
     browse_source: 'Выбрать папку в «{name}»',
     saved_sources: 'Сохранённые источники',
     pause: 'Приостановить',
