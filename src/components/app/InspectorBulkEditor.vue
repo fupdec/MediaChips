@@ -29,6 +29,9 @@
           :key="field.key"
           compact
           :field="field"
+          :data-bulk-field="field.key"
+          :preview-items="field.key === 'rating' && getEditType(field.key) ? loadedItems : undefined"
+          :selected-total="itemsStore.selection.length"
           :edit-type="getEditType(field.key)"
           :all-modes="editModes"
           :value="values[field.key]"
@@ -96,6 +99,8 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue'
+import type {MediaItem} from '@shared/entities/media'
 import {useI18n} from 'vue-i18n'
 import BulkEditFieldCard from '@/components/dialogs/BulkEditFieldCard.vue'
 import {useBulkMetaEdit} from '@/composable/useBulkMetaEdit'
@@ -105,6 +110,9 @@ const emit = defineEmits<{'open-full': []}>()
 
 const itemsStore = useItemsStore()
 const {t} = useI18n()
+const loadedItems = computed(() => itemsStore.selection
+  .map(id => itemsStore.getItemById(id))
+  .filter((item): item is MediaItem => !!item))
 
 const {
   editableFields,

@@ -94,7 +94,7 @@ describe('persistent change history', () => {
     const insert = db.sqlite.prepare("INSERT INTO media (id,path,name,rating,createdAt,updatedAt) VALUES (?,?,?,?,'2026','2026')")
     db.sqlite.transaction(() => { for (let id = 3; id <= 605; id++) insert.run(id, `/m${id}`, `Card ${id}`, id % 6) })()
     const ids = Array.from({length: 605}, (_, i) => i + 1)
-    await applyBulkMetaEdit(db, {itemType: 'media', itemIds: ids, changes: [], presetChanges: [{field: 'rating', editType: 2, value: 9}]})
+    await applyBulkMetaEdit(db, {itemType: 'media', itemIds: ids, changes: [], presetChanges: [{field: 'rating', editType: 2, value: 4.5}]})
     const operation = latest()
     expect(operation).toMatchObject({items: 605, fields: 605, source: 'bulk-edit'})
     expect(historyDetails(db.sqlite, operation.id, 100, 0).hasMore).toBe(true)

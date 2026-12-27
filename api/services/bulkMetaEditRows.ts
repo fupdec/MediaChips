@@ -40,7 +40,7 @@ export function buildTagValueRows(itemIds: number[], metaId: number, value: unkn
 }
 
 export function isValidReplaceRating(value: unknown): boolean {
-  if (value == null || value === '') return false
+  if (typeof value !== 'number' && typeof value !== 'string') return false
   const rating = Number(value)
   return Number.isFinite(rating) && rating > 0 && Number.isInteger(rating * 2)
 }
@@ -61,7 +61,7 @@ export function normalizePresetValue(field: string, editType: number, value: unk
   }
 
   if (field === 'rating' && editType === 2) {
-    if (!isValidReplaceRating(value)) {
+    if (!isValidReplaceRating(value) || Number(value) > 5) {
       const error = new Error('Replace rating requires a non-zero rating') as Error & {status: number}
       error.status = 400
       throw error

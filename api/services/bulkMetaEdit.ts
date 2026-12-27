@@ -74,8 +74,8 @@ function applyBulkMetaEditSync(db: ApiDb, options: BulkMetaEditOptions): BulkMet
     assertValidBulkRatingReplace(String(change.metaType || ''), Number(change.editType), change.value)
   }
   for (const change of presetChanges) {
-    if (String(change.field || '') === 'rating') {
-      assertValidBulkRatingReplace('rating', Number(change.editType), change.value)
+    if (change.field === 'rating' && Number(change.editType) === 2) {
+      normalizePresetValue('rating', 2, change.value)
     }
   }
 

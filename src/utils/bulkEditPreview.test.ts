@@ -87,6 +87,9 @@ describe('getBulkEditWarning', () => {
 
   it('asks for a rating instead of treating an empty replace as a clear', () => {
     const rating = {key: 'rating', kind: 'preset', type: 'preset-rating'}
+    for (const value of [true, [4], 5.5, 1.25]) {
+      expect(getBulkEditWarning(rating, 2, value)).toBe('pick_rating')
+    }
     expect(getBulkEditWarning(rating, 2, 0)).toBe('pick_rating')
     expect(getBulkEditWarning(rating, 2, null)).toBe('pick_rating')
     expect(getBulkEditWarning(rating, 2, 0.5)).toBeNull()

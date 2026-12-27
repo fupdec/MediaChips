@@ -75,7 +75,7 @@ export function isBulkRatingField(field: BulkPreviewField): boolean {
 
 /** Half-star steps only: 0.5, 1, 1.5, … Empty replace must not count as a rating. */
 export function isValidBulkReplaceRating(value: unknown): boolean {
-  if (value == null || value === '') return false
+  if (typeof value !== 'number' && typeof value !== 'string') return false
   const rating = Number(value)
   return Number.isFinite(rating) && rating > 0 && Number.isInteger(rating * 2)
 }
@@ -85,7 +85,9 @@ export function isInvalidBulkRatingReplace(
   editType: number,
   value: unknown,
 ): boolean {
-  return isBulkRatingField(field) && editType === BULK_REPLACE && !isValidBulkReplaceRating(value)
+  return isBulkRatingField(field) && editType === BULK_REPLACE && (
+    !isValidBulkReplaceRating(value) || (field.type === 'preset-rating' && Number(value) > 5)
+  )
 }
 
 /** What selected items hold in a field now and what they will hold after the edit. */

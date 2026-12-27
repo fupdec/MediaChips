@@ -28,6 +28,9 @@ describe('bulkMetaEditRows', () => {
   })
 
   it('rejects an empty rating replace without banning a zero from clear', () => {
+    for (const value of [true, [4], 5.5, 1.25]) {
+      expect(() => normalizePresetValue('rating', 2, value)).toThrow()
+    }
     expect(() => normalizePresetValue('rating', 2, '')).toThrow(/non-zero rating/)
     expect(() => normalizePresetValue('rating', 2, 0)).toThrow(/non-zero rating/)
     expect(() => normalizePresetValue('rating', 2, 'nope')).toThrow(/non-zero rating/)

@@ -1,7 +1,7 @@
 <template>
   <div v-if="items.length" class="bulk-preview">
     <span class="bulk-preview__label">
-      {{ editType ? t('bulk_editing.preview_result') : t('bulk_editing.preview_now') }}
+      {{ editType && warning !== 'pick_rating' ? t('bulk_editing.preview_result') : t('bulk_editing.preview_now') }}
     </span>
     <span
       v-for="entry in visibleEntries"
