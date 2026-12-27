@@ -13,21 +13,30 @@ export function realPathOfPossiblyMissing(target: string): string {
   let current = resolved
 
   for (;;) {
-    try {
-      return path.join(fs.realpathSync.native(current), ...missing.reverse())
-    } catch {
-      const parent = path.dirname(current)
-      if (parent === current) return resolved
-      missing.push(path.basename(current))
-      current = parent
+    const stat = fs.lstatSync(current, {throwIfNoEntry: false})
+    if (stat) {
+      const real = fs.realpathSync.native(current)
+      if (missing.length && !fs.statSync(real).isDirectory()) throw new Error('Invalid parent')
+      return path.join(real, ...missing.reverse())
     }
+    const parent = path.dirname(current)
+    if (parent === current) throw new Error('Missing filesystem root')
+    missing.push(path.basename(current))
+    current = parent
   }
 }
 
 /** True when `target` really lives under `root` once symlinks are resolved. */
 export function isRealPathInside(root: string | null | undefined, target: string): boolean {
-  if (!root || !target) return false
-  return isPathInside(realPathOfPossiblyMissing(root), realPathOfPossiblyMissing(target))
+  if (!root || !path.isAbsolute(root) || !path.isAbsolute(target)) return false
+  if (target.split(path.sep).includes('..') || !isPathInside(root, target)) return false
+  try {
+    const base = realPathOfPossiblyMissing(root)
+    const real = realPathOfPossiblyMissing(target)
+    return real !== base && isPathInside(base, real)
+  } catch {
+    return false
+  }
 }
 
 const OUTPUT_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
@@ -46,5 +55,5 @@ export function resolveGeneratedImageOutput(
   if (!OUTPUT_IMAGE_EXTENSIONS.has(path.extname(outputPath).toLowerCase())) return null
 
   const normalized = path.normalize(outputPath)
-  return isRealPathInside(dataRoot, normalized) ? normalized : null
+  return isRealPathInside(dataRoot, outputPath) ? normalized : null
 }

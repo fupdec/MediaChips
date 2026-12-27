@@ -107,6 +107,16 @@ export function listMediaRoots(envValue?: string): MediaRootEntry[] {
   return result
 }
 
+import {isRealPathInside} from '../utils/realPathContainment'
+
+// System places offered for browsing are not write grants.
+export function isManagedMediaPath(target: string): boolean {
+  const configured = process.env.MEDIA_CHIPS_MEDIA_ROOTS
+  if (!configured?.trim() && !isDockerDataRuntime()) return false
+  if (configured?.trim() && configured.split(',').some(p => p.trim() && !path.isAbsolute(p.trim()))) return false
+  return parseConfiguredRoots().some(root => root !== path.parse(root).root && isRealPathInside(root, target))
+}
+
 export function isPathInsideMediaRoots(targetPath: string, envValue?: string): boolean {
   return parseConfiguredRoots(envValue).some((root) => isPathInsideRoot(targetPath, root))
 }

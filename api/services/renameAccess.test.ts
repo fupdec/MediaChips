@@ -13,7 +13,7 @@ const allowed = createRenameAccessCheck({} as ApiDb, isLibraryPath)
 describe('createRenameAccessCheck', () => {
   it('allows renaming and moving library files', () => {
     expect(allowed(p('clip.mp4'), p('better name.mp4'))).toBe(true)
-    expect(allowed(p('clip.mp4'), path.resolve('/elsewhere/clip.mkv'))).toBe(true)
+    expect(allowed(p('clip.mp4'), path.resolve('/elsewhere/clip.mkv'))).toBe(false)
     expect(allowed(p('book.pdf'), p('novel.pdf'))).toBe(true)
   })
 

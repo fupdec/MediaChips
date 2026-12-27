@@ -20,12 +20,12 @@ import {
 import { checkFilesExist } from '../../services/checkFilesExist'
 import { normalizeMediaPath } from '../../utils/normalizeUserPath'
 import { isRealPathInside } from '../../utils/realPathContainment'
-import { listMediaRoots } from '../../services/mediaRoots'
+import { isManagedMediaPath } from '../../services/mediaRoots'
 import { evaluateFileServe } from '../../services/fileServePolicy'
 import { mayLaunchProgram } from '../../services/launchablePath'
 import { createRenameAccessCheck } from '../../services/renameAccess'
 import { createMediaRepository } from '../../db/repositories/media'
-import { unlinkResolvedPath } from '../../services/localAssetCleanup'
+import { lstatSync, unlinkSync } from 'node:fs'
 import { deleteDuplicateFile as deleteVerifiedDuplicate } from '../../services/duplicateFileDeletion'
 import {
   moveFile,
@@ -258,7 +258,7 @@ export default function createTasksFileController(shared: TaskControllerShared) 
     if (!evaluateFileServe(target, {trustedRoots: [dbPath]}).allowed) return false
     if (isRealPathInside(dbPath, target)) return true
     if (mediaRepo.findByPathVariants([target])) return true
-    return listMediaRoots().some((root) => isRealPathInside(root.path, target))
+    return isManagedMediaPath(target)
   }
 
   const deleteFile = async function (req: ApiRequest, res: ApiResponse) {
@@ -267,16 +267,16 @@ export default function createTasksFileController(shared: TaskControllerShared) 
         return sendBadRequest(res, 'Files inside ZIP archives are read-only')
       }
 
-      const target = await resolveExistingPath(normalizeMediaPath(req.body.path))
-      if (target && !isDeletableLocalFile(target)) {
+      const raw = req.body.path
+      if (typeof raw !== 'string' || !path.isAbsolute(raw) || raw.split(/[\\/]/).includes('..')) {
         return sendBadRequest(res, 'This file cannot be deleted through the API')
       }
-
-      const deleted = await unlinkResolvedPath(target ?? req.body.path)
-
-      if (!deleted) {
-        return sendNotFound(res, 'File not found.')
+      const target = await resolveExistingPath(normalizeMediaPath(raw))
+      if (!target) return sendNotFound(res, 'File not found.')
+      if (!isDeletableLocalFile(target) || !lstatSync(target).isFile()) {
+        return sendBadRequest(res, 'This file cannot be deleted through the API')
       }
+      unlinkSync(target)
 
       sendOk(res, {
         message: 'successfully deleted local file',

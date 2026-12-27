@@ -1,4 +1,7 @@
 import path from 'path'
+import {lstatSync} from 'node:fs'
+import {isRealPathInside} from '../utils/realPathContainment'
+import {isManagedMediaPath} from './mediaRoots'
 import type { ApiDb } from '../types/db'
 import { pathVariants } from '../utils/pathVariants'
 import { evaluateFileServe } from './fileServePolicy'
@@ -26,10 +29,20 @@ export function createRenameAccessCheck(db: ApiDb, isLibraryPath: LibraryCheck =
     if (typeof oldPath !== 'string' || typeof newPath !== 'string') return false
     if (!path.isAbsolute(oldPath) || !path.isAbsolute(newPath)) return false
 
-    // Collapse `..` first: a watched folder must not vouch for what lies outside it.
+    if ([oldPath, newPath].some(p => p.includes('\0') || p.split(/[\\/]/).includes('..'))) return false
     const source = path.resolve(oldPath)
     const target = path.resolve(newPath)
-    if (![oldPath, ...pathVariants(source)].some((candidate) => isLibraryPath(candidate))) return false
+    if (!pathVariants(source).some((candidate) => isLibraryPath(candidate))) return false
+    try {
+      const entry = lstatSync(source, {throwIfNoEntry: false})
+      if (entry && !entry.isFile()) return false
+      if (lstatSync(target, {throwIfNoEntry: false})?.isSymbolicLink()) return false
+      if (path.dirname(source) !== path.dirname(target)
+        && !isRealPathInside(path.dirname(source), target)
+        && !isManagedMediaPath(target)) return false
+    } catch {
+      return false
+    }
     if (!evaluateFileServe(source).allowed || !evaluateFileServe(target).allowed) return false
     return !isLaunchablePath(target) || extensionOf(target) === extensionOf(source)
   }

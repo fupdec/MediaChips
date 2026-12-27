@@ -28,6 +28,16 @@ describe('realPathContainment', () => {
     expect(resolveGeneratedImageOutput(path.join(data, 'a.jpg'), undefined)).toBeNull()
   })
 
+  it('rejects the root, broken links and loops', () => {
+    expect(isRealPathInside(data, data)).toBe(false)
+    const link = path.join(data, 'link')
+    fs.symlinkSync(path.join(tmp, 'missing'), link)
+    expect(isRealPathInside(data, path.join(link, 'a.jpg'))).toBe(false)
+    fs.unlinkSync(link)
+    fs.symlinkSync(link, link)
+    expect(isRealPathInside(data, link)).toBe(false)
+  })
+
   it('rejects symlink escapes', () => {
     const outside = path.join(tmp, 'outside')
     fs.mkdirSync(outside)
