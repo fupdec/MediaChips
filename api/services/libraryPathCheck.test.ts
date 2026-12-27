@@ -1,5 +1,7 @@
 // @vitest-environment node
 import Database from 'better-sqlite3'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import type {ApiDb} from '../types/db'
@@ -73,6 +75,27 @@ describe('createLibraryPathCheck', () => {
     ;(db as {sqlite: unknown}).sqlite = next
     expect(isLibraryPath(p('books', 'novel.pdf'))).toBe(false)
     previous.close()
+  })
+
+  it('judges a media-root symlink by its real target', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-lib-link-'))
+    const previous = process.env.MEDIA_CHIPS_MEDIA_ROOTS
+    process.env.MEDIA_CHIPS_MEDIA_ROOTS = dir
+    const outside = path.join(os.tmpdir(), `mc-outside-${path.basename(dir)}.jpg`)
+    try {
+      fs.writeFileSync(path.join(dir, 'kept.jpg'), 'x')
+      fs.writeFileSync(outside, 'x')
+      const link = path.join(dir, 'escape.jpg')
+      fs.symlinkSync(outside, link)
+      const isLibraryPath = createLibraryPathCheck(db, {includeMediaRoots: true})
+      expect(isLibraryPath(path.join(dir, 'kept.jpg'))).toBe(true)
+      expect(isLibraryPath(link)).toBe(false)
+    } finally {
+      if (previous === undefined) delete process.env.MEDIA_CHIPS_MEDIA_ROOTS
+      else process.env.MEDIA_CHIPS_MEDIA_ROOTS = previous
+      fs.rmSync(outside, {force: true})
+      fs.rmSync(dir, {recursive: true, force: true})
+    }
   })
 
   it('fails closed when the lookup breaks', () => {

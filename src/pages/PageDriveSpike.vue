@@ -207,7 +207,7 @@ import {useRoute, useRouter} from 'vue-router'
 import SettingsTabHeader from '@/components/settings/SettingsTabHeader.vue'
 import SettingsGroupPanel from '@/components/ui/SettingsGroupPanel.vue'
 import {apiClient, buildApiUrl} from '@/services/apiClient'
-import {getAuthToken} from '@/services/authSession'
+import {getMediaToken} from '@/services/authSession'
 import {
   apiDriveFileStream,
   apiDriveFolder,
@@ -269,7 +269,7 @@ const breadcrumb = computed(() => {
 const streamUrl = computed(() => {
   if (!playing.value) return ''
   const params = new URLSearchParams()
-  const token = getAuthToken()
+  const token = getMediaToken()
   if (token) params.set('token', token)
   const query = params.toString()
   const path = apiDriveFileStream(playing.value.id)

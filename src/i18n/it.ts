@@ -1483,6 +1483,7 @@ const it = {
       home_widget_quick_actions: 'Azioni rapide',
       home_widget_top_tags: 'Tag più visti',
       home_widget_tag_spotlight: 'Tag in primo piano',
+      lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: 'Chiunque nella tua rete può aprire questa app e leggere, modificare o eliminare i file della tua libreria perché non è impostata alcuna password. Attiva la protezione con password in Impostazioni → Sicurezza.',
       advanced_ui: 'Funzioni avanzate',
       advanced_ui_hint: "Mostra categorie di tag, marcatori della timeline, schede, filtri con condizioni e manutenzione della libreria. Non necessarie per l'uso quotidiano.",

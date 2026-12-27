@@ -28,7 +28,7 @@ it('creates, lists, restores and deletes backups for an inactive database withou
   active = new Database(path.join(root, 'active', 'db.sqlite'))
   const db = {path: path.join(root, 'active'), path_databases: root, config: {id: 'active'}, sqlite: active} as ApiDb
   const handlers = controller({} as Express, db)
-  const req = {query: {databaseId: 'other'}, body: {}} as unknown as ApiRequest
+  const req = {query: {databaseId: 'other'}, body: {}, socket: {remoteAddress: '127.0.0.1'}, hostname: 'localhost'} as unknown as ApiRequest
   const res = {sendStatus: vi.fn(), send: vi.fn(), json: vi.fn(), status: vi.fn().mockReturnThis()} as unknown as ApiResponse
   await handlers.createBackup(req, res)
   expect(res.sendStatus).toHaveBeenLastCalledWith(200)
@@ -72,7 +72,7 @@ it('lists a running backup as a background task until the archive is written, an
   const db = {path: path.join(root, 'active'), path_databases: root, config: {id: 'active'}, sqlite: active} as ApiDb
   const handlers = controller({} as Express, db)
   const res = () => ({sendStatus: vi.fn(), send: vi.fn(), json: vi.fn(), status: vi.fn().mockReturnThis()}) as unknown as ApiResponse
-  const req = {query: {databaseId: 'active'}, body: {}} as unknown as ApiRequest
+  const req = {query: {databaseId: 'active'}, body: {}, socket: {remoteAddress: '127.0.0.1'}, hostname: 'localhost'} as unknown as ApiRequest
 
   const first = handlers.createBackup(req, res())
   expect(listBackgroundTasks()).toEqual([expect.objectContaining({id: 'libraryBackup:active', kind: 'libraryBackup'})])

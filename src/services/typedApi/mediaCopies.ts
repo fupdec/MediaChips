@@ -1,5 +1,5 @@
 import {apiClient, buildApiUrl} from '../apiClient'
-import {getAuthToken} from '../authSession'
+import {getMediaToken} from '../authSession'
 import {isElectron} from '../electronBridge'
 import {startDeviceDownload} from '../deviceDownloads'
 import type {MediaCopies} from '@shared/mediaCopies'
@@ -18,7 +18,7 @@ export const mediaCopiesApi = {
 export async function downloadMediaCopy(id: number, copyId: string): Promise<boolean> {
   const query = `?copyId=${encodeURIComponent(copyId)}`
   const {data} = await apiClient.get<{name: string; size: number}>(`${base(id)}/download/info${query}`, {timeout: 60_000})
-  const token = getAuthToken()
+  const token = getMediaToken()
   const url = buildApiUrl(`${base(id)}/download${query}`)
   if (isElectron()) {
     return startDeviceDownload({url: new URL(url, window.location.href).toString(), name: data.name, mediaId: id, copyId, ...(token ? {token} : {})})
@@ -30,6 +30,6 @@ export async function downloadMediaCopy(id: number, copyId: string): Promise<boo
   return true
 }
 export function mediaCopyStreamUrl(id: number) {
-  const token = getAuthToken()
+  const token = getMediaToken()
   return buildApiUrl(`${base(id)}/stream`) + (token ? `?token=${encodeURIComponent(token)}` : '')
 }

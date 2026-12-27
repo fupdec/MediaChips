@@ -15,8 +15,8 @@ Block webviews and child windows. External links must pass `parseExternalUrl`
 before opening in the system browser; redirects must never launch it.
 
 The CI coverage job runs the static checks and navigation regression tests.
-Run `npx vitest run electron/windowSecurity.test.ts` locally. These checks
-do not inspect runtime preferences or the separate port prompt.
+Run `npx vitest run electron/windowSecurity.test.ts` locally. The port prompt
+window uses the same sandbox settings and a dedicated preload.
 
 ## Your files and metadata stay local
 
@@ -62,9 +62,11 @@ Opening links such as the buy page, Discord or GitHub just opens your browser.
 
 ## Running on your network
 
-If you enable LAN access or run the Docker image, other devices on your network can open the library in a browser. Use the password protection option in the settings, and do not expose the port to the internet without a reverse proxy and your own authentication. See [DOCKER.md](../DOCKER.md).
+If you enable LAN access or run the Docker image, other devices on your network can open the library in a browser only after password protection is on and a password is set. Remote requests without that lock are refused. For internet exposure put a reverse proxy with HTTPS in front, set `MEDIA_CHIPS_PUBLIC_HOST` or `MEDIA_CHIPS_ALLOWED_HOSTS` to the public name, set `MEDIA_CHIPS_TRUST_PROXY=1`, and keep the password on. Do not publish port 12321 directly. `MEDIA_CHIPS_ALLOWED_HOSTS=*` is ignored. See [DOCKER.md](../DOCKER.md).
 
 The server also refuses requests whose `Host` is a public domain name it does not know (DNS-rebinding guard, `app/server/allowedHosts.ts`): with LAN access off only loopback names pass; with it on, IP addresses, local names, this computer's name, `MEDIA_CHIPS_PUBLIC_HOST` and names listed in `MEDIA_CHIPS_ALLOWED_HOSTS` pass. Pictures downloaded from a URL go only to public web addresses, checked again on every redirect (`api/services/remoteImageDownload.ts`).
+
+When password protection is on, ordinary API calls authenticate with `Authorization: Bearer`. A session token in the query string is accepted only for media, image, download and WebSocket reads that the browser cannot send headers for. Responses carry `Referrer-Policy: no-referrer` so those URLs are not forwarded. The app Content-Security-Policy lets the page connect to itself and to the license service at `mediachips.app`.
 
 ## Check it yourself
 

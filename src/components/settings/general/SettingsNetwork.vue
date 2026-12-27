@@ -52,14 +52,14 @@
         class="text-body-2 mb-3"
         rounded="xl"
       >
-        {{ t('settings_labels.general.lan_without_password_warning') }}
+        {{ t('settings_labels.general.lan_password_required') }}
       </v-alert>
 
       <settings-switch
         option="allowLanAccess"
         :title="t('settings_labels.general.allow_lan_access')"
         :hint="lanAccessHint"
-        :disabled="lanAccessEnvLocked"
+        :disabled="lanAccessEnvLocked || (SETTINGS.allowLanAccess !== '1' && SETTINGS.passwordProtection !== '1')"
         @update="refreshNetworkConfig"
       />
     </SettingsGroupPanel>

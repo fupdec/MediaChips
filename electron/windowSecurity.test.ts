@@ -33,6 +33,16 @@ it.each(['mainWindow', 'playerWindow', 'loadingWindow'])('checks static preferen
   expect(count).toBeGreaterThan(0)
 })
 
+it('hardens the port prompt window', () => {
+  const source = readFileSync('app/server/promptPort.ts', 'utf8')
+  expect(source).toContain('sandbox: true')
+  expect(source).toContain('contextIsolation: true')
+  expect(source).toContain('nodeIntegration: false')
+  expect(source).toContain('promptPortPreload.js')
+  expect(source).not.toContain('ipcRenderer')
+  expect(source).toContain('promptPortAPI')
+})
+
 function setup() {
   const contents = Object.assign(new EventEmitter(), {setWindowOpenHandler: vi.fn()})
   const open = vi.fn()

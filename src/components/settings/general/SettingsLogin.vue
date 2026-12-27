@@ -8,7 +8,6 @@ import {useSettingsStore} from '@/stores/settings'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import {setOption} from '@/services/settingsService'
 import {typedApi} from '@/services/typedApi'
-import {getAuthToken, setAuthToken} from '@/services/authSession'
 import {
   AUTO_LOCK_IDLE_MINUTE_OPTIONS,
   parseAutoLockIdleMinutes,
@@ -28,23 +27,9 @@ let savedPassword = ''
 
 // The server stores only a hash, so the field is for setting a new password,
 // never for showing the current one. Empty blur = keep the current password.
-async function ensureSession() {
-  if (getAuthToken()) return
-  // Right after the protection switch is turned on there is no password yet and
-  // no session (none is issued while protection is off), so the PUT below would
-  // 401 and lock the app. An empty-password login succeeds in exactly that state.
-  try {
-    const res = await typedApi.login('')
-    setAuthToken(res.data.token)
-  } catch {
-    // A password is already set — the user is logged in through the normal flow.
-  }
-}
-
 async function saveNewPassword() {
   const value = password.value
   if (!value || value === savedPassword) return
-  await ensureSession()
   await setOption(value, 'phrase')
   SETTINGS.phrase = ''
   savedPassword = value
@@ -110,10 +95,10 @@ onMounted(() => {
         option="passwordProtection"
         :title="t('settings_labels.security.password_protection')"
         :hint="t('settings_labels.security.password_protection_hint')"
+        :disabled="SETTINGS.allowLanAccess === '1'"
       />
 
       <v-row
-        v-if="SETTINGS.passwordProtection === '1'"
         class="mt-2 mb-1"
       >
         <v-col

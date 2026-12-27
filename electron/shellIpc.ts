@@ -10,6 +10,16 @@ import {normalizeMediaPath} from '../api/utils/normalizeUserPath'
 import {resolveExistingPath} from '../api/services/contentHash'
 import {apiErrorMessage} from '../api/types/errors'
 import {openExistingPath} from './openExistingPath'
+import {evaluateFileServe} from '../api/services/fileServePolicy'
+import {isBrowsableServePath, realPathOrSelf} from '../api/services/servePathAccess'
+import {isPathInside} from '../api/utils/isPathInside'
+import os from 'os'
+
+function isAllowedLocalOpenPath(target: string): boolean {
+  if (!evaluateFileServe(target).allowed) return false
+  if (isBrowsableServePath(target)) return true
+  return isPathInside(os.homedir(), realPathOrSelf(target))
+}
 
 export function parseExternalUrl(rawUrl: unknown): {ok: true; url: string} | {ok: false; error: string} {
   const url = String(rawUrl || '').trim()
@@ -56,6 +66,7 @@ export function registerShellIpc(deps: {
       const entryPath = normalizeMediaPath(String(rawPath))
       const existingPath = await resolveExistingPath(entryPath)
       if (!existingPath) return {error: 'Path does not exist'}
+      if (!isAllowedLocalOpenPath(existingPath)) return {error: 'Path is outside the library'}
 
       const revealInFolder = typeof data === 'object' && data !== null && Boolean(data.isDir)
       return await openExistingPath(existingPath, revealInFolder, {

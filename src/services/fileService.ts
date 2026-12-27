@@ -2,7 +2,7 @@ import {parseCloudMediaPath} from '@shared/cloudAccounts'
 import { API_ROUTES } from '@shared/api/routes'
 import { normalizePastedFilePath } from '@/utils/filePathInput'
 import { buildApiUrl, getApiBaseUrl } from '@/services/apiClient'
-import { getAuthToken } from '@/services/authSession'
+import { getMediaToken } from '@/services/authSession'
 import { typedApi } from '@/services/typedApi'
 import { checkFileExistsElectron, isElectron } from '@/services/electronBridge'
 import { queueFileExistenceCheck } from '@/utils/fileExistenceBatcher'
@@ -177,7 +177,7 @@ export async function checkFileExists(filePath: string) {
 
 // Bump when /api/get-file caching semantics change so browsers drop stale
 // responses previously stored under older Cache-Control policies.
-const GET_FILE_CACHE_VERSION = '4'
+const GET_FILE_CACHE_VERSION = '5'
 
 export function buildLocalFileUrl(
   imgPath: string,
@@ -188,19 +188,19 @@ export function buildLocalFileUrl(
   const cloud = parseCloudMediaPath(imgPath)
   if (cloud) {
     const params = new URLSearchParams({key: cloud.resourceKey})
-    const token = getAuthToken()
+    const token = getMediaToken()
     if (token) params.set('token', token)
     return buildApiUrl(`/api/cloud-accounts/${cloud.connectionId}/stream?${params}`)
   }
   const driveFileId = parseDriveMediaPath(imgPath)
   if (driveFileId) {
-    const token = getAuthToken()
+    const token = getMediaToken()
     return buildApiUrl(`/api/drive/files/${driveFileId}/stream`) + (token ? `?token=${encodeURIComponent(token)}` : '')
   }
   const params = new URLSearchParams()
   if (isNasMediaPath(imgPath)) {
     params.set('path', imgPath)
-    const token = getAuthToken()
+    const token = getMediaToken()
     if (token) params.set('token', token)
     return buildApiUrl(`/api/nas/image?${params.toString()}`)
   }
@@ -216,7 +216,7 @@ export function buildLocalFileUrl(
     params.set('maxEdge', String(Math.round(maxEdge)))
   }
 
-  const token = getAuthToken()
+  const token = getMediaToken()
   if (token) params.set('token', token)
 
   return buildApiUrl(`${API_ROUTES.getFile}?${params.toString()}`)

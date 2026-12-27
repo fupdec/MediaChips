@@ -13,6 +13,8 @@ import { isVirtualZipPath, readZipEntryBuffer } from '../../api/services/zipGall
 import { parseVirtualZipPath } from '../../api/services/zipVirtualPath'
 import { evaluateFileServe } from '../../api/services/fileServePolicy'
 import { createLibraryPathCheck } from '../../api/services/libraryPathCheck'
+import { isLibraryOrBrowsablePath, realPathOrSelf } from '../../api/services/servePathAccess'
+import { isPathInside } from '../../api/utils/isPathInside'
 import { resizeImageToMaxEdge } from '../../api/services/imageMedia'
 import { createResizedImageCache } from '../../api/services/resizedImageCache'
 
@@ -113,7 +115,16 @@ function rejectBlockedFile(
   isLibraryPath: (filePath: string) => boolean,
 ): boolean {
   const decision = evaluateFileServe(filePath, {trustedRoots, isLibraryPath})
-  if (decision.allowed) return false
+  if (decision.allowed) {
+    const resolved = realPathOrSelf(filePath)
+    const trusted = trustedRoots.some((root) => isPathInside(realPathOrSelf(root), resolved))
+    // Pass the requested path so a library row stored as /tmp/... still matches after
+    // realpath; isLibraryPath itself judges a symlink by the real target.
+    if (trusted || isLibraryOrBrowsablePath(filePath, isLibraryPath)) return false
+    console.warn(`[get-file] refused outside-library: ${filePath}`)
+    res.status(403).json({error: 'File type is not served', reason: 'not-in-library'})
+    return true
+  }
   console.warn(`[get-file] refused ${decision.reason}: ${filePath}`)
   res.status(403).json({error: 'File type is not served', reason: decision.reason})
   return true
@@ -183,7 +194,7 @@ export function registerGetFileRoutes({
         }
 
         res.setHeader('Content-Type', payloadType)
-        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate')
+        res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
         res.setHeader('ETag', payloadEtag)
         res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition')
         res.setHeader('Content-Length', payload.length)
@@ -239,8 +250,8 @@ export function registerGetFileRoutes({
       // refreshes in the background. Regenerated thumbs get a new URL (bust).
       const isLibraryThumb = /[\\/](thumbs|grids)[\\/]/.test(resolvedPath)
       const cacheControl = isLibraryThumb
-        ? 'public, max-age=300, stale-while-revalidate=604800'
-        : 'public, max-age=0, must-revalidate'
+        ? 'private, max-age=300, stale-while-revalidate=604800'
+        : 'private, max-age=0, must-revalidate'
 
       const ifNoneMatch = req.headers['if-none-match']
       if (typeof ifNoneMatch === 'string') {
@@ -358,8 +369,12 @@ export function registerGetFileRoutes({
     }
 
     const resolvedPath = resolveFilePath(filePath)
+    const visible = typeof resolvedPath === 'string' && (
+      trustedRoots.some((root) => isPathInside(realPathOrSelf(root), realPathOrSelf(resolvedPath)))
+      || isLibraryOrBrowsablePath(resolvedPath, isLibraryPath)
+    )
     res.json({
-      exists: !!resolvedPath,
+      exists: visible,
     })
   })
 
@@ -372,6 +387,12 @@ export function registerGetFileRoutes({
 
     try {
       const results = await checkFilesExist(paths)
+      for (const [candidate, exists] of Object.entries(results)) {
+        if (exists && !isLibraryOrBrowsablePath(candidate, isLibraryPath)
+          && !trustedRoots.some((root) => isPathInside(realPathOrSelf(root), realPathOrSelf(candidate)))) {
+          results[candidate] = false
+        }
+      }
       res.json({results})
     } catch (err: unknown) {
       safeJsonError(res, req, 500, {

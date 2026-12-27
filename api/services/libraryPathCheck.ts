@@ -1,7 +1,17 @@
+import fs from 'fs'
+import path from 'path'
 import type { Statement } from 'better-sqlite3'
 import type { ApiDb } from '../types/db'
 import { isPathInside } from '../utils/isPathInside'
-import { isDockerDataRuntime, isPathInsideMediaRoots } from './mediaRoots'
+import { isDockerDataRuntime, isRealPathInsideMediaRoots } from './mediaRoots'
+
+function realPathOrSelf(target: string): string {
+  try {
+    return fs.realpathSync.native(target)
+  } catch {
+    return path.resolve(target)
+  }
+}
 
 /**
  * "Does this local path belong to the library?" for /api/get-file: a media row
@@ -54,6 +64,7 @@ export function createLibraryPathCheck(db: ApiDb, options: LibraryPathCheckOptio
     const roots = statements().watchedRoots.all()
       .map((row) => String(row.path || '').trim())
       .filter(Boolean)
+      .map((root) => realPathOrSelf(root))
     watchedCache = {at: current, roots, sqlite: db.sqlite}
     return roots
   }
@@ -61,9 +72,22 @@ export function createLibraryPathCheck(db: ApiDb, options: LibraryPathCheckOptio
   return function isLibraryPath(filePath: string): boolean {
     if (!filePath) return false
     try {
-      if (statements().knownPath.get(filePath, filePath, filePath)) return true
-      if (watchedRoots().some((root) => isPathInside(root, filePath))) return true
-      return includeMediaRoots && isPathInsideMediaRoots(filePath)
+      const resolved = realPathOrSelf(filePath)
+      // A symlink is judged by its real target: a library row or media-root path
+      // that merely names the link must not serve a file from outside.
+      const requestedIsLink = (() => {
+        try {
+          return fs.lstatSync(filePath).isSymbolicLink()
+        } catch {
+          return false
+        }
+      })()
+      if (!requestedIsLink && statements().knownPath.get(filePath, filePath, filePath)) return true
+      if (statements().knownPath.get(resolved, resolved, resolved)) return true
+      // Watched-folder membership follows the real target, so a symlink cannot
+      // smuggle a file from outside the folder into the library preview.
+      if (watchedRoots().some((root) => isPathInside(root, resolved))) return true
+      return includeMediaRoots && isRealPathInsideMediaRoots(resolved)
     } catch (error) {
       console.warn('[get-file] library path lookup failed:', error instanceof Error ? error.message : error)
       return false

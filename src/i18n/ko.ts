@@ -1483,6 +1483,7 @@ const ko = {
       home_widget_quick_actions: '빠른 작업',
       home_widget_top_tags: '조회수 상위 태그',
       home_widget_tag_spotlight: '태그 스포트라이트',
+      lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: '비밀번호가 설정되어 있지 않아 네트워크의 누구나 이 앱을 열고 라이브러리 파일을 읽거나 변경하거나 삭제할 수 있습니다. 설정 → 보안에서 비밀번호 보호를 켜세요.',
       advanced_ui: '고급 기능',
       advanced_ui_hint: '태그 카테고리, 타임라인 마커, 탭, 조건 필터, 라이브러리 유지 관리를 표시합니다. 일상적인 사용에는 필요하지 않습니다.',

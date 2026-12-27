@@ -1483,6 +1483,7 @@ const tr = {
       home_widget_quick_actions: 'Hızlı eylemler',
       home_widget_top_tags: 'Görüntülenmeye göre en iyi etiketler',
       home_widget_tag_spotlight: 'Öne çıkan etiket',
+      lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: 'Parola ayarlanmadığı için ağınızdaki herkes bu uygulamayı açıp kütüphane dosyalarınızı okuyabilir, değiştirebilir veya silebilir. Ayarlar → Güvenlik bölümünde parola korumasını açın.',
       advanced_ui: 'Gelişmiş özellikler',
       advanced_ui_hint: 'Etiket kategorilerini, zaman çizelgesi işaretçilerini, sekmeleri, koşullu filtreleri ve kütüphane bakımını gösterir. Günlük kullanım için gerekli değildir.',

@@ -17,19 +17,20 @@ vi.mock('@/services/typedApi', () => ({
 
 vi.mock('@/services/authSession', () => ({
   getAuthToken: vi.fn(() => null),
+  getMediaToken: vi.fn(() => null),
 }))
 
 import {typedApi} from '@/services/typedApi'
-import {getAuthToken} from '@/services/authSession'
+import {getMediaToken} from '@/services/authSession'
 
 const mockGetVideoPlayable = vi.mocked(typedApi.getVideoPlayable)
-const mockGetAuthToken = vi.mocked(getAuthToken)
+const mockGetMediaToken = vi.mocked(getMediaToken)
 
 describe('transcodeService urls', () => {
   const buildApiUrl = (path: string) => `http://localhost:12321${path}`
 
   beforeEach(() => {
-    mockGetAuthToken.mockReturnValue(null)
+    mockGetMediaToken.mockReturnValue(null)
   })
 
   it('builds live stream url with exact start offset', () => {
@@ -61,7 +62,7 @@ describe('transcodeService urls', () => {
   })
 
   it('appends auth token to video and live stream urls when present', () => {
-    mockGetAuthToken.mockReturnValue('session-token')
+    mockGetMediaToken.mockReturnValue('session-token')
     expect(buildVideoStreamUrl(buildApiUrl, 7, 'auto', {bustCache: false}))
       .toContain('token=session-token')
     expect(buildLiveStreamUrl(buildApiUrl, 42, 0))

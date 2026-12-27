@@ -87,7 +87,7 @@ function registerBuiltinRoutes({
   configPath,
   databasesPath,
   db,
-  routeLoadErrors,
+  routeLoadErrors: _routeLoadErrors,
   resolveFilePath,
   getStreamContentType,
   transcodeManager,
@@ -98,12 +98,8 @@ function registerBuiltinRoutes({
       status: 'online',
       service: 'mediachips-server',
       version: packageJson.version,
-      uptime: process.uptime(),
       timestamp: new Date().toISOString(),
-      ip: 'localhost',
       port: config.port,
-      taskRoutesLoaded: !routeLoadErrors.some((entry) => entry.routeFile === 'Task.routes'),
-      routeLoadErrors,
     })
   })
 

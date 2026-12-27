@@ -32,6 +32,23 @@ export function looksLikeHtmlChangelog(value: string): boolean {
   return /<\/?[a-z][\s\S]*>/i.test(value.trim())
 }
 
+const CHANGELOG_HTML_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'code', 'br', 'pre', 'a'])
+
+/** Keep a small set of tags from GitHub release notes; drop attributes except safe links. */
+export function sanitizeChangelogHtml(html: string): string {
+  return html.replace(/<\/?([a-z0-9]+)([^>]*)>/gi, (full, rawTag: string, attrs: string) => {
+    const tag = rawTag.toLowerCase()
+    if (!CHANGELOG_HTML_TAGS.has(tag)) return ''
+    if (tag === 'br') return '<br>'
+    if (full.startsWith('</')) return `</${tag}>`
+    if (tag === 'a') {
+      const href = attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i)
+      return href ? `<a href="${escapeHtml(href[1])}" target="_blank" rel="noopener noreferrer">` : ''
+    }
+    return `<${tag}>`
+  })
+}
+
 /** GitHub/electron-updater often send HTML release notes; keep-a-changelog locally is markdown. */
 export function changelogNotesToHtml(notes: string): string {
   const trimmed = notes.trim()
@@ -40,7 +57,7 @@ export function changelogNotesToHtml(notes: string): string {
   }
 
   if (looksLikeHtmlChangelog(trimmed)) {
-    return trimmed
+    return sanitizeChangelogHtml(trimmed)
   }
 
   return markdownChangelogToHtml(trimmed)

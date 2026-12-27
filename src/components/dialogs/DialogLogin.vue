@@ -154,7 +154,7 @@ const logIn = async () => {
 
   try {
     const res = await typedApi.login(password.value)
-    setAuthToken(res.data.token)
+    setAuthToken(res.data.token, res.data.mediaToken)
     resetForm()
     emit('success')
     eventBus.emit('app:authenticated')

@@ -1,5 +1,5 @@
 import { resolveHoverPreviewSourcePlan } from '@/utils/hoverPreviewPlayback'
-import { getAuthToken } from '@/services/authSession'
+import { getMediaToken } from '@/services/authSession'
 import { typedApi } from '@/services/typedApi'
 import {
   apiVideoStream,
@@ -78,7 +78,7 @@ export function fetchTranscodeCacheStats() {
 }
 
 function appendAuthToken(params: URLSearchParams) {
-  const token = getAuthToken()
+  const token = getMediaToken()
   if (token) params.set('token', token)
 }
 

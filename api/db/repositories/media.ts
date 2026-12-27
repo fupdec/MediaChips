@@ -9,6 +9,7 @@ import { forEachChunk, mapChunks } from '../utils/chunk'
 import { queryGet } from '../utils/rawQuery'
 import type { ApiDb } from '../../types/db'
 import { buildFolderPathLikePatterns } from '../../utils/watcherFolderPaths'
+import { escapeLikePattern } from '../../services/globalSearchMerge'
 
 export type MediaRow = typeof media.$inferSelect
 export type MediaInsert = typeof media.$inferInsert
@@ -263,7 +264,7 @@ export function createMediaRepository(db: DrizzleClient) {
     searchByPathLike(query: string): MediaRow[] {
       return db.select()
         .from(media)
-        .where(sql`${media.path} LIKE ${`%${query}%`}`)
+        .where(sql`${media.path} LIKE ${`%${escapeLikePattern(query)}%`} ESCAPE '\\'`)
         .all()
     },
 

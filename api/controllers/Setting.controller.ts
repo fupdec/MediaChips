@@ -4,7 +4,7 @@ import type { ApiRequest, ApiResponse } from '../types/http'
 
 import { createSettingsRepository } from '../db/repositories/settings'
 import { getAuthService } from '../../app/server/authRegistry'
-import { applyLanAccessChange, isLanAccessEnvLocked } from '../../app/server/lanAccess'
+import { applyLanAccessChange, isLanAccessEnabled, isLanAccessEnvLocked } from '../../app/server/lanAccess'
 import { isGlobalAppConfigKey } from '../../shared/appGlobalConfig'
 import { getAppConfigPath } from '../utils/appConfigPath'
 import { loadConfigFile, saveConfigFile } from '../../app/server/configFile'
@@ -63,6 +63,13 @@ export default function (db: ApiDb) {
           }
 
           const enabled = value === '1' || req.body.value === 1 || req.body.value === true
+          if (enabled) {
+            const protection = settingsRepo.findByOption('passwordProtection')?.value
+            const phrase = settingsRepo.findByOption('phrase')?.value
+            if (protection !== '1' || !phrase) {
+              throw new HttpError(409, 'Set a password before enabling network access')
+            }
+          }
           await applyLanAccessChange(enabled)
         } else {
           const configPath = getAppConfigPath()
@@ -90,8 +97,21 @@ export default function (db: ApiDb) {
       if (option === 'phrase') {
         // Always hash, even if the client sends something hash-shaped.
         const plain = String(req.body.value ?? '')
+        if (plain === '' && (settingsRepo.findByOption('passwordProtection')?.value === '1' || isLanAccessEnabled())) {
+          throw new HttpError(409, 'A password is required while protection or network access is on')
+        }
         settingsRepo.upsertByOption(option, plain === '' ? '' : await hashPassword(plain))
       } else {
+        if (option === 'passwordProtection') {
+          const turningOn = req.body.value === '1' || req.body.value === 1 || req.body.value === true
+          const turningOff = req.body.value === '0' || req.body.value === 0 || req.body.value === false
+          if (turningOn && !settingsRepo.findByOption('phrase')?.value) {
+            throw new HttpError(409, 'Set a password before enabling password protection')
+          }
+          if (turningOff && isLanAccessEnabled()) {
+            throw new HttpError(409, 'Password protection must stay on while network access is enabled')
+          }
+        }
         settingsRepo.upsertByOption(option, req.body.value)
       }
 

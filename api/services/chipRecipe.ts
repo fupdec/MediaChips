@@ -1,4 +1,5 @@
 import axios from 'axios'
+import {publicHttpAgent, publicHttpsAgent} from './webVideo/network'
 import fs from 'fs'
 import path from 'path'
 import {inArray, or} from 'drizzle-orm'
@@ -181,6 +182,8 @@ export async function fetchChipRecipeCatalog(
     const response = await axios.get(catalogUrl, {
       timeout: CATALOG_FETCH_TIMEOUT_MS,
       responseType: 'json',
+      httpAgent: publicHttpAgent,
+      httpsAgent: publicHttpsAgent,
       headers: {
         Accept: 'application/json',
         'User-Agent': 'mediachips/1.0 (+https://github.com/fupdec/MediaChips)',
@@ -215,6 +218,8 @@ export async function fetchChipRecipeFromCatalog(
       const response = await axios.get(url, {
         timeout: CATALOG_FETCH_TIMEOUT_MS,
         responseType: 'json',
+        httpAgent: publicHttpAgent,
+        httpsAgent: publicHttpsAgent,
         headers: {
           Accept: 'application/json',
           'User-Agent': 'mediachips/1.0 (+https://github.com/fupdec/MediaChips)',

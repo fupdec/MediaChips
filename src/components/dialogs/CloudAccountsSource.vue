@@ -153,7 +153,7 @@ import {listCloudDirectory, listCloudFolders} from '@/services/cloudFolderBrowse
 import {expandRemoteSelection} from '@/services/remoteImportSelection'
 import type {BrowseDirectoryLoader} from '@/services/typedApi/browse'
 import {apiClient, buildApiUrl} from '@/services/apiClient'
-import {getAuthToken} from '@/services/authSession'
+import {getMediaToken} from '@/services/authSession'
 import {openExternal} from '@/services/shellService'
 import {useAppStore} from '@/stores/app'
 import {useFreeLibraryGate} from '@/composable/useFreeLibraryGate'
@@ -433,7 +433,7 @@ const loadDirectory: BrowseDirectoryLoader = async input => {
 // Exclusion and extension changes decide which files can be selected: reload the listing shortly after they settle.
 let relistTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => props.importOptions, () => { clearTimeout(relistTimer); relistTimer = setTimeout(() => browser.value?.refresh(), 500) })
-function preview(key: string) { const query = new URLSearchParams({key}); const token = getAuthToken(); if (token) query.set('token', token); return buildApiUrl(`${base()}/stream?${query}`) }
+function preview(key: string) { const query = new URLSearchParams({key}); const token = getMediaToken(); if (token) query.set('token', token); return buildApiUrl(`${base()}/stream?${query}`) }
 async function submit() {
   if (!selectedPaths.value.length) return
   // Accounts connected during the trial stay listed after it ends, but adding media from them is Pro.

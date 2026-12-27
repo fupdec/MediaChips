@@ -1483,6 +1483,7 @@ const tw = {
       home_widget_quick_actions: '快速動作',
       home_widget_top_tags: '觀看次數最多的標籤',
       home_widget_tag_spotlight: '焦點標籤',
+      lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: '由於未設定密碼，你網路上的任何人都可以開啟此應用程式，並讀取、變更或刪除你的媒體庫檔案。請在設定 → 安全性中開啟密碼保護。',
       advanced_ui: '進階功能',
       advanced_ui_hint: '顯示標籤類別、時間軸標記、分頁、帶條件的篩選器與媒體庫維護。日常使用不需要。',

@@ -1,5 +1,5 @@
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
-import { getAuthToken } from '@/services/authSession'
+import { getAuthToken, getMediaToken } from '@/services/authSession'
 
 type PlayerRouteLike = Pick<RouteLocationNormalizedLoaded, 'query'> | RouteLocationNormalizedLoaded
 
@@ -14,7 +14,8 @@ export function openSeparatePlayer(data: Record<string, unknown>): boolean {
   // The player window has its own sessionStorage; without the token a password-protected
   // server refuses it the video.
   const authToken = getAuthToken()
-  window.electronAPI.send('open-player', authToken ? {...data, authToken} : data)
+  const mediaToken = getMediaToken()
+  window.electronAPI.send('open-player', authToken ? {...data, authToken, mediaToken} : data)
   return true
 }
 

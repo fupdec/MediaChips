@@ -7,6 +7,8 @@ import {
   uninstallPlugin,
 } from '../services/pluginInstall'
 import {remountPluginMainsAfterInstall} from '../services/pluginMainRuntime'
+import {HttpError} from '../types/errors'
+import {isLocalSetupRequest} from '../utils/requestTrust'
 
 export default function createPluginController(_db: ApiDb) {
   const list = async (_req: ApiRequest, res: ApiResponse) => {
@@ -30,6 +32,9 @@ export default function createPluginController(_db: ApiDb) {
 
   const install = async (req: ApiRequest, res: ApiResponse) => {
     try {
+      if (!isLocalSetupRequest(req)) {
+        throw new HttpError(403, 'Plugins can only be installed from this computer')
+      }
       const sourcePath = String(req.body.path || '').trim()
       const entry = await installPluginFromPath(sourcePath)
       remountPluginMainsAfterInstall()
@@ -41,6 +46,9 @@ export default function createPluginController(_db: ApiDb) {
 
   const uninstall = async (req: ApiRequest, res: ApiResponse) => {
     try {
+      if (!isLocalSetupRequest(req)) {
+        throw new HttpError(403, 'Plugins can only be removed from this computer')
+      }
       const pluginId = String(req.body.id || req.params.id || '').trim()
       await uninstallPlugin(pluginId)
       sendOk(res, {ok: true})

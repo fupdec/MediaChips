@@ -6,17 +6,43 @@ import express from 'express'
 import { normalizeApiPath } from '../../api/utils/normalizeApiPath'
 import { createCorsMiddleware } from './constants'
 
+/** Applied to every response: media URLs can carry a session token in the query. */
+function applySecurityHeaders(_req: Request, res: Response, next: NextFunction) {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-write=(self)',
+  )
+  next()
+}
+
 function createExpressApp() {
   const app = express()
   const router = express.Router()
 
+  if (['1', 'true', 'yes', 'on'].includes(String(process.env.MEDIA_CHIPS_TRUST_PROXY || '').toLowerCase())) {
+    app.set('trust proxy', 1)
+  }
+
   app.use(createCorsMiddleware())
+  app.use(applySecurityHeaders)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const trustedProxy = ['1', 'true', 'yes', 'on'].includes(String(process.env.MEDIA_CHIPS_TRUST_PROXY || '').toLowerCase())
+    const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim()
+    if (req.secure || (trustedProxy && forwarded === 'https')) {
+      res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains')
+    }
+    next()
+  })
 
   app.use(express.json({
-    limit: '100mb',
+    limit: '16mb',
   }))
 
-  app.use(express.urlencoded({extended: true}))
+  app.use(express.urlencoded({extended: true, limit: '1mb'}))
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.url.toLowerCase().startsWith('/api/')) {
@@ -94,7 +120,7 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
           "font-src 'self' data:",
           "img-src 'self' data: blob:",
           "media-src 'self' blob: data:",
-          "connect-src 'self' http: https: ws: wss: blob: data:",
+          "connect-src 'self' https://mediachips.app blob: data:",
           "frame-src 'self' blob:",
           "object-src 'none'",
           "base-uri 'none'",
@@ -102,7 +128,6 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
           "frame-ancestors 'self'",
         ].join('; '),
       )
-      res.setHeader('X-Content-Type-Options', 'nosniff')
     }
     next()
   })
@@ -112,4 +137,4 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
   app.use(express.static(src))
 }
 
-export { createExpressApp, mountProtectedRouter, setupStaticApp }
+export { createExpressApp, mountProtectedRouter, setupStaticApp, applySecurityHeaders }

@@ -18,7 +18,7 @@ const PRIVATE_SUFFIXES = ['.local', '.lan', '.home.arpa', '.internal', '.localho
 export const ALLOWED_HOSTS_ENV = 'MEDIA_CHIPS_ALLOWED_HOSTS'
 
 export interface LanHostPolicyOptions {
-  /** Raw MEDIA_CHIPS_ALLOWED_HOSTS value: comma/space separated, `*.example.com` and `*` supported. */
+  /** Raw MEDIA_CHIPS_ALLOWED_HOSTS value: comma/space separated, `*.example.com` supported. `*` is ignored. */
   allowedHostsEnv?: string | null
   /** Raw MEDIA_CHIPS_PUBLIC_HOST value. */
   publicHostEnv?: string | null
@@ -44,7 +44,7 @@ export function parseAllowedHosts(raw: string | null | undefined): string[] {
     .split(/[\s,]+/)
     .map((entry) => {
       const trimmed = entry.trim().toLowerCase()
-      if (trimmed === '*') return '*'
+      if (trimmed === '*') return ''
       if (trimmed.startsWith('*.')) return '*.' + normalizeHostname(trimmed.slice(2))
       return normalizeHostname(trimmed)
     })
@@ -52,7 +52,6 @@ export function parseAllowedHosts(raw: string | null | undefined): string[] {
 }
 
 function matchesAllowedEntry(hostname: string, entry: string): boolean {
-  if (entry === '*') return true
   if (entry.startsWith('*.')) {
     const suffix = entry.slice(1)
     return hostname.endsWith(suffix) && hostname.length > suffix.length

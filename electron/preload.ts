@@ -459,10 +459,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
 contextBridge.exposeInMainWorld('operableAPI', {
   openPath: (path: string) => ipcRenderer.invoke('openPath', path),
   checkFileExists: (path: string) => ipcRenderer.invoke('checkFileExists', path),
-  deleteLocalFile: (path: string) => ipcRenderer.invoke('deleteLocalFile', path),
-  createThumb: (time: number, videoPath: string, imgPath: string, width: number) =>
-    ipcRenderer.invoke('createThumb', { time, videoPath, imgPath, width }),
-  setNotification: (notification: unknown) => ipcRenderer.invoke('setNotification', notification)
 });
 
 // Native mpv playback (opt-in, macOS). The renderer falls back to <video> when unavailable.
@@ -489,10 +485,6 @@ contextBridge.exposeInMainWorld('mpvAPI', {
     ipcRenderer.on('mpv:event', listener)
     return () => ipcRenderer.removeListener('mpv:event', listener)
   },
-});
-
-contextBridge.exposeInMainWorld('readableAPI', {
-  getDateForDB: () => ipcRenderer.invoke('getDateForDB')
 });
 
 // Экспортируем безопасные свойства OS
@@ -535,10 +527,6 @@ contextBridge.exposeInMainWorld('$electronOperable', {
     }
     return ipcRenderer.invoke('checkFileExists', path);
   },
-  deleteLocalFile: (path: string) => ipcRenderer.invoke('deleteLocalFile', path),
-  createThumb: (time: number, videoPath: string, imgPath: string, width: number) =>
-    ipcRenderer.invoke('createThumb', { time, videoPath, imgPath, width }),
-  setNotification: (notification: unknown) => ipcRenderer.invoke('setNotification', notification),
   showOpenDialog: (properties: string[] | string | Record<string, unknown> | null | undefined) => {
     if (
       properties
@@ -563,7 +551,6 @@ contextBridge.exposeInMainWorld('$electronOperable', {
     }
     return ipcRenderer.invoke('showOpenDialog', normalized);
   },
-  getDateForDB: () => ipcRenderer.invoke('getDateForDB')
 });
 
 contextBridge.exposeInMainWorld('mediaDragAPI', {

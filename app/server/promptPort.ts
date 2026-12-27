@@ -1,4 +1,5 @@
 import { execFile } from 'child_process'
+import path from 'path'
 import { promisify } from 'util'
 import { FIXED_PORT, isValidListenPort } from './ports'
 
@@ -78,9 +79,8 @@ function buildPromptHtml(busyPort: number, defaultPort: number, channel: string)
     <button type="button" class="primary" id="use">Use Port</button>
   </div>
   <script>
-    const { ipcRenderer } = require('electron')
     const input = document.getElementById('port')
-    const submit = (value) => ipcRenderer.invoke(${JSON.stringify(channel)}, value)
+    const submit = (value) => window.promptPortAPI.submit(${JSON.stringify(channel)}, value)
     document.getElementById('quit').onclick = () => submit(null)
     document.getElementById('use').onclick = () => submit(String(input.value || ''))
     input.addEventListener('keydown', (event) => {
@@ -156,9 +156,11 @@ async function promptPortViaElectronWindow(
       show: false,
       title: 'MediaChips',
       webPreferences: {
-        nodeIntegration: true,
-        contextIsolation: false,
-        sandbox: false,
+        preload: path.join(__dirname, 'promptPortPreload.js'),
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        webSecurity: true,
       },
     })
 

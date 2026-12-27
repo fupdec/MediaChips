@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {createServer} from 'node:http'
 import {createExpressApp} from './createApp'
-import {createAuthMiddleware, createAuthService, createLoginThrottle, isProtectedWsPath, isSecretSettingOption, registerAuthRoutes} from './auth'
+import {allowsQuerySessionToken, createAuthMiddleware, createAuthService, createLoginThrottle, isProtectedWsPath, isSecretSettingOption, registerAuthRoutes} from './auth'
 
 type TestServer = {
   baseUrl: string
@@ -127,6 +127,45 @@ describe('auth middleware websocket routes', () => {
   })
 })
 
+describe('query session tokens', () => {
+  it('accepts a query token only on media, download and websocket reads', () => {
+    expect(allowsQuerySessionToken('/api/get-file?url=a.jpg&token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/API/video/12?source=direct&token=x', 'HEAD')).toBe(true)
+    expect(allowsQuerySessionToken('/api/video/12/transcode/stream?token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/api/Media/3/comic/pages/0?token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/api/Media/3/copies/download?copyId=a&token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/api/nas/image?path=a&token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/api/drive/files/abc/stream?token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/moving/.websocket?token=x', 'GET')).toBe(true)
+    expect(allowsQuerySessionToken('/api/tags?token=x', 'GET')).toBe(false)
+    expect(allowsQuerySessionToken('/api/get-file?token=x', 'POST')).toBe(false)
+    expect(allowsQuerySessionToken('/api/Setting/passwordProtection?token=x', 'PUT')).toBe(false)
+  })
+
+  it('ignores a query token on ordinary API routes', () => {
+    const auth = createAuthService({} as Parameters<typeof createAuthService>[0])
+    const token = auth.createSession()
+    expect(auth.extractToken({
+      headers: {},
+      query: {token},
+      url: '/api/get-file?token=' + token,
+      method: 'GET',
+    } as never)).toBe(token)
+    expect(auth.extractToken({
+      headers: {},
+      query: {token},
+      url: '/api/tags?token=' + token,
+      method: 'GET',
+    } as never)).toBeNull()
+    expect(auth.extractToken({
+      headers: {authorization: 'Bearer ' + token},
+      query: {},
+      url: '/api/tags',
+      method: 'GET',
+    } as never)).toBe(token)
+  })
+})
+
 describe('login hardening', () => {
   it('locks a client out after repeated failures and unlocks after the window', () => {
     let clock = 0
@@ -220,7 +259,7 @@ describe('sessions', () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
     try {
       const other = auth.createSession()
-      clock.mockReturnValue(7 * 86400000)
+      clock.mockReturnValue(12 * 60 * 60 * 1000)
       expect(auth.validateToken(other)).toBe(false)
       expect(listener).toHaveBeenCalledTimes(2)
     } finally {

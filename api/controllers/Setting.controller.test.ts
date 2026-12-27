@@ -48,6 +48,7 @@ vi.mock('../../app/server/authRegistry', () => ({
 
 vi.mock('../../app/server/lanAccess', () => ({
   isLanAccessEnvLocked,
+  isLanAccessEnabled: () => false,
   applyLanAccessChange,
 }))
 
@@ -115,6 +116,9 @@ describe('Setting.controller', () => {
   })
 
   it('updates a setting and invalidates auth cache for password options', async () => {
+    findByOption.mockImplementation((option: string) => (
+      option === 'phrase' ? {option: 'phrase', value: 'scrypt$16384$8$1$c2FsdA==$aGFzaA=='} : undefined
+    ))
     const req = {
       params: {option: 'passwordProtection'},
       body: {value: '1'},
@@ -158,7 +162,11 @@ describe('Setting.controller', () => {
   })
 
   it('ends other sessions when the password or its switch changes', async () => {
-    findByOption.mockReturnValue({option: 'passwordProtection', value: '1'})
+    findByOption.mockImplementation((option: string) => (
+      option === 'phrase'
+        ? {option: 'phrase', value: 'scrypt$16384$8$1$c2FsdA==$aGFzaA=='}
+        : {option: 'passwordProtection', value: '1'}
+    ))
     const save = (option: string, value: string) =>
       controller.update({params: {option}, body: {value}} as unknown as ApiRequest, createResponse())
 

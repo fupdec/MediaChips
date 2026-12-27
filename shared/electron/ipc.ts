@@ -25,14 +25,10 @@ export const IPC_INVOKE_CHANNELS = [
   'openPath',
   'openExternal',
   'showOpenDialog',
-  'getDateForDB',
   'get-config',
   'get-machine-id',
   'dialog:openFile',
   'dialog:saveFile',
-  'deleteLocalFile',
-  'createThumb',
-  'setNotification',
   'showOsNotification',
   'setDockBadge',
   'setProgressBar',
@@ -210,6 +206,7 @@ export interface PlayVideoPayload {
   store?: unknown
   /** Session of the main window: sessionStorage is not shared between windows. */
   authToken?: string
+  mediaToken?: string
 }
 
 export interface OpenPlayerPayload {
@@ -218,6 +215,7 @@ export interface OpenPlayerPayload {
   videos?: Array<Record<string, unknown>>
   time?: number
   authToken?: string
+  mediaToken?: string
 }
 
 export interface RemoveEntitiesPayload {

@@ -6,13 +6,16 @@ import { validateBody } from '../../api/middleware/validateBody'
 import { AuthLoginRequestSchema } from '../../shared/schemas/requests'
 import { hashPassword, isPasswordHash, verifyStoredPassword } from '../../api/utils/passwordHash'
 import { createPasswordResetWatcher } from './passwordReset'
+import { isLanAccessEnabled } from './lanAccess'
+import { isLocalSetupRequest } from '../../api/utils/requestTrust'
 
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000
 const SETTINGS_CACHE_MS = 10_000
 
 interface Session {
   createdAt: number
   expiresAt: number
+  mediaToken: string
   /** False when it was issued with the password off; such a session never opens a protected library. */
   passwordChecked: boolean
 }
@@ -90,6 +93,7 @@ interface AuthServiceOptions {
 
 function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   const sessions = new Map<string, Session>()
+  const mediaTokens = new Map<string, string>()
   const revokeListeners = new Set<() => void>()
   let settingsCache: { at: number; settings: SecuritySettings } | null = null
 
@@ -104,6 +108,7 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
         onReset: () => {
           invalidateSettingsCache()
           sessions.clear()
+          mediaTokens.clear()
           notifyRevocation()
         },
       })
@@ -135,19 +140,33 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
 
   function createSession({passwordChecked = true}: {passwordChecked?: boolean} = {}): string {
     const token = crypto.randomBytes(32).toString('hex')
+    const mediaToken = crypto.randomBytes(32).toString('hex')
     const now = Date.now()
-    sessions.set(token, {createdAt: now, expiresAt: now + SESSION_TTL_MS, passwordChecked})
+    sessions.set(token, {createdAt: now, expiresAt: now + SESSION_TTL_MS, mediaToken, passwordChecked})
+    mediaTokens.set(mediaToken, token)
     return token
   }
 
-  function validateToken(token: string | undefined | null): boolean {
-    if (!token) return false
+  function mediaTokenFor(sessionToken: string): string | null {
+    return sessions.get(sessionToken)?.mediaToken ?? null
+  }
 
-    const session = sessions.get(token)
+  function resolveSessionToken(token: string | undefined | null, {allowMedia = false} = {}): string | null {
+    if (!token) return null
+    if (sessions.has(token)) return token
+    if (!allowMedia) return null
+    return mediaTokens.get(token) ?? null
+  }
+
+  function validateToken(token: string | undefined | null, {allowMedia = false} = {}): boolean {
+    const sessionToken = resolveSessionToken(token, {allowMedia})
+    if (!sessionToken) return false
+
+    const session = sessions.get(sessionToken)
     if (!session) return false
 
     if (Date.now() >= session.expiresAt) {
-      revokeToken(token)
+      revokeToken(sessionToken)
       return false
     }
 
@@ -155,7 +174,18 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   }
 
   function revokeToken(token: string) {
-    if (sessions.delete(token)) notifyRevocation()
+    const sessionToken = resolveSessionToken(token, {allowMedia: true})
+    if (!sessionToken) return
+    const session = sessions.get(sessionToken)
+    if (session) mediaTokens.delete(session.mediaToken)
+    if (sessions.delete(sessionToken)) notifyRevocation()
+  }
+
+  function revokeAllSessions() {
+    if (!sessions.size) return
+    sessions.clear()
+    mediaTokens.clear()
+    notifyRevocation()
   }
 
   function notifyRevocation() {
@@ -170,8 +200,10 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     const token = extractToken(req)
     const current = token ? sessions.get(token) : undefined
     sessions.clear()
+    mediaTokens.clear()
     if (token && current && Date.now() < current.expiresAt) {
       sessions.set(token, {...current, passwordChecked: true})
+      mediaTokens.set(current.mediaToken, token)
     }
     notifyRevocation()
   }
@@ -190,6 +222,8 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   async function verifyPassword(password: string): Promise<boolean> {
     const settings = await loadSecuritySettings()
     if (!settings.passwordProtection) return true
+
+    if (!settings.phrase) return false
 
     const valid = await verifyStoredPassword(password, settings.phrase)
     // Installs from before hashing stored the phrase in plain text; upgrade it
@@ -211,6 +245,8 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
       return authHeader.slice(7).trim()
     }
 
+    if (!allowsQuerySessionToken(req.url || '', req.method || 'GET')) return null
+
     const queryToken = req.query?.token
     if (typeof queryToken === 'string' && queryToken.trim()) {
       return queryToken.trim()
@@ -223,7 +259,10 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   }
 
   function isRequestAuthenticated(req: Request): boolean {
-    return validateToken(extractToken(req))
+    const token = extractToken(req)
+    const allowMedia = allowsQuerySessionToken(req.url || '', req.method || 'GET')
+      && !(typeof req.headers.authorization === 'string' && req.headers.authorization.startsWith('Bearer '))
+    return validateToken(token, {allowMedia})
   }
 
   function sanitizeRow(row: SettingRow, passwordProtection: boolean, authenticated: boolean): SettingRow {
@@ -255,7 +294,9 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     const before = sessions.size
     for (const [token, session] of sessions) {
       if (now >= session.expiresAt) {
+        const mediaToken = session.mediaToken
         sessions.delete(token)
+        mediaTokens.delete(mediaToken)
       }
     }
     if (sessions.size !== before) notifyRevocation()
@@ -267,8 +308,10 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     resetFlagPath,
     loadSecuritySettings,
     createSession,
+    mediaTokenFor,
     validateToken,
     revokeToken,
+    revokeAllSessions,
     revokeOtherSessions,
     onSessionsRevoked,
     isAuthRequired,
@@ -313,10 +356,38 @@ function isProtectedWsPath(url: string): boolean {
   return PROTECTED_WS_PATHS.some((wsPath) => path === wsPath || path.startsWith(wsPath + '/'))
 }
 
+/**
+ * `<img>`, `<video>` and download links cannot send Authorization, so those GETs
+ * still carry the session in the query. Every other route must use the header:
+ * a token in a library JSON URL would leak through logs, history and Referer.
+ */
+const QUERY_TOKEN_GET_PATH = new RegExp([
+  '^/api/get-file$',
+  '^/api/video/\\d+(?:/transcode/stream)?$',
+  '^/api/media/\\d+/comic/pages/\\d+$',
+  '^/api/media/\\d+/copies/(?:download|stream)$',
+  '^/api/cloud-accounts/(?:[^/]+/stream|media/\\d+/stream)$',
+  '^/api/drive/files/[^/]+/stream$',
+  '^/api/nas/(?:image|connections/[^/]+/stream|media/\\d+/stream)$',
+  '^/api/web-video/\\d+/stream$',
+  '^/api/source-catalog/media/\\d+/offline/stream$',
+  '^/api/remote-processing/jobs/[^/]+/result$',
+].join('|'))
+
+function allowsQuerySessionToken(url: string, method: string): boolean {
+  if (isProtectedWsPath(url)) return true
+  if (method !== 'GET' && method !== 'HEAD') return false
+  return QUERY_TOKEN_GET_PATH.test(requestPathname(url))
+}
+
 function requiresAuthCheck(url: string): boolean {
   // Must ignore case: Express routing is case-insensitive, so /API/... still
   // reaches /api/... handlers. A case-sensitive prefix check skipped auth.
   return requestPathname(url).startsWith('/api/') || isProtectedWsPath(url)
+}
+
+function networkAccessNeedsPassword(req: Request): boolean {
+  return isLanAccessEnabled() && !isLocalSetupRequest(req)
 }
 
 function createAuthMiddleware(authService: AuthService) {
@@ -328,11 +399,13 @@ function createAuthMiddleware(authService: AuthService) {
 
     try {
       const required = await authService.isAuthRequired()
-      if (!required) return next()
+      if (!required && !networkAccessNeedsPassword(req)) return next()
 
       if (authService.isRequestAuthenticated(req)) return next()
 
-      return res.status(401).json({message: 'Authentication required'})
+      return res.status(401).json({
+        message: required ? 'Authentication required' : 'Password required for network access',
+      })
     } catch (err) {
       next(err)
     }
@@ -357,12 +430,15 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
 
   app.get('/api/auth/status', limit(120), async (req: Request, res: Response) => {
     try {
-      const required = await authService.isAuthRequired()
+      const passwordRequired = await authService.isAuthRequired()
+      const required = passwordRequired || networkAccessNeedsPassword(req)
       res.json({
         required,
         authenticated: authService.isRequestAuthenticated(req),
         // Shown on the lock screen so the owner knows where to put the flag file.
-        ...(required && authService.resetFlagPath ? {resetPath: authService.resetFlagPath} : {}),
+        ...(passwordRequired && isLocalSetupRequest(req) && authService.resetFlagPath
+          ? {resetPath: authService.resetFlagPath}
+          : {}),
       })
     } catch (_err: unknown) {
       res.status(500).json({message: 'Failed to read auth status'})
@@ -373,14 +449,29 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
     try {
       const required = await authService.isAuthRequired()
       const password = req.body?.password
+      const localSetup = isLocalSetupRequest(req)
+
+      if (!required && !networkAccessNeedsPassword(req)) {
+        const token = authService.createSession({passwordChecked: false})
+        return res.json({token, mediaToken: authService.mediaTokenFor(token), required: false})
+      }
 
       if (!required) {
-        const token = authService.createSession({passwordChecked: false})
-        return res.json({token, required: false})
+        return res.status(403).json({message: 'Password protection must be enabled for network access'})
       }
 
       if (typeof password !== 'string') {
         return res.status(400).json({message: 'Password required'})
+      }
+
+      // Local first-run: protection can be switched on before a phrase exists.
+      // Remote clients never get that empty-password session.
+      if (password === '' && localSetup) {
+        const settings = await authService.loadSecuritySettings()
+        if (!settings.phrase) {
+          const token = authService.createSession()
+          return res.json({token, mediaToken: authService.mediaTokenFor(token), required: true})
+        }
       }
 
       const key = clientKey(req)
@@ -400,7 +491,7 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
 
       throttle.reset(key)
       const token = authService.createSession()
-      res.json({token, required: true})
+      res.json({token, mediaToken: authService.mediaTokenFor(token), required: true})
     } catch (_err: unknown) {
       res.status(500).json({message: 'Login failed'})
     }
@@ -411,6 +502,14 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
     if (token) authService.revokeToken(token)
     res.json({success: true})
   })
+
+  app.post('/api/auth/logout-all', limit(20), (req: Request, res: Response) => {
+    if (!authService.isRequestAuthenticated(req)) {
+      return res.status(401).json({message: 'Authentication required'})
+    }
+    authService.revokeAllSessions()
+    res.json({success: true})
+  })
 }
 
-export { isSecretSettingOption, createAuthService, createAuthMiddleware, registerAuthRoutes, isProtectedWsPath, createLoginThrottle }
+export { isSecretSettingOption, createAuthService, createAuthMiddleware, registerAuthRoutes, isProtectedWsPath, allowsQuerySessionToken, createLoginThrottle }

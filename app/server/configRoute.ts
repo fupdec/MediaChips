@@ -10,6 +10,7 @@ import {
 } from '../../shared/appGlobalConfig'
 import { isLanAccessEnabled, isLanAccessEnvLocked } from './lanAccess'
 import { isSecretSettingOption } from './auth'
+import { isLocalSetupRequest } from '../../api/utils/requestTrust'
 import { getAuthService } from './authRegistry'
 import { getAllIps, getBestLocalIp } from './network'
 import { pickPublicHost } from './publicHost'
@@ -34,7 +35,10 @@ type ConfigAuth = Pick<ReturnType<typeof getAuthService>, 'isAuthRequired' | 'is
 async function shouldHideSecrets(req: ApiRequest, authOverride?: ConfigAuth): Promise<boolean> {
   try {
     const auth = authOverride ?? getAuthService()
-    return (await auth.isAuthRequired()) && !auth.isRequestAuthenticated(req)
+    const passwordRequired = await auth.isAuthRequired()
+    const lanNeedsPassword = isLanAccessEnabled() && !isLocalSetupRequest(req)
+    if (!passwordRequired && !lanNeedsPassword) return false
+    return !auth.isRequestAuthenticated(req)
   } catch {
     // Auth not initialised (tests / early boot) — fail closed.
     return true
@@ -62,19 +66,24 @@ export function registerConfigRoute(
     )
 
     res.json({
-      ip: frontendIp,
-      ips: config.ips,
-      hostname: config.hostname,
+      ip: hideSecrets ? '' : frontendIp,
+      ips: hideSecrets ? [] : config.ips,
+      hostname: hideSecrets ? '' : config.hostname,
       port: config.port,
       appVersion: (packageJson.version || '1.0.0').replace(/(-beta)+$/i, '-beta'),
       // Set while the client still has to log in: the values below are blanked for it.
       locked: hideSecrets,
       path: activeDb && !hideSecrets ? path.join(databasesPath, activeDb.id) : '',
-      databases: config.databases || [],
+      databases: hideSecrets ? [] : (config.databases || []),
       activeDatabase: activeDb,
       // Set when the active library cannot be served (e.g. written by a newer build).
       libraryBlock: getLibraryBlock(),
-      serverInfo: {
+      serverInfo: hideSecrets ? {
+        webUrl: '',
+        apiUrl: '',
+        wsUrl: '',
+        detectedAt: new Date().toISOString(),
+      } : {
         webUrl: `http://${frontendIp}:${config.port}`,
         apiUrl: `http://${frontendIp}:${config.port}/api`,
         wsUrl: `ws://${frontendIp}:${config.port}`,

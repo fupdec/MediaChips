@@ -1,7 +1,7 @@
 import {sourceRetryAfter} from '@shared/sourceErrors'
 import {parseCloudMediaPath, isCloudMediaPath} from '@shared/cloudAccounts'
 import {apiClient, buildApiUrl} from './apiClient'
-import {getAuthToken} from './authSession'
+import {getMediaToken} from './authSession'
 import {WebVideoPlayableSchema} from '@shared/webVideo'
 import type Hls from 'hls.js'
 import {isDriveMediaPath, parseDriveMediaPath} from '@shared/cloudDrive'
@@ -38,13 +38,13 @@ export function disposeWebVideo(video: HTMLVideoElement | null) {
 export async function prepareWebVideoPlayback(mediaId: number, options: {quality?: number | null; fresh?: boolean; path?: string; copies?: boolean; signal?: AbortSignal} = {}) {
   const cloud = parseCloudMediaPath(options.path)
   if (mediaId === 0 && cloud) {
-    const token = getAuthToken()
+    const token = getMediaToken()
     const url = buildApiUrl(`/api/cloud-accounts/${cloud.connectionId}/stream?key=${encodeURIComponent(cloud.resourceKey)}`)
     return WebVideoPlayableSchema.parse({url: token ? `${url}&token=${encodeURIComponent(token)}` : url, kind: 'mp4', title: ''})
   }
   const drivePreview = mediaId === 0 ? parseDriveMediaPath(options.path) : null
   if (drivePreview) {
-    const token = getAuthToken()
+    const token = getMediaToken()
     const url = buildApiUrl(`/api/drive/files/${drivePreview}/stream`)
     return WebVideoPlayableSchema.parse({url: token ? `${url}?token=${encodeURIComponent(token)}` : url, kind: 'mp4', title: ''})
   }
@@ -63,7 +63,7 @@ export async function prepareWebVideoPlayback(mediaId: number, options: {quality
     : isNasMediaPath(options.path) ? `/api/nas/media/${mediaId}/playable` : `/api/web-video/${mediaId}/playable`
   const response = await apiClient.get(route, {timeout: 180_000, params, signal: options.signal})
   const data = WebVideoPlayableSchema.parse(response.data)
-  const token = getAuthToken()
+  const token = getMediaToken()
   const url = buildApiUrl(data.url)
   return {...data, url: token ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : url}
 }

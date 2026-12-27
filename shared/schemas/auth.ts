@@ -8,6 +8,7 @@ export const AuthStatusSchema = z.object({
 
 export const AuthLoginSchema = z.object({
   token: z.string(),
+  mediaToken: z.string().optional().nullable(),
   required: z.boolean(),
 })
 

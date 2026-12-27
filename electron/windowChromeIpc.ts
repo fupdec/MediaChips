@@ -13,6 +13,16 @@ import {getSidebarWallpaperBackdrop} from './desktopWallpaper'
 import {applyMainWindowVibrancy} from './mainWindowVibrancy'
 import {applyNativeThemeSource} from './nativeThemeSource'
 import {lockPlayerWindowBackground} from './playerWindowBackground'
+import {evaluateFileServe} from '../api/services/fileServePolicy'
+import {isBrowsableServePath, realPathOrSelf} from '../api/services/servePathAccess'
+import {isPathInside} from '../api/utils/isPathInside'
+import os from 'os'
+
+function isAllowedRevealPath(target: string): boolean {
+  if (!target || !evaluateFileServe(target).allowed) return false
+  if (isBrowsableServePath(target)) return true
+  return isPathInside(os.homedir(), realPathOrSelf(target))
+}
 
 /** Exit code scripts/electron-dev.mjs treats as "start Electron again" (keep in sync with it). */
 const DEV_RELAUNCH_EXIT_CODE = 75
@@ -43,6 +53,7 @@ export function registerWindowChromeIpc(deps: {
   })
 
   ipcMain.handle('toggleDevTools', () => {
+    if (app.isPackaged) return
     const win = deps.getMainWindow()
     if (win && !win.isDestroyed()) {
       win.webContents.toggleDevTools()
@@ -126,7 +137,7 @@ export function registerWindowChromeIpc(deps: {
       const revealPath = String(payload.revealPath || '').trim()
       notification.on('click', () => {
         deps.focusMainWindow()
-        if (revealPath) {
+        if (revealPath && isAllowedRevealPath(revealPath)) {
           try {
             shell.showItemInFolder(revealPath)
           } catch (error) {

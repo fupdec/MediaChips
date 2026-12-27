@@ -76,9 +76,9 @@ export function usePlayerWindowBridge({
   }
 
   /** Take over the main window's login before the first request for the video. */
-  const adoptSession = async (token: string) => {
+  const adoptSession = async (token: string, mediaToken?: string) => {
     const changed = getAuthToken() !== token
-    if (changed) setAuthToken(token)
+    if (changed) setAuthToken(token, mediaToken)
     try {
       await refreshLockedConfig()
     } catch (error) {
@@ -98,7 +98,7 @@ export function usePlayerWindowBridge({
         const data = args[1] as PlayVideoPayload | undefined
         const play = ++latestPlay
         if (data?.authToken) {
-          await adoptSession(data.authToken)
+          await adoptSession(data.authToken, data.mediaToken)
           // Another video was opened (or playback stopped) while the session was being set up.
           if (play !== latestPlay) return
         }

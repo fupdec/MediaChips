@@ -9,6 +9,18 @@ const {collectFilesWithZipGalleries} = vi.hoisted(() => ({
   collectFilesWithZipGalleries: vi.fn(),
 }))
 
+vi.mock('../../services/browseOperations', () => ({
+  checkAccess: async (entryPath: string) => ({resolved: entryPath, physical: entryPath}),
+}))
+
+vi.mock('../../services/libraryPathCheck', () => ({
+  createLibraryPathCheck: () => (filePath: string) => filePath.includes(`${path.sep}library${path.sep}`) || filePath.includes('/library/'),
+}))
+
+vi.mock('../../services/servePathAccess', () => ({
+  isLibraryOrBrowsablePath: (filePath: string) => filePath.includes('library') || filePath.includes('downloads'),
+}))
+
 vi.mock('../../services/zipGallery', () => ({
   collectFilesWithZipGalleries,
   isVirtualZipPath: () => false,

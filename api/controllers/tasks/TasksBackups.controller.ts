@@ -18,6 +18,8 @@ import {autoBackupFile, isAutoBackupId, listAutoBackups, manualBackupCreatedAt, 
 import { getDatabaseManager } from '../../../app/server/databaseRegistry'
 import createTasksMigrateFromLowDbController from './TasksMigrateFromLowDb.controller'
 import { normalizeUserPath } from '../../utils/normalizeUserPath'
+import { isPathInside } from '../../utils/isPathInside'
+import { isLocalSetupRequest } from '../../utils/requestTrust'
 import { registerBackgroundTaskProvider } from '../../services/backgroundTasks'
 
 export function isLowDbSettingsEntry(name: string): boolean {
@@ -216,6 +218,9 @@ export default function (app: Express, db: ApiDb) {
       if (typeof fromPath !== 'string' || !fromPath || !fs.existsSync(fromPath)) {
         throw new HttpError(400, 'File not found')
       }
+      if (!isLocalSetupRequest(req) && !isPathInside(getBackupsPath(req), fromPath)) {
+        throw new HttpError(403, 'Remote backup import is limited to the library backups folder')
+      }
       const archive = path.basename(fromPath)
       const toPath = path.join(getBackupsPath(req), archive)
       fse.copySync(fromPath, toPath, {overwrite: false})
@@ -237,6 +242,9 @@ export default function (app: Express, db: ApiDb) {
       }
       if (!fs.existsSync(destDir)) {
         throw new HttpError(400, `Destination folder not found: ${destDir}`)
+      }
+      if (!isLocalSetupRequest(req) && !isPathInside(getBackupsPath(req), destDir)) {
+        throw new HttpError(403, 'Remote backup export is limited to the library backups folder')
       }
 
       await fse.copy(fromPath, toPath, { overwrite: true })

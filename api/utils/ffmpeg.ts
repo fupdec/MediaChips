@@ -140,6 +140,7 @@ const ffprobe = createFileProbeCache(async (filePath: string) => {
       'json',
       '-show_format',
       '-show_streams',
+      '--',
       filePath,
     ])
 
@@ -165,6 +166,7 @@ async function ffprobeDurationFromPackets(filePath: string): Promise<number | nu
         'csv=p=0',
         '-read_intervals',
         '99%',
+        '--',
         filePath,
       ])
       return pickLastPtsFromCsv(stdout)
@@ -222,6 +224,7 @@ async function findPreviousKeyframeTime(
         '-show_entries', 'frame=pts_time',
         '-of', 'csv=p=0',
         '-read_intervals', interval,
+        '--',
         filePath,
       ])
       return pickBestKeyframePts(stdout, target)
@@ -234,6 +237,7 @@ async function findPreviousKeyframeTime(
         '-show_entries', 'packet=pts_time,flags',
         '-of', 'csv=p=0',
         '-read_intervals', interval,
+        '--',
         filePath,
       ])
       return pickBestKeyframeFromPackets(stdout, target)
@@ -277,6 +281,7 @@ async function ffprobePlayability(filePath: string) {
       'stream=codec_type,codec_name:format=duration,format_name',
       '-of',
       'json',
+      '--',
       filePath,
     ])
 

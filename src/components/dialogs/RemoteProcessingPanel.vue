@@ -36,7 +36,7 @@
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {apiClient, buildApiUrl} from '@/services/apiClient'
-import {getAuthToken} from '@/services/authSession'
+import {getMediaToken} from '@/services/authSession'
 import type {RemoteProcessingJob} from '@shared/remoteProcessing'
 const mediaId = defineModel<number>('mediaId')
 const {t} = useI18n()
@@ -55,7 +55,7 @@ async function action(fn: () => Promise<unknown>) { busy.value = true; error.val
 async function submit() { await action(() => apiClient.post('/api/remote-processing/jobs', {mediaId: mediaId.value, kind: kind.value, seconds: seconds.value, intervalSeconds: intervalSeconds.value})) }
 async function cancel(id: string) { await action(() => apiClient.post(`/api/remote-processing/jobs/${id}/cancel`)) }
 async function remove(id: string) { await action(() => apiClient.delete(`/api/remote-processing/jobs/${id}`)) }
-function resultUrl(url: string) { const token = getAuthToken(); return buildApiUrl(url) + (token ? `?token=${encodeURIComponent(token)}` : '') }
+function resultUrl(url: string) { const token = getMediaToken(); return buildApiUrl(url) + (token ? `?token=${encodeURIComponent(token)}` : '') }
 onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
 </script>
 

@@ -15,7 +15,10 @@ const TOKEN = /<[^<>]*>/g
 // Only for sandboxed srcdoc: sandbox alone still allows network requests.
 export function sandboxedPreviewHtml(html: string): string {
   const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
-  return `<meta http-equiv="Content-Security-Policy" content="${policy}">${html}`
+  const cleaned = String(html)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<\/?(?:iframe|object|embed|link|meta|base)\b[^>]*>/gi, '')
+  return `<meta http-equiv="Content-Security-Policy" content="${policy}">${cleaned}`
 }
 
 export function escapeHtml(value: string): string {

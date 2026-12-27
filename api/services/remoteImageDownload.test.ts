@@ -10,6 +10,14 @@ import axios from 'axios'
 import { downloadRemoteImage } from './remoteImageDownload'
 import { publicHttpAgent, publicHttpsAgent } from './webVideo/network'
 
+function jpegBytes(fill = 1) {
+  const buffer = Buffer.alloc(256, fill)
+  buffer[0] = 0xff
+  buffer[1] = 0xd8
+  buffer[2] = 0xff
+  return buffer
+}
+
 describe('downloadRemoteImage', () => {
   beforeEach(() => {
     vi.mocked(axios.get).mockReset()
@@ -18,7 +26,7 @@ describe('downloadRemoteImage', () => {
   it('returns downloaded image bytes for valid responses', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       status: 200,
-      data: Buffer.alloc(256, 1),
+      data: jpegBytes(1),
       headers: {'content-type': 'image/jpeg'},
     })
 
@@ -32,7 +40,7 @@ describe('downloadRemoteImage', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue({
         status: 200,
-        data: Buffer.alloc(256, 2),
+        data: jpegBytes(2),
         headers: {'content-type': 'image/jpeg'},
       })
 
@@ -56,7 +64,7 @@ describe('downloadRemoteImage', () => {
   it('prefers theporndb.net referer for TPDB CDN URLs', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       status: 200,
-      data: Buffer.alloc(256, 4),
+      data: jpegBytes(4),
       headers: {'content-type': 'image/jpeg'},
     })
 
@@ -94,11 +102,11 @@ describe('downloadRemoteImage', () => {
   it('downloads through the DNS-checking agents with env proxies and auto-redirects off', async () => {
     vi.mocked(axios.get).mockResolvedValue({
       status: 200,
-      data: Buffer.alloc(256, 5),
+      data: jpegBytes(5),
       headers: {'content-type': 'image/png'},
     })
 
-    await downloadRemoteImage('http://cdn.example.com/a.png', {retries: 1})
+    await downloadRemoteImage('https://cdn.example.com/a.png', {retries: 1})
 
     const options = vi.mocked(axios.get).mock.calls[0][1] as Record<string, unknown>
     expect(options).toMatchObject({proxy: false, maxRedirects: 0})
@@ -109,7 +117,7 @@ describe('downloadRemoteImage', () => {
   it('follows a redirect to another public host', async () => {
     vi.mocked(axios.get)
       .mockResolvedValueOnce({status: 302, data: Buffer.alloc(0), headers: {location: 'https://img.example.org/b.jpg'}})
-      .mockResolvedValueOnce({status: 200, data: Buffer.alloc(256, 6), headers: {'content-type': 'image/jpeg'}})
+      .mockResolvedValueOnce({status: 200, data: jpegBytes(6), headers: {'content-type': 'image/jpeg'}})
 
     const buffer = await downloadRemoteImage('https://cdn.example.com/a.jpg', {retries: 1})
     expect(buffer.length).toBe(256)
@@ -124,7 +132,7 @@ describe('downloadRemoteImage', () => {
     })
 
     await expect(downloadRemoteImage('https://cdn.example.com/a.jpg', {retries: 1}))
-      .rejects.toThrow(/public web address/)
+      .rejects.toThrow(/public web address|image url/i)
     expect(vi.mocked(axios.get).mock.calls.every(([url]) => !String(url).includes('169.254'))).toBe(true)
   })
 })

@@ -5,7 +5,7 @@ import Hls from 'hls.js'
 import {attachNativeWebVideo, attachWebVideo, disposeWebVideo, prepareWebVideoPlayback, hlsFailureCode, hlsFailure, getRemotePlaybackTransfer, getHlsDownloadSpeed} from './webVideoPlayback'
 
 vi.mock('./apiClient', () => ({apiClient: {get: vi.fn()}, buildApiUrl: (url: string) => `http://localhost:12321${url}`}))
-vi.mock('./authSession', () => ({getAuthToken: () => 'test token'}))
+vi.mock('./authSession', () => ({getAuthToken: () => 'test token', getMediaToken: () => 'test token'}))
 vi.mock('hls.js', () => ({default: class FakeHls {
   static Events = {ERROR: 'error', MANIFEST_PARSED: 'parsed', DESTROYING: 'destroying', FRAG_LOADED: 'loaded'}
   static isSupported = () => true

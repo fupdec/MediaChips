@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Sessions last 12 hours. Media URLs use a separate query token that cannot call the rest of the API. `POST /api/auth/logout-all` ends every session. Behind a reverse proxy set `MEDIA_CHIPS_TRUST_PROXY=1` so login limits and HSTS see the real client.
+- User plugins can be installed or removed only from this computer. Library restore refuses oversized archives. Remote images must be HTTPS and look like pictures.
+- The native player accepts only playback commands and known properties. The port prompt window is sandboxed. Electron open/reveal paths stay under the home folder or browse roots. Dead IPC channels are gone.
+
+- Network and internet access now require a password. Remote clients are refused until password protection is on, `MEDIA_CHIPS_ALLOWED_HOSTS=*` no longer disables the Host guard, and unauthenticated config/health responses hide library paths, host addresses and route errors.
+- File reads, folder listing, opening paths and remote backup import/export stay inside the library, watched folders and configured media roots. Symlinks are judged by their real target. Changelog HTML is escaped, JSON bodies are capped at 16 MB, and chip-recipe downloads use the public-address filter.
+- A symlink under a media root no longer serves a file outside that root. Unauthenticated `/api/config` hides library paths and host addresses for remote clients while LAN access is on.
+
+- Session tokens in query strings now work only for media, download and WebSocket reads. Other API calls need the Authorization header. Responses send Referrer-Policy, framing and permission headers, the app CSP allows connections only to itself and the license service, and library files are cached as private.
 - Windows update notifications now direct users to GitHub Releases for manual installation until signed installers are available.
 
 - Restrict OAuth and NAS vault permissions, mask connection credentials in diagnostics and exclude vault files from library backups.

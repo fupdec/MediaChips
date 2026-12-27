@@ -18,6 +18,9 @@ import {
   shouldUseOsOpenCommands,
 } from '../../services/openPathInFileManager'
 import { checkFilesExist } from '../../services/checkFilesExist'
+import { checkAccess } from '../../services/browseOperations'
+import { createLibraryPathCheck } from '../../services/libraryPathCheck'
+import { isLibraryOrBrowsablePath } from '../../services/servePathAccess'
 import { normalizeMediaPath } from '../../utils/normalizeUserPath'
 import { isRealPathInside } from '../../utils/realPathContainment'
 import { isManagedMediaPath } from '../../services/mediaRoots'
@@ -45,9 +48,34 @@ import {
   zipEntryExists,
 } from '../../services/zipGallery'
 
+const FILE_LIST_FILTER_MAX = 200
+
+export function compileFileListFilter(raw: unknown): RegExp {
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+  const source = typeof parsed === 'string'
+    ? parsed
+    : parsed && typeof parsed === 'object' && typeof (parsed as {source?: unknown}).source === 'string'
+      ? (parsed as {source: string}).source
+      : null
+  if (!source || source.length > FILE_LIST_FILTER_MAX) {
+    throw new Error('Invalid file filter')
+  }
+  if (/(\+|\*|\{\d+,?\d*\})\s*(\+|\*|\{)/.test(source) || /\([^)]*[+*][^)]*\)[+*{]/.test(source)) {
+    throw new Error('Invalid file filter')
+  }
+  return new RegExp(source)
+}
+
 export default function createTasksFileController(shared: TaskControllerShared) {
   const { db, dbPath } = shared
   const mediaRepo = createMediaRepository(db.drizzle)
+  const isLibraryPath = createLibraryPathCheck(db)
+
+  const assertOpenablePath = (target: string) => {
+    if (!isLibraryOrBrowsablePath(target, isLibraryPath) && !isRealPathInside(dbPath, target)) {
+      throw new HttpError(403, 'Path is outside the library')
+    }
+  }
   const marksRepo = createMarksRepository(db.drizzle)
   const isRenameAllowed = createRenameAccessCheck(db)
 
@@ -145,6 +173,11 @@ export default function createTasksFileController(shared: TaskControllerShared) 
     if (!path.isAbsolute(rawPath)) {
       return sendBadRequest(res, 'An absolute path is required')
     }
+    try {
+      assertOpenablePath(rawPath)
+    } catch (err: unknown) {
+      return sendAsClientError(res, err, 'Path is outside the library')
+    }
     // Programs, scripts and app bundles are shown in their folder, never launched.
     const revealInFolder = Boolean(req.body.isDir) || mayLaunchProgram(rawPath)
     const entryPath = revealInFolder ? path.dirname(rawPath) : rawPath
@@ -198,6 +231,12 @@ export default function createTasksFileController(shared: TaskControllerShared) 
     }
 
     try {
+      assertOpenablePath(mediaPath)
+    } catch (err: unknown) {
+      return sendAsClientError(res, err, 'Path is outside the library')
+    }
+
+    try {
       let chapters = [] as ReturnType<typeof marksToChapters>
       if (Number.isFinite(mediaId) && mediaId != null && mediaId > 0) {
         chapters = marksToChapters(marksRepo.findAllForVideo(mediaId))
@@ -222,17 +261,24 @@ export default function createTasksFileController(shared: TaskControllerShared) 
 
   const getFileList = async function (req: ApiRequest, res: ApiResponse) {
     const entryPath = normalizeMediaPath(req.body.path)
-    const regexObj = JSON.parse(req.body.filter)
     const excluded = Array.isArray(req.body.excluded) ? req.body.excluded : []
-    const regex = new RegExp(regexObj)
     const expandZips = Boolean(req.body.expandZips)
     const extensions = Array.isArray(req.body.extensions)
       ? req.body.extensions.map((ext: unknown) => String(ext || '').trim().toLowerCase().replace(/^\./, '')).filter(Boolean)
       : []
 
+    let regex: RegExp
     try {
+      regex = compileFileListFilter(req.body.filter)
+    } catch {
+      sendBadRequest(res, 'Invalid file filter')
+      return
+    }
+
+    try {
+      const {resolved} = await checkAccess(entryPath)
       const { files, skippedZips } = await collectFilesWithZipGalleries({
-        entryPath,
+        entryPath: resolved,
         regex,
         excluded,
         extensions,

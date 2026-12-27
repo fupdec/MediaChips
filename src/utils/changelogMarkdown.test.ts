@@ -30,8 +30,10 @@ describe('markdownChangelogToHtml', () => {
 })
 
 describe('changelogNotesToHtml', () => {
-  it('passthroughs html and converts markdown', () => {
+  it('sanitizes html notes and converts markdown', () => {
     expect(changelogNotesToHtml('<p>x</p>')).toBe('<p>x</p>')
+    expect(changelogNotesToHtml('<img src=x onerror=alert(1)>Safe')).toBe('Safe')
+    expect(changelogNotesToHtml('<p onclick="alert(1)">x</p>')).toBe('<p>x</p>')
     expect(changelogNotesToHtml('## Fixed')).toContain('<h2>Fixed</h2>')
     expect(changelogNotesToHtml('  ')).toBe('')
   })

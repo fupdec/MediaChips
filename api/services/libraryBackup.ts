@@ -40,10 +40,14 @@ export async function stageLibraryBackup(archive: string, parent: string): Promi
   const zip = new StreamZip.async({file: archive})
   try {
     const entries = Object.values(await zip.entries())
+    if (entries.length > 250_000) throw new Error('Backup archive has too many files')
+    let unpacked = 0
     for (const entry of entries) {
       const parts = entry.name.replace(/\\/g, '/').split('/')
       if (parts.some(p => p === '..') || !['db.sqlite', 'media', 'meta'].includes(parts[0])
         || (parts[0] === 'db.sqlite' && parts.length !== 1)) throw new Error('Unexpected backup entry')
+      unpacked += Number(entry.size) || 0
+      if (unpacked > 64 * 1024 * 1024 * 1024) throw new Error('Backup archive is too large')
     }
     await zip.extract(null, stage)
     validateLibraryBackup(path.join(stage, 'db.sqlite'))

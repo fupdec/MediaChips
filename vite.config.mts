@@ -220,6 +220,21 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   server: {
     port: Number(process.env.VITE_DEV_SERVER_PORT || 3000),
     host: true,
+    headers: {
+      'Content-Security-Policy': [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'",
+        "worker-src 'self' blob:",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:",
+        "img-src 'self' data: blob:",
+        "media-src 'self' blob: data:",
+        "connect-src 'self' ws: http://localhost:12321 https://mediachips.app blob: data:",
+        "frame-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'none'",
+      ].join('; '),
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:12321',

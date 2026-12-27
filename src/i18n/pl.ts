@@ -1483,6 +1483,7 @@ const pl = {
       home_widget_quick_actions: 'Szybkie akcje',
       home_widget_top_tags: 'Najpopularniejsze tagi według wyświetleń',
       home_widget_tag_spotlight: 'Tag w centrum uwagi',
+      lan_password_required: 'Network access stays locked until a password is set. Remote devices cannot open the library without it. Use Settings → Security, then enable this option.',
       lan_without_password_warning: 'Każdy w Twojej sieci może otworzyć tę aplikację oraz odczytywać, zmieniać lub usuwać pliki biblioteki, ponieważ nie ustawiono hasła. Włącz ochronę hasłem w Ustawienia → Bezpieczeństwo.',
       advanced_ui: 'Funkcje zaawansowane',
       advanced_ui_hint: 'Pokaż kategorie tagów, znaczniki na osi czasu, karty, filtry z warunkami i konserwację biblioteki. Niepotrzebne na co dzień.',

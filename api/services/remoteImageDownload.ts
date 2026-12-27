@@ -17,6 +17,16 @@ function isAcceptableImageContentType(contentType: string): boolean {
   return contentType.startsWith('image/') || contentType.includes('octet-stream')
 }
 
+function looksLikeImage(buffer: Buffer): boolean {
+  if (buffer.length < 12) return false
+  if (buffer[0] === 0xff && buffer[1] === 0xd8) return true
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return true
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) return true
+  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return true
+  if (buffer.toString('ascii', 4, 8) === 'ftyp') return true
+  return false
+}
+
 function buildDownloadHeaders(url: string, referer?: string) {
   return {
     'User-Agent':
@@ -51,7 +61,7 @@ export function parsePublicImageUrl(raw: string): URL {
   } catch {
     throw new Error('Invalid image URL')
   }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+  if (url.protocol !== 'https:' || url.username || url.password) {
     throw new Error('Invalid image URL')
   }
   if (!isPublicWebHostname(url.hostname)) {
@@ -104,6 +114,9 @@ export async function downloadRemoteImage(
         const buffer = Buffer.from(response.data)
         if (buffer.length < MIN_IMAGE_BYTES) {
           throw new Error(`Downloaded image is too small (${buffer.length} bytes)`)
+        }
+        if (!looksLikeImage(buffer)) {
+          throw new Error('Downloaded file is not an image')
         }
 
         return buffer

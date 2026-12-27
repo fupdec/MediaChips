@@ -5,6 +5,32 @@ import {BrowserWindow, ipcMain, screen, type IpcMainEvent, type IpcMainInvokeEve
 import {getPlayerFrame} from './playerFrame'
 import {isPlayerOverlayWindow} from './playerOverlay'
 
+const MPV_COMMANDS = new Set(['loadfile', 'stop', 'seek'])
+const MPV_PROPERTIES = new Set([
+  'pause', 'volume', 'mute', 'speed', 'aid', 'sid', 'hwdec',
+  'video-aspect-override', 'keepaspect', 'panscan', 'video-rotate',
+  'video-zoom', 'video-pan-x', 'video-pan-y',
+  'brightness', 'contrast', 'saturation', 'hue', 'gamma', 'vf', 'af',
+])
+
+function isAllowedMpvCommand(command: unknown): command is string[] {
+  if (!Array.isArray(command) || command.some(part => typeof part !== 'string') || !command.length) return false
+  const [name, ...rest] = command as string[]
+  if (!MPV_COMMANDS.has(name)) return false
+  if (name === 'stop') return rest.length === 0
+  if (name === 'seek') return rest.length >= 1 && rest.length <= 2
+  if (name === 'loadfile') {
+    if (rest.length < 1 || rest.length > 4) return false
+    try {
+      const url = new URL(rest[0])
+      return url.protocol === 'http:' || url.protocol === 'https:'
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
 /**
  * Native mpv playback (macOS and Windows).
  *
@@ -381,8 +407,8 @@ export function createMpvNativeController(deps: {
     })
     ipcMain.handle('mpv:destroy', (event: IpcMainInvokeEvent) => destroyView(event.sender.id))
     ipcMain.handle('mpv:command', (event: IpcMainInvokeEvent, command: unknown) => {
-      if (!Array.isArray(command) || command.some(part => typeof part !== 'string')) return -1
-      const rc = views.get(event.sender.id)?.command(command as string[]) ?? -1
+      if (!isAllowedMpvCommand(command)) return -1
+      const rc = views.get(event.sender.id)?.command(command) ?? -1
       if (command[0] === 'loadfile') {
         const url = String(command[1]).replace(/([?&])(?:token|auth)[^&]*/gi, '$1[redacted]')
         console.log(`[mpv] loadfile ${url} options=${command.slice(2).join(' ') || '-'} rc=${rc}`)
@@ -395,7 +421,7 @@ export function createMpvNativeController(deps: {
       return rc
     })
     ipcMain.handle('mpv:set-property', (event: IpcMainInvokeEvent, name: unknown, value: unknown) => {
-      if (typeof name !== 'string') return -1
+      if (typeof name !== 'string' || !MPV_PROPERTIES.has(name)) return -1
       const view = views.get(event.sender.id)
       const rc = view?.setProperty(name, String(value)) ?? -1
       if (name === 'pause' || rc < 0) console.log(`[mpv] set ${name}=${String(value)} rc=${rc}${view ? '' : ' (no view for this window)'}`)

@@ -60,7 +60,7 @@ describe('markdownChangelogToHtml', () => {
 })
 
 describe('changelogNotesToHtml', () => {
-  it('passes through HTML release notes from GitHub', () => {
+  it('keeps safe HTML release notes from GitHub', () => {
     const html = '<h3>Added</h3>\n<ul><li><strong>Face recognition</strong></li></ul>'
     expect(changelogNotesToHtml(html)).toBe(html)
   })

@@ -7,13 +7,21 @@ import {ipcMain, type BrowserWindow, type IpcMainEvent} from 'electron'
 export function registerBridgeIpc(deps: {
   getMainWindow: () => BrowserWindow | null
 }) {
-  ipcMain.on('getItemsFromDb', async (_event: IpcMainEvent, data: unknown) => {
+  const relayFromMain = (event: IpcMainEvent) => {
+    const main = deps.getMainWindow()
+    return Boolean(main && !main.isDestroyed() && event.sender === main.webContents)
+  }
+
+  ipcMain.on('getItemsFromDb', async (event: IpcMainEvent, data: unknown) => {
+    if (!relayFromMain(event)) return
     deps.getMainWindow()?.webContents.send('getItemsFromDb', data)
   })
-  ipcMain.on('updateVideoFrames', async (_event: IpcMainEvent, id: unknown) => {
+  ipcMain.on('updateVideoFrames', async (event: IpcMainEvent, id: unknown) => {
+    if (!relayFromMain(event)) return
     deps.getMainWindow()?.webContents.send('updateVideoFrames', id)
   })
-  ipcMain.on('removeEntitiesFromState', async (_event: IpcMainEvent, data: unknown) => {
+  ipcMain.on('removeEntitiesFromState', async (event: IpcMainEvent, data: unknown) => {
+    if (!relayFromMain(event)) return
     deps.getMainWindow()?.webContents.send('removeEntitiesFromState', data)
   })
 }

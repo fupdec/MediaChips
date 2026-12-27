@@ -53,8 +53,9 @@ describe('isLanHostAllowed', () => {
     expect(isLanHostAllowed('nas.example.net', {...none, publicHostEnv: 'https://nas.example.net:8443/'})).toBe(true)
   })
 
-  it('lets "*" turn the guard off on purpose', () => {
-    expect(isLanHostAllowed('anything.example', {...none, allowedHostsEnv: '*'})).toBe(true)
+  it('ignores "*" so the DNS-rebinding guard stays on', () => {
+    expect(isLanHostAllowed('anything.example', {...none, allowedHostsEnv: '*'})).toBe(false)
+    expect(parseAllowedHosts('*')).toEqual([])
   })
 
   it('rejects an empty host', () => {

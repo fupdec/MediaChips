@@ -1,4 +1,4 @@
-import { getAuthToken } from '@/services/authSession'
+import { getMediaToken } from '@/services/authSession'
 
 /** Cover a full infinite window + ahead prefetch without thrashing the LRU. */
 const DEFAULT_MAX_ENTRIES = 400
@@ -45,7 +45,7 @@ export function stripAuthTokenFromUrl(url: string): string {
 
 /** Re-attach the current session token when reading cached get-file URLs. */
 export function withAuthToken(url: string): string {
-  const token = getAuthToken()
+  const token = getMediaToken()
   if (!token) return url
 
   const qIndex = url.indexOf('?')

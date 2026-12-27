@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { setupStaticApp } from './createApp'
+import { createExpressApp, setupStaticApp } from './createApp'
 
 async function fetchText(url: string) {
   const response = await fetch(url, {
@@ -134,6 +134,7 @@ describe('setupStaticApp', () => {
       expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'")
       expect(policy).toContain("img-src 'self' data: blob:")
       expect(policy).toContain("media-src 'self' blob: data:")
+      expect(policy).toContain("connect-src 'self' https://mediachips.app blob: data:")
       const html = await indexHtml.text()
       const scriptMatch = html.match(/src="(\.\/)?(assets\/[^"]+\.js)"/)
       expect(scriptMatch?.[2] ?? scriptMatch?.[1]).toBeTruthy()
@@ -146,6 +147,34 @@ describe('setupStaticApp', () => {
       expect(assetResponse.status).toBe(200)
       expect(assetResponse.headers.get('content-type')).toMatch(/javascript|ecmascript|text\/javascript/)
       expect(await assetResponse.text()).not.toMatch(/^<!DOCTYPE html>/)
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()))
+      })
+    }
+  })
+})
+
+describe('createExpressApp security headers', () => {
+  it('sets referrer, framing and permission headers on API responses', async () => {
+    const {app} = createExpressApp()
+    app.get('/api/health', (_req, res) => res.json({ok: true}))
+
+    const server = createServer(app)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') {
+      throw new Error('Failed to resolve test server port')
+    }
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/api/health`)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN')
+      expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin')
+      expect(response.headers.get('permissions-policy')).toContain('camera=()')
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()))

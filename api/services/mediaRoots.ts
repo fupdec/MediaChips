@@ -117,8 +117,22 @@ export function isManagedMediaPath(target: string): boolean {
   return parseConfiguredRoots().some(root => root !== path.parse(root).root && isRealPathInside(root, target))
 }
 
+function realPathOrSelf(target: string): string {
+  try {
+    return fs.realpathSync.native(target)
+  } catch {
+    return path.resolve(target)
+  }
+}
+
 export function isPathInsideMediaRoots(targetPath: string, envValue?: string): boolean {
   return parseConfiguredRoots(envValue).some((root) => isPathInsideRoot(targetPath, root))
+}
+
+/** Like isPathInsideMediaRoots, but both the file and the roots are resolved through symlinks. */
+export function isRealPathInsideMediaRoots(targetPath: string, envValue?: string): boolean {
+  const resolved = realPathOrSelf(targetPath)
+  return parseConfiguredRoots(envValue).some((root) => isPathInsideRoot(resolved, realPathOrSelf(root)))
 }
 
 /** Longest matching browse root for breadcrumbs / parent navigation. */

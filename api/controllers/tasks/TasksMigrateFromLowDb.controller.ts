@@ -172,7 +172,11 @@ export default function (db: ApiDb) {
     });
     archive.pipe(output);
     archive.directory(currentDB, "databases");
-    archive.directory(currentFiles, "media");
+    archive.directory(currentFiles, "media", entry => {
+      const secret = entry.name.split(/[\\/]/).some(part =>
+        /^(?:nas-secrets|.*\.vault|master\.key|(?:drive-oauth-)?tokens\.json|[a-f0-9-]{36}\.enc)$/i.test(part))
+      return secret ? false : entry
+    });
     archive.file(settings, {name: "dbs.json"});
     await Promise.race([archive.finalize(), failed]);
   }

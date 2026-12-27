@@ -29,7 +29,7 @@ describe('logMissingFileOnce', () => {
 })
 
 describe('/api/get-file library rule', () => {
-  it('serves media from anywhere but other files only from the library', async () => {
+  it('serves library and watched files and refuses paths outside those roots', async () => {
     const fs = await import('fs')
     const os = await import('os')
     const path = await import('path')
@@ -38,6 +38,10 @@ describe('/api/get-file library rule', () => {
     const {registerGetFileRoutes} = await import('./getFileRoutes')
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-get-file-'))
+    const previousRoots = process.env.MEDIA_CHIPS_MEDIA_ROOTS
+    const previousDataDir = process.env.MEDIA_CHIPS_DATA_DIR
+    process.env.MEDIA_CHIPS_MEDIA_ROOTS = path.join(dir, 'library')
+    process.env.MEDIA_CHIPS_DATA_DIR = dir
     const sqlite = new Database(':memory:')
     sqlite.exec(`
       CREATE TABLE media (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, trashOriginalPath TEXT);
@@ -54,6 +58,8 @@ describe('/api/get-file library rule', () => {
     const strayDoc = write('documents/passwords.txt')
     const strayClip = write('downloads/clip.mp4')
     const pending = write('inbox/new-notes.md')
+    const linked = path.join(dir, 'inbox', 'notes.txt')
+    fs.symlinkSync(strayDoc, linked)
     sqlite.prepare('INSERT INTO media (path) VALUES (?)').run(libraryDoc)
     sqlite.prepare('INSERT INTO watchedFolders (path) VALUES (?)').run(path.join(dir, 'inbox'))
 
@@ -73,9 +79,17 @@ describe('/api/get-file library rule', () => {
     try {
       expect(await status(libraryDoc)).toBe(200)
       expect(await status(pending)).toBe(200)
-      expect(await status(strayClip)).toBe(200)
+      expect(await status(strayClip)).toBe(403)
       expect(await status(strayDoc)).toBe(403)
+      expect(await status(linked)).toBe(403)
+      const mediaLink = path.join(dir, 'library', 'escape.pdf')
+      fs.symlinkSync(strayDoc, mediaLink)
+      expect(await status(mediaLink)).toBe(403)
     } finally {
+      if (previousRoots === undefined) delete process.env.MEDIA_CHIPS_MEDIA_ROOTS
+      else process.env.MEDIA_CHIPS_MEDIA_ROOTS = previousRoots
+      if (previousDataDir === undefined) delete process.env.MEDIA_CHIPS_DATA_DIR
+      else process.env.MEDIA_CHIPS_DATA_DIR = previousDataDir
       await new Promise((resolve) => server.close(resolve))
       sqlite.close()
       fs.rmSync(dir, {recursive: true, force: true})

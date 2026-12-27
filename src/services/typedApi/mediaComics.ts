@@ -1,6 +1,6 @@
 import type {AxiosRequestConfig} from 'axios'
 import {apiClient, buildApiUrl} from '../apiClient'
-import {getAuthToken} from '../authSession'
+import {getMediaToken} from '../authSession'
 import type {ComicDetails, ComicDirection, ComicLayout, ComicProgress} from '@shared/comics'
 
 const base = (id: number) => `/api/Media/${id}/comic`
@@ -17,7 +17,7 @@ export const mediaComicsApi = {
 export function comicPageUrl(comic: Pick<ComicDetails, 'mediaId' | 'version'>, page: number, maxEdge?: number): string {
   const params = new URLSearchParams({v: comic.version})
   if (maxEdge) params.set('maxEdge', String(maxEdge))
-  const token = getAuthToken()
+  const token = getMediaToken()
   if (token) params.set('token', token)
   return buildApiUrl(`${base(comic.mediaId)}/pages/${page}?${params}`)
 }
