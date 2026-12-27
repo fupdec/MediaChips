@@ -4,7 +4,7 @@ export type ItemsFiltersController = {
   apply: () => void | Promise<void>
   applySaved: (filters: FilterObject[] | unknown) => void | Promise<void>
   deactivate: (index: number) => void
-  deactivateAll: () => void
+  deactivateAll: () => void | Promise<void>
 }
 
 let active: ItemsFiltersController | null = null

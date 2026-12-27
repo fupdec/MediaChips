@@ -35,6 +35,7 @@ import {
 } from '../services/localAssetCleanup'
 import {
   loadMediaItems,
+  locateMediaItem,
   loadFilteredMediaIds,
   loadMediaBasicsByIds,
 } from '../services/mediaItemsLoader'
@@ -156,6 +157,26 @@ export default function (db: ApiDb) {
       sendOk(res, result)
     } catch (err) {
       sendControllerError(res, err, 'Some error occurred while browsing library folders.')
+    }
+  }
+
+  const locate = async function (req: ApiRequest, res: ApiResponse) {
+    try {
+      const body = getRequestBody<ItemsListRequest>(req)
+      const index = await locateMediaItem(db, {
+        signal: createRequestAbortSignal(req, res),
+        mediaTypeId: body.mediaTypeId,
+        filters: body.filters as unknown as FilterLike[] | undefined,
+        filtersJoin: body.filtersJoin,
+        groupBy: body.groupBy,
+        sortBy: body.sortBy,
+        direction: body.direction,
+        find_duplicates: body.find_duplicates,
+        duplicates_by: body.duplicates_by,
+      }, Number(req.params.id))
+      sendOk(res, {index})
+    } catch (err) {
+      sendControllerError(res, err, 'Could not locate media.')
     }
   }
 
@@ -761,6 +782,7 @@ export default function (db: ApiDb) {
     getAll,
     folderBrowse,
     getFilteredIds,
+    locate,
     getBasicsByIds,
     getSelectionStats,
     getThumbs,

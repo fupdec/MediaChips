@@ -16,7 +16,7 @@ vi.mock('./filterItems', () => ({
 }))
 
 import { queryAllAsync } from '../db/utils/rawQuery'
-import { loadMediaItems } from './mediaItemsLoader'
+import { loadMediaItems, locateMediaItem } from './mediaItemsLoader'
 import {
   clearMediaListTotalsCache,
   getCachedFilteredTotals,
@@ -38,6 +38,13 @@ describe('loadMediaItems', () => {
     clearMediaListGroupingCache()
     clearInheritedFolderTagsCache()
     vi.clearAllMocks()
+  })
+
+  it('locates a result without fetching all ids or hydrating cards', async () => {
+    vi.mocked(queryAllAsync).mockResolvedValueOnce([{position: 31}])
+    expect(await locateMediaItem(mockDb, {mediaTypeId: 1, sortBy: 'name'}, 7)).toBe(31)
+    expect(queryAllAsync).toHaveBeenCalledTimes(1)
+    expect(queryAllAsync).toHaveBeenCalledWith(mockDb, expect.stringContaining('row_number()'), expect.objectContaining({locateId: 7}))
   })
 
   it('uses SQL pagination with limit and offset replacements', async () => {

@@ -1021,6 +1021,7 @@ const en = {
     example_neon: 'neon city at night',
     loadMoreMatches: 'Load more',
     show_in_library: 'Show in library',
+    show_in_library_failed: 'Could not show the card in the library. Try again.',
     show_in_library_missing: 'This item is no longer in the library.',
     show_in_library_filtered: 'This item is hidden by the current filters.',
     show_in_library_open_unfiltered: 'Open without filters',

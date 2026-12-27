@@ -79,6 +79,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   router.post('/items', validateBody(ItemsListRequestSchema), Media.getAll)
   router.post('/folderBrowse', validateBody(MediaFolderBrowseRequestSchema), Media.folderBrowse)
+  router.post('/:id/position', validateBody(MediaIdsRequestSchema.extend({groupBy: z.string().optional()})), Media.locate)
   router.post('/ids', validateBody(MediaIdsRequestSchema), Media.getFilteredIds)
   router.post('/selection-stats', validateBody(z.union([
     z.object({ids: z.array(z.number().int().positive()).max(5000)}),

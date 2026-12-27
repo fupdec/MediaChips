@@ -459,6 +459,7 @@ const es = {
     play_mix: 'Reproducir como mix',
     loadMoreMatches: "Cargar más",
     show_in_library: 'Mostrar en la biblioteca',
+    show_in_library_failed: 'No se pudo mostrar la tarjeta en la biblioteca. Inténtalo de nuevo.',
     show_in_library_missing: 'Este elemento ya no está en la biblioteca.',
     show_in_library_filtered: 'Este elemento está oculto por los filtros actuales.',
     show_in_library_open_unfiltered: 'Abrir sin filtros',

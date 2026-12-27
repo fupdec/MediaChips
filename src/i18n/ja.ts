@@ -459,6 +459,7 @@ const ja = {
     play_mix: 'ミックス再生',
     loadMoreMatches: "さらに読み込む",
     show_in_library: 'ライブラリで表示',
+    show_in_library_failed: 'ライブラリにカードを表示できませんでした。もう一度お試しください。',
     show_in_library_missing: 'この項目はライブラリにありません。',
     show_in_library_filtered: 'この項目は現在のフィルターで非表示です。',
     show_in_library_open_unfiltered: 'フィルターなしで開く',

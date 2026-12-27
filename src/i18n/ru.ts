@@ -1021,6 +1021,7 @@ const ru = {
     example_neon: 'неоновый город ночью',
     loadMoreMatches: 'Загрузить ещё',
     show_in_library: 'Показать в библиотеке',
+    show_in_library_failed: 'Не удалось показать карточку в библиотеке. Попробуйте ещё раз.',
     show_in_library_missing: 'Этого объекта больше нет в библиотеке.',
     show_in_library_filtered: 'Этот объект скрыт текущими фильтрами.',
     show_in_library_open_unfiltered: 'Открыть без фильтров',

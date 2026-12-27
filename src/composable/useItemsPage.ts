@@ -1116,6 +1116,7 @@ export function useItemsPage({
     infiniteLoadPending,
     infiniteWindowStart,
     jumpInfiniteWindow,
+    listQuery: () => lastListQuery,
     infiniteScrollExhausted,
     scrollRoot,
     is_infinite_scroll,

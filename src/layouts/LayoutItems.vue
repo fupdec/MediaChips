@@ -762,6 +762,7 @@ const {
   infiniteLoadPending,
   infiniteWindowStart,
   jumpInfiniteWindow,
+  listQuery,
   infiniteScrollExhausted,
   is_infinite_scroll,
   showPagination,
@@ -1142,7 +1143,7 @@ const {restorePrevious: restoreLibraryRevealFilters} = useLibraryReveal({
   isInfinite: is_infinite_scroll,
   jumpInfiniteWindow,
   changePage,
-  getItemsFromDb,
+  listQuery,
 })
 
 const itemsGridClasses = computed(() => [
@@ -1765,7 +1766,7 @@ defineEmits<{
   margin: 40px 0 calc(32px + var(--floating-bottom-dock-reserve, 0px));
 }
 
-.item--library-reveal {
+.item[data-library-reveal] {
   outline: 2px solid rgb(var(--v-theme-primary));
   outline-offset: 2px;
 }

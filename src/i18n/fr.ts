@@ -459,6 +459,7 @@ const fr = {
     play_mix: 'Lire en mix',
     loadMoreMatches: "Charger plus",
     show_in_library: 'Afficher dans la bibliothèque',
+    show_in_library_failed: 'Impossible d’afficher la fiche dans la bibliothèque. Réessayez.',
     show_in_library_missing: 'Cet élément n’est plus dans la bibliothèque.',
     show_in_library_filtered: 'Cet élément est masqué par les filtres actuels.',
     show_in_library_open_unfiltered: 'Ouvrir sans filtres',

@@ -4399,6 +4399,7 @@ const pl = {
     example_neon: 'neonowe miasto nocą',
     loadMoreMatches: 'Wczytaj więcej',
     show_in_library: 'Pokaż w bibliotece',
+    show_in_library_failed: 'Nie udało się wyświetlić karty w bibliotece. Spróbuj ponownie.',
     show_in_library_missing: 'Tego elementu nie ma już w bibliotece.',
     show_in_library_filtered: 'Ten element jest ukryty przez bieżące filtry.',
     show_in_library_open_unfiltered: 'Otwórz bez filtrów',

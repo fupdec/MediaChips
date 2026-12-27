@@ -226,7 +226,15 @@ async function loadMediaItemsLegacy(
   }
 }
 
-async function loadMediaItemsSql(db: ApiDb, options: MediaLoadOptions = {}) {
+async function loadMediaItemsSql(db: ApiDb, options: MediaLoadOptions, locateId?: number) {
+  // Keep the exact list order (including DISTINCT and grouping) inside SQLite.
+  const locate = async (sql: string, params: AnyRecord) => {
+    const rows = await queryAllAsync(db, `SELECT position FROM (
+      SELECT id, row_number() OVER () - 1 AS position FROM (${sql})
+    ) WHERE id = :locateId`, {...params, locateId})
+    return Number(rows[0]?.position ?? -1)
+  }
+
   const {
     mediaTypeId,
     ids = [],
@@ -380,6 +388,7 @@ async function loadMediaItemsSql(db: ApiDb, options: MediaLoadOptions = {}) {
         queryReplacements,
         {shouldPaginate, pageLimit, safePage},
       )
+      if (locateId != null) return locate(idQuery, queryReplacements)
       const idRows = await queryAllAsync(db, idQuery, queryReplacements)
       pageIds = idRows.map((row: AnyRecord) => row.id as MediaId)
     } else if (cachedGrouping?.orderedIds?.length) {
@@ -454,6 +463,7 @@ async function loadMediaItemsSql(db: ApiDb, options: MediaLoadOptions = {}) {
       {shouldPaginate, pageLimit, safePage},
     )
 
+    if (locateId != null) return locate(idQuery, queryReplacements)
     const totalsCacheKey = buildFilteredTotalsCacheKey({
       mediaTypeId,
       filters,
@@ -547,6 +557,8 @@ async function loadMediaItemsSql(db: ApiDb, options: MediaLoadOptions = {}) {
     })
   }
 
+  if (locateId != null) return pageIds.findIndex(id => Number(id) === locateId)
+
   const totalsCacheKey = buildFilteredTotalsCacheKey({
     mediaTypeId,
     filters,
@@ -638,10 +650,21 @@ async function loadMediaItems(db: ApiDb, options: MediaLoadOptions = {}) {
   })
 
   if (!fallbackReason) {
-    return loadMediaItemsSql(db, options)
+    const result = await loadMediaItemsSql(db, options)
+    if (typeof result === 'number') throw new Error('Unexpected media position')
+    return result
   }
 
   return loadMediaItemsLegacy(db, options, fallbackReason)
+}
+
+export async function locateMediaItem(db: ApiDb, options: MediaLoadOptions, id: number) {
+  const reason = getMediaFilterSqlFallbackReason(options)
+  const query = {...options, limit: null, skipTotals: true}
+  const result = reason
+    ? await loadMediaItemsLegacy(db, query, reason)
+    : await loadMediaItemsSql(db, query, id)
+  return typeof result === 'number' ? result : result.items.findIndex(item => Number(item.id) === id)
 }
 
 async function loadMediaPool(db: ApiDb, mediaTypeId: MediaId | null | undefined) {

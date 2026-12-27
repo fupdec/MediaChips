@@ -1542,7 +1542,8 @@ function getNameHighlighted(text: string) {
 
           <div class="global-search__tools">
             <v-btn
-              v-if="isSearchMode && query.trim()"
+              v-if="isSearchMode"
+              :class="{'global-search__reserved': !query.trim()}"
               class="global-search__input-semantic"
               variant="tonal"
               color="primary"
@@ -1584,7 +1585,8 @@ function getNameHighlighted(text: string) {
 
             <v-btn
               :aria-label="t('globalSearch.play_mix')"
-              v-if="isSearchMode && query.trim()"
+              v-if="isSearchMode"
+              :class="{'global-search__reserved': !query.trim()}"
               class="global-search__input-mix"
               icon
               variant="text"
@@ -1605,7 +1607,7 @@ function getNameHighlighted(text: string) {
 
           <v-btn
             :aria-label="t('browser_layout.clear_search')"
-            v-if="query || pinnedTags.length"
+            :class="{'global-search__reserved': !query && !pinnedTags.length}"
             class="global-search__input-clear"
             icon
             variant="text"
@@ -2015,6 +2017,8 @@ function getNameHighlighted(text: string) {
               <v-btn
                 v-if="row.group.is_media"
                 class="global-search__reveal ml-1"
+                :title="t('globalSearch.show_in_library')"
+                @keydown.enter.stop
                 icon
                 size="x-small"
                 variant="text"
@@ -2433,6 +2437,10 @@ function getNameHighlighted(text: string) {
 
 .global-search__reveal {
   flex: 0 0 auto;
+  @media (any-pointer: coarse) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .global-search__item-title {
@@ -2495,6 +2503,10 @@ function getNameHighlighted(text: string) {
   background: rgb(var(--v-theme-surface));
 }
 
+.global-search__reserved {
+  visibility: hidden;
+}
+
 .global-search__tools {
   display: contents;
 }
@@ -2502,24 +2514,25 @@ function getNameHighlighted(text: string) {
 @media (max-width: 600px) {
   .global-search__input {
     display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) auto;
+    grid-template-columns: 20px minmax(0, 1fr) 28px;
     border-radius: 18px;
   }
 
   .global-search__input-body {
-    grid-column: 2 / -1;
+    grid-column: 2 / 3;
     grid-row: 1;
-  }
-
-  .global-search__input:has(.global-search__input-clear) .global-search__input-body {
-    grid-column-end: 3;
   }
 
   .global-search__input-clear {
     grid-area: 1 / 3;
   }
 
-  .global-search__tools:has(.v-btn) {
+  .global-search__reserved,
+  .global-search__tools:not(:has(.v-btn:not(.global-search__reserved))) {
+    display: none;
+  }
+
+  .global-search__tools:has(.v-btn:not(.global-search__reserved)) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

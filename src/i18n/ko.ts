@@ -4399,6 +4399,7 @@ const ko = {
     example_neon: '밤의 네온 도시',
     loadMoreMatches: '더 불러오기',
     show_in_library: '라이브러리에서 보기',
+    show_in_library_failed: '라이브러리에 카드를 표시하지 못했습니다. 다시 시도하세요.',
     show_in_library_missing: '이 항목은 더 이상 라이브러리에 없습니다.',
     show_in_library_filtered: '이 항목은 현재 필터로 숨겨져 있습니다.',
     show_in_library_open_unfiltered: '필터 없이 열기',

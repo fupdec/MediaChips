@@ -459,6 +459,7 @@ const cn = {
     play_mix: '作为混播播放',
     loadMoreMatches: "加载更多",
     show_in_library: '在库中显示',
+    show_in_library_failed: '无法在媒体库中显示卡片。请重试。',
     show_in_library_missing: '该项目已不在媒体库中。',
     show_in_library_filtered: '该项目被当前筛选条件隐藏。',
     show_in_library_open_unfiltered: '不使用筛选打开',

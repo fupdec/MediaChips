@@ -1071,7 +1071,7 @@ const handleDeactivateFilter = (index: number) => {
 
 const handleDeactivateAllFilters = () => {
   deactivateAll()
-  void apply()
+  return apply()
 }
 
 /** The "⋯" menu uses the app's context menu so it looks and behaves like every other one. */

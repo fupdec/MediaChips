@@ -4399,6 +4399,7 @@ const tr = {
     example_neon: 'gece neon şehir',
     loadMoreMatches: 'Daha fazla yükle',
     show_in_library: 'Kütüphanede göster',
+    show_in_library_failed: 'Kart kitaplıkta gösterilemedi. Tekrar deneyin.',
     show_in_library_missing: 'Bu öğe artık kitaplıkta yok.',
     show_in_library_filtered: 'Bu öğe geçerli filtrelerle gizlenmiş.',
     show_in_library_open_unfiltered: 'Filtresiz aç',

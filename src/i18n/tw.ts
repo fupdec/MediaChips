@@ -4399,6 +4399,7 @@ const tw = {
     example_neon: '夜晚的霓虹城市',
     loadMoreMatches: '載入更多',
     show_in_library: '在媒體庫中顯示',
+    show_in_library_failed: '無法在媒體庫中顯示卡片。請再試一次。',
     show_in_library_missing: '此項目已不在媒體庫中。',
     show_in_library_filtered: '此項目被目前的篩選條件隱藏。',
     show_in_library_open_unfiltered: '不使用篩選開啟',

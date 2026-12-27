@@ -459,6 +459,7 @@ const de = {
     play_mix: 'Als Mix abspielen',
     loadMoreMatches: "Mehr laden",
     show_in_library: 'In der Bibliothek zeigen',
+    show_in_library_failed: 'Die Karte konnte in der Bibliothek nicht angezeigt werden. Versuche es erneut.',
     show_in_library_missing: 'Dieser Eintrag ist nicht mehr in der Bibliothek.',
     show_in_library_filtered: 'Dieser Eintrag ist durch die aktuellen Filter ausgeblendet.',
     show_in_library_open_unfiltered: 'Ohne Filter öffnen',

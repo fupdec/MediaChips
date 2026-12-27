@@ -4399,6 +4399,7 @@ const it = {
     example_neon: 'città al neon di notte',
     loadMoreMatches: 'Carica altro',
     show_in_library: 'Mostra nella libreria',
+    show_in_library_failed: 'Impossibile mostrare la scheda nella libreria. Riprova.',
     show_in_library_missing: 'Questo elemento non è più nella libreria.',
     show_in_library_filtered: 'Questo elemento è nascosto dai filtri attuali.',
     show_in_library_open_unfiltered: 'Apri senza filtri',

@@ -252,6 +252,10 @@ export const mediaApi = {
     }))
   },
 
+  getMediaPosition(id: number, body: MediaIdsRequestPayload) {
+    return apiClient.post<{index: number}>(`/api/Media/${id}/position`, body)
+  },
+
   getMediaById(id: number) {
     return apiClient.get(`/api/Media/${id}`)
   },
