@@ -1,4 +1,4 @@
-import { spawn } from 'child_process'
+import {diagnosticTail, spawnMediaProcess} from './mediaProcess'
 import fs from 'fs'
 import {createFileProbeCache} from './fileProbeCache'
 import {
@@ -56,7 +56,8 @@ export function parseFfmpegProgressTime(line: string): number | null {
 
 function runProcess(binary: string, args: string[], options: RunProcessOptions = {}): Promise<{stdout: string; stderr: string}> {
   return new Promise((resolve, reject) => {
-    const proc = spawn(binary, args, {stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true})
+    if (options.signal?.aborted) return reject(new Error('Conversion cancelled'))
+    const proc = spawnMediaProcess(binary, args, 'job')
     let stdout = ''
     let stderr = ''
     let progressBuffer = ''
@@ -81,10 +82,6 @@ function runProcess(binary: string, args: string[], options: RunProcessOptions =
       }, 2_000)
     }
 
-    if (options.signal?.aborted) {
-      abort()
-      return
-    }
     options.signal?.addEventListener('abort', abort, {once: true})
 
     proc.stdout?.on('data', (chunk: Buffer | string) => {
@@ -92,10 +89,10 @@ function runProcess(binary: string, args: string[], options: RunProcessOptions =
     })
     proc.stderr?.on('data', (chunk: Buffer | string) => {
       const text = chunk.toString()
-      stderr += text
+      stderr = diagnosticTail(stderr, text)
       progressBuffer += text
       const lines = progressBuffer.split(/\r?\n/)
-      progressBuffer = lines.pop() || ''
+      progressBuffer = diagnosticTail('', lines.pop() || '')
       let mediaSeconds = lastMediaSeconds
       let speed: number | undefined
       for (const line of lines) {

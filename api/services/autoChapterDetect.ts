@@ -1,5 +1,5 @@
 import type {ApiDb} from '../types/db'
-import {spawn} from 'child_process'
+import {spawnMediaProcess} from '../utils/mediaProcess'
 import {and, count, eq, isNull, or, sql} from 'drizzle-orm'
 import {CHAPTER_MARK_ICON, isChapterMark} from '../../shared/markIcons'
 import {createMarksRepository} from '../db/repositories/marks'
@@ -290,7 +290,7 @@ type FfmpegCaptureOptions = {
 
 async function runFfmpegCapture(options: FfmpegCaptureOptions): Promise<string> {
   return runWithFfmpegLimit(() => new Promise((resolve, reject) => {
-    const proc = spawn(getFfmpegPath(), options.args, {stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true})
+    const proc = spawnMediaProcess(getFfmpegPath(), options.args, 'job')
     let stdout = ''
     let stderr = ''
     let settled = false
@@ -351,6 +351,7 @@ async function runFfmpegCapture(options: FfmpegCaptureOptions): Promise<string> 
         finish(new Error('Stopped'))
         return
       }
+      if (code === null) return finish(new Error('Chapter detection terminated'))
       // ffmpeg often exits 0 even when writing to null; keep logs either way.
       if (code === 0 || stdout || stderr) {
         finish()

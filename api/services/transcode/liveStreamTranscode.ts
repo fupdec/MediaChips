@@ -1,6 +1,6 @@
 import type {ChildProcess} from 'child_process'
 import type {Request, Response} from 'express'
-import { spawn } from 'child_process'
+import {diagnosticTail, spawnMediaProcess} from '../../utils/mediaProcess'
 import { getFfmpegPath } from '../../utils/ffmpegPaths'
 import { isClientAbortError } from '../../../app/server/fileResolver'
 import {
@@ -163,7 +163,7 @@ function createLiveStreamRegistry() {
       outputSeekTime,
     })
 
-    const proc = spawn(getFfmpegPath(), args, {stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true})
+    const proc = spawnMediaProcess(getFfmpegPath(), args, 'stream')
     let stderr = ''
 
     const active: ActiveStream = {
@@ -214,7 +214,7 @@ function createLiveStreamRegistry() {
     }
 
     proc.stderr?.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString()
+      stderr = diagnosticTail(stderr, chunk.toString())
     })
 
     proc.stdout?.on('error', (error: unknown) => {

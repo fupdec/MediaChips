@@ -2,7 +2,8 @@ import { access, writeFile } from 'fs/promises'
 import { constants } from 'fs'
 import os from 'os'
 import path from 'path'
-import { spawn, execFile } from 'child_process'
+import { execFile } from 'child_process'
+import {spawnMediaProcess} from '../utils/mediaProcess'
 import { promisify } from 'util'
 import type { PlayerChapter } from './markChaptersForPath'
 import { buildFfmetadataChapters } from './ffmetadataChapters'
@@ -97,11 +98,7 @@ async function writeChaptersFile(chapters: PlayerChapter[]): Promise<string | nu
 
 function spawnDetached(command: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true,
-    })
+    const child = spawnMediaProcess(command, args, 'player')
 
     let settled = false
     child.once('error', (error) => {
