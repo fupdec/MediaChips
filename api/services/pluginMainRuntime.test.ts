@@ -50,7 +50,7 @@ describe('pluginMainRuntime', () => {
     expect(getMountedPluginMainIdsForTests()).toContain('mediachips.demo')
   })
 
-  it('skips missing mainEntry files', () => {
+  it.each([true, false])('skips unauthorized or missing mainEntry (file exists: %s)', exists => {
     const pluginDir = path.join(tempRoot, 'plugins', 'mediachips.bad')
     fs.mkdirSync(pluginDir, {recursive: true})
     fs.writeFileSync(path.join(pluginDir, 'plugin.json'), JSON.stringify({
@@ -59,11 +59,15 @@ describe('pluginMainRuntime', () => {
       version: '0.1.0',
       engines: {mediachips: '>=1.0.0'},
       mainEntry: 'main.cjs',
-      permissions: [],
+      permissions: exists ? ['ui.settings'] : ['api.routes'],
     }))
+    const marker = path.join(tempRoot, 'loaded')
+    if (exists) fs.writeFileSync(path.join(pluginDir, 'main.cjs'),
+      `require('fs').writeFileSync(${JSON.stringify(marker)}, 'loaded'); module.exports = () => {}`)
     const app = express()
     bindPluginMainRuntime(app, {} as never)
     mountInstalledPluginMains()
+    expect(fs.existsSync(marker)).toBe(false)
     expect(getMountedPluginMainIdsForTests()).not.toContain('mediachips.bad')
   })
 })

@@ -44,6 +44,8 @@ export function mountInstalledPluginMains(): void {
   const root = ensurePluginsRoot()
   const entries = listInstalledUserPlugins([])
   for (const entry of entries) {
+    // Check before require: module initialization itself executes trusted Node code.
+    if (!Array.isArray(entry.manifest.permissions) || !entry.manifest.permissions.includes('api.routes')) continue
     if (mountedPluginIds.has(entry.manifest.id)) continue
     const mainPath = resolveMainPath(
       path.join(root, entry.manifest.id),
