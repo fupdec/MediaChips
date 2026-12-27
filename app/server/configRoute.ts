@@ -89,11 +89,12 @@ export function registerConfigRoute(
         wsUrl: `ws://${frontendIp}:${config.port}`,
         detectedAt: new Date().toISOString(),
       },
-      allowLanAccess: isLanAccessEnabled(),
       allowLanAccessEnvLocked: isLanAccessEnvLocked(),
       registration: !hideSecrets && typeof config.registration === 'string' ? config.registration : '',
       minimizeToTray: readMinimizeToTrayConfig(config as unknown as Record<string, unknown>),
       ...buildGlobalSettingsPayload(config, hideSecrets),
+      // After the spread: the stored setting is stale when MEDIA_CHIPS_ALLOW_LAN decides.
+      allowLanAccess: isLanAccessEnabled(),
       ...(typeof config.onboardingCompleted === 'string' ? { onboardingCompleted: config.onboardingCompleted } : {}),
       ...(typeof config.onboardingStep === 'string' ? { onboardingStep: config.onboardingStep } : {}),
       ...(typeof config.onboardingPaused === 'string' ? { onboardingPaused: config.onboardingPaused } : {}),

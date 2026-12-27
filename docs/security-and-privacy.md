@@ -62,7 +62,7 @@ Opening links such as the buy page, Discord or GitHub just opens your browser.
 
 ## Running on your network
 
-If you enable LAN access or run the Docker image, the first browser visit asks you to set a password. Until that password exists, the library stays closed. Later visits, including phones, need the same password. For internet exposure put a reverse proxy with HTTPS in front, set `MEDIA_CHIPS_PUBLIC_HOST` or `MEDIA_CHIPS_ALLOWED_HOSTS` to the public name, set `MEDIA_CHIPS_TRUST_PROXY=1`, and keep the password on. Do not publish port 12321 directly. `MEDIA_CHIPS_ALLOWED_HOSTS=*` is ignored. See [DOCKER.md](../DOCKER.md).
+If you enable LAN access or run the Docker image, the first browser visit asks you to set a password. Until that password exists, the library stays closed. Later visits, including phones, need the same password. For internet exposure put a reverse proxy with HTTPS in front, set `MEDIA_CHIPS_PUBLIC_HOST` or `MEDIA_CHIPS_ALLOWED_HOSTS` to the public name, set `MEDIA_CHIPS_TRUST_PROXY=1`, and keep the password on. Do not publish port 12321 directly: the Compose files open it to the home network by default, so behind a proxy or on a server with a public IP set `MEDIA_CHIPS_BIND_IP=127.0.0.1`. `MEDIA_CHIPS_ALLOWED_HOSTS=*` is ignored. See [DOCKER.md](../DOCKER.md).
 
 The server also refuses requests whose `Host` is a public domain name it does not know (DNS-rebinding guard, `app/server/allowedHosts.ts`): with LAN access off only loopback names pass; with it on, IP addresses, local names, this computer's name, `MEDIA_CHIPS_PUBLIC_HOST` and names listed in `MEDIA_CHIPS_ALLOWED_HOSTS` pass. Pictures downloaded from a URL go only to public web addresses, checked again on every redirect (`api/services/remoteImageDownload.ts`).
 

@@ -26,7 +26,16 @@ RUN node scripts/compile.mjs backend \
 
 FROM node:22-bookworm-slim AS runner
 
-RUN apt-get update \
+# Debian's ffmpeg depends on libGL, which pulls in Mesa's OpenGL drivers with LLVM and z3
+# (about 160 MB). The drivers are loaded at run time only to open a GL context, and the
+# server never does that; ffmpeg does not link to them. Skip the files, not the packages:
+# removing the packages would leave apt with broken dependencies.
+RUN printf 'path-exclude %s\n' \
+      '/usr/lib/*/dri/*' \
+      '/usr/lib/*/libLLVM*' \
+      '/usr/lib/*/libz3.so*' \
+      > /etc/dpkg/dpkg.cfg.d/mediachips-no-mesa \
+    && apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg tini gosu ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
@@ -43,6 +52,14 @@ COPY packages/plugin-tmdb/package.json ./packages/plugin-tmdb/
 # intermittently dies with SIGILL (exit 132). Reuse the builder binary instead.
 # Prune in this layer: a later rm would leave the deleted files in the image.
 # UI packages are already in dist/. Distro ffmpeg is used via FFMPEG_PATH/FFPROBE_PATH.
+# The second list is what only those packages pulled in (vite comes from vuetify's optional
+# peer), plus type declarations. typescript stays: it is a peer of node-llama-cpp.
+# scripts/docker-runtime-prune.test.mjs fails if the server starts to need one of these.
+# Then native binaries for other platforms. sharp's wasm build stays on x64: sharp falls back
+# to it on CPUs without x86-64-v2 (old NAS boxes, some VMs).
+# onnxruntime-web cannot go completely: @xenova/transformers imports it statically, although
+# in Node it runs on onnxruntime-node. Keep only its Node entry, without WASM and browser
+# builds. transformers/dist is the browser bundle; Node loads src/.
 RUN npm ci --omit=dev --ignore-scripts \
     && rm -rf \
       packages/*/node_modules \
@@ -65,7 +82,71 @@ RUN npm ci --omit=dev --ignore-scripts \
       node_modules/vue-i18n \
       node_modules/vue-router \
       node_modules/vuedraggable \
-      node_modules/vuetify
+      node_modules/vuetify \
+    && rm -rf \
+      node_modules/@babel \
+      node_modules/@derhuerst \
+      node_modules/@intlify \
+      node_modules/@jridgewell \
+      node_modules/@kurkle \
+      node_modules/@oxc-project \
+      node_modules/@rolldown \
+      node_modules/@types \
+      node_modules/@vuetify \
+      node_modules/argparse \
+      node_modules/birpc \
+      node_modules/buffer-from \
+      node_modules/builder-util-runtime \
+      node_modules/caseless \
+      node_modules/classnames \
+      node_modules/concat-stream \
+      node_modules/csstype \
+      node_modules/debounce \
+      node_modules/easy-bem \
+      node_modules/entities \
+      node_modules/env-paths \
+      node_modules/estree-walker \
+      node_modules/fdir \
+      node_modules/hookable \
+      node_modules/http-response-object \
+      node_modules/js-yaml \
+      node_modules/lazy-val \
+      node_modules/lightningcss \
+      node_modules/lodash.escaperegexp \
+      node_modules/lodash.isequal \
+      node_modules/magic-string \
+      node_modules/nanoid \
+      node_modules/nostics \
+      node_modules/parse-cache-control \
+      node_modules/perfect-debounce \
+      node_modules/picocolors \
+      node_modules/postcss \
+      node_modules/progress \
+      node_modules/rolldown \
+      node_modules/sortablejs \
+      node_modules/source-map-js \
+      node_modules/tiny-typed-emitter \
+      node_modules/tinyglobby \
+      node_modules/typedarray \
+      node_modules/undici-types \
+      node_modules/upath \
+      node_modules/vite \
+      node_modules/vite-plugin-vuetify \
+    && rm -rf \
+      node_modules/@xenova/transformers/dist \
+    && find node_modules/onnxruntime-web -type f \
+      ! -path node_modules/onnxruntime-web/package.json \
+      ! -path node_modules/onnxruntime-web/dist/ort-web.node.js \
+      -delete \
+    && find node_modules/onnxruntime-web -type d -empty -delete \
+    && test -f node_modules/onnxruntime-web/dist/ort-web.node.js \
+    && find node_modules/.bin -xtype l -delete \
+    && arch="$(node -p process.arch)" \
+    && test -f "node_modules/onnxruntime-node/bin/napi-v3/linux/$arch/onnxruntime_binding.node" \
+    && find node_modules/onnxruntime-node/bin/napi-v3 -mindepth 2 -maxdepth 2 -type d \
+      ! -path "*/linux/$arch" -exec rm -rf {} + \
+    && rm -rf node_modules/@img/sharp-linuxmusl-* node_modules/@img/sharp-libvips-linuxmusl-* \
+    && if [ "$arch" != x64 ]; then rm -rf node_modules/@img/sharp-wasm32; fi
 
 COPY --from=builder /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 # Runtime JS lives in .backend-build (no source-tree copy-back).

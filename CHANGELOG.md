@@ -10,10 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Docker and NAS start with one command: `docker compose up -d`, then open the page and set a password. Media folders are mounted as `/media/...`.
-- The Docker image is smaller: it uses the system ffmpeg and ffprobe, drops UI packages already bundled into the web app, and no longer copies `/app` into a second layer just to change ownership.
+- Docker Compose has one setting for who can reach the port. The default still lets phones on the same Wi-Fi in (over IPv4); `MEDIA_CHIPS_BIND_IP=127.0.0.1` keeps it on this computer, for an HTTPS reverse proxy or a server with a public IP. See "Network access" in DOCKER.md.
+- The Docker image is smaller: it uses the system ffmpeg and ffprobe, drops UI packages already bundled into the web app and native libraries for other platforms, and no longer copies `/app` into a second layer just to change ownership.
+- The Docker image no longer includes the browser and WebAssembly builds of ONNX Runtime and Transformers.js (about 109 MB). AI search, translation and faces use the native runtime as before.
+- The Docker image no longer includes the OpenGL drivers that came with the system ffmpeg (about 160 MB). The ffmpeg build and its codecs are the same.
 
 ### Fixed
 
+- In Docker, Settings → Network access no longer says that local network access is disabled when it is on.
+- `docker stop` passes the stop signal to the server instead of ending with a `tini` permission error.
+- Docker Compose now passes `MEDIA_CHIPS_TRUST_PROXY` from `.env` to the container; before, setting it there had no effect.
 - Docker Compose health checks use Node instead of `wget`, which the image does not include. Container start no longer rewrites ownership of the whole `/data` library when it already matches `PUID`/`PGID`.
 
 ### Security
@@ -33,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restrict OAuth and NAS vault permissions, mask connection credentials in diagnostics and exclude vault files from library backups.
 - Require `api.routes` before loading plugin server code. Limit FFmpeg job runtime to 24 hours and bound diagnostic logs for conversions and live streams.
 
-- Align file and API CORS with Host checks, restrict LAN origins, and default Compose to loopback publishing, reduced capabilities and read-only media mounts.
+- Align file and API CORS with Host checks, restrict LAN origins, and default Compose to reduced capabilities and read-only media mounts.
 
 - Restrict external resources in the app and HTML previews, and render player mark labels as plain text.
 

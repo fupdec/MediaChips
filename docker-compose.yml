@@ -14,9 +14,13 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    # KILL lets tini (root) pass the stop signal to the non-root server.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETUID, SETGID]
     ports:
-      - "12321:12321"
+      # Default: this computer and your home network (phones on the same Wi-Fi).
+      # Set MEDIA_CHIPS_BIND_IP=127.0.0.1 in .env for this computer only, behind an
+      # HTTPS reverse proxy, or on a server with a public IP. See "Network access" in DOCKER.md.
+      - "${MEDIA_CHIPS_BIND_IP:-0.0.0.0}:12321:12321"
     volumes:
       - ./docker-data:/data
       # - /Users/you/Movies:/media/movies:ro
@@ -28,6 +32,7 @@ services:
       - PGID=${PGID:-1001}
       - MEDIA_CHIPS_PUBLIC_HOST=${MEDIA_CHIPS_PUBLIC_HOST:-}
       - MEDIA_CHIPS_ALLOWED_HOSTS=${MEDIA_CHIPS_ALLOWED_HOSTS:-}
+      - MEDIA_CHIPS_TRUST_PROXY=${MEDIA_CHIPS_TRUST_PROXY:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:12321/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s

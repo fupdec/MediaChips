@@ -1,10 +1,11 @@
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {createServer} from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import {createExpressApp} from './createApp'
 import {registerConfigRoute} from './configRoute'
 import {createAuthMiddleware} from './auth'
+import {initLanAccess} from './lanAccess'
 import type {ServerConfig} from '../types/server'
 
 type TestServer = {
@@ -91,6 +92,19 @@ describe('GET /api/config', () => {
     server = await startServer(true, true)
     const body = await (await fetch(server.baseUrl + '/api/config')).json() as {tpdbApiKey: string}
     expect(body.tpdbApiKey).toBe('tpdb-secret')
+  })
+
+  it.each([['1', true], ['0', false]])('reports the LAN access forced by MEDIA_CHIPS_ALLOW_LAN=%s', async (env, expected) => {
+    vi.stubEnv('MEDIA_CHIPS_ALLOW_LAN', env)
+    try {
+      await initLanAccess({} as never, {} as never)
+      server = await startServer(true, true)
+      const body = await (await fetch(server.baseUrl + '/api/config')).json()
+      expect(body).toMatchObject({allowLanAccess: expected, allowLanAccessEnvLocked: true})
+    } finally {
+      vi.unstubAllEnvs()
+      await initLanAccess({} as never, {} as never, {allowLanAccess: '0'} as never)
+    }
   })
 
   it('returns API keys when password protection is off', async () => {

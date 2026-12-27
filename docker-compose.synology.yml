@@ -10,9 +10,13 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    # KILL lets tini (root) pass the stop signal to the non-root server.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETUID, SETGID]
     ports:
-      - "12321:12321"
+      # Default: every device in your home network can open http://NAS-IP:12321.
+      # Behind the DSM reverse proxy (HTTPS), change this line to "127.0.0.1:12321:12321".
+      # Do not forward port 12321 on the router. See "Network access" in DOCKER.md.
+      - "${MEDIA_CHIPS_BIND_IP:-0.0.0.0}:12321:12321"
     volumes:
       - /volume1/docker/mediachips/data:/data
       - /volume1/video:/media/video:ro
@@ -22,6 +26,9 @@ services:
       PUID: "1026"
       PGID: "100"
       MEDIA_CHIPS_PUBLIC_HOST: ""
+      # Only for a reverse proxy: your domain, and "1" to trust its headers.
+      MEDIA_CHIPS_ALLOWED_HOSTS: ""
+      MEDIA_CHIPS_TRUST_PROXY: ""
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:12321/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
