@@ -16,7 +16,7 @@ export type SimilarityGroup = ReturnType<typeof groupSimilarityItems>[number]
 
 /**
  * Copies of one card under the maintenance policy. One-to-many comparisons stay linear, so the
- * whole library of the card's media type is searched (no 5000-item scope limit).
+ * whole library of the card's media type is searched.
  */
 /** Reusable across many targets in one pass: cards with a visual index, per media type. */
 export type SimilarityTargetCache = {visual: Map<number | null, SimilarityItem[]>}
@@ -71,8 +71,8 @@ export function findSimilarityGroupForTarget(db: ApiDb, targetId: number, cache?
 
 export function loadSimilarityItems(db: ApiDb, mediaTypeId?: number | null, mediaIds?: number[] | null): SimilarityItem[] {
   if (mediaIds != null && !mediaIds.length) return []
-  // Bound pair comparisons; filtered searches can always narrow a large library.
-  const rows = queryAll<SimilarityItem>(db, `SELECT m.id, m.mediaTypeId, m.path, m.basename, m.filesize,
+  // Bind filtered IDs as one value to avoid SQLite’s parameter limit on large selections.
+  return queryAll<SimilarityItem>(db, `SELECT m.id, m.mediaTypeId, m.path, m.basename, m.filesize,
     COALESCE(NULLIF(m.oshash, ''), (
       SELECT c.oshash FROM verifiedMediaCopies c WHERE c.mediaId = m.id AND c.oshash IS NOT NULL AND c.oshash != '' LIMIT 1
     )) AS oshash,
@@ -81,10 +81,8 @@ export function loadSimilarityItems(db: ApiDb, mediaTypeId?: number | null, medi
     LEFT JOIN videoMetadata v ON v.mediaId = m.id LEFT JOIN imageMetadata i ON i.mediaId = m.id
     WHERE m.deletedAt IS NULL
       AND (:mediaTypeId IS NULL OR m.mediaTypeId = :mediaTypeId)
-      ${mediaIds == null ? '' : 'AND m.id IN (:ids)'} LIMIT 5001`,
-  {mediaTypeId: mediaTypeId || null, ...(mediaIds == null ? {} : {ids: mediaIds})})
-  if (rows.length > 5000) throw Object.assign(new Error('similarity_scope_too_large'), {status: 400})
-  return rows
+      ${mediaIds == null ? '' : 'AND m.id IN (SELECT value FROM json_each(:ids))'}`,
+  {mediaTypeId: mediaTypeId || null, ...(mediaIds == null ? {} : {ids: JSON.stringify(mediaIds)})})
 }
 export function listSimilarityGroups(db: ApiDb, mediaTypeId?: number | null, mediaIds?: number[] | null) {
   return groupSimilarityItems(loadSimilarityItems(db, mediaTypeId, mediaIds), readDuplicatePolicy(db))

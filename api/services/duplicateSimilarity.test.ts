@@ -8,6 +8,7 @@ import {createMediaRepository} from '../db/repositories/media'
 import {createSettingsRepository} from '../db/repositories/settings'
 import type {ApiDb} from '../types/db'
 import {DUPLICATE_POLICY_SETTING, defaultDuplicatePolicy} from '../../shared/duplicateSimilarity'
+import {listSimilarityGroupsAsync} from './duplicateSimilarity'
 import {listMediaDuplicateGroups} from './mediaDuplicateGroups'
 import {mergeMediaItems} from './mediaMerge'
 import {listMediaCopies, selectPlayableCopy, setPreferredCopy, attachLocalMediaCopy} from './mediaSources/copies'
@@ -33,6 +34,19 @@ describe('similarity search and merging', () => {
     createSettingsRepository(db.drizzle).upsertByOption(DUPLICATE_POLICY_SETTING, JSON.stringify(policy))
     fixture.sqlite.exec("UPDATE media SET visualHash = '1234567890abcdef'")
   }
+  it('finds matches across the former 5000-card limit and respects large selections', async () => {
+    fixture.sqlite.exec(`
+      WITH RECURSIVE cards(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM cards WHERE id < 5001)
+      INSERT INTO media (id, path, name, basename, mediaTypeId, filesize, oshash, createdAt, updatedAt)
+      SELECT id, '/' || id, id, id, 1, 100, CASE WHEN id IN (1, 5001) THEN '1234567890abcdef' END, '2026', '2026'
+      FROM cards
+    `)
+    const groups = await listSimilarityGroupsAsync(db, 1, null)
+    expect(groups).toMatchObject([{itemIds: [1, 5001]}])
+    const ids = Array.from({length: 5000}, (_, i) => i + 1)
+    expect(await listSimilarityGroupsAsync(db, 1, ids)).toEqual([])
+    expect(await listSimilarityGroupsAsync(db, 1, [...ids, 5001])).toEqual(groups)
+  })
   it('uses saved rules and preserves all identical copies in one entry', async () => {
     const a = await card('a.mp4'), b = await card('b.mp4')
     const result = (await listMediaDuplicateGroups(db, {duplicatesBy: 'similarity', mediaTypeId: 1}))

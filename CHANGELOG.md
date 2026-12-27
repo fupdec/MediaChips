@@ -14,7 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When two cards share the same bytes, MediaChips shows a merge proposal. Both files stay as copies of the card you keep. Declining leaves both cards in place.
 - You can match a local NAS mount to the same WebDAV or NAS connection. Existing cards gain the second path by relative folder and size, without a full re-import or hashing every file. Import and folder refresh reuse those cards. You can choose whether to open files through the mount or the connection.
 - When another source already holds many files with the same relative path and size, MediaChips suggests matching those roots. The suggestion waits for you; dismissed pairs are not offered again.
-
 ### Changed
 
 - Files & copies is one scrolling list of path edits, extra copies and source-root matching.
@@ -32,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OneDrive and Dropbox are no longer marked as beta.
 
 ### Fixed
+
+- Similar file searches now cover the entire library or filtered selection, including more than 5,000 files.
 
 - Hover previews now switch to the converted stream when the browser cannot open the original file (for example MPEG-TS saved as `.mkv`), instead of failing with "no supported sources".
 - In Docker, Settings → Network access no longer says that local network access is disabled when it is on.
