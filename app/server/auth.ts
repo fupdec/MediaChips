@@ -46,6 +46,7 @@ const LOGIN_MAX_FAILURES = 10
 /** Per-client failed-login counter so the password can't be brute-forced over LAN. */
 function createLoginThrottle({windowMs = LOGIN_WINDOW_MS, maxFailures = LOGIN_MAX_FAILURES, now = Date.now} = {}) {
   const failures = new Map<string, {count: number; resetAt: number}>()
+  let nextSweep = now() + windowMs
 
   function entry(key: string) {
     const current = failures.get(key)
@@ -61,6 +62,13 @@ function createLoginThrottle({windowMs = LOGIN_WINDOW_MS, maxFailures = LOGIN_MA
       return current && current.count >= maxFailures ? current.resetAt - now() : 0
     },
     recordFailure(key: string) {
+      const time = now()
+      if (time >= nextSweep) {
+        for (const [client, value] of failures) {
+          if (time >= value.resetAt) failures.delete(client)
+        }
+        nextSweep = time + windowMs
+      }
       const current = entry(key)
       if (current) current.count += 1
       else failures.set(key, {count: 1, resetAt: now() + windowMs})
@@ -94,8 +102,9 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
         db,
         dataDir: options.dataDir,
         onReset: () => {
-          sessions.clear()
           invalidateSettingsCache()
+          sessions.clear()
+          notifyRevocation()
         },
       })
     : null
@@ -137,8 +146,8 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     const session = sessions.get(token)
     if (!session) return false
 
-    if (Date.now() > session.expiresAt) {
-      sessions.delete(token)
+    if (Date.now() >= session.expiresAt) {
+      revokeToken(token)
       return false
     }
 
@@ -146,7 +155,11 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   }
 
   function revokeToken(token: string) {
-    sessions.delete(token)
+    if (sessions.delete(token)) notifyRevocation()
+  }
+
+  function notifyRevocation() {
+    for (const listener of [...revokeListeners]) listener()
   }
 
   /**
@@ -157,10 +170,10 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     const token = extractToken(req)
     const current = token ? sessions.get(token) : undefined
     sessions.clear()
-    if (token && current && Date.now() <= current.expiresAt) {
+    if (token && current && Date.now() < current.expiresAt) {
       sessions.set(token, {...current, passwordChecked: true})
     }
-    for (const listener of [...revokeListeners]) listener()
+    notifyRevocation()
   }
 
   /** Open WebSockets passed the login check once, at connect; they have to be told. */
@@ -239,11 +252,13 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
 
   setInterval(() => {
     const now = Date.now()
+    const before = sessions.size
     for (const [token, session] of sessions) {
-      if (now > session.expiresAt) {
+      if (now >= session.expiresAt) {
         sessions.delete(token)
       }
     }
+    if (sessions.size !== before) notifyRevocation()
   }, 60 * 60 * 1000).unref()
 
   return {
@@ -265,14 +280,12 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
   }
 }
 
-const PUBLIC_PATHS = new Set([
+const PUBLIC_READ_PATHS = new Set([
   '/api/health',
   '/api/ping',
   '/api/config',
   '/api/clear-cache',
-  '/api/auth/login',
   '/api/auth/status',
-  '/api/auth/logout',
   '/api/setting',
   // Google OAuth redirect lands here without a MediaChips session cookie.
   '/api/drive/oauth/callback',
@@ -284,8 +297,10 @@ function requestPathname(url: string): string {
   return url.split('?')[0].toLowerCase()
 }
 
-function isPublicApiPath(url: string): boolean {
-  return PUBLIC_PATHS.has(requestPathname(url))
+function isPublicApiPath(url: string, method: string): boolean {
+  const path = requestPathname(url)
+  if (method === 'POST') return path === '/api/auth/login' || path === '/api/auth/logout'
+  return (method === 'GET' || method === 'HEAD') && PUBLIC_READ_PATHS.has(path)
 }
 
 // WebSocket routes live outside /api/ but can move/rename files on disk, so they
@@ -309,7 +324,7 @@ function createAuthMiddleware(authService: AuthService) {
     const url = req.url || ''
     if (!requiresAuthCheck(url)) return next()
     if (req.method === 'OPTIONS') return next()
-    if (isPublicApiPath(url)) return next()
+    if (isPublicApiPath(url, req.method)) return next()
 
     try {
       const required = await authService.isAuthRequired()
@@ -325,7 +340,22 @@ function createAuthMiddleware(authService: AuthService) {
 }
 
 function registerAuthRoutes(app: Express, authService: AuthService, throttle = createLoginThrottle()) {
-  app.get('/api/auth/status', async (req: Request, res: Response) => {
+  function limit(maxRequests: number) {
+    const requests = createLoginThrottle({windowMs: 60_000, maxFailures: maxRequests})
+    return (req: Request, res: Response, next: NextFunction) => {
+      res.setHeader('Cache-Control', 'no-store')
+      const key = clientKey(req)
+      const wait = requests.retryAfterMs(key)
+      if (wait > 0) {
+        res.setHeader('Retry-After', String(Math.ceil(wait / 1000)))
+        return res.status(429).json({message: 'Too many requests'})
+      }
+      requests.recordFailure(key)
+      next()
+    }
+  }
+
+  app.get('/api/auth/status', limit(120), async (req: Request, res: Response) => {
     try {
       const required = await authService.isAuthRequired()
       res.json({
@@ -339,7 +369,7 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
     }
   })
 
-  app.post('/api/auth/login', validateBody(AuthLoginRequestSchema), async (req: Request, res: Response) => {
+  app.post('/api/auth/login', limit(30), validateBody(AuthLoginRequestSchema), async (req: Request, res: Response) => {
     try {
       const required = await authService.isAuthRequired()
       const password = req.body?.password
@@ -376,7 +406,7 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
     }
   })
 
-  app.post('/api/auth/logout', (req: Request, res: Response) => {
+  app.post('/api/auth/logout', limit(60), (req: Request, res: Response) => {
     const token = authService.extractToken(req)
     if (token) authService.revokeToken(token)
     res.json({success: true})

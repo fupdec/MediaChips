@@ -15,6 +15,7 @@ async function startServer(): Promise<TestServer> {
     isRequestAuthenticated: () => false,
   } as unknown as Parameters<typeof createAuthMiddleware>[0]
   app.use(createAuthMiddleware(authService))
+  registerAuthRoutes(app, authService)
   app.get('/api/config', (_req, res) => res.json({ok: true}))
   app.get('/api/setting', (_req, res) => res.json({ok: true}))
   app.get('/api/tags', (_req, res) => res.json({ok: true}))
@@ -47,6 +48,26 @@ describe('auth middleware public paths', () => {
     server = await startServer()
     const response = await fetch(server.baseUrl + '/api/config')
     expect(response.status).toBe(200)
+  })
+
+  it('keeps public reads separate from writes', async () => {
+    server = await startServer()
+    expect((await fetch(server.baseUrl + '/api/setting', {method: 'POST'})).status).toBe(401)
+  })
+
+  it('limits status independently of login', async () => {
+    server = await startServer()
+    const url = server.baseUrl + '/api/auth/status'
+    for (let i = 0; i < 120; i++) {
+      const response = await fetch(url)
+      expect(response.status).toBe(200)
+      await response.json()
+    }
+    const blocked = await fetch(url)
+    expect(blocked.status).toBe(429)
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0)
+    expect(blocked.headers.get('cache-control')).toBe('no-store')
+    expect((await fetch(server.baseUrl + '/api/auth/login', {method: 'POST'})).status).not.toBe(429)
   })
 
   it('still protects library routes', async () => {
@@ -186,6 +207,25 @@ describe('sessions', () => {
     auth.revokeOtherSessions(withToken('unknown'))
     expect(auth.validateToken(token)).toBe(false)
     expect(auth.validateToken('unknown')).toBe(false)
+  })
+
+  it('notifies once per revoked session on logout and exact expiry', () => {
+    const auth = service()
+    const listener = vi.fn()
+    auth.onSessionsRevoked(listener)
+    const token = auth.createSession()
+    auth.revokeToken(token)
+    auth.revokeToken(token)
+    expect(listener).toHaveBeenCalledTimes(1)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+    try {
+      const other = auth.createSession()
+      clock.mockReturnValue(7 * 86400000)
+      expect(auth.validateToken(other)).toBe(false)
+      expect(listener).toHaveBeenCalledTimes(2)
+    } finally {
+      clock.mockRestore()
+    }
   })
 
   it('tells open sockets when sessions end', () => {
