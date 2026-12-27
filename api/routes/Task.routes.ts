@@ -338,6 +338,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('post', '/localAiChat', 'streamLocalAiChat')
   register('get', '/localAiTools', 'localAiTools')
   register('get', '/missingMediaStatus', 'missingMediaStatus')
+  register('post', '/streamFileAvailability', 'streamFileAvailability', requireHeavyTaskSlot('findMissing'))
   register('post', '/streamFindMissingMedia', 'streamFindMissingMedia', requireHeavyTaskSlot('findMissing'))
   register('post', '/relinkMissingMedia', 'relinkMissingMedia')
   register('post', '/streamScanFolderDuplicates', 'streamScanFolderDuplicates', requireHeavyTaskSlot('mediaAdding'))

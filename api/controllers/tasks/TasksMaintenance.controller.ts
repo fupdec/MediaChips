@@ -1,3 +1,4 @@
+import {iterateFileAvailability} from '../../services/fileAvailability'
 import {createRequestAbortSignal} from '../../services/requestAbortSignal'
 import type { TaskControllerShared } from '../../types/tasks'
 import { sendControllerError, sendOk } from '../../types/errors'
@@ -325,6 +326,13 @@ export default function createTasksMaintenanceController(shared: TaskControllerS
     })
   }
 
+  const streamFileAvailability = async (req: ApiRequest, res: ApiResponse) => {
+    await runNdjsonAsyncGenerator(req, res, {
+      errorMessage: 'Some error occurred while checking file availability.',
+      iterate: (shouldStop) => iterateFileAvailability(db, {shouldStop}),
+    })
+  }
+
   const streamScanFolderDuplicates = async (req: ApiRequest, res: ApiResponse) => {
     const folders = Array.isArray(req.body?.folders) ? req.body.folders : []
     const paths = Array.isArray(req.body?.paths) ? req.body.paths : []
@@ -419,6 +427,7 @@ export default function createTasksMaintenanceController(shared: TaskControllerS
     generateAutoChapters,
     streamAutoChapterGeneration,
     missingMediaStatus,
+    streamFileAvailability,
     streamFindMissingMedia,
     streamScanFolderDuplicates,
     relinkMissingMedia,

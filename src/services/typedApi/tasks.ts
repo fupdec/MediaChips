@@ -6,6 +6,7 @@ import {
   apiTab,
   apiWatchedFolder,
 } from '@shared/api/routes'
+import type {FileAvailabilityEvent} from '@shared/fileAvailability'
 import type {DuplicateFileDeletion} from '@shared/duplicateFileDeletion'
 import type {CustomUpscaleModelInfo} from '@shared/upscaleCustomModels'
 import type {UpscaleCatalogModelStatus} from '@shared/upscaleModelCatalog'
@@ -876,6 +877,21 @@ export const tasksApi = {
         body,
         signal: options.signal,
         errorMessage: 'Missing media search request failed',
+      },
+      onEvent,
+    )
+  },
+
+  streamFileAvailability(
+    options: {signal?: AbortSignal},
+    onEvent: (event: FileAvailabilityEvent) => void,
+  ) {
+    return postApiNdjsonStream<FileAvailabilityEvent>(
+      API_ROUTES.taskStreamFileAvailability,
+      {
+        body: {},
+        signal: options.signal,
+        errorMessage: 'File availability check request failed',
       },
       onEvent,
     )

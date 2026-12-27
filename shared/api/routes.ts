@@ -202,6 +202,7 @@ export const API_ROUTES = {
   embyListLibraries: '/api/emby/listLibraries',
   embyStreamImport: '/api/emby/streamImport',
   taskMissingMediaStatus: '/api/Task/missingMediaStatus',
+  taskStreamFileAvailability: '/api/Task/streamFileAvailability',
   taskStreamFindMissingMedia: '/api/Task/streamFindMissingMedia',
   taskRelinkMissingMedia: '/api/Task/relinkMissingMedia',
   taskStreamScanFolderDuplicates: '/api/Task/streamScanFolderDuplicates',
