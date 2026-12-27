@@ -51,13 +51,6 @@ export const CORE_SETTINGS_TABS = [
     "docId": "settings-doc-tab-library"
   },
   {
-    "value": "connections",
-    "icon": "mdi-connection",
-    "labelKey": "settingsLayout.connections",
-    "descKey": "settingsLayout.connections_hint",
-    "docId": "settings-doc-tab-connections"
-  },
-  {
     "value": "processing",
     "icon": "mdi-auto-fix",
     "labelKey": "settingsLayout.processing",
@@ -65,18 +58,25 @@ export const CORE_SETTINGS_TABS = [
     "docId": "settings-doc-tab-processing"
   },
   {
-    "value": "copies",
-    "icon": "mdi-folder-search-outline",
-    "labelKey": "settingsLayout.copies",
-    "descKey": "settingsLayout.copies_hint",
-    "docId": "settings-doc-tab-copies"
-  },
-  {
     "value": "maintenance",
     "icon": "mdi-wrench-outline",
     "labelKey": "settingsLayout.maintenance",
     "descKey": "settingsLayout.maintenance_hint",
     "docId": "settings-doc-tab-maintenance"
+  },
+  {
+    "value": "connections",
+    "icon": "mdi-connection",
+    "labelKey": "settingsLayout.connections",
+    "descKey": "settingsLayout.connections_hint",
+    "docId": "settings-doc-tab-connections"
+  },
+  {
+    "value": "copies",
+    "icon": "mdi-folder-search-outline",
+    "labelKey": "settingsLayout.copies",
+    "descKey": "settingsLayout.copies_hint",
+    "docId": "settings-doc-tab-copies"
   },
   {
     "value": "database",
@@ -514,8 +514,12 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "icon": "mdi-find-replace",
     "elementId": "settings-bulk-paths",
     "tab": "copies",
-    "titleKey": "settings_labels.tools.bulk_edit_paths",
+    "titleKey": "copyDiscovery.manage_paths",
     "searchKeys": [
+      "copyDiscovery.manage_paths",
+      "copyDiscovery.edit_paths",
+      "media.relink.change_root",
+      "media.detach_copies.title",
       "settings_labels.tools.bulk_edit_paths",
       "settings_labels.tools.bulk_edit_paths_btn",
       "settings_labels.tools.case_sensitive",
@@ -579,10 +583,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.tools.remove_watched_folder_confirm",
       "settings_labels.tools.rescan_folders",
       "settings_labels.tools.watch_folders",
-      "settings_labels.tools.watch_folders_hint",
-      "settings_labels.tools.browse_places_question",
       "settings_labels.tools.watch_folders_scan_warning",
-      "settings_labels.tools.watch_folders_slow_warning",
       "settings_labels.tools.watching",
       "settings_labels.tools.watching_summary"
     ]
@@ -850,7 +851,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "elementId": "settings-upscale-models",
     "tab": "processing",
     "titleKey": "upscale_models.title",
-    "searchKeys": ["upscale_models.hint", "upscale_models.folder", "upscale_models.import", "upscale_models.open_folder"]
+    "searchKeys": ["upscale_models.hint", "upscale_models.catalog_hint", "upscale_models.folder", "upscale_models.folder_hint", "upscale_models.sources_hint", "upscale_models.import", "upscale_models.open_folder"]
   },
   {
     "key": "local_ai",
@@ -1175,6 +1176,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "tab": "connections",
     "titleKey": "settingsLayout.connections",
     "searchKeys": [
+      "background_tasks.nasAuto",
       "nas.import_selected",
       "nas.title",
       "sources.provider",

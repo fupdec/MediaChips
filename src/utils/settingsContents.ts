@@ -8,7 +8,7 @@ const SECTION_ORDER: Record<string, string[]> = {
   library: ['field_pinning', 'tag_categories', 'meta', 'media_types', 'chip_recipes', 'quick_tags', 'parse_library_tags', 'folder_tags'],
   connections: ['watched_folders', 'sources', 'metadata_transfer'],
   processing: ['automatic_image_tags', 'generate_auto_chapters', 'local_ai', 'upscale_models', 'marker_moments'],
-  copies: ['bulk_paths', 'copy_discovery', 'source_mapping'],
+  copies: ['copy_discovery', 'bulk_paths'],
   maintenance: [
     'library_health_guide',
     'generate_video_images', 'generate_video_grids', 'generate_image_thumbs',

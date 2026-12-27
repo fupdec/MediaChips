@@ -7,6 +7,14 @@ import {docs} from '../../shared/documentation/structure'
 const message = (catalog: unknown, key: string): string => key.split('.').reduce((value: any, part) => value?.[part], catalog)
 
 describe('settings navigation compatibility', () => {
+  it('places related settings sections next to each other', () => {
+    expect(CORE_SETTINGS_TABS.map(tab => tab.value)).toEqual([
+      'general', 'appearance', 'viewing',
+      'library', 'processing', 'maintenance',
+      'connections', 'copies', 'database',
+      'plugins', 'about',
+    ])
+  })
   it.each([
     ['maintenance', 'generate_video_images', 'maintenance', 'settings-generate-video-images'],
     ['maintenance', 'detect_faces', 'maintenance', 'settings-detect-faces'],

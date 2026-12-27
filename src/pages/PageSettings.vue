@@ -20,7 +20,7 @@
           id="settings-sections"
           @select-tab="closeNavigation"
           v-model="tab"
-          :items="visibleNavItems"
+          :items="navItems"
           :sections="contentsLinks"
           :active-section="activeContentsSection"
           @select-section="openContentsSection"
@@ -128,18 +128,11 @@
               </SettingsSection>
               <SettingsSection id="settings-sources">
                 <SettingsCategoryDivider :title="t('sources.title')" icon="server-network-outline"/>
+                <SettingsNasAssets/>
                 <SourcesPanel/>
               </SettingsSection>
               <SettingsSection id="settings-metadata-transfer">
-                <SettingsCategoryDivider :title="t('metadata_transfer.title')" icon="swap-horizontal"/>
-                <div class="d-flex align-center flex-wrap ga-2">
-                  <DialogMetadataTransfer>
-                    <template #activator="{open}">
-                      <v-btn prepend-icon="mdi-swap-horizontal" variant="tonal" @click="open">{{ t('metadata_transfer.open') }}</v-btn>
-                    </template>
-                  </DialogMetadataTransfer>
-                  <ButtonDocumentation id="settings.files.metadata_transfer"/>
-                </div>
+                <SettingsMetadataTransfer/>
               </SettingsSection>
             </SettingsList>
           </div>
@@ -252,7 +245,6 @@ import {useSettingsScrollSection} from '@/composable/useSettingsScrollSection'
 import {settingsContents} from '@/utils/settingsContents'
 import {useSettingsSearch} from '@/composable/useSettingsSearch'
 import SettingsSearch from '@/components/settings/SettingsSearch.vue'
-import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import SettingsPluginPanels from '@/components/settings/SettingsPluginPanels.vue'
 import SettingsNetwork from '@/components/settings/general/SettingsNetwork.vue'
@@ -286,7 +278,6 @@ import SettingsAppearanceImageViewer
 import SettingsSfwMode
   from "@/components/settings/appearance/SettingsSfwMode.vue"
 import {usePluginsStore} from "@/stores/plugins"
-import {useSettingsStore} from "@/stores/settings"
 import {markerMomentsAutoRefresh, markerMomentsEnabled} from '@/services/markerMomentPreferences'
 import {LOCAL_AI_UI_ENABLED} from "@shared/features"
 
@@ -299,7 +290,7 @@ const SettingsFilesAndCopies = defineAsyncComponent(() =>
 const SettingsWatchedFolders = defineAsyncComponent(() =>
   import("@/components/settings/tools/SettingsWatchedFolders.vue")
 )
-const DialogMetadataTransfer = defineAsyncComponent(() => import('@/components/dialogs/DialogMetadataTransfer.vue'))
+const SettingsMetadataTransfer = defineAsyncComponent(() => import('@/components/settings/files/SettingsMetadataTransfer.vue'))
 const SettingsFolderTags = defineAsyncComponent(() =>
   import("@/components/settings/files/SettingsFolderTags.vue")
 )
@@ -339,6 +330,7 @@ const SettingsOpenDataFolder = defineAsyncComponent(() =>
 const SettingsDatabases = defineAsyncComponent(() =>
   import("@/components/settings/database/SettingsDatabases.vue")
 )
+const SettingsNasAssets = defineAsyncComponent(() => import("@/components/settings/files/SettingsNasAssets.vue"))
 const SourcesPanel = defineAsyncComponent(() => import("@/components/dialogs/SourcesPanel.vue"))
 const SettingsGenerateAutoChapters = defineAsyncComponent(() =>
   import("@/components/settings/database/SettingsGenerateAutoChapters.vue")
@@ -395,15 +387,6 @@ const pluginNavItems = computed((): SettingsNavItem[] => {
 const navItems = computed((): SettingsNavItem[] => IS_DEMO_BUILD
   ? CORE_SETTINGS_TABS.filter(item => DEMO_SETTINGS_TABS.includes(item.value))
   : [...CORE_SETTINGS_TABS, ...pluginNavItems.value])
-
-// Simple mode shows only the sections needed for everyday use. Every section stays
-// reachable (deep links, search, the "Advanced features" switch), so `navItems` stays complete.
-const settingsStore = useSettingsStore()
-const SIMPLE_SETTINGS_TABS = ['general', 'appearance', 'library', 'connections', 'about']
-const visibleNavItems = computed((): SettingsNavItem[] => {
-  if (settingsStore.advancedUi === '1' || IS_DEMO_BUILD) return navItems.value
-  return navItems.value.filter(item => SIMPLE_SETTINGS_TABS.includes(item.value) || item.value === tab.value)
-})
 
 const panelsForActiveTab = computed(() => pluginsStore.settingsPanels.filter(panel => settingsPanelTab(panel) === tab.value))
 
@@ -549,6 +532,7 @@ watch(() => route.fullPath, applyRouteSettings)
 <style src="@/components/settings/settingsCards.css"></style>
 
 <style scoped>
+#settings-open-data-folder,
 .settings-history {
   border: 1px solid rgba(var(--v-theme-primary), .12);
   background: linear-gradient(120deg, rgba(var(--v-theme-primary), .045), rgba(var(--v-theme-surface), .6)) !important;
@@ -618,6 +602,7 @@ watch(() => route.fullPath, applyRouteSettings)
 }
 
 @media (max-width: 600px) {
+  #settings-open-data-folder,
   .settings-history { padding: 16px !important; }
   .settings-history__action { margin-left: 0; width: 100%; }
   .settings-history__action :deep(.history-trigger) {
@@ -696,7 +681,7 @@ watch(() => route.fullPath, applyRouteSettings)
 .settings-page-layout__container {
   width: 100%;
   padding-inline: 0;
-  padding-block: calc(var(--content-header-h, 0px) + 16px) calc(24px + var(--floating-nav-clearance, 0px));
+  padding-block: calc(var(--content-header-h, 0px) + 10px) calc(24px + var(--floating-nav-clearance, 0px));
 }
 
 @media (max-width: 959px) {

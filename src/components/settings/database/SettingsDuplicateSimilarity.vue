@@ -158,9 +158,7 @@ onBeforeUnmount(() => {
 defineExpose({save})
 </script>
 <style scoped>
-.similarity-settings { container-type: inline-size; display: flex; flex-direction: column; gap: var(--settings-block-gap, 16px); }
-.similarity-settings > .settings-group-label { margin-block: 12px; }
-.similarity-settings > .settings-group-label:first-child, .similarity-toolbar + .settings-group-label { margin-top: 0; }
+.similarity-settings { container-type: inline-size; display: flex; flex-direction: column; gap: var(--settings-block-gap); }
 /* standalone panels — same surface as other settings panels */
 .similarity-levels, .similarity-panel { border: 1px solid rgba(var(--v-theme-on-surface), .09); border-radius: 18px; background: rgb(var(--v-theme-surface)); }
 .similarity-panel { padding: var(--settings-card-padding, 20px); }

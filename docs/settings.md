@@ -15,17 +15,17 @@ virtualization preference is no longer shown or used by the card grid.
 - **Viewing**: system/built-in player, separate window, playback position, view counting,
   transcoding, permanent conversion quality/resolution, transcode cache,
   static/hover previews and image slideshow interval/loop.
-- **Catalog & tags**: tag categories and default category, metadata fields,
+- **Library & tags**: tag categories and default category, metadata fields,
   field pinning, media types, chip recipes, quick tags, folder tags and library tag parsing.
   Field pinning and quick tags no longer require an Advanced switch.
-- **Sources & import**: watched folders and exclusions, cloud accounts, NAS,
-  import options, metadata transfer and path replacement.
 - **Media processing**: chapters, automatic image tags, Local AI, upscale models
   and marker moments.
-- **Files & copies**: path edits, extra copies and source-root matching, as one list.
 - **Maintenance**: library preparation and diagnostics, then the same tools in
   health-guide order — previews, fingerprints, codec data, CLIP, faces, duplicates,
   tag-image upscaling and missing files — plus creation dates, cleanup and reset.
+- **Sources & import**: watched folders and exclusions, cloud accounts, NAS,
+  import options, metadata transfer and path replacement.
+- **Files & copies**: Find files and copies (scans and history), File locations (folder and text replacements, detach), then Match source roots. Explanations are available through info tooltips.
 - **Data & backups**: library creation/switching, backups and restore, data folder
   and change history. Backup management has its own visible section.
 - **Plugins**: installation, permissions, status, enabling/disabling, removal,
@@ -34,6 +34,17 @@ virtualization preference is no longer shown or used by the card grid.
   Third-party settings contributions also appear under Plugins.
 - **About**: license activation and device management, version and updates,
   support (feedback and diagnostic logs).
+
+## Section spacing
+
+`--settings-block-gap` at the top of `src/components/settings/settingsCards.css` controls the vertical spacing
+between settings sections across all tabs, including standalone maintenance panels and group headings.
+
+## Navigation spacing
+
+Extra spacing separates four groups in the settings navigation:
+General, Appearance and Viewing; Library & tags, Media processing and Maintenance;
+Sources & import, Files & copies and Data & backups; Plugins, About and plugin navigation entries.
 
 ## Section contents
 
@@ -77,9 +88,9 @@ The section determines the destination, even if an old URL names its former tab:
 - `/settings?tab=appearance&section=appearance_image_viewer` opens Viewing.
 - `/settings?tab=appearance&section=appearance_sfw` opens General.
 - `/settings?tab=files&section=watched_folders` opens Sources & import.
-- `/settings?tab=files&section=folder_tags` opens Catalog & tags.
+- `/settings?tab=files&section=folder_tags` opens Library & tags.
 - `/settings?tab=files&section=bulk_paths` opens Files & copies.
-- `/settings?tab=library&section=parse_library_tags` opens Catalog & tags.
+- `/settings?tab=library&section=parse_library_tags` opens Library & tags.
 - `/settings?tab=database&section=find_duplicates` opens Maintenance.
 - `/settings?tab=maintenance&section=detect_faces` opens Maintenance.
 - `/settings?tab=maintenance&maintenanceView=missing` and `maintenanceView=duplicates` open Maintenance.

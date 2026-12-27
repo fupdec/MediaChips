@@ -25,13 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the simplified view and its settings switch. Everyone now sees the full interface, regardless of their previous setting.
 
 - Relinking an unavailable file now uses a compact button with a shorter label, leaving more room for the file path.
+- Settings sections have consistent spacing across all settings tabs.
+
 - Show the Files & copies description directly below the settings page title.
 
 - Show the active data folder path with copy and open buttons in Database settings.
 
 - Files & copies has three compact sections for finding copies, editing file locations and matching source roots, with compact scan history and results, candidate menus and explanations in tooltips.
+- Settings navigation places related sections together, with extra spacing between groups.
+- Settings → Catalog & tags is now named Library & tags.
 - The metadata transfer settings section shows import and export options, supported formats and a link to the library.
 - Watched folder explanations are now in the built-in documentation, opened by the help button next to the section title.
+- The right column on the Settings page sits slightly higher on desktop.
+- The active category in the Settings navigation is highlighted with a background.
+
 - Group Files & copies into discovery and path management, with per-file actions in scan history and one Edit paths button for folder and text replacements.
 
 - Files & copies now shows separate banners explaining when to change a root folder or replace text in paths.

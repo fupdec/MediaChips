@@ -114,7 +114,7 @@ async function saveSimilarity() {
 .maintenance-duplicate-index,
 .maintenance-duplicate-options {
   display: grid;
-  gap: 16px;
+  gap: var(--settings-block-gap);
   min-width: 0;
 }
 

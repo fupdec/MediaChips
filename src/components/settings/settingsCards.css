@@ -1,5 +1,7 @@
 /* Shared card treatment, matching the change-history section. */
 .settings-page--styled-sections {
+  /* Shared vertical spacing between settings sections on every settings tab. */
+  --settings-block-gap: 24px;
   --settings-card-radius: 24px;
   --settings-card-padding: 20px;
   --settings-heading-gap: 12px;
@@ -170,9 +172,10 @@
   border-color: rgba(var(--settings-accent), .28);
 }
 
-/* Maintenance keeps its status treatments and hierarchy with the shared spacing. */
-.settings-page--maintenance {
-  --settings-block-gap: 16px;
+/* Group headings use the same spacing as the sections around them. */
+.settings-page--styled-sections .settings-page-layout__content
+  :is(.settings-list, .maintenance-duplicate-options, .similarity-settings) > .settings-group-label {
+  margin-block: 0;
 }
 
 .settings-page--maintenance .health-task__rail {

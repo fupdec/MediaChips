@@ -30,9 +30,9 @@ describe('settingsContents', () => {
     expect(settingsContents([item('library_health_guide', 'maintenance')], 'maintenance')[0]?.groupTitleKey).toBeUndefined()
     expect(settingsContents([], 'maintenance')).toEqual([])
   })
-  it('orders files and copies sections as one list', () => {
-    const order = ['bulk_paths', 'copy_discovery', 'source_mapping']
-    const entries = settingsContents([...order].reverse().map(key => item(key, 'copies')), 'copies')
+  it('shows only the two top-level files and copies sections', () => {
+    const order = ['copy_discovery', 'bulk_paths']
+    const entries = settingsContents([...order, 'source_mapping'].reverse().map(key => item(key, 'copies')), 'copies')
     expect(entries.map(entry => entry.section)).toEqual(order)
     expect(entries.every(entry => entry.groupTitleKey === undefined)).toBe(true)
   })

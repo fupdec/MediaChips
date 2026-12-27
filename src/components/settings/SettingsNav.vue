@@ -9,7 +9,12 @@
       class="settings-nav__list"
       :class="{'settings-nav__list--compact': compact}"
     >
-      <template v-for="item in items" :key="item.value">
+      <template v-for="(item, index) in items" :key="item.value">
+        <div
+          v-if="index > 0 && groupFor(item) !== groupFor(items[index - 1])"
+          class="settings-nav__group-gap"
+          aria-hidden="true"
+        ></div>
         <v-list-item
           :id="item.docId"
           :value="item.value"
@@ -76,6 +81,25 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const {smAndDown} = useDisplay()
 
+const groups = new Map<string, string>([
+  ['general', 'interface'],
+  ['appearance', 'interface'],
+  ['viewing', 'interface'],
+  ['library', 'media'],
+  ['processing', 'media'],
+  ['maintenance', 'media'],
+  ['connections', 'storage'],
+  ['copies', 'storage'],
+  ['database', 'storage'],
+  ['plugins', 'extensions'],
+  ['about', 'extensions'],
+])
+
+// Additional navigation entries are contributed by plugins and appended at the end.
+function groupFor(item: SettingsNavItem): string {
+  return groups.get(item.value) || 'extensions'
+}
+
 const compact = computed(() => smAndDown.value)
 
 const selected = computed({
@@ -90,6 +114,10 @@ const selected = computed({
 </script>
 
 <style scoped>
+.settings-nav__group-gap {
+  height: 16px;
+}
+
 .settings-nav__contents {
   display: grid;
   gap: 2px;
@@ -146,6 +174,10 @@ const selected = computed({
 .settings-nav__item :deep(.v-list-item__overlay),
 .settings-nav__item :deep(.v-list-item__underlay) {
   border-radius: 10px;
+}
+
+.settings-nav__item.v-list-item--active {
+  background: rgba(var(--v-theme-primary), .1);
 }
 
 .settings-nav__item.v-list-item--active :deep(.v-list-item__overlay) {
@@ -212,7 +244,10 @@ const selected = computed({
     position: sticky;
     top: 0;
     z-index: 2;
-    background: rgb(var(--v-theme-background));
+    /* Keep the sticky item opaque so scrolling links don't show through it. */
+    background:
+      linear-gradient(rgba(var(--v-theme-primary), .1), rgba(var(--v-theme-primary), .1)),
+      rgb(var(--v-theme-background));
   }
 }
 

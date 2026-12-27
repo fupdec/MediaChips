@@ -8,7 +8,7 @@
 .settings-list {
   display: flex;
   flex-direction: column;
-  gap: var(--settings-block-gap, 24px);
+  gap: var(--settings-block-gap);
 }
 
 .settings-list > :slotted(*) {
