@@ -3,127 +3,95 @@
     <div class="mx-4">
       <SettingsCategoryDivider :title="t('upscale_models.title')" icon="image-auto-adjust" />
 
-      <div class="upscale-models__heading-row">
-        <div class="upscale-models__heading">{{ t('upscale_models.catalog_title') }}</div>
-        <v-tooltip location="top" max-width="420" open-on-hover open-on-click open-on-focus>
-          <template #activator="{props: tooltipProps}">
-            <v-btn
-              v-bind="tooltipProps"
-              icon="mdi-information-outline"
-              variant="text"
-              size="x-small"
-              :aria-label="t('common.hint')"
-            />
-          </template>
-          {{ t('upscale_models.catalog_hint') }}
-        </v-tooltip>
-      </div>
-      <UpscaleModelCatalogList manage show-defaults compact class="mb-5" />
+      <UpscaleModelCatalogList manage show-defaults compact>
+        <template #heading>
+          <div class="upscale-models__heading-row">
+            <div class="upscale-models__heading">{{ t('upscale_models.catalog_title') }}</div>
+            <SettingsInfoHint :text="t('upscale_models.catalog_hint')"/>
+          </div>
+        </template>
+      </UpscaleModelCatalogList>
 
-      <div class="upscale-models__heading-row">
-        <div class="upscale-models__heading">{{ t('upscale_models.custom_title') }}</div>
-        <v-tooltip location="top" max-width="420" open-on-hover open-on-click open-on-focus>
-          <template #activator="{props: tooltipProps}">
-            <v-btn
-              v-bind="tooltipProps"
-              icon="mdi-information-outline"
-              variant="text"
-              size="x-small"
-              :aria-label="t('common.hint')"
-            />
-          </template>
-          <p class="mb-2">{{ t('upscale_models.hint') }}</p>
-          <p class="mb-0">{{ t('upscale_models.sources_hint') }}</p>
-        </v-tooltip>
-      </div>
-
-      <div class="upscale-models__folder mb-3">
-        <v-icon icon="mdi-folder-outline" size="18" />
-        <div class="upscale-models__folder-text">
-          <div class="text-caption text-medium-emphasis">{{ t('upscale_models.folder') }}</div>
-          <code class="upscale-models__path selectable">{{ customUpscaleModelsDir || '…' }}</code>
-        </div>
-        <v-tooltip location="top" max-width="420" open-on-hover open-on-click open-on-focus>
-          <template #activator="{props: tooltipProps}">
-            <v-btn
-              v-bind="tooltipProps"
-              icon="mdi-information-outline"
-              variant="text"
-              size="x-small"
-              :aria-label="t('common.hint')"
-            />
-          </template>
-          {{ t('upscale_models.folder_hint') }}
-        </v-tooltip>
-      </div>
-
-      <div class="d-flex flex-wrap ga-2 mb-4">
-        <v-btn
-          color="primary"
-          variant="flat"
-          rounded
-          prepend-icon="mdi-file-import-outline"
-          :loading="importing"
-          :disabled="importing"
-          @click="fileInput?.click()"
-        >{{ t('upscale_models.import') }}</v-btn>
-        <v-btn
-          v-if="customUpscaleModelsDir"
-          variant="tonal"
-          rounded
-          prepend-icon="mdi-folder-open-outline"
-          @click="openFolder"
-        >{{ t('upscale_models.open_folder') }}</v-btn>
-        <v-btn
-          variant="text"
-          rounded
-          prepend-icon="mdi-refresh"
-          :loading="loading"
-          @click="refresh"
-        >{{ t('upscale_models.refresh') }}</v-btn>
-        <input
-          ref="fileInput"
-          type="file"
-          multiple
-          :accept="CUSTOM_UPSCALE_ACCEPT"
-          class="d-none"
-          @change="onFilesPicked"
-        >
-      </div>
-
-      <v-alert v-if="loadError" type="error" variant="tonal" density="compact" rounded="xl" class="mb-3">
-        <span class="text-caption">{{ loadError }}</span>
-      </v-alert>
-
-      <div v-if="customUpscaleModelsLoaded && !customUpscaleModels.length" class="upscale-models__empty text-body-2 text-medium-emphasis">
-        {{ t('upscale_models.empty') }}
-      </div>
-
-      <div v-else class="upscale-models__list">
-        <div v-for="model in customUpscaleModels" :key="model.id" class="upscale-models__item">
-          <v-icon
-            :icon="model.valid ? 'mdi-check-circle-outline' : 'mdi-alert-circle-outline'"
-            :color="model.valid ? 'success' : 'warning'"
-            size="20"
-          />
-          <div class="upscale-models__body">
-            <div class="upscale-models__name">{{ model.id }}</div>
-            <div class="text-caption" :class="model.valid ? 'text-medium-emphasis' : 'text-warning'">
-              <template v-if="model.valid">{{ t('upscale_models.model_meta', {scale: model.scale, size: formatModelSizeMb(model.sizeBytes)}) }}</template>
-              <template v-else-if="model.problem">{{ t(customUpscaleProblemKey(model.problem)) }}</template>
-            </div>
+      <div class="upscale-models__custom">
+        <div class="upscale-models__custom-header">
+          <div class="upscale-models__heading-row">
+            <div class="upscale-models__heading">{{ t('upscale_models.custom_title') }}</div>
+            <SettingsInfoHint :text="[t('upscale_models.hint'), t('upscale_models.sources_hint'), `${t('upscale_models.folder')}: ${t('upscale_models.folder_hint')}`]"/>
+            <span v-if="customUpscaleModelsLoaded && !customUpscaleModels.length" class="upscale-models__empty">
+              {{ t('upscale_models.empty') }}
+            </span>
           </div>
           <v-btn
-            icon="mdi-delete-outline"
-            variant="text"
+            color="primary"
+            variant="tonal"
             size="small"
-            :aria-label="t('upscale_models.delete')"
-            :title="t('upscale_models.delete')"
-            @click="pendingDelete = model.id"
+            prepend-icon="mdi-file-import-outline"
+            :loading="importing"
+            :disabled="importing"
+            @click="fileInput?.click()"
+          >{{ t('upscale_models.import') }}</v-btn>
+          <input
+            ref="fileInput"
+            type="file"
+            multiple
+            :accept="CUSTOM_UPSCALE_ACCEPT"
+            class="d-none"
+            @change="onFilesPicked"
+          >
+        </div>
+
+        <div class="upscale-models__folder">
+          <v-icon icon="mdi-folder-outline" size="16" />
+          <code class="upscale-models__path selectable" :title="`${t('upscale_models.folder')}: ${customUpscaleModelsDir || '…'}`">{{ customUpscaleModelsDir || '…' }}</code>
+          <v-btn
+            v-if="customUpscaleModelsDir"
+            icon="mdi-folder-open-outline"
+            variant="text"
+            size="x-small"
+            :title="t('upscale_models.open_folder')"
+            :aria-label="t('upscale_models.open_folder')"
+            @click="openFolder"
+          />
+          <v-btn
+            variant="text"
+            icon="mdi-refresh"
+            size="x-small"
+            :title="t('upscale_models.refresh')"
+            :aria-label="t('upscale_models.refresh')"
+            :loading="loading"
+            @click="refresh"
           />
         </div>
-      </div>
 
+        <v-alert v-if="loadError" type="error" variant="tonal" density="compact" rounded="lg" class="mt-3">
+          <span class="text-caption">{{ loadError }}</span>
+        </v-alert>
+
+        <div v-if="customUpscaleModels.length" class="upscale-models__list">
+          <div v-for="model in customUpscaleModels" :key="model.id" class="upscale-models__item">
+            <v-icon
+              :icon="model.valid ? 'mdi-check-circle-outline' : 'mdi-alert-circle-outline'"
+              :color="model.valid ? 'success' : 'warning'"
+              size="18"
+            />
+            <div class="upscale-models__body">
+              <div class="upscale-models__name" :title="model.id">{{ model.id }}</div>
+              <div class="text-caption upscale-models__meta" :class="model.valid ? 'text-medium-emphasis' : 'text-warning'">
+                <template v-if="model.valid">{{ t('upscale_models.model_meta', {scale: model.scale, size: formatModelSizeMb(model.sizeBytes)}) }}</template>
+                <template v-else-if="model.problem">{{ t(customUpscaleProblemKey(model.problem)) }}</template>
+              </div>
+            </div>
+            <v-btn
+              icon="mdi-delete-outline"
+              variant="text"
+              size="small"
+              :aria-label="t('upscale_models.delete')"
+              :title="t('upscale_models.delete')"
+              @click="pendingDelete = model.id"
+            />
+          </div>
+        </div>
+      </div>
     </div>
 
     <DialogConfirm
@@ -142,6 +110,7 @@ import {onMounted, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
+import SettingsInfoHint from '@/components/settings/SettingsInfoHint.vue'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import UpscaleModelCatalogList from '@/components/elements/UpscaleModelCatalogList.vue'
 import {openPath} from '@/services/shellService'
@@ -210,68 +179,86 @@ onMounted(refresh)
 <style scoped>
 .upscale-models__heading-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  margin-bottom: 8px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .upscale-models__heading {
-  font-size: .9375rem;
+  font-size: .875rem;
   font-weight: 600;
+}
+
+.upscale-models__custom {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .08);
+}
+
+.upscale-models__custom-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .upscale-models__folder {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), .08);
-  border-radius: 12px;
-  background: rgba(var(--v-theme-on-surface), .03);
-}
-
-.upscale-models__folder-text {
-  flex: 1;
-  min-width: 0;
+  gap: 6px;
+  margin-top: 4px;
+  color: rgba(var(--v-theme-on-surface), .6);
 }
 
 .upscale-models__path {
-  display: block;
-  font-size: .8125rem;
-  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+  font-size: .75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .upscale-models__empty {
-  padding: 16px;
-  border: 1px dashed rgba(var(--v-theme-on-surface), .15);
-  border-radius: 12px;
-  text-align: center;
+  margin-inline-start: 4px;
+  color: rgba(var(--v-theme-on-surface), .55);
+  font-size: .75rem;
 }
 
 .upscale-models__list {
-  display: grid;
-  gap: 6px;
+  margin-top: 8px;
 }
 
 .upscale-models__item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), .08);
-  border-radius: 12px;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .08);
 }
 
 .upscale-models__body {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
   min-width: 0;
 }
 
 .upscale-models__name {
+  max-width: 100%;
   overflow: hidden;
-  font-size: .875rem;
+  font-size: .8125rem;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.upscale-models__meta {
+  overflow-wrap: anywhere;
 }
 </style>

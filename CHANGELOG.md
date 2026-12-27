@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Local AI settings show a Beta badge next to the section title.
+
+- Local AI and AI upscale model settings have a minimal layout, with explanations in tooltips and only relevant model actions shown.
+
 - The Saved sources menu in copy discovery now uses the compact frosted menu style.
 
 - Enabled metadata fields now have rounded ends to match the available fields.

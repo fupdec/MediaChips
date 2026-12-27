@@ -2,7 +2,8 @@
   <div class="model-catalog" :class="{'model-catalog--compact': compact}">
     <div class="model-catalog__toolbar">
       <div class="model-catalog__summary">
-        <v-icon icon="mdi-harddisk" size="16" />
+        <slot name="heading" />
+        <v-icon v-if="!compact" icon="mdi-harddisk" size="16" />
         <span>{{ t('upscale_models.summary', {installed: installedModels.length, total: models.length, size: formatModelSizeMb(installedBytes)}) }}</span>
       </div>
       <div class="model-catalog__filters" role="radiogroup" :aria-label="t('upscale_models.catalog_title')">
@@ -40,7 +41,7 @@
             :model-value="percent(model.key) ?? 0"
             :indeterminate="percent(model.key) == null"
             color="info"
-            :size="compact ? 22 : 26"
+            :size="compact ? 18 : 26"
             width="3"
           />
           <v-icon v-else :icon="state(model.key) === 'installed' ? 'mdi-check-circle' : 'mdi-cloud-download-outline'" :size="compact ? 18 : 22" />
@@ -55,7 +56,9 @@
             <span v-if="showDefaults && defaultMode(model.key)" class="model-catalog__badge model-catalog__badge--primary">
               {{ t('upscale_models.default_for', {mode: t(`video_upscale.mode_${defaultMode(model.key)}`)}) }}
             </span>
-            <span v-for="tag in model.tags" :key="tag" class="model-catalog__badge">{{ t(`upscale_models.tag_${tag}`) }}</span>
+            <template v-if="!compact">
+              <span v-for="tag in model.tags" :key="tag" class="model-catalog__badge">{{ t(`upscale_models.tag_${tag}`) }}</span>
+            </template>
             <span v-if="model.nonCommercial" class="model-catalog__badge model-catalog__badge--warning">{{ t('upscale_models.non_commercial') }}</span>
             <v-tooltip v-if="compact" location="top" max-width="360" open-on-hover open-on-click open-on-focus>
               <template #activator="{props: tooltipProps}">
@@ -64,16 +67,23 @@
                   icon="mdi-information-outline"
                   variant="text"
                   size="x-small"
+                  class="model-catalog__hint"
                   :aria-label="t('common.hint')"
                   @click.stop
                 />
               </template>
               <p class="mb-1">{{ t(`upscale_models.catalog.${model.key}`) }}</p>
+              <p class="mb-1">{{ model.tags.map(tag => t(`upscale_models.tag_${tag}`)).join(' · ') }}</p>
+              <p class="mb-1">{{ stateLabel(model.key) }} · {{ t(state(model.key) === 'installed' ? 'upscale_models.size_on_disk' : 'upscale_models.size_download', {size: formatModelSizeMb(model.binBytes)}) }}</p>
               <p class="mb-0">{{ model.license }} · {{ model.author }}</p>
             </v-tooltip>
           </div>
           <div v-if="!compact" class="model-catalog__description">{{ t(`upscale_models.catalog.${model.key}`) }}</div>
-          <div class="model-catalog__facts">
+          <div v-if="compact" class="model-catalog__facts">
+            <span class="model-catalog__fact">{{ t('upscale_models.model_meta', {scale: model.scale, size: formatModelSizeMb(model.binBytes)}) }}</span>
+            <span class="model-catalog__fact">{{ t(`upscale_models.speed_${model.speed}`) }}</span>
+          </div>
+          <div v-else class="model-catalog__facts">
             <span class="model-catalog__fact" :class="{'is-strong': state(model.key) === 'installed'}">
               <v-icon :icon="state(model.key) === 'installed' ? 'mdi-harddisk' : 'mdi-cloud-outline'" size="14" />
               {{ t(state(model.key) === 'installed' ? 'upscale_models.size_on_disk' : 'upscale_models.size_download', {size: formatModelSizeMb(model.binBytes)}) }}
@@ -107,12 +117,21 @@
         </div>
 
         <div class="model-catalog__side" @click.stop @keydown.stop>
-          <span class="model-catalog__state">
+          <span v-if="!compact || state(model.key) === 'downloading'" class="model-catalog__state">
             {{ stateLabel(model.key) }}
           </span>
           <div class="model-catalog__actions">
             <v-btn
-              v-if="state(model.key) === 'downloading'"
+              v-if="compact && state(model.key) === 'downloading'"
+              icon="mdi-close"
+              variant="text"
+              size="small"
+              :aria-label="t('upscale_models.cancel_download')"
+              :title="t('upscale_models.cancel_download')"
+              @click="remove(model.key)"
+            />
+            <v-btn
+              v-else-if="state(model.key) === 'downloading'"
               prepend-icon="mdi-close"
               variant="text"
               size="small"
@@ -122,7 +141,7 @@
             <v-btn
               v-else-if="state(model.key) === 'available'"
               prepend-icon="mdi-download"
-              variant="tonal"
+              :variant="compact ? 'text' : 'tonal'"
               color="primary"
               size="small"
               rounded="lg"
@@ -499,37 +518,126 @@ function remove(key: string) {
 
 .model-catalog--compact {
   gap: 8px;
+  container-type: inline-size;
+}
+
+.model-catalog--compact .model-catalog__summary {
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .model-catalog--compact .model-catalog__list {
-  gap: 6px;
+  gap: 0;
+  border-block: 1px solid rgba(var(--v-theme-on-surface), .08);
 }
 
 .model-catalog--compact .model-catalog__item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 12px;
+  gap: 2px 10px;
+  min-height: 42px;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.model-catalog--compact .model-catalog__item + .model-catalog__item {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .06);
+}
+
+.model-catalog--compact .model-catalog__item::before {
+  display: none;
+}
+
+.model-catalog--compact .model-catalog__body {
+  display: contents;
 }
 
 .model-catalog--compact .model-catalog__tile {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  grid-column: 1;
+  grid-row: 1;
+  width: 18px;
+  height: 18px;
+  background: transparent;
+}
+
+.model-catalog--compact .model-catalog__title {
+  grid-column: 2;
+  grid-row: 1;
+  gap: 2px 6px;
 }
 
 .model-catalog--compact .model-catalog__name {
-  font-size: .875rem;
+  font-size: .8125rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.model-catalog--compact .model-catalog__hint {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+  color: rgba(var(--v-theme-on-surface), .5);
+}
+
+.model-catalog--compact .model-catalog__hint :deep(.v-icon) {
+  font-size: 16px;
 }
 
 .model-catalog--compact .model-catalog__facts {
-  margin-top: 4px;
+  grid-column: 2;
+  grid-row: 2;
+  gap: 2px 10px;
+  margin-top: 0;
 }
 
 .model-catalog--compact .model-catalog__side {
+  grid-column: 3;
+  grid-row: 1 / span 2;
   flex-direction: row;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+}
+
+.model-catalog--compact .model-catalog__progress,
+.model-catalog--compact .model-catalog__error {
+  grid-column: 2 / -1;
+  margin-top: 2px;
+}
+
+.model-catalog--compact .model-catalog__empty {
+  border: 0;
+  border-radius: 0;
+}
+
+@container (min-width: 680px) {
+  .model-catalog--compact .model-catalog__list {
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
+    column-gap: 10px;
+  }
+
+  .model-catalog--compact .model-catalog__item {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .model-catalog--compact .model-catalog__empty {
+    grid-column: 1 / -1;
+  }
+
+  .model-catalog--compact .model-catalog__facts {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .model-catalog--compact .model-catalog__side {
+    grid-column: 4;
+    grid-row: 1;
+  }
 }
 
 .model-catalog__empty {

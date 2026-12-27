@@ -6,10 +6,10 @@ const {stub, catalog, tooltip} = await vi.hoisted(async () => {
   const {h} = await import('vue')
   return {
     stub: {setup: (_: unknown, {slots}: any) => () => h('div', slots.default?.())},
-    catalog: {props: {manage: Boolean, showDefaults: Boolean, compact: Boolean}, setup: (props: any) => () => h('div', {
+    catalog: {props: {manage: Boolean, showDefaults: Boolean, compact: Boolean}, setup: (props: any, {slots}: any) => () => h('div', {
       'data-catalog': '',
       'data-compact': props.compact ? '1' : '0',
-    })},
+    }, slots.heading?.())},
     tooltip: {setup: (_: unknown, {slots}: any) => () => h('div', {'data-tooltip': ''}, [slots.activator?.({props: {}}), slots.default?.()])},
   }
 })
@@ -54,4 +54,7 @@ it('keeps catalog and custom-model notes in hint tooltips and uses a compact cat
   expect(hints).toContain('upscale_models.hint')
   expect(hints).toContain('upscale_models.folder_hint')
   expect(hints).toContain('upscale_models.sources_hint')
+  expect(host.textContent).toContain('/models')
+  expect(host.querySelector('[aria-label="upscale_models.open_folder"]')).not.toBeNull()
+  expect(host.querySelector('[aria-label="upscale_models.refresh"]')).not.toBeNull()
 })
