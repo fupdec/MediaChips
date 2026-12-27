@@ -13,6 +13,19 @@ const temp = () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-nas-s
 const id = '0f8e2b39-1111-4222-8333-944445555666'
 
 describe('NAS credential store', () => {
+  it.skipIf(process.platform === 'win32')('restricts existing vault and key permissions', () => {
+    vi.stubEnv('MEDIA_CHIPS_NAS_SECRET_KEY', '')
+    const dir = temp()
+    const store = createNasCredentialStore(dir)
+    store.set(id, {password: 'test'})
+    const key = path.join(dir, 'master.key')
+    fs.chmodSync(dir, 0o755)
+    fs.chmodSync(key, 0o644)
+    expect(store.get(id).password).toBe('test')
+    expect(fs.statSync(dir).mode & 0o777).toBe(0o700)
+    expect(fs.statSync(key).mode & 0o777).toBe(0o600)
+  })
+
   it('replaces a key file cut short before any credential used it', () => {
     vi.stubEnv('MEDIA_CHIPS_NAS_SECRET_KEY', '')
     const dir = temp()

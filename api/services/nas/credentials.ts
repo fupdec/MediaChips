@@ -11,7 +11,12 @@ export type NasCredentials = {password?: string; privateKey?: string; passphrase
 export function createNasCredentialStore(directory = path.join(
   process.env.MEDIA_CHIPS_DATA_DIR || process.app_folder || path.join(os.homedir(), '.mediachips'), 'nas-secrets',
 )) {
-  const ensureDirectory = () => fs.mkdirSync(directory, {recursive: true, mode: 0o700})
+  const ensureDirectory = () => {
+    fs.mkdirSync(directory, {recursive: true, mode: 0o700})
+    const stat = fs.lstatSync(directory)
+    if (!stat.isDirectory()) throw new NasError('secret_store', 'Invalid credential directory.')
+    if (process.platform !== 'win32' && (stat.mode & 0o077)) fs.chmodSync(directory, 0o700)
+  }
   const key = () => {
     ensureDirectory()
     const configured = process.env.MEDIA_CHIPS_NAS_SECRET_KEY
@@ -21,6 +26,9 @@ export function createNasCredentialStore(directory = path.join(
       return bytes
     }
     const filename = path.join(directory, 'master.key')
+    const stat = fs.lstatSync(filename, {throwIfNoEntry: false})
+    if (stat && (!stat.isFile() || stat.nlink !== 1)) throw new NasError('secret_store', 'Invalid credential key file.')
+    if (stat && process.platform !== 'win32' && (stat.mode & 0o077)) fs.chmodSync(filename, 0o600)
     // A key file cut short by a crash right after it was created protects nothing yet: no
     // credential could have been saved with it. Any other mismatch is reported, never replaced.
     if (fs.existsSync(filename) && fs.statSync(filename).size !== 32

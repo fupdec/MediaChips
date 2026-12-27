@@ -37,6 +37,12 @@ describe('log sanitizing', () => {
     expect(redactSecrets('{"password": "hunter2"}')).not.toContain('hunter2')
   })
 
+  it('masks OAuth and NAS credentials in diagnostics', () => {
+    for (const value of ['?code=SECRET', 'sftp://user:SECRET@host', 'Basic SECRET', "passphrase: 'a SECRET'", '{"accessToken":"SECRET","privateKey":"SECRET"}']) {
+      expect(redactSecrets(value)).not.toContain('SECRET')
+    }
+  })
+
   it('keeps ordinary text readable', () => {
     expect(redactSecrets('code=ENOENT while reading /media/a.mp4')).toBe('code=ENOENT while reading /media/a.mp4')
   })

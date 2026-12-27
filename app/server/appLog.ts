@@ -26,6 +26,10 @@ export function stripAnsi(text: string): string {
 /** Keeps credentials out of files that users are likely to paste into bug reports. */
 export function redactSecrets(text: string): string {
   return text
+    .replace(/\bBasic\s+[a-z0-9+/]+=*/gi, 'Basic [redacted]')
+    .replace(/(:\/\/)[^/\s@]+@/g, '$1[redacted]@')
+    .replace(/([?&](?:code|state|oauthState|session|passphrase|clientSecret)=)[^&\s]*/gi, '$1[redacted]')
+    .replace(/(\b(?:access_?token|refresh_?token|id_?token|client_?secret|password|passphrase|private_?key)["']?\s*:\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/gi, '$1"[redacted]"')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [redacted]')
     .replace(
       /((?:access_token|refresh_token|id_token|client_secret|token|password|api_?key)=)[^&\s"']+/gi,
@@ -243,7 +247,7 @@ export function writeLog(level: string, message: string): void {
 
 /**
  * Starts mirroring `console.*` into memory immediately; call `attachLogDir` once the data folder is known.
- * Console behaviour is unchanged — output still reaches stdout/stderr exactly as before.
+ * Apply the same secret filtering before forwarding to stdout/stderr.
  */
 export function initAppLog(source: LogSource, appVersion?: string): void {
   if (state) return
@@ -256,7 +260,10 @@ export function initAppLog(source: LogSource, appVersion?: string): void {
       const original = console[level].bind(console) as (...args: unknown[]) => void
       console[level] = (...args: unknown[]) => {
         try {
-          emit(level === 'log' ? 'info' : level, util.format(...args))
+          const message = util.format(...args)
+          const filtered = redactSecrets(message)
+          if (filtered !== message) args = [filtered]
+          emit(level === 'log' ? 'info' : level, filtered)
         } catch {
           // never let logging break the caller
         }
