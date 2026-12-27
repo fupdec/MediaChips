@@ -74,7 +74,7 @@ const cn = {
   },
   copyDiscovery: {
     stats: {total: '文件', attached: '已关联', pending: '等待中', ambiguous: '待确认', failed: '错误'},
-    insert_path: "插入路径",
+    browse_source: "在“{name}”中选择文件夹",
     saved_sources: "已保存来源",
     configure: "配置",
     clear_history: "清除检查历史",
@@ -94,7 +94,8 @@ const cn = {
     title: "查找并关联文件副本",
     hint: "按大小查找文件，在后台比较内容，并将明确匹配的副本关联到已有卡片。文件和已有卡片均会保留。比较方式由资料库的 SHA-256 设置决定。",
     folders: "要检查的文件夹或文件",
-    folders_hint: "每行输入一条路径。可插入来源路径，或在文件浏览器中选择文件夹，也可编辑路径。关闭此面板后，检查仍会继续。",
+    folders_placeholder: "每行一个路径",
+    folders_hint: "关闭此面板后，检查仍会继续。",
     start: "在后台查找副本",
     retry: "继续 / 重试",
     undo: "取消关联并忽略此匹配",

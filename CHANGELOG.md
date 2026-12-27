@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Finding file copies uses one block: the path list, saved sources, folder picker and start button are together. Choosing a saved source adds its path right away; the folder button next to it opens that source.
 - Docker and NAS start with one command: `docker compose up -d`, then open the page and set a password. Media folders are mounted as `/media/...`.
 - Docker Compose has one setting for who can reach the port. The default still lets phones on the same Wi-Fi in (over IPv4); `MEDIA_CHIPS_BIND_IP=127.0.0.1` keeps it on this computer, for an HTTPS reverse proxy or a server with a public IP. See "Network access" in DOCKER.md.
 - The Docker image is smaller: it uses the system ffmpeg and ffprobe, drops UI packages already bundled into the web app and native libraries for other platforms, and no longer copies `/app` into a second layer just to change ownership.

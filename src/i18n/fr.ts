@@ -74,7 +74,7 @@ const fr = {
   },
   copyDiscovery: {
     stats: {total: 'Fichiers', attached: 'Liés', pending: 'En attente', ambiguous: 'À examiner', failed: 'Erreurs'},
-    insert_path: "Insérer le chemin",
+    browse_source: "Choisir un dossier dans {name}",
     saved_sources: "Sources enregistrées",
     pause: "Pause",
     configure: "Configurer",
@@ -95,7 +95,8 @@ const fr = {
     title: "Rechercher et associer les copies de fichiers",
     hint: "Recherche les fichiers par taille, compare leur contenu en arrière-plan et associe les correspondances certaines aux fiches existantes. Les fichiers et les fiches sont conservés. Le paramètre SHA-256 de la bibliothèque détermine la méthode de comparaison.",
     folders: "Dossiers ou fichiers à vérifier",
-    folders_hint: "Saisissez un chemin par ligne. Insérez le chemin d’une source ou choisissez un dossier dans l’explorateur. Les chemins sont modifiables. La vérification continue après la fermeture de ce panneau.",
+    folders_placeholder: "Un chemin par ligne",
+    folders_hint: "La vérification continue après la fermeture de ce panneau.",
     start: "Rechercher les copies en arrière-plan",
     retry: "Continuer / réessayer",
     undo: "Dissocier et ignorer cette correspondance",

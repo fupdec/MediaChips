@@ -74,7 +74,7 @@ const pt = {
   },
   copyDiscovery: {
     stats: {total: 'Arquivos', attached: 'Vinculados', pending: 'Pendentes', ambiguous: 'Revisar', failed: 'Erros'},
-    insert_path: "Inserir caminho",
+    browse_source: "Escolher uma pasta em {name}",
     saved_sources: "Fontes salvas",
     configure: "Configurar",
     clear_history: "Limpar histórico de verificações",
@@ -94,7 +94,8 @@ const pt = {
     title: "Buscar e vincular cópias de arquivos",
     hint: "Busca arquivos pelo tamanho, compara o conteúdo em segundo plano e vincula correspondências inequívocas aos cartões existentes. Os arquivos e os cartões são mantidos. A configuração SHA-256 da biblioteca define o método de comparação.",
     folders: "Pastas ou ficheiros a verificar",
-    folders_hint: "Informe um caminho por linha. Insira o caminho de uma fonte ou escolha uma pasta no navegador de arquivos. Você pode editar os caminhos. A verificação continua após fechar este painel.",
+    folders_placeholder: "Um caminho por linha",
+    folders_hint: "A verificação continua após fechar este painel.",
     start: "Buscar cópias em segundo plano",
     retry: "Continuar / tentar novamente",
     undo: "Desvincular e ignorar esta correspondência",

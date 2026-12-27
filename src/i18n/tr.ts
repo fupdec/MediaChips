@@ -3708,7 +3708,7 @@ const tr = {
     unknown: 'Kaynak isteği başarısız oldu. Elle tekrar deneyin. Sorun sürerse Ayarlar → Kaynaklar bölümünde kaynağı kontrol edin.',
   },
   copyDiscovery: {
-    insert_path: 'Yol ekle',
+    browse_source: '{name} içinde klasör seç',
     saved_sources: 'Kayıtlı kaynaklar',
     pause: 'Duraklat',
     resume: 'Sürdür',
@@ -3737,7 +3737,8 @@ const tr = {
     title: 'Dosya kopyalarını bul ve bağla',
     hint: 'Dosyaları boyuta göre bulun, içeriklerini arka planda karşılaştırın ve kesin eşleşmeleri mevcut kartlara bağlayın. Dosyalar ve mevcut kartlar saklanır. Kütüphane SHA-256 ayarı karşılaştırma yöntemini belirler.',
     folders: 'Denetlenecek klasörler veya dosyalar',
-    folders_hint: 'Her satıra bir yol girin. Bir kaynak yolu ekleyin veya tarayıcıdan bir klasör seçin. Yolları düzenleyebilirsiniz. Bu panel kapatıldıktan sonra da denetim sürer.',
+    folders_placeholder: 'Her satıra bir yol',
+    folders_hint: 'Bu panel kapatıldıktan sonra da denetim sürer.',
     start: 'Arka planda kopya bul',
     cancel: 'Durdur',
     retry: 'Devam et / yeniden dene',

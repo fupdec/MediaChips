@@ -74,7 +74,7 @@ const de = {
   },
   copyDiscovery: {
     stats: {total: 'Dateien', attached: 'Verknüpft', pending: 'Ausstehend', ambiguous: 'Auswahl nötig', failed: 'Fehler'},
-    insert_path: "Pfad einfügen",
+    browse_source: "Ordner in {name} auswählen",
     saved_sources: "Gespeicherte Quellen",
     pause: "Pause",
     configure: "Konfigurieren",
@@ -95,7 +95,8 @@ const de = {
     title: "Dateikopien suchen und verknüpfen",
     hint: "Sucht Dateien nach Größe, vergleicht ihren Inhalt im Hintergrund und verknüpft eindeutige Treffer mit vorhandenen Karten. Dateien und Karten bleiben erhalten. Die SHA-256-Einstellung der Bibliothek bestimmt die Vergleichsmethode.",
     folders: "Ordner oder Dateien zum Überprüfen",
-    folders_hint: "Geben Sie einen Pfad pro Zeile ein. Fügen Sie einen Quellpfad ein oder wählen Sie einen Ordner im Dateibrowser. Die Pfade sind bearbeitbar. Die Prüfung läuft nach dem Schließen dieses Bereichs weiter.",
+    folders_placeholder: "Ein Pfad pro Zeile",
+    folders_hint: "Die Prüfung läuft nach dem Schließen dieses Bereichs weiter.",
     start: "Kopien im Hintergrund suchen",
     retry: "Fortsetzen / erneut versuchen",
     undo: "Verknüpfung lösen und Treffer ignorieren",

@@ -74,7 +74,7 @@ const ja = {
   },
   copyDiscovery: {
     stats: {total: 'ファイル', attached: '関連付け済み', pending: '待機中', ambiguous: '要確認', failed: 'エラー'},
-    insert_path: "パスを挿入",
+    browse_source: "{name} のフォルダーを選択",
     saved_sources: "保存されたソース",
     configure: "設定",
     clear_history: "確認履歴を消去",
@@ -94,7 +94,8 @@ const ja = {
     title: "ファイルのコピーを検索してリンク",
     hint: "サイズで候補を探し、内容をバックグラウンドで比較して、確実に一致するコピーを既存のカードにリンクします。ファイルと既存のカードは保持されます。比較方法はライブラリの SHA-256 設定で決まります。",
     folders: "フォルダまたはファイルをチェックする",
-    folders_hint: "1 行に 1 つのパスを入力してください。ソースのパスを挿入するか、ファイルブラウザーでフォルダーを選択できます。パスは編集可能です。このパネルを閉じても確認は続きます。",
+    folders_placeholder: "1 行に 1 つのパス",
+    folders_hint: "このパネルを閉じても確認は続きます。",
     start: "バックグラウンドでコピーを検索",
     retry: "続行 / 再試行",
     undo: "リンクを解除してこの一致を無視",

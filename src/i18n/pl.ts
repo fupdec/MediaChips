@@ -3708,7 +3708,7 @@ const pl = {
     unknown: 'Żądanie do źródła nie powiodło się. Spróbuj ponownie ręcznie. Jeśli problem się powtarza, sprawdź źródło w Ustawienia → Źródła.',
   },
   copyDiscovery: {
-    insert_path: 'Wstaw ścieżkę',
+    browse_source: 'Wybierz folder w {name}',
     saved_sources: 'Zapisane źródła',
     pause: 'Wstrzymaj',
     resume: 'Wznów',
@@ -3737,7 +3737,8 @@ const pl = {
     title: 'Znajdź i połącz kopie plików',
     hint: 'Znajdź pliki według rozmiaru, porównaj ich zawartość w tle i połącz jednoznaczne dopasowania z istniejącymi kartami. Pliki i istniejące karty są zachowywane. Ustawienie SHA-256 biblioteki wybiera metodę porównania.',
     folders: 'Foldery lub pliki do sprawdzenia',
-    folders_hint: 'Wpisz jedną ścieżkę w wierszu. Wstaw ścieżkę źródła lub wybierz folder w przeglądarce. Możesz edytować ścieżki. Sprawdzanie trwa nadal po zamknięciu tego panelu.',
+    folders_placeholder: 'Jedna ścieżka w wierszu',
+    folders_hint: 'Sprawdzanie trwa nadal po zamknięciu tego panelu.',
     start: 'Znajdź kopie w tle',
     cancel: 'Zatrzymaj',
     retry: 'Kontynuuj / ponów',

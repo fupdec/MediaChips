@@ -3708,7 +3708,7 @@ const tw = {
     unknown: '來源請求失敗。請手動再試一次。若問題持續，請在設定 → 來源中檢查該來源。',
   },
   copyDiscovery: {
-    insert_path: '插入路徑',
+    browse_source: '在「{name}」中選擇資料夾',
     saved_sources: '已儲存的來源',
     pause: '暫停',
     resume: '繼續',
@@ -3737,7 +3737,8 @@ const tw = {
     title: '尋找並連結檔案副本',
     hint: '依大小尋找檔案，在背景比較其內容，並將明確的相符項目連結到現有卡片。檔案與現有卡片都會保留。媒體庫的 SHA-256 設定決定比較方法。',
     folders: '要檢查的資料夾或檔案',
-    folders_hint: '每行輸入一個路徑。可插入來源路徑，或在瀏覽器中選擇資料夾。你可以編輯這些路徑。關閉此面板後檢查仍會繼續。',
+    folders_placeholder: '每行一個路徑',
+    folders_hint: '關閉此面板後檢查仍會繼續。',
     start: '在背景尋找副本',
     cancel: '停止',
     retry: '繼續 / 重試',

@@ -3,50 +3,46 @@
     <h3 v-if="showHeading" class="text-subtitle-2 mb-2">{{ t('copyDiscovery.title') }}</h3>
     <p v-if="showHeading" class="text-caption mb-3">{{ t('copyDiscovery.hint') }}</p>
     <div class="copy-discovery__input">
-      <div class="copy-discovery__sources mb-3">
-        <v-autocomplete
-          v-model="selectedSource"
-          :items="sourceItems"
-          item-value="id"
-          item-title="title"
-          :aria-label="t('copyDiscovery.saved_sources')"
-          :placeholder="t('copyDiscovery.saved_sources')"
-          persistent-placeholder
-          single-line
-          :loading="loadingSources"
-          :disabled="pending"
-          :menu-props="{contentClass: 'media-detail-select-menu', maxHeight: 260}"
-          :list-props="{density: 'compact', slim: true}"
-          clearable
-          variant="outlined"
-          density="compact"
-          rounded="lg"
-          hide-details
-        >
-          <template #item="{props: itemProps, item}">
-            <v-list-item
-              v-bind="itemProps"
-              :prepend-icon="sourceIcon(item.raw)"
-              :subtitle="sourceSubtitle(item.raw)"
-              class="copy-discovery__source-item"
-            />
-          </template>
-        </v-autocomplete>
-        <v-btn class="copy-discovery__source-btn" size="small" rounded="lg" :disabled="pending || !activeSource" variant="tonal" prepend-icon="mdi-plus" @click="insertSource">
-          {{ t('copyDiscovery.insert_path') }}
-        </v-btn>
-        <v-btn class="copy-discovery__source-btn" size="small" rounded="lg" :disabled="pending" variant="tonal" prepend-icon="mdi-folder-open-outline" @click="openBrowser">
-          {{ t('settings_labels.database.select_folder') }}
-        </v-btn>
+      <div class="copy-discovery__toolbar">
+        <label class="copy-discovery__label" :for="pathsId">{{ t('copyDiscovery.folders') }}</label>
+        <div class="copy-discovery__tools">
+          <v-menu v-if="loadingSources || sourceItems.length" v-model="sourcesOpen" :close-on-content-click="false" location="bottom end" :offset="4" max-width="360">
+            <template #activator="{props: menuProps}">
+              <v-btn v-bind="menuProps" class="copy-discovery__tool" size="small" rounded="lg" variant="text"
+                prepend-icon="mdi-bookmark-multiple-outline" append-icon="mdi-chevron-down" :disabled="pending || !sourceItems.length" :loading="loadingSources && !sourceItems.length">
+                {{ t('copyDiscovery.saved_sources') }}
+              </v-btn>
+            </template>
+            <v-card class="media-detail-select-menu" rounded="lg">
+              <v-text-field v-if="sourceItems.length > 7" v-model="sourceSearch" class="copy-discovery__source-search"
+                :placeholder="t('common.search')" :aria-label="t('common.search')" prepend-inner-icon="mdi-magnify"
+                variant="outlined" density="compact" rounded="lg" single-line hide-details clearable />
+              <v-list density="compact" slim max-height="260" class="overflow-y-auto">
+                <v-list-item v-for="item in visibleSources" :key="item.id" :title="item.title" :subtitle="sourceSubtitle(item)"
+                  :prepend-icon="sourceIcon(item)" @click="insertSource(item)">
+                  <template #append>
+                    <v-btn icon="mdi-folder-open-outline" size="x-small" variant="text" class="ml-2"
+                      :title="t('copyDiscovery.browse_source', {name: item.title})" :aria-label="t('copyDiscovery.browse_source', {name: item.title})"
+                      @click.stop="openBrowser(item)" @keydown.enter.stop @keydown.space.stop />
+                  </template>
+                </v-list-item>
+                <v-list-item v-if="!visibleSources.length" :title="t('common.no_results')" disabled />
+              </v-list>
+            </v-card>
+          </v-menu>
+          <v-btn class="copy-discovery__tool" size="small" rounded="lg" :disabled="pending" variant="text" prepend-icon="mdi-folder-plus-outline" @click="openBrowser()">
+            {{ t('settings_labels.database.select_folder') }}
+          </v-btn>
+        </div>
       </div>
       <DialogBrowseFolder v-if="browserOpen" v-model="browserOpen" :initial-path="browserPath"
         :directory-loader="browserLoader" :path-titles="browserTitles" @confirm="insertBrowsedFolders" />
-      <label class="copy-discovery__label" :for="pathsId">{{ t('copyDiscovery.folders') }}</label>
-      <v-textarea :id="pathsId" v-model="rootsText"
-        :rows="compact ? 2 : 3" auto-grow variant="outlined" :density="compact ? 'compact' : 'comfortable'" rounded="lg"
+      <v-textarea :id="pathsId" v-model="rootsText" class="copy-discovery__paths"
+        :placeholder="t('copyDiscovery.folders_placeholder')" :aria-describedby="hintId"
+        :rows="compact ? 2 : 3" :max-rows="10" auto-grow variant="plain" density="compact"
         hide-details :disabled="pending" />
       <div class="copy-discovery__actions">
-        <p class="copy-discovery__hint"><v-icon size="16" aria-hidden="true">mdi-information-outline</v-icon>{{ t('copyDiscovery.folders_hint') }}</p>
+        <p :id="hintId" class="copy-discovery__hint">{{ t('copyDiscovery.folders_hint') }}</p>
         <v-btn class="copy-discovery__start" size="small" variant="flat" color="primary" rounded="lg" prepend-icon="mdi-folder-search-outline"
           :disabled="!rootsText.trim() || pending" :loading="pending" @click="start">
           {{ t('copyDiscovery.start') }}
@@ -168,6 +164,7 @@ const emit = defineEmits<{changed: []; active: [boolean]}>()
 const {t, te} = useI18n()
 const app = useAppStore()
 const pathsId = useId()
+const hintId = useId()
 const rootsText = ref('')
 type Root = CopyDiscoveryInput['roots'][number]
 const rootId = (root: Root) => JSON.stringify([root.connectionId ?? null, root.key])
@@ -187,14 +184,20 @@ function sourceSubtitle(item: SourceItem) {
 }
 const watcher = useWatcherStore()
 const remoteSources = ref<ReturnType<typeof sourceItem>[]>([])
-const selectedSource = ref<string | null>(null)
+const sourcesOpen = ref(false)
+const sourceSearch = ref<string | null>('')
 const loadingSources = ref(false)
 const sourceItems = computed(() => [
   ...watcher.folders.map(folder => sourceItem(folder.name || folder.path, {key: folder.path, excluded: folder.excludedPaths})),
   ...remoteSources.value,
 ])
 
-const activeSource = computed(() => sourceItems.value.find(item => item.id === selectedSource.value))
+const visibleSources = computed(() => {
+  const query = sourceSearch.value?.trim().toLowerCase()
+  if (!query) return sourceItems.value
+  return sourceItems.value.filter(item => `${item.title}\n${item.root.key}`.toLowerCase().includes(query))
+})
+watch(sourcesOpen, open => { if (open) sourceSearch.value = '' })
 const browserOpen = ref(false)
 const browserPath = ref('')
 const browserLoader = ref<BrowseDirectoryLoader>()
@@ -215,13 +218,13 @@ function sourcePath(root: Root, provider?: CloudProvider) {
   return provider ? cloudMediaPath(provider, root.connectionId, root.key) : nasMediaPath(root.connectionId, root.key)
 }
 
-function insertSource() {
-  const source = activeSource.value
-  if (source) appendPaths([sourcePath(source.root, source.connection && 'provider' in source.connection ? source.connection.provider : undefined)])
+function insertSource(source: SourceItem) {
+  sourcesOpen.value = false
+  appendPaths([sourcePath(source.root, source.connection && 'provider' in source.connection ? source.connection.provider : undefined)])
 }
 
-function openBrowser() {
-  const source = activeSource.value
+function openBrowser(source?: SourceItem) {
+  sourcesOpen.value = false
   const connection = source?.connection
   const key = source?.root.key ?? ''
   browserPath.value = key
@@ -414,25 +417,25 @@ onMounted(() => { void load(); void loadSources() })
 onBeforeUnmount(() => { stopped = true; generation++; clearTimeout(timer) })
 watch([() => app.dbPath, () => app.localhost, () => props.mediaId], () => {
   generation++; clearTimeout(timer); jobs.value = []; pending.value = false; error.value = ''; rootsText.value = ''
-  selectedSource.value = null; remoteSources.value = []; browserOpen.value = false
+  sourcesOpen.value = false; remoteSources.value = []; browserOpen.value = false
   void load(); void loadSources()
 })
 </script>
 
 <style scoped>
 .copy-discovery { margin-block: 16px; min-width: 0; }
-.copy-discovery__input { padding: 16px; border-radius: 14px; background: rgba(var(--v-theme-primary), .035); border: 1px solid rgba(var(--v-theme-primary), .09); margin-bottom: 20px; }
-.copy-discovery__sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.copy-discovery__sources > .v-autocomplete { flex: 1 1 200px; min-width: 0; }
-.copy-discovery__source-btn.v-btn { height: 34px !important; min-height: 34px !important; padding-inline: 10px !important; font-size: .75rem !important; letter-spacing: 0; text-transform: none; }
-.copy-discovery__source-btn :deep(.v-icon) { font-size: 16px; }
-.copy-discovery__source-item :deep(.v-list-item-title) { font-size: .8125rem; line-height: 1.3; }
-.copy-discovery__source-item :deep(.v-list-item-subtitle) { font-size: .6875rem; line-height: 1.3; opacity: .65; }
-.copy-discovery__label { display: block; margin-bottom: 6px; font-size: .75rem; }
-.copy-discovery__input :deep(textarea) { font-family: monospace; font-size: .8125rem; line-height: 1.7; overflow-wrap: anywhere; }
-.copy-discovery__hint { flex: 1 1 280px; min-width: 0; display: flex; align-items: flex-start; gap: 7px; font-size: .75rem; line-height: 1.6; color: rgba(var(--v-theme-on-surface), .6); margin: 0; overflow-wrap: anywhere; }
-.copy-discovery__hint .v-icon { margin-top: 2px; flex-shrink: 0; }
-.copy-discovery__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; margin-top: 12px; }
+.copy-discovery__input { margin-bottom: 20px; border: 1px solid rgba(var(--v-theme-on-surface), .14); border-radius: 14px; background: rgba(var(--v-theme-on-surface), .02); overflow: hidden; transition: border-color .15s ease; }
+.copy-discovery__input:focus-within { border-color: rgb(var(--v-theme-primary)); }
+.copy-discovery__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 6px 6px 14px; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .08); }
+.copy-discovery__label { font-size: .8125rem; font-weight: 500; }
+.copy-discovery__tools { display: flex; flex-wrap: wrap; gap: 2px; }
+.copy-discovery__tool.v-btn { height: 32px !important; min-height: 32px !important; padding-inline: 10px !important; font-size: .75rem !important; letter-spacing: 0; text-transform: none; }
+.copy-discovery__tool :deep(.v-icon) { font-size: 16px; }
+.copy-discovery__source-search { padding: 8px 8px 4px; }
+.copy-discovery__paths { padding-inline: 14px; }
+.copy-discovery__paths :deep(textarea) { padding-block: 10px; font-family: monospace; font-size: .8125rem; line-height: 1.7; overflow-wrap: anywhere; }
+.copy-discovery__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; padding: 8px 8px 8px 14px; }
+.copy-discovery__hint { flex: 1 1 200px; min-width: 0; margin: 0; font-size: .75rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), .6); overflow-wrap: anywhere; }
 .copy-discovery__start.v-btn { height: 34px !important; min-height: 34px !important; padding-inline: 12px !important; font-size: .75rem !important; letter-spacing: 0; }
 .copy-discovery__start :deep(.v-icon) { font-size: 16px; }
 .copy-discovery__summary { margin-bottom: 16px; }
@@ -452,7 +455,6 @@ details[open] > .copy-discovery__history-toggle .copy-discovery__chevron { trans
 @media (max-width: 600px) {
   .copy-discovery__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .copy-discovery__stat:first-child { grid-column: 1 / -1; }
-  .copy-discovery__input { padding: 12px; }
   .copy-discovery__actions > .v-btn { width: 100%; height: auto; min-height: 40px; }
   .copy-discovery__actions :deep(.v-btn__content) { white-space: normal; }
   .copy-discovery__job { padding: 12px; }
@@ -492,12 +494,10 @@ details[open] > .copy-discovery__history-toggle .copy-discovery__chevron { trans
 .copy-discovery__results { list-style: none; padding: 0; max-height: 320px; overflow: auto; }
 .copy-discovery__results li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-block: 6px; }
 .copy-discovery__path { flex: 1 1 240px; overflow-wrap: anywhere; font-size: 12px; }
-/* Compact mode sits inside a framed section, so it brings no frame of its own. */
 .copy-discovery--compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block: 0; }
-.copy-discovery--compact .copy-discovery__input { padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
+.copy-discovery--compact .copy-discovery__input { margin: 0; border-radius: 10px; }
 .copy-discovery--compact .copy-discovery__summary { margin-bottom: 0; }
 .copy-discovery--compact div.copy-discovery__group .copy-discovery__job:last-child { margin-bottom: 0; }
 .copy-discovery--compact .copy-discovery__hint { font-size: .6875rem; line-height: 1.5; }
-.copy-discovery--compact .copy-discovery__hint .v-icon { margin-top: 0; }
-.copy-discovery--compact .copy-discovery__input :deep(textarea) { font-size: .6875rem; line-height: 1.5; }
+.copy-discovery--compact .copy-discovery__paths :deep(textarea) { font-size: .6875rem; line-height: 1.5; }
 </style>

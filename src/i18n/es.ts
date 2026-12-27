@@ -74,7 +74,7 @@ const es = {
   },
   copyDiscovery: {
     stats: {total: 'Archivos', attached: 'Vinculados', pending: 'Pendientes', ambiguous: 'Requieren revisión', failed: 'Errores'},
-    insert_path: "Insertar ruta",
+    browse_source: "Elegir una carpeta en {name}",
     saved_sources: "Fuentes guardadas",
     configure: "Configuración",
     clear_history: "Borrar historial de comprobaciones",
@@ -94,7 +94,8 @@ const es = {
     title: "Buscar y vincular copias de archivos",
     hint: "Busca archivos por tamaño, compara su contenido en segundo plano y vincula las coincidencias inequívocas a las fichas existentes. Se conservan los archivos y las fichas. El ajuste SHA-256 de la biblioteca determina el método de comparación.",
     folders: "Carpetas o archivos para comprobar",
-    folders_hint: "Introduce una ruta por línea. Inserta la ruta de una fuente o elige una carpeta en el explorador. Puedes editar las rutas. La comprobación continúa al cerrar este panel.",
+    folders_placeholder: "Una ruta por línea",
+    folders_hint: "La comprobación continúa al cerrar este panel.",
     start: "Buscar copias en segundo plano",
     retry: "Continuar / reintentar",
     undo: "Desvincular e ignorar esta coincidencia",

@@ -3708,7 +3708,7 @@ const it = {
     unknown: 'La richiesta alla sorgente non è riuscita. Riprova manualmente. Se il problema persiste, controlla la sorgente in Impostazioni → Sorgenti.',
   },
   copyDiscovery: {
-    insert_path: 'Inserisci percorso',
+    browse_source: 'Scegli una cartella in {name}',
     saved_sources: 'Sorgenti salvate',
     pause: 'Pausa',
     resume: 'Riprendi',
@@ -3737,7 +3737,8 @@ const it = {
     title: 'Trova e collega le copie dei file',
     hint: "Trova i file per dimensione, ne confronta il contenuto in background e collega le corrispondenze non ambigue alle schede esistenti. File e schede esistenti vengono conservati. L'impostazione SHA-256 della libreria seleziona il metodo di confronto.",
     folders: 'Cartelle o file da controllare',
-    folders_hint: 'Inserisci un percorso per riga. Inserisci il percorso di una sorgente o scegli una cartella nel browser. Puoi modificare i percorsi. Il controllo continua dopo la chiusura di questo pannello.',
+    folders_placeholder: 'Un percorso per riga',
+    folders_hint: 'Il controllo continua dopo la chiusura di questo pannello.',
     start: 'Trova copie in background',
     cancel: 'Interrompi',
     retry: 'Continua / riprova',
