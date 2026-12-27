@@ -3,12 +3,39 @@
     <div class="mx-4">
       <SettingsCategoryDivider :title="t('upscale_models.title')" icon="image-auto-adjust" />
 
-      <div class="upscale-models__heading">{{ t('upscale_models.catalog_title') }}</div>
-      <p class="text-body-2 text-medium-emphasis mb-3">{{ t('upscale_models.catalog_hint') }}</p>
-      <UpscaleModelCatalogList manage show-defaults class="mb-6" />
+      <div class="upscale-models__heading-row">
+        <div class="upscale-models__heading">{{ t('upscale_models.catalog_title') }}</div>
+        <v-tooltip location="top" max-width="420" open-on-hover open-on-click open-on-focus>
+          <template #activator="{props: tooltipProps}">
+            <v-btn
+              v-bind="tooltipProps"
+              icon="mdi-information-outline"
+              variant="text"
+              size="x-small"
+              :aria-label="t('common.hint')"
+            />
+          </template>
+          {{ t('upscale_models.catalog_hint') }}
+        </v-tooltip>
+      </div>
+      <UpscaleModelCatalogList manage show-defaults compact class="mb-5" />
 
-      <div class="upscale-models__heading">{{ t('upscale_models.custom_title') }}</div>
-      <p class="text-body-2 text-medium-emphasis mb-3">{{ t('upscale_models.hint') }}</p>
+      <div class="upscale-models__heading-row">
+        <div class="upscale-models__heading">{{ t('upscale_models.custom_title') }}</div>
+        <v-tooltip location="top" max-width="420" open-on-hover open-on-click open-on-focus>
+          <template #activator="{props: tooltipProps}">
+            <v-btn
+              v-bind="tooltipProps"
+              icon="mdi-information-outline"
+              variant="text"
+              size="x-small"
+              :aria-label="t('common.hint')"
+            />
+          </template>
+          <p class="mb-2">{{ t('upscale_models.hint') }}</p>
+          <p class="mb-0">{{ t('upscale_models.sources_hint') }}</p>
+        </v-tooltip>
+      </div>
 
       <div class="upscale-models__folder mb-3">
         <v-icon icon="mdi-folder-outline" size="18" />
@@ -16,8 +43,19 @@
           <div class="text-caption text-medium-emphasis">{{ t('upscale_models.folder') }}</div>
           <code class="upscale-models__path selectable">{{ customUpscaleModelsDir || '…' }}</code>
         </div>
+        <v-tooltip location="top" max-width="420" open-on-hover open-on-click open-on-focus>
+          <template #activator="{props: tooltipProps}">
+            <v-btn
+              v-bind="tooltipProps"
+              icon="mdi-information-outline"
+              variant="text"
+              size="x-small"
+              :aria-label="t('common.hint')"
+            />
+          </template>
+          {{ t('upscale_models.folder_hint') }}
+        </v-tooltip>
       </div>
-      <p class="text-caption text-medium-emphasis mb-3">{{ t('upscale_models.folder_hint') }}</p>
 
       <div class="d-flex flex-wrap ga-2 mb-4">
         <v-btn
@@ -86,7 +124,6 @@
         </div>
       </div>
 
-      <p class="text-caption text-medium-emphasis mt-3 mb-0">{{ t('upscale_models.sources_hint') }}</p>
     </div>
 
     <DialogConfirm
@@ -171,8 +208,14 @@ onMounted(refresh)
 </script>
 
 <style scoped>
+.upscale-models__heading-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
 .upscale-models__heading {
-  margin-bottom: 4px;
   font-size: .9375rem;
   font-weight: 600;
 }
@@ -181,13 +224,14 @@ onMounted(refresh)
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 8px 8px 8px 12px;
   border: 1px solid rgba(var(--v-theme-on-surface), .08);
   border-radius: 12px;
   background: rgba(var(--v-theme-on-surface), .03);
 }
 
 .upscale-models__folder-text {
+  flex: 1;
   min-width: 0;
 }
 

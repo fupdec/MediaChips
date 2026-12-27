@@ -1,5 +1,5 @@
 <template>
-  <div class="model-catalog">
+  <div class="model-catalog" :class="{'model-catalog--compact': compact}">
     <div class="model-catalog__toolbar">
       <div class="model-catalog__summary">
         <v-icon icon="mdi-harddisk" size="16" />
@@ -40,10 +40,10 @@
             :model-value="percent(model.key) ?? 0"
             :indeterminate="percent(model.key) == null"
             color="info"
-            size="26"
+            :size="compact ? 22 : 26"
             width="3"
           />
-          <v-icon v-else :icon="state(model.key) === 'installed' ? 'mdi-check-circle' : 'mdi-cloud-download-outline'" size="22" />
+          <v-icon v-else :icon="state(model.key) === 'installed' ? 'mdi-check-circle' : 'mdi-cloud-download-outline'" :size="compact ? 18 : 22" />
           <span v-if="selectable" class="model-catalog__radio">
             <v-icon :icon="isSelected(model.key) ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'" size="16" />
           </span>
@@ -57,8 +57,22 @@
             </span>
             <span v-for="tag in model.tags" :key="tag" class="model-catalog__badge">{{ t(`upscale_models.tag_${tag}`) }}</span>
             <span v-if="model.nonCommercial" class="model-catalog__badge model-catalog__badge--warning">{{ t('upscale_models.non_commercial') }}</span>
+            <v-tooltip v-if="compact" location="top" max-width="360" open-on-hover open-on-click open-on-focus>
+              <template #activator="{props: tooltipProps}">
+                <v-btn
+                  v-bind="tooltipProps"
+                  icon="mdi-information-outline"
+                  variant="text"
+                  size="x-small"
+                  :aria-label="t('common.hint')"
+                  @click.stop
+                />
+              </template>
+              <p class="mb-1">{{ t(`upscale_models.catalog.${model.key}`) }}</p>
+              <p class="mb-0">{{ model.license }} · {{ model.author }}</p>
+            </v-tooltip>
           </div>
-          <div class="model-catalog__description">{{ t(`upscale_models.catalog.${model.key}`) }}</div>
+          <div v-if="!compact" class="model-catalog__description">{{ t(`upscale_models.catalog.${model.key}`) }}</div>
           <div class="model-catalog__facts">
             <span class="model-catalog__fact" :class="{'is-strong': state(model.key) === 'installed'}">
               <v-icon :icon="state(model.key) === 'installed' ? 'mdi-harddisk' : 'mdi-cloud-outline'" size="14" />
@@ -72,7 +86,7 @@
               <v-icon :icon="model.speed === 'fast' ? 'mdi-lightning-bolt-outline' : 'mdi-timer-sand'" size="14" />
               {{ t(`upscale_models.speed_${model.speed}`) }}
             </span>
-            <span class="model-catalog__fact">
+            <span v-if="!compact" class="model-catalog__fact">
               <v-icon icon="mdi-scale-balance" size="14" />
               {{ model.license }} · {{ model.author }}
             </span>
@@ -155,7 +169,9 @@ const props = withDefaults(defineProps<{
   /** Installed models can be deleted (settings). */
   manage?: boolean
   showDefaults?: boolean
-}>(), {selectable: false, selected: null, exclude: () => [], manage: false, showDefaults: false})
+  /** Denser rows; descriptions and licenses move into a tooltip. */
+  compact?: boolean
+}>(), {selectable: false, selected: null, exclude: () => [], manage: false, showDefaults: false, compact: false})
 const emit = defineEmits<{select: [key: string]}>()
 const {t} = useI18n()
 
@@ -481,6 +497,41 @@ function remove(key: string) {
   min-height: 28px;
 }
 
+.model-catalog--compact {
+  gap: 8px;
+}
+
+.model-catalog--compact .model-catalog__list {
+  gap: 6px;
+}
+
+.model-catalog--compact .model-catalog__item {
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.model-catalog--compact .model-catalog__tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.model-catalog--compact .model-catalog__name {
+  font-size: .875rem;
+}
+
+.model-catalog--compact .model-catalog__facts {
+  margin-top: 4px;
+}
+
+.model-catalog--compact .model-catalog__side {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
 .model-catalog__empty {
   padding: 16px;
   border: 1px dashed rgba(var(--v-theme-on-surface), .15);
@@ -500,6 +551,14 @@ function remove(key: string) {
     align-items: center;
     justify-content: space-between;
     width: 100%;
+  }
+
+  .model-catalog--compact .model-catalog__item {
+    flex-wrap: nowrap;
+  }
+
+  .model-catalog--compact .model-catalog__side {
+    width: auto;
   }
 }
 </style>
