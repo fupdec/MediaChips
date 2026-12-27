@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Library search now locates cards in the current grouped order on the server and scrolls virtual rows into view. Saved views retain required filters and zero duration limits. Bulk rating validation, touch previews, mobile scroll behavior and selection toolbar sizing have been tightened.
+
 - Global search can show a media result in the library without opening it. Enter and a click still open the item. If filters hide the card, the app asks before opening it without those filters and can restore them.
 - Comics: a new built-in media type for CBZ, CBR, CB7 and CBT files (turn it on in Settings → Media types). Cards show the cover, the series and issue from ComicInfo.xml, the page count and how much has been read. The built-in reader has single-page, two-page and vertical layouts, left-to-right and right-to-left (manga) reading, page thumbnails, zoom, full screen, keyboard, wheel and swipe control, and remembers the page, the layout and the direction of every comic. Comics can be sorted by series, pages, year and last reading, filtered by series, authors, publisher, genre, year and finished state, found by the text of ComicInfo.xml, marked as read or unread, and continued from the home page. Only comics stored on this computer can be read; password-protected archives are not supported.
 - Move history and guarded restore for new tag organization runs. Both directions require a single volume with hard links and never fall back to copying.
@@ -38,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
 - On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
 - Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
-- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback. Mobile search gives the query more space, collapsed filters show individually removable conditions, numbered cards keep the number visible, and the media editor puts fields before file details.
+- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback. Mobile search gives the query more space, collapsed filters show individually removable conditions, and numbered cards keep the number visible.
 
 - Simplified first import on Home and moved secondary phone actions into More.
 - Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
@@ -106,6 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The server starts again: saved views can store quick filters without crashing route loading.
 - An empty rating in bulk Replace no longer clears existing ratings. Replace needs a real score, including half stars; clearing a rating stays an explicit Clear. A bad rating blocks the whole batch.
 - Opening a direct link in an empty library now keeps the requested page.
 - Text files in UTF-16, Windows-1251 and other legacy encodings open readable in the text preview. Their card excerpt and search text are right after the file is added or refreshed.
