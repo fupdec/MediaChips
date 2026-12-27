@@ -1,3 +1,4 @@
+import {setAutomaticAssets} from '../services/nas/automaticAssets'
 import type { ApiDb } from '../types/db'
 import { HttpError, sendControllerError, sendOk, paramString } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
@@ -49,6 +50,11 @@ export default function (db: ApiDb) {
     const option = paramString(req.params.option)
 
     try {
+      if (option === 'nasAutoAssets') {
+        if (!['0', '1'].includes(req.body.value)) throw new HttpError(400, 'Invalid NAS setting')
+        setAutomaticAssets(db, req.body.value === '1')
+        return sendOk(res, {option, value: req.body.value})
+      }
       if (isGlobalAppConfigKey(option)) {
         const value = String(req.body.value)
 

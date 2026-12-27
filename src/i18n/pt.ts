@@ -5198,6 +5198,8 @@ const pt = {
       first_last: 'Primeira / última imagem',
       shortcuts_title: 'Atalhos de teclado',
       shortcuts_close: 'Fechar',
+    nasAuto: 'Preparar automaticamente prévias e metadados do NAS',
+    nasStop: 'Parar e desativar',
     },
   },
   background_tasks: {

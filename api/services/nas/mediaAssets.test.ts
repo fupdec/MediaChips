@@ -18,6 +18,7 @@ import {READ_SOURCE_CAPABILITIES} from '../../../shared/mediaSources'
 import {nasFileVersion, type SourceReadAdapter} from '../mediaSources/adapter'
 import {parseSourceRange} from '../mediaSources/range'
 import {getFfmpegPath} from '../../utils/ffmpegPaths'
+import {setAutomaticAssets} from './automaticAssets'
 import {createNasMediaAssetsService} from './mediaAssets'
 import {holdNasBackgroundWork, resetNasForegroundForTests, setNasForegroundClockForTests} from './foregroundActivity'
 import {nasThumbnailPath, nasThumbnailSnapshot, readNasAssetsState} from './mediaAssetsState'
@@ -239,6 +240,28 @@ describe('NAS metadata and thumbnails over bounded range reads', () => {
       await vi.waitFor(() => expect(meta()?.duration).toBe(2), {timeout: 3_000})
       expect(probe).toHaveBeenCalledTimes(1)
     } finally { resetNasForegroundForTests() }
+  })
+  it('stops a running scan and blocks automatic requests until enabled again', async () => {
+    const probe = vi.fn().mockImplementationOnce((_url, signal) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), {once: true})
+    }))
+    const worker = service({probe})
+    const scan = worker.tick()
+    await vi.waitFor(() => expect(probe).toHaveBeenCalled())
+    setAutomaticAssets({...db}, false)
+    await scan
+    const calls = open.mock.calls.length
+    worker.request(mediaId)
+    await worker.tick()
+    expect(await worker.ensure(mediaId)).toBe(false)
+    expect(open.mock.calls.length).toBe(calls)
+    setAutomaticAssets(db, true)
+    await service().tick()
+    expect(meta()?.duration).toBe(2)
+  })
+  it('allows manual refresh while automatic processing is disabled', async () => {
+    setAutomaticAssets(db, false)
+    expect(await service().refresh(mediaId)).toBe(true)
   })
   it('cancels processing on disposal', async () => {
     const probe = vi.fn((_url: string, signal: AbortSignal) => new Promise<Awaited<ReturnType<typeof import('./mediaProbe').probeNasMedia>>>((_resolve, reject) => {

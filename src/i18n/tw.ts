@@ -6025,6 +6025,8 @@ const tw = {
     remoteFingerprint: '正在為雲端與 NAS 檔案建立指紋',
     cloudMetadata: '正在讀取雲端檔案中繼資料',
     nasAssets: '正在準備 NAS 預覽與中繼資料',
+    nasAuto: '自動準備 NAS 預覽和中繼資料',
+    nasStop: '停止並停用',
     sourceCatalog: '正在更新來源目錄',
     offlineCopy: '正在儲存離線副本',
     copyDiscovery: '正在搜尋檔案副本',

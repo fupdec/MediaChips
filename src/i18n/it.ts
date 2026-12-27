@@ -6025,6 +6025,8 @@ const it = {
     remoteFingerprint: 'Creazione delle impronte dei file cloud e NAS',
     cloudMetadata: 'Lettura dei metadati dei file cloud',
     nasAssets: 'Preparazione di anteprime e metadati NAS',
+    nasAuto: 'Prepara automaticamente anteprime e metadati del NAS',
+    nasStop: 'Interrompi e disattiva',
     sourceCatalog: 'Aggiornamento del catalogo delle sorgenti',
     offlineCopy: 'Salvataggio della copia offline',
     copyDiscovery: 'Ricerca delle copie dei file',

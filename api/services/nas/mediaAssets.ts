@@ -1,3 +1,4 @@
+import {automaticAssetsSignal} from './automaticAssets'
 import {upsertThumbnailVisualHash} from '../visualHashBackfill'
 import {runLibraryBackgroundTask} from '../libraryMaintenance'
 import fs from 'fs/promises'
@@ -44,8 +45,10 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
   /** `force` is an explicit user refresh: re-probe even after a recent failure or with complete metadata. */
   const ensure = async (id: number, mode: {background?: boolean; force?: boolean} = {}): Promise<boolean> => {
     controller.signal.throwIfAborted()
+    const active = mode.force ? controller.signal : AbortSignal.any([controller.signal, automaticAssetsSignal(db)])
+    if (active.aborted) return false
     // Wait here, not inside the queue: a waiting background unit would hold the only slot and stall cards the user is looking at.
-    if (mode.background) await waitForNasForegroundIdle(controller.signal)
+    if (mode.background) await waitForNasForegroundIdle(active)
     const pinned = pinSourceDb(db), current = pinned.db
     const resolved = resolveMediaLocation(current, id)
     if (resolved.provider !== 'nas' || !isNasMediaPath(resolved.card.path) || !current.path) return false
@@ -64,15 +67,15 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
       : known.duration > 0 && known.bitrate > 0 && !!known.codec && (kind !== 'video' || (known.width > 0 && known.height > 0 && known.fps > 0))
     if (!mode.force && metadataComplete && known.filesize > 0 && cachedThumbnail) return false
     const assertCurrent = () => {
-      pinned.assertCurrent(); controller.signal.throwIfAborted()
+      pinned.assertCurrent(); active.throwIfAborted()
       const latest = resolveMediaLocation(current, id)
       if (latest.provider !== 'nas' || latest.card.path !== source || latest.location.id !== resolved.location.id
         || latest.location.resourceKey !== resolved.location.resourceKey || latest.location.version !== resolved.location.version
         || latest.connection.config !== resolved.connection.config || latest.connection.credentialRef !== resolved.connection.credentialRef) throw sourceError('source_changed')
     }
-    const promise = queue.enqueue(() => trackBackgroundWork('nasAssets', async () => {
+    const processFile = async () => {
       assertCurrent()
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(100_000)])
+      const signal = AbortSignal.any([active, AbortSignal.timeout(100_000)])
       const open = (active: AbortSignal) => (options.open || openSource)(current, resolved.connection.id, active)
       const stat = async () => {
         const adapter = await sourceOperation(() => open(signal), signal)
@@ -131,7 +134,10 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
         assertCurrent(); await fs.rename(temporary, marker)
       } finally { await fs.rm(temporary, {force: true}) }
       return changed
-    }), {signal: controller.signal}).then(changed => { failed.delete(key); return changed }, err => {
+    }
+    const promise = queue.enqueue(() => mode.force ? processFile() : trackBackgroundWork('nasAssets', processFile),
+      {signal: active}).then(changed => { failed.delete(key); return changed }, err => {
+      if (active.aborted) throw err
       if (failed.size >= 5000) failed.delete(failed.keys().next().value!)
       failed.set(key, now() + RETRY_MS)
       throw err
@@ -147,8 +153,10 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
      */
     request(id: number): void {
       if (controller.signal.aborted || waiting.has(id) || waiting.size >= NAS_REQUEST_MAX_WAITING) return
+      const active = AbortSignal.any([controller.signal, automaticAssetsSignal(db)])
+      if (active.aborted) return
       waiting.add(id)
-      void waitForNasForegroundIdle(controller.signal)
+      void waitForNasForegroundIdle(active)
         .then(() => runLibraryBackgroundTask(() => ensure(id)))
         .catch(() => { /* Offline NAS is retried by the background worker. */ })
         .finally(() => waiting.delete(id))
@@ -164,6 +172,8 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
     tick() {
       return runLibraryBackgroundTask(async () => {
         if (ticking || controller.signal.aborted || isNasForegroundBusy()) return
+        const active = automaticAssetsSignal(db)
+        if (active.aborted) return
         ticking = true
         try {
           const pinned = pinSourceDb(db), current = pinned.db
@@ -174,10 +184,11 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
             WHERE m.id > ? AND m.path LIKE 'nas://%' AND (m.deletedAt IS NULL OR m.deletedAt = '')
             AND t.type IN ('video','image','audio') ORDER BY m.id LIMIT 32`).all(cursor.id) as {id: number}[]
           for (const row of rows) {
-            pinned.assertCurrent(); if (controller.signal.aborted) return
+            pinned.assertCurrent(); if (active.aborted || controller.signal.aborted) return
             try { await ensure(row.id, {background: true}) } catch { /* Disconnected sources retry later without interrupting the library. */ }
           }
           pinned.assertCurrent()
+          if (active.aborted) return
           if (rows.length) cursor.id = rows[rows.length - 1].id
           if (rows.length < 32 && !cursor.nextScan) cursor.nextScan = now() + RETRY_MS
         } finally { ticking = false }

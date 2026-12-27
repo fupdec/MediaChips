@@ -1,3 +1,4 @@
+import {useNasAutoAssets} from './useNasAutoAssets'
 import {onBeforeUnmount, onMounted, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -54,6 +55,7 @@ export function backgroundTaskProgress(task: Pick<BackgroundTaskSnapshot, 'proce
 export function useBackgroundTasksSync() {
   const {t} = useI18n()
   const app = useAppStore()
+  const nas = useNasAutoAssets()
   const tasksStore = useTasksStore()
   let polling: AbortController | undefined
   let mounted = false
@@ -85,6 +87,10 @@ export function useBackgroundTasksSync() {
       const patch = {
         title: t(`background_tasks.${task.kind}`),
         subtitle: subtitle(task),
+        ...(task.kind === 'nasAssets' ? {
+          action: () => nas.save(false),
+          actionLabel: t('background_tasks.nasStop'),
+        } : {}),
         icon: TASK_ICONS[task.kind] ?? 'cog',
         progress: backgroundTaskProgress(task),
       }

@@ -6025,6 +6025,8 @@ const pl = {
     remoteFingerprint: 'Tworzenie odcisków plików z chmury i NAS',
     cloudMetadata: 'Odczytywanie metadanych pliku z chmury',
     nasAssets: 'Przygotowywanie podglądów i metadanych NAS',
+    nasAuto: 'Automatycznie przygotowuj podglądy i metadane plików NAS',
+    nasStop: 'Zatrzymaj i wyłącz',
     sourceCatalog: 'Aktualizowanie katalogu źródła',
     offlineCopy: 'Zapisywanie kopii offline',
     copyDiscovery: 'Wyszukiwanie kopii plików',

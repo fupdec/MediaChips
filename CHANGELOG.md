@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Click a step number or checkmark in library preparation to expand or collapse that step.
 
+- Stop automatic NAS previews and metadata from Tasks and re-enable them in Settings → Sources for each library.
+
 - If a card has no readable location and the same file is found elsewhere, MediaChips asks you to confirm relink. The card path is not rewritten until you confirm, and the file is not attached as a copy of the dead path.
 - Import and folder refresh look up known content before creating a card. The same bytes under another path become a location of the existing card.
 - When two cards share the same bytes, MediaChips shows a merge proposal. Both files stay as copies of the card you keep. Declining leaves both cards in place.

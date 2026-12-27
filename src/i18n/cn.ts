@@ -5198,6 +5198,8 @@ const cn = {
       first_last: '第一张 / 最后一张',
       shortcuts_title: '键盘快捷键',
       shortcuts_close: '关闭',
+    nasAuto: '自动准备 NAS 预览和元数据',
+    nasStop: '停止并禁用',
     },
   },
   background_tasks: {

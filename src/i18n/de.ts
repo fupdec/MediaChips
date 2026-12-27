@@ -5198,6 +5198,8 @@ const de = {
       first_last: 'Erstes / letztes Bild',
       shortcuts_title: 'Tastenkürzel',
       shortcuts_close: 'Schließen',
+    nasAuto: 'NAS-Vorschauen und Metadaten automatisch erstellen',
+    nasStop: 'Stoppen und deaktivieren',
     },
   },
   background_tasks: {

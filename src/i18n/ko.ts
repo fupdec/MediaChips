@@ -6025,6 +6025,8 @@ const ko = {
     remoteFingerprint: '클라우드 및 NAS 파일 지문 생성 중',
     cloudMetadata: '클라우드 파일 메타데이터 읽는 중',
     nasAssets: 'NAS 미리보기 및 메타데이터 준비 중',
+    nasAuto: 'NAS 미리보기 및 메타데이터 자동 준비',
+    nasStop: '중지 및 비활성화',
     sourceCatalog: '소스 카탈로그 업데이트 중',
     offlineCopy: '오프라인 사본 저장 중',
     copyDiscovery: '파일 사본 검색 중',

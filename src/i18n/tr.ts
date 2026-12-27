@@ -6025,6 +6025,8 @@ const tr = {
     remoteFingerprint: 'Bulut ve NAS dosyalarının parmak izi alınıyor',
     cloudMetadata: 'Bulut dosyası meta verileri okunuyor',
     nasAssets: 'NAS önizlemeleri ve meta verileri hazırlanıyor',
+    nasAuto: 'NAS önizlemelerini ve üst verilerini otomatik hazırla',
+    nasStop: 'Durdur ve devre dışı bırak',
     sourceCatalog: 'Kaynak kataloğu güncelleniyor',
     offlineCopy: 'Çevrimdışı kopya kaydediliyor',
     copyDiscovery: 'Dosya kopyaları aranıyor',

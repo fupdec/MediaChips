@@ -5198,6 +5198,8 @@ const ja = {
       first_last: '最初 / 最後の画像',
       shortcuts_title: 'キーボードショートカット',
       shortcuts_close: '閉じる',
+    nasAuto: 'NAS のプレビューとメタデータを自動で準備する',
+    nasStop: '停止して無効化',
     },
   },
   background_tasks: {

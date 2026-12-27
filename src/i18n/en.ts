@@ -5901,6 +5901,8 @@ const en = {
     remoteFingerprint: 'Fingerprinting cloud and NAS files',
     cloudMetadata: 'Reading cloud file metadata',
     nasAssets: 'Preparing NAS previews and metadata',
+    nasAuto: 'Automatically prepare NAS previews and metadata',
+    nasStop: 'Stop and disable',
     sourceCatalog: 'Updating source catalog',
     offlineCopy: 'Saving offline copy',
     copyDiscovery: 'Searching for file copies',

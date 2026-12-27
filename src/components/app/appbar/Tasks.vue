@@ -82,7 +82,7 @@
               class="px-4"
             >
               <v-icon start>{{ task.done ? 'mdi-close' : 'mdi-close-octagon' }}</v-icon>
-              {{ task.done ? t('common.close') : t('common.stop') }}
+              {{ task.done ? t('common.close') : task.actionLabel || t('common.stop') }}
             </v-btn>
           </v-card-actions>
         </v-card>

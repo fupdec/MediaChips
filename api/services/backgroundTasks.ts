@@ -14,6 +14,11 @@ export type BackgroundTaskProviderItem = Omit<BackgroundTaskSnapshot, 'runningMs
 export type BackgroundTaskProvider = () => BackgroundTaskProviderItem[]
 
 const runs = new Map<BackgroundTaskKind, Run>()
+/** Clear the lingering snapshot when the user stops a worker. */
+export function forgetBackgroundRun(kind: BackgroundTaskKind) {
+  runs.delete(kind)
+}
+
 const providers = new Set<BackgroundTaskProvider>()
 const providerFirstSeen = new Map<string, number>()
 let clock: () => number = Date.now

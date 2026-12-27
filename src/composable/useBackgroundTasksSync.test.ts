@@ -4,6 +4,10 @@ import type {BackgroundTaskSnapshot} from '@shared/backgroundTasks'
 import {startedHere, useBackgroundTasksSync} from './useBackgroundTasksSync'
 import {backgroundTasksApi} from '@/services/typedApi/backgroundTasks'
 
+const putSetting = vi.hoisted(() => vi.fn())
+vi.mock('@/services/typedApi', () => ({typedApi: {putSetting}}))
+vi.mock('@/services/notificationService', () => ({setNotification: vi.fn()}))
+
 const stores = vi.hoisted(() => ({app: {dbPath: 'a'}, tasks: {
   list: [] as Array<{id: string}>, heavy: [] as Array<{kind: string}>, setTask: vi.fn(), updateTask: vi.fn(), removeTask: vi.fn(),
 }}))
@@ -47,6 +51,16 @@ function deferred() {
 async function flush(ms = 0) { await vi.advanceTimersByTimeAsync(ms) }
 
 describe('background task polling lifecycle', () => {
+  it('disables automatic NAS processing from the mirrored task', async () => {
+    vi.mocked(backgroundTasksApi.list).mockResolvedValue(response('nasAssets') as never)
+    setup()
+    await flush()
+    const task = stores.tasks.setTask.mock.calls[0][0]
+    expect(task.actionLabel).toBe('background_tasks.nasStop')
+    await task.action()
+    expect(putSetting).toHaveBeenCalledWith('nasAutoAssets', '0')
+  })
+
   it('does not recreate tasks from a response received after disposal', async () => {
     const old = deferred()
     vi.mocked(backgroundTasksApi.list).mockReturnValueOnce(old.promise as never)
