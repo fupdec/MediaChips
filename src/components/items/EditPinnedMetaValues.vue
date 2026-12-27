@@ -129,7 +129,20 @@
     </aside>
 
     <div class="editing-main">
-    <template v-if="layout !== 'hero' && showOverview">
+    <div v-if="layout === 'hero'" class="edit-dialog-hero__overview mb-1">
+      <EditPinnedOverview
+        ref="overviewEl"
+        :item="overviewItem"
+        :is-media="isMedia"
+        :completion-status="completionStatus"
+        :preset-meta="preset_meta"
+      >
+        <template #files><slot name="files" /></template>
+      </EditPinnedOverview>
+      <slot name="after-overview" />
+    </div>
+
+    <template v-else-if="showOverview">
       <div class="editing-overview">
         <EditPinnedOverview
           :item="overviewItem"
@@ -795,19 +808,6 @@
         </div>
       </v-container>
     </v-form>
-
-    <div v-if="layout === 'hero'" class="edit-dialog-hero__overview mb-1">
-      <EditPinnedOverview
-        ref="overviewEl"
-        :item="overviewItem"
-        :is-media="isMedia"
-        :completion-status="completionStatus"
-        :preset-meta="preset_meta"
-      >
-        <template #files><slot name="files" /></template>
-      </EditPinnedOverview>
-      <slot name="after-overview" />
-    </div>
 
     <!-- Color picker dialog - only for tags -->
     <ColorPicker
