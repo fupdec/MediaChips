@@ -31,7 +31,7 @@ import {
 import {projectPath} from '../../shared/projectRoot'
 
 export const DEFAULT_CHIP_RECIPE_CATALOG_URL =
-  'https://raw.githubusercontent.com/mediachips/chip-recipes/main/index.json'
+  'https://raw.githubusercontent.com/fupdec/MediaChips/master/chip-recipes/index.json'
 
 export const DISCORD_CHIP_RECIPES_URL = 'https://discord.gg/dEQPper2yu'
 

@@ -21,6 +21,9 @@ vi.mock('axios', () => ({
 describe('chipRecipe service helpers', () => {
   it('defaults catalog url and discord info', () => {
     expect(getChipRecipeCatalogUrl()).toBe(DEFAULT_CHIP_RECIPE_CATALOG_URL)
+    expect(DEFAULT_CHIP_RECIPE_CATALOG_URL).toBe(
+      'https://raw.githubusercontent.com/fupdec/MediaChips/master/chip-recipes/index.json',
+    )
     expect(chipRecipeDiscordInfo().discordUrl).toContain('discord.gg')
     expect(chipRecipeDiscordInfo().filenameExample).toBe('movies-basic.chiprecipe.json')
   })

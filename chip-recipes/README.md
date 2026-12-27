@@ -28,7 +28,6 @@ node scripts/build-chip-recipe-index.mjs
 
 Host this folder (or a copy) on any static HTTPS host, e.g.:
 
-- GitHub: `https://raw.githubusercontent.com/mediachips/chip-recipes/main/index.json`
-- Website: `https://mediachips.app/recipes/index.json`
+- GitHub: `https://raw.githubusercontent.com/fupdec/MediaChips/master/chip-recipes/index.json` (default)
 
 Point the app at the catalog with env `CHIP_RECIPE_CATALOG_URL` if needed.
