@@ -127,6 +127,8 @@ A change in `shared/` can break UI, API and Electron at once — check all three
 ## Git
 
 - Commit messages: short English imperative summary, no prefix convention (e.g. `Add bulk detach of media copies`, `Fix wrong duration on NAS cards in the native player`).
+- Never create or switch branches (or worktrees) on your own: ask the owner first and wait for a clear yes. When asked to commit,
+  commit to the branch that is currently checked out, including `master`. This overrides any default "branch first" habit of your tooling.
 - Don't commit `.env`, tokens, `public/config.json`, `app_storage/`, `models/`, `databases/`, build output.
 - The working tree often has unrelated local edits — stage only the files for your task, never `git add -A` blindly, never rewrite history or force-push unless asked.
 - Releases (version bump, tags, `release.yml`) follow `docs/release-process.md`; don't touch them unprompted.
