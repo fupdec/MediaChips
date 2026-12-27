@@ -1,4 +1,4 @@
-import {BUILTIN_PLUGIN_IDS, type PluginCatalogEntry} from '@shared/plugins'
+import {BUILTIN_PLUGIN_IDS, type PluginCatalogEntry} from './types'
 import {isSfwBuild} from '../buildFlags'
 
 /** Bundled adult plugin — present in direct builds, can be disabled from UI. */
