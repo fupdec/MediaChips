@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When another source already holds many files with the same relative path and size, MediaChips suggests matching those roots. The suggestion waits for you; dismissed pairs are not offered again.
 ### Changed
 
+- Library cleanup highlights the actions that delete all media or all tags and categories with a warning icon and a red border.
+
 - Files & copies is one scrolling list of path edits, extra copies and source-root matching.
 - Maintenance keeps library preparation and diagnostics together with the matching tools in health-guide order: previews, fingerprints, codec data, CLIP, faces, duplicates, tag-image upscaling and missing files. Media processing keeps chapters, automatic tags and Local AI. Old Maintenance links still open the matching section.
 - Match source roots is laid out as two sides: the local folder and the saved connection. You can pick mounted volumes, browse folders, preview matches as counts, and see which files will not be linked.

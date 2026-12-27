@@ -57,7 +57,7 @@
 
           <div class="library-reset__row library-reset__row--all">
             <div class="library-reset__icon" aria-hidden="true">
-              <v-icon size="18">mdi-delete-sweep-outline</v-icon>
+              <v-icon size="22">mdi-alert</v-icon>
             </div>
             <div class="library-reset__meta">
               <div class="library-reset__title-row">
@@ -132,7 +132,7 @@
 
           <div class="library-reset__row library-reset__row--all">
             <div class="library-reset__icon" aria-hidden="true">
-              <v-icon size="18">mdi-tag-off-outline</v-icon>
+              <v-icon size="22">mdi-alert</v-icon>
             </div>
             <div class="library-reset__meta">
               <div class="library-reset__title-row">
@@ -570,7 +570,13 @@ onMounted(loadCounts)
 }
 
 .library-reset__row--all {
-  border-style: dashed;
+  margin-top: 6px;
+  border-color: rgba(var(--v-theme-error), 0.55);
+  background: rgba(var(--v-theme-error), 0.09);
+
+  .library-reset__title {
+    font-weight: 700;
+  }
 }
 
 .library-reset__icon {
