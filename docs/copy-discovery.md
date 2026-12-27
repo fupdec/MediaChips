@@ -1,12 +1,20 @@
 # Background discovery of existing copies
 
-## Matching a local mount to the same NAS connection
+## Matching source roots
 
-If the library already has cards under a mounted NAS path such as `/Volumes/Media`,
-open **Settings → Files, paths & duplicates → Match source roots**.
-Choose the local folder and the saved WebDAV/NAS connection, preview the matches,
-then confirm. Files are paired by relative path and byte size. The hash of every
-file is not computed; an optional sample uses the library comparison method.
+Open **Settings → Files, paths & duplicates → Match source roots**.
+Choose the **Previous location** saved in the library and the **New location**
+where the files are now. Either side can be a local folder, a NAS/WebDAV connection
+or cloud storage, in any combination, including two NAS connections or two local
+folders. Preview the matches, then confirm.
+
+The previous location does not need to be available. Its paths and file information
+come from the library; only the new location is checked. Files are paired by
+relative path and byte size. Cloud storage uses file IDs, so files previously stored
+in the cloud are matched by their saved filename and size; ambiguous matches are
+not linked. The hash of every file is not computed; an optional sample compares
+files in the new location with fingerprints saved in the library. If no fingerprint
+was saved, that sample uses the relative path and size.
 
 Each matched card keeps its metadata and gains the second path. A later WebDAV
 import or catalog refresh does not create another card for a relative path that

@@ -10,7 +10,7 @@ import {listSourceProfiles} from '../sourceProfiles'
 import {openSource} from './context'
 import {createLocalOriginalAdapter} from './localAdapter'
 import {isLocalFsPath, pathIsInside} from './localVolumeIdentity'
-import {findAlias, listStorageSources} from './sourceRootMapping'
+import {findAlias, listStorageSources, shouldReverseSourceMapping} from './sourceRootMapping'
 import {relativeUnderAlias} from './sourceRootPaths'
 import {scoreRootOverlap, SOURCE_SUGGEST_MIN_MATCHES, type SizedPath} from './sourceRootSuggestMath'
 import type {SourceReadAdapter} from './adapter'
@@ -41,11 +41,16 @@ export function listSourceRootSuggestions(db: ApiDb): SourceRootSuggestion[] {
   if (!tableExists(db, 'storageSourceSuggestions')) return []
   return db.drizzle.select().from(storageSourceSuggestions).all()
     .filter(row => row.state === 'pending')
-    .map(row => ({
-      id: row.id, left: aliasFromSuggestion(row, 'left'), right: aliasFromSuggestion(row, 'right'),
-      matchCount: row.matchCount, localCount: row.localCount, remoteCount: row.remoteCount,
-      overlap: row.overlap / 100, state: row.state,
-    }))
+    .map(row => {
+      const left = aliasFromSuggestion(row, 'left')
+      const right = aliasFromSuggestion(row, 'right')
+      return {
+        id: row.id, left, right,
+        matchCount: row.matchCount, localCount: row.localCount, remoteCount: row.remoteCount,
+        overlap: row.overlap / 100, state: row.state,
+        ...(shouldReverseSourceMapping(db, left, right) ? {reversed: true} : {}),
+      }
+    })
 }
 
 export function dismissSourceRootSuggestion(db: ApiDb, id: string) {
@@ -157,6 +162,17 @@ export async function refreshSourceRootSuggestions(db: ApiDb, signal: AbortSigna
 } = {}) {
   if (!tableExists(db, 'storageSourceSuggestions')) return listSourceRootSuggestions(db)
   const localRoots = localRootCandidates(db)
+  const nasLibraryFiles = new Map<string, SizedPath[]>()
+  const stored = db.sqlite.prepare(`SELECT m.path AS path, m.filesize AS size FROM media m WHERE m.deletedAt IS NULL AND m.path LIKE 'nas://%'
+    UNION ALL SELECT c.path, c.size FROM verifiedMediaCopies c JOIN media m ON m.id = c.mediaId
+    WHERE m.deletedAt IS NULL AND c.path LIKE 'nas://%'`).all() as Array<{path: string; size: number}>
+  for (const row of stored) {
+    const nas = parseNasMediaPath(row.path)
+    if (!nas) continue
+    const files = nasLibraryFiles.get(nas.connectionId) || []
+    files.push({relativePath: nas.relativePath, size: Number(row.size) || 0})
+    nasLibraryFiles.set(nas.connectionId, files)
+  }
   const connections = listSourceProfiles(db.sqlite).filter(connection => !options.connectionId || connection.id === options.connectionId)
   const openRemote = options.openRemote || openSource
   for (const connection of connections) {
@@ -173,6 +189,14 @@ export async function refreshSourceRootSuggestions(db: ApiDb, signal: AbortSigna
         const left: StorageAliasInput = {kind: 'local', rootKey: localRoot}
         if (alreadyMapped(db, left, remoteRoot)) continue
         const score = scoreRootOverlap(libraryFilesUnder(db, localRoot), remoteFiles)
+        if (score.suggest) rememberSuggestion(db, left, remoteRoot, score)
+      }
+      // Compare saved NAS records without contacting the previous NAS, which may be offline.
+      for (const [connectionId, files] of nasLibraryFiles) {
+        if (connectionId === connection.id) continue
+        const left: StorageAliasInput = {kind: 'nas', connectionId, rootKey: ''}
+        if (alreadyMapped(db, left, remoteRoot)) continue
+        const score = scoreRootOverlap(files, remoteFiles)
         if (score.suggest) rememberSuggestion(db, left, remoteRoot, score)
       }
     } catch {

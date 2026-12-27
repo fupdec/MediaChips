@@ -64,79 +64,68 @@
 
     </Teleport>
 
-    <v-alert v-if="!connections.length" type="info" variant="tonal" density="compact" class="source-mapping__alert">
-      {{ t('sourceMapping.no_connections') }}
-    </v-alert>
-
     <div class="source-mapping__sides">
-      <div class="source-mapping__side">
+      <template v-for="side in (['left', 'right'] as const)" :key="side">
+      <div v-if="side === 'right'" class="source-mapping__join">
+        <v-btn icon="mdi-swap-horizontal" size="small" variant="text" :disabled="pending"
+          :aria-label="t('sourceMapping.swap')" :title="t('sourceMapping.swap')"
+          data-testid="source-mapping-swap" @click="swapSides" />
+      </div>
+      <div class="source-mapping__side" :data-testid="'source-mapping-' + side">
         <div class="source-mapping__side-head">
-          <span class="source-mapping__side-icon"><v-icon size="18">mdi-folder-outline</v-icon></span>
+          <span class="source-mapping__side-icon"><v-icon size="18">{{ aliasIcon(sideAlias(side)) }}</v-icon></span>
           <div :class="{'source-mapping__side-title': minimal}">
-            <strong>{{ t('sourceMapping.local_side') }}</strong>
-            <SettingsInfoHint v-if="minimal" :text="t('sourceMapping.local_root_hint')" />
-            <p v-else>{{ t('sourceMapping.local_root_hint') }}</p>
+            <strong>{{ t(side === 'left' ? 'sourceMapping.previous_side' : 'sourceMapping.new_side') }}</strong>
+            <SettingsInfoHint v-if="minimal" :text="sideHint(side)" />
+            <p v-else>{{ sideHint(side) }}</p>
           </div>
         </div>
-        <v-text-field :model-value="localRoot" @update:model-value="localRoot = $event ?? ''" :label="t('sourceMapping.local_root')" :placeholder="t('sourceMapping.local_placeholder')"
-          variant="outlined" density="compact" rounded="lg" hide-details clearable :disabled="pending"
-          @keyup.enter="canPreview && preview()">
+        <v-select :model-value="sides[side].source" :items="sourceItems(side)" item-title="title" item-value="value"
+          class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
+          :label="t('sourceMapping.source')" variant="outlined" density="compact" rounded="lg" hide-details
+          :disabled="pending" @update:model-value="changeSource(side, $event)">
+          <template #selection="{item}">
+            <span class="source-mapping__connection" :title="[item.raw.title, item.raw.subtitle].filter(Boolean).join(' · ')">
+              <v-icon size="14" aria-hidden="true">{{ item.raw.icon }}</v-icon>
+              <span>{{ item.raw.title }}</span>
+              <small v-if="item.raw.subtitle">{{ item.raw.subtitle }}</small>
+            </span>
+          </template>
+          <template #item="{item, props: itemProps}">
+            <v-list-item v-bind="itemProps" :prepend-icon="item.raw.icon">
+              <template #title>
+                <span class="source-mapping__connection" :title="[item.raw.title, item.raw.subtitle].filter(Boolean).join(' · ')">
+                  <span>{{ item.raw.title }}</span>
+                  <small v-if="item.raw.subtitle">{{ item.raw.subtitle }}</small>
+                </span>
+              </template>
+            </v-list-item>
+          </template>
+        </v-select>
+        <v-text-field :model-value="sides[side].root" @update:model-value="changeRoot(side, $event ?? '')"
+          :label="t(sides[side].source === LOCAL ? 'sourceMapping.local_root' : 'sourceMapping.remote_root')"
+          :placeholder="t(sides[side].source === LOCAL ? 'sourceMapping.local_placeholder' : 'sourceMapping.remote_root_placeholder')"
+          variant="outlined" density="compact" rounded="lg" hide-details clearable
+          :disabled="pending || !sideReady(side)" @keyup.enter="canPreview && preview()">
           <template #append-inner>
-            <v-btn icon="mdi-folder-open-outline" size="x-small" variant="text" :disabled="pending"
+            <v-btn icon="mdi-folder-open-outline" size="x-small" variant="text" :disabled="pending || !canBrowse(side)"
               :aria-label="t('settings_labels.database.select_folder')" :title="t('settings_labels.database.select_folder')"
-              @click="openLocalBrowser" />
+              @click="openBrowser(side)" />
           </template>
         </v-text-field>
-        <div v-if="volumes.length" class="source-mapping__volumes">
+        <p v-if="sides[side].label" class="source-mapping__picked">{{ t('sourceMapping.picked_folder', {name: sides[side].label}) }}</p>
+        <div v-if="sides[side].source === LOCAL && volumes.length" class="source-mapping__volumes">
           <span v-if="minimal" v-tooltip:top="t('sourceMapping.volumes')" class="source-mapping__volumes-icon" tabindex="0" role="img" :aria-label="t('sourceMapping.volumes')">
             <v-icon size="18" aria-hidden="true">mdi-harddisk</v-icon>
           </span>
           <span v-else>{{ t('sourceMapping.volumes') }}</span>
           <v-chip v-for="volume in volumes" :key="volume.rootKey" size="small" variant="tonal" rounded="lg"
-            :disabled="pending" :title="volume.rootKey" @click="localRoot = volume.rootKey">
+            :disabled="pending" :title="volume.rootKey" @click="changeRoot(side, volume.rootKey)">
             {{ volume.label }}
           </v-chip>
         </div>
       </div>
-
-      <div class="source-mapping__join" aria-hidden="true">
-        <v-icon size="22">mdi-link-variant</v-icon>
-      </div>
-
-      <div class="source-mapping__side">
-        <div class="source-mapping__side-head">
-          <span class="source-mapping__side-icon"><v-icon size="18">mdi-nas</v-icon></span>
-          <div :class="{'source-mapping__side-title': minimal}">
-            <strong>{{ t('sourceMapping.remote_side') }}</strong>
-            <SettingsInfoHint v-if="minimal" :text="t('sourceMapping.remote_root_hint')" />
-            <p v-else>{{ t('sourceMapping.remote_root_hint') }}</p>
-          </div>
-        </div>
-        <v-select v-model="connectionId" :items="connectionItems" item-title="title" item-value="value"
-          :label="t('sourceMapping.connection')" variant="outlined" density="compact" rounded="lg" hide-details
-          :disabled="pending || !connections.length">
-          <template #selection="{item}">
-            <span class="source-mapping__connection">
-              <v-icon size="16" aria-hidden="true">{{ item.raw.icon }}</v-icon>
-              <span>{{ item.raw.title }}</span>
-              <small>{{ item.raw.subtitle }}</small>
-            </span>
-          </template>
-          <template #item="{item, props: itemProps}">
-            <v-list-item v-bind="itemProps" :prepend-icon="item.raw.icon" :subtitle="item.raw.subtitle" />
-          </template>
-        </v-select>
-        <v-text-field :model-value="remoteRoot" @update:model-value="remoteRoot = $event ?? ''" :label="t('sourceMapping.remote_root')" :placeholder="t('sourceMapping.remote_root_placeholder')"
-          variant="outlined" density="compact" rounded="lg" hide-details clearable :disabled="pending || !connectionId"
-          @keyup.enter="canPreview && preview()">
-          <template #append-inner>
-            <v-btn icon="mdi-folder-open-outline" size="x-small" variant="text" :disabled="pending || !selectedConnection"
-              :aria-label="t('settings_labels.database.select_folder')" :title="t('settings_labels.database.select_folder')"
-              @click="openRemoteBrowser" />
-          </template>
-        </v-text-field>
-        <p v-if="remoteRootLabel" class="source-mapping__picked">{{ t('sourceMapping.picked_folder', {name: remoteRootLabel}) }}</p>
-      </div>
+      </template>
     </div>
 
     <div class="source-mapping__controls" :class="{'source-mapping__controls--minimal': minimal}">
@@ -192,6 +181,7 @@
         </template>
       </div>
       <p v-if="!canConfirm && report" class="source-mapping__stale">{{ t('sourceMapping.preview_stale') }}</p>
+      <p v-if="!report.items.length" class="text-caption text-medium-emphasis">{{ t('sourceMapping.no_library_files') }}</p>
       <details v-if="problemItems.length" class="source-mapping__problems">
         <summary>{{ t('sourceMapping.report_items', {count: problemItems.length}) }}</summary>
         <ul>
@@ -217,6 +207,7 @@
           </div>
         </div>
         <v-select :model-value="source.preferredAliasId" :items="aliasItems(source)" item-title="title" item-value="value"
+          class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
           :label="t('sourceMapping.preference')" variant="outlined" density="compact" rounded="lg" hide-details
           :disabled="pending" @update:model-value="value => setPreference(source.id, value)" />
       </article>
@@ -228,7 +219,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {apiClient} from '@/services/apiClient'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
@@ -239,6 +230,8 @@ import type {BrowseDirectoryLoader} from '@/services/typedApi/browse'
 import type {SourceRootLinkItem, SourceRootLinkReport, SourceRootSuggestion, StorageAliasInput, StorageSource} from '@shared/sourceRootMapping'
 import type {NasConnection} from '@shared/nas'
 import type {CloudAccount} from '@shared/cloudAccounts'
+import {compactListProps, compactMenuProps} from '@/utils/compactFrostedSelect'
+import '@/assets/styles/compact-frosted-select.css'
 
 const props = defineProps<{suggestionsTarget?: HTMLElement; suggestionToolsTarget?: HTMLElement; minimal?: boolean}>()
 const emit = defineEmits<{mappingChanged: []; review: []; suggestionsChanged: [count: number, reveal?: boolean]}>()
@@ -252,12 +245,17 @@ type ConnectionOption = {
   icon: string
   nas?: NasConnection
   cloud?: CloudAccount
+  previousOnly?: boolean
 }
 
+type Side = 'left' | 'right'
+const LOCAL = '__local__'
 const {t} = useI18n()
-const localRoot = ref('')
-const remoteRoot = ref('')
-const connectionId = ref('')
+const sides = reactive<Record<Side, {source: string; root: string; label: string}>>({
+  left: {source: LOCAL, root: '', label: ''},
+  right: {source: LOCAL, root: '', label: ''},
+})
+let initialized = false
 const sample = ref(false)
 const pending = ref(false)
 const action = ref<'refresh' | 'preview' | 'confirm' | 'dismiss' | ''>('')
@@ -276,19 +274,60 @@ const browserLoader = ref<BrowseDirectoryLoader>()
 const browserTitles = ref<Record<string, string>>({})
 let pathFromBrowser = (path: string) => path
 let remoteLabelFromBrowser = (_path: string) => ''
-const remoteRootLabel = ref('')
+const browserSide = ref<Side>('left')
 let abort: AbortController | null = null
 const requestConfig = (signal: AbortSignal) => ({signal, timeout: 0})
 const stopped = (signal: AbortSignal) => signal.aborted
 
-const connectionItems = computed(() => connections.value.map(connection => ({
-  title: connection.name, value: connection.id, subtitle: connection.subtitle, icon: connection.icon, raw: connection,
-})))
-const selectedConnection = computed(() => connections.value.find(connection => connection.id === connectionId.value))
-const canPreview = computed(() => Boolean(localRoot.value.trim() && connectionId.value))
+const connectionFor = (side: Side) => connections.value.find(connection => connection.id === sides[side].source)
+const sideReady = (side: Side) => sides[side].source === LOCAL || Boolean(connectionFor(side))
+const canBrowse = (side: Side) => sides[side].source === LOCAL || Boolean(connectionFor(side) && !connectionFor(side)?.previousOnly)
+const sideAlias = (side: Side): StorageAliasInput => {
+  const connection = connectionFor(side)
+  return sides[side].source === LOCAL
+    ? {kind: 'local', rootKey: sides[side].root.trim()}
+    : {kind: connection?.kind || 'nas', connectionId: sides[side].source, rootKey: sides[side].root.trim()}
+}
+const sourceItems = (side: Side) => [
+  {title: t('sourceMapping.local_source'), value: LOCAL, subtitle: '', icon: 'mdi-folder-outline'},
+  ...connections.value.filter(connection => side === 'left' || !connection.previousOnly || sides[side].source === connection.id)
+    .map(connection => ({
+      title: connection.name, value: connection.id, subtitle: connection.subtitle,
+      icon: connection.kind === 'gdrive' ? 'mdi-google-drive' : connection.kind === 'nas' ? 'mdi-nas' : 'mdi-cloud-outline',
+    })),
+]
+const sideHint = (side: Side) => {
+  const parts = [t(side === 'left' ? 'sourceMapping.previous_hint' : 'sourceMapping.new_hint')]
+  const connection = connectionFor(side)
+  if (connection) {
+    parts.push(t('sourceMapping.remote_root_hint'))
+    if (side === 'left' && ['gdrive', 'onedrive', 'dropbox'].includes(connection.kind)) parts.push(t('sourceMapping.cloud_hint'))
+  }
+  return parts.join(' ')
+}
+function changeSource(side: Side, value: string | null) {
+  const next = value || LOCAL
+  if (sides[side].source === next) return
+  sides[side] = {source: next, root: '', label: ''}
+}
+function changeRoot(side: Side, value: string) {
+  sides[side].root = value
+  sides[side].label = ''
+}
+function setSide(side: Side, alias: StorageAliasInput) {
+  sides[side] = {source: alias.kind === 'local' ? LOCAL : alias.connectionId || '', root: alias.rootKey, label: ''}
+}
+function swapSides() {
+  const left = {...sides.left}
+  sides.left = {...sides.right}
+  sides.right = left
+}
+const canPreview = computed(() => (['left', 'right'] as const).every(side =>
+  sideReady(side) && (sides[side].source !== LOCAL || Boolean(sides[side].root.trim()))))
 const payload = () => ({
-  left: {kind: 'local' as const, rootKey: localRoot.value.trim()},
-  right: {kind: selectedConnection.value?.kind || 'nas', connectionId: connectionId.value, rootKey: remoteRoot.value.trim()},
+  left: sideAlias('left'),
+  right: sideAlias('right'),
+  direction: 'forward' as const,
   sample: sample.value,
   ...(suggestionId.value ? {suggestionId: suggestionId.value} : {}),
 })
@@ -304,6 +343,7 @@ const reportStats = computed(() => {
     {key: 'sizeMismatch', value: current.sizeMismatch, alert: true},
     {key: 'occupied', value: current.occupied, alert: true},
     {key: 'sampleMismatch', value: current.sampleMismatch, alert: true},
+    ...(current.ambiguous ? [{key: 'ambiguous', value: current.ambiguous, alert: true}] : []),
   ]
 })
 const reportIcons: Record<string, string> = {
@@ -313,6 +353,7 @@ const reportIcons: Record<string, string> = {
   sizeMismatch: 'mdi-resize',
   occupied: 'mdi-file-lock-outline',
   sampleMismatch: 'mdi-file-alert-outline',
+  ambiguous: 'mdi-file-question-outline',
 }
 const problemItems = computed(() => (report.value?.items || []).filter((item: SourceRootLinkItem) => item.status !== 'linked' && item.status !== 'already_linked'))
 
@@ -334,43 +375,50 @@ const aliasItems = (source: StorageSource) => [
   ...source.aliases.map(alias => ({title: aliasPath(alias), value: alias.id})),
 ]
 
-watch(connectionId, () => { remoteRootLabel.value = '' })
-watch(remoteRoot, value => {
-  if (remoteRootLabel.value && value !== remoteRootLabel.value) remoteRootLabel.value = ''
-})
-
 async function load() {
   const [mapping, matches, nas, cloud, hints] = await Promise.all([
     apiClient.get<{sources: StorageSource[]}>('/api/source-mapping'),
-    apiClient.get<{suggestions: SourceRootSuggestion[]}>('/api/source-mapping/matches'),
-    apiClient.get<NasConnection[]>('/api/nas/connections'),
-    apiClient.get<CloudAccount[]>('/api/cloud-accounts'),
-    apiClient.get<{volumes: Array<{rootKey: string; label: string}>}>('/api/source-mapping/suggestions').catch(() => ({data: {volumes: []}})),
+    apiClient.get<{suggestions: SourceRootSuggestion[]}>('/api/source-mapping/matches').catch(() => ({data: {suggestions: [] as SourceRootSuggestion[]}})),
+    apiClient.get<NasConnection[]>('/api/nas/connections').catch(() => ({data: [] as NasConnection[]})),
+    apiClient.get<CloudAccount[]>('/api/cloud-accounts').catch(() => ({data: [] as CloudAccount[]})),
+    apiClient.get<{
+      volumes: Array<{rootKey: string; label: string}>
+      previousConnections?: Array<{kind: StorageAliasInput['kind']; connectionId: string; label: string}>
+    }>('/api/source-mapping/suggestions').catch(() => ({data: {volumes: [], previousConnections: []}})),
   ])
   sources.value = mapping.data.sources || []
   suggestions.value = matches.data.suggestions || []
   volumes.value = hints.data.volumes || []
-  connections.value = [
+  const available: ConnectionOption[] = [
     ...nas.data.map(connection => ({
       id: connection.id, name: connection.name, kind: 'nas' as const,
       subtitle: connection.protocol.toUpperCase(), icon: 'mdi-nas', nas: connection,
     })),
-    ...cloud.data.filter(account => account.authenticated).map(account => ({
+    ...cloud.data.map(account => ({
       id: account.id, name: account.name, kind: account.provider,
       subtitle: t('sources.catalog.kinds.' + account.provider), icon: 'mdi-cloud-outline', cloud: account,
     })),
   ]
-  if (!connectionId.value && connections.value[0]) connectionId.value = connections.value[0].id
+  for (const previous of hints.data.previousConnections || []) {
+    if (available.some(connection => connection.id === previous.connectionId)) continue
+    available.push({
+      id: previous.connectionId, name: previous.label, kind: previous.kind,
+      subtitle: t('sourceMapping.previous_connection'), icon: 'mdi-cloud-off-outline', previousOnly: true,
+    })
+  }
+  connections.value = available
+  if (!initialized) {
+    initialized = true
+    const first = available.find(connection => !connection.previousOnly)
+    if (first && sides.right.source === LOCAL && !sides.right.root) sides.right.source = first.id
+  }
 }
 
 function review(suggestion: SourceRootSuggestion) {
   emit('review')
-  const local = suggestion.left.kind === 'local' ? suggestion.left : suggestion.right
-  const remote = suggestion.left.kind === 'local' ? suggestion.right : suggestion.left
-  localRoot.value = local.rootKey
-  remoteRoot.value = remote.rootKey
-  remoteRootLabel.value = ''
-  if (remote.connectionId) connectionId.value = remote.connectionId
+  initialized = true
+  setSide('left', suggestion.reversed ? suggestion.right : suggestion.left)
+  setSide('right', suggestion.reversed ? suggestion.left : suggestion.right)
   suggestionId.value = suggestion.id
   report.value = null
   void preview()
@@ -387,12 +435,15 @@ async function run(next: typeof action.value, work: (signal: AbortSignal) => Pro
   suggestionError.value = next === 'refresh'
   pending.value = true; action.value = next; error.value = ''
   try { await work(controller.signal) }
-  catch {
+  catch (err) {
     if (stopped(controller.signal)) {
       if (next === 'confirm') await load().catch(() => {})
       return
     }
-    error.value = t('sourceMapping.failed')
+    const code = (err as {response?: {data?: {code?: string}}})?.response?.data?.code
+    error.value = code === 'destination_unavailable' ? t('sourceMapping.destination_unavailable')
+      : code === 'cloud_folder_not_cataloged' ? t('sourceMapping.cloud_folder_not_cataloged')
+      : t('sourceMapping.failed')
   } finally {
     if (abort === controller) abort = null
     pending.value = false; action.value = ''
@@ -444,32 +495,33 @@ async function setPreference(sourceId: string, aliasId: string | null) {
   await load()
 }
 
-function openLocalBrowser() {
+function openBrowser(side: Side) {
+  const connection = connectionFor(side)
+  const current = sides[side].root.trim()
+  browserTitles.value = {}
   browserLoader.value = undefined
-  browserTitles.value = {}
-  browserPath.value = localRoot.value.trim()
-  pathFromBrowser = path => path
-  remoteLabelFromBrowser = () => ''
-  browserOpen.value = true
-}
-
-function openRemoteBrowser() {
-  const connection = selectedConnection.value
-  if (!connection) return
-  browserTitles.value = {}
-  pathFromBrowser = path => path
-  remoteLabelFromBrowser = () => ''
+  browserSide.value = side
+  if (sides[side].source === LOCAL) {
+    browserPath.value = current
+    pathFromBrowser = path => path
+    remoteLabelFromBrowser = () => ''
+    browserOpen.value = true
+    return
+  }
+  if (!connection || connection.previousOnly) return
   if (connection.nas) {
-    browserPath.value = nasBrowserPath(connection.nas.root, remoteRoot.value.trim())
-    browserLoader.value = input => listNasDirectory(connection.nas!, input)
-    browserTitles.value = {[nasBrowserPath(connection.nas.root, '')]: connection.name}
-    pathFromBrowser = path => nasRelativePath(connection.nas!.root, path)
+    const nas = connection.nas
+    browserPath.value = nasBrowserPath(nas.root, current)
+    browserLoader.value = input => listNasDirectory(nas, input)
+    browserTitles.value = {[nasBrowserPath(nas.root, '')]: connection.name}
+    pathFromBrowser = path => nasRelativePath(nas.root, path)
+    remoteLabelFromBrowser = () => ''
   } else if (connection.cloud) {
-    const root = '/' + connection.name.replaceAll('/', '／')
+    const cloud = connection.cloud
+    const root = '/' + cloud.name.replaceAll('/', '／')
     const folderKey = (path: string) => path === root ? '' : decodeURIComponent(path.slice(path.lastIndexOf('/') + 1))
-    const key = remoteRoot.value.trim()
-    browserPath.value = !key || key === 'root' ? root : `${root}/${encodeURIComponent(key)}`
-    browserLoader.value = input => listCloudFolders(connection.cloud!.id, root, input)
+    browserPath.value = !current || current === 'root' ? root : `${root}/${encodeURIComponent(current)}`
+    browserLoader.value = input => listCloudFolders(cloud.id, root, input)
     browserTitles.value = {[root]: connection.name}
     pathFromBrowser = folderKey
     remoteLabelFromBrowser = path => path === root ? '' : path.slice(path.lastIndexOf('/') + 1)
@@ -491,12 +543,9 @@ function openRemoteBrowser() {
 function applyBrowsedFolder(paths: string[]) {
   const path = paths[0]
   if (!path) return
-  if (!browserLoader.value) {
-    localRoot.value = pathFromBrowser(path)
-    return
-  }
-  remoteRoot.value = pathFromBrowser(path)
-  remoteRootLabel.value = remoteLabelFromBrowser(path)
+  const side = browserSide.value
+  sides[side].root = pathFromBrowser(path)
+  sides[side].label = browserLoader.value ? remoteLabelFromBrowser(path) : ''
 }
 
 onMounted(() => { void load().catch(() => {}) })
@@ -526,8 +575,10 @@ onBeforeUnmount(() => { abort?.abort() })
 .source-mapping__join { display: grid; place-items: center; color: rgb(var(--v-theme-primary)); }
 .source-mapping__volumes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .source-mapping__volumes > span { font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); }
-.source-mapping__connection { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.source-mapping__connection small { color: rgba(var(--v-theme-on-surface), .55); }
+.source-mapping__connection { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; font-size: .8125rem; font-weight: 500; line-height: 1.35; }
+.source-mapping__connection > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-mapping__connection > .v-icon { flex: none; }
+.source-mapping__connection small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; color: rgba(var(--v-theme-on-surface), .55); }
 .source-mapping__picked { margin: -4px 0 0; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); }
 .source-mapping__sample { padding-block: 6px; }
 .source-mapping__sample :deep(.v-label) { opacity: 1; white-space: normal; overflow-wrap: anywhere; }
@@ -545,7 +596,7 @@ onBeforeUnmount(() => { abort?.abort() })
 .source-mapping__problems ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow: auto; }
 .source-mapping__problems li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-block: 5px; }
 .source-mapping__status { font-size: .6875rem; padding: 1px 8px; border-radius: 999px; background: rgba(var(--v-theme-on-surface), .06); }
-.source-mapping__status--missing, .source-mapping__status--occupied, .source-mapping__status--size_mismatch, .source-mapping__status--sample_mismatch { color: rgb(var(--v-theme-error)); background: rgba(var(--v-theme-error), .08); }
+.source-mapping__status--missing, .source-mapping__status--occupied, .source-mapping__status--size_mismatch, .source-mapping__status--sample_mismatch, .source-mapping__status--ambiguous { color: rgb(var(--v-theme-error)); background: rgba(var(--v-theme-error), .08); }
 .source-mapping__path { font-family: monospace; font-size: .75rem; overflow-wrap: anywhere; }
 .source-mapping__mapped { display: grid; gap: 10px; }
 .source-mapping__mapped h4 { margin: 4px 0 0; font-size: .8125rem; font-weight: 600; }

@@ -711,7 +711,7 @@ async function mapSuggestion(job: CopyDiscoveryJob, suggestion: SourceRootSugges
   mapping.value = true
   pending.value = true; error.value = ''
   try {
-    await apiClient.post('/api/source-mapping/confirm', {left: suggestion.left, right: suggestion.right, suggestionId: suggestion.id}, {signal: mappingAbort.signal, timeout: 0})
+    await apiClient.post('/api/source-mapping/confirm', {left: suggestion.left, right: suggestion.right, suggestionId: suggestion.id, direction: 'auto'}, {signal: mappingAbort.signal, timeout: 0})
     if (job.counts.proposed) await api.skipProposed(job.id)
     emit('mappingChanged')
     suggestions.value = suggestions.value.filter(item => item.id !== suggestion.id)

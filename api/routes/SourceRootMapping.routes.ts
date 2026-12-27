@@ -1,6 +1,8 @@
 import express, {type Express, type Request, type Response} from 'express'
 import {z} from 'zod'
 import type {ApiDb} from '../types/db'
+import type {StorageAliasKind} from '../../shared/sourceRootMapping'
+import {DEFAULT_DRIVE_CONNECTION_ID} from '../../shared/mediaSources'
 import {canUseProFeature} from '../services/proAccess'
 import {listSourceProfiles} from '../services/sourceProfiles'
 import {listLocalVolumes} from '../services/mediaSources/localVolumeIdentity'
@@ -22,6 +24,7 @@ const MapSchema = z.object({
   right: AliasSchema,
   name: z.string().trim().max(200).optional(),
   sample: z.boolean().optional(),
+  direction: z.enum(['forward', 'auto']).optional(),
   suggestionId: z.string().uuid().optional(),
 }).strict()
 
@@ -60,11 +63,45 @@ export default function registerSourceRootMapping(app: Express, db: ApiDb) {
   }))
   router.get('/suggestions', handle(async (_req, res) => {
     const volumes = await listLocalVolumes()
+    const connections = listSourceProfiles(db.sqlite).map(connection => ({
+      kind: connection.provider, connectionId: connection.id, rootKey: '', label: connection.id,
+    }))
+    // Removed connections can still be referenced by library cards and used as a previous location.
+    const known = new Set(connections.map(connection => connection.connectionId))
+    const previousConnections: Array<{kind: StorageAliasKind; connectionId: string; label: string}> = []
+    const addPrevious = (kind: StorageAliasKind, connectionId: string) => {
+      if (known.has(connectionId)) return
+      known.add(connectionId)
+      let label = connectionId === DEFAULT_DRIVE_CONNECTION_ID ? 'Google Drive' : connectionId
+      const row = db.sqlite.prepare('SELECT config FROM sourceConnections WHERE id = ?').get(connectionId) as {config: string} | undefined
+      if (row) {
+        try {
+          const config = JSON.parse(row.config) as {name?: unknown}
+          if (typeof config.name === 'string' && config.name.trim()) label = config.name.trim()
+        } catch { /* Use the connection identifier when its saved configuration is unavailable. */ }
+      }
+      previousConnections.push({kind, connectionId, label})
+    }
+    const rows = db.sqlite.prepare(`SELECT DISTINCT
+        CASE WHEN instr(rest, '/') > 0 THEN scheme || substr(rest, 1, instr(rest, '/') - 1)
+          ELSE scheme || 'legacy' END AS prefix
+      FROM (
+        SELECT substr(path, 1, instr(path, '://') + 2) AS scheme,
+          substr(path, instr(path, '://') + 3) AS rest
+        FROM (SELECT path FROM media WHERE deletedAt IS NULL UNION SELECT path FROM verifiedMediaCopies)
+        WHERE path LIKE 'nas://%' OR path LIKE 'gdrive://%' OR path LIKE 'onedrive://%' OR path LIKE 'dropbox://%'
+      )`).all() as Array<{prefix: string}>
+    for (const row of rows) {
+      const match = /^(nas|gdrive|onedrive|dropbox):\/\/([^/]+)/i.exec(row.prefix || '')
+      if (!match) continue
+      const kind = match[1].toLowerCase() as StorageAliasKind
+      if (kind === 'gdrive' && !/^[0-9a-f-]{36}$/i.test(match[2])) addPrevious('gdrive', DEFAULT_DRIVE_CONNECTION_ID)
+      else addPrevious(kind, match[2])
+    }
     res.json({
       volumes: volumes.map(volume => ({kind: 'local', rootKey: volume.mountPath, label: volume.label || volume.mountPath})),
-      connections: listSourceProfiles(db.sqlite).map(connection => ({
-        kind: connection.provider, connectionId: connection.id, rootKey: '', label: connection.id,
-      })),
+      connections,
+      previousConnections,
     })
   }))
   router.post('/preview', express.json(), withAbort(120_000, async (req, res, signal) => {

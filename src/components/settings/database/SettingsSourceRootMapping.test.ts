@@ -85,7 +85,8 @@ it('fills the local folder from a mounted volume and previews matches', async ()
   })
   api.post.mockResolvedValue({data: {linked: 3, alreadyLinked: 1, missing: 0, sizeMismatch: 0, occupied: 0, sampleMismatch: 0, items: [], truncated: false}})
   await mount()
-  expect(host.textContent).toContain('sourceMapping.local_side')
+  expect(host.textContent).toContain('sourceMapping.previous_side')
+  expect(host.textContent).toContain('sourceMapping.new_side')
   const volume = [...host.querySelectorAll('button')].find(button => button.textContent?.includes('Media'))
   volume?.click()
   await flush()
@@ -158,7 +159,7 @@ it('moves explanations into tooltips and separates suggestion search in the mini
     app.mount(host)
     await flush()
     const hints = [...host.querySelectorAll('button.settings-info-hint')].map(button => button.getAttribute('aria-label'))
-    expect(hints).toEqual(expect.arrayContaining(['sourceMapping.local_root_hint', 'sourceMapping.remote_root_hint', 'sourceMapping.sample_hint']))
+    expect(hints).toEqual(expect.arrayContaining(['sourceMapping.previous_hint', 'sourceMapping.new_hint sourceMapping.remote_root_hint', 'sourceMapping.sample_hint']))
     expect(host.querySelector('.source-mapping__side-head p')).toBeNull()
     expect(host.querySelector('[data-testid="source-mapping-sample"]')).toBeTruthy()
 
@@ -262,4 +263,61 @@ it.each([true, false])('clears local and remote folder fields (minimal: %s)', as
     left: {kind: 'local', rootKey: '/Volumes/Media'},
     right: expect.objectContaining({connectionId: 'nas-1', rootKey: ''}),
   }), expect.anything())
+})
+
+it.each([
+  ['nas-1', 'nas-2'],
+  ['__local__', '__local__'],
+  ['nas-1', '__local__'],
+])('maps between independently selected sources %s and %s', async (from, to) => {
+  api.get.mockImplementation(async (url: string) => {
+    if (url === '/api/source-mapping') return {data: {sources: []}}
+    if (url === '/api/source-mapping/matches') return {data: {suggestions: []}}
+    if (url === '/api/nas/connections') return {data: from === '__local__' && to === '__local__' ? [] : [
+      {id: 'nas-1', name: 'Old NAS', protocol: 'sftp', root: '/'},
+      {id: 'nas-2', name: 'New NAS', protocol: 'webdav', root: '/'},
+    ]}
+    if (url === '/api/cloud-accounts') return {data: []}
+    if (url === '/api/source-mapping/suggestions') return {data: {volumes: []}}
+    throw new Error(url)
+  })
+  const result = {linked: 1, alreadyLinked: 0, missing: 0, sizeMismatch: 0, occupied: 0, sampleMismatch: 0, items: [], truncated: false}
+  api.post.mockImplementation(async (url: string) => ({data: url.endsWith('/confirm') ? {report: result} : result}))
+  await mount()
+
+  const selectSource = async (side: string, value: string) => {
+    const element = host.querySelector<HTMLSelectElement>(`[data-testid="source-mapping-${side}"] select`)!
+    element.value = value
+    element.dispatchEvent(new Event('change'))
+    await flush()
+  }
+  const fill = async (side: string, value: string) => {
+    const element = host.querySelector<HTMLInputElement>(`[data-testid="source-mapping-${side}"] input`)!
+    element.value = value
+    element.dispatchEvent(new Event('input'))
+    await flush()
+  }
+  await selectSource('left', from)
+  await selectSource('right', to)
+  await fill('left', '/old')
+  await fill('right', '/new')
+  const alias = (source: string, root: string) => source === '__local__'
+    ? {kind: 'local', rootKey: root} : {kind: 'nas', connectionId: source, rootKey: root}
+  const button = (name: string) => [...host.querySelectorAll('button')].find(element => element.textContent?.includes(name))!
+  expect(button('sourceMapping.preview').disabled).toBe(false)
+  button('sourceMapping.preview').click()
+  await flush()
+  const expected = {left: alias(from, '/old'), right: alias(to, '/new'), direction: 'forward', sample: false}
+  expect(api.post).toHaveBeenCalledWith('/api/source-mapping/preview', expected, expect.anything())
+  button('sourceMapping.confirm').click()
+  await flush()
+  expect(api.post).toHaveBeenCalledWith('/api/source-mapping/confirm', expected, expect.anything())
+
+  host.querySelector<HTMLButtonElement>('[data-testid="source-mapping-swap"]')!.click()
+  await flush()
+  expect(button('sourceMapping.confirm').disabled).toBe(true)
+  button('sourceMapping.preview').click()
+  await flush()
+  expect(api.post).toHaveBeenLastCalledWith('/api/source-mapping/preview',
+    {...expected, left: expected.right, right: expected.left}, expect.anything())
 })

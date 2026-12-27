@@ -22,9 +22,11 @@ export type SourceRootMapInput = {
   left: StorageAliasInput
   right: StorageAliasInput
   name?: string
+  /** Match library records on the left against files on the right. Auto chooses the side recorded in the library. */
+  direction?: 'forward' | 'auto'
 }
 
-export type SourceRootLinkStatus = 'linked' | 'already_linked' | 'missing' | 'size_mismatch' | 'occupied' | 'sample_mismatch'
+export type SourceRootLinkStatus = 'linked' | 'already_linked' | 'missing' | 'size_mismatch' | 'occupied' | 'sample_mismatch' | 'ambiguous'
 
 export type SourceRootLinkItem = {
   mediaId: number
@@ -43,6 +45,7 @@ export type SourceRootLinkReport = {
   sizeMismatch: number
   occupied: number
   sampleMismatch: number
+  ambiguous?: number
   items: SourceRootLinkItem[]
   truncated: boolean
 }
@@ -62,4 +65,6 @@ export type SourceRootSuggestion = {
   remoteCount: number
   overlap: number
   state: 'pending' | 'dismissed' | 'accepted'
+  /** The right side contains the library records when the left side has none. */
+  reversed?: boolean
 }

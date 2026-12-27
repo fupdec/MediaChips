@@ -13,7 +13,8 @@ import type {
   StorageAliasInput, StorageSource, StorageSourceAlias,
 } from '../../../shared/sourceRootMapping'
 import {isLocalFsPath} from './localVolumeIdentity'
-import {canonicalPath, fingerprintCopy, openCopySource, TRUSTED_COPY_VERSION, type OpenCopySource} from './copies'
+import {canonicalPath, fingerprintCopy, isUnreachableCopyError, openCopySource, TRUSTED_COPY_VERSION, type OpenCopySource} from './copies'
+import type {CopyFingerprintMethod} from '../../../shared/copyVerification'
 import {copyVerificationMethod} from './copyVerification'
 import {openSource, pinSourceDb, sourceError} from './context'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
@@ -21,6 +22,7 @@ import type {SourceObject, SourceReadAdapter} from './adapter'
 import {
   aliasIdentity, joinRemoteRoot, normalizeAlias, pathForAlias, relativeUnderAlias,
 } from './sourceRootPaths'
+import {cloudKeyForAlias, createDestinationIndex, isCloudAlias, storedCloudResources} from './sourceRootCloud'
 
 const REPORT_LIMIT = 200
 const SAMPLE_LIMIT = 8
@@ -114,6 +116,7 @@ function pushItem(report: SourceRootLinkReport, item: SourceRootLinkItem) {
   else if (item.status === 'missing') report.missing++
   else if (item.status === 'size_mismatch') report.sizeMismatch++
   else if (item.status === 'occupied') report.occupied++
+  else if (item.status === 'ambiguous') report.ambiguous = (report.ambiguous || 0) + 1
   else report.sampleMismatch++
   if (report.items.length < REPORT_LIMIT) report.items.push(item)
   else report.truncated = true
@@ -126,46 +129,129 @@ function counterpartResources(db: ApiDb, alias: StorageAliasInput) {
   })
 }
 
-async function inspectPair(db: ApiDb, left: StorageAliasInput, right: StorageAliasInput, signal: AbortSignal, open: MappingOpen) {
+function mappingResources(db: ApiDb, alias: StorageAliasInput, directional: boolean) {
+  if (directional && isCloudAlias(alias)) return storedCloudResources(db, alias, libraryResources(db))
+  return counterpartResources(db, alias)
+}
+
+function hasMappingResources(db: ApiDb, alias: StorageAliasInput) {
+  try { return mappingResources(db, alias, true).length > 0 }
+  catch { return false }
+}
+
+export function shouldReverseSourceMapping(db: ApiDb, left: StorageAliasInput, right: StorageAliasInput) {
+  return !hasMappingResources(db, left) && hasMappingResources(db, right)
+}
+
+function destinationPath(alias: StorageAliasInput, relativePath: string, file?: SourceObject) {
+  if (isCloudAlias(alias) && file) return pathForAlias({...alias, rootKey: ''}, file.resourceKey)
+  return pathForAlias(alias, relativePath)
+}
+
+async function statMappedDestination(db: ApiDb, alias: StorageAliasInput, item: SourceRootLinkItem, signal: AbortSignal,
+  open: MappingOpen, directional: boolean) {
+  if (!directional || !isCloudAlias(alias)) return statAliasFile(db, alias, item.relativePath, signal, open)
+  const key = cloudKeyForAlias(item.toPath, alias)
+  if (key == null) throw sourceError('invalid_path', 400)
+  const opened = await open(db, alias, signal)
+  try { return await opened.adapter.stat(key, signal) }
+  finally { opened.close() }
+}
+
+async function inspectPair(db: ApiDb, left: StorageAliasInput, right: StorageAliasInput, signal: AbortSignal, open: MappingOpen,
+  directional = false) {
   const items: SourceRootLinkItem[] = []
   const seen = new Set<string>()
+  const claimed = new Map<string, number>()
   const consider = async (from: StorageAliasInput, to: StorageAliasInput) => {
-    for (const resource of counterpartResources(db, from)) {
+    const resources = mappingResources(db, from, directional)
+    const cloudFrom = directional && isCloudAlias(from)
+    const cloudTo = directional && isCloudAlias(to)
+    const index = cloudFrom || cloudTo ? createDestinationIndex(db, to, signal, open) : null
+    let byName: Map<string, Array<{relativePath: string; file: SourceObject}>> | undefined
+    for (const resource of resources) {
       signal.throwIfAborted()
       const key = `${resource.mediaId}:${resource.relativePath}`
       if (seen.has(key)) continue
       seen.add(key)
-      const toPath = pathForAlias(to, resource.relativePath)
-      const fromPath = pathForAlias(from, resource.relativePath)
+      const fromPath = directional ? resource.path : pathForAlias(from, resource.relativePath)
+      let relativePath = resource.relativePath
+      let toPath = ''
+      let file: SourceObject | undefined
+      const base = () => ({mediaId: resource.mediaId, relativePath, fromPath, toPath, size: resource.size})
+
+      if (cloudFrom && index) {
+        const name = relativePath.split('/').pop()!
+        if (!byName) {
+          byName = new Map()
+          try {
+            for (const entry of await index.inventory()) {
+              const entries = byName.get(entry.file.name) || []
+              entries.push(entry)
+              byName.set(entry.file.name, entries)
+            }
+          } catch (err) {
+            signal.throwIfAborted()
+            throw Object.assign(sourceError('destination_unavailable', 409), {cause: err})
+          }
+        }
+        const named = byName.get(name) || []
+        const exact = named.filter(entry => entry.relativePath === relativePath)
+        const sized = named.filter(entry => entry.file.size === resource.size)
+        const candidates = exact.length === 1 ? exact : sized.length ? sized : named
+        if (candidates.length > 1) {
+          items.push({...base(), status: 'ambiguous'})
+          continue
+        }
+        if (!candidates.length) {
+          items.push({...base(), status: 'missing'})
+          continue
+        }
+        relativePath = candidates[0].relativePath
+        file = candidates[0].file
+        toPath = destinationPath(to, relativePath, file)
+      } else if (cloudTo && index) {
+        try {
+          file = await index.resolveCloud(relativePath)
+          toPath = destinationPath(to, relativePath, file)
+        } catch (err) {
+          signal.throwIfAborted()
+          items.push({...base(), status: (err as {code?: string}).code === 'ambiguous_mapping' ? 'ambiguous' : 'missing'})
+          continue
+        }
+      } else {
+        toPath = pathForAlias(to, relativePath)
+      }
+
       const owner = ownerOfPath(db, toPath)
       if (owner?.mediaId === resource.mediaId) {
-        items.push({mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath, toPath, status: 'already_linked', size: resource.size})
+        items.push({...base(), status: 'already_linked'})
         continue
       }
-      if (owner && owner.mediaId !== resource.mediaId) {
-        items.push({mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath, toPath, status: 'occupied', size: resource.size})
+      const claimedBy = claimed.get(canonicalPath(toPath))
+      if ((owner && owner.mediaId !== resource.mediaId) || (claimedBy != null && claimedBy !== resource.mediaId)) {
+        items.push({...base(), status: 'occupied'})
         continue
       }
-      let file: SourceObject
-      try {
-        file = await statAliasFile(db, to, resource.relativePath, signal, open)
-      } catch {
-        signal.throwIfAborted()
-        items.push({mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath, toPath, status: 'missing', size: resource.size})
-        continue
+      if (!file) {
+        try {
+          file = await statAliasFile(db, to, relativePath, signal, open)
+        } catch {
+          signal.throwIfAborted()
+          items.push({...base(), status: 'missing'})
+          continue
+        }
       }
       if (file.isDirectory || file.size !== resource.size) {
-        items.push({
-          mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath, toPath,
-          status: file.isDirectory ? 'missing' : 'size_mismatch', size: resource.size, otherSize: file.size,
-        })
+        items.push({...base(), status: file.isDirectory ? 'missing' : 'size_mismatch', otherSize: file.size})
         continue
       }
-      items.push({mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath, toPath, status: 'linked', size: resource.size})
+      if (directional) claimed.set(canonicalPath(toPath), resource.mediaId)
+      items.push({...base(), status: 'linked'})
     }
   }
   await consider(left, right)
-  await consider(right, left)
+  if (!directional) await consider(right, left)
   return items
 }
 
@@ -175,7 +261,7 @@ function summarize(items: SourceRootLinkItem[]): SourceRootLinkReport {
   return report
 }
 
-function seedOriginalCopy(db: ApiDb, mediaId: number) {
+function seedOriginalCopy(db: ApiDb, mediaId: number, checkOriginal = true) {
   const stored = db.drizzle.select().from(verifiedMediaCopies).where(eq(verifiedMediaCopies.mediaId, mediaId)).all()
   if (stored.length) return stored
   const card = db.drizzle.select().from(media).where(eq(media.id, mediaId)).get()
@@ -183,7 +269,7 @@ function seedOriginalCopy(db: ApiDb, mediaId: number) {
   let size = Number(card.filesize) || 0
   let version = TRUSTED_COPY_VERSION
   let availability: 'available' | 'unavailable' | 'unknown' = 'unknown'
-  if (isLocalFsPath(card.path)) {
+  if (checkOriginal && isLocalFsPath(card.path)) {
     try {
       const stat = fs.statSync(card.path)
       size = stat.size
@@ -201,11 +287,12 @@ function seedOriginalCopy(db: ApiDb, mediaId: number) {
   return [row]
 }
 
-export function attachMappedCopy(db: ApiDb, mediaId: number, copyPath: string, file: {size: number; version: string; name: string; contentType?: string}) {
+export function attachMappedCopy(db: ApiDb, mediaId: number, copyPath: string, file: {size: number; version: string; name: string; contentType?: string},
+  checkOriginal = true) {
   const canonical = canonicalPath(copyPath)
   const owner = ownerOfPath(db, canonical)
   if (owner && owner.mediaId !== mediaId) throw sourceError('copy_already_cataloged')
-  seedOriginalCopy(db, mediaId)
+  seedOriginalCopy(db, mediaId, checkOriginal)
   const existing = db.drizzle.select().from(verifiedMediaCopies).where(eq(verifiedMediaCopies.mediaId, mediaId)).all()
     .find(row => canonicalPath(row.path) === canonical)
   if (!existing) {
@@ -266,11 +353,65 @@ export function setPreferredStorageAlias(db: ApiDb, sourceId: string, aliasId: s
   return listStorageSources(db).find(row => row.id === sourceId)!
 }
 
+async function inspectMapping(db: ApiDb, input: SourceRootMapInput, left: StorageAliasInput, right: StorageAliasInput,
+  signal: AbortSignal, open: MappingOpen) {
+  if (!input.direction) return {inspected: await inspectPair(db, left, right, signal, open), destination: null}
+  if (aliasIdentity(left) === aliasIdentity(right)) throw sourceError('invalid_path', 400)
+  const reverse = input.direction === 'auto' && shouldReverseSourceMapping(db, left, right)
+  const from = reverse ? right : left
+  const destination = reverse ? left : right
+  signal.throwIfAborted()
+  try {
+    const opened = await open(db, destination, signal)
+    try {
+      const key = isCloudAlias(destination) ? destination.rootKey || 'root' : destination.rootKey
+      try {
+        const root = await opened.adapter.stat(key, signal)
+        if (!root.isDirectory) throw sourceError('destination_unavailable', 409)
+      } catch (err) {
+        signal.throwIfAborted()
+        // A local root may itself be a symbolic link to a directory.
+        if (destination.kind !== 'local' || !fs.statSync(destination.rootKey).isDirectory()) throw err
+      }
+    } finally { opened.close() }
+  } catch (err) {
+    signal.throwIfAborted()
+    throw Object.assign(sourceError('destination_unavailable', 409), {cause: err})
+  }
+  return {inspected: await inspectPair(db, from, destination, signal, open, true), destination}
+}
+
+/** Compare the new file with fingerprints saved in the library, without opening the previous location. */
+async function matchesStoredFingerprint(db: ApiDb, item: SourceRootLinkItem, method: CopyFingerprintMethod,
+  signal: AbortSignal, assertCurrent: () => void, openCopy: OpenCopySource) {
+  const card = db.drizzle.select().from(media).where(eq(media.id, item.mediaId)).get()
+  if (!card || card.deletedAt) throw sourceError('media_not_found', 404)
+  const copies = db.drizzle.select().from(verifiedMediaCopies).where(eq(verifiedMediaCopies.mediaId, item.mediaId)).all()
+  const original = copies.find(copy => canonicalPath(copy.path) === canonicalPath(item.fromPath))
+  const siblings = copies.filter(copy => copy.relationship === 'copy' && copy.size === item.size)
+  const sameCardSize = Number(card.filesize) === item.size
+  const sha256 = original?.sha256
+    || (sameCardSize && card.contentHash && /^[a-f0-9]{64}$/i.test(card.contentHash) ? card.contentHash : '')
+    || siblings.find(copy => copy.sha256)?.sha256 || ''
+  const oshash = original?.oshash || (sameCardSize ? card.oshash : null) || siblings.find(copy => copy.oshash)?.oshash || ''
+
+  if (sha256 && (method === 'sha256' || !oshash && Number(item.size) <= 8)) {
+    const checked = await fingerprintCopy(db, item.toPath, 'sha256', signal, assertCurrent, openCopy)
+    return checked.file.size === item.size && checked.sha256.toLowerCase() === sha256.toLowerCase()
+  }
+  if (oshash && Number(item.size) > 8) {
+    const checked = await fingerprintCopy(db, item.toPath, 'oshash', signal, assertCurrent, openCopy)
+    return checked.file.size === item.size && checked.oshash?.toLowerCase() === oshash.toLowerCase()
+  }
+  // Without a saved fingerprint, the destination's relative path and size remain the matching criteria.
+  return true
+}
+
 export async function previewStorageRootLink(db: ApiDb, input: SourceRootMapInput, signal: AbortSignal, open: MappingOpen = defaultOpen): Promise<SourceRootPreview> {
   const left = normalizeAlias(input.left)
   const right = normalizeAlias(input.right)
-  const report = summarize(await inspectPair(db, left, right, signal, open))
-  return {...report, left, right}
+  const {inspected} = await inspectMapping(db, input, left, right, signal, open)
+  return {...summarize(inspected), left, right}
 }
 
 export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInput & {sample?: boolean}, signal: AbortSignal,
@@ -279,35 +420,57 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
   db = pinned.db
   const left = normalizeAlias(input.left)
   const right = normalizeAlias(input.right)
-  const inspected = await inspectPair(db, left, right, signal, open)
+  const {inspected, destination} = await inspectMapping(db, input, left, right, signal, open)
   signal.throwIfAborted()
   const source = mapStorageRoots(db, input)
   const done: SourceRootLinkItem[] = []
   const method = copyVerificationMethod(db)
   let sampled = 0
+  const unavailableSources = new Set<string>()
   for (const item of inspected) {
     signal.throwIfAborted(); pinned.assertCurrent()
     if (item.status !== 'linked') { done.push(item); continue }
     let file: SourceObject
     try {
-      const toAlias = relativeUnderAlias(item.toPath, left) != null ? left : right
-      file = await statAliasFile(db, toAlias, item.relativePath, signal, open)
+      const toAlias = destination || (relativeUnderAlias(item.toPath, left) != null ? left : right)
+      file = await statMappedDestination(db, toAlias, item, signal, open, Boolean(destination))
     } catch {
       signal.throwIfAborted()
       done.push({...item, status: 'missing'})
       continue
     }
-    if (file.size !== item.size) {
-      done.push({...item, status: 'size_mismatch', otherSize: file.size})
+    if (file.size !== item.size || (destination && file.isDirectory)) {
+      done.push({...item, status: file.isDirectory ? 'missing' : 'size_mismatch', otherSize: file.size})
       continue
     }
     if (input.sample && sampled < SAMPLE_LIMIT) {
       sampled++
       try {
-        const leftPrint = await fingerprintCopy(db, item.fromPath, method, signal, pinned.assertCurrent, openCopy)
-        const rightPrint = await fingerprintCopy(db, item.toPath, method, signal, pinned.assertCurrent, openCopy)
-        const same = leftPrint.file.size === rightPrint.file.size && (method === 'sha256'
-          ? leftPrint.sha256 === rightPrint.sha256 : leftPrint.oshash === rightPrint.oshash)
+        let same: boolean
+        if (destination) {
+          same = await matchesStoredFingerprint(db, item, method, signal, pinned.assertCurrent, openCopy)
+        } else {
+          const fromAlias = relativeUnderAlias(item.fromPath, left) != null ? left : right
+          const sourceKey = aliasIdentity(fromAlias)
+          let leftPrint: Awaited<ReturnType<typeof fingerprintCopy>> | undefined
+          if (!unavailableSources.has(sourceKey)) {
+            try {
+              leftPrint = await fingerprintCopy(db, item.fromPath, method, signal, pinned.assertCurrent, openCopy)
+            } catch (err) {
+              signal.throwIfAborted()
+              pinned.assertCurrent()
+              if (!isUnreachableCopyError(err, signal)) throw err
+              if (fromAlias.kind !== 'local') unavailableSources.add(sourceKey)
+            }
+          }
+          if (leftPrint) {
+            const rightPrint = await fingerprintCopy(db, item.toPath, method, signal, pinned.assertCurrent, openCopy)
+            same = leftPrint.file.size === rightPrint.file.size && (method === 'sha256'
+              ? leftPrint.sha256 === rightPrint.sha256 : leftPrint.oshash === rightPrint.oshash)
+          } else {
+            same = await matchesStoredFingerprint(db, item, method, signal, pinned.assertCurrent, openCopy)
+          }
+        }
         if (!same) {
           done.push({...item, status: 'sample_mismatch'})
           continue
@@ -318,7 +481,8 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
         continue
       }
     }
-    attachMappedCopy(db, item.mediaId, item.toPath, file)
+    pinned.assertCurrent()
+    attachMappedCopy(db, item.mediaId, item.toPath, file, !destination)
     done.push(item)
   }
   invalidateMediaDerivedCaches()
