@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Enabled metadata fields now have rounded ends to match the available fields.
+
 - Library cleanup highlights the actions that delete all media or all tags and categories with a warning icon and a red border.
 
 - Removed the simplified view and its settings switch. Everyone now sees the full interface, regardless of their previous setting.

@@ -689,7 +689,7 @@
     gap: 10px;
     min-height: 40px;
     padding: 2px 8px 2px 6px;
-    border-radius: 12px;
+    border-radius: 999px;
     border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
     background: rgba(var(--v-theme-surface-bright), 0.6);
     transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
@@ -1108,7 +1108,6 @@
     min-height: 32px;
     gap: 8px;
     padding: 0 6px 0 4px;
-    border-radius: 10px;
   }
 
   &__switch {
