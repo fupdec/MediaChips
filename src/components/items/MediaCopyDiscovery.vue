@@ -7,14 +7,14 @@
       <div class="copy-discovery__toolbar">
         <label class="copy-discovery__label" :class="{'copy-discovery__sr': minimal}" :for="pathsId">{{ t('copyDiscovery.folders') }}</label>
         <div class="copy-discovery__tools">
-          <v-menu v-if="loadingSources || sourceItems.length" v-model="sourcesOpen" :close-on-content-click="false" location="bottom end" :offset="4" max-width="360">
+          <v-menu v-if="loadingSources || sourceItems.length" v-model="sourcesOpen" content-class="media-detail-select-menu" :close-on-content-click="false" location="bottom end" :offset="4" max-width="360">
             <template #activator="{props: menuProps}">
               <v-btn v-bind="menuProps" class="copy-discovery__tool" size="small" rounded="lg" variant="text"
                 prepend-icon="mdi-bookmark-multiple-outline" append-icon="mdi-chevron-down" :disabled="pending || !sourceItems.length" :loading="loadingSources && !sourceItems.length">
                 {{ t('copyDiscovery.saved_sources') }}
               </v-btn>
             </template>
-            <v-card class="media-detail-select-menu" rounded="lg">
+            <v-sheet class="copy-discovery__sources">
               <v-text-field v-if="sourceItems.length > 7" v-model="sourceSearch" class="copy-discovery__source-search"
                 :placeholder="t('common.search')" :aria-label="t('common.search')" prepend-inner-icon="mdi-magnify"
                 variant="outlined" density="compact" rounded="lg" single-line hide-details clearable />
@@ -29,7 +29,7 @@
                 </v-list-item>
                 <v-list-item v-if="!visibleSources.length" :title="t('common.no_results')" disabled />
               </v-list>
-            </v-card>
+            </v-sheet>
           </v-menu>
           <v-btn class="copy-discovery__tool" size="small" rounded="lg" :disabled="pending" variant="text" prepend-icon="mdi-folder-plus-outline" @click="openBrowser()">
             {{ t('settings_labels.database.select_folder') }}
@@ -739,6 +739,8 @@ watch([() => app.dbPath, () => app.localhost, () => props.mediaId], () => {
 .copy-discovery__tools { display: flex; flex-wrap: wrap; gap: 2px; }
 .copy-discovery__tool.v-btn { height: 32px !important; min-height: 32px !important; padding-inline: 10px !important; font-size: .75rem !important; letter-spacing: 0; text-transform: none; }
 .copy-discovery__tool :deep(.v-icon) { font-size: 16px; }
+.copy-discovery__sources { padding: 4px; }
+.copy-discovery__sources :deep(.v-list-item) { border-radius: 6px; }
 .copy-discovery__source-search { padding: 8px 8px 4px; }
 .copy-discovery__paths { padding-inline: 14px; }
 .copy-discovery__paths :deep(textarea) { padding-block: 10px; font-family: monospace; font-size: .8125rem; line-height: 1.7; overflow-wrap: anywhere; }

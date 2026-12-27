@@ -3813,7 +3813,7 @@ body > .video-preview-container.video-preview-container--expanded {
       }
     }
 
-    .v-input:not(.editing-section__search):not(.v-autocomplete--multiple):not(.v-combobox--multiple):not(.v-select--multiple) {
+    .v-input:not(.editing-section__search, .copy-discovery__paths):not(.v-autocomplete--multiple):not(.v-combobox--multiple):not(.v-select--multiple) {
       .v-field {
         --v-input-control-height: var(--edit-deck-control-h);
       }

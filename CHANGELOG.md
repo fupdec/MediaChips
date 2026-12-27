@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Saved sources menu in copy discovery now uses the compact frosted menu style.
+
 - Enabled metadata fields now have rounded ends to match the available fields.
 
 - Library cleanup highlights the actions that delete all media or all tags and categories with a warning icon and a red border.
@@ -63,6 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OneDrive and Dropbox are no longer marked as beta.
 
 ### Fixed
+
+- Fixed clipped text in the folder search field when adding copies in the media editor.
 
 - The clear buttons in the source-root mapping fields now empty the local and remote folder paths.
 
