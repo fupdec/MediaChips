@@ -27,6 +27,13 @@ function includesChannel(channels: readonly string[], channel: string): boolean 
   return channels.includes(channel)
 }
 
+function deliver(channel: string, callback: IpcCallback, args: unknown[]) {
+  const payload = args[0]
+  if (payloadObjectChannels.has(channel) &&
+    (payload == null || typeof payload !== 'object' || Array.isArray(payload))) return
+  callback(...args)
+}
+
 type PlayVideoListener = (event: IpcRendererEvent | null, data: unknown) => void
 type MenuActionListener = (action: string) => void
 
@@ -36,7 +43,7 @@ const playVideoListeners = new Set<PlayVideoListener>()
 let pendingMenuAction: string | null = null
 const menuActionListeners = new Set<MenuActionListener>()
 
-ipcRenderer.on('play-video', (event: IpcRendererEvent, ...args: unknown[]) => {
+ipcRenderer.on('play-video', (_event: IpcRendererEvent, ...args: unknown[]) => {
   const data = args.length > 0 ? args[0] : null;
   if (playVideoListeners.size === 0) {
     pendingPlayVideo = data;
@@ -44,7 +51,7 @@ ipcRenderer.on('play-video', (event: IpcRendererEvent, ...args: unknown[]) => {
   }
 
   for (const callback of playVideoListeners) {
-    callback(event, data);
+    callback(null, data)
   }
 });
 
@@ -286,7 +293,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Для отправки сообщений
   send: (channel: string, data: unknown) => {
     if (includesChannel(validSendChannels, channel)) {
-      ipcLog(`[IPC] Sending to ${channel}:`, data);
+      ipcLog(`[IPC] Sending to ${channel}`)
       ipcRenderer.send(channel, data);
     } else {
       ipcWarn(`[IPC] Blocked attempt to send to channel: ${channel}`);
@@ -310,7 +317,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Для вызова с ожиданием ответа
   invoke: (channel: string, data: unknown) => {
     if (includesChannel(validInvokeChannels, channel)) {
-      ipcLog(`[IPC] Invoking ${channel}:`, data);
+      ipcLog(`[IPC] Invoking ${channel}`)
 
       // Специальная обработка для showOpenDialog
       if (channel === 'showOpenDialog') {
@@ -353,8 +360,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
       // Создаем специальный обработчик для play-video
       if (channel === 'play-video') {
-        const subscription: PlayVideoListener = (event, data) => {
-          callback(event, data);
+        const subscription: PlayVideoListener = (_event, data) => {
+          callback(null, data)
         };
         playVideoListeners.add(subscription);
         listenerSubscriptions.set(callback, {channel, subscription, isPlayVideo: true});
@@ -392,18 +399,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
       {
         // Для остальных каналов передаем как есть
-        const subscription: IpcListener = (event, ...args) => {
-          if (payloadObjectChannels.has(channel)) {
-            const payload = args[0]
-            if (payload == null || typeof payload !== 'object' || Array.isArray(payload)) {
-              ipcWarn(`[IPC] Ignoring ${channel} with invalid payload:`, args)
-              return
-            }
-          }
-
-          ipcLog(`[IPC] Received from ${channel}:`, args);
-          callback(...args);
-        };
+        const subscription: IpcListener = (_event, ...args) => deliver(channel, callback, args)
         ipcRenderer.on(channel, subscription);
         listenerSubscriptions.set(callback, {channel, subscription});
 
@@ -436,11 +432,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     if (includesChannel(validOnChannels, channel)) {
       // Специальная обработка для play-video
       if (channel === 'play-video') {
-        ipcRenderer.once(channel, (event: IpcRendererEvent, ...args: unknown[]) => {
-          callback(event, args.length > 0 ? args[0] : null);
+        ipcRenderer.once(channel, (_event: IpcRendererEvent, ...args: unknown[]) => {
+          callback(null, args.length > 0 ? args[0] : null)
         });
       } else {
-        ipcRenderer.once(channel, (event: IpcRendererEvent, ...args: unknown[]) => callback(...args));
+        ipcRenderer.once(channel, (_event, ...args) => deliver(channel, callback, args))
       }
     }
   },

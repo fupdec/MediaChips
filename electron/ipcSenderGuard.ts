@@ -10,7 +10,7 @@ import {ipcMain} from 'electron'
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-type SenderLike = {senderFrame?: {url?: string} | null}
+type SenderLike = {senderFrame?: {url?: string} | null; sender?: {mainFrame: unknown}}
 
 type GuardTarget = Pick<typeof ipcMain, 'handle' | 'handleOnce' | 'on' | 'once'>
 
@@ -31,29 +31,23 @@ function parseOrigin(rawUrl: string | undefined | null): URL | null {
   }
 }
 
-/** Pure check: the sender is a loopback http(s) page with the renderer's origin (when known). */
+/** Require an explicitly configured loopback renderer origin. */
 export function isTrustedSenderUrl(senderUrl: string | undefined | null, trustedUrl?: string | null): boolean {
   const sender = parseOrigin(senderUrl)
   if (!sender || !LOOPBACK_HOSTS.has(sender.hostname.toLowerCase())) return false
   const trusted = parseOrigin(trustedUrl)
-  return !trusted || trusted.origin === sender.origin
+  return trusted?.origin === sender.origin
 }
 
 export function isTrustedIpcEvent(event: SenderLike): boolean {
-  let trustedUrl: string | null = null
   try {
-    trustedUrl = getTrustedRendererUrl ? getTrustedRendererUrl() : null
-  } catch {
-    trustedUrl = null
-  }
-  let senderUrl: string | undefined
-  try {
-    senderUrl = event.senderFrame?.url
+    const frame = event.senderFrame
+    return !!frame && frame === event.sender?.mainFrame &&
+      isTrustedSenderUrl(frame.url, getTrustedRendererUrl?.())
   } catch {
     // Accessing a frame that navigated away or was destroyed throws.
     return false
   }
-  return isTrustedSenderUrl(senderUrl, trustedUrl)
 }
 
 function warnRejected(channel: string, event: SenderLike) {

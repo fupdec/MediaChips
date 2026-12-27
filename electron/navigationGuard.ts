@@ -12,7 +12,7 @@ function originOf(rawUrl: string): string | null {
 }
 
 /**
- * Windows here run a preload bridge with `sandbox: false`, so a page that
+ * Even with `sandbox: true`, a page that
  * navigated away from the app (a link, a redirect, injected markup) would get
  * the bridge too. Keep the window on the app origin and hand everything else
  * to the system browser.

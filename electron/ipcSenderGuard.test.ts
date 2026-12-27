@@ -20,7 +20,10 @@ function fakeIpcMain() {
   }
 }
 
-const frame = (url: string) => ({senderFrame: {url}})
+const frame = (url: string) => {
+  const mainFrame = {url}
+  return {senderFrame: mainFrame, sender: {mainFrame}}
+}
 
 describe('isTrustedSenderUrl', () => {
   it('accepts the renderer origin only', () => {
@@ -39,8 +42,8 @@ describe('isTrustedSenderUrl', () => {
     expect(isTrustedSenderUrl(url, 'http://localhost:12321/')).toBe(false)
   })
 
-  it('falls back to any loopback page before the renderer URL is known', () => {
-    expect(isTrustedSenderUrl('http://127.0.0.1:4000/', null)).toBe(true)
+  it('rejects all pages before the renderer URL is known', () => {
+    expect(isTrustedSenderUrl('http://127.0.0.1:4000/', null)).toBe(false)
     expect(isTrustedSenderUrl('https://evil.example/', null)).toBe(false)
   })
 })
@@ -74,6 +77,17 @@ describe('installIpcSenderGuard', () => {
     ipc.listeners.get('media-drag:read-data-url')!(event, '/Users/me/.ssh/id_rsa')
     expect(listener).not.toHaveBeenCalled()
     expect(event.returnValue).toBeNull()
+  })
+
+  it('rejects same-origin subframes and unavailable configuration', () => {
+    const event = frame('http://localhost:12321/')
+    const listener = vi.fn()
+    ipc.on('closeApp', listener)
+    const send = ipc.listeners.get('closeApp')!
+    send({...event, senderFrame: {...event.senderFrame}})
+    setTrustedRendererUrl(() => { throw new Error('Unavailable') })
+    send(event)
+    expect(listener).not.toHaveBeenCalled()
   })
 
   it('refuses a destroyed frame', () => {
