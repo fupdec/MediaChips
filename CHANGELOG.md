@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Docker and NAS start with one command: `docker compose up -d`, then open the page and set a password. Media folders are mounted as `/media/...`.
+- The Docker image is smaller: it uses the system ffmpeg and ffprobe, drops UI packages already bundled into the web app, and no longer copies `/app` into a second layer just to change ownership.
+
+### Fixed
+
+- Docker Compose health checks use Node instead of `wget`, which the image does not include. Container start no longer rewrites ownership of the whole `/data` library when it already matches `PUID`/`PGID`.
+
 ### Security
 
 - Sessions last 12 hours. Media URLs use a separate query token that cannot call the rest of the API. `POST /api/auth/logout-all` ends every session. Behind a reverse proxy set `MEDIA_CHIPS_TRUST_PROXY=1` so login limits and HSTS see the real client.
@@ -14,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The native player accepts only playback commands and known properties. The port prompt window is sandboxed. Electron open/reveal paths stay under the home folder or browse roots. Dead IPC channels are gone.
 
 - Network and internet access now require a password. Remote clients are refused until password protection is on, `MEDIA_CHIPS_ALLOWED_HOSTS=*` no longer disables the Host guard, and unauthenticated config/health responses hide library paths, host addresses and route errors.
+- Docker first run asks for a password in the browser. The container no longer treats a published localhost port as a local desktop session, because Docker rewrites that address.
 - File reads, folder listing, opening paths and remote backup import/export stay inside the library, watched folders and configured media roots. Symlinks are judged by their real target. Changelog HTML is escaped, JSON bodies are capped at 16 MB, and chip-recipe downloads use the public-address filter.
 - A symlink under a media root no longer serves a file outside that root. Unauthenticated `/api/config` hides library paths and host addresses for remote clients while LAN access is on.
 

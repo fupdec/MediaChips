@@ -41,7 +41,31 @@ COPY packages/plugin-emby/package.json ./packages/plugin-emby/
 COPY packages/plugin-tmdb/package.json ./packages/plugin-tmdb/
 # Skip a second native rebuild here: under QEMU arm64, `npm rebuild better-sqlite3`
 # intermittently dies with SIGILL (exit 132). Reuse the builder binary instead.
-RUN npm ci --omit=dev --ignore-scripts
+# Prune in this layer: a later rm would leave the deleted files in the image.
+# UI packages are already in dist/. Distro ffmpeg is used via FFMPEG_PATH/FFPROBE_PATH.
+RUN npm ci --omit=dev --ignore-scripts \
+    && rm -rf \
+      packages/*/node_modules \
+      node_modules/ffmpeg-static \
+      node_modules/ffprobe-static \
+      node_modules/@mdi \
+      node_modules/@vue \
+      node_modules/chart.js \
+      node_modules/dayjs \
+      node_modules/electron-updater \
+      node_modules/gsap \
+      node_modules/hls.js \
+      node_modules/mitt \
+      node_modules/path-browserify \
+      node_modules/pinia \
+      node_modules/vue \
+      node_modules/vue-advanced-cropper \
+      node_modules/vue-chartjs \
+      node_modules/vue-country-flag-next \
+      node_modules/vue-i18n \
+      node_modules/vue-router \
+      node_modules/vuedraggable \
+      node_modules/vuetify
 
 COPY --from=builder /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 # Runtime JS lives in .backend-build (no source-tree copy-back).
@@ -61,11 +85,12 @@ ENV FFMPEG_PATH=/usr/bin/ffmpeg \
     PUID=1001 \
     PGID=1001
 
+# Leave /app root-owned and world-readable: a recursive chown would copy the tree into a new layer.
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
     && mkdir -p /app/app_storage /data \
     && groupadd -g 1001 nodejs \
     && useradd -u 1001 -g nodejs -M -s /usr/sbin/nologin nodejs \
-    && chown -R nodejs:nodejs /app /data
+    && chown nodejs:nodejs /app/app_storage /data
 
 EXPOSE 12321
 

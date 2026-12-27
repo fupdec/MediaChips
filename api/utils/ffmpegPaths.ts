@@ -18,21 +18,29 @@ function resolveBundledBinary(modulePath: string | null | undefined): string {
   return modulePath
 }
 
-function resolvePathFromEnvOrBundled(envName: string, bundledPath: string | null | undefined): string {
+function existingEnvPath(envName: string): string | null {
   const fromEnv = process.env[envName]
   if (fromEnv && fs.existsSync(fromEnv)) {
     return fromEnv
   }
 
-  return resolveBundledBinary(bundledPath)
+  return null
 }
 
 function getFfmpegPath(): string {
-  return resolvePathFromEnvOrBundled('FFMPEG_PATH', require('ffmpeg-static'))
+  // Docker sets FFMPEG_PATH to the distro binary and can omit ffmpeg-static.
+  const fromEnv = existingEnvPath('FFMPEG_PATH')
+  if (fromEnv) return fromEnv
+
+  return resolveBundledBinary(require('ffmpeg-static'))
 }
 
 function getFfprobePath(): string {
-  return resolvePathFromEnvOrBundled('FFPROBE_PATH', require('ffprobe-static').path)
+  // Docker sets FFPROBE_PATH to the distro binary and can omit ffprobe-static.
+  const fromEnv = existingEnvPath('FFPROBE_PATH')
+  if (fromEnv) return fromEnv
+
+  return resolveBundledBinary(require('ffprobe-static').path)
 }
 
 export {
