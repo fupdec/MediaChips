@@ -94,6 +94,8 @@ export function decideInPlacePreviewSeek(input: {
   currentTime: number
   seeking: boolean
   videoDuration: number
+  /** The session switched to live FFmpeg; a direct src must be replaced, not seeked. */
+  preferLive?: boolean
 }): InPlacePreviewSeekDecision {
   if (input.loadedMediaId !== input.mediaId || !input.activeSrc) {
     return {kind: 'not-applicable'}
@@ -115,6 +117,10 @@ export function decideInPlacePreviewSeek(input: {
     if (input.seeking) return {kind: 'busy'}
     return {kind: 'seek', time: relativeTime}
   }
+
+  // A failed direct src keeps its currentSrc (same media id), so without this
+  // the live fallback would "seek" the broken element and never load its URL.
+  if (input.preferLive) return {kind: 'needs-reload'}
 
   const nextTime = Math.min(input.targetTime, input.videoDuration || input.targetTime)
   if (!shouldApplyPreviewSeek(input.currentTime, nextTime)) {

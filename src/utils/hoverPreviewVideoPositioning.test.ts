@@ -122,6 +122,39 @@ describe('positionHoverPreviewVideo', () => {
     expect(seekPreviewVideo).toHaveBeenCalledWith(video, 4, expect.any(Function))
   })
 
+  it('replaces a failed direct source with the live stream', async () => {
+    const actual = await vi.importActual<typeof import('./hoverPreviewPlayback')>(
+      '@/utils/hoverPreviewPlayback',
+    )
+    decideInPlacePreviewSeek.mockImplementation(actual.decideInPlacePreviewSeek)
+    planPreviewUrlSeek.mockImplementation(actual.planPreviewUrlSeek)
+    shouldApplyPreviewSeek.mockReturnValue(false)
+    const liveUrl = 'http://local/api/video/7/transcode/stream?start=0'
+
+    for (const targetTime of [0, 40]) {
+      const video = makeVideo({
+        currentSrc: 'http://local/api/video/7?source=direct',
+        currentTime: 0,
+        duration: Number.NaN,
+      })
+      const result = await positionHoverPreviewVideo({
+        video,
+        mediaId: 7,
+        targetTime,
+        allowLiveChunkSwitch: true,
+        preferLive: true,
+        isCancelled: () => false,
+        resolveUrl: async () => liveUrl,
+        chunkSeconds: 30,
+        setLiveMode: vi.fn(),
+        onPositioned: vi.fn(),
+      })
+
+      expect(result).toBe('positioned')
+      expect(video.src).toBe(liveUrl)
+    }
+  })
+
   it('does not assign src after cancellation during URL resolve', async () => {
     decideInPlacePreviewSeek.mockReturnValue({kind: 'needs-reload'})
     let cancelled = false

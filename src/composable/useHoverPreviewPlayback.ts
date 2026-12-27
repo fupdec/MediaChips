@@ -396,6 +396,7 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
       mediaId: toValue(options.mediaId),
       targetTime,
       allowLiveChunkSwitch,
+      preferLive: preferLivePreview || previewUsesLiveStream.value,
       isCancelled: isPreviewCancelled(token),
       resolveUrl: buildPreviewVideoUrl,
       chunkSeconds: LIVE_STREAM_CHUNK_SECONDS,

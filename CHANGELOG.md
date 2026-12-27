@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hover previews now switch to the converted stream when the browser cannot open the original file (for example MPEG-TS saved as `.mkv`), instead of failing with "no supported sources".
 - In Docker, Settings → Network access no longer says that local network access is disabled when it is on.
 - `docker stop` passes the stop signal to the server instead of ending with a `tini` permission error.
 - Docker Compose now passes `MEDIA_CHIPS_TRUST_PROXY` from `.env` to the container; before, setting it there had no effect.

@@ -20,6 +20,8 @@ export async function positionHoverPreviewVideo(input: {
   mediaId: number
   targetTime: number
   allowLiveChunkSwitch?: boolean
+  /** Replace a loaded direct src with the live stream from resolveUrl. */
+  preferLive?: boolean
   retriedBusy?: boolean
   isCancelled: () => boolean
   resolveUrl: (startSeconds: number) => Promise<string | null>
@@ -32,6 +34,7 @@ export async function positionHoverPreviewVideo(input: {
     mediaId,
     targetTime,
     allowLiveChunkSwitch = false,
+    preferLive = false,
     retriedBusy = false,
     isCancelled,
     resolveUrl,
@@ -54,6 +57,7 @@ export async function positionHoverPreviewVideo(input: {
     currentTime: video.currentTime,
     seeking: video.seeking,
     videoDuration: video.duration || 0,
+    preferLive,
   })
 
   if (inPlace.kind === 'busy') {
