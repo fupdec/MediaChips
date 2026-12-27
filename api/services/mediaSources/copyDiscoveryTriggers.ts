@@ -1,6 +1,7 @@
 import {createHash} from 'crypto'
 import path from 'path'
 import type {ApiDb} from '../../types/db'
+import {refreshSourceRootSuggestions} from './sourceRootSuggest'
 import type {CopyDiscoveryInput, CopyDiscoveryTrigger} from '../../../shared/copyDiscovery'
 import {normalizeExcludedPaths} from '../../utils/watchedFolderExcludes'
 
@@ -22,10 +23,12 @@ export function rememberCopyDiscoveryRoot(db: ApiDb, input: AutomaticRoot, origi
     root.key = path.normalize(root.key)
     root.excluded = [...normalizeExcludedPaths(root.key, (root.excluded || []).filter(value => path.isAbsolute(value))), ...(root.excluded || []).filter(value => !path.isAbsolute(value))]
   }
-  const id = automaticRootId(root)
-  const previous = db.sqlite.prepare('SELECT excluded FROM copyDiscoveryAutoRoots WHERE id = ?').get(id) as {excluded: string} | undefined
+  const existing = db.sqlite.prepare('SELECT id, excluded FROM copyDiscoveryAutoRoots WHERE ifnull(connectionId, \'\') = ? AND key = ?')
+    .get(root.connectionId || '', root.key) as {id: string; excluded: string} | undefined
+  const id = existing?.id || automaticRootId(root)
+  const previous = existing || db.sqlite.prepare('SELECT excluded FROM copyDiscoveryAutoRoots WHERE id = ?').get(id) as {excluded: string} | undefined
   db.sqlite.prepare(`INSERT INTO copyDiscoveryAutoRoots (id,connectionId,key,excluded,origin,monitor) VALUES (?,?,?,?,?,?)
-    ON CONFLICT(id) DO UPDATE SET excluded = excluded.excluded,
+    ON CONFLICT(id) DO UPDATE SET excluded = excluded.excluded, key = excluded.key,
       origin = CASE WHEN copyDiscoveryAutoRoots.origin IN ('manual','import') OR (excluded.origin = 'event' AND copyDiscoveryAutoRoots.origin IN ('watched','catalog')) THEN copyDiscoveryAutoRoots.origin ELSE excluded.origin END,
       monitor = MAX(copyDiscoveryAutoRoots.monitor, excluded.monitor)`)
     .run(id, root.connectionId || null, root.key, input.excluded === undefined && previous ? previous.excluded : JSON.stringify(root.excluded || []), origin, Number(monitor))
@@ -65,4 +68,5 @@ export function notifyCopySourceConnected(db: ApiDb, connectionId: string) {
       UNION SELECT key FROM copyDiscoveryAutoRoots WHERE connectionId = ? AND monitor = 1`).all(connectionId, connectionId) as {key: string}[]
     requestAutomaticCopyDiscovery(db, rows.map(row => ({connectionId, key: row.key})), 'reconnect')
   } catch (err) { if (!String((err as Error).message).includes('no such table')) console.warn('[copy-discovery] Could not queue restored source') }
+  void refreshSourceRootSuggestions(db, AbortSignal.timeout(120_000), {connectionId}).catch(() => {})
 }

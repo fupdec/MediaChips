@@ -168,6 +168,67 @@ it('adds saved-view quick filters without changing existing views', async () => 
   } finally { closeTestDb(handle) }
 })
 
+it('adds local volume identity without rewriting existing copy paths', async () => {
+  const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
+  const {runDrizzleMigrations} = await import('./drizzleMigrations')
+  const handle = createTestDb('volume-identity-upgrade', '0057_saved_filter_quick_filters')
+  try {
+    handle.sqlite.exec(`
+      INSERT INTO mediaTypes (id,type,name,createdAt,updatedAt) VALUES (1,'video','Videos','2026','2026');
+      INSERT INTO media (id,path,name,createdAt,updatedAt) VALUES (7,'/Volumes/Archive/film.mp4','Keep me','2026','2026');
+      INSERT INTO verifiedMediaCopies (id,mediaId,path,version,sha256,size,contentType,verifiedAt)
+      VALUES ('copy',7,'/Volumes/Archive/copy.mp4','v','hash',12,'video/mp4','now');
+    `)
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT path, name, volumeId FROM media WHERE id=7').get())
+      .toEqual({path: '/Volumes/Archive/film.mp4', name: 'Keep me', volumeId: null})
+    expect(handle.sqlite.prepare("SELECT path FROM verifiedMediaCopies WHERE id='copy'").get())
+      .toEqual({path: '/Volumes/Archive/copy.mp4'})
+    expect(handle.sqlite.prepare("SELECT name FROM sqlite_master WHERE name='localVolumes'").get()).toBeDefined()
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT count(*) AS n FROM media WHERE id=7').get()).toEqual({n: 1})
+  } finally { closeTestDb(handle) }
+})
+
+it('adds storage source mapping without rewriting existing cards or copies', async () => {
+  const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
+  const {runDrizzleMigrations} = await import('./drizzleMigrations')
+  const handle = createTestDb('storage-mapping-upgrade-safety', '0058_local_volume_identity')
+  try {
+    handle.sqlite.exec(`
+      INSERT INTO mediaTypes (id,type,name,createdAt,updatedAt) VALUES (1,'video','Videos','2026','2026');
+      INSERT INTO media (id,path,name,createdAt,updatedAt) VALUES (8,'/Volumes/Media/film.mp4','Keep me','2026','2026');
+      INSERT INTO verifiedMediaCopies (id,mediaId,path,version,sha256,size,contentType,verifiedAt)
+      VALUES ('copy',8,'/Volumes/Media/copy.mp4','v','hash',12,'video/mp4','now');
+    `)
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT path, name FROM media WHERE id=8').get())
+      .toEqual({path: '/Volumes/Media/film.mp4', name: 'Keep me'})
+    expect(handle.sqlite.prepare("SELECT path FROM verifiedMediaCopies WHERE id='copy'").get())
+      .toEqual({path: '/Volumes/Media/copy.mp4'})
+    expect(handle.sqlite.prepare("SELECT name FROM sqlite_master WHERE name='storageSources'").get()).toBeDefined()
+    expect(handle.sqlite.prepare("SELECT name FROM sqlite_master WHERE name='storageSourceSuggestions'").get()).toBeDefined()
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT count(*) AS n FROM media WHERE id=8').get()).toEqual({n: 1})
+  } finally { closeTestDb(handle) }
+})
+
+it('adds merge proposals without rewriting existing cards or copies', async () => {
+  const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
+  const {runDrizzleMigrations} = await import('./drizzleMigrations')
+  const handle = createTestDb('merge-proposal-upgrade-safety', '0060_storage_source_suggestions')
+  try {
+    handle.sqlite.exec(`
+      INSERT INTO mediaTypes (id,type,name,createdAt,updatedAt) VALUES (1,'video','Videos','2026','2026');
+      INSERT INTO media (id,path,name,createdAt,updatedAt) VALUES (9,'/keep.mp4','Keep me','2026','2026');
+    `)
+    runDrizzleMigrations(handle.dbPath)
+    expect(handle.sqlite.prepare('SELECT path, name FROM media WHERE id=9').get())
+      .toEqual({path: '/keep.mp4', name: 'Keep me'})
+    expect(handle.sqlite.prepare("SELECT name FROM sqlite_master WHERE name='mediaMergeProposals'").get()).toBeDefined()
+  } finally { closeTestDb(handle) }
+})
+
 it('adds photo attribution without changing existing photos on upgrade', async () => {
   const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
   const {runDrizzleMigrations} = await import('./drizzleMigrations')

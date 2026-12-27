@@ -115,10 +115,35 @@
             </span>
           </div>
           <p v-if="job.error" class="text-caption text-error">{{ message(job.error) }}</p>
+          <div v-if="jobSuggestion(job)" class="copy-discovery__proposed">
+            <p class="text-caption">{{ t('sourceMapping.suggestion_hint') }}</p>
+            <p class="text-caption">{{ aliasLabel(jobSuggestion(job)!.left) }} ↔ {{ aliasLabel(jobSuggestion(job)!.right) }} · {{ t('sourceMapping.suggestion_match', {count: jobSuggestion(job)!.matchCount, overlap: Math.round(jobSuggestion(job)!.overlap * 100)}) }}</p>
+            <div class="copy-discovery__job-actions">
+              <v-btn size="small" variant="flat" color="primary" rounded="lg" :disabled="pending || active(job)" @click="mapSuggestion(job, jobSuggestion(job)!)">{{ t('sourceMapping.confirm') }}</v-btn>
+              <v-btn size="small" variant="text" rounded="lg" :disabled="pending" @click="dismissSuggestion(jobSuggestion(job)!.id)">{{ t('sourceMapping.suggestion_dismiss') }}</v-btn>
+            </div>
+          </div>
+          <div v-if="job.counts.relink" class="copy-discovery__proposed">
+            <p class="text-caption">{{ t('copyDiscovery.relink_hint', {count: job.counts.relink}) }}</p>
+            <div v-for="item in job.items.filter(row => row.state === 'relink')" :key="item.id" class="copy-discovery__job-actions">
+              <span class="text-caption">{{ t('copyDiscovery.relink_paths', {oldPath: item.candidates?.[0]?.path || '', newPath: item.path}) }}</span>
+              <v-btn size="small" variant="flat" color="primary" rounded="lg" :disabled="pending || active(job)" @click="run(() => api.confirmRelink(job.id, item.id))">{{ t('copyDiscovery.relink_confirm') }}</v-btn>
+              <v-btn size="small" variant="text" rounded="lg" :disabled="pending || active(job)" @click="run(() => api.skipRelink(job.id, [item.id]))">{{ t('copyDiscovery.relink_skip') }}</v-btn>
+            </div>
+          </div>
+          <div v-if="job.counts.proposed" class="copy-discovery__proposed">
+            <p class="text-caption">{{ t('copyDiscovery.proposed_hint', {count: job.counts.proposed}) }}</p>
+            <div class="copy-discovery__job-actions">
+              <v-btn size="small" variant="flat" color="primary" rounded="lg" :disabled="pending || active(job)" @click="run(() => api.acceptProposed(job.id))">{{ t('copyDiscovery.accept_all') }}</v-btn>
+              <v-btn size="small" variant="tonal" rounded="lg" :disabled="pending || active(job) || !selectedProposed(job).length" @click="run(() => api.acceptProposed(job.id, selectedProposed(job)))">{{ t('copyDiscovery.accept_selected') }}</v-btn>
+              <v-btn size="small" variant="text" rounded="lg" :disabled="pending || active(job)" @click="run(() => api.skipProposed(job.id, selectedProposed(job).length ? selectedProposed(job) : undefined))">{{ t('copyDiscovery.skip_proposed') }}</v-btn>
+            </div>
+          </div>
           <details v-if="showResults && job.items.length">
             <summary class="text-caption">{{ t('copyDiscovery.results') }}</summary>
             <ul class="copy-discovery__results">
               <li v-for="item in job.items" :key="item.id">
+                <v-checkbox v-if="item.state === 'proposed'" :model-value="selectedProposed(job).includes(item.id)" density="compact" hide-details @update:model-value="toggleProposed(job.id, item.id)" />
                 <span class="copy-discovery__path" :title="item.path">{{ item.path }}</span>
                 <span class="text-caption">{{ t('copyDiscovery.items.' + item.state) }}<template v-if="item.mediaId"> · #{{ item.mediaId }}</template></span>
                 <template v-if="item.state === 'ambiguous'">
@@ -155,6 +180,7 @@ import type {BrowseDirectoryLoader} from '@/services/typedApi/browse'
 import type {DriveStatus} from '@shared/cloudDrive'
 import {copyDiscoveryApi as api} from '@/services/typedApi/copyDiscovery'
 import type {CopyDiscoveryJob, CopyDiscoveryInput} from '@shared/copyDiscovery'
+import type {SourceRootSuggestion, StorageAliasInput} from '@shared/sourceRootMapping'
 const props = withDefaults(defineProps<{mediaId?: number; compact?: boolean; showHeading?: boolean; showResults?: boolean; collapseHistory?: boolean}>(), {
   showHeading: true,
   showResults: true,
@@ -289,8 +315,22 @@ async function loadSources() {
   loadingSources.value = false
 }
 const jobs = ref<CopyDiscoveryJob[]>([])
+const suggestions = ref<SourceRootSuggestion[]>([])
+const proposedSelection = ref<Record<string, string[]>>({})
 const error = ref('')
 const pending = ref(false)
+const aliasLabel = (alias: StorageAliasInput) => alias.kind === 'local' ? alias.rootKey : `${alias.kind}: ${alias.rootKey || '/'}`
+const selectedProposed = (job: CopyDiscoveryJob) => proposedSelection.value[job.id] || []
+function toggleProposed(jobId: string, itemId: string) {
+  const current = new Set(proposedSelection.value[jobId] || [])
+  if (current.has(itemId)) current.delete(itemId)
+  else current.add(itemId)
+  proposedSelection.value = {...proposedSelection.value, [jobId]: [...current]}
+}
+function jobSuggestion(job: CopyDiscoveryJob) {
+  return suggestions.value.find(suggestion => job.roots.some(root =>
+    [suggestion.left, suggestion.right].some(alias => alias.rootKey === root.key || (!alias.rootKey && root.connectionId === alias.connectionId))))
+}
 let generation = 0
 let stopped = false
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -349,10 +389,14 @@ const showError = (err: unknown) => { error.value = message((err as {response?: 
 async function load() {
   const current = generation
   try {
-    const result = await api.list()
+    const [result, matches] = await Promise.all([
+      api.list(),
+      apiClient.get<{suggestions: SourceRootSuggestion[]}>('/api/source-mapping/matches').catch(() => ({data: {suggestions: []}})),
+    ])
     if (current !== generation || stopped) return
     const previous = JSON.stringify(jobs.value.map(job => job.counts.attached || 0))
     jobs.value = result.data.filter(job => props.mediaId ? job.mediaId === props.mediaId : true)
+    suggestions.value = matches.data.suggestions
     if (previous !== JSON.stringify(jobs.value.map(job => job.counts.attached || 0))) emit('changed')
   } catch (err) { if (current === generation && !stopped) showError(err) }
   finally {
@@ -412,6 +456,24 @@ function start() {
     const roots = [...new Map(manualRoots.map(root => [rootId(root), root])).values()]
     return api.create({roots, ...(props.mediaId ? {mediaId: props.mediaId} : {})})
   })
+}
+async function dismissSuggestion(id: string) {
+  if (pending.value) return
+  pending.value = true; error.value = ''
+  try { suggestions.value = (await apiClient.post<{suggestions: SourceRootSuggestion[]}>(`/api/source-mapping/matches/${id}/dismiss`)).data.suggestions }
+  catch { error.value = t('sourceMapping.failed') }
+  finally { pending.value = false }
+}
+async function mapSuggestion(job: CopyDiscoveryJob, suggestion: SourceRootSuggestion) {
+  if (pending.value) return
+  pending.value = true; error.value = ''
+  try {
+    await apiClient.post('/api/source-mapping/confirm', {left: suggestion.left, right: suggestion.right, suggestionId: suggestion.id})
+    if (job.counts.proposed) await api.skipProposed(job.id)
+    suggestions.value = suggestions.value.filter(item => item.id !== suggestion.id)
+    emit('changed')
+  } catch { error.value = t('sourceMapping.failed') }
+  finally { pending.value = false; void load() }
 }
 onMounted(() => { void load(); void loadSources() })
 onBeforeUnmount(() => { stopped = true; generation++; clearTimeout(timer) })
@@ -490,6 +552,7 @@ details[open] > .copy-discovery__history-toggle .copy-discovery__chevron { trans
 .copy-discovery__chip--zero { opacity: .5; }
 .copy-discovery__chip--failed:not(.copy-discovery__chip--zero) strong { color: rgb(var(--v-theme-error)); }
 .copy-discovery__chip--ambiguous:not(.copy-discovery__chip--zero) strong { color: rgb(var(--v-theme-warning)); }
+.copy-discovery__proposed { display: grid; gap: 8px; }
 .copy-discovery__job details > summary { cursor: pointer; }
 .copy-discovery__results { list-style: none; padding: 0; max-height: 320px; overflow: auto; }
 .copy-discovery__results li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-block: 6px; }

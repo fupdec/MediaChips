@@ -1152,8 +1152,7 @@ async function reload(automatic = false) {
   const singleCard = dialogsStore.duplicateReview.targetMediaId != null
     || dialogsStore.duplicateReview.targetMediaIds != null
   if (automatic && !singleCard && isSimilarity.value && policy.value.autoMerge && policy.value.files === 'keep') {
-    if (proGate.hasPro.value) await mergeAllSuggested(true)
-    else notifyAutoMergeLocked()
+    notifyAutoMergeLocked()
   }
 }
 

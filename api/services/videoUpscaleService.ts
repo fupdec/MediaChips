@@ -457,7 +457,7 @@ async function processItem(db: ApiDb, item: VideoUpscaleItem, options: VideoUpsc
     if (options.addToLibrary !== false && !options.preview) {
       try {
         const sourceRow = createMediaRepository(db.drizzle).findById(item.id)
-        const added = await runMediaBulkLiteImport(db.drizzle, {mediaType: {id: sourceRow?.mediaTypeId}, files: [finalPath]})
+        const added = await runMediaBulkLiteImport(db, {mediaType: {id: sourceRow?.mediaTypeId}, files: [finalPath]})
         item.mediaId = added.addedIds[0]
         if (!item.mediaId) item.warning = 'Upscaled, but the result could not be added to the library'
       } catch (error) {

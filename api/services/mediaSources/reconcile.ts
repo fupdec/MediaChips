@@ -17,7 +17,13 @@ import {nasVersionMatches} from './locations'
 import {normalizeNasRelativePath} from '../nas/transport'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {sourceError} from './context'
+import {attachMappedCopy, mappedImportConflict} from './sourceRootMapping'
+import {applyImportCopy, decideImportLocation, type ImportLocationDecision} from './importLocation'
 import type {SourceObject, SourceReadAdapter} from './adapter'
+import {openCopySource, retainSourceAdapter, type OpenCopySource} from './copies'
+import {parseCloudMediaPath} from '../../../shared/cloudAccounts'
+import {parseDriveMediaPath} from '../../../shared/cloudDrive'
+import {parseNasMediaPath} from '../../../shared/remoteMedia'
 
 /** A failed page, repeated continuation or aborted walk produces no catalog writes. */
 export async function collectCatalog(adapter: SourceReadAdapter, rootKey: string, signal: AbortSignal, progress: (count: number) => void) {
@@ -61,12 +67,45 @@ export async function collectCatalog(adapter: SourceReadAdapter, rootKey: string
 }
 
 /** Synchronous commit. Only source observations and technical file size may change. */
-export function commitCatalog(db: ApiDb, rootId: string, files: Map<string, SourceObject>, signal: AbortSignal): CatalogResult {
+export async function commitCatalog(db: ApiDb, rootId: string, files: Map<string, SourceObject>, signal: AbortSignal, adapter?: SourceReadAdapter): Promise<CatalogResult> {
   signal.throwIfAborted()
   const root = db.drizzle.select().from(sourceCatalogRoots).where(eq(sourceCatalogRoots.id, rootId)).get()
   if (!root) throw sourceError('root_not_found', 404)
   const connection = db.drizzle.select().from(sourceConnections).where(eq(sourceConnections.id, root.connectionId)).get()
   if (!connection) throw sourceError('connection_not_found', 404)
+  const decisions = new Map<string, ImportLocationDecision>()
+  const repoLookup = createMediaRepository(db.drizzle)
+  const liveAdapter = adapter ? retainSourceAdapter(adapter) : null
+  const openFound: OpenCopySource = async (current, filePath, openSignal) => {
+    if (liveAdapter) {
+      const nas = parseNasMediaPath(filePath)
+      if (nas?.connectionId === root.connectionId) return {adapter: liveAdapter, key: nas.relativePath}
+      const cloud = parseCloudMediaPath(filePath)
+      if (cloud?.connectionId === root.connectionId) return {adapter: liveAdapter, key: cloud.resourceKey}
+      const drive = parseDriveMediaPath(filePath)
+      if (drive && root.connectionId === 'google-drive') return {adapter: liveAdapter, key: drive}
+    }
+    return openCopySource(current, filePath, openSignal)
+  }
+  for (const [key, file] of files) {
+    signal.throwIfAborted()
+    const mediaPath = connection.provider === 'nas' ? nasMediaPath(root.connectionId, key) : root.connectionId !== 'google-drive' ? cloudMediaPath(connection.provider as import('../../../shared/cloudAccounts').CloudProvider, root.connectionId, key) : driveMediaPath(key)
+    if (repoLookup.findByPathVariants([mediaPath])) continue
+    const decision = await decideImportLocation(db, {
+      path: mediaPath, size: file.size, signal, open: openFound,
+      mapped: {
+        kind: connection.provider === 'nas' ? 'nas' : connection.provider as 'gdrive' | 'onedrive' | 'dropbox',
+        connectionId: root.connectionId, resourceKey: key, size: file.size,
+      },
+    })
+    decisions.set(key, decision)
+    if (decision.action === 'copy') {
+      try { await applyImportCopy(db, decision.mediaId, mediaPath, file, mappedImportConflict(db, {
+        kind: connection.provider === 'nas' ? 'nas' : connection.provider as 'gdrive' | 'onedrive' | 'dropbox',
+        connectionId: root.connectionId, resourceKey: key, size: file.size,
+      })?.status === 'linked', openFound) } catch { /* Leave the existing card unchanged. */ }
+    }
+  }
   const result: CatalogResult = {new: 0, changed: 0, missing: 0, scanned: files.size, changes: [], truncated: false}
   const report = (kind: 'new' | 'changed' | 'missing', key: string, name: string, mediaId: number) => {
     result[kind]++
@@ -100,9 +139,33 @@ export function commitCatalog(db: ApiDb, rootId: string, files: Map<string, Sour
       let card = location ? repo.findById(location.mediaId) : undefined
       const mediaPath = connection.provider === 'nas' ? nasMediaPath(root.connectionId, key) : root.connectionId !== 'google-drive' ? cloudMediaPath(connection.provider as import('../../../shared/cloudAccounts').CloudProvider, root.connectionId, key) : driveMediaPath(key)
       if (!card) card = repo.findByPathVariants([mediaPath])
+      if (!card) {
+        const copyOwner = db.sqlite.prepare('SELECT mediaId FROM verifiedMediaCopies WHERE path = ?').get(mediaPath) as {mediaId: number} | undefined
+        if (copyOwner) card = repo.findById(copyOwner.mediaId)
+      }
       // A complete refresh must never resurrect something the user put in Trash.
       const trashed = tx.select().from(media).where(eq(media.trashOriginalPath, mediaPath)).get()
       if (card?.deletedAt || trashed) continue
+      if (!card) {
+        const mapped = mappedImportConflict(db, {
+          kind: connection.provider === 'nas' ? 'nas' : connection.provider as 'gdrive' | 'onedrive' | 'dropbox',
+          connectionId: root.connectionId, resourceKey: key, size: file.size,
+        })
+        if (mapped?.status === 'linked') {
+          card = repo.findById(mapped.mediaId)
+          if (card) attachMappedCopy(db, card.id, mediaPath, file)
+        } else if (mapped) {
+          continue
+        }
+      }
+      if (!card) {
+        const decision = decisions.get(key)
+        if (decision?.action === 'known' || decision?.action === 'copy') {
+          card = repo.findById(decision.mediaId)
+        } else if (decision && decision.action !== 'create') {
+          continue
+        }
+      }
       if (!card) {
         const kind = remoteImportKind(file.name)
         if (!kind || !file.size) continue

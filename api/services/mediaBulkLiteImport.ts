@@ -1,6 +1,8 @@
 import path from 'path'
 import {stat} from 'fs/promises'
 import type {DrizzleClient} from '../db/client'
+import type {ApiDb} from '../types/db'
+import {applyImportCopy, decideImportLocation} from './mediaSources/importLocation'
 import {createMediaRepository, type MediaInsert} from '../db/repositories/media'
 import {createMediaTypesRepository} from '../db/repositories/mediaTypes'
 import {invalidateMediaDerivedCaches} from './mediaCacheInvalidation'
@@ -183,9 +185,10 @@ function resolveMediaTypeId(
  * Fast path: insert thin media rows (path + stat) without probe/thumbs/tags.
  */
 export async function runMediaBulkLiteImport(
-  drizzle: DrizzleClient,
+  db: Pick<ApiDb, 'drizzle' | 'sqlite'>,
   input: BulkLiteImportInput,
 ): Promise<BulkLiteImportResult> {
+  const drizzle = db.drizzle
   const mediaType = resolveMediaTypeId(drizzle, input.mediaType)
   if (!mediaType) {
     throw new Error('Media type not found')
@@ -219,9 +222,26 @@ export async function runMediaBulkLiteImport(
     rows.push(item.row)
   }
 
+  const pending: LiteRow[] = []
+  for (const row of rows) {
+    if (input.shouldStop?.()) break
+    const size = Number(row.filesize) || 0
+    const decision = await decideImportLocation(db as ApiDb, {
+      path: row.path, size, mapped: {kind: 'local', resourceKey: row.path, size},
+    })
+    if (decision.action === 'create') { pending.push(row); continue }
+    if (decision.action === 'copy') {
+      try {
+        await applyImportCopy(db as ApiDb, decision.mediaId, row.path, {
+          size, version: '', name: String(row.basename || row.path),
+        })
+      } catch { /* Keep the existing card; do not create a second one. */ }
+    }
+  }
+
   const addedIds: number[] = []
   const added: Array<{path: string; mediaId: number}> = []
-  const txChunks = chunkArray(rows, MEDIA_BULK_LITE_TX_CHUNK)
+  const txChunks = chunkArray(pending, MEDIA_BULK_LITE_TX_CHUNK)
   let insertedCount = 0
 
   for (const txChunk of txChunks) {

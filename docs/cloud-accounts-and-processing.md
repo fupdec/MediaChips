@@ -37,7 +37,7 @@ OneDrive использует Microsoft Graph с delegated `Files.Read` и `offl
 
 ## Приёмка
 
-Результаты приёмки OneDrive/Dropbox, ограничения среды и изолированный live-стенд: [onedrive-dropbox-acceptance.md](onedrive-dropbox-acceptance.md). Оба провайдера сохраняют beta-статус до живой приёмки.
+Результаты приёмки OneDrive/Dropbox, ограничения среды и изолированный live-стенд: [onedrive-dropbox-acceptance.md](onedrive-dropbox-acceptance.md). OneDrive и Dropbox подтверждены и больше не помечены как beta.
 
 `api/services/cloudAccounts/acceptance.test.ts` выполняет один HTTP-сценарий для Google Drive, OneDrive и Dropbox: создание двух аккаунтов, OAuth/PKCE и защита от повторного callback, список, метаданные, идемпотентный импорт, сохранение пользовательских полей, просмотр byte range, отключение и восстановление аккаунта после перезапуска. Провайдерские HTTP-транспорты заменены фикстурами; реальные ключи не нужны. `providers.test.ts` проверяет формат запросов, страницы, ошибки, отмену и отсутствие Graph-токена в CDN-запросе.
 

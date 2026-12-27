@@ -43,7 +43,9 @@ import registerWatchedFolder from '../../api/routes/WatchedFolder.routes'
 import registerCloudDrive from '../../api/routes/CloudDrive.routes'
 import registerSourceCatalog from '../../api/routes/SourceCatalog.routes'
 import registerCopyDiscovery from '../../api/routes/CopyDiscovery.routes'
+import registerSourceRootMapping from '../../api/routes/SourceRootMapping.routes'
 import registerDuplicatesOnAdd from '../../api/routes/DuplicatesOnAdd.routes'
+import registerMediaMergeProposal from '../../api/routes/MediaMergeProposal.routes'
 import registerBackgroundTasks from '../../api/routes/BackgroundTasks.routes'
 import registerOriginalOperations from '../../api/routes/OriginalOperations.routes'
 import registerNas from '../../api/routes/Nas.routes'
@@ -79,6 +81,7 @@ function buildRouteRegistrars(): Array<{ routeFile: string; register: ApiRouteRe
     { routeFile: 'Nas.routes', register: registerNas },
     { routeFile: 'SourceCatalog.routes', register: registerSourceCatalog },
     { routeFile: 'CopyDiscovery.routes', register: registerCopyDiscovery },
+    { routeFile: 'SourceRootMapping.routes', register: registerSourceRootMapping },
     { routeFile: 'OriginalOperations.routes', register: registerOriginalOperations },
     { routeFile: 'BackgroundTasks.routes', register: registerBackgroundTasks },
   ]
@@ -235,6 +238,7 @@ export async function registerApiRoutes(
 
   registerCloudMetadataBackfill(app, db)
   registerDuplicatesOnAdd(app, db)
+  registerMediaMergeProposal(app, db)
   return routeLoadErrors
 }
 

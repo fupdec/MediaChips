@@ -359,12 +359,11 @@ describe('NAS library and HTTP playback', () => {
     const repo = createMediaRepository(fixture.drizzle)
     const original = repo.findById(item.id)!
     const copy = await service.importFile(db, connection.id, 'renamed.mp4')
-    expect(copy.created).toBe(true)
-    expect(copy.id).not.toBe(item.id)
+    expect(copy.created).toBe(false)
+    expect(copy.id).toBe(item.id)
     expect(original.oshash).toMatch(/^[a-f0-9]{16}$/)
-    expect(repo.findById(copy.id)?.oshash).toBe(original.oshash)
-    expect(await service.importFile(db, connection.id, 'renamed.mp4')).toMatchObject({id: copy.id, created: false})
-    expect(fixture.drizzle.select().from(mediaLocations).all()).toHaveLength(2)
+    expect(await service.importFile(db, connection.id, 'renamed.mp4')).toMatchObject({id: item.id, created: false})
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM media').get()).toEqual({n: 1})
   })
   it('imports a batch over one connection and keeps duplicates and file failures independent', async () => {
     const {connection, item} = await add(db, service)

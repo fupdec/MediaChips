@@ -54,9 +54,7 @@ Google Drive, OneDrive and Dropbox need your own OAuth client from each
 provider; publisher-managed sign-in is not included. Sign-in is handled by the
 server, so it also works on a NAS or in Docker: a browser on another device
 finishes it by pasting the return link, with no public address required.
-Extra Google Drive accounts can reuse the main Google Drive client. OneDrive
-and Dropbox are **beta**: they pass fixture-based tests, but live acceptance
-against real accounts is not finished. See the
+Extra Google Drive accounts can reuse the main Google Drive client. See the
 [cloud setup and acceptance guide](docs/cloud-oauth-release.md) and the
 [Docker / NAS guide](DOCKER.md#cloud-accounts-on-a-nas).
 Web-video extraction supports compatible public sources; see the

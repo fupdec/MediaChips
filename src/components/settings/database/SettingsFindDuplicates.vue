@@ -25,6 +25,27 @@
       </div>
     </section>
 
+    <section v-if="mergeProposals.length" class="duplicates-panel" data-testid="merge-proposals">
+      <div class="duplicates-panel__heading">
+        <span class="duplicates-panel__icon"><v-icon size="20">mdi-set-merge</v-icon></span>
+        <div>
+          <h3>{{ t('mergeProposal.title') }}</h3>
+          <p>{{ t('mergeProposal.hint') }}</p>
+        </div>
+      </div>
+      <div v-for="proposal in mergeProposals" :key="proposal.id" class="mb-4">
+        <p class="text-caption">{{ t('mergeProposal.cards', {count: proposal.cards.length}) }}</p>
+        <div v-for="card in proposal.cards" :key="card.id" class="text-caption">
+          #{{ card.id }} · {{ card.name || card.path }} · {{ card.path }}
+          <span v-if="card.copies.length"> · {{ t('mergeProposal.copies', {count: card.copies.length}) }}</span>
+        </div>
+        <div class="d-flex ga-2 mt-2">
+          <v-btn size="small" color="primary" variant="flat" rounded="lg" @click="confirmProposal(proposal)">{{ t('mergeProposal.confirm') }}</v-btn>
+          <v-btn size="small" variant="text" rounded="lg" @click="dismissProposal(proposal.id)">{{ t('mergeProposal.dismiss') }}</v-btn>
+        </div>
+      </div>
+    </section>
+
     <section id="settings-copy-discovery" class="duplicates-panel duplicates-folders">
       <div class="duplicates-panel__heading">
         <span class="duplicates-panel__icon"><v-icon size="20">mdi-folder-search-outline</v-icon></span>
@@ -35,6 +56,8 @@
       </div>
       <MediaCopyDiscovery :show-heading="false" :show-results="false" collapse-history />
     </section>
+
+    <SettingsSourceRootMapping />
 
     <section id="settings-duplicate-index" data-duplicate-target="index" class="duplicates-group" aria-labelledby="settings-duplicate-index-title">
       <SettingsGroupLabel
@@ -96,7 +119,9 @@ import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import SettingsDuplicateSimilarity from './SettingsDuplicateSimilarity.vue'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import MediaCopyDiscovery from '@/components/items/MediaCopyDiscovery.vue'
-import {computed, ref, watch} from 'vue'
+import SettingsSourceRootMapping from './SettingsSourceRootMapping.vue'
+import {computed, onMounted, ref, watch} from 'vue'
+import {apiClient} from '@/services/apiClient'
 import {useI18n} from 'vue-i18n'
 import SettingsGroupLabel from '@/components/settings/SettingsGroupLabel.vue'
 import {useAppStore} from '@/stores/app'
@@ -116,6 +141,20 @@ const dialogsStore = useDialogsStore()
 const mediaTypeId = ref<number | null>(getDefaultMediaTypeId(appStore.mediaTypes))
 const duplicatesBy = ref('similarity')
 const similaritySettings = ref<InstanceType<typeof SettingsDuplicateSimilarity> | null>(null)
+type MergeProposal = {id: string; suggestedSurvivorId: number; cards: Array<{id: number; name: string | null; path: string; copies: string[]}>}
+const mergeProposals = ref<MergeProposal[]>([])
+async function loadMergeProposals() {
+  try { mergeProposals.value = (await apiClient.get<MergeProposal[]>('/api/media-merge-proposals')).data }
+  catch { mergeProposals.value = [] }
+}
+async function confirmProposal(proposal: MergeProposal) {
+  await apiClient.post(`/api/media-merge-proposals/${proposal.id}/confirm`, {survivorId: proposal.suggestedSurvivorId})
+  await loadMergeProposals()
+}
+async function dismissProposal(id: string) {
+  mergeProposals.value = (await apiClient.post<MergeProposal[]>(`/api/media-merge-proposals/${id}/dismiss`)).data
+}
+onMounted(loadMergeProposals)
 
 const mediaTypeItems = computed(() =>
   (appStore.mediaTypes || []).map((item) => ({

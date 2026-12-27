@@ -3,7 +3,16 @@ export const copyDiscoveryAutoRoots = sqliteTable('copyDiscoveryAutoRoots', {
   id: text('id').primaryKey(), connectionId: text('connectionId'), key: text('key').notNull(),
   excluded: text('excluded').notNull().default('[]'), origin: text('origin').notNull(), monitor: integer('monitor').notNull().default(1),
   available: integer('available'), identity: text('identity'), observedAt: integer('observedAt'),
+  volumeId: text('volumeId'), relativeKey: text('relativeKey'),
 })
+
+export const localVolumes = sqliteTable('localVolumes', {
+  id: text('id').primaryKey(),
+  mountPath: text('mountPath').notNull(),
+  previousMountPath: text('previousMountPath'),
+  label: text('label'),
+  observedAt: integer('observedAt'),
+}, t => ({mountIdx: index('local_volumes_mount_idx').on(t.mountPath)}))
 export const copyDiscoveryAutoRequests = sqliteTable('copyDiscoveryAutoRequests', {
   rootId: text('rootId').primaryKey().references(() => copyDiscoveryAutoRoots.id, {onDelete: 'cascade'}),
   reasons: text('reasons').notNull(), generation: integer('generation').notNull().default(1), firstAt: integer('firstAt').notNull(),

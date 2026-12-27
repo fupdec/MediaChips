@@ -20,6 +20,7 @@ import {createCloudPlaybackSessions} from '../services/cloudPlayback'
 import {completeOAuth, oauthLaunchMode, parseOAuthReturnUrl, registerOAuthHandler, sendOAuthResult} from '../services/oauthFlow'
 import {getDriveConfig} from '../services/cloudDrive/config'
 import {holdNasBackgroundWork, NAS_INTERACTION_HOLD_MAX_MS} from '../services/nas/foregroundActivity'
+import {refreshSourceRootSuggestions} from '../services/mediaSources/sourceRootSuggest'
 
 export default function registerCloudAccounts(app: Express, db: ApiDb) {
   const accounts = getCloudAccounts(), router = express.Router()
@@ -43,7 +44,11 @@ export default function registerCloudAccounts(app: Express, db: ApiDb) {
   registerOAuthHandler({
     owns: state => accounts.owns(state),
     async complete(state, code, error) {
-      try { await accounts.callback(state, code, !!error); return {ok: true} }
+      try {
+        const connectionId = await accounts.callback(state, code, !!error)
+        void refreshSourceRootSuggestions(db, AbortSignal.timeout(120_000), {connectionId}).catch(() => {})
+        return {ok: true}
+      }
       catch (err) {
         const code = (err as {code?: string}).code || 'failed'
         return {ok: false, code, message: oauthMessages[code] || 'Sign-in failed or expired. Start sign-in again in MediaChips. / Вход не удался или истёк. Начните заново в MediaChips.'}

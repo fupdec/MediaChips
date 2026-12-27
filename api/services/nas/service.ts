@@ -27,6 +27,9 @@ import {NasError, normalizeNasError} from './errors'
 import {mediaFileKind, mediaFileContentType, remoteImportKind} from '../../../shared/mediaFormats'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {markCatalogSourceDisconnected} from '../mediaCatalogSources'
+import {attachMappedCopy, mappedImportConflict} from '../mediaSources/sourceRootMapping'
+import {applyImportCopy, decideImportLocation, existingImportCard} from '../mediaSources/importLocation'
+import {openCopySource, retainSourceAdapter, type OpenCopySource} from '../mediaSources/copies'
 import {beginNasForegroundWork} from './foregroundActivity'
 import {sharedUnreachableConnections} from './unreachableConnections'
 import {createNasConnectionPool, isPooledNasProtocol, nasPoolFingerprint, sharedNasConnectionPool, type NasConnectionPool} from './connectionPool'
@@ -157,18 +160,66 @@ export function createNasService(options: {connect?: Connector; credentials?: Na
         return {id: existing.id, title: existing.name || path.posix.basename(resourceKey), created: false}
       }
     }
+    const mapped = mappedImportConflict(db, {kind: 'nas', connectionId, resourceKey, size: file.size})
+    if (mapped?.status === 'size_mismatch') throw new NasError('mapped_size_mismatch', 'The mapped file has a different size. The library card was left unchanged.', 409)
+    if (mapped?.status === 'occupied') throw new NasError('copy_already_cataloged', 'This path already belongs to another card.', 409)
+    if (mapped?.status === 'linked') {
+      const existing = repo.findById(mapped.mediaId)
+      if (existing?.deletedAt) throw new NasError('in_trash', 'Restore this file from Trash before importing it again.', 409)
+      if (existing) {
+        attachMappedCopy(db, existing.id, nasMediaPath(connectionId, resourceKey), {
+          size: file.size, version, name: path.posix.basename(resourceKey),
+        })
+        requestAutomaticCopyDiscovery(db, [{connectionId, key: resourceKey}], 'import')
+        return {id: existing.id, title: existing.name || path.posix.basename(resourceKey), created: false}
+      }
+    }
+    const row = connectionRow(db, connectionId)
+    const config = NasConnectionSchema.parse(JSON.parse(row.config))
+    const credentials = secrets.get(row.credentialRef)
+    const liveAdapter = session && config.protocol !== 'ftp' && config.protocol !== 'ftps'
+      ? retainSourceAdapter(session)
+      : null
+    const openFound: OpenCopySource = async (current, filePath, openSignal) => {
+      const parsed = parseNasMediaPath(filePath)
+      if (parsed?.connectionId === connectionId) {
+        if (liveAdapter) return {adapter: liveAdapter, key: parsed.relativePath}
+        return {adapter: createNasSourceAdapter(await connect(config, credentials, openSignal)), key: parsed.relativePath}
+      }
+      return openCopySource(current, filePath, openSignal)
+    }
+    const importDecision = await decideImportLocation(db, {
+      path: nasMediaPath(connectionId, resourceKey), size: file.size,
+      mapped: {kind: 'nas', connectionId, resourceKey, size: file.size},
+      signal, open: openFound,
+    })
+    if (importDecision.action === 'mapped-mismatch') throw new NasError('mapped_size_mismatch', 'The mapped file has a different size. The library card was left unchanged.', 409)
+    if (importDecision.action === 'occupied') throw new NasError('copy_already_cataloged', 'This path already belongs to another card.', 409)
+    if (importDecision.action === 'known' || importDecision.action === 'copy') {
+      const existing = existingImportCard(db, importDecision.mediaId)
+      if (existing?.deletedAt) throw new NasError('in_trash', 'Restore this file from Trash before importing it again.', 409)
+      if (existing) {
+        if (importDecision.action === 'copy') {
+          await applyImportCopy(db, existing.id, nasMediaPath(connectionId, resourceKey), {
+            size: file.size, version, name: path.posix.basename(resourceKey),
+          }, false, openFound)
+        }
+        requestAutomaticCopyDiscovery(db, [{connectionId, key: resourceKey}], 'import')
+        return {id: existing.id, title: existing.name || path.posix.basename(resourceKey), created: false}
+      }
+    }
+    if (importDecision.action === 'moved') throw new NasError('relink_required', 'This file matches a card whose locations are unavailable. Confirm relink instead of importing a second card.', 409)
+    if (importDecision.action === 'duplicate-cards' || importDecision.action === 'ambiguous') {
+      throw new NasError('duplicate_cards', 'This file matches existing cards. Review the merge proposal instead of creating another card.', 409)
+    }
     const type = createMediaTypesRepository(db.drizzle).findByType(kind)
     if (!type) throw new NasError('media_type', 'This media type is not configured.')
     let oshash: string | undefined
     if (file.size > 8) {
-      const row = connectionRow(db, connectionId)
-      const config = NasConnectionSchema.parse(JSON.parse(row.config))
-      const credentials = secrets.get(row.credentialRef)
       // An SFTP session serves several bounded reads. Opening a fresh SSH login per sample costs a full
       // handshake each (seconds over WAN) and trips connection throttling on routers. FTP ends its
       // session after a bounded read, so it keeps fresh sessions.
-      const reusable = session && config.protocol !== 'ftp' && config.protocol !== 'ftps'
-        ? {...session, close() { /* The batch owns this session. */ }} as SourceReadAdapter : undefined
+      const reusable = liveAdapter
       const sampled = await computeSourceOshash(async sampleSignal => {
         return reusable ?? createNasSourceAdapter(await connect(config, credentials, sampleSignal))
       }, resourceKey, {

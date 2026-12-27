@@ -65,12 +65,14 @@ describe('background copy discovery', () => {
 
   it('finds one renamed file by size without a stored fingerprint and links it without changing metadata', async () => {
     const original = card('original.mp4'), copy = file('renamed.mp4')
-    const before = createMediaRepository(db.drizzle).findById(original.id)
+    const before = createMediaRepository(db.drizzle).findById(original.id)!
     const job = await scan(worker(), copy)
     expect(job).toMatchObject({state: 'completed', method: 'oshash', counts: {attached: 1}})
     expect(copyCandidates(db, original.id).map(row => row.path).sort()).toEqual([original.path, copy].sort())
     expect(copyCandidates(db, original.id).every(row => row.verificationMethod === 'oshash')).toBe(true)
-    expect(createMediaRepository(db.drizzle).findById(original.id)).toEqual(before)
+    expect(createMediaRepository(db.drizzle).findById(original.id)).toMatchObject({
+      id: before.id, path: before.path, name: before.name, rating: before.rating,
+    })
     expect(fs.readFileSync(copy).equals(fs.readFileSync(original.path))).toBe(true)
     expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM media').get()).toEqual({n: 1})
   })
@@ -209,6 +211,26 @@ describe('background copy discovery', () => {
     expect((await scan(service, copy)).counts.attached || 0).toBe(0)
     fs.writeFileSync(copy, 'the same media contents') // New observed version may be proposed again.
     expect((await scan(service, copy)).counts.attached).toBe(1)
+  })
+
+  it('proposes a batch of matches and links them only after the user accepts', async () => {
+    const first = card('first.mp4', 'aaaaaaaaaaaaaaaaaaaaaa')
+    const second = card('second.mp4', 'bbbbbbbbbbbbbbbbbbbbbb')
+    const folder = path.join(directory, 'batch')
+    fs.mkdirSync(folder)
+    fs.writeFileSync(path.join(folder, 'first-copy.mp4'), 'aaaaaaaaaaaaaaaaaaaaaa')
+    fs.writeFileSync(path.join(folder, 'second-copy.mp4'), 'bbbbbbbbbbbbbbbbbbbbbb')
+    const service = worker()
+    const job = await scan(service, folder)
+    expect(job).toMatchObject({state: 'completed', counts: {proposed: 2}})
+    expect(job.counts.attached || 0).toBe(0)
+    expect(copyCandidates(db, first.id)).toHaveLength(1)
+    expect(copyCandidates(db, second.id)).toHaveLength(1)
+    service.acceptProposed(job.id)
+    await service.tick()
+    expect(service.job(job.id).counts.attached).toBe(2)
+    expect(copyCandidates(db, first.id)).toHaveLength(2)
+    expect(copyCandidates(db, second.id)).toHaveLength(2)
   })
 
   it('resumes saved queued/checking work without repeating an attachment', async () => {
@@ -403,6 +425,26 @@ describe('background copy discovery', () => {
     const job = await scan(worker(), path.join(directory, 'scan'))
     expect(job).toMatchObject({state: 'completed', total: 1, counts: {attached: 1}})
     expect(copyCandidates(db, original.id).every(row => row.verificationMethod === 'sha256')).toBe(true)
+  })
+
+  it('proposes relink when the matching card has no live location and does not rewrite the path by itself', async () => {
+    const original = card('original.mp4')
+    const {computeOshashForPath} = await import('../oshash')
+    fixture.sqlite.prepare('UPDATE media SET oshash = ? WHERE id = ?').run(await computeOshashForPath(original.path), original.id)
+    fs.unlinkSync(original.path)
+    const moved = file('moved.mp4')
+    const service = worker()
+    const job = await scan(service, moved)
+    expect(job.counts.relink).toBe(1)
+    expect(job.counts.attached || 0).toBe(0)
+    expect(createMediaRepository(db.drizzle).findById(original.id)?.path).toBe(original.path)
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM verifiedMediaCopies').get()).toEqual({n: 0})
+    expect(fs.existsSync(moved)).toBe(true)
+    await expect(service.confirmRelink(job.id, job.items[0].id, false)).rejects.toMatchObject({code: 'relink_confirmation_required'})
+    expect(createMediaRepository(db.drizzle).findById(original.id)?.path).toBe(original.path)
+    await service.confirmRelink(job.id, job.items[0].id, true)
+    expect(createMediaRepository(db.drizzle).findById(original.id)?.path).toBe(moved)
+    expect(fs.existsSync(moved)).toBe(true)
   })
 
   it('exposes background jobs through HTTP and rejects invalid requests', async () => {

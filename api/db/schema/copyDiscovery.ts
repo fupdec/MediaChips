@@ -1,11 +1,11 @@
 import {sqliteTable, text, integer, uniqueIndex, index, primaryKey} from 'drizzle-orm/sqlite-core'
 import type {CopyDiscoveryState, CopyDiscoveryItemState} from '../../../shared/copyDiscovery'
-import type {CopyVerificationMethod} from '../../../shared/copyVerification'
+import type {CopyFingerprintMethod} from '../../../shared/copyVerification'
 
 export const copyDiscoveryJobs = sqliteTable('copyDiscoveryJobs', {
   triggers: text('triggers').notNull().default('[]'),
   id: text('id').primaryKey(), state: text('state').$type<CopyDiscoveryState>().notNull(),
-  method: text('method').$type<CopyVerificationMethod>().notNull(), roots: text('roots').notNull(), mediaId: integer('mediaId'),
+  method: text('method').$type<CopyFingerprintMethod>().notNull(), roots: text('roots').notNull(), mediaId: integer('mediaId'),
   listingComplete: integer('listingComplete').notNull().default(0), createdAt: text('createdAt').notNull(),
   updatedAt: text('updatedAt').notNull(), error: text('error'),
   /** Counts of rows dropped from a finished job (unmatched/existing), as JSON. */

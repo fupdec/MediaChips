@@ -9,6 +9,7 @@ import { buildExtensionRegexFromMediaTypes } from '../utils/mediaExtensions'
 import { buildMissingIndexes, findWeakCandidates } from './missingMediaMatch'
 import {walkMatchedMediaFiles} from './mediaFileWalk'
 import {collectMissingMediaByPathExist} from './missingMediaExistScan'
+import {cardHasLiveLocalLocation, cardLocationPaths} from './mediaSources/cardLocations'
 import {remapMediaRoot} from '../../shared/mediaRelink'
 import {normalizeUserPath} from '../utils/normalizeUserPath'
 
@@ -16,8 +17,7 @@ async function loadMissingMedia(db: ApiDb, options: MissingMediaSearchOptions = 
   const mediaRepo = createMediaRepository(db.drizzle)
   const {shouldStop = () => false, onProgress} = options
   const all = mediaRepo.findAllForMissingScanOrderedById()
-
-  return collectMissingMediaByPathExist(all, {
+  const missing = await collectMissingMediaByPathExist(all, {
     shouldStop,
     onProgress: onProgress
       ? (processed, total) => {
@@ -25,6 +25,29 @@ async function loadMissingMedia(db: ApiDb, options: MissingMediaSearchOptions = 
       }
       : undefined,
   })
+  const stillMissing = []
+  for (const item of missing) {
+    if (await cardHasLiveLocalLocation(db, Number(item.id))) continue
+    stillMissing.push(item)
+  }
+  return stillMissing
+}
+
+export async function listRecoverableMedia(db: ApiDb) {
+  const mediaRepo = createMediaRepository(db.drizzle)
+  const all = mediaRepo.findAllForMissingScanOrderedById()
+  const recovered: Array<{id: number; path: string; livePath: string}> = []
+  for (const item of all) {
+    const primaryLive = await collectMissingMediaByPathExist([item])
+    if (!primaryLive.length) continue
+    const paths = cardLocationPaths(db, Number(item.id)).filter(value => value !== item.path)
+    for (const livePath of paths) {
+      if ((await collectMissingMediaByPathExist([{path: livePath}])).length) continue
+      recovered.push({id: Number(item.id), path: String(item.path), livePath})
+      break
+    }
+  }
+  return recovered
 }
 
 async function getMissingMediaStatus(db: ApiDb, {full = false} = {}) {
@@ -41,10 +64,12 @@ async function getMissingMediaStatus(db: ApiDb, {full = false} = {}) {
   }
 
   const missing = await loadMissingMedia(db)
+  const recoverable = await listRecoverableMedia(db)
 
   return {
     total,
     missing: missing.length,
+    recoverable: recoverable.length,
     withHash: missing.filter((item: AnyRecord) => item.oshash).length,
     withoutHash: missing.filter((item: AnyRecord) => !item.oshash).length,
   }
@@ -91,7 +116,10 @@ async function* iterateMissingMediaSearch(db: ApiDb, options: MissingMediaSearch
 
     const chunk = allMedia.slice(offset, offset + existChunkSize)
     const chunkMissing = await collectMissingMediaByPathExist(chunk, {shouldStop})
-    missingMedia.push(...chunkMissing)
+    for (const item of chunkMissing) {
+      if (await cardHasLiveLocalLocation(db, Number(item.id))) continue
+      missingMedia.push(item)
+    }
 
     yield {
       type: 'progress',

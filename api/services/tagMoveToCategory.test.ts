@@ -154,7 +154,9 @@ function createTestDb() {
       trashPurgeFile INTEGER DEFAULT 0,
       mediaTypeId INTEGER,
       createdAt TEXT NOT NULL,
-      updatedAt TEXT NOT NULL
+      updatedAt TEXT NOT NULL,
+      volumeId TEXT,
+      relativePath TEXT
     );
     CREATE TABLE metaInMediaTypes (
       metaId INTEGER NOT NULL,

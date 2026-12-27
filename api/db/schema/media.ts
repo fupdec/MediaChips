@@ -32,7 +32,12 @@ export const media = sqliteTable('media', {
   mediaTypeId: integer('mediaTypeId'),
   createdAt: text('createdAt').notNull(),
   updatedAt: text('updatedAt').notNull(),
+  /** Persistent local volume UUID; kept when the mount path changes. */
+  volumeId: text('volumeId'),
+  /** Path relative to the volume mount, used to rebuild `path` after remount. */
+  relativePath: text('relativePath'),
 }, (table) => ({
+  volumeIdx: index('media_volume_idx').on(table.volumeId),
   trashOriginalPathIdx: index('media_trash_original_path_idx').on(table.trashOriginalPath),
   favoriteIdIdx: index('media_favorite_id_idx').on(table.favorite, table.id),
   mediaTypeNameIdx: index('media_media_type_id_name_idx').on(table.mediaTypeId, table.name),

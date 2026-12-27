@@ -16,7 +16,7 @@ export type InLibraryHit = {
   path: string
   libraryPath: string
   libraryId: number
-  parameter: 'basename_filesize' | 'oshash'
+  parameter: 'basename_filesize' | 'oshash' | 'path'
 }
 
 export type WithinFolderGroup = {

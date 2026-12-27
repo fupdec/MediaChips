@@ -83,8 +83,8 @@ describe('Google Drive library import', () => {
   })
   it('imports images and audio into their own media types, rejects documents', async () => {
     const meta = vi.spyOn(service.transport, 'getFileMeta')
-    for (const [kind, name, mimeType] of [['audio', 'music.mp3', 'audio/mpeg'], ['image', 'photo.jpg', 'image/jpeg']]) {
-      meta.mockResolvedValue({id: kind, name, mimeType, size: 100})
+    for (const [kind, name, mimeType, size] of [['audio', 'music.mp3', 'audio/mpeg', 100], ['image', 'photo.jpg', 'image/jpeg', 101]] as const) {
+      meta.mockResolvedValue({id: kind, name, mimeType, size})
       const result = await importDriveFile(db, service, kind)
       const row = createMediaRepository(db.drizzle).findById(result.id)!
       expect(createMediaTypesRepository(db.drizzle).findById(row.mediaTypeId!)?.type).toBe(kind)

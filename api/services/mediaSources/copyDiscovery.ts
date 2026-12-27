@@ -21,8 +21,14 @@ import {createLocalOriginalAdapter, localOriginalKey} from './localAdapter'
 import {sourceOperationLocks} from './operationLocks'
 import type {SourceObject, SourceReadAdapter} from './adapter'
 import {rememberCopyDiscoveryRoot} from './copyDiscoveryTriggers'
+import {observeLocalPath, reconcileLocalVolumes} from './localVolumeRemap'
+import {productionLocalVolumeRuntime, type LocalVolumeRuntime} from './localVolumeIdentity'
 import {isPathUnderExcluded} from '../../utils/watchedFolderExcludes'
 import {compactCopyDiscoveryHistory, compactFinishedCopyJob, deleteFinishedCopyJob, listExpiredCopyJobs, parsePrunedCopyCounts} from './copyDiscoveryRetention'
+import {suggestFromDiscoveryJob} from './sourceRootSuggest'
+import {classifyFoundLocation} from './locationOutcome'
+import {cardHasReadableLocation, cardLocationPaths, fingerprintMatchesStored, locationIsReadable, storedFingerprints} from './cardLocations'
+import {applyMediaRelinks} from '../mediaRelink'
 
 type JobRow = Omit<CopyDiscoveryJob, 'roots' | 'counts' | 'total' | 'items' | 'truncated' | 'triggers'> & {roots: string; listingComplete: number; triggers: string; prunedCounts: string | null}
 type ItemRow = Omit<CopyDiscoveryItem, 'candidateIds' | 'candidates'> & {jobId: string; candidateIds: string}
@@ -63,8 +69,11 @@ export function libraryCopyResources(db: ApiDb, size: number, mediaId: number | 
 export function createCopyDiscoveryService(db: ApiDb, options: {
   open?: OpenCopySource
   openRoot?: (db: ApiDb, root: Root, signal: AbortSignal) => Promise<SourceReadAdapter>
+  volumes?: LocalVolumeRuntime
 } = {}) {
+  const volumes = options.volumes || productionLocalVolumeRuntime
   let busy = false
+  const confirmedJobs = new Set<string>()
   let disposed = false
   let controller: AbortController | undefined
   let runningId: string | undefined
@@ -94,12 +103,12 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
       counts[state] = (counts[state] ?? 0) + n; total += n
     }
     const items = current.sqlite.prepare(`SELECT * FROM copyDiscoveryItems WHERE jobId = ?
-      ORDER BY CASE state WHEN 'ambiguous' THEN 0 WHEN 'failed' THEN 1 WHEN 'attached' THEN 2 WHEN 'checking' THEN 3 WHEN 'candidate' THEN 4 ELSE 5 END, rowid LIMIT 200`).all(id) as ItemRow[]
+      ORDER BY CASE state WHEN 'relink' THEN 0 WHEN 'proposed' THEN 1 WHEN 'ambiguous' THEN 2 WHEN 'failed' THEN 3 WHEN 'attached' THEN 4 WHEN 'checking' THEN 5 WHEN 'candidate' THEN 6 ELSE 7 END, rowid LIMIT 200`).all(id) as ItemRow[]
     return {id: row.id, state: row.state, method: row.method, triggers: JSON.parse(row.triggers || '[]'), mediaId: row.mediaId, roots: JSON.parse(row.roots),
       createdAt: row.createdAt, updatedAt: row.updatedAt, error: row.error, counts, total,
       items: items.map(({jobId: _jobId, ...item}) => {
         const candidateIds: number[] = JSON.parse(item.candidateIds)
-        return {...item, candidateIds, ...(item.state === 'ambiguous' ? {candidates: candidateIds.map(candidateId =>
+        return {...item, candidateIds, ...(item.state === 'ambiguous' || item.state === 'relink' ? {candidates: candidateIds.map(candidateId =>
           current.sqlite.prepare('SELECT id, name, path FROM media WHERE id = ? AND deletedAt IS NULL').get(candidateId))
           .filter(Boolean) as NonNullable<CopyDiscoveryItem['candidates']>} : {})}
       }), truncated: total > items.length}
@@ -184,7 +193,7 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
     current.sqlite.prepare('UPDATE copyDiscoveryJobs SET listingComplete = 1 WHERE id = ?').run(job.id)
   }
 
-  async function verify(current: ApiDb, job: JobRow, item: ItemRow, signal: AbortSignal, assertCurrent: () => void, cache: Map<string, Checked>) {
+  async function verify(current: ApiDb, job: JobRow, item: ItemRow, signal: AbortSignal, assertCurrent: () => void, cache: Map<string, Checked>, attachNow = false) {
     const stat = async (value: string) => {
       const opened = await open(current, value, AbortSignal.any([signal, AbortSignal.timeout(30_000)]))
       try {
@@ -242,21 +251,50 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
           if (key(reference) === key(checked)) { matches.push({id, path: resource.path, checked: reference}); break }
         } catch (err) { assertCurrent(); if (signal.aborted) throw err }
       }
-      if (!read) uncertain.push(id)
+      if (!read) {
+        const stored = storedFingerprints(current, id)
+        const hit = fingerprintMatchesStored(stored, {oshash: checked.oshash, sha256: checked.sha256}, job.method)
+        if (hit === true) matches.push({id, path: initialResources.find(row => row.id === id)?.path || item.path, checked})
+        else uncertain.push(id)
+      }
     }
     assertCurrent()
     if (initial !== snapshot()) throw sourceError('media_changed')
-    const ids = [...new Set([...matches.map(row => row.id), ...uncertain])]
-    if (matches.length > 1 || (matches.length && uncertain.length)) { updateItem(current, item.id, 'ambiguous', ids); return }
-    if (!matches.length) {
-      updateItem(current, item.id, uncertain.length ? 'failed' : 'unmatched', ids, null, null, uncertain.length ? 'reference_unavailable' : null)
+    const matchingCardIds = [...new Set(matches.map(row => row.id))]
+    const liveReferenceIds: number[] = []
+    for (const id of matchingCardIds) {
+      if (await cardHasReadableLocation(current, id, signal, open)) liveReferenceIds.push(id)
+    }
+    const outcome = classifyFoundLocation({
+      pathOwnerId: null, matchingCardIds, liveReferenceIds, unavailableCandidateIds: uncertain,
+    })
+    const ids = [...new Set([...matchingCardIds, ...uncertain])]
+    if (outcome === 'duplicate-cards' || outcome === 'ambiguous') { updateItem(current, item.id, 'ambiguous', ids); return }
+    if (outcome === 'new') {
+      updateItem(current, item.id, uncertain.length ? 'ambiguous' : 'unmatched', ids, null, null, uncertain.length ? 'reference_unavailable' : null)
       return
     }
-    const reference = matches[0]
+    if (outcome === 'moved') {
+      updateItem(current, item.id, 'relink', matchingCardIds, matchingCardIds[0] || null)
+      return
+    }
+    const matched = matches.find(row => row.id === matchingCardIds[0]) || matches[0]
+    let reference = matched
+    if (!await locationIsReadable(current, reference.path, signal, open)) {
+      for (const filePath of cardLocationPaths(current, matched.id)) {
+        if (!await locationIsReadable(current, filePath, signal, open)) continue
+        reference = {id: matched.id, path: filePath, checked: await fingerprint(filePath)}
+        break
+      }
+    }
     // Recheck both observed versions after comparing all candidate cards.
     for (const [value, expected] of [[item.path, checked], [reference.path, reference.checked]] as const) {
       const file = await stat(value)
       if (file.version !== expected.file.version || file.size !== expected.file.size) throw sourceError('source_version_changed')
+    }
+    if (!attachNow) {
+      updateItem(current, item.id, 'proposed', [reference.id], reference.id)
+      return
     }
     current.drizzle.transaction(tx => {
       assertCurrent()
@@ -271,12 +309,15 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
           verificationMethod: sha256 ? 'sha256' as const : evidence.verificationMethod,
           contentType: mediaFileContentType(evidence.file.name) || evidence.file.contentType,
           availability: 'available' as const,
-          verifiedAt: !evidence.sha256 && sha256 && previous ? previous.verifiedAt : now()}
+          verifiedAt: !evidence.sha256 && sha256 && previous ? previous.verifiedAt : now(),
+          volumeId: previous?.volumeId || null, relativePath: previous?.relativePath || null}
         tx.insert(verifiedMediaCopies).values({id, ...values}).onConflictDoUpdate({target: [verifiedMediaCopies.mediaId, verifiedMediaCopies.path], set: values}).run()
       }
       // Persist the successful attachment and its queue checkpoint together.
       updateItem(current, item.id, 'attached', [reference.id], reference.id, copyId)
     })
+    await observeLocalPath(current, item.path, volumes)
+    await observeLocalPath(current, reference.path, volumes)
     invalidateMediaDerivedCaches()
   }
 
@@ -418,6 +459,58 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
       })()
       return view(current, id)
     },
+    acceptProposed(id: string, itemIds?: string[]) {
+      const current = pinSourceDb(db).db
+      const job = readJob(current, id)
+      if (['queued', 'discovering', 'verifying', 'paused'].includes(job.state) || (runningId === id && runningDb?.sqlite === current.sqlite)) throw sourceError('source_busy')
+      const proposed = current.sqlite.prepare("SELECT * FROM copyDiscoveryItems WHERE jobId = ? AND state = 'proposed'").all(id) as ItemRow[]
+      const selected = itemIds?.length ? proposed.filter(item => itemIds.includes(item.id)) : proposed
+      if (!selected.length) throw sourceError('copy_not_found', 404)
+      current.sqlite.prepare("UPDATE copyDiscoveryItems SET state = 'candidate' WHERE jobId = ? AND id IN (" + selected.map(() => '?').join(',') + ")")
+        .run(id, ...selected.map(item => item.id))
+      confirmedJobs.add(id)
+      updateJob(current, id, 'queued')
+      return view(current, id)
+    },
+    async confirmRelink(id: string, itemId: string, confirm: boolean) {
+      const current = pinSourceDb(db).db
+      const job = readJob(current, id)
+      if (['queued', 'discovering', 'verifying', 'paused'].includes(job.state) || (runningId === id && runningDb?.sqlite === current.sqlite)) throw sourceError('source_busy')
+      const item = current.sqlite.prepare('SELECT * FROM copyDiscoveryItems WHERE jobId = ? AND id = ?').get(id, itemId) as ItemRow | undefined
+      if (!item || item.state !== 'relink' || !item.mediaId) throw sourceError('copy_not_found', 404)
+      if (!confirm) throw sourceError('relink_confirmation_required', 409)
+      const card = current.sqlite.prepare('SELECT id, path FROM media WHERE id = ? AND deletedAt IS NULL').get(item.mediaId) as {id: number; path: string} | undefined
+      if (!card) throw sourceError('media_not_found', 404)
+      await applyMediaRelinks(current, [{id: card.id, oldPath: card.path, newPath: item.path, confirmedOriginal: true}])
+      updateItem(current, item.id, 'attached', [card.id], card.id)
+      return view(current, id)
+    },
+    skipRelink(id: string, itemIds?: string[]) {
+      const current = pinSourceDb(db).db
+      readJob(current, id)
+      const pending = current.sqlite.prepare("SELECT * FROM copyDiscoveryItems WHERE jobId = ? AND state = 'relink'").all(id) as ItemRow[]
+      const selected = itemIds?.length ? pending.filter(item => itemIds.includes(item.id)) : pending
+      current.drizzle.transaction(() => {
+        for (const item of selected) {
+          if (item.mediaId) current.sqlite.prepare('INSERT OR IGNORE INTO copyDiscoveryIgnored (path,version,mediaId) VALUES (?,?,?)').run(item.path, item.version, item.mediaId)
+          updateItem(current, item.id, 'dismissed', JSON.parse(item.candidateIds), item.mediaId)
+        }
+      })
+      return view(current, id)
+    },
+    skipProposed(id: string, itemIds?: string[]) {
+      const current = pinSourceDb(db).db
+      readJob(current, id)
+      const proposed = current.sqlite.prepare("SELECT * FROM copyDiscoveryItems WHERE jobId = ? AND state = 'proposed'").all(id) as ItemRow[]
+      const selected = itemIds?.length ? proposed.filter(item => itemIds.includes(item.id)) : proposed
+      current.drizzle.transaction(() => {
+        for (const item of selected) {
+          if (item.mediaId) current.sqlite.prepare('INSERT OR IGNORE INTO copyDiscoveryIgnored (path,version,mediaId) VALUES (?,?,?)').run(item.path, item.version, item.mediaId)
+          updateItem(current, item.id, 'dismissed', JSON.parse(item.candidateIds), item.mediaId)
+        }
+      })
+      return view(current, id)
+    },
     undo(id: string, itemId: string) {
       const current = pinSourceDb(db).db
       readJob(current, id)
@@ -443,6 +536,7 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
           finally { busy = false }
           if (disposed) return
         }
+        try { await reconcileLocalVolumes(current, volumes) } catch (err) { console.warn('Local volume reconcile failed:', err) }
         const job = current.sqlite.prepare(`SELECT * FROM copyDiscoveryJobs WHERE state IN ${activeStates} ORDER BY rowid LIMIT 1`).get() as JobRow | undefined
         if (!job) return
         const connections = current.sqlite.prepare('SELECT * FROM sourceConnections ORDER BY id').all()
@@ -478,7 +572,7 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
             const item = current.sqlite.prepare("SELECT * FROM copyDiscoveryItems WHERE jobId = ? AND state = 'candidate' ORDER BY rowid LIMIT 1").get(job.id) as ItemRow | undefined
             if (!item) break
             updateItem(current, item.id, 'checking', JSON.parse(item.candidateIds))
-            try { await verify(current, job, item, AbortSignal.any([signal, AbortSignal.timeout(30 * 60_000)]), assertCurrent, cache) }
+            try { await verify(current, job, item, AbortSignal.any([signal, AbortSignal.timeout(30 * 60_000)]), assertCurrent, cache, confirmedJobs.has(job.id)) }
             catch (err) {
               assertCurrent()
               updateItem(current, item.id, 'failed', JSON.parse(item.candidateIds), null, null, errorCode(err))
@@ -487,6 +581,23 @@ export function createCopyDiscoveryService(db: ApiDb, options: {
             await waitForNasForegroundIdle(signal)
             await new Promise(resolve => setImmediate(resolve))
           }
+          const proposed = current.sqlite.prepare("SELECT * FROM copyDiscoveryItems WHERE jobId = ? AND state = 'proposed'").all(job.id) as ItemRow[]
+          const attached = current.sqlite.prepare("SELECT COUNT(*) AS n FROM copyDiscoveryItems WHERE jobId = ? AND state = 'attached'").get(job.id) as {n: number}
+          const dismissed = current.sqlite.prepare("SELECT COUNT(*) AS n FROM copyDiscoveryItems WHERE jobId = ? AND state = 'dismissed'").get(job.id) as {n: number}
+          confirmedJobs.delete(job.id)
+          // A single unowned match with a live reference can still attach automatically.
+          if (proposed.length === 1 && !attached.n && !dismissed.n) {
+            updateItem(current, proposed[0].id, 'checking', JSON.parse(proposed[0].candidateIds), proposed[0].mediaId)
+            try { await verify(current, job, proposed[0], AbortSignal.any([signal, AbortSignal.timeout(30 * 60_000)]), assertCurrent, cache, true) }
+            catch (err) {
+              assertCurrent()
+              updateItem(current, proposed[0].id, 'failed', JSON.parse(proposed[0].candidateIds), proposed[0].mediaId, null, errorCode(err))
+            }
+          }
+          try {
+            const remaining = current.sqlite.prepare("SELECT path, size, mediaId, state FROM copyDiscoveryItems WHERE jobId = ? AND state = 'proposed'").all(job.id) as Array<{path: string; size: number; mediaId: number | null; state: string}>
+            suggestFromDiscoveryJob(current, {roots: JSON.parse(job.roots)}, remaining)
+          } catch { /* A mapping hint must not fail the copy check. */ }
           assertCurrent(); updateJob(current, job.id, 'completed')
         } catch (err) {
           // A disposed worker leaves durable checkpoints for the next server instance.

@@ -101,7 +101,7 @@ export function createSourceCatalogService(db: ApiDb, options: {open?: typeof op
     return launch('catalog', id, root.connectionId, async (currentDb, adapter, signal, assertCurrent, job) => {
       const files = await collectCatalog(adapter, root.rootKey, signal, n => { job.processed = n; assertCurrent() })
       assertCurrent()
-      job.result = commitCatalog(currentDb, id, files, signal)
+      job.result = await commitCatalog(currentDb, id, files, signal, adapter)
       requestAutomaticCopyDiscovery(currentDb, [{connectionId: root.connectionId, key: root.rootKey}], 'folder_update')
     })
   }

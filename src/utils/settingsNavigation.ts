@@ -1011,6 +1011,22 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ]
   },
   {
+    "key": "source_mapping",
+    "icon": "mdi-folder-swap-outline",
+    "elementId": "settings-source-mapping",
+    "tab": "maintenance",
+    "titleKey": "sourceMapping.title",
+    "searchKeys": [
+      "sourceMapping.title",
+      "sourceMapping.hint",
+      "sourceMapping.local_root",
+      "sourceMapping.connection",
+      "sourceMapping.preview",
+      "sourceMapping.confirm",
+      "sourceMapping.refresh_suggestions"
+    ]
+  },
+  {
     "key": "duplicate_options",
     "icon": "mdi-tune-variant",
     "elementId": "settings-duplicate-options",

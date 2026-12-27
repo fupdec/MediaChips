@@ -76,7 +76,7 @@ describe('complete catalog snapshots and offline tasks', () => {
     ]})
     const chips = fixture.sqlite.prepare('SELECT * FROM tagsInMedia ORDER BY mediaId, tagId').all()
     const values = fixture.sqlite.prepare('SELECT * FROM valuesInMedia ORDER BY mediaId, metaId').all()
-    adapter.list = vi.fn(async () => ({entries: [file('one.mp4', 'v2', 8), file('three.mp4')]}))
+    adapter.list = vi.fn(async () => ({entries: [file('one.mp4', 'v2', 8), file('three.mp4', 'v1', 5)]}))
     const result = await refresh(folder.id)
     expect(result).toMatchObject({state: 'completed', result: {new: 1, changed: 1, missing: 1, scanned: 2}})
     expect(repo.findAllRaw()).toHaveLength(3)

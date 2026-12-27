@@ -1,7 +1,54 @@
 # Background discovery of existing copies
 
-Open **Settings → Processing & maintenance → Find duplicates → Find and link file
-copies**, or expand **File copies** in a media card. Enter one server folder or
+## Matching a local mount to the same NAS connection
+
+If the library already has cards under a mounted NAS path such as `/Volumes/Media`,
+open **Settings → Maintenance → Find duplicates → Match source roots**.
+Choose the local folder and the saved WebDAV/NAS connection, preview the matches,
+then confirm. Files are paired by relative path and byte size. The hash of every
+file is not computed; an optional sample uses the library comparison method.
+
+Each matched card keeps its metadata and gains the second path. A later WebDAV
+import or catalog refresh does not create another card for a relative path that
+already belongs to a mapped root. Size mismatches, missing files and occupied
+paths stay in the report and are not linked silently. You can prefer the mount or
+the connection for opening; if the preferred root is unavailable, another live
+path of the same card is used. User files are not moved or deleted.
+
+Changing the mount point of the same local volume still only rewrites stored
+paths. That remap is separate from matching `/Volumes` to WebDAV, which adds a
+second way to open the same storage.
+
+When a newly connected NAS, cloud account or scanned folder already holds many
+files with the same relative path and byte size as an existing library folder,
+MediaChips suggests matching those roots. The threshold is at least eight matches
+and half of the smaller listing. The suggestion never maps roots or imports files
+by itself. Dismissing a pair remembers that choice.
+
+An unowned file matching one card is still linked automatically when that card
+has a readable location. When a check finds several such copies, they stay
+proposed until you link all of them, only the selected files, or skip. Skipping
+remembers the rejected match for that file version.
+
+If the matching card has no readable location, the found file is a moved
+original. MediaChips shows the unavailable path and the new path and waits for
+you to confirm relink. The card path is not rewritten, and the file is not added
+as a copy of the dead path, until you confirm. User files are not moved or
+deleted.
+
+Import, NAS/cloud refresh and folder scans look up known content by size and the
+library comparison method before creating a card. A repeated import of the same
+bytes attaches a location to the existing card. Two existing cards stay separate
+and produce a merge proposal: you choose the surviving card, both files stay as
+copies, and declining keeps both cards. A dismissed pair is offered again only
+after the file version changes.
+
+Find missing treats a card as present when the main path or any verified copy is
+readable. A folder scan does not offer a verified copy as a new import.
+
+
+Open **Settings → Maintenance → Find duplicates → Find and link file copies**,
+or expand **File copies** in a media card. Enter one server folder or
 file path per line and start the background search. A card-level search targets
 that card. The settings search considers every active card, across media types.
 
@@ -12,8 +59,8 @@ triggers use the same queue, verification methods and attachment rules.
 
 ## Automatic launches
 
-The three switches under **Find duplicates** are enabled by default and can be
-changed independently:
+The three switches under **Find duplicates**
+are enabled by default and can be changed independently:
 
 - **Find copies when a known source returns** checks selected local search roots
   and watched folders on the server every five seconds. An unavailable path becoming
@@ -53,11 +100,17 @@ reconnect detection runs while the server is up, independently of a browser conn
 Live local file changes use the existing folder watcher lifecycle. Scheduled remote
 reconciliation continues to use the existing server-side catalog schedule.
 
-This version recognizes returns at known paths. Volume UUID discovery and automatic
-remapping to a different drive letter or mount point are not implemented. Existing
-cards remain separate; these triggers do not add automatic metadata-card merges.
-Schema migrations `0040_copy_discovery_triggers` and `0041_copy_discovery_automation`
-preserve old manual jobs and add the persistent notification/observation state.
+Local volumes are recognized by a persistent volume ID, not only by the current
+path. If a known disk returns under a different mount point or drive letter,
+MediaChips rewrites stored local paths for that volume and then searches the
+selected roots. Cards, copy links and fingerprints stay in place. User files are
+not moved or deleted. Two simultaneously mounted clones with the same ID are left
+unchanged so their files are not mixed. A missing volume keeps every card and
+copy row; paths are updated only after that volume is observed again.
+Existing cards remain separate; these triggers do not add automatic metadata-card merges.
+Schema migrations `0040_copy_discovery_triggers`, `0041_copy_discovery_automation`
+and `0058_local_volume_identity` preserve old manual jobs and add the persistent
+notification, observation and volume-identity state.
 
 ## Verification and recovery
 
@@ -78,6 +131,7 @@ must agree with the card's retained full-hash evidence, even if those files are
 currently offline. Unchanged reference reads are reused within the running job.
 
 An unowned file matching one card is automatically added to that card's copies.
+Several matches from the same check stay proposed until you link or skip them.
 The reference and new copy are checked again for version changes before commit.
 Unavailable possible reference cards prevent an assumption of uniqueness. Multiple
 possible cards appear with their names and paths; selecting one queues a fresh
@@ -118,6 +172,11 @@ live NAS/Drive interoperability tests.
   and queues revalidation. It only accepts one of that item's reported candidates.
 - `POST .../jobs/:id/items/:itemId/undo` unlinks a successful automatic attachment
   and remembers the rejected association.
+- `POST .../jobs/:id/proposed/accept` and `POST .../jobs/:id/proposed/skip` accept
+  `{itemIds?}` for a batch of proposed matches.
+- `GET /api/source-mapping/matches` lists pending root suggestions.
+  `POST /api/source-mapping/matches/refresh` looks for overlapping sources.
+  `POST /api/source-mapping/matches/:id/dismiss` remembers that the pair is not the same storage.
 
 Coverage: `mediaSources/copyDiscovery.test.ts` exercises discovery, ambiguity,
 verification provenance, cancellation, restart, incomplete scans, library changes,
@@ -128,6 +187,9 @@ checks the settings flow, persisted results after reload and undo in the browser
 Automation coverage: `copyDiscoveryAutomation.test.ts` exercises debounce, restart,
 follow-up generations, reconnection, settings, exclusions, disconnected-root fairness
 and source removal. `migrateCopyDiscoveryAutomation.test.ts` covers old queues and
-schema-repaired migration recovery. Watcher tests preserve create events during
-ongoing writes. `copy-discovery-auto.spec.ts` verifies saved switches and a real
+schema-repaired migration recovery. `copyDiscoveryVolumes.test.ts` covers the same
+volume, a new mount path, a missing volume and a returned volume on temporary
+directories. `migrateLocalVolumeIdentity.test.ts` covers the volume-identity
+upgrade. Watcher tests preserve create events during ongoing writes.
+`copy-discovery-auto.spec.ts` verifies saved switches and a real
 bulk import that automatically attaches a copy from a previous search scope.

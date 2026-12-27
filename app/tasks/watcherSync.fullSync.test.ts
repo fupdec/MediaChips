@@ -65,7 +65,7 @@ describe('WatcherSyncEngine fullSync integration', () => {
     expect(beforeImport[0].files[0].newTotal).toBe(3)
     expect(beforeImport[0].files[0].lostTotal).toBe(0)
 
-    const imported = await runMediaBulkLiteImport(db.drizzle, {
+    const imported = await runMediaBulkLiteImport(db, {
       mediaType: {id: mediaTypeId, type: 'image', extensions: 'jpg'},
       roots: [tmpDir],
     })

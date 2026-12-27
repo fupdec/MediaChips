@@ -51,6 +51,9 @@ import { probeVideoMetadata } from '../../services/videoMetadataProbe'
 import { isImageMediaType } from '../../utils/mediaType'
 import {requestAutomaticCopyDiscovery} from '../../services/mediaSources/copyDiscoveryTriggers'
 import {pinSourceDb} from '../../services/mediaSources/context'
+import {attachMappedCopy, mappedImportConflict} from '../../services/mediaSources/sourceRootMapping'
+import {applyImportCopy, decideImportLocation, existingImportCard} from '../../services/mediaSources/importLocation'
+import {cardHasLiveLocalLocation} from '../../services/mediaSources/cardLocations'
 import { mapWithConcurrency } from '../../services/thumbEncoding'
 
 /** Parallel ffprobe / image-meta reads inside one bulk request. */
@@ -216,17 +219,66 @@ export default function createTasksMediaController(shared: TaskControllerShared)
         return buildDuplicateResponse(existingByPath, pathToFile, 'path')
       }
 
+      if (!virtualZip && storedPath) {
+        const mapped = mappedImportConflict(db, {kind: 'local', resourceKey: storedPath, size: filesize})
+        if (mapped) {
+          const mappedCard = mediaRepo.findById(mapped.mediaId)
+          if (mappedCard && !mappedCard.deletedAt) {
+            if (mapped.status === 'linked') {
+              const stats = await stat(storedPath)
+              attachMappedCopy(db, mappedCard.id, storedPath, {
+                size: stats.size, version: `${stats.dev}:${stats.ino}:${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}`,
+                name: basename, contentType: undefined,
+              })
+            }
+            return buildDuplicateResponse(mappedCard, pathToFile, 'path')
+          }
+        }
+      }
+
       let computedFingerprint: Awaited<ReturnType<typeof computeFingerprint>> = null
+
+      if (!virtualZip && storedPath) {
+        const decision = await decideImportLocation(db, {
+          path: storedPath, size: filesize,
+          mapped: {kind: 'local', resourceKey: storedPath, size: filesize},
+        })
+        if (decision.action === 'mapped-mismatch' || decision.action === 'occupied') {
+          const mapped = mappedImportConflict(db, {kind: 'local', resourceKey: storedPath, size: filesize})
+          const mappedCard = mapped ? existingImportCard(db, mapped.mediaId) : null
+          if (mappedCard) return buildDuplicateResponse(mappedCard, pathToFile, 'path')
+        }
+        if (decision.action === 'known' || decision.action === 'copy') {
+          const card = existingImportCard(db, decision.mediaId)
+          if (card) {
+            if (decision.action === 'copy' && card.path !== storedPath) {
+              const mapped = mappedImportConflict(db, {kind: 'local', resourceKey: storedPath, size: filesize})
+              await applyImportCopy(db, card.id, storedPath, {
+                size: filesize, version: '', name: basename,
+              }, mapped?.status === 'linked')
+            }
+            return buildDuplicateResponse(card, pathToFile, 'path')
+          }
+        }
+        if (decision.action === 'moved') {
+          const card = existingImportCard(db, decision.mediaId)
+          if (card) return buildDuplicateResponse(card, pathToFile, 'oshash', 'moved')
+        }
+        if (decision.action === 'duplicate-cards' || decision.action === 'ambiguous') {
+          const card = existingImportCard(db, decision.mediaIds[0])
+          if (card) return buildDuplicateResponse(card, pathToFile, 'oshash', 'duplicate')
+        }
+      }
 
       if (is_check_duplicates) {
         const fastDuplicate = findFastDuplicate(basename, filesize, mediaType, pathToFile)
         if (fastDuplicate) {
-          const existingPathExists = await fileExists(String(fastDuplicate.duplicate.path))
+          const live = await cardHasLiveLocalLocation(db, Number(fastDuplicate.duplicate.id))
           return buildDuplicateResponse(
             fastDuplicate.duplicate,
             pathToFile,
             fastDuplicate.parameter,
-            existingPathExists ? 'duplicate' : 'moved',
+            live ? 'duplicate' : 'moved',
           )
         }
 
@@ -240,12 +292,12 @@ export default function createTasksMediaController(shared: TaskControllerShared)
           computedFingerprint = fingerprintMatch?.fingerprint || null
 
           if (fingerprintMatch?.duplicate) {
-            const existingPathExists = await fileExists(String(fingerprintMatch.duplicate.path))
+            const live = await cardHasLiveLocalLocation(db, Number(fingerprintMatch.duplicate.id))
             return buildDuplicateResponse(
               fingerprintMatch.duplicate,
               pathToFile,
               fingerprintMatch.parameter,
-              existingPathExists ? 'duplicate' : 'moved',
+              live ? 'duplicate' : 'moved',
             )
           }
         }
@@ -428,7 +480,7 @@ export default function createTasksMediaController(shared: TaskControllerShared)
       }
 
       const autoTarget = pinSourceDb(db)
-      const result = await runMediaBulkLiteImport(db.drizzle, {
+      const result = await runMediaBulkLiteImport(db, {
         mediaType: mediaType && typeof mediaType === 'object'
           ? mediaType as {id?: unknown; type?: unknown; extensions?: unknown}
           : {id: mediaType},

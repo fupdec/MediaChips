@@ -72,7 +72,10 @@ export function findSimilarityGroupForTarget(db: ApiDb, targetId: number, cache?
 export function loadSimilarityItems(db: ApiDb, mediaTypeId?: number | null, mediaIds?: number[] | null): SimilarityItem[] {
   if (mediaIds != null && !mediaIds.length) return []
   // Bound pair comparisons; filtered searches can always narrow a large library.
-  const rows = queryAll<SimilarityItem>(db, `SELECT m.id, m.mediaTypeId, m.path, m.basename, m.filesize, m.oshash,
+  const rows = queryAll<SimilarityItem>(db, `SELECT m.id, m.mediaTypeId, m.path, m.basename, m.filesize,
+    COALESCE(NULLIF(m.oshash, ''), (
+      SELECT c.oshash FROM verifiedMediaCopies c WHERE c.mediaId = m.id AND c.oshash IS NOT NULL AND c.oshash != '' LIMIT 1
+    )) AS oshash,
     m.visualHash, m.visualHashTiles, COALESCE(v.width, i.width) AS width,
     COALESCE(v.height, i.height) AS height, COALESCE(m.mediaCreatedAt, m.createdAt) AS createdAt FROM media m
     LEFT JOIN videoMetadata v ON v.mediaId = m.id LEFT JOIN imageMetadata i ON i.mediaId = m.id

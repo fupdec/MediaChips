@@ -39,6 +39,13 @@ function addColumnIfMissing(
 
 const SCHEMA_REPAIRS: ColumnRepairSpec[] = [
   {table: 'offlineCopies', column: 'invalidated', definition: 'integer NOT NULL DEFAULT 0'},
+  {table: 'copyDiscoveryAutoRoots', column: 'volumeId', definition: 'text'},
+  {table: 'copyDiscoveryAutoRoots', column: 'relativeKey', definition: 'text'},
+  {table: 'verifiedMediaCopies', column: 'volumeId', definition: 'text'},
+  {table: 'verifiedMediaCopies', column: 'relativePath', definition: 'text'},
+  {table: 'media', column: 'volumeId', definition: 'text'},
+  {table: 'media', column: 'relativePath', definition: 'text'},
+  {table: 'localVolumes', column: 'previousMountPath', definition: 'text'},
   {table: 'copyDiscoveryJobs', column: 'triggers', definition: "text NOT NULL DEFAULT '[]'"},
   {table: 'copyDiscoveryJobs', column: 'prunedCounts', definition: 'text'},
   {table: 'verifiedMediaCopies', column: 'oshash', definition: 'text'},
@@ -190,9 +197,26 @@ export function repairSchemaColumns(sqlite: Database.Database): string[] {
 }
 
 const MISSING_TABLE_DDL: Record<string, string> = {
+  localVolumes: `CREATE TABLE localVolumes (
+    id TEXT PRIMARY KEY NOT NULL, mountPath TEXT NOT NULL, previousMountPath TEXT, label TEXT, observedAt INTEGER)`,
+  storageSources: `CREATE TABLE storageSources (
+    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, preferredAliasId TEXT, createdAt TEXT NOT NULL)`,
+  storageSourceAliases: `CREATE TABLE storageSourceAliases (
+    id TEXT PRIMARY KEY NOT NULL, sourceId TEXT NOT NULL REFERENCES storageSources(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, connectionId TEXT NOT NULL DEFAULT '', rootKey TEXT NOT NULL, createdAt TEXT NOT NULL)`,
+  mediaMergeProposals: `CREATE TABLE mediaMergeProposals (
+    id TEXT PRIMARY KEY NOT NULL, cardIds TEXT NOT NULL, versions TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'pending', createdAt TEXT NOT NULL)`,
+  storageSourceSuggestions: `CREATE TABLE storageSourceSuggestions (
+    id TEXT PRIMARY KEY NOT NULL, leftKind TEXT NOT NULL, leftConnectionId TEXT NOT NULL DEFAULT '',
+    leftRootKey TEXT NOT NULL, rightKind TEXT NOT NULL, rightConnectionId TEXT NOT NULL DEFAULT '',
+    rightRootKey TEXT NOT NULL, matchCount INTEGER NOT NULL, localCount INTEGER NOT NULL,
+    remoteCount INTEGER NOT NULL, overlap INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
+    createdAt TEXT NOT NULL)`,
   copyDiscoveryAutoRoots: `CREATE TABLE copyDiscoveryAutoRoots (
     id TEXT PRIMARY KEY NOT NULL, connectionId TEXT, key TEXT NOT NULL, excluded TEXT NOT NULL DEFAULT '[]',
-    origin TEXT NOT NULL, monitor INTEGER NOT NULL DEFAULT 1, available INTEGER, identity TEXT, observedAt INTEGER)`,
+    origin TEXT NOT NULL, monitor INTEGER NOT NULL DEFAULT 1, available INTEGER, identity TEXT, observedAt INTEGER,
+    volumeId TEXT, relativeKey TEXT)`,
   copyDiscoveryAutoRequests: `CREATE TABLE copyDiscoveryAutoRequests (
     rootId TEXT PRIMARY KEY NOT NULL REFERENCES copyDiscoveryAutoRoots(id) ON DELETE CASCADE,
     reasons TEXT NOT NULL, generation INTEGER NOT NULL DEFAULT 1, firstAt INTEGER NOT NULL, dueAt INTEGER NOT NULL,
@@ -863,10 +887,21 @@ export function repairMissingIndexes(sqlite: Database.Database): string[] {
     ['copyDiscoveryItems', 'copy_discovery_item_path_idx', 'CREATE UNIQUE INDEX copy_discovery_item_path_idx ON copyDiscoveryItems(jobId, path)'],
     ['copyDiscoveryItems', 'copy_discovery_pending_idx', 'CREATE INDEX copy_discovery_pending_idx ON copyDiscoveryItems(jobId, state)'],
     ['verifiedMediaCopies', 'verified_media_copies_size_idx', 'CREATE INDEX verified_media_copies_size_idx ON verifiedMediaCopies(size)'],
+    ['localVolumes', 'local_volumes_mount_idx', 'CREATE INDEX local_volumes_mount_idx ON localVolumes(mountPath)'],
+    ['storageSourceAliases', 'storage_source_aliases_source_idx', 'CREATE INDEX storage_source_aliases_source_idx ON storageSourceAliases(sourceId)'],
+    ['storageSourceAliases', 'storage_source_aliases_root_idx', 'CREATE UNIQUE INDEX storage_source_aliases_root_idx ON storageSourceAliases(kind, connectionId, rootKey)'],
+    ['storageSourceSuggestions', 'storage_source_suggestions_pair_idx', 'CREATE UNIQUE INDEX storage_source_suggestions_pair_idx ON storageSourceSuggestions(leftKind, leftConnectionId, leftRootKey, rightKind, rightConnectionId, rightRootKey)'],
+    ['mediaMergeProposals', 'media_merge_proposals_cards_idx', 'CREATE UNIQUE INDEX media_merge_proposals_cards_idx ON mediaMergeProposals(cardIds, versions)'],
   ]
   for (const [table, name, ddl] of discoveryIndexes) {
     if (hasTable(sqlite, table) && !hasIndex(sqlite, name)) { sqlite.exec(ddl); repaired.push(name) }
   }
+  ensureIndex('verifiedMediaCopies', 'verified_media_copies_volume_idx',
+    'CREATE INDEX IF NOT EXISTS verified_media_copies_volume_idx ON verifiedMediaCopies(volumeId)',
+    {requireColumns: ['volumeId']})
+  ensureIndex('media', 'media_volume_idx',
+    'CREATE INDEX IF NOT EXISTS media_volume_idx ON media(volumeId)',
+    {requireColumns: ['volumeId']})
 
   if (hasTable(sqlite, 'verifiedMediaCopies') && !hasIndex(sqlite, 'verified_media_copies_path_idx')) {
     sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS verified_media_copies_path_idx ON verifiedMediaCopies (mediaId, path)')

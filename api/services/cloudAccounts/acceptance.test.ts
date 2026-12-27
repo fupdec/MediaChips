@@ -131,7 +131,7 @@ describe.each(['gdrive', 'onedrive', 'dropbox'] as const)('%s shared acceptance 
     const metadata = await json(`/${first.id}/metadata?key=${encodeURIComponent(key)}`)
     expect(metadata).toMatchObject({name: 'sample.mp4', size: 10, contentType: 'video/mp4', mediaMetadata: {duration: 2}})
     const added = await json(`/${first.id}/import`, {key}), other = await json(`/${second.id}/import`, {key})
-    expect(added.id).not.toBe(other.id)
+    expect(other).toMatchObject({id: added.id, created: false})
     const repo = createMediaRepository(db.drizzle)
     repo.updateById(added.id, {name: 'My title', rating: 4})
     expect(await json(`/${first.id}/import`, {key})).toMatchObject({id: added.id, created: false, title: 'My title'})
@@ -140,7 +140,9 @@ describe.each(['gdrive', 'onedrive', 'dropbox'] as const)('%s shared acceptance 
     expect(parseCloudMediaPath(repo.findById(added.id)!.path)).toMatchObject({connectionId: first.id, provider, resourceKey: key})
     expect(isRemoteMediaPath(repo.findById(added.id)!.path)).toBe(true)
     expect(resolveMediaLocation(db, added.id)).toMatchObject({provider, connection: {id: first.id}})
-    expect(copyCandidates(db, added.id)[0]).toMatchObject({provider, path: repo.findById(added.id)!.path})
+    expect(copyCandidates(db, added.id)).toEqual(expect.arrayContaining([
+      expect.objectContaining({provider, path: repo.findById(added.id)!.path}),
+    ]))
     const tokens = fixture.sqlite.prepare(`SELECT ${CATALOG_SOURCE_TOKENS_SQL} AS tokens FROM media WHERE id = ?`).get(added.id) as {tokens: string}
     expect(JSON.parse(tokens.tokens)).toEqual(expect.arrayContaining([provider, `connection:${first.id}`]))
     const playable = await json(`/media/${added.id}/playable`)

@@ -228,11 +228,13 @@ async function getDuplicateCounts(db: ApiDb) {
     FROM media m
     WHERE m.filesize > 0
       AND m.filesize IN (
-        SELECT filesize
-        FROM media
-        WHERE filesize > 0
-        GROUP BY filesize
-        HAVING COUNT(*) > 1
+        SELECT filesize FROM (
+          SELECT m.id, m.filesize FROM media m WHERE m.filesize > 0 AND m.deletedAt IS NULL
+          UNION
+          SELECT m.id, c.size AS filesize FROM verifiedMediaCopies c JOIN media m ON m.id = c.mediaId
+          WHERE m.deletedAt IS NULL AND c.size > 0
+        ) GROUP BY filesize
+        HAVING COUNT(DISTINCT id) > 1
       )
   `) as {count?: number} | undefined
 
@@ -242,12 +244,13 @@ async function getDuplicateCounts(db: ApiDb) {
     WHERE m.oshash IS NOT NULL
       AND m.oshash != ''
       AND m.oshash IN (
-        SELECT oshash
-        FROM media
-        WHERE oshash IS NOT NULL
-          AND oshash != ''
-        GROUP BY oshash
-        HAVING COUNT(*) > 1
+        SELECT oshash FROM (
+          SELECT m.id, m.oshash FROM media m WHERE m.deletedAt IS NULL AND m.oshash IS NOT NULL AND m.oshash != ''
+          UNION
+          SELECT m.id, c.oshash FROM verifiedMediaCopies c JOIN media m ON m.id = c.mediaId
+          WHERE m.deletedAt IS NULL AND c.oshash IS NOT NULL AND c.oshash != ''
+        ) GROUP BY oshash
+        HAVING COUNT(DISTINCT id) > 1
       )
   `) as {count?: number} | undefined
 

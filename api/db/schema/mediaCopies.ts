@@ -17,9 +17,12 @@ export const verifiedMediaCopies = sqliteTable('verifiedMediaCopies', {
   contentType: text('contentType').notNull(),
   availability: text('availability').$type<SourceAvailability>().notNull().default('unknown'),
   verifiedAt: text('verifiedAt').notNull(),
+  volumeId: text('volumeId'),
+  relativePath: text('relativePath'),
 }, t => ({
   pathIdx: uniqueIndex('verified_media_copies_path_idx').on(t.mediaId, t.path),
   lookupPathIdx: index('verified_media_copies_lookup_path_idx').on(t.path),
+  volumeIdx: index('verified_media_copies_volume_idx').on(t.volumeId),
 }))
 
 export const mediaCopyPreferences = sqliteTable('mediaCopyPreferences', {

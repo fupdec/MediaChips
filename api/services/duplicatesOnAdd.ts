@@ -1,13 +1,12 @@
-import {canUseProFeature} from './proAccess'
 import type {ApiDb} from '../types/db'
 import {createSettingsRepository} from '../db/repositories/settings'
 import {pinSourceDb} from './mediaSources/context'
 import {backfillMediaFingerprint} from './mediaFingerprintBackfill'
 import {onLibraryRestoreStart, runLibraryBackgroundTask} from './libraryMaintenance'
-import {createSimilarityTargetCache, findSimilarityGroupForTarget, readDuplicatePolicy, type SimilarityTargetCache} from './duplicateSimilarity'
+import {createSimilarityTargetCache, findSimilarityGroupForTarget, type SimilarityTargetCache} from './duplicateSimilarity'
 import {mergeMediaItems} from './mediaMerge'
+import {recordMergeProposal} from './mediaMergeProposal'
 import {mapWithConcurrency} from './thumbEncoding'
-import {apiErrorMessage} from '../types/errors'
 import {
   DUPLICATES_ON_ADD_CURSOR_SETTING,
   DUPLICATES_ON_ADD_PAUSED_SETTING,
@@ -195,22 +194,8 @@ export function createDuplicatesOnAdd(db: ApiDb, options: {
     const group = findSimilarityGroupForTarget(current, row.id, cache)
     if (!group || group.itemIds.length < 2) return false
     const name = row.name || row.path
-    const policy = readDuplicatePolicy(current)
-    const sourceIds = group.itemIds.filter(id => id !== group.originalId)
-    // Only exact copies merge without review; other versions are reported as found.
-    if (canUseProFeature('duplicate_automerge') && policy.autoMerge && policy.files === 'keep' && group.similarity.every(match => match.level === 'exact')) {
-      try {
-        const merged = await (options.merge || mergeMediaItems)(current, {
-          survivorId: group.originalId, sourceIds, similarity: true, signal: controller.signal,
-        })
-        push(current, {kind: 'merged', mediaId: row.id, name, itemIds: group.itemIds, survivorId: merged.survivor.id})
-        return true
-      } catch (err) {
-        if (controller.signal.aborted) throw err
-        push(current, {kind: 'found', mediaId: row.id, name, itemIds: group.itemIds, reason: apiErrorMessage(err) || String(err)})
-        return false
-      }
-    }
+    // Two existing cards stay separate until the user confirms a merge.
+    recordMergeProposal(current, group.itemIds)
     push(current, {kind: 'found', mediaId: row.id, name, itemIds: group.itemIds})
     return false
   }

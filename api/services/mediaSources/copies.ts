@@ -1,5 +1,5 @@
 import {parseCloudMediaPath, cloudMediaPath} from '../../../shared/cloudAccounts'
-import type {CopyVerificationMethod} from '../../../shared/copyVerification'
+import type {CopyFingerprintMethod, CopyVerificationMethod} from '../../../shared/copyVerification'
 import {copyVerificationMethod} from './copyVerification'
 import {computeSourceOshash} from './oshash'
 import {createHash, randomUUID} from 'crypto'
@@ -17,12 +17,14 @@ import {DEFAULT_DRIVE_CONNECTION_ID} from '../../../shared/mediaSources'
 import {mediaFileContentType} from '../../../shared/mediaFormats'
 import type {MediaCopy, MediaCopies} from '../../../shared/mediaCopies'
 import {createLocalOriginalAdapter, localOriginalKey} from './localAdapter'
+import {resolveLocalPath} from './localVolumeRemap'
 import {openSource, pinSourceDb, sourceError} from './context'
 import {nasVersionMatches} from './locations'
 import type {SourceReadAdapter, SourceObject, SourceRead} from './adapter'
 import {offlinePlayback, getOfflineFile, sendOfflineFile} from './offline'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
 import {playbackSourceInfo} from './playbackSourceInfo'
+import {preferredAliasForCopy} from './storagePreference'
 
 type VerifiedCopy = typeof verifiedMediaCopies.$inferSelect
 export type CopyCandidate = MediaCopy & {version: string; stored?: VerifiedCopy}
@@ -33,7 +35,20 @@ export const openCopySource: OpenCopySource = async (db, path, signal) => {
   const nas = parseNasMediaPath(path)
   const drive = parseDriveMediaPath(path)
   if (nas || drive) return {adapter: await openSource(db, nas?.connectionId || DEFAULT_DRIVE_CONNECTION_ID, signal), key: nas?.relativePath || drive!}
-  return {adapter: createLocalOriginalAdapter(), key: localOriginalKey(path)}
+  const local = await resolveLocalPath(db, path)
+  return {adapter: createLocalOriginalAdapter(), key: localOriginalKey(local)}
+}
+/** Fingerprint reads must not close a session owned by the caller. */
+export function retainSourceAdapter(adapter: SourceReadAdapter): SourceReadAdapter {
+  return {
+    get provider() { return adapter.provider },
+    get capabilities() { return adapter.capabilities },
+    list: (resourceKey, pageToken, signal) => adapter.list(resourceKey, pageToken, signal),
+    stat: (resourceKey, signal) => adapter.stat(resourceKey, signal),
+    read: (resourceKey, rangeHeader, signal) => adapter.read(resourceKey, rangeHeader, signal),
+    thumbnail: adapter.thumbnail ? (resourceKey, signal) => adapter.thumbnail!(resourceKey, signal) : undefined,
+    close() {},
+  }
 }
 const provider = (path: string): MediaCopy['provider'] => parseCloudMediaPath(path)?.provider || (parseNasMediaPath(path) ? 'nas' : parseDriveMediaPath(path) ? 'gdrive' : 'local')
 /** NAS card paths carry a `?v=` revision; copies are keyed without it. */
@@ -119,11 +134,11 @@ type CopyFingerprint = {
   file: SourceObject
   sha256: string
   oshash: string | null
-  verificationMethod: CopyVerificationMethod
+  verificationMethod: CopyFingerprintMethod
 }
 
 /** The fast mode owns fresh range sessions and never requests a complete large file. */
-export async function fingerprintCopy(db: ApiDb, path: string, method: CopyVerificationMethod, signal: AbortSignal,
+export async function fingerprintCopy(db: ApiDb, path: string, method: CopyFingerprintMethod, signal: AbortSignal,
   assertCurrent: () => void, open: OpenCopySource): Promise<CopyFingerprint> {
   const first = await open(db, path, signal)
   let transferred = false
@@ -267,7 +282,8 @@ export async function verifyCopiesForMerge(db: ApiDb, ids: number[], signal: Abo
         version: file.version, sha256: retainedSha256, oshash, relationship: copy.stored?.relationship || 'copy',
         verificationMethod: retainedSha256 ? 'sha256' : verificationMethod, size: file.size,
         contentType: mediaFileContentType(file.name) || file.contentType,
-        availability: 'available', verifiedAt: !sha256 && retainedSha256 && copy.stored ? copy.stored.verifiedAt : new Date().toISOString()})
+        availability: 'available', verifiedAt: !sha256 && retainedSha256 && copy.stored ? copy.stored.verifiedAt : new Date().toISOString(),
+        volumeId: copy.stored?.volumeId || null, relativePath: copy.stored?.relativePath || null})
     }
   }
   if (!result.length && !(trustUnavailable && unavailable.length)) throw sourceError('copy_not_found', 404)
@@ -293,7 +309,8 @@ export async function verifyCopiesForMerge(db: ApiDb, ids: number[], signal: Abo
       sha256: copy.stored?.sha256 || '', oshash, relationship: copy.stored?.relationship || 'copy',
       verificationMethod: copy.stored?.verificationMethod || 'oshash', size,
       contentType: copy.stored?.contentType || mediaFileContentType(copy.path) || 'application/octet-stream',
-      availability: 'unavailable', verifiedAt: copy.stored?.verifiedAt || new Date().toISOString()})
+      availability: 'unavailable', verifiedAt: copy.stored?.verifiedAt || new Date().toISOString(),
+      volumeId: copy.stored?.volumeId || null, relativePath: copy.stored?.relativePath || null})
   }
   return {copies: result, unavailablePaths, method, localMissing, reused, assertUnchanged() {
     pinned.assertCurrent(); signal.throwIfAborted()
@@ -329,7 +346,9 @@ export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: Abo
   const verified = copies.some(copy => copy.verified)
   const cardPath = db.drizzle.select({path: media.path}).from(media).where(eq(media.id, mediaId)).get()!.path
   const ordered = copies.filter(copy => verified ? copy.verified : canonicalPath(copy.path) === canonicalPath(cardPath) || copies.length === 1).sort((a, b) =>
-    Number(b.id === preferred) - Number(a.id === preferred) || Number(b.provider === 'local') - Number(a.provider === 'local'))
+    Number(b.id === preferred) - Number(a.id === preferred)
+    || Number(Boolean(preferredAliasForCopy(db, b.path))) - Number(Boolean(preferredAliasForCopy(db, a.path)))
+    || Number(b.provider === 'local') - Number(a.provider === 'local'))
   for (const copy of ordered) {
     let adapter: SourceReadAdapter | undefined
     try {
@@ -351,7 +370,7 @@ export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: Abo
         const method = copyVerificationMethod(db)
         const useFull = method === 'sha256' && Boolean(copy.stored.sha256)
         // A copy kept without a fingerprint is adopted on return: same size, and a sibling's oshash when one exists.
-        const trusted = copy.version === TRUSTED_COPY_VERSION
+        const trusted = copy.version === TRUSTED_COPY_VERSION || copy.stored.verificationMethod === 'mapped'
         if (trusted && copy.stored.size > 0 && file.size !== copy.stored.size) throw sourceError('copy_content_mismatch')
         const expectedSize = copy.stored.size || file.size
         const expectedOshash = copy.stored.oshash || copies.find(row => row.id !== copy.id && row.stored?.oshash && row.stored.size === expectedSize)?.stored?.oshash
@@ -369,7 +388,7 @@ export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: Abo
         copy.version = checked.file.version
         copy.stored = {...copy.stored, version: checked.file.version, size: checked.file.size, sha256: checked.sha256, oshash: checked.oshash, verificationMethod: checked.verificationMethod}
         file = checked.file
-      } else if (copy.stored && !copy.stored.oshash && file.size > 8 && copyVerificationMethod(db) === 'oshash') {
+      } else if (copy.stored && copy.stored.verificationMethod !== 'mapped' && !copy.stored.oshash && file.size > 8 && copyVerificationMethod(db) === 'oshash') {
         // Seed a cheap baseline for legacy SHA-verified rows while their original version still matches.
         adapter.close(); adapter = undefined
         const checked = await fingerprintCopy(db, copy.path, 'oshash', signal, pinned.assertCurrent, open)
@@ -515,7 +534,8 @@ export async function attachLocalMediaCopy(db: ApiDb, mediaId: number, path: str
     const copies = [...verification.copies, {id: randomUUID(), path, relationship: reference.relationship, sha256: checked.sha256, oshash: checked.oshash,
       verificationMethod: checked.verificationMethod, version: checked.file.version, size: checked.file.size,
       contentType: mediaFileContentType(checked.file.name) || checked.file.contentType,
-      availability: 'available' as const, verifiedAt: new Date().toISOString()}]
+      availability: 'available' as const, verifiedAt: new Date().toISOString(),
+      volumeId: null, relativePath: null}]
     for (const copy of copies) tx.insert(verifiedMediaCopies).values({...copy, mediaId})
       .onConflictDoUpdate({target: [verifiedMediaCopies.mediaId, verifiedMediaCopies.path], set: {
         sha256: copy.sha256, oshash: copy.oshash, verificationMethod: copy.verificationMethod,

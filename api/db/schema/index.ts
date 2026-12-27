@@ -41,6 +41,10 @@ export {sceneIdentifications} from './sceneIdentifications'
 
 export {copyDiscoveryJobs, copyDiscoveryItems, copyDiscoveryIgnored} from './copyDiscovery'
 
-export {copyDiscoveryAutoRoots, copyDiscoveryAutoRequests} from './copyDiscoveryAutomation'
+export {copyDiscoveryAutoRoots, copyDiscoveryAutoRequests, localVolumes} from './copyDiscoveryAutomation'
+
+export {storageSources, storageSourceAliases, storageSourceSuggestions} from './storageSources'
+
+export {mediaMergeProposals} from './mediaMergeProposals'
 
 export {automaticTagAssignments, automaticTagScans} from './automaticTags'

@@ -73,8 +73,8 @@ describe('duplicatesOnAdd', () => {
     await worker.tick()
     const {events} = worker.events()
     expect(events).toHaveLength(1)
-    expect(events[0]).toMatchObject({kind: 'merged', mediaId: 3})
-    expect(merge).toHaveBeenCalledTimes(1)
+    expect(events[0]).toMatchObject({kind: 'found', mediaId: 3})
+    expect(merge).not.toHaveBeenCalled()
   })
 
   it('reports duplicates without auto-merging when Pro access has expired', async () => {

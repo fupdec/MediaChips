@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- If a card has no readable location and the same file is found elsewhere, MediaChips asks you to confirm relink. The card path is not rewritten until you confirm, and the file is not attached as a copy of the dead path.
+- Import and folder refresh look up known content before creating a card. The same bytes under another path become a location of the existing card.
+- When two cards share the same bytes, MediaChips shows a merge proposal. Both files stay as copies of the card you keep. Declining leaves both cards in place.
+- You can match a local NAS mount to the same WebDAV or NAS connection. Existing cards gain the second path by relative folder and size, without a full re-import or hashing every file. Import and folder refresh reuse those cards. You can choose whether to open files through the mount or the connection.
+- When another source already holds many files with the same relative path and size, MediaChips suggests matching those roots. The suggestion waits for you; dismissed pairs are not offered again.
+
 ### Changed
 
+- Match source roots is laid out as two sides: the local folder and the saved connection. You can pick mounted volumes, browse folders, preview matches as counts, and see which files will not be linked.
+- Finding several copies of existing cards now asks whether to link all of them, only the selected files, or skip. A single unambiguous copy can still be linked automatically. Two existing cards stay separate until you confirm a merge.
+- Find missing treats a card as present when a verified copy is still readable. A folder scan does not offer a verified copy as a new import.
 - Finding file copies uses one block: the path list, saved sources, folder picker and start button are together. Choosing a saved source adds its path right away; the folder button next to it opens that source.
 - Docker and NAS start with one command: `docker compose up -d`, then open the page and set a password. Media folders are mounted as `/media/...`.
 - Docker Compose has one setting for who can reach the port. The default still lets phones on the same Wi-Fi in (over IPv4); `MEDIA_CHIPS_BIND_IP=127.0.0.1` keeps it on this computer, for an HTTPS reverse proxy or a server with a public IP. See "Network access" in DOCKER.md.
@@ -16,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Docker image no longer includes the browser and WebAssembly builds of ONNX Runtime and Transformers.js (about 109 MB). AI search, translation and faces use the native runtime as before.
 - The Docker image no longer includes the OpenGL drivers that came with the system ffmpeg (about 160 MB). The ffmpeg build and its codecs are the same.
 - Image thumbnails, crops and tag pictures are made by one image library (sharp) for every format. BMP files, which sharp cannot open, are decoded by a small separate package, so their thumbnails now match the quality of other formats. Jimp is no longer bundled.
+- OneDrive and Dropbox are no longer marked as beta.
 
 ### Fixed
 
@@ -53,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Copy discovery remembers a persistent ID for each local volume. If a disk comes back under a different folder or drive letter, known cards and copies are found at the new paths without rewriting them by hand. Files are not moved or deleted.
 - Comics on NAS, WebDAV and cloud sources can be opened in the built-in reader. CBZ and CBT pages are read without downloading the whole archive; CBR and CB7 use a temporary copy inside the library cache.
 - Library search now locates cards in the current grouped order on the server and scrolls virtual rows into view. Saved views retain required filters and zero duration limits. Bulk rating validation, touch previews, mobile scroll behavior and selection toolbar sizing have been tightened.
 

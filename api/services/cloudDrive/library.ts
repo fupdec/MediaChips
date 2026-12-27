@@ -13,6 +13,9 @@ import type {CloudDriveService} from './index'
 import {createDriveSourceAdapter} from '../mediaSources/driveAdapter'
 import {resolveMediaLocation, recordDriveLocation, ensureDriveConnection} from '../mediaSources/locations'
 import {invalidateMediaDerivedCaches} from '../mediaCacheInvalidation'
+import {applyImportCopy, decideImportLocation, existingImportCard} from '../mediaSources/importLocation'
+import {openCopySource, retainSourceAdapter, type OpenCopySource} from '../mediaSources/copies'
+import {mappedImportConflict} from '../mediaSources/sourceRootMapping'
 
 export function driveLibraryFile(db: ApiDb, id: number) {
   const row = createMediaRepository(db.drizzle).findById(id)
@@ -42,7 +45,8 @@ export async function importDriveFile(db: ApiDb, service: CloudDriveService, fil
   DriveFileIdSchema.parse(fileId)
   if (!service.status().authenticated) throw Object.assign(new Error('Connect Google Drive first.'), {code: 'auth_required', status: 409})
   const sqlite = db.sqlite
-  const file = await createDriveSourceAdapter(service.transport).stat(fileId)
+  const driveAdapter = createDriveSourceAdapter(service.transport)
+  const file = await driveAdapter.stat(fileId)
   if (db.sqlite !== sqlite) throw Object.assign(new Error('The active library changed.'), {status: 409})
   const kind = remoteImportKind(file.name)
   if (!kind || (kind !== 'comic' && !file.contentType.startsWith(`${kind}/`)) || !Number.isSafeInteger(file.size) || file.size <= 0) {
@@ -56,6 +60,43 @@ export async function importDriveFile(db: ApiDb, service: CloudDriveService, fil
   if (trashed) throw Object.assign(new Error('Restore this file from Trash before importing it again.'), {status: 409})
   const previous = repo.findByPathVariants([mediaPath])
   if (previous?.deletedAt) throw Object.assign(new Error('Restore this file from Trash before importing it again.'), {status: 409})
+  if (previous && !previous.deletedAt) {
+    const result = db.drizzle.transaction(() => {
+      fillCloudMediaMetadata(db, previous.id, kind, file)
+      recordDriveLocation(db, previous.id, fileId, file.version)
+      return {id: previous.id, title: previous.name || file.name, created: false}
+    })
+    invalidateMediaDerivedCaches()
+    requestAutomaticCopyDiscovery(db, [{connectionId: DEFAULT_DRIVE_CONNECTION_ID, key: fileId}], 'import')
+    return result
+  }
+  const mapped = mappedImportConflict(db, {kind: 'gdrive', connectionId: DEFAULT_DRIVE_CONNECTION_ID, resourceKey: file.resourceKey, size: file.size})
+  if (mapped?.status === 'size_mismatch' || mapped?.status === 'occupied') {
+    throw Object.assign(new Error(mapped.status === 'occupied' ? 'This path already belongs to another card.' : 'The mapped file has a different size.'), {status: 409})
+  }
+  const liveAdapter = retainSourceAdapter(driveAdapter)
+  const openFound: OpenCopySource = async (current, filePath, openSignal) => {
+    const driveId = parseDriveMediaPath(filePath)
+    if (driveId) return {adapter: liveAdapter, key: driveId}
+    return openCopySource(current, filePath, openSignal)
+  }
+  const decision = await decideImportLocation(db, {
+    path: mediaPath, size: file.size,
+    mapped: {kind: 'gdrive', connectionId: DEFAULT_DRIVE_CONNECTION_ID, resourceKey: file.resourceKey, size: file.size},
+    open: openFound,
+  })
+  if (decision.action === 'known' || decision.action === 'copy') {
+    const existing = existingImportCard(db, decision.mediaId)
+    if (existing) {
+      if (decision.action === 'copy') await applyImportCopy(db, existing.id, mediaPath, file, mapped?.status === 'linked', openFound)
+      invalidateMediaDerivedCaches()
+      return {id: existing.id, title: existing.name || file.name, created: false}
+    }
+  }
+  if (decision.action === 'moved') throw Object.assign(new Error('This file matches a card whose locations are unavailable. Confirm relink instead of importing a second card.'), {status: 409, code: 'relink_required'})
+  if (decision.action === 'duplicate-cards' || decision.action === 'ambiguous' || decision.action === 'mapped-mismatch' || decision.action === 'occupied') {
+    throw Object.assign(new Error('This file matches existing cards. Review the merge proposal instead of creating another card.'), {status: 409, code: 'duplicate_cards'})
+  }
   const result = db.drizzle.transaction(() => {
     const {row, created} = repo.findOrCreateByPath(mediaPath, {
       name: file.name, basename: file.name, ext: path.posix.extname(file.name).slice(1).toLowerCase(),

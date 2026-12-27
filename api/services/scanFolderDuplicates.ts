@@ -179,9 +179,23 @@ async function* iterateScanFolderDuplicates(db: ApiDb, options: ScanFolderOption
     }
   }
 
+  const cataloged = queryAll<{id: number; path: string}>(db, `
+    SELECT m.id, m.path FROM media m WHERE m.deletedAt IS NULL
+    UNION ALL SELECT m.id, c.path FROM verifiedMediaCopies c JOIN media m ON m.id = c.mediaId
+    WHERE m.deletedAt IS NULL
+  `)
+  const alreadyCataloged = files.filter(file => cataloged.some(row => pathsEquivalent(row.path, file.path)))
   const candidateSet = selectDuplicateCandidatePaths(files, bySize, libraryBySizeBasename, libraryBySize)
-  const candidates = files.filter((file) => candidateSet.has(file.path))
-  const inLibrary: InLibraryHit[] = []
+  const candidates = files.filter((file) => candidateSet.has(file.path) && !alreadyCataloged.some(row => pathsEquivalent(row.path, file.path)))
+  const inLibrary: InLibraryHit[] = alreadyCataloged.map(file => {
+    const owner = cataloged.find(row => pathsEquivalent(row.path, file.path))
+    return {
+      path: file.path,
+      libraryPath: owner?.path || file.path,
+      libraryId: Number(owner?.id || 0),
+      parameter: 'path' as const,
+    }
+  }).filter(hit => hit.libraryId)
 
   const fingerprintByPath = new Map<string, {kind: string; value: string}>()
 

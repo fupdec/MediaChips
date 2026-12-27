@@ -153,7 +153,7 @@ const view = computed<View>(() => {
   const section = props.sectionId
   if (section === 'settings-library-health-guide') return 'overview'
   if (section === 'settings-find-missing-media' || section === 'settings-bulk-paths') return 'missing'
-  if (section === 'settings-find-duplicates' || section === 'settings-copy-discovery' || section === 'settings-duplicate-options' || section === VISUAL_HASH_BACKFILL.elementId || section === FINGERPRINT_BACKFILL.elementId) return 'duplicates'
+  if (section === 'settings-find-duplicates' || section === 'settings-copy-discovery' || section === 'settings-source-mapping' || section === 'settings-duplicate-options' || section === VISUAL_HASH_BACKFILL.elementId || section === FINGERPRINT_BACKFILL.elementId) return 'duplicates'
   if (section === 'settings-detect-faces') return 'faces'
   if (section === 'settings-clear-generated-images' || section === 'settings-library-reset') return 'cleanup'
   if (section) return 'tools'

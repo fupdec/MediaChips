@@ -23,6 +23,7 @@ describe('settings navigation compatibility', () => {
     ['files', 'watched_folders', 'connections', 'settings-watched-folders'],
     ['database', 'find_duplicates', 'maintenance', 'settings-find-duplicates'],
     ['database', 'find_missing', 'maintenance', 'settings-find-missing-media'],
+    ['maintenance', 'source_mapping', 'maintenance', 'settings-source-mapping'],
     ['database', 'backups', 'database', 'database_backups'],
     ['database', 'library_reset', 'maintenance', 'settings-library-reset'],
     ['database', 'oshash_backfill', 'maintenance', 'settings-fingerprint-backfill'],

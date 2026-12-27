@@ -16,4 +16,8 @@ export const copyDiscoveryApi = {
   retry: (id: string) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/retry`),
   choose: (id: string, itemId: string, mediaId: number) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/items/${itemId}/choose`, {mediaId}),
   undo: (id: string, itemId: string) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/items/${itemId}/undo`),
+  acceptProposed: (id: string, itemIds?: string[]) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/proposed/accept`, {itemIds}),
+  skipProposed: (id: string, itemIds?: string[]) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/proposed/skip`, {itemIds}),
+  confirmRelink: (id: string, itemId: string) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/items/${itemId}/relink`, {confirm: true}),
+  skipRelink: (id: string, itemIds?: string[]) => apiClient.post<CopyDiscoveryJob>(`${base}/${id}/relink/skip`, {itemIds}),
 }

@@ -4,8 +4,10 @@ import type {ApiDb} from '../../types/db'
 import type {CopyDiscoveryTrigger, CopyDiscoveryInput} from '../../../shared/copyDiscovery'
 import {pinSourceDb} from './context'
 import {copyTriggerEnabled, requestAutomaticCopyDiscovery, rememberCopyDiscoveryRoot, type AutomaticRoot} from './copyDiscoveryTriggers'
+import {reconcileLocalVolumes} from './localVolumeRemap'
+import {productionLocalVolumeRuntime, type LocalVolumeRuntime} from './localVolumeIdentity'
 
-type AutoRoot = {id: string; connectionId: string | null; key: string; excluded: string; origin: string; monitor: number; available: number | null; identity: string | null}
+type AutoRoot = {id: string; connectionId: string | null; key: string; excluded: string; origin: string; monitor: number; available: number | null; identity: string | null; volumeId?: string | null; relativeKey?: string | null}
 type AutoRequest = {rootId: string; reasons: string; generation: number; jobId: string | null; submittedGeneration: number | null; expanded: number}
 const rootInput = (root: AutoRoot): AutomaticRoot => ({key: root.key, ...(root.connectionId ? {connectionId: root.connectionId} : {}),
   ...(JSON.parse(root.excluded).length ? {excluded: JSON.parse(root.excluded)} : {})})
@@ -23,7 +25,7 @@ export const MONITORED_ROOT_RESCAN_INTERVAL_MS = 10 * 60_000
 export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
   create(input: CopyDiscoveryInput, triggers?: CopyDiscoveryTrigger[]): {id: string}
   appendToQueued?(input: CopyDiscoveryInput, triggers: CopyDiscoveryTrigger[]): string | null
-}, options: {now?: () => number; probe?: (root: string) => Promise<{identity: string} | null>} = {}) {
+}, options: {now?: () => number; probe?: (root: string) => Promise<{identity: string} | null>; volumes?: LocalVolumeRuntime | false} = {}) {
   const now = options.now || Date.now
   let disposed = false, polling = false, lastPoll = -Infinity
   const seeded = new WeakSet<object>()
@@ -146,6 +148,12 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
         if (polling || now() - lastPoll < 5000) return
         polling = true; lastPoll = now()
         try {
+          // Injected probes stand in for the filesystem; volume remount search uses the same seam.
+          if (options.volumes !== false && (!options.probe || options.volumes)) {
+            try { await reconcileLocalVolumes(current, options.volumes || productionLocalVolumeRuntime) }
+            catch { /* A volume listing failure is not proof that copies disappeared. */ }
+            pinned.assertCurrent(); if (disposed) return
+          }
           const roots = current.sqlite.prepare('SELECT * FROM copyDiscoveryAutoRoots WHERE monitor = 1 AND connectionId IS NULL').all() as AutoRoot[]
           for (let offset = 0; offset < roots.length; offset += 8) {
             await Promise.all(roots.slice(offset, offset + 8).map(async root => {

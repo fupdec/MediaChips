@@ -58,7 +58,7 @@ describe('runMediaBulkLiteImport', () => {
       writeJpg('c.jpg'),
     ]
 
-    const first = await runMediaBulkLiteImport(db.drizzle, {
+    const first = await runMediaBulkLiteImport(db, {
       mediaType: {id: mediaTypeId, type: 'image', extensions: 'jpg'},
       files,
     })
@@ -78,7 +78,7 @@ describe('runMediaBulkLiteImport', () => {
     expect(row?.mediaTypeId).toBe(mediaTypeId)
     expect(row?.oshash).toBeNull()
 
-    const second = await runMediaBulkLiteImport(db.drizzle, {
+    const second = await runMediaBulkLiteImport(db, {
       mediaType: {id: mediaTypeId},
       files,
     })
@@ -92,7 +92,7 @@ describe('runMediaBulkLiteImport', () => {
     writeJpg('keep.jpg')
     fs.writeFileSync(path.join(tmpDir, 'skip.txt'), 'nope')
 
-    const result = await runMediaBulkLiteImport(db.drizzle, {
+    const result = await runMediaBulkLiteImport(db, {
       mediaType: {id: mediaTypeId, type: 'image', extensions: 'jpg'},
       roots: [tmpDir],
     })
@@ -109,7 +109,7 @@ describe('runMediaBulkLiteImport', () => {
     fs.writeFileSync(loose, Buffer.from([0xff, 0xd8, 0xff, 0xd9]))
 
     try {
-      const result = await runMediaBulkLiteImport(db.drizzle, {
+      const result = await runMediaBulkLiteImport(db, {
         mediaType: {id: mediaTypeId, type: 'image', extensions: 'jpg'},
         roots: [tmpDir],
         files: [loose],
@@ -132,7 +132,7 @@ describe('runMediaBulkLiteImport', () => {
     const {MEDIA_BULK_LITE_ADDED_CAP} = await import('../../shared/mediaBulkImport')
     // Cap is 5000 in production; temporarily exercise via spy on constant use —
     // just assert inserted equals scanned and added length <= cap for a small set.
-    const result = await runMediaBulkLiteImport(db.drizzle, {
+    const result = await runMediaBulkLiteImport(db, {
       mediaType: {id: mediaTypeId, type: 'image', extensions: 'jpg'},
       files,
     })
@@ -147,7 +147,7 @@ describe('runMediaBulkLiteImport', () => {
 
   it('records missing files as errors', async () => {
     const missing = path.join(tmpDir, 'gone.jpg')
-    const result = await runMediaBulkLiteImport(db.drizzle, {
+    const result = await runMediaBulkLiteImport(db, {
       mediaType: {id: mediaTypeId},
       files: [missing],
     })

@@ -138,7 +138,8 @@ export async function runOriginalTransfer(options: {
           .where(and(eq(verifiedMediaCopies.mediaId, item.mediaId!), eq(verifiedMediaCopies.path, copyPath))).get()
         const values = {mediaId: item.mediaId!, path: copyPath, version: file.version, sha256: item.digest!, oshash: null,
           verificationMethod: 'sha256' as const, size: file.size, contentType: file.contentType,
-          availability: 'available' as const, verifiedAt: new Date().toISOString()}
+          availability: 'available' as const, verifiedAt: new Date().toISOString(),
+          volumeId: previous?.volumeId || null, relativePath: previous?.relativePath || null}
         const id = previous?.id || randomUUID()
         db.drizzle.insert(verifiedMediaCopies).values({id, ...values, ...(relationship ? {relationship} : {})})
           .onConflictDoUpdate({target: [verifiedMediaCopies.mediaId, verifiedMediaCopies.path], set: values}).run()
