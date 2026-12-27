@@ -162,9 +162,14 @@
             }"
             role="listitem"
           >
-            <div class="health-guide__phase-track" aria-hidden="true">
-              <div
+            <div class="health-guide__phase-track">
+              <button
+                type="button"
                 class="health-guide__phase-node"
+                :aria-labelledby="`${phaseDomId(phase.id)}-title`"
+                :aria-expanded="expandedPhaseId === phase.id"
+                :aria-controls="`${phaseDomId(phase.id)}-details`"
+                @click="togglePhase(phase.id)"
                 :class="{
                   'bg-success': phase.done && phase.id !== 'optional',
                   'bg-primary': !phase.done || phase.id === 'optional',
@@ -172,7 +177,7 @@
               >
                 <v-icon v-if="phase.done && phase.id !== 'optional'" size="14">mdi-check</v-icon>
                 <span v-else>{{ index + 1 }}</span>
-              </div>
+              </button>
               <div
                 v-if="index < phases.length - 1"
                 class="health-guide__phase-line"
@@ -737,6 +742,7 @@ onBeforeUnmount(() => {
 }
 
 .health-guide__phase-node {
+  cursor: pointer;
   width: 24px;
   height: 24px;
   border-radius: 999px;
@@ -748,6 +754,12 @@ onBeforeUnmount(() => {
   font-weight: 700;
   z-index: 1;
   box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), 0.12);
+}
+
+.health-guide__phase-node:hover,
+.health-guide__phase-node:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 3px;
 }
 
 .health-guide__phase--done .health-guide__phase-node {
