@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {emptyQuickFilter} from './quickFilters'
+import {buildQuickFilterRows, emptyQuickFilter} from './quickFilters'
 import {
   consumePendingSavedQuickRestore,
   describeSavedQuickFilter,
@@ -9,6 +9,17 @@ import {
 } from './savedQuickFilters'
 
 describe('savedQuickFilters UI', () => {
+  it('recomputes the cutoff on the next day while preserving both duration bounds', () => {
+    const json = serializeQuickFilterForSave({
+      ...emptyQuickFilter(), addedDays: 7, durationMin: 4, durationMax: 20,
+    }, 'media')
+    const quick = restoreSavedQuickFilter(json, 'media')
+    finishSavedQuickRestore()
+    const values = (day: number) => buildQuickFilterRows(quick, 'media', new Date(2026, 11, day)).map(row => row.val)
+    expect(values(27)).toEqual(['2026-12-20', 4, 20])
+    expect(values(28)).toEqual(['2026-12-21', 4, 20])
+  })
+
   it('serializes only active conditions', () => {
     expect(serializeQuickFilterForSave(emptyQuickFilter(), 'media')).toBeNull()
     expect(JSON.parse(serializeQuickFilterForSave({

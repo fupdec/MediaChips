@@ -114,7 +114,8 @@ import {
   pickSavedViewLayout,
 } from '@/utils/savedViewLayout'
 import {describeSavedQuickFilter} from '@/utils/savedQuickFilters'
-import {quickFiltersBlockedByOr} from '@/utils/quickFilters'
+import {parseSavedQuickFilter} from '@shared/savedQuickFilters'
+import {quickFilterCount, quickFiltersBlockedByOr} from '@/utils/quickFilters'
 import {MEDIA_SORT_PARAMS} from '@/utils/mediaSortFilter'
 import {BASE_GROUP_BY_OPTIONS} from '@/utils/itemsGroupByMenu'
 import {parseGroupBySetting} from '@/utils/itemsGroupBy'
@@ -165,13 +166,16 @@ function translateGroupBy(groupBy: string): string {
 }
 
 function activeFilterCount(filter: SavedFilter): number {
-  return (filter.filters ?? []).filter((row) =>
+  const type = filter.metaId ? 'tag' : 'media'
+  const quick = parseSavedQuickFilter(filter.quickFilters, type)
+  const rows = (filter.filters ?? []).filter((row) =>
     row
     && row.active !== false
     && !row.removed
     && row.cond != null
     && row.cond !== '',
   ).length
+  return rows + quickFilterCount(quick, type, filter.filters ?? [], filter.filtersJoin ?? 'and')
 }
 
 function layoutMeta(filter: SavedFilter): LayoutMetaPart[] {

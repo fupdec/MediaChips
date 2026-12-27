@@ -1005,13 +1005,13 @@ const saveCurrentAsNamed = async (name: string, icon?: string) => {
 const loadSavedFilter = (loadedFilters: FilterObject[]) => {
   dialogSaved.value = false
   removeAll()
-  const old_filters = cloneFilters(filters.value.filter(i => !i.lock))
+  const previous = cloneFilters(filters.value)
   const incoming = loadedFilters.map((filter, index) => getFilterObject({
     ...filter,
     id: null,
     order: index,
   }))
-  filters.value = [...incoming, ...old_filters]
+  filters.value = [...previous.filter(i => i.lock), ...incoming, ...previous.filter(i => !i.lock)]
   reindexFilterOrder()
   updKey.value += Date.now()
 }

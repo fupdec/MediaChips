@@ -34,6 +34,14 @@ describe('savedQuickFilters', () => {
     expect(parsed).toMatchObject({text: 'north', unwatched: false, durationMin: null, scope: 'name'})
   })
 
+  it('validates types and bounds without dropping an active zero upper bound', () => {
+    for (const value of [{favorite: 1}, {ratingMin: true}, {scope: 'bad'}, {durationMin: 9, durationMax: 8}]) {
+      expect(() => assertSavedQuickFilterWrite(JSON.stringify(value))).toThrow()
+    }
+    expect(() => assertSavedQuickFilterWrite('{"unwatched":true}', 'tag')).toThrow()
+    expect(parseSavedQuickFilter(assertSavedQuickFilterWrite('{"durationMax":0}')).durationMax).toBe(0)
+  })
+
   it('rejects an invalid write and accepts a normalized payload', () => {
     expect(() => assertSavedQuickFilterWrite('{')).toThrow(/JSON/)
     expect(() => assertSavedQuickFilterWrite(JSON.stringify({mood: true}))).toThrow(/Unknown/)

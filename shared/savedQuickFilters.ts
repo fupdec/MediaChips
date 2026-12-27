@@ -32,7 +32,8 @@ export function emptySavedQuickFilter(): SavedQuickFilterState {
 
 function optionalNonNegative(value: unknown): number | null {
   if (value == null || value === '') return null
-  const n = Number(value)
+  if (typeof value !== 'number') return null
+  const n = value
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
@@ -43,14 +44,16 @@ function optionalPositive(value: unknown): number | null {
 
 function optionalRating(value: unknown): number | null {
   if (value == null || value === '') return null
-  const n = Number(value)
+  if (typeof value !== 'number') return null
+  const n = value
   if (!Number.isFinite(n) || n <= 0 || n > 5) return null
   return Number.isInteger(n * 2) ? n : null
 }
 
 function optionalDays(value: unknown): number | null {
   if (value == null || value === '') return null
-  const n = Number(value)
+  if (typeof value !== 'number') return null
+  const n = value
   if (!Number.isInteger(n) || n <= 0 || n > 3650) return null
   return n
 }
@@ -71,7 +74,6 @@ export function normalizeSavedQuickFilter(
     next.unwatched = raw.unwatched === true
     next.durationMin = optionalPositive(raw.durationMin)
     next.durationMax = optionalNonNegative(raw.durationMax)
-    if (next.durationMax === 0) next.durationMax = null
   }
   if (type === 'tag') next.scope = 'name'
   return next
@@ -120,7 +122,7 @@ export function parseSavedQuickFilter(
 }
 
 /** Reject writes that are not a JSON object of allowed fields. `null` clears the column. */
-export function assertSavedQuickFilterWrite(raw: unknown): string | null {
+export function assertSavedQuickFilterWrite(raw: unknown, type: SavedQuickListType = 'media'): string | null {
   if (raw == null || raw === '') return null
   if (typeof raw !== 'string') {
     const error = new Error('Saved view quick filters must be a JSON string') as Error & {status: number}
@@ -147,5 +149,14 @@ export function assertSavedQuickFilterWrite(raw: unknown): string | null {
       throw error
     }
   }
-  return serializeSavedQuickFilter(parsed as Partial<SavedQuickFilterState>, 'media')
+  const state = normalizeSavedQuickFilter(parsed, type)
+  for (const [key, value] of Object.entries(parsed)) {
+    if (state[key as keyof SavedQuickFilterState] !== value && !(key === 'durationMin' && value === 0)) {
+      throw Object.assign(new Error('Invalid saved view quick filter: ' + key), {status: 400})
+    }
+  }
+  if (state.durationMin != null && state.durationMax != null && state.durationMin > state.durationMax) {
+    throw Object.assign(new Error('Invalid duration range'), {status: 400})
+  }
+  return serializeSavedQuickFilter(state, type)
 }
