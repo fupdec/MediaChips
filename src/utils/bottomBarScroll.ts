@@ -25,17 +25,17 @@ export function nextBottomBarScrollState(
   },
 ): BottomBarScrollState {
   const maxTop = Math.max(0, input.scrollHeight - input.clientHeight)
-  const top = input.scrollTop
+  const top = Math.max(0, Math.min(input.scrollTop, maxTop))
   const next = {...state, lastTop: top}
 
   if (input.menuOpen || input.keyboardFocus || !input.fromUser) {
     return {...next, hidden: false, downTravel: 0, upTravel: 0}
   }
-  if (top <= BOTTOM_BAR_TOP_REVEAL || top < 0) {
+  if (top <= BOTTOM_BAR_TOP_REVEAL) {
     return {...next, hidden: false, downTravel: 0, upTravel: 0}
   }
   // Rubber-band past the end must not flip the bar.
-  if (top > maxTop + 1) return state.hidden ? next : {...next, hidden: false}
+  if (input.scrollTop > maxTop) return next
 
   const delta = top - state.lastTop
   if (Math.abs(delta) < 1) return next

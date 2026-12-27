@@ -22,6 +22,8 @@ describe('bottomBarScroll', () => {
     expect(state.hidden).toBe(true)
     state = nextBottomBarScrollState(state, {...viewport, scrollTop: 1300, fromUser: true})
     expect(state.hidden).toBe(true)
+    state = nextBottomBarScrollState(state, {...viewport, scrollTop: 1200, fromUser: true})
+    expect(state.hidden).toBe(true)
     state = nextBottomBarScrollState(state, {...viewport, scrollTop: 200, fromUser: false})
     expect(state.hidden).toBe(false)
   })

@@ -1,4 +1,4 @@
-import {nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref} from 'vue'
+import {onBeforeUnmount, onMounted, ref, watch, type Ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {useDisplay} from 'vuetify'
 import {getMainScrollEl} from '@/utils/mainScroll'
@@ -14,7 +14,7 @@ export function useBottomBarAutoHide(menuOpen: Ref<boolean>) {
   const {mobile} = useDisplay()
   const hidden = ref(false)
   let state: BottomBarScrollState = emptyBottomBarScrollState()
-  let scrollEl: HTMLElement | null = null
+  let scrollEl: Element | null = null
   let userScrollUntil = 0
   let keyboardFocus = false
 
@@ -27,12 +27,22 @@ export function useBottomBarAutoHide(menuOpen: Ref<boolean>) {
     apply({...state, hidden: false, downTravel: 0, upTravel: 0})
   }
 
-  const markUserScroll = () => {
+  // The shell can mount before .main-scroll exists, and replace it on unlock.
+  const markUserScroll = (event: Event) => {
+    if (!mobile.value || !(event.target instanceof Element) || isPlayerUiActive.value) return
+    const main = getMainScrollEl()
+    if (!main?.contains(event.target)) return
+    if (main !== scrollEl) {
+      scrollEl = main
+      state = emptyBottomBarScrollState(main.scrollTop)
+    }
     userScrollUntil = Date.now() + 180
   }
 
-  const onScroll = () => {
-    if (!scrollEl || isPlayerUiActive.value) return
+  const onScroll = (event: Event) => {
+    if (!scrollEl || event.target !== scrollEl || isPlayerUiActive.value) return
+    // Keep momentum scrolling in the same gesture until the scroll events stop.
+    if (Date.now() <= userScrollUntil) userScrollUntil = Date.now() + 180
     apply(nextBottomBarScrollState(state, {
       scrollTop: scrollEl.scrollTop,
       scrollHeight: scrollEl.scrollHeight,
@@ -53,38 +63,26 @@ export function useBottomBarAutoHide(menuOpen: Ref<boolean>) {
     keyboardFocus = false
   }
 
-  const bind = () => {
-    const next = getMainScrollEl() as HTMLElement | null
-    if (next === scrollEl) return
-    scrollEl?.removeEventListener('scroll', onScroll)
-    scrollEl?.removeEventListener('wheel', markUserScroll)
-    scrollEl?.removeEventListener('touchmove', markUserScroll)
-    scrollEl = next
-    if (!scrollEl) return
-    state = emptyBottomBarScrollState(scrollEl.scrollTop)
-    scrollEl.addEventListener('scroll', onScroll, {passive: true})
-    scrollEl.addEventListener('wheel', markUserScroll, {passive: true})
-    scrollEl.addEventListener('touchmove', markUserScroll, {passive: true})
-  }
-
   onMounted(() => {
-    bind()
-    void nextTick(bind)
+    document.addEventListener('scroll', onScroll, true)
+    document.addEventListener('wheel', markUserScroll, {passive: true, capture: true})
+    document.addEventListener('touchmove', markUserScroll, {passive: true, capture: true})
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', onFocusOut)
   })
 
   onBeforeUnmount(() => {
-    scrollEl?.removeEventListener('scroll', onScroll)
-    scrollEl?.removeEventListener('wheel', markUserScroll)
-    scrollEl?.removeEventListener('touchmove', markUserScroll)
+    document.removeEventListener('scroll', onScroll, true)
+    document.removeEventListener('wheel', markUserScroll, true)
+    document.removeEventListener('touchmove', markUserScroll, true)
     document.removeEventListener('focusin', onFocusIn)
     document.removeEventListener('focusout', onFocusOut)
   })
 
   watch(() => route.fullPath, () => {
+    userScrollUntil = 0
     reveal()
-    void nextTick(bind)
+    scrollEl = null
   })
   watch(menuOpen, (open) => {
     if (open) reveal()
