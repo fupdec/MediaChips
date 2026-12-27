@@ -1,6 +1,6 @@
 # Debian (glibc), not Alpine (musl): onnxruntime-node ships glibc-only prebuilt
 # binaries, so built-in CLIP search and face detection cannot load on musl.
-FROM node:22-bookworm-slim AS builder
+FROM node:26-bookworm-slim AS builder
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 make g++ rsync \
@@ -24,7 +24,7 @@ RUN node scripts/compile.mjs backend \
     && npm rebuild better-sqlite3 \
     && npx vite build
 
-FROM node:22-bookworm-slim AS runner
+FROM node:26-bookworm-slim AS runner
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg tini gosu ca-certificates \
