@@ -1,0 +1,32 @@
+/* Compact frosted selects in settings. Menus are teleported outside their components. */
+.compact-frosted-select .v-select__selection { min-width: 0; margin-inline: 0; font-size: .8125rem; font-weight: 500; line-height: 1.35; }
+.compact-frosted-select .v-select__selection-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compact-frosted-select .v-select__menu-icon { font-size: 16px; }
+
+.v-overlay.v-menu > .v-overlay__content.compact-frosted-menu {
+  border-radius: 8px;
+  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, .2), 0 8px 10px 1px rgba(0, 0, 0, .14), 0 3px 14px 2px rgba(0, 0, 0, .12);
+}
+.v-overlay.v-menu > .v-overlay__content.compact-frosted-menu > .v-sheet {
+  background: rgba(var(--v-theme-surface), var(--menu-surface-opacity));
+  border: thin solid rgba(var(--v-border-color), .12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.compact-frosted-menu .v-list.context-menu { padding: 4px !important; max-width: none; background: transparent; border-radius: 8px; }
+.compact-frosted-menu .v-list-item { margin-top: 0; min-height: 32px; padding: 4px 8px; border-radius: 4px; font-size: .8125rem; line-height: 1rem; }
+.compact-frosted-menu .v-list-item-title { font-size: .8125rem; font-weight: 500; letter-spacing: normal; line-height: 1rem; }
+.compact-frosted-menu .v-list-item__prepend > .v-icon,
+.compact-frosted-menu .v-list-item__append > .v-icon { font-size: 16px; width: 16px; height: 16px; opacity: 1; }
+.compact-frosted-menu .v-list-item__spacer { width: 12px; }
+.compact-frosted-menu .v-list-item--active { background-color: rgba(var(--v-theme-primary), .1); color: rgb(var(--v-theme-primary)); }
+.compact-frosted-menu .v-list-item--active > .v-list-item__overlay { opacity: 0; }
+
+@supports (backdrop-filter: blur(1px)) {
+  html:not(.mpv-native-active, .no-menu-glass) .v-overlay.v-menu > .v-overlay__content.compact-frosted-menu {
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html .v-overlay.v-menu > .v-overlay__content.compact-frosted-menu { backdrop-filter: none; }
+}

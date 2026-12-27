@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Media type and matching mode dropdowns in duplicate card search use the same compact frosted style.
+
 - Maintenance cleanup sections use the primary color for icons and progress bars, while delete buttons and warning triangles remain red.
 
 - Library cleanup has more space between the media section and the tags and categories section.

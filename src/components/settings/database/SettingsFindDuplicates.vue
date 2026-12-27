@@ -9,9 +9,11 @@
       <div class="duplicates-search__controls">
         <v-select v-model="mediaTypeId" :items="mediaTypeItems" item-title="title" item-value="value"
           :label="t('settings_labels.database.find_duplicates_media_type')"
+          class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
           variant="outlined" density="compact" rounded="lg" hide-details />
         <v-select v-model="duplicatesBy" :items="modeItems" item-title="title" item-value="value"
           :label="t('settings_labels.database.find_duplicates_mode')"
+          class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
           variant="outlined" density="compact" rounded="lg" hide-details />
         <div id="duplicates-search-option" class="duplicates-search__option" />
         <div class="duplicates-search__actions">
@@ -60,6 +62,8 @@ import {
   getCurrentMediaType,
 } from '@/utils/mediaType'
 import {getDuplicateMenuModes, getDuplicatesGroupKey} from '@/utils/mediaSortFilter'
+import {compactListProps, compactMenuProps} from '@/utils/compactFrostedSelect'
+import '@/assets/styles/compact-frosted-select.css'
 
 const props = defineProps<{saveSimilarity?: () => Promise<boolean>}>()
 const {t} = useI18n()
