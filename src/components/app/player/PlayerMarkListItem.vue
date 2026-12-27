@@ -26,24 +26,7 @@
     <div class="mark-item__info">
       <div class="mark-item__label">
         <v-icon :color="getColor(mark)" size="x-small" class="mr-1">mdi-{{ getIcon(mark) }}</v-icon>
-        <span
-          v-if="mark.type == 'meta'"
-          class="mark-item__name"
-          v-tooltip="playerTooltip(markLabel)"
-          v-html="sanitizeInlineHtml(mark['tag.name'] || mark.tag?.name)"
-        />
-        <span
-          v-else-if="mark.text"
-          class="mark-item__name"
-          v-tooltip="playerTooltip(markLabel)"
-          v-html="sanitizeInlineHtml(mark.text)"
-        />
-        <span
-          v-else
-          class="mark-item__name"
-          v-tooltip="playerTooltip(markLabel)"
-          v-html="sanitizeInlineHtml(mark.name)"
-        />
+        <span class="mark-item__name" v-tooltip="playerTooltip(markLabel)">{{ markLabel }}</span>
       </div>
       <div class="mark-item__meta">
         <span class="mark-item__time">
@@ -70,7 +53,6 @@
 </template>
 
 <script setup lang="ts">
-import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {PlayerMark} from '@/types/player'

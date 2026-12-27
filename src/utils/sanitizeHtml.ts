@@ -12,6 +12,12 @@ const HIGHLIGHT_OPEN = /^<mark(?:\s+class="(?:global-search__hl|regex-builder__m
 const HIGHLIGHT_CLOSE = /^<\/mark>$/i
 const TOKEN = /<[^<>]*>/g
 
+// Only for sandboxed srcdoc: sandbox alone still allows network requests.
+export function sandboxedPreviewHtml(html: string): string {
+  const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+  return `<meta http-equiv="Content-Security-Policy" content="${policy}">${html}`
+}
+
 export function escapeHtml(value: string): string {
   return String(value)
     .replace(/&/g, '&amp;')

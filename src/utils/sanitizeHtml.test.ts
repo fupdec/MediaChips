@@ -1,5 +1,10 @@
 import {describe, expect, it} from 'vitest'
-import {sanitizeInlineHtml} from './sanitizeHtml'
+import {sanitizeInlineHtml, sandboxedPreviewHtml} from './sanitizeHtml'
+
+it('puts network restrictions before any preview markup', () => {
+  const html = sandboxedPreviewHtml('<img src="https://example.org/">')
+  expect(html).toMatch(/^<meta http-equiv="Content-Security-Policy" content="default-src 'none';[^"]*img-src data:;[^"]*"><img/)
+})
 
 describe('sanitizeInlineHtml', () => {
   it('keeps plain text and allowed inline tags', () => {

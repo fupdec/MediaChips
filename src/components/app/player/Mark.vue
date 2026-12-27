@@ -25,9 +25,9 @@
         <div v-if="hasLabel" class="mark-name">
           <span class="mark-name__swatch"/>
           <div class="name">
-            <span v-if="mark.type === 'meta'" v-html="sanitizeInlineHtml(mark['tag.name'] || mark.tag?.name)"/>
-            <span v-else-if="mark.text" v-html="sanitizeInlineHtml(mark.text)" :title="mark.text"/>
-            <span v-else v-html="sanitizeInlineHtml(mark.name)"/>
+            <span v-if="mark.type === 'meta'">{{ mark['tag.name'] || mark.tag?.name }}</span>
+            <span v-else-if="mark.text" :title="mark.text">{{ mark.text }}</span>
+            <span v-else>{{ mark.name }}</span>
           </div>
         </div>
         <div v-else class="mark-badge">

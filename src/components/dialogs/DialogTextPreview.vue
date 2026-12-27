@@ -232,10 +232,11 @@ const headerButtons = computed(() => ([
   },
 ]))
 
+import {sandboxedPreviewHtml} from '@/utils/sanitizeHtml'
+
 const htmlSrcdoc = computed(() => {
   if (!isHtml.value || content.value == null) return null
-  // sandbox="" already blocks scripts; keep srcdoc as-is for layout fidelity.
-  return content.value
+  return sandboxedPreviewHtml(content.value)
 })
 
 function onDialogToggle(open: boolean) {
