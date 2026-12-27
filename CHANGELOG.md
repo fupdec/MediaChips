@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Show the Files & copies description directly below the settings page title.
 
 - Files & copies has three compact sections for finding copies, editing file locations and matching source roots, with compact scan history and results, candidate menus and explanations in tooltips.
+- Watched folder explanations are now in the built-in documentation, opened by the help button next to the section title.
 - Group Files & copies into discovery and path management, with per-file actions in scan history and one Edit paths button for folder and text replacements.
 
 - Files & copies now shows separate banners explaining when to change a root folder or replace text in paths.

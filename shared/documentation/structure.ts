@@ -600,54 +600,6 @@ export const docs: DocumentationEntry[] = [
         ]
       },
       {
-        "id": "settings.files",
-        "name": "connections",
-        "icon": "mdi-connection",
-        "selector": [
-          "#settings-doc-tab-connections"
-        ],
-        "navigate": "/settings?tab=connections",
-        "children": [
-          {
-            "id": "settings.files.metadata_transfer",
-            "name": "Export and transfer metadata",
-            "icon": "mdi-file-export-outline",
-            "selector": ["#settings-doc-tab-connections", "#settings-metadata-transfer"],
-            "navigate": "/settings?tab=connections&section=metadata_transfer"
-          },
-          {
-            "id": "sets.tools.watched_folders",
-            "name": "Watched folders",
-            "icon": "mdi-folder-eye-outline",
-            "selector": [
-              "#settings-doc-tab-connections",
-              "#settings-watched-folders"
-            ],
-            "navigate": "/settings?tab=connections&section=watched_folders"
-          },
-          {
-            "id": "settings.sources.accounts",
-            "name": "Cloud and NAS",
-            "icon": "mdi-cloud-outline",
-            "selector": [
-              "#settings-doc-tab-connections",
-              "#settings-sources"
-            ],
-            "navigate": "/settings?tab=connections&section=sources"
-          },
-          {
-            "id": "settings.metadata_transfer",
-            "name": "Metadata transfer",
-            "icon": "mdi-cog-outline",
-            "selector": [
-              "#settings-doc-tab-connections",
-              "#settings-metadata-transfer"
-            ],
-            "navigate": "/settings?tab=connections&section=metadata_transfer"
-          }
-        ]
-      },
-      {
         "id": "settings.maintenance",
         "name": "maintenance",
         "icon": "mdi-wrench-outline",
@@ -825,6 +777,54 @@ export const docs: DocumentationEntry[] = [
               "#settings-bulk-paths"
             ],
             "navigate": "/settings?tab=copies&section=bulk_paths"
+          }
+        ]
+      },
+      {
+        "id": "settings.files",
+        "name": "connections",
+        "icon": "mdi-connection",
+        "selector": [
+          "#settings-doc-tab-connections"
+        ],
+        "navigate": "/settings?tab=connections",
+        "children": [
+          {
+            "id": "settings.files.metadata_transfer",
+            "name": "Export and transfer metadata",
+            "icon": "mdi-file-export-outline",
+            "selector": ["#settings-doc-tab-connections", "#settings-metadata-transfer"],
+            "navigate": "/settings?tab=connections&section=metadata_transfer"
+          },
+          {
+            "id": "sets.tools.watched_folders",
+            "name": "Watched folders",
+            "icon": "mdi-folder-eye-outline",
+            "selector": [
+              "#settings-doc-tab-connections",
+              "#settings-watched-folders"
+            ],
+            "navigate": "/settings?tab=connections&section=watched_folders"
+          },
+          {
+            "id": "settings.sources.accounts",
+            "name": "Cloud and NAS",
+            "icon": "mdi-cloud-outline",
+            "selector": [
+              "#settings-doc-tab-connections",
+              "#settings-sources"
+            ],
+            "navigate": "/settings?tab=connections&section=sources"
+          },
+          {
+            "id": "settings.metadata_transfer",
+            "name": "Metadata transfer",
+            "icon": "mdi-cog-outline",
+            "selector": [
+              "#settings-doc-tab-connections",
+              "#settings-metadata-transfer"
+            ],
+            "navigate": "/settings?tab=connections&section=metadata_transfer"
           }
         ]
       },

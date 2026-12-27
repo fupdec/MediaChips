@@ -386,7 +386,7 @@ export const documentationTranslations = {
     'tags.tag_page': { name: 'Tag page', content: `<p>A tag page shows one tag value and the media linked to it. If child metadata fields are pinned, the tag can also have its own images, color, rating, notes or other values.</p>` },
     'tags.session_focus': { name: 'Tag tray', content: `<p><b>Tag tray</b> (session focus) holds a set of tags for the current browser session so you can tag media faster without searching for the same tags again. A bottom tray appears over the media/tags/folders grid while it has tags. On the folders page it shares one dock with the file selection buffer.</p><h3>Add tags to the tray</h3><ul><li>Right-click a tag card → <b>Add to session focus</b></li><li>On a tag page, use the tray action in the toolbar</li><li>Right-click a pinned tag chip on a media card → <b>Add to session focus</b></li><li>Drag a tag card or chip onto the tray</li></ul><p>Remove one chip with its close button, or clear the whole tray.</p><h3>Tray</h3><ul><li>Chips overflow with +N when the bar is full</li><li>Click a chip to open that tag’s page; drag a chip onto a media card to add it (or onto a tag card to nest it)</li><li><b>Has all</b> opens media that already have every tray tag</li><li><b>Has none</b> opens media that have none of the tray tags</li><li>Apply all adds every tray tag to the selected or focused cards</li></ul><h3>Shortcuts</h3><p><kbd>T</kbd> applies the whole tray to the focused or selected cards. <kbd>Shift+T</kbd> removes those tags. These keys do not run while Review mode is open (Q–O stay review tag slots). With an empty tray, T still focuses sidebar tag search.</p><p>The tray is stored only for the current session (not as a permanent setting).</p>` },
     meta: { name: 'Custom metadata', content: `<p>Custom metadata is the app data model. Create fields for the information you want to store: text, numbers, dates, ratings, checkboxes or selectable tag values.</p><p>Fields are definitions. Values are filled later on media cards, edit dialogs or tag pages.</p>` },
-    'meta.assign': { name: 'Pin metadata fields', content: `<p>Pinning (attaching) metadata fields decides where a field definition becomes available for filling values.</p><p>The main place to manage pinning is <b>Settings → Catalog & tags → Field pinning</b>. Switch between <b>Media types</b> and <b>Tag categories</b>, select an item in the list and drag fields to pin or unpin them.</p><h3>Pin to media types</h3><p>Attach a field to one or more media types, for example Video. After pinning, the field appears on media cards, in the media edit dialog, filters and sorting.</p><p>Configure this in the metadata field edit dialog under <b>Pinned</b>, or in <b>Settings → Media types</b> when editing a media type.</p><h3>Pin to tag categories</h3><p>Only fields of the <b>Tag category</b> type can have child fields pinned to their tag category. A child field such as Country or Birthday pinned to the Performer category appears on every performer tag page and in the tag edit dialog.</p><p>Open the Tag category field for editing and use the <b>Child fields</b> tab in the <b>Pinned</b> section, or use <b>Settings → Catalog & tags → Field pinning</b> with the <b>Tag categories</b> view.</p><p><b>Important:</b> removing a pin from a media type or tag category also deletes all stored values for that field on affected media files or tags.</p>` },
+    'meta.assign': { name: 'Pin metadata fields', content: `<p>Pinning (attaching) metadata fields decides where a field definition becomes available for filling values.</p><p>The main place to manage pinning is <b>Settings → Library & tags → Field pinning</b>. Switch between <b>Media types</b> and <b>Tag categories</b>, select an item in the list and drag fields to pin or unpin them.</p><h3>Pin to media types</h3><p>Attach a field to one or more media types, for example Video. After pinning, the field appears on media cards, in the media edit dialog, filters and sorting.</p><p>Configure this in the metadata field edit dialog under <b>Pinned</b>, or in <b>Settings → Media types</b> when editing a media type.</p><h3>Pin to tag categories</h3><p>Only fields of the <b>Tag category</b> type can have child fields pinned to their tag category. A child field such as Country or Birthday pinned to the Performer category appears on every performer tag page and in the tag edit dialog.</p><p>Open the Tag category field for editing and use the <b>Child fields</b> tab in the <b>Pinned</b> section, or use <b>Settings → Library & tags → Field pinning</b> with the <b>Tag categories</b> view.</p><p><b>Important:</b> removing a pin from a media type or tag category also deletes all stored values for that field on affected media files or tags.</p>` },
     meta_types: { name: 'Field types', content: `<p>The field type controls how values are edited, displayed, filtered and sorted. Choose the smallest type that matches the data you need.</p>` },
     'meta_types.tags': { name: 'Tag category', content: `<p>Here you create and configure a tag category. A page for this category appears in the navigation menu — add the tags themselves on that page. Use it for genres, people, countries, studios, colors or any reusable classification.</p><p>Tags from this category can be attached to player marks without enabling a special marks option.</p>` },
     'meta_types.string': { name: 'Text', content: `<p>Text fields store descriptions, notes and free-form values. The editor starts as one line and grows with the text (same pattern as bookmarks). They are useful when the value is not reused as a tag.</p>` },
@@ -426,8 +426,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: 'Quick tags', content: `<p>Quick tags analyzes common words from file paths and helps create tag values faster. It is useful after importing a library with meaningful folder or file names.</p>` },
     'settings.library.parse_tags': { name: 'Parse library tags', content: `<p>Tools under <b>Settings → Processing & maintenance</b> to parse tags from file and folder paths across the library. Useful after importing media with meaningful path names.</p>` },
     'sets.tools.bulk_paths': { name: 'Bulk path editing', content: `<p>Bulk path editing searches media records by a path fragment and previews the replacement before applying it. Use it after moving a folder or changing a drive path.</p>` },
-    'settings.files.folder_tags': { name: 'Folder tags', content: `<p>Assign tags based on folder structure when adding media. Configure under <b>Settings → Catalog & tags</b>.</p>` },
-    'sets.tools.watched_folders': { name: 'Watched folders', content: `<p>Watched folders automatically scan configured folders and add new files. Scanning can be slow on large folders, so configure only the folders you really want to watch.</p>` },
+    'settings.files.folder_tags': { name: 'Folder tags', content: `<p>Assign tags based on folder structure when adding media. Configure under <b>Settings → Library & tags</b>.</p>` },
+    'sets.tools.watched_folders': { name: 'Watched folders', content: `<p>Watched folders automatically scan configured folders and add new files. Scanning can be slow on large folders, so configure only the folders you really want to watch.</p><p>Watch for changes in the folder. New and lost files will be shown. May work slowly on weak processors and slow storage media with a large number of files.</p><h3>How are watched folders different from folder browsing?</h3><p>Watched folders are checked for new and lost files. The Folders page and folder pickers work separately: they open only the locations available to MediaChips. Adding a watched folder does not change those locations.</p><p>The locations available for browsing depend on your device and configuration. You can see the current list on the Folders page and in folder picker windows.</p><p>In Docker, these are the folders mounted under <code>/media</code> or listed in <code>MEDIA_CHIPS_MEDIA_ROOTS</code>.</p>` },
     'settings.files.content_hash': { name: 'Dedup fingerprints', content: `<p>See <b>Database → Dedup fingerprints</b>. All media use OpenSubtitles oshash for duplicate detection.</p>` },
     'database.fingerprint': { name: 'Dedup fingerprints', content: `<p>Fingerprint backfill fills OpenSubtitles oshash values used for duplicate detection. Oshash is fast: it only reads small chunks from the start and end of each file. New files usually get fingerprints on import; run the backfill for older media. Fingerprints are also used for scene matching and moved-file recovery.</p>` },
     'database.video_codec': { name: 'Video codec backfill', content: `<p>Scans videos to store codec metadata used by filters and player decisions. Run from <b>Settings → Maintenance</b> for older media that lack codec info.</p>` },
@@ -479,7 +479,7 @@ export const documentationTranslations = {
     'tags.tag_page': { name: 'Página de tag', content: `<p>Uma página de tag mostra um valor de tag e as mídias vinculadas a ele. Se campos de metadados filhos estiverem fixados, a tag também poderá ter suas próprias imagens, cor, classificação, notas ou outros valores.</p>` },
     'tags.session_focus': { name: 'Foco da sessão', content: `<p><b>Foco da sessão</b> fixa uma tag na sessão atual do navegador para marcar mídias mais rápido, sem procurar a mesma tag repetidamente. Enquanto o foco estiver ativo, uma barra sticky aparece sob a barra do app.</p><h3>Iniciar o foco</h3><ul><li>Clique com o botão direito em um cartão de tag → <b>Focus session</b></li><li>Na página de uma tag, use a ação de foco na barra ou no menu de contexto</li><li>Clique com o botão direito em um chip de tag fixado em um cartão de mídia → <b>Focus session</b></li></ul><p>Escolha <b>Clear focus</b> nos mesmos menus, ou o botão fechar na barra de foco, para encerrar.</p><h3>Barra de foco</h3><ul><li>Clique no chip da tag para abrir a página dessa tag</li><li><b>Tagged media</b> abre a lista filtrada para itens que já têm a tag de foco</li><li><b>Find more to tag</b> abre mídias que ainda <i>não</i> têm a tag de foco</li></ul><h3>Aplicar a tag de foco</h3><p>Com o foco ativo, os menus de contexto de mídia e as ações de seleção incluem <b>Add focus tag</b>. Use em um cartão ou em uma seleção múltipla para atribuir a tag rapidamente.</p><p>O foco vale só para a sessão atual (não é uma configuração permanente). Fechar a janela ou limpar o foco remove-o.</p>` },
     meta: { name: 'Metadados personalizados', content: `<p>Os metadados personalizados são o modelo de dados do aplicativo. Crie campos para as informações que deseja armazenar: texto, números, datas, classificações, caixas de seleção ou valores de tags selecionáveis.</p><p>Os campos são definições. Os valores são preenchidos depois nos cartões de mídia, nas caixas de diálogo de edição ou nas páginas de tags.</p>` },
-    'meta.assign': { name: 'Fixar campos de metadados', content: `<p>Fixar (anexar) campos de metadados define onde uma definição de campo fica disponível para o preenchimento de valores.</p><p>O lugar principal para gerenciar essa fixação é <b>Configurações → Catálogo e tags → Fixação de campos</b>. Alterne entre <b>Tipos de mídia</b> e <b>Categorias de tags</b>, selecione um item na lista e arraste os campos para fixá-los ou desafixá-los.</p><h3>Fixar em tipos de mídia</h3><p>Anexe um campo a um ou mais tipos de mídia, por exemplo, Vídeo. Após fixá-lo, o campo aparece nos cartões de mídia, na caixa de diálogo de edição de mídia, nos filtros e na ordenação.</p><p>Configure isso na caixa de diálogo de edição do campo de metadados, em <b>Fixado</b>, ou em <b>Configurações → Tipos de mídia</b> ao editar um tipo de mídia.</p><h3>Fixar em categorias de tags</h3><p>Somente campos do tipo <b>Categoria de tag</b> podem ter campos filhos fixados em sua categoria de tags. Um campo filho como País ou Data de nascimento fixado na categoria Intérprete aparece em todas as páginas de tags de intérpretes e na caixa de diálogo de edição da tag.</p><p>Abra o campo Categoria de tag para edição e use a aba <b>Campos filhos</b> na seção <b>Fixado</b>, ou use <b>Configurações → Catálogo e tags → Fixação de campos</b> com a visualização <b>Categorias de tags</b>.</p><p><b>Importante:</b> remover uma fixação de um tipo de mídia ou categoria de tags também exclui todos os valores armazenados desse campo nas mídias ou tags afetadas.</p>` },
+    'meta.assign': { name: 'Fixar campos de metadados', content: `<p>Fixar (anexar) campos de metadados define onde uma definição de campo fica disponível para o preenchimento de valores.</p><p>O lugar principal para gerenciar essa fixação é <b>Configurações → Biblioteca e tags → Fixação de campos</b>. Alterne entre <b>Tipos de mídia</b> e <b>Categorias de tags</b>, selecione um item na lista e arraste os campos para fixá-los ou desafixá-los.</p><h3>Fixar em tipos de mídia</h3><p>Anexe um campo a um ou mais tipos de mídia, por exemplo, Vídeo. Após fixá-lo, o campo aparece nos cartões de mídia, na caixa de diálogo de edição de mídia, nos filtros e na ordenação.</p><p>Configure isso na caixa de diálogo de edição do campo de metadados, em <b>Fixado</b>, ou em <b>Configurações → Tipos de mídia</b> ao editar um tipo de mídia.</p><h3>Fixar em categorias de tags</h3><p>Somente campos do tipo <b>Categoria de tag</b> podem ter campos filhos fixados em sua categoria de tags. Um campo filho como País ou Data de nascimento fixado na categoria Intérprete aparece em todas as páginas de tags de intérpretes e na caixa de diálogo de edição da tag.</p><p>Abra o campo Categoria de tag para edição e use a aba <b>Campos filhos</b> na seção <b>Fixado</b>, ou use <b>Configurações → Biblioteca e tags → Fixação de campos</b> com a visualização <b>Categorias de tags</b>.</p><p><b>Importante:</b> remover uma fixação de um tipo de mídia ou categoria de tags também exclui todos os valores armazenados desse campo nas mídias ou tags afetadas.</p>` },
     meta_types: { name: 'Tipos de campo', content: `<p>O tipo de campo controla como os valores são editados, exibidos, filtrados e ordenados. Escolha o menor tipo que corresponda aos dados necessários.</p>` },
     'meta_types.tags': { name: 'Categoria de tag', content: `<p>Aqui você cria e configura uma categoria de tags. Uma página para essa categoria aparece no menu de navegação — adicione as próprias tags nessa página. Use-a para gêneros, pessoas, países, estúdios, cores ou qualquer classificação reutilizável.</p><p>Tags desta categoria podem ser ligadas a marcações do player sem ativar uma opção especial de marks.</p>` },
     'meta_types.string': { name: 'Texto', content: `<p>Campos de texto armazenam descrições, notas e valores livres. O editor começa com uma linha e cresce com o texto (mesmo padrão das bookmarks). Eles são úteis quando o valor não é reutilizado como tag.</p>` },
@@ -518,8 +518,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: 'Tags rápidas', content: `<p>Tags rápidas analisa palavras comuns nos caminhos dos arquivos e ajuda a criar valores de tags mais rapidamente. É útil após importar uma biblioteca com nomes significativos de pastas ou arquivos.</p>` },
     'settings.library.parse_tags': { name: 'Analisar tags da biblioteca', content: `<p>Ferramentas em <b>Configurações → Processamento e manutenção</b> para analisar tags a partir de caminhos de arquivos e pastas em toda a biblioteca. Útil após importar mídia com nomes de caminho significativos.</p>` },
     'sets.tools.bulk_paths': { name: 'Edição de caminhos em massa', content: `<p>A edição de caminhos em massa pesquisa registros de mídia por um fragmento de caminho e mostra uma prévia da substituição antes de aplicá-la. Use-a depois de mover uma pasta ou alterar o caminho de uma unidade.</p>` },
-    'settings.files.folder_tags': { name: 'Tags de pastas', content: `<p>Atribui tags com base na estrutura de pastas ao adicionar mídia. Configure em <b>Configurações → Catálogo e tags</b>.</p>` },
-    'sets.tools.watched_folders': { name: 'Pastas monitoradas', content: `<p>Pastas monitoradas verificam automaticamente as pastas configuradas e adicionam novos arquivos. A verificação pode ser lenta em pastas grandes; portanto, configure apenas as pastas que realmente deseja monitorar.</p>` },
+    'settings.files.folder_tags': { name: 'Tags de pastas', content: `<p>Atribui tags com base na estrutura de pastas ao adicionar mídia. Configure em <b>Configurações → Biblioteca e tags</b>.</p>` },
+    'sets.tools.watched_folders': { name: 'Pastas monitoradas', content: `<p>Pastas monitoradas verificam automaticamente as pastas configuradas e adicionam novos arquivos. A verificação pode ser lenta em pastas grandes; portanto, configure apenas as pastas que realmente deseja monitorar.</p><p>Fique atento às alterações na pasta. Arquivos novos e perdidos serão mostrados. Pode funcionar lentamente em processadores fracos e em mídias de armazenamento lentas com um grande número de arquivos.</p><h3>Qual é a diferença entre pastas monitoradas e a navegação em pastas?</h3><p>As pastas monitoradas são verificadas em busca de arquivos novos e perdidos. A página Pastas e os seletores funcionam à parte: abrem apenas os locais disponíveis para o MediaChips. Adicionar uma pasta monitorada não altera esses locais.</p><p>Os locais disponíveis para navegação dependem do dispositivo e da configuração. Você pode ver a lista atual na página Pastas e nas janelas de seleção de pastas.</p><p>No Docker, são as pastas montadas em <code>/media</code> ou listadas em <code>MEDIA_CHIPS_MEDIA_ROOTS</code>.</p>` },
     'settings.files.content_hash': { name: 'Fingerprints de duplicatas', content: `<p>Consulte <b>Banco de dados → Fingerprints de duplicatas</b>. Os fingerprints híbridos substituíram as antigas ferramentas separadas de hash de conteúdo e oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprints de duplicatas', content: `<p>O preenchimento de fingerprints cria fingerprints híbridos usados para detectar duplicatas: oshash para vídeos e arquivos grandes, SHA-256 para mídias menores que não são vídeo. Arquivos novos geralmente recebem fingerprints durante a importação; execute o preenchimento para mídias mais antigas. Os fingerprints também são usados para correspondência de cenas e recuperação de arquivos movidos.</p>` },
     'database.video_codec': { name: 'Preenchimento de codec de vídeo', content: `<p>Escaneia vídeos para armazenar metadados de codec usados por filtros e decisões do player. Execute em <b>Configurações → Processamento e manutenção</b> para mídia antiga sem informações de codec.</p>` },
@@ -571,7 +571,7 @@ export const documentationTranslations = {
     'tags.tag_page': { name: 'Tag-Seite', content: `<p>Eine Tag-Seite zeigt einen Tag-Wert und die damit verknüpften Medien. Sind untergeordnete Metadatenfelder angeheftet, kann das Tag auch eigene Bilder, Farbe, Bewertung, Notizen oder andere Werte besitzen.</p>` },
     'tags.session_focus': { name: 'Sitzungsfokus', content: `<p><b>Sitzungsfokus</b> pinnt ein Tag für die aktuelle Browsersitzung, damit Sie Medien schneller taggen können, ohne dasselbe Tag immer wieder zu suchen. Solange der Fokus aktiv ist, erscheint unter der App-Leiste eine Sticky-Fokusleiste.</p><h3>Fokus starten</h3><ul><li>Rechtsklick auf eine Tag-Karte → <b>Focus session</b></li><li>Auf einer Tag-Seite Fokusaktion in der Leiste oder im Kontextmenü</li><li>Rechtsklick auf einen angehefteten Tag-Chip auf einer Medienkarte → <b>Focus session</b></li></ul><p>Mit <b>Clear focus</b> in denselben Menüs oder dem Schließen-Button in der Fokusleiste beenden Sie den Fokus.</p><h3>Fokusleiste</h3><ul><li>Klicken Sie auf den Tag-Chip, um die Tag-Seite zu öffnen</li><li><b>Tagged media</b> öffnet Medien, die das Fokustag bereits haben</li><li><b>Find more to tag</b> öffnet Medien, die das Fokustag noch <i>nicht</i> haben</li></ul><h3>Fokustag anwenden</h3><p>Bei aktivem Fokus enthalten Medien-Kontextmenüs und Auswahlaktionen <b>Add focus tag</b>. Nutzen Sie das für eine Karte oder eine Mehrfachauswahl.</p><p>Der Fokus gilt nur für die aktuelle Sitzung. Schließen des Fensters oder Löschen des Fokus entfernt ihn.</p>` },
     meta: { name: 'Benutzerdefinierte Metadaten', content: `<p>Benutzerdefinierte Metadaten bilden das Datenmodell der App. Erstellen Sie Felder für Informationen, die Sie speichern möchten: Text, Zahlen, Daten, Bewertungen, Kontrollkästchen oder auswählbare Tag-Werte.</p><p>Felder sind Definitionen. Die Werte werden später auf Medienkarten, in Bearbeitungsdialogen oder auf Tag-Seiten eingetragen.</p>` },
-    'meta.assign': { name: 'Metadatenfelder anheften', content: `<p>Das Anheften von Metadatenfeldern legt fest, wo eine Felddefinition zum Eintragen von Werten verfügbar wird.</p><p>Der zentrale Ort dafür ist <b>Einstellungen → Katalog & Tags → Feldfixierung</b>. Wechseln Sie zwischen <b>Medientypen</b> und <b>Tag-Kategorien</b>, wählen Sie ein Element in der Liste und ziehen Sie Felder zum Anheften oder Lösen der Fixierung.</p><h3>An Medientypen anheften</h3><p>Heften Sie ein Feld an einen oder mehrere Medientypen, beispielsweise Video. Danach erscheint das Feld auf Medienkarten, im Medienbearbeitungsdialog, in Filtern und in der Sortierung.</p><p>Konfigurieren Sie dies im Bearbeitungsdialog des Metadatenfelds unter <b>Angeheftet</b> oder beim Bearbeiten eines Medientyps unter <b>Einstellungen → Medientypen</b>.</p><h3>An Tag-Kategorien anheften</h3><p>Nur Felder vom Typ <b>Tag-Kategorie</b> können untergeordnete Felder an ihre Tag-Kategorie anheften. Ein untergeordnetes Feld wie Land oder Geburtstag, das an die Kategorie Darsteller angeheftet ist, erscheint auf jeder Darsteller-Tag-Seite und im Tag-Bearbeitungsdialog.</p><p>Öffnen Sie das Tag-Kategorie-Feld zur Bearbeitung und verwenden Sie die Registerkarte <b>Untergeordnete Felder</b> im Abschnitt <b>Angeheftet</b> oder <b>Einstellungen → Katalog & Tags → Feldfixierung</b> mit der Ansicht <b>Tag-Kategorien</b>.</p><p><b>Wichtig:</b> Das Lösen einer Fixierung von einem Medientyp oder einer Tag-Kategorie löscht auch alle gespeicherten Werte dieses Felds für betroffene Mediendateien oder Tags.</p>` },
+    'meta.assign': { name: 'Metadatenfelder anheften', content: `<p>Das Anheften von Metadatenfeldern legt fest, wo eine Felddefinition zum Eintragen von Werten verfügbar wird.</p><p>Der zentrale Ort dafür ist <b>Einstellungen → Bibliothek & Tags → Feldfixierung</b>. Wechseln Sie zwischen <b>Medientypen</b> und <b>Tag-Kategorien</b>, wählen Sie ein Element in der Liste und ziehen Sie Felder zum Anheften oder Lösen der Fixierung.</p><h3>An Medientypen anheften</h3><p>Heften Sie ein Feld an einen oder mehrere Medientypen, beispielsweise Video. Danach erscheint das Feld auf Medienkarten, im Medienbearbeitungsdialog, in Filtern und in der Sortierung.</p><p>Konfigurieren Sie dies im Bearbeitungsdialog des Metadatenfelds unter <b>Angeheftet</b> oder beim Bearbeiten eines Medientyps unter <b>Einstellungen → Medientypen</b>.</p><h3>An Tag-Kategorien anheften</h3><p>Nur Felder vom Typ <b>Tag-Kategorie</b> können untergeordnete Felder an ihre Tag-Kategorie anheften. Ein untergeordnetes Feld wie Land oder Geburtstag, das an die Kategorie Darsteller angeheftet ist, erscheint auf jeder Darsteller-Tag-Seite und im Tag-Bearbeitungsdialog.</p><p>Öffnen Sie das Tag-Kategorie-Feld zur Bearbeitung und verwenden Sie die Registerkarte <b>Untergeordnete Felder</b> im Abschnitt <b>Angeheftet</b> oder <b>Einstellungen → Bibliothek & Tags → Feldfixierung</b> mit der Ansicht <b>Tag-Kategorien</b>.</p><p><b>Wichtig:</b> Das Lösen einer Fixierung von einem Medientyp oder einer Tag-Kategorie löscht auch alle gespeicherten Werte dieses Felds für betroffene Mediendateien oder Tags.</p>` },
     meta_types: { name: 'Feldtypen', content: `<p>Der Feldtyp bestimmt, wie Werte bearbeitet, angezeigt, gefiltert und sortiert werden. Wählen Sie den kleinsten Typ, der zu den benötigten Daten passt.</p>` },
     'meta_types.tags': { name: 'Tag-Kategorie', content: `<p>Hier erstellen und konfigurieren Sie eine Tag-Kategorie. Eine Seite für diese Kategorie erscheint im Navigationsmenü — fügen Sie die Tags selbst auf dieser Seite hinzu. Geeignet für Genres, Personen, Länder, Studios, Farben oder andere wiederverwendbare Klassifizierungen.</p><p>Tags dieser Kategorie können Player-Markierungen zugewiesen werden, ohne eine spezielle Marks-Option zu aktivieren.</p>` },
     'meta_types.string': { name: 'Text', content: `<p>Textfelder speichern Beschreibungen, Notizen und Freitextwerte. Der Editor beginnt mit einer Zeile und wächst mit dem Text (wie bei Lesezeichen). Sie sind nützlich, wenn ein Wert nicht als Tag wiederverwendet wird.</p>` },
@@ -610,8 +610,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: 'Schnelle Tags', content: `<p>Schnelle Tags analysiert häufige Wörter in Dateipfaden und hilft, Tag-Werte schneller zu erstellen. Das ist nach dem Import einer Bibliothek mit aussagekräftigen Ordner- oder Dateinamen nützlich.</p>` },
     'settings.library.parse_tags': { name: 'Bibliotheks-Tags parsen', content: `<p>Werkzeuge unter <b>Einstellungen → Verarbeitung & Wartung</b> zum Parsen von Tags aus Datei- und Ordnerpfaden in der gesamten Bibliothek. Nützlich nach dem Import von Medien mit aussagekräftigen Pfadnamen.</p>` },
     'sets.tools.bulk_paths': { name: 'Massenbearbeitung von Pfaden', content: `<p>Die Massenbearbeitung von Pfaden durchsucht Mediendatensätze nach einem Pfadfragment und zeigt die Ersetzung vor dem Anwenden als Vorschau. Verwenden Sie sie nach dem Verschieben eines Ordners oder dem Ändern eines Laufwerkspfads.</p>` },
-    'settings.files.folder_tags': { name: 'Ordner-Tags', content: `<p>Weist Tags basierend auf der Ordnerstruktur beim Hinzufügen von Medien zu. Konfigurieren unter <b>Einstellungen → Katalog & Tags</b>.</p>` },
-    'sets.tools.watched_folders': { name: 'Überwachte Ordner', content: `<p>Überwachte Ordner durchsuchen konfigurierte Ordner automatisch und fügen neue Dateien hinzu. Bei großen Ordnern kann die Suche langsam sein; konfigurieren Sie daher nur Ordner, die Sie tatsächlich überwachen möchten.</p>` },
+    'settings.files.folder_tags': { name: 'Ordner-Tags', content: `<p>Weist Tags basierend auf der Ordnerstruktur beim Hinzufügen von Medien zu. Konfigurieren unter <b>Einstellungen → Bibliothek & Tags</b>.</p>` },
+    'sets.tools.watched_folders': { name: 'Überwachte Ordner', content: `<p>Überwachte Ordner durchsuchen konfigurierte Ordner automatisch und fügen neue Dateien hinzu. Bei großen Ordnern kann die Suche langsam sein; konfigurieren Sie daher nur Ordner, die Sie tatsächlich überwachen möchten.</p><p>Achten Sie auf Änderungen im Ordner. Neue und verlorene Dateien werden angezeigt. Funktioniert möglicherweise langsam auf schwachen Prozessoren und langsamen Speichermedien mit einer großen Anzahl von Dateien.</p><h3>Was unterscheidet überwachte Ordner vom Durchsuchen von Ordnern?</h3><p>Überwachte Ordner werden auf neue und verlorene Dateien geprüft. Die Ordnerseite und die Ordnerauswahl arbeiten getrennt davon: Sie öffnen nur Orte, auf die MediaChips zugreifen darf. Ein überwachter Ordner ändert diese Orte nicht.</p><p>Welche Orte durchsucht werden können, hängt vom Gerät und von der Konfiguration ab. Die aktuelle Liste finden Sie auf der Ordnerseite und in den Fenstern zur Ordnerauswahl.</p><p>In Docker sind das die unter <code>/media</code> eingebundenen oder in <code>MEDIA_CHIPS_MEDIA_ROOTS</code> angegebenen Ordner.</p>` },
     'settings.files.content_hash': { name: 'Duplikat-Fingerprints', content: `<p>Siehe <b>Datenbank → Dedup-Fingerprints</b>. Hybride fingerprints haben die früheren getrennten Werkzeuge für Inhalts-Hash und oshash ersetzt.</p>` },
     'database.fingerprint': { name: 'Dedup-Fingerprints', content: `<p>Der fingerprint-Backfill ergänzt hybride fingerprints zur Duplikaterkennung: oshash für Videos und große Dateien, SHA-256 für kleinere Medien, die keine Videos sind. Neue Dateien erhalten beim Import normalerweise fingerprints; führen Sie den Backfill für ältere Medien aus. fingerprints werden auch für Szenenabgleich und die Wiederherstellung verschobener Dateien verwendet.</p>` },
     'database.video_codec': { name: 'Video-Codec-Backfill', content: `<p>Scannt Videos, um Codec-Metadaten für Filter und Player-Entscheidungen zu speichern. Ausführen unter <b>Einstellungen → Verarbeitung & Wartung</b> für ältere Medien ohne Codec-Info.</p>` },
@@ -663,7 +663,7 @@ export const documentationTranslations = {
     'tags.tag_page': { name: 'Page d’étiquette', content: `<p>Une page d’étiquette affiche une valeur d’étiquette et les médias qui lui sont liés. Si des champs de métadonnées enfants sont épinglés, l’étiquette peut également posséder ses propres images, couleur, note, remarques ou autres valeurs.</p>` },
     'tags.session_focus': { name: 'Focus de session', content: `<p>Le <b>focus de session</b> épingle une étiquette pour la session actuelle afin de taguer les médias plus vite, sans rechercher la même étiquette à chaque fois. Une barre sticky apparaît sous la barre d’application tant que le focus est actif.</p><h3>Démarrer le focus</h3><ul><li>Clic droit sur une carte d’étiquette → <b>Focus session</b></li><li>Sur une page d’étiquette, utilisez l’action focus dans la barre ou le menu contextuel</li><li>Clic droit sur une puce d’étiquette épinglée sur une carte média → <b>Focus session</b></li></ul><p>Choisissez <b>Clear focus</b> dans les mêmes menus, ou le bouton fermer de la barre de focus, pour arrêter.</p><h3>Barre de focus</h3><ul><li>Cliquez sur la puce pour ouvrir la page de l’étiquette</li><li><b>Tagged media</b> ouvre les médias qui ont déjà l’étiquette de focus</li><li><b>Find more to tag</b> ouvre les médias qui n’ont <i>pas encore</i> cette étiquette</li></ul><h3>Appliquer l’étiquette de focus</h3><p>Pendant le focus, les menus contextuels média et les actions de sélection proposent <b>Add focus tag</b>. Utilisez-le sur une carte ou une sélection multiple.</p><p>Le focus ne dure que pour la session courante. Fermer la fenêtre ou effacer le focus le supprime.</p>` },
     meta: { name: 'Métadonnées personnalisées', content: `<p>Les métadonnées personnalisées constituent le modèle de données de l’application. Créez des champs pour les informations à enregistrer : texte, nombres, dates, notes, cases à cocher ou valeurs d’étiquettes sélectionnables.</p><p>Les champs sont des définitions. Les valeurs sont renseignées plus tard sur les cartes de médias, dans les boîtes de dialogue de modification ou sur les pages d’étiquettes.</p>` },
-    'meta.assign': { name: 'Épingler des champs de métadonnées', content: `<p>L’épinglage (l’attachement) de champs de métadonnées détermine où une définition de champ devient disponible pour saisir des valeurs.</p><p>L’endroit principal pour gérer l’épinglage est <b>Paramètres → Catalogue et tags → Épinglage des champs</b>. Basculez entre <b>Types de médias</b> et <b>Catégories d’étiquettes</b>, sélectionnez un élément dans la liste et faites glisser les champs pour les épingler ou les désépingler.</p><h3>Épingler aux types de médias</h3><p>Attachez un champ à un ou plusieurs types de médias, par exemple Vidéo. Après l’épinglage, le champ apparaît sur les cartes de médias, dans la boîte de dialogue de modification, les filtres et le tri.</p><p>Configurez cela dans la boîte de dialogue de modification du champ de métadonnées, sous <b>Épinglé</b>, ou dans <b>Paramètres → Types de médias</b> lors de la modification d’un type de média.</p><h3>Épingler aux catégories d’étiquettes</h3><p>Seuls les champs de type <b>Catégorie d’étiquettes</b> peuvent avoir des champs enfants épinglés à leur catégorie d’étiquettes. Un champ enfant tel que Pays ou Date de naissance, épinglé à la catégorie Interprètes, apparaît sur chaque page d’étiquette d’interprète et dans la boîte de dialogue de modification d’étiquette.</p><p>Ouvrez le champ Catégorie d’étiquettes pour le modifier et utilisez l’onglet <b>Champs enfants</b> de la section <b>Épinglé</b>, ou utilisez <b>Paramètres → Catalogue et tags → Épinglage des champs</b> avec l’affichage <b>Catégories d’étiquettes</b>.</p><p><b>Important :</b> retirer l’épinglage d’un type de média ou d’une catégorie d’étiquettes supprime également toutes les valeurs enregistrées de ce champ pour les fichiers multimédias ou étiquettes concernés.</p>` },
+    'meta.assign': { name: 'Épingler des champs de métadonnées', content: `<p>L’épinglage (l’attachement) de champs de métadonnées détermine où une définition de champ devient disponible pour saisir des valeurs.</p><p>L’endroit principal pour gérer l’épinglage est <b>Paramètres → Bibliothèque et tags → Épinglage des champs</b>. Basculez entre <b>Types de médias</b> et <b>Catégories d’étiquettes</b>, sélectionnez un élément dans la liste et faites glisser les champs pour les épingler ou les désépingler.</p><h3>Épingler aux types de médias</h3><p>Attachez un champ à un ou plusieurs types de médias, par exemple Vidéo. Après l’épinglage, le champ apparaît sur les cartes de médias, dans la boîte de dialogue de modification, les filtres et le tri.</p><p>Configurez cela dans la boîte de dialogue de modification du champ de métadonnées, sous <b>Épinglé</b>, ou dans <b>Paramètres → Types de médias</b> lors de la modification d’un type de média.</p><h3>Épingler aux catégories d’étiquettes</h3><p>Seuls les champs de type <b>Catégorie d’étiquettes</b> peuvent avoir des champs enfants épinglés à leur catégorie d’étiquettes. Un champ enfant tel que Pays ou Date de naissance, épinglé à la catégorie Interprètes, apparaît sur chaque page d’étiquette d’interprète et dans la boîte de dialogue de modification d’étiquette.</p><p>Ouvrez le champ Catégorie d’étiquettes pour le modifier et utilisez l’onglet <b>Champs enfants</b> de la section <b>Épinglé</b>, ou utilisez <b>Paramètres → Bibliothèque et tags → Épinglage des champs</b> avec l’affichage <b>Catégories d’étiquettes</b>.</p><p><b>Important :</b> retirer l’épinglage d’un type de média ou d’une catégorie d’étiquettes supprime également toutes les valeurs enregistrées de ce champ pour les fichiers multimédias ou étiquettes concernés.</p>` },
     meta_types: { name: 'Types de champs', content: `<p>Le type de champ contrôle la manière dont les valeurs sont modifiées, affichées, filtrées et triées. Choisissez le type le plus simple qui corresponde aux données nécessaires.</p>` },
     'meta_types.tags': { name: 'Catégorie d’étiquettes', content: `<p>Vous créez et configurez ici une catégorie d’étiquettes. Une page pour cette catégorie apparaît dans le menu de navigation : ajoutez les étiquettes elles-mêmes sur cette page. Utilisez-la pour les genres, les personnes, les pays, les studios, les couleurs ou toute classification réutilisable.</p><p>Les étiquettes de cette catégorie peuvent être liées aux repères du lecteur sans activer une option spéciale.</p>` },
     'meta_types.string': { name: 'Texte', content: `<p>Les champs de texte stockent des descriptions, des remarques et des valeurs libres. L’éditeur commence sur une ligne et s’agrandit avec le texte (comme les signets). Ils sont utiles lorsque la valeur ne doit pas être réutilisée comme étiquette.</p>` },
@@ -702,8 +702,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: 'Étiquettes rapides', content: `<p>Les étiquettes rapides analysent les mots courants des chemins de fichiers et aident à créer plus rapidement des valeurs d’étiquettes. Elles sont utiles après l’importation d’une bibliothèque aux noms de dossiers ou de fichiers significatifs.</p>` },
     'settings.library.parse_tags': { name: 'Analyser les étiquettes de la bibliothèque', content: `<p>Outils sous <b>Paramètres → Traitement et maintenance</b> pour analyser les étiquettes à partir des chemins de fichiers et dossiers dans toute la bibliothèque. Utile après import de médias avec des noms de chemin significatifs.</p>` },
     'sets.tools.bulk_paths': { name: 'Modification groupée des chemins', content: `<p>La modification groupée des chemins recherche les enregistrements multimédias par fragment de chemin et prévisualise le remplacement avant son application. Utilisez-la après avoir déplacé un dossier ou modifié un chemin de lecteur.</p>` },
-    'settings.files.folder_tags': { name: 'Étiquettes de dossiers', content: `<p>Attribue des étiquettes selon la structure des dossiers lors de l'ajout de médias. Configurez sous <b>Paramètres → Catalogue et tags</b>.</p>` },
-    'sets.tools.watched_folders': { name: 'Dossiers surveillés', content: `<p>Les dossiers surveillés analysent automatiquement les dossiers configurés et ajoutent les nouveaux fichiers. L’analyse peut être lente sur les grands dossiers ; ne configurez donc que les dossiers que vous souhaitez réellement surveiller.</p>` },
+    'settings.files.folder_tags': { name: 'Étiquettes de dossiers', content: `<p>Attribue des étiquettes selon la structure des dossiers lors de l'ajout de médias. Configurez sous <b>Paramètres → Bibliothèque et tags</b>.</p>` },
+    'sets.tools.watched_folders': { name: 'Dossiers surveillés', content: `<p>Les dossiers surveillés analysent automatiquement les dossiers configurés et ajoutent les nouveaux fichiers. L’analyse peut être lente sur les grands dossiers ; ne configurez donc que les dossiers que vous souhaitez réellement surveiller.</p><p>Surveillez les changements dans le dossier. Les fichiers nouveaux et perdus seront affichés. Peut fonctionner lentement sur des processeurs faibles et des supports de stockage lents contenant un grand nombre de fichiers.</p><h3>Quelle différence entre les dossiers surveillés et le parcours des dossiers ?</h3><p>Les dossiers surveillés sont vérifiés pour trouver les fichiers nouveaux et perdus. La page Dossiers et les sélecteurs fonctionnent à part : ils n’ouvrent que les emplacements accessibles à MediaChips. Ajouter un dossier surveillé ne change pas ces emplacements.</p><p>Les emplacements accessibles dépendent de votre appareil et de votre configuration. Vous pouvez consulter la liste actuelle sur la page Dossiers et dans les fenêtres de sélection de dossiers.</p><p>Dans Docker, ce sont les dossiers montés sous <code>/media</code> ou indiqués dans <code>MEDIA_CHIPS_MEDIA_ROOTS</code>.</p>` },
     'settings.files.content_hash': { name: 'Fingerprints de déduplication', content: `<p>Voir <b>Base de données → Fingerprints de déduplication</b>. Les fingerprints hybrides ont remplacé les anciens outils distincts de hash de contenu et d’oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprints de déduplication', content: `<p>Le remplissage des fingerprints crée les fingerprints hybrides utilisés pour détecter les doublons : oshash pour les vidéos et les gros fichiers, SHA-256 pour les médias non vidéo plus petits. Les nouveaux fichiers reçoivent généralement leurs fingerprints à l’importation ; exécutez le remplissage pour les anciens médias. Les fingerprints servent aussi à la correspondance de scènes et à la récupération de fichiers déplacés.</p>` },
     'database.video_codec': { name: 'Remplissage des codecs vidéo', content: `<p>Analyse les vidéos pour stocker les métadonnées de codec utilisées par les filtres et le lecteur. Exécutez depuis <b>Paramètres → Traitement et maintenance</b> pour les anciens médias sans info codec.</p>` },
@@ -755,7 +755,7 @@ export const documentationTranslations = {
     'tags.tag_page': { name: 'Страница тега', content: `<p>Страница тега показывает одно значение тега и связанные с ним медиа. Если закреплены дочерние поля, тег может иметь изображения, цвет, рейтинг, заметки и другие значения.</p>` },
     'tags.session_focus': { name: 'Лоток тегов', content: `<p><b>Лоток тегов</b> (фокус сессии) хранит набор тегов на текущую сессию браузера, чтобы быстрее размечать медиа, не ища одни и те же теги снова и снова. Пока в лотке есть теги, внизу сетки медиа/тегов/папок показывается панель. На странице папок она объединяется с буфером выбора файлов в один док.</p><h3>Как добавить в лоток</h3><ul><li>ПКМ по карточке тега → <b>В фокус сессии</b></li><li>На странице тега — действие в панели</li><li>ПКМ по чипу закреплённого тега на карточке медиа → <b>В фокус сессии</b></li><li>Перетащите карточку или чип тега на панель</li></ul><p>Один чип снимается крестиком, весь лоток — кнопкой очистки.</p><h3>Панель</h3><ul><li>Лишние чипы сворачиваются в +N</li><li>Клик по чипу открывает страницу тега; перетаскивание на карточку медиа добавляет тег (на карточку тега — вложенный тег)</li><li><b>Есть все</b> — медиа, у которых есть каждый тег лотка</li><li><b>Нет ни одного</b> — медиа без тегов лотка</li><li>Применить все добавляет все теги лотка к выделенным или сфокусированным карточкам</li></ul><h3>Шорткаты</h3><p><kbd>T</kbd> применяет весь лоток к фокусу или выделению. <kbd>Shift+T</kbd> снимает эти теги. В режиме ревью (Q–O) эти клавиши не перехватываются. Если лоток пуст, T по-прежнему фокусирует поиск тегов в сайдбаре.</p><p>Лоток хранится только на сессию.</p>` },
     meta: { name: 'Пользовательские метаданные', content: `<p>Пользовательские метаданные — это модель данных приложения. Создавайте поля для информации, которую хотите хранить: текст, числа, даты, рейтинги, чекбоксы или выбираемые значения тегов.</p><p>Поля — это определения. Значения заполняются позже на карточках медиа, в диалогах редактирования или на страницах тегов.</p>` },
-    'meta.assign': { name: 'Закрепление полей', content: `<p>Закрепление (прикрепление) полей метаданных определяет, где определение поля становится доступным для заполнения значений.</p><p>Основной экран для закрепления — <b>Настройки → Каталог и теги → Закрепление полей</b>. Переключайтесь между <b>Типами медиа</b> и <b>Категориями тегов</b>, выберите элемент в списке и перетаскивайте поля для закрепления или открепления.</p><h3>Закрепление к типам медиа</h3><p>Прикрепите поле к одному или нескольким типам медиа, например к Видео. После закрепления поле появится на карточках медиа, в диалоге редактирования медиа, в фильтрах и сортировке.</p><p>Настроить это можно в диалоге редактирования поля метаданных в разделе <b>Закреплено</b> или в <b>Настройки → Типы медиа</b> при редактировании типа.</p><h3>Закрепление к категориям тегов</h3><p>Только поля типа <b>Категория тегов</b> могут иметь дочерние поля, закреплённые к их категории. Дочернее поле, например Страна или День рождения, закреплённое к категории Исполнители, появится на странице каждого тега-исполнителя и в диалоге редактирования тега.</p><p>Откройте поле типа «Категория тегов» для редактирования и используйте вкладку <b>Дочерние поля</b> в разделе <b>Закреплено</b> или экран <b>Настройки → Каталог и теги → Закрепление полей</b> с переключателем <b>Категории тегов</b>.</p><p><b>Важно:</b> снятие закрепления с типа медиа или категории тегов также удаляет все сохранённые значения этого поля у затронутых медиафайлов или тегов.</p>` },
+    'meta.assign': { name: 'Закрепление полей', content: `<p>Закрепление (прикрепление) полей метаданных определяет, где определение поля становится доступным для заполнения значений.</p><p>Основной экран для закрепления — <b>Настройки → Библиотека и теги → Закрепление полей</b>. Переключайтесь между <b>Типами медиа</b> и <b>Категориями тегов</b>, выберите элемент в списке и перетаскивайте поля для закрепления или открепления.</p><h3>Закрепление к типам медиа</h3><p>Прикрепите поле к одному или нескольким типам медиа, например к Видео. После закрепления поле появится на карточках медиа, в диалоге редактирования медиа, в фильтрах и сортировке.</p><p>Настроить это можно в диалоге редактирования поля метаданных в разделе <b>Закреплено</b> или в <b>Настройки → Типы медиа</b> при редактировании типа.</p><h3>Закрепление к категориям тегов</h3><p>Только поля типа <b>Категория тегов</b> могут иметь дочерние поля, закреплённые к их категории. Дочернее поле, например Страна или День рождения, закреплённое к категории Исполнители, появится на странице каждого тега-исполнителя и в диалоге редактирования тега.</p><p>Откройте поле типа «Категория тегов» для редактирования и используйте вкладку <b>Дочерние поля</b> в разделе <b>Закреплено</b> или экран <b>Настройки → Библиотека и теги → Закрепление полей</b> с переключателем <b>Категории тегов</b>.</p><p><b>Важно:</b> снятие закрепления с типа медиа или категории тегов также удаляет все сохранённые значения этого поля у затронутых медиафайлов или тегов.</p>` },
     meta_types: { name: 'Типы полей', content: `<p>Тип поля определяет, как значения редактируются, отображаются, фильтруются и сортируются. Выбирайте самый простой тип, который подходит данным.</p>` },
     'meta_types.tags': { name: 'Категория тегов', content: `<p>Здесь вы создаёте и настраиваете категорию тегов. В меню навигации появится страница этой категории — на ней вы добавляете сами теги. Подходит для жанров, людей, стран, студий, цветов и любых повторно используемых классификаций.</p><p>Теги этой категории можно привязывать к меткам плеера без специальной опции marks.</p>` },
     'meta_types.string': { name: 'Текст', content: `<p>Текстовые поля хранят описания, заметки и произвольные значения. Редактор начинается с одной строки и растёт вместе с текстом (как у закладок). Используйте их, когда значение не нужно переиспользовать как тег.</p>` },
@@ -795,8 +795,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: 'Быстрые теги', content: `<p>Быстрые теги анализируют популярные слова из путей файлов и помогают быстрее создавать значения тегов. Это полезно после импорта библиотеки с осмысленными именами папок и файлов.</p>` },
     'settings.library.parse_tags': { name: 'Парсинг тегов библиотеки', content: `<p>Инструменты в <b>Настройки → Обработка и обслуживание</b> для парсинга тегов из путей файлов и папок по всей библиотеке. Полезно после импорта медиа с осмысленными именами путей.</p>` },
     'sets.tools.bulk_paths': { name: 'Массовое редактирование путей', content: `<p>Массовое редактирование путей ищет записи по фрагменту пути и показывает замену перед применением. Используйте его после переноса папки или изменения диска.</p>` },
-    'settings.files.folder_tags': { name: 'Теги по папкам', content: `<p>Назначение тегов по структуре папок при добавлении медиа. Настраивается в <b>Настройки → Каталог и теги</b>.</p>` },
-    'sets.tools.watched_folders': { name: 'Отслеживаемые папки', content: `<p>Отслеживаемые папки автоматически сканируют выбранные директории и добавляют новые файлы. На больших папках сканирование может быть медленным, поэтому выбирайте только нужные папки.</p>` },
+    'settings.files.folder_tags': { name: 'Теги по папкам', content: `<p>Назначение тегов по структуре папок при добавлении медиа. Настраивается в <b>Настройки → Библиотека и теги</b>.</p>` },
+    'sets.tools.watched_folders': { name: 'Отслеживаемые папки', content: `<p>Отслеживаемые папки автоматически сканируют выбранные директории и добавляют новые файлы. На больших папках сканирование может быть медленным, поэтому выбирайте только нужные папки.</p><p>Отслеживать изменения в папке. Новые и потерянные файлы будут показаны. Может работать медленно на слабых процессорах и медленных носителях при большом количестве файлов.</p><h3>Чем отслеживаемые папки отличаются от обзора папок?</h3><p>В отслеживаемых папках приложение ищет новые и потерянные файлы. Страница «Папки» и окна выбора папки работают отдельно: они открывают только места, доступные MediaChips. Добавление отслеживаемой папки этот список не меняет.</p><p>Список мест, доступных для обзора, зависит от устройства и настроек. Актуальный список можно посмотреть на странице «Папки» и в окнах выбора папки.</p><p>В Docker это папки, подключённые в <code>/media</code> или перечисленные в <code>MEDIA_CHIPS_MEDIA_ROOTS</code>.</p>` },
     'settings.files.content_hash': { name: 'Fingerprint для дедупа', content: `<p>См. <b>База данных → Fingerprint для дедупа</b>. Для всех медиа используется OpenSubtitles oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprint для дедупа', content: `<p>Заполнение fingerprint записывает OpenSubtitles oshash для поиска дубликатов. Oshash быстрый: читаются только небольшие куски в начале и конце файла. У новых файлов fingerprint обычно появляется при импорте; для старых запустите заполнение. Также используется для сопоставления сцен и восстановления перемещённых файлов.</p>` },
     'database.video_codec': { name: 'Заполнение кодеков видео', content: `<p>Сканирует видео и сохраняет метаданные кодека для фильтров и решений плеера. Запускайте из <b>Настройки → Обслуживание</b> для старых медиа без сведений о кодеке.</p>` },
@@ -888,7 +888,7 @@ export const documentationTranslations = {
     'settings.library.parse_tags': { name: 'Analizar etiquetas de la biblioteca', content: `<p>Herramientas en <b>Configuración → Biblioteca</b> para analizar etiquetas desde rutas de archivos y carpetas en toda la biblioteca. Útil tras importar medios con nombres de ruta significativos.</p>` },
     'sets.tools.bulk_paths': { name: 'Edición masiva de rutas', content: `<p>La edición masiva busca registros por fragmento de ruta y muestra el reemplazo antes de aplicarlo. Úsela después de mover una carpeta o cambiar unidad.</p>` },
     'settings.files.folder_tags': { name: 'Etiquetas de carpetas', content: `<p>Asigna etiquetas según la estructura de carpetas al añadir medios. Configure en <b>Configuración → Archivos</b>.</p>` },
-    'sets.tools.watched_folders': { name: 'Carpetas vigiladas', content: `<p>Las carpetas vigiladas escanean directorios configurados y agregan archivos nuevos automáticamente. El escaneo puede ser lento en carpetas grandes, así que elija solo las necesarias.</p>` },
+    'sets.tools.watched_folders': { name: 'Carpetas vigiladas', content: `<p>Las carpetas vigiladas escanean directorios configurados y agregan archivos nuevos automáticamente. El escaneo puede ser lento en carpetas grandes, así que elija solo las necesarias.</p><p>Vigilar cambios en la carpeta. Se mostrarán archivos nuevos y perdidos. Puede funcionar lentamente en procesadores débiles y medios de almacenamiento lentos con muchos archivos.</p><h3>¿En qué se diferencian las carpetas vigiladas de la exploración de carpetas?</h3><p>En las carpetas vigiladas se buscan archivos nuevos y perdidos. La página de carpetas y los selectores funcionan aparte: solo abren las ubicaciones disponibles para MediaChips. Añadir una carpeta vigilada no cambia esas ubicaciones.</p><p>Las ubicaciones disponibles para explorar dependen del dispositivo y de la configuración. Puede ver la lista actual en la página de carpetas y en los selectores de carpetas.</p><p>En Docker son las carpetas montadas en <code>/media</code> o indicadas en <code>MEDIA_CHIPS_MEDIA_ROOTS</code>.</p>` },
     'settings.files.content_hash': { name: 'Fingerprints de deduplicación', content: `<p>Vea <b>Base de datos → Fingerprints de deduplicación</b>. Los fingerprints híbridos sustituyeron las herramientas separadas de content hash y oshash.</p>` },
     'database.fingerprint': { name: 'Fingerprints de deduplicación', content: `<p>El relleno crea fingerprints híbridos para detectar duplicados: oshash para videos y archivos grandes, SHA-256 para medios no video más pequeños. Los archivos nuevos suelen obtenerlos al importar; ejecute el relleno para medios antiguos. También se usan para coincidencia de escenas y recuperación de archivos movidos.</p>` },
     'database.video_codec': { name: 'Relleno de códec de video', content: `<p>Escanea vídeos para almacenar metadatos de códec usados por filtros y decisiones del reproductor. Ejecute desde <b>Configuración → Base de datos</b> para medios antiguos sin info de códec.</p>` },
@@ -979,8 +979,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: '快速标签', content: `<p>快速标签会分析文件路径中的常见词，帮助更快创建标签值。导入带有有意义文件夹或文件名的库后很有用。</p>` },
     'settings.library.parse_tags': { name: '解析库标签', content: `<p><b>设置 → 库</b>下的工具，用于从整个库的文件和文件夹路径解析标签。在导入具有有意义路径名的媒体后很有用。</p>` },
     'sets.tools.bulk_paths': { name: '批量路径编辑', content: `<p>批量路径编辑按路径片段查找媒体记录，并在应用前预览替换结果。移动文件夹或更改磁盘路径后可使用。</p>` },
-    'settings.files.folder_tags': { name: '文件夹标签', content: `<p>添加媒体时根据文件夹结构分配标签。在<b>设置 → 目录与标签</b>中配置。</p>` },
-    'sets.tools.watched_folders': { name: '监听文件夹', content: `<p>监听文件夹会自动扫描配置的文件夹并添加新文件。大型文件夹扫描可能较慢，因此只配置真正需要监听的文件夹。</p>` },
+    'settings.files.folder_tags': { name: '文件夹标签', content: `<p>添加媒体时根据文件夹结构分配标签。在<b>设置 → 媒体库与标签</b>中配置。</p>` },
+    'sets.tools.watched_folders': { name: '监听文件夹', content: `<p>监听文件夹会自动扫描配置的文件夹并添加新文件。大型文件夹扫描可能较慢，因此只配置真正需要监听的文件夹。</p><p>监视文件夹中的更改。将显示新增和丢失的文件。在性能较弱的处理器和较慢存储介质上处理大量文件时可能会很慢。</p><h3>监视文件夹与浏览文件夹有什么区别？</h3><p>监视文件夹用于检查新增和丢失的文件。“文件夹”页面和文件夹选择窗口是独立的：它们只能打开 MediaChips 可访问的位置。添加监视文件夹不会改变这些位置。</p><p>可浏览的位置取决于您的设备和配置。您可以在“文件夹”页面和文件夹选择窗口中查看当前列表。</p><p>在 Docker 中，这些是挂载到 <code>/media</code> 或在 <code>MEDIA_CHIPS_MEDIA_ROOTS</code> 中列出的文件夹。</p>` },
     'settings.files.content_hash': { name: '去重 fingerprint', content: `<p>请参阅 <b>数据库 → 去重 fingerprint</b>。混合 fingerprint 已取代原先分离的内容哈希与 oshash 工具。</p>` },
     'database.fingerprint': { name: '去重 fingerprint', content: `<p>回填用于重复检测的混合 fingerprint：视频与大文件用 oshash，较小的非视频媒体用 SHA-256。新文件通常在导入时获得；旧媒体请运行回填。也用于场景匹配与移动文件恢复。</p>` },
     'database.video_codec': { name: '视频编解码器回填', content: `<p>扫描视频以存储筛选和播放器决策使用的编解码器元数据。对缺少编解码器信息的旧媒体从<b>设置 → 处理与维护</b>运行。</p>` },
@@ -1032,7 +1032,7 @@ export const documentationTranslations = {
     'tags.tag_page': { name: 'タグページ', content: `<p>タグページには、1 つのタグ値とそれに関連付けられたメディアが表示されます。子メタデータフィールドをピン留めすると、タグ自身に画像、色、評価、メモ、その他の値を持たせることもできます。</p>` },
     'tags.session_focus': { name: 'セッションフォーカス', content: `<p><b>セッションフォーカス</b>は、現在のブラウザセッションで 1 つのタグを固定し、同じタグを何度も探さずにメディアへ素早く付けられるようにします。フォーカス中はアプリバーの下にスティッキーなフォーカスバーが表示されます。</p><h3>フォーカスの開始</h3><ul><li>タグカードを右クリック → <b>Focus session</b></li><li>タグページのツールバーまたはコンテキストメニューからフォーカス</li><li>メディアカード上の固定タグチップを右クリック → <b>Focus session</b></li></ul><p>同じメニューの <b>Clear focus</b>、またはフォーカスバーの閉じるボタンで解除します。</p><h3>フォーカスバー</h3><ul><li>タグチップをクリックするとそのタグページを開きます</li><li><b>Tagged media</b> はフォーカスタグ付きのメディアを開きます</li><li><b>Find more to tag</b> はフォーカスタグが<i>まだない</i>メディアを開きます</li></ul><h3>フォーカスタグの適用</h3><p>フォーカス中は、メディアのコンテキストメニューと選択アクションに <b>Add focus tag</b> が表示されます。1 枚または複数選択に素早く付けられます。</p><p>フォーカスは現在のセッションのみです。ウィンドウを閉じるかクリアすると消えます。</p>` },
     meta: { name: 'カスタムメタデータ', content: `<p>カスタムメタデータはアプリのデータモデルです。保存したい情報に応じて、テキスト、数値、日付、評価、チェックボックス、選択可能なタグ値のフィールドを作成します。</p><p>フィールドは定義です。値は後からメディアカード、編集ダイアログ、タグページで入力します。</p>` },
-    'meta.assign': { name: 'メタデータフィールドをピン留め', content: `<p>メタデータフィールドのピン留め（関連付け）は、フィールド定義をどこで値入力に利用できるかを決めます。</p><p>ピン留めを管理する主な場所は<b>設定 → カタログとタグ → フィールドのピン留め</b>です。<b>メディアタイプ</b>と<b>タグカテゴリ</b>を切り替え、リストから項目を選び、フィールドをドラッグしてピン留めまたは解除します。</p><h3>メディアタイプにピン留め</h3><p>たとえば動画のように、フィールドを 1 つ以上のメディアタイプに関連付けます。ピン留め後、そのフィールドはメディアカード、メディア編集ダイアログ、フィルター、並べ替えに表示されます。</p><p>メタデータフィールド編集ダイアログの<b>ピン留め済み</b>、またはメディアタイプ編集時の<b>設定 → メディアタイプ</b>で設定します。</p><h3>タグカテゴリにピン留め</h3><p><b>タグカテゴリ</b>型のフィールドだけが、子フィールドをそのタグカテゴリにピン留めできます。たとえば、国や誕生日の子フィールドを出演者カテゴリにピン留めすると、各出演者タグページとタグ編集ダイアログに表示されます。</p><p>タグカテゴリフィールドを開いて編集し、<b>ピン留め済み</b>セクションの<b>子フィールド</b>タブを使うか、<b>設定 → カタログとタグ → フィールドのピン留め</b>の<b>タグカテゴリ</b>ビューを使用します。</p><p><b>重要：</b>メディアタイプまたはタグカテゴリからピン留めを外すと、影響を受けるメディアファイルまたはタグに保存された、そのフィールドのすべての値も削除されます。</p>` },
+    'meta.assign': { name: 'メタデータフィールドをピン留め', content: `<p>メタデータフィールドのピン留め（関連付け）は、フィールド定義をどこで値入力に利用できるかを決めます。</p><p>ピン留めを管理する主な場所は<b>設定 → ライブラリとタグ → フィールドのピン留め</b>です。<b>メディアタイプ</b>と<b>タグカテゴリ</b>を切り替え、リストから項目を選び、フィールドをドラッグしてピン留めまたは解除します。</p><h3>メディアタイプにピン留め</h3><p>たとえば動画のように、フィールドを 1 つ以上のメディアタイプに関連付けます。ピン留め後、そのフィールドはメディアカード、メディア編集ダイアログ、フィルター、並べ替えに表示されます。</p><p>メタデータフィールド編集ダイアログの<b>ピン留め済み</b>、またはメディアタイプ編集時の<b>設定 → メディアタイプ</b>で設定します。</p><h3>タグカテゴリにピン留め</h3><p><b>タグカテゴリ</b>型のフィールドだけが、子フィールドをそのタグカテゴリにピン留めできます。たとえば、国や誕生日の子フィールドを出演者カテゴリにピン留めすると、各出演者タグページとタグ編集ダイアログに表示されます。</p><p>タグカテゴリフィールドを開いて編集し、<b>ピン留め済み</b>セクションの<b>子フィールド</b>タブを使うか、<b>設定 → ライブラリとタグ → フィールドのピン留め</b>の<b>タグカテゴリ</b>ビューを使用します。</p><p><b>重要：</b>メディアタイプまたはタグカテゴリからピン留めを外すと、影響を受けるメディアファイルまたはタグに保存された、そのフィールドのすべての値も削除されます。</p>` },
     meta_types: { name: 'フィールドタイプ', content: `<p>フィールドタイプは、値の編集、表示、フィルター、並べ替え方法を制御します。必要なデータに合う最もシンプルなタイプを選択してください。</p>` },
     'meta_types.tags': { name: 'タグカテゴリ', content: `<p>ここでタグカテゴリを作成、設定します。このカテゴリのページがナビゲーションメニューに表示されます。そのページでタグ自体を追加してください。ジャンル、人物、国、スタジオ、色など、再利用する分類に適しています。</p><p>このカテゴリのタグは、特別な marks オプションなしでプレーヤーのマークに紐付けできます。</p>` },
     'meta_types.string': { name: 'テキスト', content: `<p>テキストフィールドには、説明、メモ、自由形式の値を保存します。エディタは1行から始まり、テキストに合わせて高くなります（ブックマークと同じ）。値をタグとして再利用しない場合に便利です。</p>` },
@@ -1071,8 +1071,8 @@ export const documentationTranslations = {
     'sets.tools.quick_tags': { name: 'クイックタグ', content: `<p>クイックタグはファイルパスから共通の単語を分析し、タグ値の作成を迅速にします。意味のあるフォルダー名やファイル名を持つライブラリをインポートした後に便利です。</p>` },
     'settings.library.parse_tags': { name: 'ライブラリタグの解析', content: `<p><b>設定 → 処理とメンテナンス</b>のツールで、ライブラリ全体のファイルとフォルダパスからタグを解析。意味のあるパス名のメディアをインポートした後に有用。</p>` },
     'sets.tools.bulk_paths': { name: '一括パス編集', content: `<p>一括パス編集では、パスの断片でメディアレコードを検索し、適用前に置換内容をプレビューします。フォルダーを移動した後やドライブパスを変更した後に使用してください。</p>` },
-    'settings.files.folder_tags': { name: 'フォルダタグ', content: `<p>メディア追加時にフォルダ構造に基づいてタグを割り当て。<b>設定 → カタログとタグ</b>で設定。</p>` },
-    'sets.tools.watched_folders': { name: '監視フォルダー', content: `<p>監視フォルダーは設定したフォルダーを自動的にスキャンして、新しいファイルを追加します。大きなフォルダーではスキャンに時間がかかることがあるため、実際に監視したいフォルダーだけを設定してください。</p>` },
+    'settings.files.folder_tags': { name: 'フォルダタグ', content: `<p>メディア追加時にフォルダ構造に基づいてタグを割り当て。<b>設定 → ライブラリとタグ</b>で設定。</p>` },
+    'sets.tools.watched_folders': { name: '監視フォルダー', content: `<p>監視フォルダーは設定したフォルダーを自動的にスキャンして、新しいファイルを追加します。大きなフォルダーではスキャンに時間がかかることがあるため、実際に監視したいフォルダーだけを設定してください。</p><p>フォルダー内の変更を監視します。新しいファイルと失われたファイルが表示されます。プロセッサーが弱く、ファイルが多数含まれる低速ストレージ メディアでは動作が遅くなる可能性があります。</p><h3>監視フォルダーとフォルダー参照の違いは？</h3><p>監視フォルダーでは、新しいファイルと失われたファイルを確認します。フォルダーページとフォルダー選択は別の機能で、MediaChips がアクセスできる場所だけを開きます。監視フォルダーを追加しても、その場所は変わりません。</p><p>参照できる場所は、デバイスと設定によって異なります。現在の一覧は、フォルダーページとフォルダー選択画面で確認できます。</p><p>Docker では、<code>/media</code> にマウントしたフォルダー、または <code>MEDIA_CHIPS_MEDIA_ROOTS</code> で指定したフォルダーです。</p>` },
     'settings.files.content_hash': { name: '重複検出 fingerprint', content: `<p><b>データベース → 重複検出 fingerprint</b>を参照してください。ハイブリッド fingerprint は、以前の別々のコンテンツハッシュおよび oshash ツールに置き換わりました。</p>` },
     'database.fingerprint': { name: '重複検出 fingerprint', content: `<p>fingerprint の補完は、重複検出用のハイブリッド fingerprint を追加します。動画と大きなファイルには oshash、小さな非動画メディアには SHA-256 を使用します。新しいファイルには通常インポート時に fingerprint が付加されます。古いメディアには補完を実行してください。fingerprint はシーン照合や移動したファイルの復元にも使われます。</p>` },
     'database.video_codec': { name: 'ビデオコーデックのバックフィル', content: `<p>動画をスキャンしてフィルターとプレーヤー判断に使うコーデックメタデータを保存。コーデック情報のない旧メディアは<b>設定 → 処理とメンテナンス</b>から実行。</p>` },
@@ -1102,7 +1102,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "en": {
     "sets": {
       "name": "Settings",
-      "content": "<p>General · Appearance · Viewing · Catalog & tags · Sources & import · Media processing · Files & copies · Maintenance · Data & backups · Plugins · About.</p><p>Search settings.</p><p>Existing tab and section links remain valid. Use the search above the settings menu to jump to a section. Quick tags and field pinning no longer require an Advanced switch.</p>"
+      "content": "<p>General · Appearance · Viewing · Library & tags · Media processing · Maintenance · Sources & import · Files & copies · Data & backups · Plugins · About.</p><p>Search settings.</p><p>Existing tab and section links remain valid. Use the search above the settings menu to jump to a section. Quick tags and field pinning no longer require an Advanced switch.</p>"
     },
     "settings.general": {
       "name": "General",
@@ -1121,7 +1121,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>Video player, previews and slideshows.</p>"
     },
     "settings.library": {
-      "name": "Catalog & tags",
+      "name": "Library & tags",
       "content": "<p>Metadata fields, media types and tagging.</p>"
     },
     "settings.files": {
@@ -1162,11 +1162,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       "name": "Tag categories",
-      "content": "<p>Create and manage tag categories in Catalog & tags. Select the default category here as well.</p>"
+      "content": "<p>Create and manage tag categories in Library & tags. Select the default category here as well.</p>"
     },
     "settings.chip_recipes": {
       "name": "Chip recipes",
-      "content": "<p>Import, preview and export reusable catalog structures in Catalog & tags.</p>"
+      "content": "<p>Import, preview and export reusable catalog structures in Library & tags.</p>"
     },
     "settings.sources.accounts": {
       "name": "Cloud and NAS",
@@ -1216,7 +1216,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "ru": {
     "sets": {
       "name": "Настройки",
-      "content": "<p>Основные · Внешний вид · Просмотр · Каталог и теги · Источники и импорт · Обработка медиа · Файлы и копии · Обслуживание · Данные и резервные копии · Плагины · О программе.</p><p>Поиск по настройкам.</p><p>Старые ссылки на вкладки и секции продолжают работать. Для перехода к параметру используйте поиск над меню настроек. Быстрые теги и закрепление полей доступны без переключателя «Расширенные».</p>"
+      "content": "<p>Основные · Внешний вид · Просмотр · Библиотека и теги · Обработка медиа · Обслуживание · Источники и импорт · Файлы и копии · Данные и резервные копии · Плагины · О программе.</p><p>Поиск по настройкам.</p><p>Старые ссылки на вкладки и секции продолжают работать. Для перехода к параметру используйте поиск над меню настроек. Быстрые теги и закрепление полей доступны без переключателя «Расширенные».</p>"
     },
     "settings.general": {
       "name": "Основные",
@@ -1235,7 +1235,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>Видеоплеер, превью и слайд-шоу.</p>"
     },
     "settings.library": {
-      "name": "Каталог и теги",
+      "name": "Библиотека и теги",
       "content": "<p>Поля метаданных, типы медиа и работа с тегами.</p>"
     },
     "settings.files": {
@@ -1276,11 +1276,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       "name": "Категории тегов",
-      "content": "<p>Создавайте и редактируйте категории в разделе Каталог и теги. Здесь же выбирается категория по умолчанию.</p>"
+      "content": "<p>Создавайте и редактируйте категории в разделе Библиотека и теги. Здесь же выбирается категория по умолчанию.</p>"
     },
     "settings.chip_recipes": {
       "name": "Рецепты",
-      "content": "<p>Импорт, предварительный просмотр и экспорт готовых структур каталога находятся в разделе Каталог и теги.</p>"
+      "content": "<p>Импорт, предварительный просмотр и экспорт готовых структур каталога находятся в разделе Библиотека и теги.</p>"
     },
     "settings.sources.accounts": {
       "name": "Облако и NAS",
@@ -1330,7 +1330,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "de": {
     "sets": {
       "name": "Einstellungen",
-      "content": "<p>Allgemein · Darstellung · Wiedergabe · Katalog & Tags · Quellen & Import · Verarbeitung & Wartung · Daten & Sicherungen · Plugins · Über.</p><p>Einstellungen durchsuchen.</p>"
+      "content": "<p>Allgemein · Darstellung · Wiedergabe · Bibliothek & Tags · Medienverarbeitung · Wartung · Quellen & Import · Dateien & Kopien · Daten & Sicherungen · Plugins · Über.</p><p>Einstellungen durchsuchen.</p>"
     },
     "settings.general": {
       "name": "Allgemein",
@@ -1349,7 +1349,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>Videoplayer, Vorschau und Diashow.</p>"
     },
     "settings.library": {
-      "name": "Katalog & Tags",
+      "name": "Bibliothek & Tags",
       "content": "<p>Metadatenfelder, Medientypen und Tags.</p>"
     },
     "settings.files": {
@@ -1394,11 +1394,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       name: "Tag-Kategorien",
-      content: "<p>Unter Katalog & Tags erstellen und verwalten Sie Tag-Kategorien und wählen die Standardkategorie.</p>",
+      content: "<p>Unter Bibliothek & Tags erstellen und verwalten Sie Tag-Kategorien und wählen die Standardkategorie.</p>",
     },
     "settings.chip_recipes": {
       name: "Chip-Rezepte",
-      content: "<p>Unter Katalog & Tags können Sie wiederverwendbare Katalogstrukturen importieren, in der Vorschau prüfen und exportieren.</p>",
+      content: "<p>Unter Bibliothek & Tags können Sie wiederverwendbare Katalogstrukturen importieren, in der Vorschau prüfen und exportieren.</p>",
     },
     "settings.sources.accounts": {
       name: "Cloud und NAS",
@@ -1448,7 +1448,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "es": {
     "sets": {
       "name": "Ajustes",
-      "content": "<p>General · Apariencia · Visualización · Catálogo y etiquetas · Fuentes e importación · Procesamiento y mantenimiento · Datos y copias de seguridad · Plugins · Acerca de.</p><p>Buscar en ajustes.</p>"
+      "content": "<p>General · Apariencia · Visualización · Biblioteca y etiquetas · Procesamiento multimedia · Mantenimiento · Fuentes e importación · Archivos y copias · Datos y copias de seguridad · Plugins · Acerca de.</p><p>Buscar en ajustes.</p>"
     },
     "settings.general": {
       "name": "General",
@@ -1467,7 +1467,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>Reproductor, vistas previas y presentaciones.</p>"
     },
     "settings.library": {
-      "name": "Catálogo y etiquetas",
+      "name": "Biblioteca y etiquetas",
       "content": "<p>Campos de metadatos, tipos de medios y etiquetas.</p>"
     },
     "settings.files": {
@@ -1512,11 +1512,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       name: "Categorías de etiquetas",
-      content: "<p>Crea y gestiona categorías de etiquetas en Catálogo y etiquetas. Aquí también puedes elegir la categoría predeterminada.</p>",
+      content: "<p>Crea y gestiona categorías de etiquetas en Biblioteca y etiquetas. Aquí también puedes elegir la categoría predeterminada.</p>",
     },
     "settings.chip_recipes": {
       name: "Recetas de campos",
-      content: "<p>Importa, revisa y exporta estructuras de catálogo reutilizables en Catálogo y etiquetas.</p>",
+      content: "<p>Importa, revisa y exporta estructuras de catálogo reutilizables en Biblioteca y etiquetas.</p>",
     },
     "settings.sources.accounts": {
       name: "Nube y NAS",
@@ -1566,7 +1566,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "fr": {
     "sets": {
       "name": "Paramètres",
-      "content": "<p>Général · Apparence · Lecture · Catalogue et tags · Sources et importation · Traitement et maintenance · Données et sauvegardes · Plugins · À propos.</p><p>Rechercher dans les paramètres.</p>"
+      "content": "<p>Général · Apparence · Lecture · Bibliothèque et tags · Traitement des médias · Maintenance · Sources et importation · Fichiers et copies · Données et sauvegardes · Plugins · À propos.</p><p>Rechercher dans les paramètres.</p>"
     },
     "settings.general": {
       "name": "Général",
@@ -1585,7 +1585,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>Lecteur vidéo, aperçus et diaporamas.</p>"
     },
     "settings.library": {
-      "name": "Catalogue et tags",
+      "name": "Bibliothèque et tags",
       "content": "<p>Champs de métadonnées, types de médias et tags.</p>"
     },
     "settings.files": {
@@ -1630,11 +1630,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       name: "Catégories de tags",
-      content: "<p>Créez et gérez les catégories de tags dans Catalogue et tags. Vous pouvez aussi y choisir la catégorie par défaut.</p>",
+      content: "<p>Créez et gérez les catégories de tags dans Bibliothèque et tags. Vous pouvez aussi y choisir la catégorie par défaut.</p>",
     },
     "settings.chip_recipes": {
       name: "Recettes de champs",
-      content: "<p>Importez, prévisualisez et exportez des structures de catalogue réutilisables dans Catalogue et tags.</p>",
+      content: "<p>Importez, prévisualisez et exportez des structures de catalogue réutilisables dans Bibliothèque et tags.</p>",
     },
     "settings.sources.accounts": {
       name: "Cloud et NAS",
@@ -1684,7 +1684,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "pt": {
     "sets": {
       "name": "Configurações",
-      "content": "<p>Geral · Aparência · Visualização · Catálogo e tags · Fontes e importação · Processamento e manutenção · Dados e backups · Plugins · Sobre.</p><p>Pesquisar configurações.</p>"
+      "content": "<p>Geral · Aparência · Visualização · Biblioteca e tags · Processamento de mídia · Manutenção · Fontes e importação · Arquivos e cópias · Dados e backups · Plugins · Sobre.</p><p>Pesquisar configurações.</p>"
     },
     "settings.general": {
       "name": "Geral",
@@ -1703,7 +1703,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>Player de vídeo, prévias e slides.</p>"
     },
     "settings.library": {
-      "name": "Catálogo e tags",
+      "name": "Biblioteca e tags",
       "content": "<p>Campos de metadados, tipos de mídia e tags.</p>"
     },
     "settings.files": {
@@ -1748,11 +1748,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       name: "Categorias de tags",
-      content: "<p>Crie e gerencie categorias de tags em Catálogo e tags. Aqui também é possível escolher a categoria padrão.</p>",
+      content: "<p>Crie e gerencie categorias de tags em Biblioteca e tags. Aqui também é possível escolher a categoria padrão.</p>",
     },
     "settings.chip_recipes": {
       name: "Receitas de campos",
-      content: "<p>Importe, visualize e exporte estruturas de catálogo reutilizáveis em Catálogo e tags.</p>",
+      content: "<p>Importe, visualize e exporte estruturas de catálogo reutilizáveis em Biblioteca e tags.</p>",
     },
     "settings.sources.accounts": {
       name: "Nuvem e NAS",
@@ -1802,7 +1802,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "ja": {
     "sets": {
       "name": "設定",
-      "content": "<p>一般 · 外観 · 表示と再生 · カタログとタグ · ソースとインポート · 処理とメンテナンス · データとバックアップ · プラグイン · このアプリについて.</p><p>設定を検索.</p>"
+      "content": "<p>一般 · 外観 · 表示と再生 · ライブラリとタグ · メディア処理 · メンテナンス · ソースとインポート · ファイルとコピー · データとバックアップ · プラグイン · このアプリについて.</p><p>設定を検索.</p>"
     },
     "settings.general": {
       "name": "一般",
@@ -1821,7 +1821,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>動画プレーヤー、プレビュー、スライドショー.</p>"
     },
     "settings.library": {
-      "name": "カタログとタグ",
+      "name": "ライブラリとタグ",
       "content": "<p>メタデータフィールド、メディア種類とタグ.</p>"
     },
     "settings.files": {
@@ -1866,11 +1866,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       name: "タグのカテゴリ",
-      content: "<p>「カタログとタグ」でタグのカテゴリを作成、管理できます。既定のカテゴリもここで選択します。</p>",
+      content: "<p>「ライブラリとタグ」でタグのカテゴリを作成、管理できます。既定のカテゴリもここで選択します。</p>",
     },
     "settings.chip_recipes": {
       name: "チップのレシピ",
-      content: "<p>「カタログとタグ」で、再利用可能なカタログ構造をインポート、プレビュー、エクスポートできます。</p>",
+      content: "<p>「ライブラリとタグ」で、再利用可能なカタログ構造をインポート、プレビュー、エクスポートできます。</p>",
     },
     "settings.sources.accounts": {
       name: "クラウドと NAS",
@@ -1920,7 +1920,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
   "cn": {
     "sets": {
       "name": "设置",
-      "content": "<p>常规 · 外观 · 查看与播放 · 目录与标签 · 来源与导入 · 处理与维护 · 数据与备份 · 插件 · 关于.</p><p>搜索设置.</p>"
+      "content": "<p>常规 · 外观 · 查看与播放 · 媒体库与标签 · 媒体处理 · 维护 · 来源与导入 · 文件与副本 · 数据与备份 · 插件 · 关于.</p><p>搜索设置.</p>"
     },
     "settings.general": {
       "name": "常规",
@@ -1939,7 +1939,7 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
       "content": "<p>视频播放器、预览和幻灯片.</p>"
     },
     "settings.library": {
-      "name": "目录与标签",
+      "name": "媒体库与标签",
       "content": "<p>元数据字段、媒体类型和标签.</p>"
     },
     "settings.files": {
@@ -1984,11 +1984,11 @@ const settingsDocumentationUpdates: Record<string, Record<string, {name: string;
     },
     "settings.tag_categories": {
       name: "标签类别",
-      content: "<p>在“目录与标签”中创建和管理标签类别，也可在此选择默认类别。</p>",
+      content: "<p>在“媒体库与标签”中创建和管理标签类别，也可在此选择默认类别。</p>",
     },
     "settings.chip_recipes": {
       name: "字段配方",
-      content: "<p>在“目录与标签”中导入、预览和导出可重复使用的目录结构。</p>",
+      content: "<p>在“媒体库与标签”中导入、预览和导出可重复使用的目录结构。</p>",
     },
     "settings.sources.accounts": {
       name: "云端与 NAS",

@@ -3,15 +3,14 @@
     <settings-category-divider
       :title="t('settings_labels.tools.folders')"
       icon="folder-eye-outline"
-    />
-
-    <p class="watched-folders__hint text-caption text-medium-emphasis mb-4">
-      {{ t('settings_labels.tools.watch_folders_hint') }}
-      {{ ' ' }}
-      {{ t('settings_labels.tools.watch_folders_slow_warning') }}
-    </p>
-
-    <BrowsePlacesHelp class="mb-4"/>
+    >
+      <template #title>
+        <span class="watched-folders__title">
+          <span>{{ t('settings_labels.tools.folders') }}</span>
+          <ButtonDocumentation id="sets.tools.watched_folders" dense class="watched-folders__help"/>
+        </span>
+      </template>
+    </settings-category-divider>
 
     <settings-switch
       :disabled="watcherStore.busy"
@@ -371,7 +370,7 @@ import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
 import DialogIcons from '@/components/dialogs/DialogIcons.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
-import BrowsePlacesHelp from '@/components/settings/tools/BrowsePlacesHelp.vue'
+import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import SettingsSwitch from '@/components/ui/SettingsSwitch.vue'
 import {normalizePastedFilePath} from '@/utils/filePathInput'
 import {getWatchedFolders as fetchWatchedFolders} from '@/services/watcherService'
@@ -842,9 +841,18 @@ onMounted(() => {
   background: rgba(var(--v-theme-primary), 0.12);
 }
 
-.watched-folders__hint {
-  max-width: 52rem;
-  line-height: 1.45;
+.watched-folders__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.watched-folders__title :deep(.watched-folders__help) {
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  margin: 0;
 }
 
 .watched-folders__toolbar {
@@ -852,12 +860,14 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 12px;
+  margin-top: 12px;
 }
 
 .watched-folders__summary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-inline-start: 4px;
   margin-right: auto;
   font-variant-numeric: tabular-nums;
 }
