@@ -38,6 +38,16 @@ un-notarized signed build.
 
 ## CI and publication
 
+Windows releases currently require manual installation. Before running an installer,
+verify it with `gh attestation verify <file> --repo fupdec/MediaChips`.
+This checks GitHub build provenance, not Authenticode. Keep automatic installation
+disabled until Windows signing and publisher verification are configured and tested.
+
+The `sbom-*` workflow artifacts contain attested CycloneDX inventories derived
+from the production npm lockfile, not a scan of bundled native binaries.
+The scheduled dependency workflow compares two clean frontend builds on one
+runner. It does not establish reproducibility of native installers.
+
 `release.yml` calls `ci.yml` locally with `workflow_call`. Type checks, lint,
 unit tests with coverage, E2E and Linux packaging must succeed before the
 Windows/macOS/Linux installer matrix starts. Publication needs both jobs.

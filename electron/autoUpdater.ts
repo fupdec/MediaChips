@@ -48,6 +48,8 @@ function isAppleDeveloperSigned(): boolean {
 }
 
 export function requiresManualInstall(): boolean {
+  // Windows installers are not Authenticode-signed yet.
+  if (process.platform === 'win32') return true
   if (process.platform !== 'darwin') return false
   if (process.env.MEDIA_CHIPS_MAC_AUTO_INSTALL === '1') return false
   return !isAppleDeveloperSigned()
@@ -116,7 +118,7 @@ function sendDownloadedStatus(info: UpdateInfo): void {
     sendStatus({
       state: 'downloaded-manual',
       nextVersion,
-      downloadUrl: getMacDmgUrl(nextVersion),
+      downloadUrl: process.platform === 'win32' ? RELEASES_URL : getMacDmgUrl(nextVersion),
     })
     return
   }
@@ -164,7 +166,7 @@ export function initAppUpdater({getWindow, setInstallingUpdate: setInstalling}: 
         sendStatus({
           ...payload,
           state: 'available-manual',
-          downloadUrl: getMacDmgUrl(nextVersion),
+          downloadUrl: process.platform === 'win32' ? RELEASES_URL : getMacDmgUrl(nextVersion),
         })
         return
       }
@@ -220,7 +222,7 @@ export function initAppUpdater({getWindow, setInstallingUpdate: setInstalling}: 
         installRequested = false
         setInstallingUpdate(false)
       }
-      if (isSignatureValidationError(message) && requiresManualInstall()) {
+      if (process.platform === 'darwin' && isSignatureValidationError(message) && requiresManualInstall()) {
         const nextVersion = currentState.nextVersion || app.getVersion()
         sendStatus({
           state: 'downloaded-manual',
@@ -258,6 +260,7 @@ export function initAppUpdater({getWindow, setInstallingUpdate: setInstalling}: 
   })
 
   ipcMain.handle('updater:download', async () => {
+    if (requiresManualInstall()) return {...currentState}
     if (!isUpdaterSupported()) {
       return {...currentState}
     }

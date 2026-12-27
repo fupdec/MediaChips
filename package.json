@@ -233,7 +233,7 @@
     "win": {
       "target": "nsis",
       "artifactName": "${productName}.v${version}.Windows.Installer.${ext}",
-      "verifyUpdateCodeSignature": false,
+      "verifyUpdateCodeSignature": true,
       "icon": "public/icons/icon.png"
     },
     "appx": {

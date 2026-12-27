@@ -128,7 +128,7 @@
             variant="flat"
             prepend-icon="mdi-download"
           >
-            {{ t('auto_update.download_dmg') }}
+            {{ t('auto_update.download_from_github') }}
           </v-btn>
 
           <v-btn
@@ -196,7 +196,7 @@ const message = computed(() => {
         next: status.value.nextVersion,
       })
     case 'available-manual':
-      return t('auto_update.available_manual', {
+      return t(status.value.downloadUrl === releasesUrl ? 'auto_update.available' : 'auto_update.available_manual', {
         current: status.value.currentVersion,
         next: status.value.nextVersion,
       })
