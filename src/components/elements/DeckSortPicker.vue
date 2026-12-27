@@ -1,7 +1,7 @@
 <template>
   <!-- Narrow screens: one icon button with the options in a menu, like the other deck buttons. -->
   <v-menu
-    v-if="smAndDown"
+    v-if="smAndDown || compact"
     v-model="menuOpen"
     :close-on-content-click="false"
     location="bottom"
@@ -126,6 +126,7 @@ const props = withDefaults(defineProps<{
   /** False when the current option has a fixed order (the direction control is disabled). */
   hasDirection?: boolean
   placeholder?: string
+  compact?: boolean
   disabled?: boolean
 }>(), {
   direction: undefined,

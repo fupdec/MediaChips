@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useRoute} from 'vue-router'
 import {selectAllMixedGridEntries} from '@/composable/mixedGridSelection'
@@ -123,29 +123,23 @@ const showHotkeys = computed(() => selectionBarShowsHotkeys(barMode.value))
 const iconOnly = computed(() => selectionBarIconOnly(barMode.value))
 const hideSecondary = computed(() => selectionBarHidesSecondary(barMode.value, xs.value))
 
-function availableBarWidth(): number {
+let measurement = 0
+async function measureBar() {
   const bar = barEl.value
-  const left = bar?.closest('.app-header__left') as HTMLElement | null
-  const container = bar?.closest('.app-bar-container') as HTMLElement | null
-  if (!left || !container) return left?.clientWidth ?? bar?.clientWidth ?? 0
-  const leftBox = left.getBoundingClientRect()
-  const containerBox = container.getBoundingClientRect()
-  let usedAfter = 0
-  let sibling = left.nextElementSibling as HTMLElement | null
-  while (sibling) {
-    usedAfter += sibling.getBoundingClientRect().width
-    sibling = sibling.nextElementSibling as HTMLElement | null
+  if (!bar) return
+  const version = ++measurement
+  const modes: SelectionBarMode[] = ['full', 'no-hotkeys', 'icons', 'minimal']
+  // Translated labels can exceed the estimate even on a wide desktop.
+  for (const mode of modes.slice(modes.indexOf(resolveSelectionBarMode(bar.clientWidth)))) {
+    barMode.value = mode
+    await nextTick()
+    if (measurement !== version || bar.scrollWidth <= bar.clientWidth) break
   }
-  return Math.max(0, containerBox.right - leftBox.left - usedAfter)
-}
-
-function measureBar() {
-  barMode.value = resolveSelectionBarMode(availableBarWidth())
 }
 
 onMounted(() => {
   measureBar()
-  const host = (barEl.value?.closest('.app-bar-container') as HTMLElement | null) ?? barEl.value
+  const host = barEl.value
   if (!host || typeof ResizeObserver === 'undefined') return
   barObserver = new ResizeObserver(() => measureBar())
   barObserver.observe(host)
@@ -372,7 +366,7 @@ async function selectAll() {
 <style scoped>
 .items-selection {
   min-width: 0;
-  max-width: 100%;
+  width: 100%;
 }
 
 .items-selection__count {

@@ -34,7 +34,7 @@
       </template>
 
       <template #controls>
-        <ToolbarSort/>
+        <ToolbarSort :compact="itemsStore.isSelect && (settledGridWidth || 0) < 800"/>
 
         <!-- On a phone the rarer controls share one button, so the page title keeps its room.
              Eager: ToolbarGroupBy also resets a grouping the page does not support. -->

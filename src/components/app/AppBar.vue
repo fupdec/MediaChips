@@ -57,7 +57,7 @@
     <div class="app-bar-container px-1 d-flex align-center flex-1">
       <!-- Page actions give way when the header gets narrow (they clip, the "more" menu takes the
            page actions); notifications and the panel toggle at the end always stay visible. -->
-      <div class="app-header__left">
+      <div class="app-header__left" :class="{'flex-grow-1': itemsStore.isSelect}">
       <ItemsSelection v-if="itemsStore.isSelect"/>
 
       <div
@@ -130,7 +130,7 @@
       </div>
       </div>
 
-      <v-spacer v-if="!inline"/>
+      <v-spacer v-if="!inline && !itemsStore.isSelect"/>
 
       <Teleport :to="utilitiesTarget || 'body'" :disabled="!inline || !utilitiesTarget">
       <!-- RIGHT AREA: search stays in selection mode; the rarer utility cluster hides. -->
@@ -682,6 +682,9 @@ onUnmounted(() => {
     width: auto;
     min-width: 0;
     max-width: max-content;
+    &:has(.items-selection) {
+      max-width: none;
+    }
     /* Buttons never wrap onto a second line: page actions shrink into their "more" menu,
        and when even the rest does not fit next to the tabs, the tabs take a row of their own. */
     flex-wrap: nowrap;

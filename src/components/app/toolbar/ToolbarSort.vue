@@ -1,5 +1,6 @@
 <template>
   <DeckSortPicker
+    :compact="compact"
     :model-value="items.sortBy == null ? '' : String(items.sortBy)"
     :items="fieldItems"
     :direction="items.sortDir === 'asc' ? 'asc' : 'desc'"
@@ -26,6 +27,8 @@ import {
   isSortGroupHeader,
   isSortParamItem,
 } from '@/utils/mediaSortFilter'
+
+defineProps<{compact?: boolean}>()
 
 const itemsStore = useItemsStore()
 const appStore = useAppStore()
