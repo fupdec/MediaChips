@@ -96,6 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adding or refreshing local audio reads duration, bitrate, codec, title, artist, album and the embedded cover in-process with music-metadata instead of starting ffprobe and ffmpeg for each file; ffprobe and ffmpeg remain the fallback for files it cannot read.
 
 ### Security
+- Enable Electron sandboxing for the main and player windows and explicitly enforce web security in all three app windows.
 
 - With password protection on, a request whose path used a different capitalisation (`/API/...` instead of `/api/...`) no longer skips the login check, so a client on the network cannot turn the password off, read stored keys or call the library API without signing in.
 - With password protection on, video streams and transcoding controls need a login like everything else. They could be opened without one. The separate player window gets the login from the main window.

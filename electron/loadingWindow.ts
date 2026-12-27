@@ -88,6 +88,7 @@ export function createLoadingWindowController(deps: {
         nodeIntegration: false,
         contextIsolation: true,
         sandbox: true,
+        webSecurity: true,
       },
     })
 

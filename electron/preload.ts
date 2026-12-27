@@ -4,7 +4,6 @@ import {
   ipcRenderer,
   webUtils,
 } from 'electron'
-import os from 'os'
 import type { IpcCallback, IpcListener, ListenerSubscription } from './types/ipc'
 import {
   IPC_INVOKE_CHANNELS,
@@ -501,15 +500,8 @@ contextBridge.exposeInMainWorld('readableAPI', {
 });
 
 // Экспортируем безопасные свойства OS
-contextBridge.exposeInMainWorld('osAPI', {
-  platform: os.platform(),
-  homedir: os.homedir(),
-  tmpdir: os.tmpdir(),
-  arch: os.arch(),
-  type: os.type(),
-  version: os.version(),
-  systemVersion: process.getSystemVersion(),
-});
+const systemInfo = ipcRenderer.sendSync('preload:system-info')
+contextBridge.exposeInMainWorld('osAPI', systemInfo)
 
 // Экспортируем версию
 const startupT0Raw = process.env.MEDIA_CHIPS_STARTUP_T0
@@ -525,9 +517,9 @@ contextBridge.exposeInMainWorld('appInfo', {
 
 // Для обратной совместимости с существующим кодом
 contextBridge.exposeInMainWorld('os', {
-  type: () => os.type(),
-  platform: () => os.platform(),
-  homedir: () => os.homedir()
+  type: () => systemInfo.type,
+  platform: () => systemInfo.platform,
+  homedir: () => systemInfo.homedir
 });
 
 type OpenPathPayload = string | { path: string; wait?: boolean }

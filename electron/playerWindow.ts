@@ -1,4 +1,5 @@
 import os from 'os'
+import {bindWindowSystemInfo} from './windowSystemInfo'
 import {bindCaptionDoubleClick} from './captionDoubleClick'
 import {bindNavigationGuard} from './navigationGuard'
 import {bindRoundedWindow} from './roundedWindow'
@@ -71,7 +72,9 @@ export function createPlayerWindowController(deps: {
       webPreferences: {
         preload: path.join(appRoot, 'electron/preload.js'),
         contextIsolation: true,
-        sandbox: false,
+        sandbox: true,
+        nodeIntegration: false,
+        webSecurity: true,
         backgroundThrottling: false,
         // Windows frame mode: fullscreen is applied to the frame, not to this window.
         disableHtmlFullscreenWindowResize: useFrame,
@@ -201,6 +204,7 @@ export function createPlayerWindowController(deps: {
     }
     bindNavigationGuard(player.webContents, () => deps.getRendererUrl(search))
     deps.bindRendererLoadRetry(player.webContents, () => deps.getRendererUrl(search))
+    bindWindowSystemInfo(player.webContents)
     player.loadURL(deps.getRendererUrl(search))
     return player
   }

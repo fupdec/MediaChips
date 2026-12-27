@@ -1,4 +1,5 @@
 import os from 'os'
+import {bindWindowSystemInfo} from './windowSystemInfo'
 import path from 'path'
 import {
   app,
@@ -71,7 +72,9 @@ export function createMainWindowController(deps: {
       webPreferences: {
         preload: path.join(appRoot, 'electron/preload.js'),
         contextIsolation: true,
-        sandbox: false,
+        sandbox: true,
+        nodeIntegration: false,
+        webSecurity: true,
         backgroundThrottling: false,
       },
     }
@@ -133,6 +136,7 @@ export function createMainWindowController(deps: {
     deps.resetRevealState()
 
     win = new BrowserWindow(getMainWindowOptions())
+    bindWindowSystemInfo(win.webContents)
     if (deps.isMaximizedPreferred()) {
       win.maximize()
     }
