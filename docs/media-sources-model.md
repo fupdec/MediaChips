@@ -128,7 +128,7 @@ and last 64 KiB of each large file are read, including remote originals. The
 middle is intentionally ignored. Files up to eight bytes use a complete SHA-256
 of those few bytes because oshash is undefined for that size.
 
-**Settings → Database → Find duplicates → Full SHA-256 verification of copies**
+**Settings → Files, paths & duplicates → File verification → Full SHA-256 verification of copies**
 opts a library into reading and hashing complete files. The persisted
 `copyVerificationSha256` preference defaults to `0` (oshash); `1` selects full
 SHA-256. Each operation snapshots the method when it starts. In either mode,
@@ -174,7 +174,7 @@ Explicit background discovery can now find and attach unowned existing copies
 without importing another card. See [Background discovery of existing copies](./copy-discovery.md)
 for the queue, comparison methods, conflict handling, cancellation and restart behavior.
 
-The existing **Settings → Database → Dedup fingerprints** backfill now includes
+The existing **Settings → Maintenance → File fingerprints** backfill now includes
 `nas://` and `gdrive://` cards. The regular **Oshash** duplicate filter groups their
 stored `media.oshash` values together with local files. Import and directory
 listing remain metadata-only; run the backfill for newly imported remote cards.

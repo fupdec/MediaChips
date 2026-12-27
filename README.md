@@ -56,7 +56,7 @@ server, so it also works on a NAS or in Docker: a browser on another device
 finishes it by pasting the return link, with no public address required.
 Extra Google Drive accounts can reuse the main Google Drive client. See the
 [cloud setup and acceptance guide](docs/cloud-oauth-release.md) and the
-[Docker / NAS guide](DOCKER.md#cloud-accounts-on-a-nas).
+[Docker / NAS guide](DOCKER.md#optional-extras).
 Web-video extraction supports compatible public sources; see the
 [support limits](docs/web-video-release.md) before relying on a particular site.
 
@@ -145,7 +145,7 @@ Chip recipes (metadata schemas): see [`chip-recipes/`](./chip-recipes/).
 
 ### Requirements
 
-- **Node.js** 18 or newer (LTS recommended)
+- **Node.js** 22.12 or newer (LTS recommended; see `.nvmrc`)
 - **npm** 9+
 - Platform build tools for native modules (`better-sqlite3`, `ffmpeg-static`)
 
@@ -157,7 +157,7 @@ cd mediaChips
 npm install
 ```
 
-The ML path tag parser model is downloaded when building distribution packages. Face detection (SCRFD ~16 MB) and recognition (InsightFace R50 ~170 MB) are **not** bundled — users download them once from Face settings (or automatically on first detect/enroll/match). For local development, run `node scripts/compile.mjs scripts && node .scripts-build/download-parser-model.js` if you use path-based tag suggestions.
+The ML path tag parser model is downloaded when building distribution packages. Face detection (SCRFD ~16 MB) and recognition (InsightFace R50 ~170 MB) are **not** bundled — users download them once from **Settings → Maintenance → Face recognition**, or confirm the download when prompted during detection, enrollment or matching. For local development, run `node scripts/compile.mjs scripts && node .scripts-build/download-parser-model.js` if you use path-based tag suggestions.
 
 ### Production (server + browser)
 

@@ -486,7 +486,7 @@ export const history = [
     <h3>Fixed:</h3>
     <ul>
     <li>Checking for new versions.</li>
-    <li>The generation of images was launched with the timeline preview option turned off. <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/138">#138</a></li>
+    <li>The generation of images was launched with the timeline preview option turned off. <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/138">#138</a></li>
     <li>Slightly optimized application performance during timeline image generation. This was achieved by adding a delay of half a second after the generation of each frame. When generating a frame, the CPU is still used at 100%, but the process of generating one frame is very fast.</li>
     <li>When you had already closed the player but it was still blocking access to the file being played.</li>
     <li>It was not possible to move the file to another drive.</li>
@@ -532,7 +532,7 @@ export const history = [
     content: `
     <h3>Added:</h3>
     <ul>
-    <li>Support for movies. <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/41">#41</a> <a href="https://mediachips.app/docs/how-to-add-movies/" rel="nofollow">Guide in documentation.</a></li>
+    <li>Support for movies. <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/41">#41</a> See Documentation → Media library → Adding media.</li>
     <li>Sort videos by resolution (only by height).</li>
     <li>Storyboard view for videos and compact view for meta cards (switchable in the upper right corner).</li>
     <li>Filters by the number of views and the date of the last view (for videos), by the number of videos (for meta cards).</li>
@@ -557,8 +557,8 @@ export const history = [
     content: `
     <h3>Fixed:</h3>
     <ul>
-    <li>Migration, which prevented many functions of the application from working. <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/120">#120</a></li>
-    <li>Opening card page <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/93">#93</a></li>
+    <li>Migration, which prevented many functions of the application from working. <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/120">#120</a></li>
+    <li>Opening card page <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/93">#93</a></li>
     </ul>`,
   },
   {
@@ -587,7 +587,7 @@ export const history = [
     </ul>
     <h3>Fixed:</h3>
     <ul>
-    <li>Clears the search text in the text box after adding a value. <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/79">#79</a></li>
+    <li>Clears the search text in the text box after adding a value. <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/79">#79</a></li>
     <li>The zoom was not saved if it was changed from the system menu on macOS.</li>
     <li>After adding a marker in the built-in player, a new meta value was added to the end. It is now added in alphabetical order.</li>
     <li>If the tabs do not fit, then the tab navigation arrows did not appear.</li>
@@ -735,7 +735,7 @@ export const history = [
     content: `
 <h3>Added:</h3>
 <ul>
-<li>New type of simple meta: Rating <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/87">#87</a></li>
+<li>New type of simple meta: Rating <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/87">#87</a></li>
 <li>Sorting list of meta cards in editing dialogs. To open a dialog with settings, click on the arrow on the right inside the text field.</li>
 <li>Remove from arrays for multiple editing.</li>
 <li>The ability to open meta with a string type in the browser (useful for specifying social networks or the official website).</li>
@@ -744,8 +744,8 @@ export const history = [
 <h3>Fixed:</h3>
 <ul>
 <li>Remove assigned meta from videos.</li>
-<li>Lost Videos Tab Limited to 12 Items <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/107">#107</a></li>
-<li>Better color picker <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/97">#97</a></li>
+<li>Lost Videos Tab Limited to 12 Items <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/107">#107</a></li>
+<li>Better color picker <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/97">#97</a></li>
 <li>Sorting when meta value is undefined.</li>
 <li>Start generating images for video if filters have changed.</li>
 <li>Save state of items per page for meta.</li>
@@ -768,8 +768,8 @@ export const history = [
 </ul>
 <h3>Fixed:</h3>
 <ul>
-<li>Data scraper <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/98">#98</a></li>
-<li>Click on cards doesn't open page <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/93">#93</a></li>
+<li>Data scraper <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/98">#98</a></li>
+<li>Click on cards doesn't open page <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/93">#93</a></li>
 <li>Bookmark text on video card.</li>
 <li>When hovering over the meta card, the second image appeared with a blank background. The animation for the second image is now smoother.</li>
 </ul>
@@ -894,7 +894,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>items selection <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/64">#64</a></li>
+<li>items selection <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/64">#64</a></li>
 </ul>
 `,
   },
@@ -906,15 +906,15 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
     content: `
 <h3>Added</h3>
 <ul>
-<li>log in status bar <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/54">#54</a></li>
-<li>filtering by missing value <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/67">#67</a></li>
+<li>log in status bar <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/54">#54</a></li>
+<li>filtering by missing value <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/67">#67</a></li>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>Auto-update cards after editing <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/50">#50</a></li>
-<li>Folder Tree for Linux and Mac <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/72">#72</a></li>
-<li>position for "Favorite" markers <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/71">#71</a></li>
-<li>Save Zoom on exit <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/43">#43</a></li>
+<li>Auto-update cards after editing <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/50">#50</a></li>
+<li>Folder Tree for Linux and Mac <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/72">#72</a></li>
+<li>position for "Favorite" markers <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/71">#71</a></li>
+<li>Save Zoom on exit <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/43">#43</a></li>
 </ul>
 <h3>Changed</h3>
 <ul>
@@ -930,33 +930,33 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
     content: `
 <h3>Added</h3>
 <ul>
-<li>port for Linux (tested on Ubuntu) <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/33">#33</a></li>
-<li>port for Mac <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/32">#32</a></li>
+<li>port for Linux (tested on Ubuntu) <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/33">#33</a></li>
+<li>port for Mac <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/32">#32</a></li>
 <li>bottom sheet for single video editing with playing video on the background</li>
 <li>fast filters on panel: search and favorite</li>
 <li>compact view for tags and websites</li>
-<li>inaccurate filter for items (tags, performers, websites) in editing dialogs <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/44">#44</a></li>
+<li>inaccurate filter for items (tags, performers, websites) in editing dialogs <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/44">#44</a></li>
 <li>filter videos by tag from context menu of video card</li>
 <li>alternate name filter for websites</li>
 <li>brackets and other characters to delimit filter names</li>
 <li>tab for app settings</li>
 <li>choice of application installation path (Windows)</li>
-<li>recomended size for images <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/45">#45</a></li>
+<li>recomended size for images <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/45">#45</a></li>
 <li>check icons for current state of gap size and sidebar in system menu</li>
 </ul>
 <h3>Fixed</h3>
 <ul>
 <li>tooltip position for card size</li>
 <li>padding in dialogs</li>
-<li>zoom state save <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/43">#43</a></li>
+<li>zoom state save <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/43">#43</a></li>
 <li>value overlays masked input in performer editing dialog</li>
 </ul>
 <h3>Changed</h3>
 <ul>
-<li>the libraries ffmpeg and ffprobe are now built into the app <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/37">#37</a></li>
+<li>the libraries ffmpeg and ffprobe are now built into the app <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/37">#37</a></li>
 <li>icons of the app and logo</li>
 <li>sort colors by rainbow</li>
-<li>"open random item" now only passes among filtered items <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/51">#51</a></li>
+<li>"open random item" now only passes among filtered items <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/51">#51</a></li>
 <li>boolean filters cannot be duplicated</li>
 <li>when adding a new tag, all types are added to it so that you can immediately use this tag</li>
 <li>default stencil size for image cropping</li>
@@ -1001,8 +1001,8 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li><a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/26">#26</a> renaming a tag caused an error if markers with this tag were open in the player</li>
-<li><a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/30">#30</a> files not added if file extension is all in caps</li>
+<li><a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/26">#26</a> renaming a tag caused an error if markers with this tag were open in the player</li>
+<li><a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/30">#30</a> files not added if file extension is all in caps</li>
 </ul>
 `,
   },
@@ -1021,8 +1021,8 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
     content: `
 <h3>Added</h3>
 <ul>
-<li>new playlist modes: autoplay, loop, shuffle <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/15">#15</a></li>
-<li>keyboard shortcuts for player <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/9">#9</a>  (see <a href="https://github.com/mediachips/mediachips/wiki/Keyboard-Shortcuts-for-Player">wiki </a> for keys)</li>
+<li>new playlist modes: autoplay, loop, shuffle <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/15">#15</a></li>
+<li>keyboard shortcuts for player <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/9">#9</a>  (see Documentation → Video Player → Player hotkeys for keys)</li>
 </ul>
 <h3>Fixed</h3>
 <ul>
@@ -1038,8 +1038,8 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
     content: `
 <h3>Added</h3>
 <ul>
-<li>multiple nationalities for performers <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/24">#24</a></li>
-<li>tag categories <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/21">#21</a></li>
+<li>multiple nationalities for performers <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/24">#24</a></li>
+<li>tag categories <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/21">#21</a></li>
 </ul>
 <h3>Fixed</h3>
 <ul>
@@ -1048,7 +1048,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Changed</h3>
 <ul>
-<li>tag "category" renamed to "type" <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/21">#21</a></li>
+<li>tag "category" renamed to "type" <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/21">#21</a></li>
 </ul>
     `,
   },
@@ -1060,7 +1060,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
     content: `
 <div data-pjax="true" data-test-selector="body-content" data-view-component="true" class="markdown-body my-3"><h3>Added</h3>
 <ul>
-<li>folders monitoring for new videos and lost videos <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/14">#14</a></li>
+<li>folders monitoring for new videos and lost videos <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/14">#14</a></li>
 <li>add new videos from folder dialog</li>
 <li>manage watched folders in settings</li>
 <li>tab with lost videos</li>
@@ -1113,7 +1113,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>in player fullscreen mode visible all dialogs <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/19">#19</a></li>
+<li>in player fullscreen mode visible all dialogs <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/19">#19</a></li>
 <li>websites operations for video from context menu</li>
 <li>filter performers by nation when click on country flag in performer's card (also available new tab on middle click)</li>
 <li>change date of editing when added marker to the video</li>
@@ -1132,12 +1132,12 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
     content: `
 <div data-pjax="true" data-test-selector="body-content" data-view-component="true" class="markdown-body my-3"><h3>Added</h3>
 <ul>
-<li>autoupdate data from videos  <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/12">#12</a></li>
+<li>autoupdate data from videos  <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/12">#12</a></li>
 <li>filters for all pages</li>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>saving state of all pages <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/20">#20</a></li>
+<li>saving state of all pages <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/20">#20</a></li>
 </ul>
 <h3>Changed</h3>
 <ul>
@@ -1162,7 +1162,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>save state of sort, page, favorites and bookmarks for videos and performers <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/6">#6</a></li>
+<li>save state of sort, page, favorites and bookmarks for videos and performers <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/6">#6</a></li>
 <li>datepicker in dialog filter</li>
 </ul>
 <h3>Changed</h3>
@@ -1191,7 +1191,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>remove tag if the category has been removed <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/11">#11</a></li>
+<li>remove tag if the category has been removed <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/11">#11</a></li>
 <li>reduced application launch time</li>
 </ul>
 <h3>Changed</h3>
@@ -1237,11 +1237,11 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 <div data-pjax="true" data-test-selector="body-content" data-view-component="true" class="markdown-body my-3"><h3>Fixed</h3>
 <ul>
 <li>custom images of performer now hidden until you hover on main image</li>
-<li>temporary removed bottom sheet with performer profile info because it overlaps the bottom navbar <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/16">#16</a></li>
+<li>temporary removed bottom sheet with performer profile info because it overlaps the bottom navbar <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/16">#16</a></li>
 <li>toggle navigation side from app menu</li>
 <li>profile complete progress</li>
 <li>added option to menu on performer page: tag meter. this option show/hide meter of tags value</li>
-<li>adding performer to favorite <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/17">#17</a></li>
+<li>adding performer to favorite <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/17">#17</a></li>
 <li>markers position on the timeline</li>
 </ul>
 <h3>Changed</h3>
@@ -1259,20 +1259,20 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 <div data-pjax="true" data-test-selector="body-content" data-view-component="true" class="markdown-body my-3"><h3>Added</h3>
 <ul>
 <li>new filtering system for performers</li>
-<li>custom parameters for performers <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/13">#13</a></li>
-<li>markers management list <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/8">#8</a> with thumbs and filtering by type</li>
-<li>new type of marker: performer <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/10">#10</a></li>
+<li>custom parameters for performers <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/13">#13</a></li>
+<li>markers management list <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/8">#8</a> with thumbs and filtering by type</li>
+<li>new type of marker: performer <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/10">#10</a></li>
 </ul>
 <h3>Changed</h3>
 <ul>
-<li>built-in video player changed to WebChimera (VLC player port). this is the most important feature of this version. see details on the main page or in the readme file in the "Built-in video player" section. HEVC codec is supported now <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/5">#5</a></li>
+<li>built-in video player changed to WebChimera (VLC player port). this is the most important feature of this version. see details on the main page or in the readme file in the "Built-in video player" section. HEVC codec is supported now <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/5">#5</a></li>
 <li>redisigned settings to tab style</li>
 </ul>
 <h3>Fixed</h3>
 <ul>
 <li>all settings are now saved in the backup (including theme, tabs, filters, custom parameters for performers and everything else)</li>
 <li>buttons with data updates are hidden on the home page if the update was successful.</li>
-<li>deleting markers <a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/3">#3</a></li>
+<li>deleting markers <a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/3">#3</a></li>
 </ul>
 <h3>Deprecated</h3>
 <ul>
@@ -1293,7 +1293,7 @@ There are two types of meta: <b>complex</b> and <b>simple</b>.<br>
 </ul>
 <h3>Fixed</h3>
 <ul>
-<li>error on click enter in login dialog (<a class="issue-link js-issue-link" href="https://github.com/mediachips/mediachips/issues/4">#4</a>)</li>
+<li>error on click enter in login dialog (<a class="issue-link js-issue-link" href="https://github.com/fupdec/MediaChips/issues/4">#4</a>)</li>
 </ul></div>
     `,
   },

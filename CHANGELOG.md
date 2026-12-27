@@ -106,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Links to backup management now highlight the Manage backups button.
 - The chip recipe catalog loads from the current project repository.
+- Updated documentation, interface messages and version history links to match the current settings and project resources.
 - Maintenance actions now move below the description when there is not enough room, keeping titles and descriptions readable.
 - Removed the unwanted gray stripe at the top of maintenance settings cards.
 - Removed the extra divider at the top of file and maintenance settings cards.

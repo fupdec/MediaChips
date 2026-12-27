@@ -5,7 +5,7 @@ No media files — schema only.
 
 ## Share on Discord
 
-1. In the app: **Settings → Library → Chip recipes → Export recipe**
+1. In the app: **Settings → Library & tags → Chip recipes → Export recipe**
 2. Attach the `{id}.chiprecipe.json` file in Discord `#chip-recipes`
 3. After curation it appears in the in-app catalog
 

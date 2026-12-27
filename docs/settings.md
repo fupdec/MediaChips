@@ -27,9 +27,9 @@ virtualization preference is no longer shown or used by the card grid.
   generated images and resetting the library. Each tool is displayed in its own separate card within its group. All sections are always visible and have a square icon to the left of their title.
 - **Files, paths & duplicates**: starts with a manual, read-only check of local file availability across the library. Missing files are grouped by folder. A single restore button above the list opens path restoration and fills in the common parent folder when there is one. Available copies count as available; remote-only locations are reported as not checked. Below are five groups. **Moved files and paths** contains four separate cards: Restore paths of moved files, Change root folder in bulk, Find and replace in paths, and Detach copies by path prefix. Each card has its own navigation and search entry. Existing `bulk_paths` links open Find and replace in paths. **Copies and duplicates** contains three separate cards: Find additional copies (scans and history), Match source roots and Find duplicate cards. **How copies are recognized** contains the matching levels and visual comparison settings. **After merging** contains the rules for keeping and merging files. **Verification and auto-discovery** contains separate cards for File verification, Automatic copy discovery and a summary of the fingerprint tasks managed in Maintenance. Existing `duplicate_options` links open How copies are recognized.
 - **Sources & import**: watched folders and exclusions, cloud accounts, NAS,
-  import options, metadata transfer and path replacement.
+  import options and metadata transfer.
 - **Data & backups**: library creation/switching, backups and restore, data folder
-  and change history. Backup management has its own visible section.
+  and change history. The **Manage backups** button opens backup management in a dialog.
 - **Plugins**: installation, permissions, status, enabling/disabling, removal,
   and all plugin settings, including scrapers and Plex/Emby/Jellyfin/Stash imports.
   An enabled plugin's card links to its settings at their current location.
@@ -50,15 +50,8 @@ Files, paths & duplicates, Sources & import and Data & backups; Plugins, About a
 
 ## Section contents
 
-The active category expands a list of section links beneath its navigation button.
-Links follow the section order and use the same destinations as settings search, including
-nested processing and files tools and contributed plugin panels. Only the active category shows its contents.
-On desktop, search stays above the scrolling navigation and the active category heading sticks
-to the top of the list while its contents scroll beneath it.
-Maintenance links follow the page order in the same three groups, after library preparation and diagnostics.
-Files, paths & duplicates links follow the page order in the same five groups.
-On touch devices the links remain visible without hovering. The current section is highlighted
-as the content scrolls, including when scrolling back up or reaching the end of the page.
+The settings navigation shows only the main categories. Use settings search or a direct section link
+to jump to a specific section within a category. On desktop, search stays above the scrolling navigation.
 
 ## Search
 
@@ -79,7 +72,7 @@ existing enablement conditions. The index does not read user passwords or values
 Available plugin panels are indexed by plugin name and description.
 
 Conversion quality, maximum resolution, all choices and their explanations are
-localized in all eight supported interface languages. These preferences apply to
+localized in all 13 supported interface languages. These preferences apply to
 permanent conversions; the resolution limit never upscales a smaller source.
 
 ## Existing links

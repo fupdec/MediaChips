@@ -1,6 +1,6 @@
 # Google Drive
 
-Google Drive is available in **Add media → Google Drive** and **Settings → Connections**. SFTP / NAS connections are managed in the same settings section. Sign-in opens a separate window (the system browser in Electron); the existing import selection stays open. The application polls the server for the authorization result, including rejection and expiry.
+Google Drive is available in **Add media → Google Drive** and **Settings → Sources & import**. SFTP / NAS connections are managed in the same settings section. Sign-in opens a separate window (the system browser in Electron); the existing import selection stays open. The application polls the server for the authorization result, including rejection and expiry.
 
 Files stay on Drive. Import stores a stable `gdrive://<fileId>` library identity and metadata, without downloading a local copy. Playback and image viewing use the authenticated MediaChips API proxy. Range requests are forwarded to Google for seeking. Reimporting the same file skips the duplicate; trashed entries must be restored first. Folders are expanded recursively with paginated listing. Failed and unprocessed selections remain available for retry. Stop finishes the current file before stopping.
 
@@ -18,7 +18,7 @@ Recognized video formats include MP4, M4V, WebM, MOV, MKV, AVI, WMV, ASF, MPEG/M
 2. Configure the consent screen and add your Google account as a test user if the app is in testing.
 3. For the existing manually configured API flow, create an OAuth client of type **Web application**. This is an advanced local configuration, not a publisher-managed desktop sign-in. See [release preparation](cloud-oauth-release.md) for the public-release blocker.
 4. Register the exact callback URL displayed in MediaChips (normally `http://127.0.0.1:12321/api/drive/oauth/callback`). For a server, use its accessible origin and the same callback path.
-5. Enter Client ID, Client Secret and Redirect URI in **Settings → Connections → Google OAuth setup**, save, then connect.
+5. Enter Client ID, Client Secret and Redirect URI in **Settings → Sources & import → Google OAuth setup**, save, then connect.
 
 Configuration can also come from `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REDIRECT_URI`. Settings saved in the UI take precedence. The legacy connection requests full Drive access for original-file operations. The separate cloudAccounts connection requests read-only Drive access. The Client Secret is stored in the host-local encrypted vault and never returned to the renderer. Access/refresh tokens use an atomic AES-256-GCM host-local vault outside static assets and library backups. Existing private tokens.json is migrated on first read and removed only after the encrypted write succeeds. The vault key is local to the same host; this is not an OS keychain. The server uses one connected Google account; connecting another account changes which Drive files that server can access.
 

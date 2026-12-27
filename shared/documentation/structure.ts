@@ -596,6 +596,47 @@ export const docs: DocumentationEntry[] = [
               "#settings-chip-recipes"
             ],
             "navigate": "/settings?tab=library&section=chip_recipes"
+          },
+          {
+            "id": "settings.library.parse_tags",
+            "name": "Parse library tags",
+            "icon": "mdi-tag-search-outline",
+            "selector": [
+              "#settings-doc-tab-library",
+              "#settings-parse-library-tags"
+            ],
+            "navigate": "/settings?tab=library&section=parse_library_tags"
+          }
+        ]
+      },
+      {
+        "id": "settings.processing",
+        "name": "Media processing",
+        "icon": "mdi-auto-fix",
+        "selector": [
+          "#settings-doc-tab-processing"
+        ],
+        "navigate": "/settings?tab=processing",
+        "children": [
+          {
+            "id": "settings.general.local_ai",
+            "name": "Local AI",
+            "icon": "mdi-robot-outline",
+            "selector": [
+              "#settings-doc-tab-processing",
+              "#settings-local-ai"
+            ],
+            "navigate": "/settings?tab=processing&section=local_ai"
+          },
+          {
+            "id": "settings.auto_chapters",
+            "name": "Automatic chapters",
+            "icon": "mdi-cog-outline",
+            "selector": [
+              "#settings-doc-tab-processing",
+              "#settings-generate-auto-chapters"
+            ],
+            "navigate": "/settings?tab=processing&section=generate_auto_chapters"
           }
         ]
       },
@@ -627,16 +668,6 @@ export const docs: DocumentationEntry[] = [
               "#settings-video-codec-backfill"
             ],
             "navigate": "/settings?tab=maintenance&section=video_codec_backfill"
-          },
-          {
-            "id": "settings.files.find_missing",
-            "name": "Restore paths of moved files",
-            "icon": "mdi-file-search-outline",
-            "selector": [
-              "#settings-doc-tab-copies",
-              "#settings-find-missing-media"
-            ],
-            "navigate": "/settings?tab=copies&section=find_missing"
           },
           {
             "id": "settings.files.generated_previews",
@@ -679,46 +710,6 @@ export const docs: DocumentationEntry[] = [
             "navigate": "/settings?tab=maintenance&section=clear_generated"
           },
           {
-            "id": "settings.library.parse_tags",
-            "name": "Parse library tags",
-            "icon": "mdi-tag-search-outline",
-            "selector": [
-              "#settings-doc-tab-library",
-              "#settings-parse-library-tags"
-            ],
-            "navigate": "/settings?tab=library&section=parse_library_tags"
-          },
-          {
-            "id": "settings.general.local_ai",
-            "name": "Local AI",
-            "icon": "mdi-robot-outline",
-            "selector": [
-              "#settings-doc-tab-processing",
-              "#settings-local-ai"
-            ],
-            "navigate": "/settings?tab=processing&section=local_ai"
-          },
-          {
-            "id": "data_scraper",
-            "name": "Data scraper",
-            "icon": "mdi-search-web",
-            "selector": [
-              "#settings-doc-tab-plugins",
-              "#settings-adult-scraper"
-            ],
-            "navigate": "/settings?tab=plugins&section=adult_scraper"
-          },
-          {
-            "id": "settings.duplicates",
-            "name": "Find duplicate cards",
-            "icon": "mdi-content-duplicate",
-            "selector": [
-              "#settings-doc-tab-copies",
-              "#settings-find-duplicates"
-            ],
-            "navigate": "/settings?tab=copies&section=find_duplicates"
-          },
-          {
             "id": "settings.visual_hash",
             "name": "Similar file index",
             "icon": "mdi-cog-outline",
@@ -737,16 +728,6 @@ export const docs: DocumentationEntry[] = [
               "#settings-clip-embedding-backfill"
             ],
             "navigate": "/settings?tab=maintenance&section=clip_embedding_backfill"
-          },
-          {
-            "id": "settings.auto_chapters",
-            "name": "Automatic chapters",
-            "icon": "mdi-cog-outline",
-            "selector": [
-              "#settings-doc-tab-processing",
-              "#settings-generate-auto-chapters"
-            ],
-            "navigate": "/settings?tab=processing&section=generate_auto_chapters"
           },
           {
             "id": "settings.media_created",
@@ -769,6 +750,37 @@ export const docs: DocumentationEntry[] = [
             "navigate": "/settings?tab=maintenance&section=tag_image_ai_upscale"
           },
           {
+            "id": "settings.database.library_reset",
+            "name": "Library reset",
+            "icon": "mdi-database-remove-outline",
+            "selector": [
+              "#settings-doc-tab-maintenance",
+              "#settings-library-reset"
+            ],
+            "navigate": "/settings?tab=maintenance&section=library_reset"
+          }
+        ]
+      },
+      {
+        "id": "settings.copies",
+        "name": "Files, paths & duplicates",
+        "icon": "mdi-folder-search-outline",
+        "selector": [
+          "#settings-doc-tab-copies"
+        ],
+        "navigate": "/settings?tab=copies",
+        "children": [
+          {
+            "id": "settings.files.find_missing",
+            "name": "Restore paths of moved files",
+            "icon": "mdi-file-search-outline",
+            "selector": [
+              "#settings-doc-tab-copies",
+              "#settings-find-missing-media"
+            ],
+            "navigate": "/settings?tab=copies&section=find_missing"
+          },
+          {
             "id": "sets.tools.bulk_paths",
             "name": "Bulk path editing",
             "icon": "mdi-cog-outline",
@@ -777,6 +789,16 @@ export const docs: DocumentationEntry[] = [
               "#settings-bulk-paths"
             ],
             "navigate": "/settings?tab=copies&section=bulk_paths"
+          },
+          {
+            "id": "settings.duplicates",
+            "name": "Find duplicate cards",
+            "icon": "mdi-content-duplicate",
+            "selector": [
+              "#settings-doc-tab-copies",
+              "#settings-find-duplicates"
+            ],
+            "navigate": "/settings?tab=copies&section=find_duplicates"
           }
         ]
       },
@@ -890,16 +912,6 @@ export const docs: DocumentationEntry[] = [
             ]
           },
           {
-            "id": "settings.database.library_reset",
-            "name": "Library reset",
-            "icon": "mdi-database-remove-outline",
-            "selector": [
-              "#settings-doc-tab-maintenance",
-              "#settings-library-reset"
-            ],
-            "navigate": "/settings?tab=maintenance&section=library_reset"
-          },
-          {
             "id": "settings.history",
             "name": "Change history",
             "icon": "mdi-history",
@@ -929,6 +941,16 @@ export const docs: DocumentationEntry[] = [
               "#settings-plugins"
             ],
             "navigate": "/settings?tab=plugins&section=plugins_list"
+          },
+          {
+            "id": "data_scraper",
+            "name": "Data scraper",
+            "icon": "mdi-search-web",
+            "selector": [
+              "#settings-doc-tab-plugins",
+              "#settings-adult-scraper"
+            ],
+            "navigate": "/settings?tab=plugins&section=adult_scraper"
           }
         ]
       },

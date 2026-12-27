@@ -64,3 +64,37 @@ it.each(Object.entries({en, ...fullLocales}))('%s shows line breaks, not a liter
   const bad = Object.entries(flattenStrings(messages)).filter(([, text]) => text.includes('\\n')).map(([key]) => key)
   expect(bad).toEqual([])
 })
+
+it.each(Object.entries({en, ...fullLocales}))('%s refers to current settings categories in messages', (_locale, messages) => {
+  const strings = flattenStrings(messages)
+  const destinations: Record<string, string> = {
+    'remote_errors.auth_required': 'connections',
+    'remote_errors.unknown': 'connections',
+    'originals.drive_authorization': 'connections',
+    'originals.errors.drive_write_authorization': 'connections',
+    'globalSearch.semanticEmptyIndex': 'maintenance',
+    'globalSearch.health_hint_index': 'maintenance',
+    'video_upscale.custom_model_empty': 'processing',
+    'onboarding.steps.done.body': 'connections',
+    'library_profile_suggest.later_toast_text': 'library',
+    'empty_states.watch_folder_failed_text': 'connections',
+    'settings_labels.local_ai.not_ready': 'processing',
+    'settings_labels.local_ai.not_ready_enable': 'processing',
+    'settings_labels.general.lan_without_password_warning': 'general',
+    'settings_labels.general.lan_password_required': 'general',
+    'settings_labels.field_pinning.no_tag_categories': 'library',
+    'media.adding.make_library_smart_blind_faces_need_category': 'maintenance',
+    'player.video_format_not_supported': 'viewing',
+    'player.audio_format_not_supported': 'viewing',
+    'auto_connect.library_blocked_subtitle': 'database',
+    'home.available_under_tools': 'library',
+  }
+  const bad = Object.entries(destinations).filter(([key, tab]) => {
+    // Some messages are still entirely in English in other locales.
+    const labels = key === 'settings_labels.general.lan_password_required' && strings[key] === enStrings[key]
+      ? enStrings
+      : strings
+    return !strings[key]?.includes(`${labels['common.settings']} → ${labels[`settingsLayout.${tab}`]}`)
+  }).map(([key]) => key)
+  expect(bad).toEqual([])
+})

@@ -53,7 +53,7 @@ Transfers use a private server spool, so free server disk space for one complete
 
 ## Google Drive
 
-Writing previously imported files requires reconnecting in Settings → Sources and approving the `https://www.googleapis.com/auth/drive` OAuth scope. Existing read-only authorizations continue reading/downloading and cannot write. Each destructive request checks the file's account capabilities and an observed ETag when provided. Folder destinations use Drive folder IDs (`root` means My Drive).
+Writing previously imported files requires reconnecting in Settings → Sources & import and approving the `https://www.googleapis.com/auth/drive` OAuth scope. Existing read-only authorizations continue reading/downloading and cannot write. Each destructive request checks the file's account capabilities and an observed ETag when provided. Folder destinations use Drive folder IDs (`root` means My Drive).
 
 Creation reserves a Drive file ID and journals it before creating a folder or starting a resumable binary upload. Uploads retain that ID, check the provider's MD5 checksum against the spool and rename the verified staging object. A lost final response is recovered by looking up the reserved ID; no duplicate upload is created. Rename/move uses `files.update`, preserving the source ID and card metadata. Deleting an original uses `files.delete`, permanently removing the Drive file while retaining its MediaChips card. Native Google Workspace documents are not binary originals and are rejected.
 
