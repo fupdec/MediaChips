@@ -607,7 +607,13 @@ const ru = {
     }
 },
   metadata_transfer: {
-    "open": "Открыть перенос метаданных",
+    "settings_import_description": "Загрузите ранее сохранённый файл метаданных и проверьте изменения перед применением.",
+    "settings_import_action": "Импортировать метаданные",
+    "settings_export_title": "Экспорт из медиатеки",
+    "settings_export_description": "Скачайте отдельный файл с метаданными выбранных карточек.",
+    "settings_sidecars_description": "Сохраните метаданные рядом с локальными оригиналами.",
+    "settings_selection_hint": "Выберите карточки в медиатеке, откройте их контекстное меню и нажмите «{action}».",
+    "settings_open_library": "Открыть медиатеку",
     "invalid_format": "Выберите корректный JSON метаданных MediaChips (версия 1).",
     "refresh_preview": "Повторить просмотр конфликтов",
     "title": "Импорт и экспорт метаданных",

@@ -606,7 +606,13 @@ const en = {
     }
 },
   metadata_transfer: {
-    "open": "Open metadata transfer",
+    "settings_import_description": "Load a previously saved metadata file and review the changes before applying them.",
+    "settings_import_action": "Import metadata",
+    "settings_export_title": "Export from the library",
+    "settings_export_description": "Download a separate metadata file for the selected cards.",
+    "settings_sidecars_description": "Save metadata next to local original files.",
+    "settings_selection_hint": "Select cards in the library, open their context menu and choose “{action}”.",
+    "settings_open_library": "Open library",
     "invalid_format": "Choose a valid MediaChips metadata JSON file (version 1).",
     "refresh_preview": "Preview conflicts again",
     "title": "Import and export metadata",
