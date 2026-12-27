@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {parse} from '@vue/compiler-sfc'
 import {describe, expect, it} from 'vitest'
 import {settingsMatchContext, highlightSettingsMatch, CORE_SETTINGS_TABS, SETTINGS_SECTIONS, resolveSettingsLocation, resolveSettingsRoute, searchSettings, settingsPanelTab} from './settingsNavigation'
 import en from '../i18n/en'
@@ -40,6 +43,27 @@ describe('settings navigation compatibility', () => {
     ['plugins', 'adult_scraper', 'plugins', 'settings-adult-scraper'],
   ])('keeps %s / %s working', (oldTab, section, tab, elementId) => {
     expect(resolveSettingsLocation(oldTab, section)).toEqual({tab, elementId})
+  })
+  it('targets the visible backup management button', () => {
+    type Node = {
+      type: number
+      props?: Array<{type: number; name: string; value?: {content: string} | null; exp?: {content: string}}>
+      children?: Node[]
+      loc: {source: string}
+    }
+    const source = readFileSync(resolve(process.cwd(), 'src/components/settings/database/SettingsDatabases.vue'), 'utf8')
+    const ast = parse(source).descriptor.template?.ast as unknown as Node
+    const target = resolveSettingsLocation('database', 'backups').elementId
+    const matches: Node[] = []
+    const visit = (node: Node) => {
+      if (node.props?.some(prop => prop.name === 'id' && prop.value?.content === target)) matches.push(node)
+      node.children?.forEach(visit)
+    }
+    visit(ast)
+    expect(matches).toHaveLength(1)
+    const text = matches[0].loc.source
+    expect(text).toContain('backupsDialog?.open()')
+    expect(text).toContain('settings_labels.database.manage_backups')
   })
   it.each([['files','connections'],['video','viewing'],['assignment','library'],['data_scraper','plugins'],['adult','plugins']])('supports the old %s tab', (oldTab, tab) => {
     expect(resolveSettingsLocation(oldTab).tab).toBe(tab)

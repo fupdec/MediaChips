@@ -42,6 +42,7 @@
 
       <v-btn
         v-if="databases.length"
+        id="database_backups"
         color="primary"
         rounded="pill"
         variant="tonal"
