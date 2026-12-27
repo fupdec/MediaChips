@@ -14,15 +14,11 @@ import {
   type FaceGenderEstimate,
 } from './faceGenderWarp'
 import {
-  downloadCachedModelIfNeeded,
   ensureCachedModelFile,
   getOrt,
   resolveCachedModelPath,
   type OrtSession,
 } from './faceOrtRuntime'
-import {
-  buildCachedModelReadyEvent,
-} from './faceModelStatus'
 
 const GENDER_MODEL_ID = 'insightface-genderage'
 const GENDER_MODEL_FILENAME = 'genderage.onnx'
@@ -75,47 +71,13 @@ async function loadGenderModel(db: ApiDb): Promise<OrtSession> {
   }
 }
 
-type GenderPrepEvent = {
-  type: 'status'
-  phase: 'downloading_gender' | 'gender_ready'
-  message: string
-  sizeMb?: number
-  percent?: number
-  loaded?: number
-  total?: number | null
-  etaSeconds?: number | null
-}
-
-async function* prepareGenderModel(
+async function prepareGenderModel(
   db: ApiDb,
-  options: {shouldStop?: () => boolean} = {},
-): AsyncGenerator<GenderPrepEvent> {
-  const needsDownload = !hasDownloadedGenderModel(db)
-  if (needsDownload) {
-    for await (const event of downloadCachedModelIfNeeded(db, {
-      modelId: GENDER_MODEL_ID,
-      filename: GENDER_MODEL_FILENAME,
-      url: GENDER_MODEL_URL,
-      errorLabel: 'face gender model',
-      expectedBytes: Math.round(GENDER_MODEL_SIZE_MB * 1024 * 1024),
-      label: 'face gender',
-      phase: 'downloading_gender',
-      shouldStop: options.shouldStop,
-    })) {
-      yield {
-        ...event,
-        sizeMb: GENDER_MODEL_SIZE_MB,
-      }
-    }
-  }
+  _options: {shouldStop?: () => boolean} = {},
+): Promise<void> {
+  // Gender is optional and has no separate consent download; only use a local file.
+  if (!hasDownloadedGenderModel(db)) return
   await loadGenderModel(db)
-  if (needsDownload) {
-    yield buildCachedModelReadyEvent({
-      phase: 'gender_ready',
-      sizeMb: GENDER_MODEL_SIZE_MB,
-      kind: 'face gender',
-    })
-  }
 }
 
 /**

@@ -23,6 +23,9 @@ import {
   estimateDownloadEtaSeconds,
   resolveDownloadPercent,
 } from './downloadProgress'
+import {applyXenovaModelEnv, missingLocalModelError} from './missingLocalModel'
+import {requireXenovaTransformers} from './xenovaRuntime'
+import {CLIP_REQUIRED_FILES} from '../../shared/manualModels'
 
 const CLIP_MODEL = 'Xenova/clip-vit-base-patch32'
 /** Approximate download size for progress / confirm copy. */
@@ -54,48 +57,54 @@ function getModelCacheDir(db: ApiDb) {
   return getWritableModelCacheDir(db)
 }
 
+function clipFilesPresent(root: string) {
+  return CLIP_REQUIRED_FILES.every(file => {
+    const target = path.join(root, CLIP_MODEL, file)
+    return fs.existsSync(target) && fs.statSync(target).size > 0
+  })
+}
+
 function hasDownloadedModel(db: ApiDb) {
-  const cacheDir = getModelCacheDir(db)
-  if (!fs.existsSync(cacheDir)) return false
+  if (clipFilesPresent(getModelCacheDir(db))) return true
+  const bundledDir = getBundledModelsDir()
+  return Boolean(bundledDir && clipFilesPresent(bundledDir))
+}
 
-  const stack = [cacheDir]
-  while (stack.length) {
-    const dir = stack.pop()
-    if (!dir) continue
-    const entries = fs.readdirSync(dir, {withFileTypes: true})
-    for (const entry of entries) {
-      const entryPath = path.join(dir, entry.name)
-      if (entry.isDirectory()) stack.push(entryPath)
-      else if (/\.(onnx|json|txt)$/i.test(entry.name) && entryPath.includes('clip-vit-base-patch32')) {
-        return true
-      }
-    }
-  }
-
-  return false
+function resolveLocalClipModelRoot(db: ApiDb): string | null {
+  const cacheDir = getWritableModelCacheDir(db)
+  if (clipFilesPresent(cacheDir)) return cacheDir
+  const bundledDir = getBundledModelsDir()
+  if (bundledDir && clipFilesPresent(bundledDir)) return bundledDir
+  return null
 }
 
 async function loadModel(
   db: ApiDb,
   options: {
     onProgress?: (progress: {loaded: number; total: number | null; percent: number}) => void
+    allowRemote?: boolean
   } = {},
 ): Promise<ClipClassifierModel> {
   if (classifier) return classifier
   if (loadingPromise) return loadingPromise
 
   loadingPromise = (async () => {
-    const cacheDir = getWritableModelCacheDir(db)
-    const bundledDir = getBundledModelsDir()
-    fs.mkdirSync(cacheDir, {recursive: true})
-
     try {
-      const {pipeline, env} = require('@xenova/transformers')
+      const cacheDir = getWritableModelCacheDir(db)
+      const localRoot = resolveLocalClipModelRoot(db)
+      const allowRemote = Boolean(options.allowRemote)
+      if (!localRoot && !allowRemote) {
+        throw missingLocalModelError('CLIP model')
+      }
+      fs.mkdirSync(cacheDir, {recursive: true})
 
-      env.cacheDir = cacheDir
-      env.localModelPath = bundledDir || cacheDir
-      env.allowRemoteModels = true
-      env.allowLocalModels = true
+      const {pipeline, env} = requireXenovaTransformers()
+
+      applyXenovaModelEnv(env, {
+        cacheDir,
+        localModelPath: localRoot || cacheDir,
+        allowRemote,
+      })
 
       const tracker = createXenovaDownloadTracker(CLIP_MODEL_SIZE_MB * 1024 * 1024)
       classifier = await pipeline('zero-shot-image-classification', CLIP_MODEL, {
@@ -110,10 +119,10 @@ async function loadModel(
     } catch (error: unknown) {
       lastError = error instanceof Error ? error : new Error(String(error))
       throw lastError
-    } finally {
-      loadingPromise = null
     }
-  })()
+  })().finally(() => {
+    loadingPromise = null
+  })
 
   return loadingPromise
 }
@@ -150,6 +159,7 @@ async function* prepareClipModel(
   }
 
   const promise = loadModel(db, {
+    allowRemote: true,
     onProgress: (progress) => {
       state.loaded = progress.loaded
       state.total = progress.total

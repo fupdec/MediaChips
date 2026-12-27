@@ -35,7 +35,7 @@ export interface VideoClipTaggerService {
 
 export interface EmbeddingModelService {
   getStatus(db: ApiDb, useML: boolean): unknown
-  loadModel(db: ApiDb): Promise<void>
+  loadModel(db: ApiDb, options?: {allowRemote?: boolean}): Promise<void>
 }
 
 export interface ImageMediaService {

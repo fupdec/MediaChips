@@ -9,6 +9,8 @@ import {
   type ClipEmbeddingVector,
 } from './clipEmbeddingMath'
 import {VIDEO_GRID_SPRITE} from '../../shared/videoPreview'
+import {applyXenovaModelEnv, missingLocalModelError} from './missingLocalModel'
+import {requireXenovaTransformers} from './xenovaRuntime'
 import fs from 'fs'
 import path from 'path'
 
@@ -72,23 +74,42 @@ function getModelCacheDir(db: ApiDb) {
   return getWritableModelCacheDir(db)
 }
 
-function hasDownloadedClipModel(db: ApiDb) {
+function clipFilesPresent(root: string) {
   return CLIP_REQUIRED_FILES.every(file => {
-    const target = path.join(getModelCacheDir(db), CLIP_EMBEDDING_MODEL, file)
+    const target = path.join(root, CLIP_EMBEDDING_MODEL, file)
     return fs.existsSync(target) && fs.statSync(target).size > 0
   })
 }
 
-async function loadClipEmbeddingRuntime(db: ApiDb): Promise<ClipRuntime> {
+function hasDownloadedClipModel(db: ApiDb) {
+  return clipFilesPresent(getModelCacheDir(db))
+}
+
+function resolveLocalClipModelRoot(db: ApiDb): string | null {
+  const cacheDir = getWritableModelCacheDir(db)
+  if (clipFilesPresent(cacheDir)) return cacheDir
+  const bundledDir = getBundledModelsDir()
+  if (bundledDir && clipFilesPresent(bundledDir)) return bundledDir
+  return null
+}
+
+async function loadClipEmbeddingRuntime(
+  db: ApiDb,
+  options: {allowRemote?: boolean} = {},
+): Promise<ClipRuntime> {
   if (runtime) return runtime
   if (loadingPromise) return loadingPromise
 
   loadingPromise = (async () => {
-    const cacheDir = getWritableModelCacheDir(db)
-    const bundledDir = getBundledModelsDir()
-    fs.mkdirSync(cacheDir, {recursive: true})
-
     try {
+      const cacheDir = getWritableModelCacheDir(db)
+      const localRoot = resolveLocalClipModelRoot(db)
+      const allowRemote = Boolean(options.allowRemote)
+      if (!localRoot && !allowRemote) {
+        throw missingLocalModelError('CLIP model')
+      }
+      fs.mkdirSync(cacheDir, {recursive: true})
+
       const {
         AutoTokenizer,
         CLIPTextModelWithProjection,
@@ -96,13 +117,13 @@ async function loadClipEmbeddingRuntime(db: ApiDb): Promise<ClipRuntime> {
         CLIPVisionModelWithProjection,
         RawImage,
         env,
-      } = require('@xenova/transformers')
+      } = requireXenovaTransformers()
 
-      env.cacheDir = cacheDir
-      const localReady = hasDownloadedClipModel(db)
-      env.localModelPath = localReady ? cacheDir : (bundledDir || cacheDir)
-      env.allowRemoteModels = !localReady
-      env.allowLocalModels = true
+      applyXenovaModelEnv(env, {
+        cacheDir,
+        localModelPath: localRoot || cacheDir,
+        allowRemote,
+      })
 
       const [tokenizer, textModel, processor, visionModel] = await Promise.all([
         AutoTokenizer.from_pretrained(CLIP_EMBEDDING_MODEL),
@@ -123,10 +144,10 @@ async function loadClipEmbeddingRuntime(db: ApiDb): Promise<ClipRuntime> {
     } catch (error: unknown) {
       lastError = error instanceof Error ? error : new Error(String(error))
       throw lastError
-    } finally {
-      loadingPromise = null
     }
-  })()
+  })().finally(() => {
+    loadingPromise = null
+  })
 
   return loadingPromise
 }

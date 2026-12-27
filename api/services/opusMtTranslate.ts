@@ -1,5 +1,7 @@
 import type {ApiDb} from '../types/db'
 import {getModelCacheDir} from './clipEmbeddingModel'
+import {applyXenovaModelEnv, missingLocalModelError} from './missingLocalModel'
+import {requireXenovaTransformers} from './xenovaRuntime'
 import fs from 'fs'
 import path from 'path'
 
@@ -55,7 +57,11 @@ function hasDownloadedOpusModel(db: ApiDb, lang: OpusSourceLang): boolean {
   return false
 }
 
-async function loadOpusMtRuntime(db: ApiDb, lang: OpusSourceLang): Promise<TranslationPipeline> {
+async function loadOpusMtRuntime(
+  db: ApiDb,
+  lang: OpusSourceLang,
+  options: {allowRemote?: boolean} = {},
+): Promise<TranslationPipeline> {
   const existing = runtimes.get(lang)
   if (existing) return existing
 
@@ -63,15 +69,20 @@ async function loadOpusMtRuntime(db: ApiDb, lang: OpusSourceLang): Promise<Trans
   if (pending) return pending
 
   const promise = (async () => {
-    const cacheDir = getModelCacheDir(db)
-    fs.mkdirSync(cacheDir, {recursive: true})
-
     try {
-      const {pipeline, env} = require('@xenova/transformers')
-      env.cacheDir = cacheDir
-      env.localModelPath = cacheDir
-      env.allowRemoteModels = true
-      env.allowLocalModels = true
+      const cacheDir = getModelCacheDir(db)
+      const allowRemote = Boolean(options.allowRemote)
+      if (!hasDownloadedOpusModel(db, lang) && !allowRemote) {
+        throw missingLocalModelError(`Translation model (${OPUS_MT_MODELS[lang]})`)
+      }
+      fs.mkdirSync(cacheDir, {recursive: true})
+
+      const {pipeline, env} = requireXenovaTransformers()
+      applyXenovaModelEnv(env, {
+        cacheDir,
+        localModelPath: cacheDir,
+        allowRemote,
+      })
 
       const translator = await pipeline('translation', OPUS_MT_MODELS[lang], {
         quantized: true,
@@ -84,10 +95,10 @@ async function loadOpusMtRuntime(db: ApiDb, lang: OpusSourceLang): Promise<Trans
       const err = error instanceof Error ? error : new Error(String(error))
       lastErrors.set(lang, err)
       throw err
-    } finally {
-      loadingPromises.delete(lang)
     }
-  })()
+  })().finally(() => {
+    loadingPromises.delete(lang)
+  })
 
   loadingPromises.set(lang, promise)
   return promise
@@ -117,9 +128,10 @@ async function translateWithOpusMt(
   }
 }
 
-/** Warm a translation model in the background without blocking search. */
+/** Warm a translation model in the background without blocking search. Never downloads. */
 function prefetchOpusMtModel(db: ApiDb, lang: OpusSourceLang): void {
   if (runtimes.has(lang) || loadingPromises.has(lang)) return
+  if (!hasDownloadedOpusModel(db, lang)) return
   void loadOpusMtRuntime(db, lang).catch(() => {
     // Prefetch is best-effort; search can proceed without translation.
   })

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The server no longer downloads CLIP, face, translation, tagger or parser models on its own. A missing model stays unused until you confirm the download in the app or install the files manually.
 - Sessions last 12 hours. Media URLs use a separate query token that cannot call the rest of the API. `POST /api/auth/logout-all` ends every session. Behind a reverse proxy set `MEDIA_CHIPS_TRUST_PROXY=1` so login limits and HSTS see the real client.
 - User plugins can be installed or removed only from this computer. Library restore refuses oversized archives. Remote images must be HTTPS and look like pictures.
 - The native player accepts only playback commands and known properties. The port prompt window is sandboxed. Electron open/reveal paths stay under the home folder or browse roots. Dead IPC channels are gone.

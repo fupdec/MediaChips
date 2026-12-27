@@ -52,4 +52,15 @@ describe('faceOrtRuntime cache paths', () => {
 
     expect(result).toEqual({path: filePath, downloaded: false})
   })
+
+  it('ensureCachedModelFile refuses to download when the file is missing', async () => {
+    const db = makeDb()
+    await expect(ensureCachedModelFile(db, {
+      modelId: 'scrfd',
+      filename: 'det.onnx',
+      url: 'http://127.0.0.1:9/unreachable.onnx',
+      errorLabel: 'face model',
+    })).rejects.toThrow(/face model is not downloaded/)
+    expect(fs.existsSync(path.join(getFaceModelCacheDir(db, 'scrfd'), 'det.onnx'))).toBe(false)
+  })
 })

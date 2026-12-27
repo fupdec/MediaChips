@@ -147,7 +147,7 @@ export async function* iterateFaceDetection(
 
   if (shouldPrepareGenderFilter(detectSettings.genderFilter)) {
     try {
-      yield* prepareGenderModel(db, {shouldStop})
+      await prepareGenderModel(db, {shouldStop})
     } catch (error: unknown) {
       yield buildFaceDetectErrorEvent(error, 'Face gender model is unavailable.')
       return

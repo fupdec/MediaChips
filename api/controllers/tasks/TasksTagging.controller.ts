@@ -142,7 +142,7 @@ export default function createTasksTaggingController(shared: TaskControllerShare
 
   const downloadParserModel = async (req: ApiRequest, res: ApiResponse) => {
     try {
-      await getEmbeddingModel().loadModel(db)
+      await getEmbeddingModel().loadModel(db, {allowRemote: true})
       sendOk(res, getEmbeddingModel().getStatus(db, true))
     } catch (err) {
       sendControllerError(res, err, "Some error occurred while downloading parser model.")

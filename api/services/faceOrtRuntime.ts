@@ -4,6 +4,7 @@ import type {ApiDb} from '../types/db'
 import {projectPath} from '../../shared/projectRoot'
 import {downloadHttpFile} from './httpFileDownload'
 import {iterateTrackedHttpDownload, type DownloadProgressEvent} from './downloadProgress'
+import {missingLocalModelError} from './missingLocalModel'
 
 export type OrtModule = typeof import('onnxruntime-node')
 export type OrtSession = import('onnxruntime-node').InferenceSession
@@ -50,6 +51,8 @@ export type EnsureCachedModelFileInput = {
   url: string
   errorLabel: string
   onProgress?: (loaded: number, total: number | null) => void
+  /** Remote download is allowed only from an explicit download endpoint. */
+  allowDownload?: boolean
 }
 
 export async function ensureCachedModelFile(
@@ -58,6 +61,10 @@ export async function ensureCachedModelFile(
 ): Promise<{path: string; downloaded: boolean}> {
   const existing = resolveCachedModelPath(db, input.modelId, input.filename)
   if (existing) return {path: existing, downloaded: false}
+
+  if (!input.allowDownload) {
+    throw missingLocalModelError(input.errorLabel)
+  }
 
   const cacheDir = getFaceModelCacheDir(db, input.modelId)
   fs.mkdirSync(cacheDir, {recursive: true})

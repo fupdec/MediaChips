@@ -27,6 +27,7 @@ import {
   resolveCachedModelPath,
   type OrtSession,
 } from './faceOrtRuntime'
+import {missingLocalModelError} from './missingLocalModel'
 
 export const EMBED_MODEL_ID = 'insightface-r50'
 /** Bump when preprocess/ranking/model changes so stale enrollments are wiped. */
@@ -108,11 +109,14 @@ export async function loadEmbedModel(db: ApiDb): Promise<OrtSession> {
 
 export async function* prepareEmbedModel(
   db: ApiDb,
-  options: {shouldStop?: () => boolean} = {},
+  options: {shouldStop?: () => boolean; allowDownload?: boolean} = {},
 ): AsyncGenerator<EmbedPrepEvent> {
   migrateEmbedModelIfNeeded(db)
 
   const needsDownload = !hasDownloadedEmbedModel(db)
+  if (needsDownload && !options.allowDownload) {
+    throw missingLocalModelError('Face recognition model')
+  }
   if (needsDownload) {
     for await (const event of downloadCachedModelIfNeeded(db, {
       modelId: EMBED_MODEL_ID,

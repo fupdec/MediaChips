@@ -43,7 +43,7 @@ const {
     enrollments: [{tagId: 9, embedding: new Float32Array(512)}],
   })),
   matchMediaFaces: vi.fn(async () => ({matched: 1})),
-  prepareGenderModel: vi.fn(async function* () {}),
+  prepareGenderModel: vi.fn(async () => {}),
   resolveExistingPath: vi.fn(async (path: string) => path),
   findByType: vi.fn(() => ({id: 2})),
   findByMediaType: vi.fn(() => [{id: 10, path: '/a.mp4'}]),

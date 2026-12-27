@@ -47,7 +47,7 @@ export default function createTasksFacesController(shared: TaskControllerShared)
     await runNdjsonAsyncGenerator(req, res, {
       errorMessage: 'Some error occurred while downloading face model.',
       iterate: (shouldStop) => iteratePreparedModelDownload(
-        prepareDetectModel,
+        (activeDb, options) => prepareDetectModel(activeDb, {...options, allowDownload: true}),
         getStatus,
         db,
         {shouldStop},
@@ -67,7 +67,7 @@ export default function createTasksFacesController(shared: TaskControllerShared)
     await runNdjsonAsyncGenerator(req, res, {
       errorMessage: 'Some error occurred while downloading face embed model.',
       iterate: (shouldStop) => iteratePreparedModelDownload(
-        prepareEmbedModel,
+        (activeDb, options) => prepareEmbedModel(activeDb, {...options, allowDownload: true}),
         getEmbedStatus,
         db,
         {shouldStop},

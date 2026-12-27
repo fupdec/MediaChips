@@ -148,7 +148,13 @@ async function suggestTagsFromMedia(db: ApiDb, media: MediaLike[], settings: Any
 
   // Keep a wider pool so reserved multi-word phrases are not dropped early.
   candidates = pickTopSuggestions(candidates, Math.max(limit * 4, limit))
-  const clustered = await clusterCandidates(db, candidates, settings)
+  let clustered
+  try {
+    clustered = await clusterCandidates(db, candidates, settings)
+  } catch {
+    // Parser ML is optional: keep path suggestions if the model is missing or failed to load.
+    clustered = await clusterCandidates(db, candidates, {...settings, useML: false})
+  }
 
   return pickTopSuggestions(
     clustered.map((item) => ({

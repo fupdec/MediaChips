@@ -8,6 +8,8 @@ import type {
 import fs from 'fs'
 import path from 'path'
 import {resolveProcessResourcesPath} from '../utils/resourcesPath'
+import {applyXenovaModelEnv, missingLocalModelError} from './missingLocalModel'
+import {requireXenovaTransformers} from './xenovaRuntime'
 
 const DEFAULT_MODEL = 'Xenova/all-MiniLM-L6-v2'
 
@@ -42,11 +44,11 @@ function getModelCacheDir(db: ApiDb) {
   return getModelsRoot(db)
 }
 
-function hasDownloadedModel(db: ApiDb) {
-  const cacheDir = getModelCacheDir(db)
-  if (!fs.existsSync(cacheDir)) return false
+function modelDirHasFiles(root: string) {
+  const modelDir = path.join(root, DEFAULT_MODEL)
+  if (!fs.existsSync(modelDir)) return false
 
-  const stack = [cacheDir]
+  const stack = [modelDir]
   while (stack.length) {
     const dir = stack.pop()
     if (!dir) continue
@@ -54,29 +56,49 @@ function hasDownloadedModel(db: ApiDb) {
     for (const entry of entries) {
       const entryPath = path.join(dir, entry.name)
       if (entry.isDirectory()) stack.push(entryPath)
-      else if (/\.(onnx|json|txt)$/i.test(entry.name)) return true
+      else if (/\.(onnx|json|txt)$/i.test(entry.name) && fs.statSync(entryPath).size > 0) return true
     }
   }
 
   return false
 }
 
-async function loadModel(db: ApiDb): Promise<FeatureExtractionModel> {
+function hasDownloadedModel(db: ApiDb) {
+  return modelDirHasFiles(getWritableModelsRoot(db)) || modelDirHasFiles(getModelCacheDir(db))
+}
+
+function getWritableModelsRoot(db: ApiDb) {
+  const base = db?.path_databases || process.app_folder || projectPath('app_storage')
+  return path.join(base, 'models')
+}
+
+async function loadModel(
+  db: ApiDb,
+  options: {allowRemote?: boolean} = {},
+): Promise<FeatureExtractionModel> {
   if (extractor) return extractor
   if (loadingPromise) return loadingPromise
 
   loadingPromise = (async () => {
-    const cacheDir = getModelCacheDir(db)
-    fs.mkdirSync(cacheDir, { recursive: true })
-
     try {
-      const transformers = require('@xenova/transformers')
+      const cacheDir = getWritableModelsRoot(db)
+      const localRoot = modelDirHasFiles(cacheDir)
+        ? cacheDir
+        : (modelDirHasFiles(getModelCacheDir(db)) ? getModelCacheDir(db) : null)
+      const allowRemote = Boolean(options.allowRemote)
+      if (!localRoot && !allowRemote) {
+        throw missingLocalModelError('Parser model')
+      }
+      fs.mkdirSync(cacheDir, { recursive: true })
+
+      const transformers = requireXenovaTransformers()
       const { pipeline, env } = transformers
 
-      env.cacheDir = cacheDir
-      env.localModelPath = cacheDir
-      env.allowRemoteModels = true
-      env.allowLocalModels = true
+      applyXenovaModelEnv(env, {
+        cacheDir,
+        localModelPath: localRoot || cacheDir,
+        allowRemote,
+      })
 
       extractor = await pipeline('feature-extraction', DEFAULT_MODEL, {
         quantized: true,
@@ -86,10 +108,10 @@ async function loadModel(db: ApiDb): Promise<FeatureExtractionModel> {
     } catch (error: unknown) {
       lastError = error instanceof Error ? error : new Error(String(error))
       throw lastError
-    } finally {
-      loadingPromise = null
     }
-  })()
+  })().finally(() => {
+    loadingPromise = null
+  })
 
   return loadingPromise
 }

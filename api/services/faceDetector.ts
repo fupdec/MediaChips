@@ -92,6 +92,7 @@ import {
   type OrtSession,
   type OrtTensor,
 } from './faceOrtRuntime'
+import {missingLocalModelError} from './missingLocalModel'
 
 const FACE_MODEL_ID = 'scrfd-10g'
 const FACE_MODEL_FILENAME = 'det_10g.onnx'
@@ -174,9 +175,12 @@ type DetectPrepEvent = {
 
 async function* prepareDetectModel(
   db: ApiDb,
-  options: {shouldStop?: () => boolean} = {},
+  options: {shouldStop?: () => boolean; allowDownload?: boolean} = {},
 ): AsyncGenerator<DetectPrepEvent> {
   const needsDownload = !hasDownloadedModel(db)
+  if (needsDownload && !options.allowDownload) {
+    throw missingLocalModelError('Face detection model')
+  }
   if (needsDownload) {
     for await (const event of downloadCachedModelIfNeeded(db, {
       modelId: FACE_MODEL_ID,
