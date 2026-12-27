@@ -1308,6 +1308,10 @@ const pl = {
     forgot_password: 'Nie pamiętasz hasła?',
     forgot_password_steps: 'Utwórz pusty plik pod poniższą ścieżką, na komputerze lub serwerze z MediaChips, a następnie naciśnij „Zaloguj” z pustym hasłem. Hasło bieżącej biblioteki zostanie usunięte i możesz ustawić nowe w Ustawieniach. Inne biblioteki nie są dotknięte.',
     forgot_password_file: 'Plik resetu',
+    create_password: 'Ustaw hasło',
+    create_password_hint: 'Ustaw hasło, aby otworzyć tę bibliotekę. Inne urządzenia w sieci też będą go potrzebować.',
+    new_password: 'Nowe hasło',
+    save_password: 'Zapisz hasło',
   },
   bulk_editing: {
     title: 'Edycja zbiorcza',

@@ -1308,6 +1308,10 @@ const it = {
     forgot_password: 'Password dimenticata?',
     forgot_password_steps: 'Crea un file vuoto nel percorso qui sotto, sul computer o sul server che esegue MediaChips, poi premi «Accedi» con una password vuota. La password della libreria attuale viene rimossa e potrai impostarne una nuova in Impostazioni. Le altre librerie non sono interessate.',
     forgot_password_file: 'File di ripristino',
+    create_password: 'Crea una password',
+    create_password_hint: 'Imposta una password per aprire questa libreria. Servirà anche agli altri dispositivi in rete.',
+    new_password: 'Nuova password',
+    save_password: 'Salva password',
   },
   bulk_editing: {
     title: 'Modifica in blocco',

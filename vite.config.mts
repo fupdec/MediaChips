@@ -220,6 +220,8 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   server: {
     port: Number(process.env.VITE_DEV_SERVER_PORT || 3000),
     host: true,
+    // Electron calls the backend directly on 127.0.0.1 and a configurable port (see
+    // src/utils/apiBaseUrl.ts), which is a different origin than this dev server.
     headers: {
       'Content-Security-Policy': [
         "default-src 'self'",
@@ -227,9 +229,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         "worker-src 'self' blob:",
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self' data:",
-        "img-src 'self' data: blob:",
-        "media-src 'self' blob: data:",
-        "connect-src 'self' ws: http://localhost:12321 https://mediachips.app blob: data:",
+        "img-src 'self' http://localhost:* http://127.0.0.1:* data: blob:",
+        "media-src 'self' http://localhost:* http://127.0.0.1:* blob: data:",
+        "connect-src 'self' ws: http://localhost:* http://127.0.0.1:* https://mediachips.app blob: data:",
         "frame-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'none'",

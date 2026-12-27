@@ -1308,6 +1308,10 @@ const ko = {
     forgot_password: '비밀번호를 잊으셨나요?',
     forgot_password_steps: 'MediaChips를 실행하는 컴퓨터 또는 서버의 아래 경로에 빈 파일을 만든 다음 비밀번호를 비워 두고 "로그인"을 누르세요. 현재 라이브러리의 비밀번호가 제거되며 설정에서 새 비밀번호를 지정할 수 있습니다. 다른 라이브러리는 영향을 받지 않습니다.',
     forgot_password_file: '재설정 파일',
+    create_password: '비밀번호 만들기',
+    create_password_hint: '이 라이브러리를 열려면 비밀번호를 설정하세요. 같은 네트워크의 다른 기기에서도 필요합니다.',
+    new_password: '새 비밀번호',
+    save_password: '비밀번호 저장',
   },
   bulk_editing: {
     title: '일괄 편집',

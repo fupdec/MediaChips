@@ -38,6 +38,21 @@ describe('resolveApiBaseUrl', () => {
     expect(isViteDevProxyMode()).toBe(true)
   })
 
+  it('keeps using the proxy when vite moved to the next free port', () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        protocol: 'http:',
+        port: '3001',
+        hostname: 'localhost',
+        origin: 'http://localhost:3001',
+      },
+    })
+
+    expect(isViteDevProxyMode()).toBe(true)
+    expect(resolveApiBaseUrl({ ip: '192.168.1.91', port: 12321 })).toBe('')
+  })
+
   it('skips vite proxy mode inside Electron so the backend port from config is used', () => {
     const previous = window.electronAPI
     Object.defineProperty(window, 'electronAPI', {

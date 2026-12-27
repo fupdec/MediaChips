@@ -73,13 +73,20 @@ macOS install notes (including older, non-notarized releases): [INSTALLATION.md]
 ### Docker / Synology / NAS
 
 ```bash
-cp .env.docker.example .env   # optional
 docker compose up -d
-# vinsdoe/mediachips:latest — open http://localhost:12321
-# or: docker pull ghcr.io/fupdec/mediachips:latest
+# open http://localhost:12321 and set a password
 ```
 
-Full NAS setup (volumes, `PUID`/`PGID`, mounts): **[DOCKER.md](./DOCKER.md)**.
+No repo needed:
+
+```bash
+docker run -d --name mediachips --restart unless-stopped \
+  -p 12321:12321 -v "$PWD/docker-data:/data" \
+  -v "/path/to/videos:/media/videos:ro" \
+  vinsdoe/mediachips:latest
+```
+
+Mounts, Synology, phone access: **[DOCKER.md](./DOCKER.md)**.
 
 ---
 

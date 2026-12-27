@@ -9,6 +9,16 @@ import {
 import {remountPluginMainsAfterInstall} from '../services/pluginMainRuntime'
 import {HttpError} from '../types/errors'
 import {isLocalSetupRequest} from '../utils/requestTrust'
+import {getAuthService} from '../../app/server/authRegistry'
+
+function canManagePlugins(req: ApiRequest): boolean {
+  if (isLocalSetupRequest(req)) return true
+  try {
+    return getAuthService().isRequestAuthenticated(req)
+  } catch {
+    return false
+  }
+}
 
 export default function createPluginController(_db: ApiDb) {
   const list = async (_req: ApiRequest, res: ApiResponse) => {
@@ -32,7 +42,7 @@ export default function createPluginController(_db: ApiDb) {
 
   const install = async (req: ApiRequest, res: ApiResponse) => {
     try {
-      if (!isLocalSetupRequest(req)) {
+      if (!canManagePlugins(req)) {
         throw new HttpError(403, 'Plugins can only be installed from this computer')
       }
       const sourcePath = String(req.body.path || '').trim()
@@ -46,7 +56,7 @@ export default function createPluginController(_db: ApiDb) {
 
   const uninstall = async (req: ApiRequest, res: ApiResponse) => {
     try {
-      if (!isLocalSetupRequest(req)) {
+      if (!canManagePlugins(req)) {
         throw new HttpError(403, 'Plugins can only be removed from this computer')
       }
       const pluginId = String(req.body.id || req.params.id || '').trim()

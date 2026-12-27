@@ -5,6 +5,7 @@ import history from 'connect-history-api-fallback'
 import express from 'express'
 import { normalizeApiPath } from '../../api/utils/normalizeApiPath'
 import { createCorsMiddleware } from './constants'
+import { isLoopbackHost } from '../../api/utils/requestTrust'
 
 /** Applied to every response: media URLs can carry a session token in the query. */
 function applySecurityHeaders(_req: Request, res: Response, next: NextFunction) {
@@ -86,6 +87,17 @@ function mountProtectedRouter(app: Express, router: Router, authMiddleware: Requ
   app.use(router)
 }
 
+/**
+ * Electron opens the UI on localhost but calls the API and loads media from 127.0.0.1.
+ * CSP 'self' treats them as different origins, so a page opened over loopback also gets
+ * the 127.0.0.1 spelling of its own port. Pages opened over the network get nothing extra.
+ */
+function loopbackCspSources(host: string | undefined): {http: string; ws: string} {
+  if (!isLoopbackHost(host)) return {http: '', ws: ''}
+  const port = /:\d{1,5}$/.exec(host ?? '')?.[0] ?? ''
+  return {http: ` http://127.0.0.1${port}`, ws: ` ws://127.0.0.1${port}`}
+}
+
 function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
   const src = staticDir
   const spaHistory = history({
@@ -110,6 +122,7 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
   // LAN peers use HTTP and WebSockets; keep those permissions scoped to connections.
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (!(req.path || '').toLowerCase().startsWith('/api/')) {
+      const loopback = loopbackCspSources(req.headers.host)
       res.setHeader(
         'Content-Security-Policy',
         [
@@ -118,9 +131,9 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
           "worker-src 'self' blob:",
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
-          "img-src 'self' data: blob:",
-          "media-src 'self' blob: data:",
-          "connect-src 'self' https://mediachips.app blob: data:",
+          `img-src 'self'${loopback.http} data: blob:`,
+          `media-src 'self'${loopback.http} blob: data:`,
+          `connect-src 'self'${loopback.http}${loopback.ws} https://mediachips.app blob: data:`,
           "frame-src 'self' blob:",
           "object-src 'none'",
           "base-uri 'none'",

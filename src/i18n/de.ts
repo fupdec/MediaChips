@@ -2208,6 +2208,10 @@ const de = {
     forgot_password: 'Passwort vergessen?',
     forgot_password_steps: 'Erstelle auf dem Computer oder Server, auf dem MediaChips läuft, eine leere Datei unter dem unten angegebenen Pfad und klicke dann mit leerem Passwort auf „Anmelden“. Das Passwort der aktuellen Bibliothek wird entfernt, und du kannst in den Einstellungen ein neues festlegen. Andere Bibliotheken sind nicht betroffen.',
     forgot_password_file: 'Reset-Datei',
+    create_password: 'Passwort festlegen',
+    create_password_hint: 'Lege ein Passwort fest, um diese Bibliothek zu öffnen. Andere Geräte im Netz brauchen es ebenfalls.',
+    new_password: 'Neues Passwort',
+    save_password: 'Passwort speichern',
   },
   bulk_editing: {
     title: 'Massenbearbeitung',

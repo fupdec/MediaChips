@@ -10,7 +10,7 @@
       <DialogHeader
         icon="account-circle-outline"
         @close="close"
-        :header="t('login.welcome')"
+        :header="setupRequired ? t('login.create_password') : t('login.welcome')"
         :buttons="buttons"
       />
 
@@ -19,12 +19,13 @@
           v-model="password"
           @keyup.enter="logIn"
           :type="showPassword ? 'text' : 'password'"
-          :hint="settingsStore.passwordHint"
-          :label="t('settings_labels.security.password')"
+          :hint="setupRequired ? t('login.create_password_hint') : settingsStore.passwordHint"
+          :label="setupRequired ? t('login.new_password') : t('settings_labels.security.password')"
           class="mt-6"
           variant="outlined"
           density="comfortable"
           rounded="lg"
+          persistent-hint
         >
           <template #append-inner>
             <v-btn v-tooltip:top="showPassword ? t('nas.hide_password') : t('nas.show_password')" :aria-label="showPassword ? t('nas.hide_password') : t('nas.show_password')" @click="showPassword = !showPassword" variant="text" icon>
@@ -41,7 +42,7 @@
           rounded="xl"
           class="mt-4 text-caption"
         >
-          {{ t('login.password_required') }}
+          {{ setupRequired ? t('login.create_password_hint') : t('login.password_required') }}
         </v-alert>
 
         <v-alert
@@ -56,7 +57,7 @@
           {{ t(throttled ? 'login.too_many_attempts' : 'login.wrong_password') }}
         </v-alert>
 
-        <div class="mt-4">
+        <div v-if="!setupRequired" class="mt-4">
           <v-btn
             @click="toggleForgot"
             variant="text"
@@ -114,6 +115,7 @@ const throttled = ref(false);
 const loading = ref(false);
 const showForgot = ref(false);
 const resetPath = ref('');
+const setupRequired = ref(false);
 const buttons = computed(() => [
   {
     icon: "close",
@@ -124,8 +126,8 @@ const buttons = computed(() => [
     },
   },
   {
-    icon: "login",
-    text: t('login.log_in'),
+    icon: setupRequired.value ? "content-save" : "login",
+    text: setupRequired.value ? t('login.save_password') : t('login.log_in'),
     color: "success",
     variant: "flat",
     function: () => {
@@ -143,9 +145,20 @@ function resetForm() {
   showForgot.value = false
 }
 
+async function refreshAuthMode() {
+  try {
+    const res = await typedApi.getAuthStatus()
+    setupRequired.value = res.data.setupRequired === true
+  } catch {
+    setupRequired.value = false
+  }
+}
+
 watch(() => props.modelValue, (open) => {
-  if (open) resetForm()
-})
+  if (!open) return
+  resetForm()
+  void refreshAuthMode()
+}, {immediate: true})
 
 // Methods
 const logIn = async () => {
@@ -153,7 +166,9 @@ const logIn = async () => {
   error.value = false
 
   try {
-    const res = await typedApi.login(password.value)
+    const res = setupRequired.value
+      ? await typedApi.setup(password.value)
+      : await typedApi.login(password.value)
     setAuthToken(res.data.token, res.data.mediaToken)
     resetForm()
     emit('success')

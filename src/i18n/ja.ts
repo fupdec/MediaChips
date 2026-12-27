@@ -2208,6 +2208,10 @@ const ja = {
     forgot_password: 'パスワードを忘れた場合',
     forgot_password_steps: 'MediaChips を実行しているコンピューターまたはサーバー上の、下記のパスに空のファイルを作成し、パスワードを空のまま「ログイン」を押してください。現在のライブラリのパスワードが削除され、設定で新しいパスワードを設定できます。他のライブラリには影響しません。',
     forgot_password_file: 'リセット用ファイル',
+    create_password: 'パスワードを設定',
+    create_password_hint: 'このライブラリを開くにはパスワードを設定してください。同じネットワークの他の端末でも必要です。',
+    new_password: '新しいパスワード',
+    save_password: 'パスワードを保存',
   },
   bulk_editing: {
     title: '一括編集',

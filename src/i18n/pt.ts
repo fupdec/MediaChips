@@ -2208,6 +2208,10 @@ const pt = {
     forgot_password: 'Esqueceu a senha?',
     forgot_password_steps: 'Crie um arquivo vazio no caminho abaixo, no computador ou servidor em que o MediaChips está em execução, e clique em «Entrar» com a senha em branco. A senha da biblioteca atual é removida e você poderá definir uma nova nas configurações. As outras bibliotecas não são afetadas.',
     forgot_password_file: 'Arquivo de redefinição',
+    create_password: 'Crie uma senha',
+    create_password_hint: 'Defina uma senha para abrir esta biblioteca. Os outros dispositivos na rede também vão precisar dela.',
+    new_password: 'Nova senha',
+    save_password: 'Salvar senha',
   },
   bulk_editing: {
     title: 'Edição em massa',

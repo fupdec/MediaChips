@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const AuthStatusSchema = z.object({
   required: z.boolean(),
   authenticated: z.boolean(),
+  setupRequired: z.boolean().optional(),
   resetPath: z.string().optional(),
 })
 

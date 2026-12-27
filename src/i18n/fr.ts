@@ -2208,6 +2208,10 @@ const fr = {
     forgot_password: 'Mot de passe oublié ?',
     forgot_password_steps: 'Créez un fichier vide au chemin indiqué ci-dessous, sur l\'ordinateur ou le serveur qui exécute MediaChips, puis cliquez sur « Se connecter » avec un mot de passe vide. Le mot de passe de la bibliothèque actuelle est supprimé et vous pouvez en définir un nouveau dans les paramètres. Les autres bibliothèques ne sont pas touchées.',
     forgot_password_file: 'Fichier de réinitialisation',
+    create_password: 'Créer un mot de passe',
+    create_password_hint: 'Définissez un mot de passe pour ouvrir cette bibliothèque. Les autres appareils du réseau en auront aussi besoin.',
+    new_password: 'Nouveau mot de passe',
+    save_password: 'Enregistrer le mot de passe',
   },
   bulk_editing: {
     title: 'Modification en masse',

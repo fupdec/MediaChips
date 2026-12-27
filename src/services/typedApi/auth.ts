@@ -19,6 +19,13 @@ export const authApi = {
     }))
   },
 
+  setup(password: string) {
+    return apiClient.post(API_ROUTES.authSetup, { password }).then((res) => ({
+      ...res,
+      data: validated(parseAuthLoginResponse, res.data),
+    }))
+  },
+
   /** Checks a password without replacing the session; a wrong one does not lock the app. */
   verifyPassword(password: string) {
     const config = { skipAuthLock: true } as AxiosRequestConfig

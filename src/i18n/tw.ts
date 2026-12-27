@@ -1308,6 +1308,10 @@ const tw = {
     forgot_password: '忘記密碼？',
     forgot_password_steps: '請在執行 MediaChips 的電腦或伺服器上，於下方路徑建立一個空檔案，然後以空白密碼按下「登入」。目前媒體庫的密碼會被移除，你可以在設定中設定新密碼。其他媒體庫不受影響。',
     forgot_password_file: '重設檔案',
+    create_password: '設定密碼',
+    create_password_hint: '設定密碼後才能開啟此媒體庫。同一網路中的其他裝置也需要這組密碼。',
+    new_password: '新密碼',
+    save_password: '儲存密碼',
   },
   bulk_editing: {
     title: '批次編輯',

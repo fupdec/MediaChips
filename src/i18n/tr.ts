@@ -1308,6 +1308,10 @@ const tr = {
     forgot_password: 'Parolanızı mı unuttunuz?',
     forgot_password_steps: 'MediaChips\'i çalıştıran bilgisayarda veya sunucuda aşağıdaki yolda boş bir dosya oluşturun, ardından boş parolayla "Giriş yap"a basın. Geçerli kütüphanenin parolası kaldırılır ve Ayarlar\'dan yenisini belirleyebilirsiniz. Diğer kütüphaneler etkilenmez.',
     forgot_password_file: 'Sıfırlama dosyası',
+    create_password: 'Parola oluşturun',
+    create_password_hint: 'Bu kütüphaneyi açmak için bir parola belirleyin. Ağdaki diğer cihazlar da buna ihtiyaç duyacak.',
+    new_password: 'Yeni parola',
+    save_password: 'Parolayı kaydet',
   },
   bulk_editing: {
     title: 'Toplu düzenleme',

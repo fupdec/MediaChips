@@ -2208,6 +2208,10 @@ const cn = {
     forgot_password: '忘记密码？',
     forgot_password_steps: '在运行 MediaChips 的电脑或服务器上，按下方路径创建一个空文件，然后在密码留空的情况下点击“登录”。当前资料库的密码将被清除，您可以在设置中设置新密码。其他资料库不受影响。',
     forgot_password_file: '重置文件',
+    create_password: '设置密码',
+    create_password_hint: '设置密码后才能打开此资料库。同一网络中的其他设备也需要使用该密码。',
+    new_password: '新密码',
+    save_password: '保存密码',
   },
   bulk_editing: {
     title: '批量编辑',

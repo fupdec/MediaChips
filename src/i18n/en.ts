@@ -2880,6 +2880,10 @@ const en = {
     forgot_password: 'Forgot password?',
     forgot_password_steps: 'Create an empty file at the path below, on the computer or server that runs MediaChips, then press "Log in" with an empty password. The password of the current library is removed and you can set a new one in Settings. Other libraries are not affected.',
     forgot_password_file: 'Reset file',
+    create_password: 'Create a password',
+    create_password_hint: 'Set a password to open this library. Other devices on the network will need it too.',
+    new_password: 'New password',
+    save_password: 'Save password',
   },
   bulk_editing: {
     title: 'Bulk Editing',

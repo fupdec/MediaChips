@@ -1,40 +1,29 @@
-# Synology DSM / Container Manager example.
-# 1. Edit host paths under volumes.
-# 2. Set MEDIA_CHIPS_PUBLIC_HOST to the NAS LAN IP (Control Panel → Network).
-# 3. Set PUID/PGID to the DSM user that owns your media folders
-#    (SSH: id -u / id -g).
-#
-# Usage in DSM Container Manager → Project, or:
-#   docker compose -f docker-compose.synology.yml up -d
+# Synology DSM / Container Manager.
+# 1. Edit the media paths under volumes.
+# 2. Optional: set PUID/PGID to the DSM user that owns those folders (`id` over SSH).
+# 3. Start the project, open http://NAS-IP:12321, set a password.
 
 services:
   mediachips:
     image: vinsdoe/mediachips:latest
-    # Alternative: ghcr.io/fupdec/mediachips:latest
     container_name: mediachips
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     ports:
-      - "${MEDIA_CHIPS_BIND_IP:-127.0.0.1}:12321:12321"
+      - "12321:12321"
     volumes:
       - /volume1/docker/mediachips/data:/data
       - /volume1/video:/media/video:ro
       - /volume1/photo:/media/photo:ro
-      # - /volume1/homes/USER/movies:/media/movies:ro
     environment:
-      NODE_ENV: production
       TZ: Europe/Moscow
       PUID: "1026"
       PGID: "100"
-      MEDIA_CHIPS_ALLOW_LAN: "1"
-      MEDIA_CHIPS_DATA_DIR: /data
-      MEDIA_CHIPS_PUBLIC_HOST: "192.168.1.50"
-      FFMPEG_PATH: /usr/bin/ffmpeg
-      FFPROBE_PATH: /usr/bin/ffprobe
+      MEDIA_CHIPS_PUBLIC_HOST: ""
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:12321/api/health"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:12321/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

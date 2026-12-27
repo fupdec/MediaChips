@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import express from 'express'
-import { createServer } from 'node:http'
+import { createServer, get } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -132,9 +133,10 @@ describe('setupStaticApp', () => {
       const policy = indexHtml.headers.get('content-security-policy')?.split('; ')
       expect(policy).toContain("default-src 'self'")
       expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'")
-      expect(policy).toContain("img-src 'self' data: blob:")
-      expect(policy).toContain("media-src 'self' blob: data:")
-      expect(policy).toContain("connect-src 'self' https://mediachips.app blob: data:")
+      const loopback = `http://127.0.0.1:${address.port}`
+      expect(policy).toContain(`img-src 'self' ${loopback} data: blob:`)
+      expect(policy).toContain(`media-src 'self' ${loopback} blob: data:`)
+      expect(policy).toContain(`connect-src 'self' ${loopback} ws://127.0.0.1:${address.port} https://mediachips.app blob: data:`)
       const html = await indexHtml.text()
       const scriptMatch = html.match(/src="(\.\/)?(assets\/[^"]+\.js)"/)
       expect(scriptMatch?.[2] ?? scriptMatch?.[1]).toBeTruthy()
@@ -152,6 +154,44 @@ describe('setupStaticApp', () => {
         server.close((error) => (error ? reject(error) : resolve()))
       })
     }
+  })
+})
+
+describe('static app CSP by Host', () => {
+  async function policyFor(host: string): Promise<string[]> {
+    const app = express()
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mediachips-csp-'))
+    fs.writeFileSync(path.join(dir, 'index.html'), '<!DOCTYPE html>')
+    setupStaticApp(app, dir)
+    const server = createServer(app)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const {port} = server.address() as AddressInfo
+    try {
+      // fetch() does not allow overriding Host.
+      return await new Promise((resolve, reject) => {
+        get({host: '127.0.0.1', port, path: '/', headers: {host}}, (res) => {
+          res.resume()
+          resolve(String(res.headers['content-security-policy']).split('; '))
+        }).on('error', reject)
+      })
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+      fs.rmSync(dir, {recursive: true, force: true})
+    }
+  }
+
+  it('lets the Electron page on localhost reach the API on 127.0.0.1', async () => {
+    const policy = await policyFor('localhost:12400')
+    expect(policy).toContain("connect-src 'self' http://127.0.0.1:12400 ws://127.0.0.1:12400 https://mediachips.app blob: data:")
+    expect(policy).toContain("img-src 'self' http://127.0.0.1:12400 data: blob:")
+    expect(policy).toContain("media-src 'self' http://127.0.0.1:12400 blob: data:")
+  })
+
+  it('adds no loopback sources for network clients', async () => {
+    const policy = await policyFor('192.168.1.20:12321')
+    expect(policy).toContain("connect-src 'self' https://mediachips.app blob: data:")
+    expect(policy).toContain("img-src 'self' data: blob:")
+    expect(policy).toContain("media-src 'self' blob: data:")
   })
 })
 

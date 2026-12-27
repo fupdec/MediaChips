@@ -283,24 +283,22 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   async function tryRestoreSession(): Promise<boolean> {
-    if (settingsStore.passwordProtection !== '1') {
-      store.isLocked = false
-      return true
-    }
-
-    if (!getAuthToken()) {
-      store.isLocked = true
-      return false
-    }
-
     try {
       const res = await typedApi.getAuthStatus()
-      if (res.data.authenticated) {
+      if (!res.data.required) {
+        store.isLocked = false
+        return true
+      }
+      if (res.data.authenticated && getAuthToken()) {
         store.isLocked = false
         return true
       }
       clearAuthToken()
     } catch {
+      if (settingsStore.passwordProtection !== '1') {
+        store.isLocked = false
+        return true
+      }
       clearAuthToken()
     }
 

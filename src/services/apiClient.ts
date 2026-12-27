@@ -1,6 +1,5 @@
 import axios, { AxiosHeaders, type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { useAppStore } from '@/stores/app'
-import { useSettingsStore } from '@/stores/settings'
 import { isViteDevProxyMode, resolveApiBaseUrl } from '@/utils/apiBaseUrl'
 import { clearAuthToken, getAuthToken } from '@/services/authSession'
 import { clientInstanceHeaders } from '@/services/clientInstance'
@@ -96,10 +95,7 @@ axios.interceptors.response.use(
       if (authorization !== (token ? `Bearer ${token}` : null)) return Promise.reject(error)
       clearAuthToken()
       try {
-        const settingsStore = useSettingsStore()
-        if (settingsStore.passwordProtection === '1') {
-          useAppStore().isLocked = true
-        }
+        useAppStore().isLocked = true
       } catch {
         // stores may be unavailable during early bootstrap
       }

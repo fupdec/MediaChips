@@ -12,6 +12,7 @@ async function startServer(): Promise<TestServer> {
   const {app} = createExpressApp()
   const authService = {
     isAuthRequired: async () => true,
+    needsPasswordSetup: async () => false,
     isRequestAuthenticated: () => false,
   } as unknown as Parameters<typeof createAuthMiddleware>[0]
   app.use(createAuthMiddleware(authService))

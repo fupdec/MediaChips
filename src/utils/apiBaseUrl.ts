@@ -10,11 +10,10 @@ export function isViteDevProxyMode(): boolean {
   // proxy target is fixed at startup, so Electron must call the backend directly.
   if (window.electronAPI) return false
 
-  const vitePort = String(import.meta.env.VITE_DEV_SERVER_PORT || 3000)
-  const currentPort = window.location.port
-    || (window.location.protocol === 'https:' ? '443' : '80')
-
-  return currentPort === vitePort
+  // Vite moves to 3001, 3002… when its port is taken, so don't compare with a fixed
+  // number: a dev page is served by Vite unless it sits on the backend port itself.
+  const {protocol, port} = window.location
+  return ['http:', 'https:'].includes(protocol) && port !== String(DEFAULT_PORT)
 }
 
 export function isLoopbackHost(host: string | null | undefined): boolean {

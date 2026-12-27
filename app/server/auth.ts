@@ -219,6 +219,26 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     return settings.passwordProtection
   }
 
+  /** LAN/Docker first run: the library stays closed until a password exists. */
+  async function needsPasswordSetup(req?: Request): Promise<boolean> {
+    if (!isLanAccessEnabled()) return false
+    if (req && isLocalSetupRequest(req)) return false
+    const settings = await loadSecuritySettings()
+    return !settings.passwordProtection || !settings.phrase
+  }
+
+  async function setInitialPassword(password: string): Promise<boolean> {
+    if (!password) return false
+    if (!isLanAccessEnabled()) return false
+    const settings = await loadSecuritySettings()
+    if (settings.passwordProtection && settings.phrase) return false
+    const repo = createSettingsRepository(db.drizzle)
+    repo.upsertByOption('phrase', await hashPassword(password))
+    repo.upsertByOption('passwordProtection', '1')
+    invalidateSettingsCache()
+    return true
+  }
+
   async function verifyPassword(password: string): Promise<boolean> {
     const settings = await loadSecuritySettings()
     if (!settings.passwordProtection) return true
@@ -315,6 +335,8 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
     revokeOtherSessions,
     onSessionsRevoked,
     isAuthRequired,
+    needsPasswordSetup,
+    setInitialPassword,
     verifyPassword,
     extractToken,
     isRequestAuthenticated,
@@ -342,7 +364,9 @@ function requestPathname(url: string): string {
 
 function isPublicApiPath(url: string, method: string): boolean {
   const path = requestPathname(url)
-  if (method === 'POST') return path === '/api/auth/login' || path === '/api/auth/logout'
+  if (method === 'POST') {
+    return path === '/api/auth/login' || path === '/api/auth/logout' || path === '/api/auth/setup'
+  }
   return (method === 'GET' || method === 'HEAD') && PUBLIC_READ_PATHS.has(path)
 }
 
@@ -431,10 +455,12 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
   app.get('/api/auth/status', limit(120), async (req: Request, res: Response) => {
     try {
       const passwordRequired = await authService.isAuthRequired()
-      const required = passwordRequired || networkAccessNeedsPassword(req)
+      const setupRequired = await authService.needsPasswordSetup(req)
+      const required = passwordRequired || setupRequired || networkAccessNeedsPassword(req)
       res.json({
         required,
         authenticated: authService.isRequestAuthenticated(req),
+        ...(setupRequired ? {setupRequired: true} : {}),
         // Shown on the lock screen so the owner knows where to put the flag file.
         ...(passwordRequired && isLocalSetupRequest(req) && authService.resetFlagPath
           ? {resetPath: authService.resetFlagPath}
@@ -442,6 +468,23 @@ function registerAuthRoutes(app: Express, authService: AuthService, throttle = c
       })
     } catch (_err: unknown) {
       res.status(500).json({message: 'Failed to read auth status'})
+    }
+  })
+
+  app.post('/api/auth/setup', limit(10), validateBody(AuthLoginRequestSchema), async (req: Request, res: Response) => {
+    try {
+      const password = req.body?.password
+      if (typeof password !== 'string' || !password.trim()) {
+        return res.status(400).json({message: 'Password required'})
+      }
+      const saved = await authService.setInitialPassword(password.trim())
+      if (!saved) {
+        return res.status(409).json({message: 'Password is already set'})
+      }
+      const token = authService.createSession()
+      res.json({token, mediaToken: authService.mediaTokenFor(token), required: true})
+    } catch (_err: unknown) {
+      res.status(500).json({message: 'Failed to set password'})
     }
   })
 

@@ -150,6 +150,7 @@ export const API_ROUTES = {
   globalSearch: '/api/home/search',
   authStatus: '/api/auth/status',
   authLogin: '/api/auth/login',
+  authSetup: '/api/auth/setup',
   authLogout: '/api/auth/logout',
   mediaThumbs: '/api/Media/thumbs',
   tagThumbs: '/api/Tag/thumbs',
