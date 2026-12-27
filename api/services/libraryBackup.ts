@@ -4,7 +4,8 @@ import os from 'node:os'
 import {randomUUID} from 'node:crypto'
 import type {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
-import Database from 'better-sqlite3'
+import type Database from 'better-sqlite3'
+import {validateLibraryBackup} from '../db/validateLibraryBackup'
 import archiver from 'archiver'
 import StreamZip from 'node-stream-zip'
 
@@ -18,7 +19,11 @@ export async function createLibraryBackup(sqlite: Database.Database, root: strin
     const archive = archiver('zip')
     const completed = pipeline(archive as unknown as Readable, fs.createWriteStream(partial, {flags: 'wx'}))
     for (const name of ['media', 'meta']) {
-      if (fs.existsSync(path.join(root, name))) archive.directory(path.join(root, name), name)
+      if (fs.existsSync(path.join(root, name))) archive.directory(path.join(root, name), name, entry => {
+        const secret = entry.name.split(/[\\/]/).some(part =>
+          /^(?:nas-secrets|.*\.vault|master\.key|(?:drive-oauth-)?tokens\.json|[a-f0-9-]{36}\.enc)$/i.test(part))
+        return secret ? false : entry
+      })
     }
     archive.file(path.join(temporary, 'db.sqlite'), {name: 'db.sqlite'})
     await Promise.all([archive.finalize(), completed])
@@ -41,13 +46,7 @@ export async function stageLibraryBackup(archive: string, parent: string): Promi
         || (parts[0] === 'db.sqlite' && parts.length !== 1)) throw new Error('Unexpected backup entry')
     }
     await zip.extract(null, stage)
-    const check = new Database(path.join(stage, 'db.sqlite'), {readonly: true, fileMustExist: true})
-    try {
-      if (check.pragma('integrity_check', {simple: true}) !== 'ok'
-        || !check.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='media'").get()) {
-        throw new Error('Invalid library database')
-      }
-    } finally { check.close() }
+    validateLibraryBackup(path.join(stage, 'db.sqlite'))
     return stage
   } catch (error) {
     fs.rmSync(stage, {recursive: true, force: true})

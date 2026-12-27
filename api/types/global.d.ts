@@ -19,7 +19,7 @@ declare module 'archiver' {
 
   interface Archiver {
     pipe(destination: WriteStream): void
-    directory(source: string, destPath?: string | false): void
+    directory(source: string, destPath?: string | false, filter?: (entry: {name: string}) => {name: string} | false): void
     file(source: string, data: { name: string }): void
     append(
       source: Buffer | string | Readable,

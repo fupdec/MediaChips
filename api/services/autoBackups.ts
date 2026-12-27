@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import Database from 'better-sqlite3'
+import {validateLibraryBackup} from '../db/validateLibraryBackup'
 import type {BackupEntry, LatestBackup} from '../../shared/api/responses'
 import {AUTO_SNAPSHOT_DIR} from './librarySnapshots'
 import {unpackLibrarySnapshot} from './librarySnapshotWrite'
@@ -100,13 +100,7 @@ export async function stageAutoBackup(file: string, parent: string): Promise<str
   try {
     if (file.endsWith('.gz')) await unpackLibrarySnapshot(file, target)
     else fs.copyFileSync(file, target, fs.constants.COPYFILE_EXCL)
-    const check = new Database(target, {readonly: true, fileMustExist: true})
-    try {
-      if (check.pragma('integrity_check', {simple: true}) !== 'ok'
-        || !check.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='media'").get()) {
-        throw new Error('Invalid library database')
-      }
-    } finally { check.close() }
+    validateLibraryBackup(target)
     return stage
   } catch (error) {
     fs.rmSync(stage, {recursive: true, force: true})

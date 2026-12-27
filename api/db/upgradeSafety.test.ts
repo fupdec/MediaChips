@@ -5,6 +5,7 @@ import Database from 'better-sqlite3'
 import {expect, it} from 'vitest'
 import {projectPath} from '../../shared/projectRoot'
 import {bootstrapDatabase} from './migrationRunner'
+import {validateLibraryBackup} from './validateLibraryBackup'
 import {createLibraryBackup, stageLibraryBackup} from '../services/libraryBackup'
 import {installChangeHistory, withChangeOperation} from './changeHistory'
 
@@ -85,8 +86,13 @@ it('upgrades tagged 1.12.0 data and preserves identity and metadata across resta
     const snapshot = () => Object.fromEntries(snapshotTables.map(t => [t, db.prepare(`SELECT * FROM "${t}" ORDER BY rowid`).all()]))
     const upgraded = snapshot()
     const archive = path.join(root, 'upgrade.zip')
+    fs.mkdirSync(path.join(root, 'media', 'tokens.json.vault'), {recursive: true})
+    fs.writeFileSync(path.join(root, 'media', 'tokens.json.vault', 'secret'), 'test')
+    fs.writeFileSync(path.join(root, 'media', 'tokens.json'), 'test')
     await createLibraryBackup(db, root, archive)
     const restored = await stageLibraryBackup(archive, root)
+    expect(fs.existsSync(path.join(restored, 'media', 'tokens.json'))).toBe(false)
+    expect(fs.existsSync(path.join(restored, 'media', 'tokens.json.vault', 'secret'))).toBe(false)
     const moved = path.join(restored, 'db.sqlite')
     db.close()
     await bootstrapDatabase(moved)
@@ -101,12 +107,25 @@ it('upgrades tagged 1.12.0 data and preserves identity and metadata across resta
   }
 })
 
+it('rejects broken references even when SQLite integrity passes', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-invalid-copy-'))
+  const file = path.join(root, 'db.sqlite')
+  const db = new Database(file)
+  try {
+    db.pragma('foreign_keys = OFF')
+    db.exec('CREATE TABLE media(id INTEGER PRIMARY KEY); CREATE TABLE links(id REFERENCES media(id)); INSERT INTO links VALUES(42)')
+    expect(db.pragma('integrity_check', {simple: true})).toBe('ok')
+    expect(() => validateLibraryBackup(file)).toThrow('Invalid library database')
+  } finally { db.close(); fs.rmSync(root, {recursive: true, force: true}) }
+})
+
 it('refuses a future schema before applying migrations or repairs', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-future-schema-'))
   const file = path.join(root, 'db.sqlite')
   const db = new Database(file)
   try {
     db.exec("CREATE TABLE __drizzle_migrations(hash TEXT, created_at NUMERIC); INSERT INTO __drizzle_migrations VALUES('future',9999999999999)")
+    expect(() => validateLibraryBackup(file)).toThrow('newer than this application')
     await expect(bootstrapDatabase(file)).rejects.toThrow('newer than this application')
     expect(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).toEqual([{name: '__drizzle_migrations'}])
   } finally { db.close(); fs.rmSync(root, {recursive: true, force: true}) }

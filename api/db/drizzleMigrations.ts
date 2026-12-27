@@ -338,19 +338,19 @@ export function dropAllSqliteTables(sqlite: Database.Database) {
   sqlite.pragma('foreign_keys = ON')
 }
 
+export function assertSupportedSchema(sqlite: Database.Database) {
+  if (!hasTable(sqlite, '__drizzle_migrations')) return
+  const stamp = sqlite.prepare('SELECT MAX(created_at) FROM __drizzle_migrations').pluck().get()
+  if (stamp !== null && Number(stamp) > latestMigrationStamp()) throw new LibrarySchemaNewerError()
+}
+
 export function runDrizzleMigrations(dbPath: string) {
   const sqlite = new Database(dbPath)
 
   try {
     // Refuse schemas written by a newer build before applying pragmas or repairs.
     // Older released binaries have no such guard: rollback still requires a pre-upgrade copy.
-    if (hasTable(sqlite, '__drizzle_migrations')) {
-      const latest = sqlite.prepare('SELECT MAX(created_at) AS stamp FROM __drizzle_migrations').get() as {stamp: number | null}
-      const supported = latestMigrationStamp()
-      if (latest.stamp !== null && Number(latest.stamp) > supported) {
-        throw new LibrarySchemaNewerError()
-      }
-    }
+    assertSupportedSchema(sqlite)
     applySqlitePragmas(sqlite)
     ensureLegacyDrizzleBaseline(sqlite)
     // Must run before unique index migration so CREATE UNIQUE INDEX succeeds.
