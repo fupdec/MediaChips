@@ -62,6 +62,8 @@ export type ItemPreviewTimelineFramesOptions = {
   isMounted: MaybeRefOrGetter<boolean>
   isViewTimeline: MaybeRefOrGetter<boolean>
   showTimelinePreview: MaybeRefOrGetter<boolean>
+  /** Hover frames are still on screen (playing their exit). Defaults to showTimelinePreview. */
+  keepHoverFrames?: MaybeRefOrGetter<boolean>
   mediaDuration: MaybeRefOrGetter<number>
   durationLabel: MaybeRefOrGetter<string>
   mediaAspectRatio: MaybeRefOrGetter<number>
@@ -334,7 +336,7 @@ export function useItemPreviewTimelineFrames(options: ItemPreviewTimelineFramesO
   let warmController: AbortController | null = null
 
   watch(
-    () => toValue(options.showTimelinePreview) ? gridSpriteUrl.value : null,
+    () => toValue(options.keepHoverFrames ?? options.showTimelinePreview) ? gridSpriteUrl.value : null,
     async (url) => {
       warmController?.abort()
       warmController = null

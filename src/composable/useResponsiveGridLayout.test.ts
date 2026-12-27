@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createApp, defineComponent, h, nextTick, ref} from 'vue'
-import {GRID_WIDTH_SETTLE_MS, useResponsiveGridLayout} from './useResponsiveGridLayout'
+import {GRID_FIRST_SIZE_SETTLE_MS, GRID_WIDTH_SETTLE_MS, useResponsiveGridLayout} from './useResponsiveGridLayout'
 import {WINDOW_RESIZE_SETTLE_MS, useWindowResizing} from './useWindowResizing'
 
 let resizeCallback: ResizeObserverCallback | null = null
@@ -112,5 +112,31 @@ describe('useResponsiveGridLayout', () => {
 
     app.unmount()
     host.remove()
+  })
+
+  it('does not animate the card scale from the fallback to the first measured size', async () => {
+    const el = document.createElement('div')
+    const layoutRef = ref<HTMLElement | null>(el)
+    let layout!: ReturnType<typeof useResponsiveGridLayout>
+    const app = createApp(defineComponent({
+      setup() {
+        layout = useResponsiveGridLayout(layoutRef, ref({size: 3}))
+        return () => h('div')
+      },
+    }))
+    app.mount(document.createElement('div'))
+    expect(layout.gridStyle.value).toMatchObject({visibility: 'hidden', transition: 'none'})
+
+    resizeCallback?.([{
+      target: el,
+      contentRect: {width: 800} as DOMRectReadOnly,
+    } as ResizeObserverEntry], {} as ResizeObserver)
+    expect(layout.gridStyle.value.visibility).toBeUndefined()
+    expect(layout.gridStyle.value.transition).toBe('none')
+
+    await vi.advanceTimersByTimeAsync(GRID_FIRST_SIZE_SETTLE_MS)
+    expect(layout.gridStyle.value.transition).toBeUndefined()
+
+    app.unmount()
   })
 })

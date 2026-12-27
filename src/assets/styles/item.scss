@@ -888,6 +888,12 @@
 // Bottom strip of the hover frames: a click there opens the player at the frame.
 // Rating and duration sit above it.
 $frame-seek-zone: 18px;
+// Overlays rise and the bars slide in together, on the same curve (no overshoot).
+$frame-strip-motion: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+// Top edge of an idle bar: 5px bottom offset + 4px height.
+$frame-bar-top: 9px;
+// The space between the bars and the overlays grows smoothly with the card, like the chips.
+$frame-strip-lift: calc(var(--chip-gap, 1px) - #{$frame-bar-top} - var(--chip-font, 12px) * 0.7);
 
 // VIDEOS
 .item-media {
@@ -980,7 +986,8 @@ $frame-seek-zone: 18px;
       align-items: center;
       justify-content: center;
       background-color: #000;
-      animation: appearing 220ms ease-out;
+      animation: card-overlay-in 220ms ease-out;
+      transition: opacity 220ms ease-out;
     }
     .grid-sprite-frame {
       flex-shrink: 0;
@@ -1015,6 +1022,9 @@ $frame-seek-zone: 18px;
       height: 100%;
       position: absolute;
       display: flex;
+      // Bars line up with the rating and duration chips above them.
+      box-sizing: border-box;
+      padding: 0 var(--chip-gap, 6px);
       // Shade under the bars keeps them readable on bright frames.
       &::before {
         content: "";
@@ -1023,6 +1033,8 @@ $frame-seek-zone: 18px;
         height: $frame-seek-zone * 2;
         background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent);
         pointer-events: none;
+        animation: card-overlay-in $frame-strip-motion;
+        transition: opacity $frame-strip-motion;
       }
     }
     .section {
@@ -1047,11 +1059,25 @@ $frame-seek-zone: 18px;
         border-radius: 999px;
         background-color: #fff;
         opacity: 0.35;
-        transition: opacity 140ms ease-out, background-color 140ms ease-out;
+        transition:
+          opacity 140ms ease-out,
+          background-color 140ms ease-out,
+          height 140ms ease-out,
+          translate $frame-strip-motion;
+        // Bars slide up from under the bottom edge in a quick left-to-right wave.
+        animation: frame-bar-in $frame-strip-motion backwards;
+        animation-delay: calc(var(--bar-index, 0) * 12ms);
       }
       &:hover::before {
         height: 9px;
         background-color: rgb(var(--v-theme-primary));
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sections::before,
+      .section__seek::before {
+        animation: none;
+        transition: none;
       }
     }
     .section--passed .section__seek::before {
@@ -1059,6 +1085,20 @@ $frame-seek-zone: 18px;
     }
     .section--active .section__seek::before {
       opacity: 1;
+    }
+    // Way out: the same moves backwards. These are transitions, so leaving halfway in
+    // or coming back halfway out continues from the current position.
+    // Keep within TIMELINE_LEAVE_MS (ItemPreviewVideo.vue).
+    &.timeline--leaving {
+      .timeline-frames,
+      .sections::before {
+        opacity: 0;
+      }
+      .section .section__seek::before {
+        opacity: 0;
+        translate: 0 $frame-seek-zone;
+        transition-duration: 240ms;
+      }
     }
   }
   .story {
@@ -1843,6 +1883,14 @@ $frame-seek-zone: 18px;
     }
   }
 
+  .duration,
+  .item-remote-source-badge {
+    transition: translate $frame-strip-motion;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
   // Timeline hover is a grid-sprite layer, not a zoomed poster. Keep this
   // explicit because the poster has its own generic :hover transform rules.
   &.timeline-preview-active:not(.video-preview-container--expanded) {
@@ -1852,8 +1900,14 @@ $frame-seek-zone: 18px;
       z-index: 1;
     }
 
-    .duration {
-      translate: 0 calc(var(--chip-gap, 1px) - #{$frame-seek-zone} - 2px);
+    .duration,
+    .item-remote-source-badge {
+      translate: 0 $frame-strip-lift;
+    }
+
+    &.timeline-preview-leaving .duration,
+    &.timeline-preview-leaving .item-remote-source-badge {
+      translate: none;
     }
 
     .timeline {
@@ -5304,9 +5358,26 @@ body > .video-preview-container.video-preview-container--expanded {
     }
   }
 
-  // Always lifted (not only while frames are shown), so the stars never move under the cursor.
-  .item_preview > .video-preview-host--frames ~ .rating {
-    bottom: calc(#{$frame-seek-zone} + 2px);
+  // Rating and heart switch at once on hover: no fades, scaling or movement.
+  .item_preview > .rating,
+  .item_preview > .item-rating-badge,
+  .item_preview > .fav-btn {
+    transition: none;
+  }
+
+  // Sits above the frame bars for the whole hover (even while no frames are
+  // shown), so the stars do not jump under the cursor.
+  &:not(.item--selecting):hover,
+  &:not(.item--selecting):focus-within {
+    .item_preview > .video-preview-host--frames ~ .rating {
+      translate: 0 $frame-strip-lift;
+    }
+  }
+
+  @media (hover: none) {
+    .item_preview > .video-preview-host--frames ~ .rating {
+      translate: 0 $frame-strip-lift;
+    }
   }
 
   // Compact "★ 4" badge: same glass chip, gold star.
@@ -5390,11 +5461,11 @@ body > .video-preview-container.video-preview-container--expanded {
   &:not(.big-preview):not(.item__size-1):not(:hover):not(:focus-within) .item_preview > .fav-btn.item-favorite-native--on,
   &.item--selecting:not(.big-preview):not(.item__size-1) .item_preview > .fav-btn.item-favorite-native--on {
     opacity: 1;
+
     background: transparent;
-    backdrop-filter: none;
 
     .v-icon {
-      opacity: 0;
+      visibility: hidden;
     }
 
     // Same size and same center line as the resolution dot (top-left): its
@@ -5493,64 +5564,83 @@ body > .video-preview-container.video-preview-container--expanded {
 }
 
 // Resolution label as a colored dot while the card is not hovered; the full
-// two-tone badge (quality tag + height) appears on hover. Touch devices have
-// no hover, so they keep the compact dot.
+// two-tone badge (quality tag + height) replaces it at once on hover. Touch devices
+// have no hover, so they keep the compact dot. The badge is always laid out, so
+// the dot does not depend on its size.
 .item-media .resolution--dot {
+  --res-dot-inset: calc(var(--chip-font) * 0.275);
+  overflow: visible;
+  opacity: 1;
+  background: transparent;
+  padding: 0 var(--res-frame) var(--res-frame-bottom);
+
   .resolution__dot {
-    display: block;
+    position: absolute;
+    top: var(--res-dot-inset);
+    left: var(--res-dot-inset);
     width: calc(var(--chip-font) * 0.85);
     height: calc(var(--chip-font) * 0.85);
-    margin: 0;
     border-radius: 50%;
     background: var(--res-color);
     filter: saturate(0.55) brightness(0.9);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   }
 
-  // Dot only: hide the badge parts and drop the clipping/rounding of the badge.
-  &:not(.resolution--full) {
-    // Compact round box: the dot is centered in it and sits at an equal,
-    // small distance from the top and left edges.
-    box-sizing: border-box;
-    width: calc(var(--chip-font) * 1.4);
-    height: calc(var(--chip-font) * 1.4);
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    opacity: 1;
-    background: transparent;
-    padding: 0;
-
-    .text,
-    .value {
-      display: none;
-    }
+  .text,
+  .value {
+    visibility: hidden;
   }
 }
 
 // XS: pull the dot (not the hover badge) a bit closer to the corner.
-.item-media.item__size-1:not(.item-view-5) .resolution--dot:not(.resolution--full) {
-  margin: calc(var(--chip-font) * -0.25) 0 0 calc(var(--chip-font) * -0.25);
+.item-media.item__size-1:not(.item-view-5) .resolution--dot {
+  --res-dot-inset: calc(var(--chip-font) * 0.025);
 }
 
-.item-media:not(.item--selecting):hover .resolution--dot,
-.item-media.item__size-1:not(.item-view-5):not(.item--selecting):hover .resolution--dot:not(.resolution--full) {
-  margin: 0;
-  width: auto;
-  height: auto;
-  border-radius: var(--res-radius, 0.65em);
+.item-media:not(.item--selecting):hover .resolution--dot {
   opacity: 0.9;
   background: var(--res-color);
-  padding: 0 var(--res-frame) var(--res-frame-bottom);
-  align-items: stretch;
 
   .resolution__dot {
-    display: none;
+    visibility: hidden;
   }
 
   .text,
   .value {
-    display: block;
+    visibility: visible;
+  }
+}
+
+// Soft appearance of the duration, source and playing badges: opacity only. Flags,
+// resolution, rating and favorite marks appear at once.
+// The keyframes have no end state, so each overlay settles at its own opacity.
+@keyframes card-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes frame-bar-in {
+  from {
+    opacity: 0;
+    // From fully below the poster edge.
+    translate: 0 $frame-seek-zone;
+  }
+}
+
+.item {
+  .duration,
+  .item-remote-source-badge,
+  .item-playing-badge {
+    animation: card-overlay-in 200ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .duration,
+    .item-remote-source-badge,
+    .item-playing-badge {
+      animation: none;
+    }
   }
 }
 

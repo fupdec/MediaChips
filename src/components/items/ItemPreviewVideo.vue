@@ -24,7 +24,7 @@
         v-ripple="gridBigPreview.isExpanded.value ? false : { class: `text-primary` }"
         :aspect-ratio="16 / 9"
         class="video-preview-container"
-        :class="[previewContainerClasses, { 'timeline-preview-active': showTimelinePreview, 'is-grid-fallback': isGridFallbackActive, 'video-preview-container--chrome-hidden': chromeHidden, 'video-preview-container--darwin-electron': isDarwinElectron && !isDarwinFullscreen }]"
+        :class="[previewContainerClasses, { 'timeline-preview-active': timelineMounted, 'timeline-preview-leaving': timelineLeaving, 'is-grid-fallback': isGridFallbackActive, 'video-preview-container--chrome-hidden': chromeHidden, 'video-preview-container--darwin-electron': isDarwinElectron && !isDarwinFullscreen }]"
         :style="previewAppearStyle"
         @blur="handlePreviewBlur"
         @click="handlePreviewClick"
@@ -228,14 +228,14 @@
 
       <!-- TIMELINE PREVIEW -->
       <div
-        v-if="showTimelinePreview"
-        :class="{ 'no-frame': !hoverFramesReady }"
+        v-if="timelineMounted"
+        :class="{ 'no-frame': !hoverFramesReady, 'timeline--leaving': timelineLeaving }"
         class="timeline"
         @click.stop="handleMediaClick"
         @dblclick.stop="handlePreviewDblClick"
       >
         <!-- Until the frames are ready the poster below stays visible. -->
-        <div v-if="!hoverGridSheetStyle && (isTaskRunning || gridLoading)"
+        <div v-if="!timelineLeaving && !hoverGridSheetStyle && (isTaskRunning || gridLoading)"
           class="text-gen">
           <v-progress-circular
             indeterminate
@@ -268,6 +268,7 @@
               'section--passed': frameIndex < hoverFrameIndex,
               'section--active': frameIndex === hoverFrameIndex,
             }"
+            :style="{'--bar-index': frameIndex}"
             @mouseover="setHoverFrameIndex(frameIndex)"
           >
             <div
@@ -393,6 +394,7 @@ import {useItemPreviewDisplay} from '@/composable/useItemPreviewDisplay'
 import {findPreviewOverlayHost, useItemPreviewHoverSession} from '@/composable/useItemPreviewHoverSession'
 import {useItemPreviewLifecycle} from '@/composable/useItemPreviewLifecycle'
 import {useItemPreviewTimelineFrames} from '@/composable/useItemPreviewTimelineFrames'
+import {useLingering} from '@/composable/useLingering'
 import {useStaticGridPoster} from '@/composable/useStaticGridPoster'
 import {useVideoBigPreview} from '@/composable/useVideoBigPreview'
 import {useVideoPreviewThumb} from '@/composable/useVideoPreviewThumb'
@@ -820,6 +822,21 @@ const onTimelineTrackMouseDown = (e: MouseEvent) => {
   window.addEventListener('mouseup', stopTimelineScrub)
 }
 
+/** The frame layer outlives the hover to play its way out (see `.timeline--leaving`). */
+const TIMELINE_LEAVE_MS = 260
+const timelinePresent = useLingering(showTimelinePreview, TIMELINE_LEAVE_MS)
+const timelineMounted = computed(() =>
+  showTimelinePreview.value || (timelinePresent.value && !gridBigPreview.isVisual.value),
+)
+/** Set right on mouseleave: the hover itself ends after a grace delay, too late for the exit. */
+const pointerLeftFrames = ref(false)
+const timelineLeaving = computed(() =>
+  timelineMounted.value && (pointerLeftFrames.value || !showTimelinePreview.value),
+)
+watch(showTimelinePreview, (active) => {
+  if (active) pointerLeftFrames.value = false
+})
+
 const {
   hoverFrameIndex,
   hoverFramesReady,
@@ -841,6 +858,7 @@ const {
   isMounted: () => isMounted.value,
   isViewTimeline: () => isViewTimeline.value,
   showTimelinePreview: () => showTimelinePreview.value,
+  keepHoverFrames: () => timelineMounted.value,
   mediaDuration: () => mediaDuration.value,
   durationLabel: () => duration.value,
   mediaAspectRatio: () => mediaAspectRatio.value,
@@ -911,6 +929,7 @@ const prepareHoverFrames = (e: MouseEvent) => {
 const onPreviewMouseEnter = (e: MouseEvent) => {
   stopOverlayHold()
   pointerInsidePreview = true
+  pointerLeftFrames.value = false
   prepareHoverFrames(e)
   // Missing local files and remote paths need a grid probe before hover can start.
   const needsGridProbe = isGridFallbackCandidate.value
@@ -939,6 +958,7 @@ const stopOverlayHold = () => {
 function onOverlayHostLeave() {
   stopOverlayHold()
   pointerInsidePreview = false
+  pointerLeftFrames.value = true
   handleMouseLeave()
 }
 
@@ -954,6 +974,7 @@ const onPreviewMouseLeave = (e: MouseEvent) => {
     }
   }
   pointerInsidePreview = false
+  pointerLeftFrames.value = true
   handleMouseLeave()
 }
 
