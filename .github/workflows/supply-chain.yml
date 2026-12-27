@@ -1,0 +1,50 @@
+name: Dependency and build checks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '14 5 * * 1'
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/supply-chain.yml
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --audit-level=high
+  compare-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Compare clean frontend builds
+        env:
+          TZ: UTC
+          LC_ALL: C
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          for pass in first second; do
+            dir=$(mktemp -d)
+            git archive HEAD | tar -x -C "$dir"
+            (
+              cd "$dir"
+              npm ci
+              npm run build
+              cd dist
+              find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/$pass.sha256"
+            )
+          done
+          diff -u "$RUNNER_TEMP/first.sha256" "$RUNNER_TEMP/second.sha256"
