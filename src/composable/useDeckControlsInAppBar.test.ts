@@ -2,7 +2,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vitest'
 import {createApp, h, nextTick, ref} from 'vue'
 import {appBarPanelShown} from './appBarPanels'
 import {contentHeaderCover} from './contentHeader'
-import {APP_BAR_LABELS_MIN_WIDTH, appBarDeckHost, appBarWidth, toggleDeckPanel, useDeckControlsInAppBar, useDeckMenu} from './useDeckControlsInAppBar'
+import {APP_BAR_LABELS_MIN_ROOM, appBarDeckHost, appBarButtonsRoom, toggleDeckPanel, useDeckControlsInAppBar, useDeckMenu} from './useDeckControlsInAppBar'
 
 const HEADER = 52
 const EXPLORER = 40
@@ -47,7 +47,7 @@ afterEach(() => {
   cleanup?.()
   contentHeaderCover.value = 0
   appBarDeckHost.value = null
-  appBarWidth.value = 0
+  appBarButtonsRoom.value = 0
   vi.restoreAllMocks()
 })
 
@@ -261,12 +261,12 @@ it('reports panels and menus only while they are opened from the app bar', async
   expect(appBarPanelShown.value).toBe(false)
 })
 
-it('labels the buttons only in a wide app bar', async () => {
+it('labels the buttons only when the app bar has room for them', async () => {
   const {deck} = await mount()
-  appBarWidth.value = APP_BAR_LABELS_MIN_WIDTH
+  appBarButtonsRoom.value = APP_BAR_LABELS_MIN_ROOM
   expect(deck.labelsInAppBar.value).toBe(false)
   await scrollSentinelTo(-500)
   expect(deck.labelsInAppBar.value).toBe(true)
-  appBarWidth.value = APP_BAR_LABELS_MIN_WIDTH - 1
+  appBarButtonsRoom.value = APP_BAR_LABELS_MIN_ROOM - 1
   expect(deck.labelsInAppBar.value).toBe(false)
 })

@@ -363,13 +363,6 @@
   }
 }
 
-/* The app bar doesn't clip the buttons while they rise into it from the deck (useDeckControlsFlow). */
-.v-app-bar .v-toolbar__content:has(.items-control-deck__controls[data-flowing]) {
-  overflow: visible;
-  /* Above the tabs row under it. */
-  z-index: 3;
-}
-
 .items-filters-top-host {
   width: 100%;
 }

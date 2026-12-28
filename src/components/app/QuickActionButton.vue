@@ -52,7 +52,7 @@
       <v-tooltip location="left">
         <template v-slot:activator="{ props }">
           <v-btn
-            :aria-label="t('appbar.buttons.customize_appearance')"
+            :aria-label="t('appbar.buttons.customize')"
             @click="toggleCustomizeToolbar"
             v-bind="props"
             :color="toolbarAppearanceShow ? 'primary' : ''"
@@ -63,7 +63,7 @@
           </v-btn>
         </template>
         <span>
-        {{ t('appbar.buttons.customize_appearance') }}
+        {{ t('appbar.buttons.customize') }}
       </span>
       </v-tooltip>
 

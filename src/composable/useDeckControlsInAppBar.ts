@@ -6,11 +6,11 @@ import {observeScrollEdge} from '@/utils/scrollEdge'
 /** Place in the app bar where a scrolled-away control deck puts its buttons; null without a bar. */
 export const appBarDeckHost = shallowRef<HTMLElement | null>(null)
 
-/** Header width from which the deck's buttons show their labels, like the other app bar buttons. */
-export const APP_BAR_LABELS_MIN_WIDTH = 1600
+/** Room from which the deck's buttons show their labels, like the other app bar buttons. */
+export const APP_BAR_LABELS_MIN_ROOM = 1280
 
-/** Live width of the app bar. The header itself counts, not the window: side panels take their part. */
-export const appBarWidth = shallowRef(0)
+/** Width the app bar has for its buttons: the header (not the window) without the part kept for tabs. */
+export const appBarButtonsRoom = shallowRef(0)
 
 /** `togglePanel` of the deck on the open page, for toggles outside its slot. */
 let currentTogglePanel: ((open: boolean) => boolean) | null = null
@@ -79,7 +79,7 @@ export function useDeckControlsInAppBar(options: {
   ))
   provide(controlsInAppBarKey, controlsInAppBar)
   /** Buttons in the app bar are full ones with labels. */
-  const labelsInAppBar = computed(() => controlsInAppBar.value && appBarWidth.value >= APP_BAR_LABELS_MIN_WIDTH)
+  const labelsInAppBar = computed(() => controlsInAppBar.value && appBarButtonsRoom.value >= APP_BAR_LABELS_MIN_ROOM)
   const panelsOnly = computed(() => (
     controlsInAppBar.value && fixedPartsAway.value && panelsWanted.value && options.panelOpen()
   ))

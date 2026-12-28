@@ -93,8 +93,12 @@
           <v-badge
             v-if="activeFiltersCount > 0"
             :content="activeFiltersCount"
+            :dot="inAppBar"
+            :location="inAppBar ? 'bottom end' : 'top end'"
+            :offset-x="inAppBar ? -4 : 0"
+            :offset-y="inAppBar ? -4 : 0"
             color="secondary"
-            floating
+            :floating="!inAppBar"
           >
             <v-icon size="18">mdi-filter-outline</v-icon>
           </v-badge>

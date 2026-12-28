@@ -69,7 +69,7 @@
         <v-btn
           v-else
           v-tooltip:top="t('appbar.buttons.filter')"
-          :aria-label="t('appbar.buttons.filter')"
+          :aria-label="activeFiltersCount ? `${t('appbar.buttons.filter')} (${activeFiltersCount})` : t('appbar.buttons.filter')"
           :aria-pressed="panelActive(filtersOpen) ? 'true' : 'false'"
           color="primary"
           :variant="panelActive(filtersOpen) ? 'flat' : 'tonal'"
@@ -80,8 +80,12 @@
           <v-badge
             v-if="activeFiltersCount > 0"
             :content="activeFiltersCount"
+            :dot="inAppBar"
+            :location="inAppBar ? 'bottom end' : 'top end'"
+            :offset-x="inAppBar ? -4 : 0"
+            :offset-y="inAppBar ? -4 : 0"
             color="secondary"
-            floating
+            :floating="!inAppBar"
           >
             <v-icon size="18">mdi-filter-outline</v-icon>
           </v-badge>

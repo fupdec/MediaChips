@@ -14,6 +14,7 @@
       'os-windows-electron': isWinElectron,
       'content-actions-preview--sidebar-hidden': inline && sidebarHidden,
       'content-actions-preview--away': inline && headerAway,
+      'content-actions-preview--no-tabs': inline && !showHeaderTabs,
       'windows-caption-space': isWinElectron && !fullscreen && (!inline || !showInspector || !inspectorOpen),
     }"
     density="compact"
@@ -118,7 +119,7 @@
       >
         <AppBarButton
           :action="() => dialogsStore.openGalleryCreate()"
-          :text="t('galleries.new')"
+          :text="t('galleries.create_gallery')"
           icon="plus"
         />
       </div>
@@ -295,7 +296,7 @@ import MediaTrash from '@/components/app/appbar/MediaTrash.vue'
 import AppBarOverflowActions from '@/components/app/appbar/AppBarOverflowActions.vue'
 import type {AppBarOverflowAction} from '@/components/app/appbar/overflowActions'
 import {pageHeaderActions} from '@/composable/pageHeaderActions'
-import {appBarDeckHost, appBarWidth} from '@/composable/useDeckControlsInAppBar'
+import {appBarButtonsRoom, appBarDeckHost} from '@/composable/useDeckControlsInAppBar'
 import {loadAppBarTabs, loadGlobalSearch, loadNotifications} from '@/components/app/appBarChunks'
 import {contentHeaderCover} from '@/composable/contentHeader'
 import {useBottomBarAutoHide} from '@/composable/useBottomBarAutoHide'
@@ -415,19 +416,20 @@ function getHeaderEl(): HTMLElement | null {
   return raw instanceof HTMLElement ? raw : (raw?.$el instanceof HTMLElement ? raw.$el : null)
 }
 
+const headerWidth = ref(0)
 let headerWidthObserver: ResizeObserver | null = null
 
 function observeHeaderWidth(): void {
   const el = getHeaderEl()
   if (!el || typeof ResizeObserver === 'undefined') return
-  headerWidthObserver = new ResizeObserver(() => { appBarWidth.value = el.offsetWidth })
+  headerWidthObserver = new ResizeObserver(() => { headerWidth.value = el.offsetWidth })
   headerWidthObserver.observe(el)
 }
 
 function stopObservingHeaderWidth(): void {
   headerWidthObserver?.disconnect()
   headerWidthObserver = null
-  appBarWidth.value = 0
+  appBarButtonsRoom.value = 0
 }
 
 function observeInlineHeaderHeight(): void {
@@ -458,6 +460,12 @@ const tabs = computed(() => app.tabs)
 // The "tabs in the sidebar" option lists them there instead (see useNavigationLayout).
 const {useSidebarTabs} = useNavigationLayout()
 const showHeaderTabs = computed(() => tabs.value.length > 0 && !useSidebarTabs.value)
+
+/** Taken from the buttons by the tabs in the same row, or by the search and tools of the classic bar. */
+const SHARED_ROW_WIDTH = 320
+watch([headerWidth, showHeaderTabs], ([width, withTabs]) => {
+  appBarButtonsRoom.value = inline && !withTabs ? width : Math.max(0, width - SHARED_ROW_WIDTH)
+})
 const reg = computed(() => registrationStore.reg)
 const {
   libraryCount,
@@ -755,6 +763,12 @@ onUnmounted(() => {
     gap: 4px;
     margin-inline-start: auto;
     padding-inline: 0 !important;
+  }
+
+  /* No tabs to share the row with: the buttons may take all of it. */
+  &.content-actions-preview--no-tabs .app-bar-container {
+    max-width: none;
+    justify-content: flex-end;
   }
 
   &.content-actions-preview--sidebar-hidden:not(.content-actions-preview--traffic-lights) {

@@ -156,7 +156,9 @@ import {useTasksStore} from '@/stores/tasks'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 import {appBarPanelShown} from '@/composable/appBarPanels'
+import {useBrowserLayout} from '@/composable/useBrowserLayout'
 import {useDialogPresence} from '@/composable/useDialogPresence'
+import {useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useSwipeToDismiss} from '@/composable/useSwipeToDismiss'
 import {isPlayerUiActive} from '@/utils/playerShellState'
@@ -190,12 +192,16 @@ const {t} = useI18n()
 const dialogOpen = useDialogPresence()
 const {useBottomBar} = useNavigationLayout()
 const {xs} = useDisplay()
+const {showInspector} = useBrowserLayout()
+const {inspectorOpen} = useInspectorVisibility()
 const quiet = computed(() => dialogOpen.value || isPlayerUiActive.value)
 
 /** Something covers the page, and any panel on it: the pool stays at the top, away from the bottom buttons. */
 const pageCovered = computed(() => quiet.value || reviewStore.active)
+/** The toasts lie over the open inspector, beside the panels. */
+const overInspector = computed(() => showInspector.value && inspectorOpen.value)
 /** A panel or a menu opened from the app bar needs the toasts' corner. */
-const panelShown = computed(() => appBarPanelShown.value && !pageCovered.value)
+const panelShown = computed(() => appBarPanelShown.value && !pageCovered.value && !overInspector.value)
 /** Icons instead of toasts: next to such a panel, and always on a phone, where a toast covers the content. */
 const micro = computed(() => panelShown.value || xs.value)
 const atBottom = computed(() => micro.value && !pageCovered.value)

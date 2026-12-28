@@ -70,7 +70,7 @@
               prepend-icon="mdi-tune-variant"
               @click="openCustomizationFromMenu"
             >
-              {{ t('appbar.buttons.customize_appearance') }}
+              {{ t('appbar.buttons.customize') }}
             </v-btn>
           </v-card>
         </v-menu>
@@ -86,15 +86,15 @@
         <AppBarButton
           v-if="labels"
           :action="() => { toolbarStore.appearance.show = togglePanel(toolbarStore.appearance.show) }"
-          :text="t('appbar.buttons.customize_appearance')"
+          :text="t('appbar.buttons.customize')"
           icon="tune-variant"
           :active="panelActive(toolbarStore.appearance.show)"
         />
         <v-btn
           v-else-if="!deckMoreMenu"
-          :aria-label="t('appbar.buttons.customize_appearance')"
+          :aria-label="t('appbar.buttons.customize')"
           @click="toolbarStore.appearance.show = togglePanel(toolbarStore.appearance.show)"
-          v-tooltip:top="t('appbar.buttons.customize_appearance')"
+          v-tooltip:top="t('appbar.buttons.customize')"
           color="primary"
           :variant="panelActive(toolbarStore.appearance.show) ? 'flat' : 'tonal'"
           size="small"
@@ -119,13 +119,17 @@
           :variant="panelActive(filtersPanelOpen) ? 'flat' : 'tonal'"
           size="small"
           icon
-          :aria-label="t('appbar.buttons.filter')"
+          :aria-label="activeFiltersCount ? `${t('appbar.buttons.filter')} (${activeFiltersCount})` : t('appbar.buttons.filter')"
         >
           <v-badge
             v-if="activeFiltersCount > 0"
             :content="activeFiltersCount"
+            :dot="inAppBar"
+            :location="inAppBar ? 'bottom end' : 'top end'"
+            :offset-x="inAppBar ? -4 : 0"
+            :offset-y="inAppBar ? -4 : 0"
             color="secondary"
-            floating
+            :floating="!inAppBar"
           >
             <v-icon size="18">mdi-filter-outline</v-icon>
           </v-badge>

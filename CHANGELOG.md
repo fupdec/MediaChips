@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- With no tabs open the app bar buttons may take the full width of the header, so more of them are shown with labels instead of going into the More menu.
 - Missing-file notifications let you specify a new location or move the card to Trash. File checks warn about disconnected drives and allow moving selected missing cards to Trash with restoration.
 
 - Saved Plex, Jellyfin and Emby servers can be deleted together with their token or API key. Imported media stays in the library.
@@ -37,13 +38,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The control deck's buttons (sort, group, appearance, filters) move to the app bar when the deck scrolls out of view on media, tag, folder, marker and gallery pages. Filters or appearance opened from there show only their own panel, and the buttons stay in the app bar until you are back near the top.
 - In a wide app bar the control deck's buttons are shown with their labels, like the other buttons there; in a narrower one they stay icons.
-- The buttons fade out in the control deck and rise smoothly into the app bar, and fade back in when they return; with reduced motion in the system settings they still move at once.
+- The buttons fade out in the control deck and fade in in the app bar with a short move up, and come back the same way; with reduced motion in the system settings they still move at once.
 - On phones the header hides while you scroll down and returns when you scroll up, together with the bottom bar.
 
 ### Changed
 
+- The "Customize appearance" button is now called "Customize", since its panel covers more than appearance.
+- Toolbar button labels name an action, such as "Create gallery" instead of "New gallery"; the Russian, Polish, Turkish, Korean and Traditional Chinese labels for grouping or filtering follow the same rule.
+- When filters are active, the full filter button in the app bar shows their number in a badge and the compact icon button shows a dot in its bottom right corner.
 - The control deck can no longer be pinned to the top of the screen: it always scrolls away with the page, and its pin button and the Sticky control deck setting are gone. Only the panels opened from the app bar stay under it.
-- Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model stays on disk and can be deleted by hand.
+- Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model (about 1 GB) is deleted automatically after the update.
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 
 - Removed the obsolete inspector editing switch from Appearance settings. Ratings, tags and metadata remain editable in the inspector.
@@ -140,7 +144,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A filters or appearance button is highlighted only where it is in charge: a panel left open in the scrolled-away control deck no longer lights up its button in the app bar.
 - Sort and group menus opened in the app bar close when you scroll back to the control deck, and no longer reopen by themselves on the next scroll down.
 - The F hotkey and the filters command work like the filter button in the app bar: filters left open in the scrolled-away control deck are shown first instead of being closed out of sight.
-- Pop-up notifications no longer cover the filters, appearance, sort and group panels opened from the app bar: while one is open they shrink to small icons at the bottom right. Click an icon to expand that notification. Errors wait as icons until the panel is closed.
+- Pop-up notifications no longer cover the filters, appearance, sort and group panels opened from the app bar: while one is open they shrink to small icons at the bottom right. Click an icon to expand that notification. Errors wait as icons until the panel is closed. With the inspector open they stay as they are, over the inspector.
 - On phones pop-up notifications are always small icons, so they no longer cover the page. Tap an icon to expand that notification.
 - A long filters or appearance panel that stays under the app bar scrolls inside instead of running past the bottom of the screen.
 - Opening filters or appearance from the quick actions no longer moves the page when the panel is already in view.

@@ -157,6 +157,9 @@ function observeAll(): void {
   // The row is capped to its visible buttons, so it no longer grows with the window by itself:
   // a wider header is the cue to check whether hidden buttons fit again.
   observer.observe(rowRef.value.closest('.app-header') ?? document.body)
+  // The tabs leaving or joining the row change only the buttons' part of the header.
+  const container = rowRef.value.closest('.app-bar-container')
+  if (container) observer.observe(container)
   // Same for the control deck's buttons coming to the header and leaving it.
   const deckHost = rowRef.value.closest('.app-header')?.querySelector('.app-header__deck')
   if (deckHost) observer.observe(deckHost)

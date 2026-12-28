@@ -14,7 +14,10 @@
       >
         <v-badge
           v-if="badge"
-          :content="String(badge)"
+          dot
+          location="bottom end"
+          :offset-x="-4"
+          :offset-y="-4"
           color="secondary"
           overlap
         >
@@ -31,6 +34,7 @@
   <!-- DESKTOP VERSION -->
   <v-btn
     v-else
+    :aria-label="badge ? `${text} (${badge})` : undefined"
     :data-feature-hint="featureHint"
     @click="onClick"
     :disabled="disabled"
@@ -44,7 +48,7 @@
     <span>{{ text }}</span>
     <!-- In the sidebar the label may be hidden (collapsed rail): the tooltip names the button. -->
     <v-tooltip v-if="tooltipLocation" activator="parent" :location="tooltipLocation">{{ text }}</v-tooltip>
-    <span v-if="badge" class="ml-1">({{ badge }})</span>
+    <v-badge v-if="badge" :content="String(badge)" inline color="secondary" class="ml-1"/>
     <template v-if="hotkey && !hideHotkey" #append>
       <v-hotkey :keys="hotkey" variant="flat"/>
     </template>
@@ -60,6 +64,7 @@ const props = defineProps({
   icon: String,
   featureHint: String,
   text: String,
+  /** A value after the label on the full button, a dot in the bottom right corner of the icon one. */
   badge: {
     type: [String, Boolean, Number] as PropType<string | boolean | number>,
     default: false,

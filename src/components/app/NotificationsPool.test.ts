@@ -3,6 +3,8 @@ import {createApp, effectScope, h, nextTick, ref, type Ref} from 'vue'
 import {createPinia, setActivePinia} from 'pinia'
 import {trackAppBarPanel} from '@/composable/appBarPanels'
 import * as vuetify from 'vuetify'
+import * as browserLayout from '@/composable/useBrowserLayout'
+import * as inspectorVisibility from '@/composable/useInspectorVisibility'
 import * as dialogPresence from '@/composable/useDialogPresence'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useReviewModeStore} from '@/stores/reviewMode'
@@ -22,6 +24,16 @@ vi.mock('@/composable/useDialogPresence', async () => {
   const {ref} = await import('vue')
   const dialogOpen = ref(false)
   return {dialogOpen, useDialogPresence: () => dialogOpen}
+})
+vi.mock('@/composable/useBrowserLayout', async () => {
+  const {ref} = await import('vue')
+  const showInspector = ref(true)
+  return {showInspector, useBrowserLayout: () => ({showInspector})}
+})
+vi.mock('@/composable/useInspectorVisibility', async () => {
+  const {ref} = await import('vue')
+  const inspectorOpen = ref(false)
+  return {inspectorOpen, useInspectorVisibility: () => ({inspectorOpen})}
 })
 vi.mock('@/composable/useNavigationLayout', async () => {
   const {ref} = await import('vue')
@@ -65,6 +77,9 @@ describe('icons instead of toasts', () => {
   const xs = (vuetify as unknown as {xs: Ref<boolean>}).xs
   const dialogOpen = (dialogPresence as unknown as {dialogOpen: Ref<boolean>}).dialogOpen
 
+  const showInspector = (browserLayout as unknown as {showInspector: Ref<boolean>}).showInspector
+  const inspectorOpen = (inspectorVisibility as unknown as {inspectorOpen: Ref<boolean>}).inspectorOpen
+
   function mountPool() {
     const pinia = createPinia()
     setActivePinia(pinia)
@@ -75,7 +90,7 @@ describe('icons instead of toasts', () => {
     const open = ref(false)
     const scope = effectScope()
     scope.run(() => trackAppBarPanel(() => open.value))
-    cleanup = () => { scope.stop(); app.unmount(); dialogOpen.value = false; xs.value = false }
+    cleanup = () => { scope.stop(); app.unmount(); dialogOpen.value = false; xs.value = false; inspectorOpen.value = false; showInspector.value = true }
     const texts = (selector: string) => [...host.querySelectorAll(selector)]
       .filter(el => !el.closest('.toast-slide-leave-active'))
       .map(el => el.textContent)
@@ -101,6 +116,21 @@ describe('icons instead of toasts', () => {
     expect(texts('.icon')).toEqual([])
     expect(texts('.toast')).toEqual(['before', 'failed'])
     expect(document.documentElement.style.getPropertyValue('--notifications-micro-space')).toBe('')
+  })
+
+  it('keeps full toasts beside a panel while the inspector is open', async () => {
+    const {host, open, texts, store} = mountPool()
+    store.setNotification({type: 'info', text: 'a'})
+    inspectorOpen.value = true
+    open.value = true
+    await nextTick()
+    expect(texts('.toast')).toEqual(['a'])
+    expect(host.querySelector('.notifications-pool--bottom')).toBeNull()
+
+    // A page without the inspector: its saved open state does not count.
+    showInspector.value = false
+    await nextTick()
+    expect(texts('.icon')).toEqual(['a'])
   })
 
   it('expands one icon at a time and collapses it for the next panel', async () => {
