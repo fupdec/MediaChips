@@ -2114,6 +2114,8 @@ const de = {
     view: 'Ansichtseinstellungen',
     layout: 'Layout',
     layout_single: 'Einzelseite',
+    magnifier: 'Lupe',
+    separate_cover: 'Cover separat anzeigen',
     layout_double: 'Doppelseite',
     layout_vertical: 'Vertikal scrollen',
     fit: 'Seitengröße',

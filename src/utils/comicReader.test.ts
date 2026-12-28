@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {comicReadPercent, comicSeriesLabel} from '@shared/comics'
-import {buildSpreads, clickZone, comicCommand, fitSpread, pageAtOffset, spreadIndexOf} from './comicReader'
+import {buildSpreads, clickZone, comicCommand, fitSpread, pageFold, pageReveal, pageAtOffset, spreadIndexOf} from './comicReader'
 
 const never = () => false
 
@@ -85,5 +85,39 @@ describe('comic progress and series', () => {
     expect(comicSeriesLabel({series: 'Saga', volume: '2', number: '7'})).toBe('Saga (2) #7')
     expect(comicSeriesLabel({series: 'Saga'})).toBe('Saga')
     expect(comicSeriesLabel({number: '7'})).toBe('')
+  })
+})
+
+describe('pageFold', () => {
+  it('starts with the reverse hidden and lays it flat at the end', () => {
+    expect(pageFold(200, 600, 0).back.transform).toBe('translate(400px, 0px) rotate(0rad)')
+    expect(pageFold(200, 600, 1).back.transform).toBe('translate(0px, 0px) rotate(0rad)')
+    expect(pageFold(200, 600, 1).shade.opacity).toBe(0)
+  })
+
+  it('allows the reverse to extend beyond the spine before the turn ends', () => {
+    expect(pageFold(400, 600, .75, 0).back.transform).toBe('translate(200px, 0px) rotate(0rad)')
+  })
+
+  it('lifts the lower corner by default and mirrors the crease for a high grip', () => {
+    expect(pageFold(200, 600, .5).front.clipPath).toContain('135px 0, 65px 100%')
+    expect(pageFold(200, 600, .5, -1).front.clipPath).toContain('65px 0, 135px 100%')
+    expect(pageFold(200, 600, .5, 0).front.clipPath).toContain('100px 0, 100px 100%')
+  })
+})
+
+describe('pageReveal', () => {
+  it('keeps a single leaf visible past the spine and fades it out in the margin', () => {
+    expect(pageReveal(.65, false)).toEqual({backdrop: 0, leaf: 1})
+    expect(pageReveal(.84, false).leaf).toBeCloseTo(.5)
+    expect(pageReveal(1, false).leaf).toBe(0)
+  })
+
+  it('reveals the spread first, then fades out the remaining cover', () => {
+    expect(pageReveal(0, true)).toEqual({backdrop: 1, leaf: 1})
+    expect(pageReveal(.4, true).leaf).toBe(1)
+    expect(pageReveal(.79, true).backdrop).toBe(0)
+    expect(pageReveal(.79, true).leaf).toBeCloseTo(.5)
+    expect(pageReveal(1, true)).toEqual({backdrop: 0, leaf: 0})
   })
 })

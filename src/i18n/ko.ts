@@ -1151,6 +1151,8 @@ const ko = {
     view: '보기 설정',
     layout: '레이아웃',
     layout_single: '한 페이지',
+    magnifier: '돋보기',
+    separate_cover: '표지 따로 보기',
     layout_double: '두 페이지',
     layout_vertical: '세로 스크롤',
     fit: '페이지 크기',

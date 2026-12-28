@@ -2114,6 +2114,8 @@ const ja = {
     view: '表示設定',
     layout: 'レイアウト',
     layout_single: '1ページ',
+    magnifier: '拡大鏡',
+    separate_cover: '表紙を単独で表示',
     layout_double: '見開き',
     layout_vertical: '縦スクロール',
     fit: 'ページサイズ',

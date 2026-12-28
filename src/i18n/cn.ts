@@ -2114,6 +2114,8 @@ const cn = {
     view: '显示设置',
     layout: '布局',
     layout_single: '单页',
+    magnifier: '放大镜',
+    separate_cover: '单独显示封面',
     layout_double: '双页',
     layout_vertical: '垂直滚动',
     fit: '页面大小',

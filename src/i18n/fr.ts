@@ -2114,6 +2114,8 @@ const fr = {
     view: 'Réglages d’affichage',
     layout: 'Disposition',
     layout_single: 'Une page',
+    magnifier: 'Loupe',
+    separate_cover: 'Afficher la couverture séparément',
     layout_double: 'Double page',
     layout_vertical: 'Défilement vertical',
     fit: 'Taille de la page',

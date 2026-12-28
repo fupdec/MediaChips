@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Turning forward from a spread to a single page now lifts the outer page from the spine.
+- The comic reader recognizes consecutive trackpad swipes during inertial scrolling and smoothly brings the cover back over a spread.
+- Single pages show a softly shaded paper back and fade away as the next spread opens.
+- The comic reader adds flexible page turns that follow the mouse or lift from the lower corner on swipes, adapted from [OpenComic](https://github.com/ollm/OpenComic) with mouse and trackpad swipes, a 2× magnifier, mouse dragging, zoom around the pointer, direct page entry and an option to pair the first two pages in comics without a cover.
+
 - 1–5 (or Shift + 1–5) rates the current media in the player or the selected media cards in the library, and Shift + 0 clears the rating. A short on-screen hint confirms the change.
 - The player control bar's file actions menu starts with rating stars, a favorite button and Edit, separated from the other actions by a divider.
 - Videos the in-app player cannot play can open in the separate player window automatically. The switch is in the player error message and in Settings → Viewing → Video Player of the desktop app.

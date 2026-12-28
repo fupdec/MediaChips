@@ -1151,6 +1151,8 @@ const tw = {
     view: '顯示設定',
     layout: '版面配置',
     layout_single: '單頁',
+    magnifier: '放大鏡',
+    separate_cover: '單獨顯示封面',
     layout_double: '雙頁',
     layout_vertical: '垂直捲動',
     fit: '頁面大小',

@@ -1151,6 +1151,8 @@ const it = {
     view: 'Impostazioni di visualizzazione',
     layout: 'Layout',
     layout_single: 'Pagina singola',
+    magnifier: 'Lente di ingrandimento',
+    separate_cover: 'Mostra la copertina separatamente',
     layout_double: 'Due pagine',
     layout_vertical: 'Scorrimento verticale',
     fit: 'Dimensione pagina',

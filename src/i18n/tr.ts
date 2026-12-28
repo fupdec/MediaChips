@@ -1151,6 +1151,8 @@ const tr = {
     view: 'Görünüm ayarları',
     layout: 'Düzen',
     layout_single: 'Tek sayfa',
+    magnifier: 'Büyüteç',
+    separate_cover: 'Kapağı ayrı göster',
     layout_double: 'Çift sayfa',
     layout_vertical: 'Dikey kaydırma',
     fit: 'Sayfa boyutu',

@@ -2114,6 +2114,8 @@ const es = {
     view: 'Ajustes de vista',
     layout: 'Disposición',
     layout_single: 'Una página',
+    magnifier: 'Lupa',
+    separate_cover: 'Mostrar la portada por separado',
     layout_double: 'Dos páginas',
     layout_vertical: 'Desplazamiento vertical',
     fit: 'Tamaño de página',

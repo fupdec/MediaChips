@@ -2817,6 +2817,8 @@ const en = {
     view: 'View settings',
     layout: 'Layout',
     layout_single: 'Single page',
+    magnifier: 'Magnifier',
+    separate_cover: 'Show cover separately',
     layout_double: 'Two pages',
     layout_vertical: 'Vertical scroll',
     fit: 'Page size',

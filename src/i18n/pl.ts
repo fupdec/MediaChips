@@ -1151,6 +1151,8 @@ const pl = {
     view: 'Ustawienia widoku',
     layout: 'Układ',
     layout_single: 'Jedna strona',
+    magnifier: 'Lupa',
+    separate_cover: 'Pokaż okładkę osobno',
     layout_double: 'Dwie strony',
     layout_vertical: 'Przewijanie pionowe',
     fit: 'Rozmiar strony',

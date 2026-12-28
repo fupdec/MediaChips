@@ -2818,6 +2818,8 @@ const ru = {
     view: 'Настройки просмотра',
     layout: 'Раскладка',
     layout_single: 'Одна страница',
+    magnifier: 'Лупа',
+    separate_cover: 'Показывать обложку отдельно',
     layout_double: 'Разворот',
     layout_vertical: 'Вертикальная лента',
     fit: 'Размер страницы',
