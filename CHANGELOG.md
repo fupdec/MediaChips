@@ -31,7 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Settings navigation shows only the main categories, without subsection links or descriptions that expand on hover.
 - Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model stays on disk and can be deleted by hand.
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 
@@ -42,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Save for offline now appears as an icon on the remote file row, without a duplicate source badge.
 
 
+- Settings navigation no longer expands category descriptions on hover. Clicking the active category hides or shows its subsections, and activating another category shows that category's subsections.
 - Primary file and remaining files dropdowns in duplicate merge settings use the same compact frosted style.
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.
@@ -124,6 +124,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
+
+- Settings subsections stay below the sticky active category when hovered or focused.
 
 - Links to backup management now highlight the Manage backups button.
 - The chip recipe catalog loads from the current project repository.

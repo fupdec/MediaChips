@@ -21,6 +21,9 @@
           @select-tab="closeNavigation"
           v-model="tab"
           :items="navItems"
+          :sections="contentsLinks"
+          :active-section="activeContentsSection"
+          @select-section="openContentsSection"
           class="settings-page-layout__nav"
         />
       </aside>
@@ -237,6 +240,8 @@
 
 <script setup lang="ts">
 import {DEMO_SETTINGS_TABS, IS_DEMO_BUILD} from '@/demo/demoMode'
+import {useSettingsScrollSection} from '@/composable/useSettingsScrollSection'
+import {settingsContents} from '@/utils/settingsContents'
 import {useSettingsSearch} from '@/composable/useSettingsSearch'
 import SettingsSearch from '@/components/settings/SettingsSearch.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
@@ -244,7 +249,7 @@ import SettingsPluginPanels from '@/components/settings/SettingsPluginPanels.vue
 import SettingsNetwork from '@/components/settings/general/SettingsNetwork.vue'
 import SettingsAppearanceNavigation from '@/components/settings/appearance/SettingsAppearanceNavigation.vue'
 import SettingsFilterBehavior from '@/components/settings/appearance/SettingsFilterBehavior.vue'
-import {CORE_SETTINGS_TABS, resolveSettingsRoute, settingsPanelTab} from '@/utils/settingsNavigation'
+import {CORE_SETTINGS_TABS, resolveSettingsLocation, resolveSettingsRoute, settingsPanelTab} from '@/utils/settingsNavigation'
 import type {SettingsSearchItem} from '@/utils/settingsNavigation'
 import DialogChangeHistory from '@/components/dialogs/DialogChangeHistory.vue'
 import SettingsChangeHistoryStorage from '@/components/settings/database/SettingsChangeHistoryStorage.vue'
@@ -388,6 +393,21 @@ const {items: allSearchItems} = useSettingsSearch()
 const searchItems = computed(() => IS_DEMO_BUILD
   ? allSearchItems.value.filter(item => DEMO_SETTINGS_TABS.includes(item.tab))
   : allSearchItems.value)
+
+const contentsLinks = computed(() => settingsContents(searchItems.value, tab.value, IS_DEMO_BUILD).map(item => ({
+  section: item.section,
+  title: item.title,
+  groupTitle: item.groupTitleKey ? t(item.groupTitleKey) : undefined,
+  elementId: resolveSettingsLocation(item.tab, item.section, pluginsStore.settingsPanels).elementId,
+  href: router.resolve({path: '/settings', query: {tab: item.tab, section: item.section}}).href,
+})))
+
+const activeContentsSection = useSettingsScrollSection(contentRef, contentsLinks)
+
+function openContentsSection(section: string) {
+  const item = searchItems.value.find(item => item.tab === tab.value && item.section === section)
+  if (item) openSearchResult(item)
+}
 
 function closeNavigation() {
   if (!smAndDown.value) return
@@ -652,6 +672,7 @@ watch(() => route.fullPath, applyRouteSettings)
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: var(--floating-nav-clearance, 0px);
+    scroll-padding-top: 48px;
   }
 }
 

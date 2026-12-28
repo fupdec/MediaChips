@@ -50,8 +50,16 @@ Files, paths & duplicates, Sources & import and Data & backups; Plugins, About a
 
 ## Section contents
 
-The settings navigation shows only the main categories. Use settings search or a direct section link
-to jump to a specific section within a category. On desktop, search stays above the scrolling navigation.
+The active category expands a list of section links beneath its navigation button.
+Links follow the section order and use the same destinations as settings search, including
+nested processing and files tools and contributed plugin panels. Only the active category shows its contents. Clicking the active category hides or shows its contents.
+Activating another category shows that category's contents.
+On desktop, search stays above the scrolling navigation and the active category heading sticks
+to the top of the list while its contents scroll beneath it.
+Maintenance links follow the page order in the same three groups, after library preparation and diagnostics.
+Files, paths & duplicates links follow the page order in the same five groups.
+On touch devices the links remain visible without hovering. The current section is highlighted
+as the content scrolls, including when scrolling back up or reaching the end of the page.
 
 ## Search
 

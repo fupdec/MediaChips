@@ -18,7 +18,9 @@
         <v-list-item
           :id="item.docId"
           :value="item.value"
-          @click="emit('select-tab')"
+          :aria-expanded="item.value === modelValue && sections?.length ? !collapsed : undefined"
+          :aria-controls="item.value === modelValue && sections?.length && !collapsed ? 'settings-nav-contents' : undefined"
+          @click="selectTab(item.value)"
           :slim="compact"
           class="settings-nav__item"
         >
@@ -29,13 +31,26 @@
           </template>
           <v-list-item-title>{{ t(item.labelKey) }}</v-list-item-title>
         </v-list-item>
+        <div v-if="item.value === modelValue && sections?.length && !collapsed" id="settings-nav-contents" class="settings-nav__contents">
+          <template v-for="(section, index) in sections" :key="section.section">
+            <h3
+              v-if="section.groupTitle && section.groupTitle !== sections[index - 1]?.groupTitle"
+              class="settings-nav__contents-heading"
+            >{{ section.groupTitle }}</h3>
+            <a
+              :href="section.href"
+              :aria-current="activeSection === section.section ? 'location' : undefined"
+              @click.prevent="emit('select-section', section.section)"
+            >{{ section.title }}</a>
+          </template>
+        </div>
       </template>
     </v-list>
   </nav>
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
 
@@ -50,10 +65,13 @@ export interface SettingsNavItem {
 const props = defineProps<{
   modelValue: string
   items: SettingsNavItem[]
+  sections?: Array<{section: string; title: string; href: string; groupTitle?: string}>
+  activeSection?: string
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  'select-section': [section: string]
   'select-tab': []
 }>()
 
@@ -80,6 +98,21 @@ function groupFor(item: SettingsNavItem): string {
 }
 
 const compact = computed(() => smAndDown.value)
+const collapsed = ref(false)
+
+watch(() => props.modelValue, () => {
+  collapsed.value = false
+}, {flush: 'sync'})
+
+// Vuetify emits the click before changing the selection.
+function selectTab(value: string) {
+  if (value === props.modelValue && props.sections?.length) {
+    collapsed.value = !collapsed.value
+    return
+  }
+  collapsed.value = false
+  emit('select-tab')
+}
 
 const selected = computed({
   get: () => [props.modelValue],
@@ -95,6 +128,47 @@ const selected = computed({
 <style scoped>
 .settings-nav__group-gap {
   height: 16px;
+}
+
+.settings-nav__contents {
+  /* Keep subsection hover and focus layers below the sticky category. */
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  display: grid;
+  gap: 2px;
+  /* Same 6px as .settings-nav__item so expanded/collapsed section gaps match. */
+  margin: 0 0 6px 26px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(var(--v-theme-primary), .2);
+}
+
+.settings-nav__contents-heading {
+  margin: 14px 8px 4px;
+  color: rgba(var(--v-theme-on-surface), .85);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.settings-nav__contents-heading:first-child {
+  margin-top: 4px;
+}
+
+.settings-nav__contents a {
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: rgba(var(--v-theme-on-surface), .7);
+  text-decoration: none;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+
+.settings-nav__contents a:hover,
+.settings-nav__contents a:focus-visible,
+.settings-nav__contents a[aria-current] {
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), .08);
 }
 
 .settings-nav__list {
@@ -163,6 +237,18 @@ const selected = computed({
   line-height: 1.3;
   margin-bottom: 0;
   color: rgba(var(--v-theme-on-surface), 0.92);
+}
+
+@media (min-width: 960px) {
+  .settings-nav__item.v-list-item--active {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    /* Keep the sticky item opaque so scrolling links don't show through it. */
+    background:
+      linear-gradient(rgba(var(--v-theme-primary), .1), rgba(var(--v-theme-primary), .1)),
+      rgb(var(--v-theme-background));
+  }
 }
 
 .settings-nav__list--compact .settings-nav__item {
