@@ -190,6 +190,14 @@ async function applyBulkMetaEdit(db: ApiDb, options: BulkMetaEditOptions): Promi
   return withChangeOperation('bulk-edit', () => db.sqlite.transaction(() => applyBulkMetaEditSync(db, options))())
 }
 
+/** Several edits as one transaction and one entry of the change history. */
+function applyBulkMetaEdits(db: ApiDb, edits: BulkMetaEditOptions[]): void {
+  withChangeOperation('bulk-edit', () => db.sqlite.transaction(() => {
+    for (const edit of edits) applyBulkMetaEditSync(db, edit)
+  })())
+}
+
 export {
   applyBulkMetaEdit,
+  applyBulkMetaEdits,
 }

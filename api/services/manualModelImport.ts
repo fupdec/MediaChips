@@ -3,7 +3,7 @@ import path from 'path'
 import {Transform} from 'stream'
 import {pipeline} from 'stream/promises'
 import StreamZip from 'node-stream-zip'
-import {MANUAL_MODELS, type ManualModelKind} from '../../shared/manualModels'
+import {MANUAL_MODEL_MAX_BYTES, MANUAL_MODELS, type ManualModelKind} from '../../shared/manualModels'
 
 export function resolveModelEntries(kind: ManualModelKind, names: string[]): Map<string, string> {
   const result = new Map<string, string>()
@@ -22,13 +22,6 @@ export async function validateModelFile(file: string) {
     JSON.parse(await fs.promises.readFile(file, 'utf8'))
   } else {
     if (size < 1024 * 1024) throw new Error('Model file is incomplete or invalid')
-    const handle = await fs.promises.open(file, 'r')
-    const header = Buffer.alloc(4)
-    try { await handle.read(header, 0, 4, 0) } finally { await handle.close() }
-    if (file.endsWith('.gguf')) {
-      if (header.toString() !== 'GGUF') throw new Error('Expected a GGUF model')
-      if (size < 900_000_000) throw new Error('Local AI model is incomplete; download the full Qwen2.5 1.5B Q4_K_M file')
-    }
     if (file.endsWith('.onnx')) {
       const {getOrt} = await import('./faceOrtRuntime')
       await getOrt().InferenceSession.create(file)
@@ -39,6 +32,7 @@ export async function validateModelFile(file: string) {
 // Extract only known model files; never use archive paths as destinations.
 export async function installManualModel(upload: string, zip: boolean, kind: ManualModelKind, modelsRoot: string) {
   const model = MANUAL_MODELS[kind]
+  const maxBytes = MANUAL_MODEL_MAX_BYTES
   const staging = await fs.promises.mkdtemp(path.join(modelsRoot, '.import-'))
   let archive: InstanceType<typeof StreamZip.async> | undefined
   try {
@@ -47,13 +41,13 @@ export async function installManualModel(upload: string, zip: boolean, kind: Man
       const entries = await archive.entries()
       const selected = resolveModelEntries(kind, Object.keys(entries).filter(name => !entries[name].isDirectory))
       for (const [relative, name] of selected) {
-        if (entries[name].size > 2 * 1024 ** 3) throw new Error('Model file is too large')
+        if (entries[name].size > maxBytes) throw new Error('Model file is too large')
         const destination = path.join(staging, relative)
         await fs.promises.mkdir(path.dirname(destination), {recursive: true})
         let extracted = 0
         const limit = new Transform({transform(chunk, _encoding, callback) {
           extracted += chunk.length
-          callback(extracted > 2 * 1024 ** 3 ? new Error('Model file is too large') : null, chunk)
+          callback(extracted > maxBytes ? new Error('Model file is too large') : null, chunk)
         }})
         await pipeline(await archive.stream(name), limit, fs.createWriteStream(destination))
         await validateModelFile(destination)

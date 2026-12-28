@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Library actions (View menu or command palette) combine what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
+
 - Files, paths & duplicates can check local file availability across the whole library and shows the status of fingerprint indexing.
 
 - Click a step number or checkmark in library preparation to expand or collapse that step.
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Settings navigation shows only the main categories, without subsection links or descriptions that expand on hover.
+- Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model stays on disk and can be deleted by hand.
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
@@ -64,9 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Moved file restoration, path editing, copy discovery and duplicate management are grouped in Files, paths & duplicates, with clearer names and descriptions.
 
-- Local AI settings show a Beta badge next to the section title.
 
-- Local AI and AI upscale model settings have a minimal layout, with explanations in tooltips and only relevant model actions shown.
+- AI upscale model settings have a minimal layout, with explanations in tooltips and only relevant model actions shown.
 
 - Library cleanup highlights the actions that delete all media or all tags and categories with a warning icon and a red border.
 
@@ -93,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Settings → Processing → AI upscale models is more compact: catalog rows are denser, and the longer notes sit behind info buttons.
 - Files & copies is one scrolling list of path edits, extra copies and source-root matching.
-- Maintenance keeps library preparation and diagnostics together with the matching tools in health-guide order: previews, fingerprints, codec data, CLIP, faces, duplicates, tag-image upscaling and missing files. Media processing keeps chapters, automatic tags and Local AI. Old Maintenance links still open the matching section.
+- Maintenance keeps library preparation and diagnostics together with the matching tools in health-guide order: previews, fingerprints, codec data, CLIP, faces, duplicates, tag-image upscaling and missing files. Media processing keeps chapters, and automatic tags. Old Maintenance links still open the matching section.
 - Match source roots is laid out as two sides: the local folder and the saved connection. You can pick mounted volumes, browse folders, preview matches as counts, and see which files will not be linked.
 - Finding several copies of existing cards now asks whether to link all of them, only the selected files, or skip. A single unambiguous copy can still be linked automatically. Two existing cards stay separate until you confirm a merge.
 - Find missing treats a card as present when a verified copy is still readable. A folder scan does not offer a verified copy as a new import.

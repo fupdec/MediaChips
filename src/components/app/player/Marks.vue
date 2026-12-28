@@ -319,7 +319,6 @@ async function generateChapters() {
       mediaId,
       force: true,
       useSilence: true,
-      useLlmTitles: true,
     })
     const chapters = Number((result.data as {chapters?: number} | undefined)?.chapters) || 0
     const res = await typedApi.getMarksForVideo(mediaId)

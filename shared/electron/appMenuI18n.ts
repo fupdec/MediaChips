@@ -74,7 +74,7 @@ export type AppMenuLabels = {
   restart: string
   exit: string
   documentation: string
-  localAi: string
+  libraryActions: string
   gettingStarted: string
   sendFeedback: string
   keyboardShortcuts: string
@@ -118,7 +118,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "Restart",
     exit: "Exit",
     documentation: "Documentation",
-    localAi: "Local AI",
+    libraryActions: "Library actions",
     gettingStarted: "Getting started",
     sendFeedback: "Send Feedback",
     keyboardShortcuts: "Keyboard Shortcuts",
@@ -158,7 +158,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "Перезапустить",
     exit: "Выйти",
     documentation: "Документация",
-    localAi: "Локальный ИИ",
+    libraryActions: "Действия с библиотекой",
     gettingStarted: "Первые шаги",
     sendFeedback: "Отправить отзыв",
     keyboardShortcuts: "Горячие клавиши",
@@ -198,7 +198,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "Neustart",
     exit: "Ausstieg",
     documentation: "Dokumentation",
-    localAi: "Local AI",
+    libraryActions: "Bibliotheksaktionen",
     gettingStarted: "Erste Schritte",
     sendFeedback: "Feedback senden",
     keyboardShortcuts: "Tastaturkürzel",
@@ -238,7 +238,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "Reiniciar",
     exit: "Salir",
     documentation: "Documentación",
-    localAi: "Local AI",
+    libraryActions: "Acciones de la biblioteca",
     gettingStarted: "Primeros pasos",
     sendFeedback: "Enviar comentarios",
     keyboardShortcuts: "Atajos de teclado",
@@ -278,7 +278,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "Redémarrer",
     exit: "Quitter",
     documentation: "Documentation",
-    localAi: "Local AI",
+    libraryActions: "Actions sur la bibliothèque",
     gettingStarted: "Commencer",
     sendFeedback: "Envoyer des commentaires",
     keyboardShortcuts: "Raccourcis clavier",
@@ -318,7 +318,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "再起動",
     exit: "出口",
     documentation: "ドキュメント",
-    localAi: "Local AI",
+    libraryActions: "ライブラリ操作",
     gettingStarted: "はじめる",
     sendFeedback: "フィードバックを送信する",
     keyboardShortcuts: "キーボードショートカット",
@@ -358,7 +358,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "Reiniciar",
     exit: "Sair",
     documentation: "Documentação",
-    localAi: "Local AI",
+    libraryActions: "Ações da biblioteca",
     gettingStarted: "Primeiros passos",
     sendFeedback: "Enviar comentários",
     keyboardShortcuts: "Atalhos de teclado",
@@ -398,7 +398,7 @@ const STRINGS: Record<AppMenuLocale, AppMenuChromeLabels> = {
     restart: "重启",
     exit: "退出",
     documentation: "文档",
-    localAi: "Local AI",
+    libraryActions: "媒体库操作",
     gettingStarted: "入门指南",
     sendFeedback: "发送反馈",
     keyboardShortcuts: "键盘快捷键",

@@ -47,17 +47,4 @@ describe('manual model installation', () => {
     expect(fs.readFileSync(path.join(root, 'scrfd-10g/det_10g.onnx'), 'utf8')).toBe('previous model')
     expect(fs.readdirSync(root).some(name => name.startsWith('.import-'))).toBe(false)
   })
-  it('rejects a file that is not GGUF', async () => {
-    const file = path.join(temporary(), 'model.gguf')
-    fs.writeFileSync(file, Buffer.alloc(1024 * 1024))
-    await expect(validateModelFile(file)).rejects.toThrow('GGUF')
-  })
-  it('rejects a truncated GGUF even if its header is valid', async () => {
-    const file = path.join(temporary(), 'model.gguf')
-    const contents = Buffer.alloc(1024 * 1024)
-    contents.write('GGUF')
-    fs.writeFileSync(file, contents)
-    await expect(validateModelFile(file)).rejects.toThrow('incomplete')
-  })
-
 })

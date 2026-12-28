@@ -1381,7 +1381,6 @@ export default function useItemContextMenu(
           mediaIds: ids,
           force: true,
           useSilence: true,
-          useLlmTitles: true,
           locale: String(locale || 'en'),
         },
         {signal: controller.signal},

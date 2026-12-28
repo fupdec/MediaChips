@@ -1,5 +1,4 @@
 import {recommendedThemePalettes, type RecommendedPaletteId} from '@shared/recommendedThemePalettes'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {
   APP_MENU_LOCALE_NATIVE_NAMES,
   APP_MENU_LOCALES,
@@ -36,7 +35,7 @@ export type SystemMenuAction =
   | 'toggleMaximize'
   | 'closeWindow'
   | 'documentation'
-  | 'localAi'
+  | 'libraryActions'
   | 'gettingStarted'
   | 'sendFeedback'
   | 'keyboardShortcuts'
@@ -154,6 +153,7 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
     items: [
       {action: 'globalSearch', icon: 'mdi-magnify', labelKey: 'systemBar.global_search', hotkey: '/'},
       {action: 'commandPalette', icon: 'mdi-console-line', labelKey: 'systemBar.command_palette', hotkey: 'Ctrl+K'},
+      {action: 'libraryActions', icon: 'mdi-lightning-bolt-outline', labelKey: 'library_actions.title'},
       {divider: true},
       {
         icon: 'mdi-theme-light-dark',
@@ -265,9 +265,6 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
     labelKey: 'systemBar.menu_help',
     items: [
       {action: 'documentation', icon: 'mdi-book-open-page-variant', labelKey: 'systemBar.documentation'},
-      ...(LOCAL_AI_UI_ENABLED
-        ? [{action: 'localAi' as const, icon: 'mdi-robot-outline', labelKey: 'settings_labels.local_ai.chat_title'}]
-        : []),
       {action: 'gettingStarted', icon: 'mdi-flag-outline', labelKey: 'systemBar.getting_started'},
       {action: 'sendFeedback', icon: 'mdi-message-text-outline', labelKey: 'systemBar.send_feedback'},
       {action: 'keyboardShortcuts', icon: 'mdi-keyboard-outline', labelKey: 'systemBar.keyboard_shortcuts'},

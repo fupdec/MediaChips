@@ -327,7 +327,6 @@ export type SettingsState = {
   'faceDetect.minScore': string
   'faceDetect.framesPerVideo': string
   'faceDetect.genderFilter': string
-  'localAi.enabled': string
 }
 
 export const defaultSettingsState = (): SettingsState => ({
@@ -506,5 +505,4 @@ export const defaultSettingsState = (): SettingsState => ({
   'faceDetect.minScore': '0.5',
   'faceDetect.framesPerVideo': '6',
   'faceDetect.genderFilter': 'both',
-  'localAi.enabled': '0',
 })

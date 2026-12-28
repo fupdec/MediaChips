@@ -18,7 +18,6 @@ type LazyApi = typeof import('./home').homeApi &
   typeof import('./transcode').transcodeApi &
   typeof import('./plugins').pluginsApi &
   typeof import('./browse').browseApi &
-  typeof import('./localAi').localAiApi &
   typeof import('./backfill').backfillApi &
   typeof import('./imports').importsApi &
   typeof import('./scrapers').scrapersApi &
@@ -41,14 +40,13 @@ function loadLazyApi(): Promise<LazyApi> {
     import('./transcode'),
     import('./plugins'),
     import('./browse'),
-    import('./localAi'),
     import('./backfill'),
     import('./imports'),
     import('./scrapers'),
     import('./tmdb'),
     import('./libraryReset'),
   ]).then(([
-    home, pages, media, meta, tasks, transcode, plugins, browse, localAi, backfill, imports, scrapers, tmdb, libraryReset,
+    home, pages, media, meta, tasks, transcode, plugins, browse, backfill, imports, scrapers, tmdb, libraryReset,
   ]) => ({
     ...home.homeApi,
     ...pages.pagesApi,
@@ -58,7 +56,6 @@ function loadLazyApi(): Promise<LazyApi> {
     ...transcode.transcodeApi,
     ...plugins.pluginsApi,
     ...browse.browseApi,
-    ...localAi.localAiApi,
     ...backfill.backfillApi,
     ...imports.importsApi,
     ...scrapers.scrapersApi,

@@ -1,5 +1,5 @@
 import cols from '../../app/configs/filter-cols'
-import {buildLocalFilterAssistSuggestion} from '@shared/localAiAssistFilterGoal'
+import {buildLocalFilterAssistSuggestion} from '@shared/filterGoal'
 import type {FilterObject} from '@shared/entities/filter'
 import type {MediaItem} from '@/types/stores'
 import {addMediaToPlaylist} from '@/services/playlistAddMedia'

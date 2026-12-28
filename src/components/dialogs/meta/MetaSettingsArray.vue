@@ -1,13 +1,6 @@
 <template>
   <!-- Basics: hide in nav (create + basics tab) -->
   <SettingsSection v-if="showBasics" padded>
-    <LocalAiAssistPanel
-      v-if="LOCAL_AI_UI_ENABLED"
-      class="mb-4"
-      mode="meta"
-      :prompt="metaAiPrompt"
-      :context="metaAiContext"
-    />
     <v-switch
       v-model="settings.hidden"
       hide-details
@@ -447,8 +440,6 @@ import {typedApi} from '@/services/typedApi'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
-import LocalAiAssistPanel from '@/components/regex/LocalAiAssistPanel.vue'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {useAppStore} from '@/stores/app'
 import {CATEGORY_KINDS, normalizeCategoryKind} from '@shared/categoryKind'
 import RegexBuilder from '@/components/regex/RegexBuilder.vue'
@@ -551,15 +542,6 @@ const settings = ref<MetaSettings>({
 const defaultPathRegexSample = getDefaultPathRegexSample()
 const pathRegexSamplePath = ref(defaultPathRegexSample.samplePath)
 const pathRegexCaptureText = ref(defaultPathRegexSample.captureText)
-
-const metaAiPrompt = computed(() => (
-  'Suggest how to configure this MediaChips metadata category (chips). Return JSON with summary, suggestions, explanation.'
-))
-const metaAiContext = computed(() => ({
-  name: props.meta?.name,
-  type: props.meta?.type,
-  settings: settings.value,
-}))
 
 const pathRegexReplaceGroups = computed(() => {
   const result = testRegexMatch(settings.value.pathRegex, pathRegexSamplePath.value, 'iu')

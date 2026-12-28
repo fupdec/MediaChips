@@ -9,7 +9,7 @@
     <true/>
     <key>com.apple.security.cs.allow-dyld-environment-variables</key>
     <true/>
-    <!-- Native addons (better-sqlite3, sharp, ffmpeg-static, node-llama-cpp, …) -->
+    <!-- Native addons (better-sqlite3, sharp, ffmpeg-static, …) -->
     <key>com.apple.security.cs.disable-library-validation</key>
     <true/>
   </dict>

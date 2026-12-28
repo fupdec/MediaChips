@@ -21,8 +21,8 @@ CoreML availability in native ONNX Runtime.
   labels chapter frames through `labelFramesAtTimestamps`, with progress,
   cancellation checks and temporary-directory cleanup. This is zero-shot
   classification over a fixed prompt dictionary, not JoyTag multilabel inference.
-- `api/services/clipEmbeddingModel.ts`, `embeddingModel.ts`, `faceOrtRuntime.ts`
-  and `localAiAssist.ts` implement separate model lifecycles. The CLIP embedding
+- `api/services/clipEmbeddingModel.ts`, `embeddingModel.ts` and
+  `faceOrtRuntime.ts` implement separate model lifecycles. The CLIP embedding
   service distinguishes writable model caches from bundled resources. Prefer a
   writable external cache for new models; do not copy their bundled-model fallback.
 - `httpFileDownload.ts` provides atomic temporary-file downloads, redirects,

@@ -2,15 +2,9 @@ import {describe, expect, it} from 'vitest'
 import {
   buildHeuristicChapterTitles,
   buildTitlesFromVisionLabels,
-  chapterTitleStem,
-  parseChapterTitlesResponse,
 } from './autoChapterTitles'
 
 describe('autoChapterTitles', () => {
-  it('stems filenames for context only', () => {
-    expect(chapterTitleStem('/Media/Neon_Nights.mp4')).toBe('Neon Nights')
-  })
-
   it('builds positional heuristic titles without the file name', () => {
     const titles = buildHeuristicChapterTitles({
       filePathOrName: 'Neon_Nights.mp4',
@@ -42,8 +36,4 @@ describe('autoChapterTitles', () => {
     })).toBeNull()
   })
 
-  it('parses LLM title JSON strictly by count', () => {
-    expect(parseChapterTitlesResponse({titles: ['A', 'B']}, 3)).toBeNull()
-    expect(parseChapterTitlesResponse({titles: ['A', 'B', 'C']}, 3)).toEqual(['A', 'B', 'C'])
-  })
 })

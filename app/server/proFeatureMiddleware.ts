@@ -11,7 +11,6 @@ export function proFeatureForRequest(method: string, path: string, body: any, da
     const task = route.slice('/api/task/'.length)
     if (/^(detectfacesformedia|matchfacesformedia|enrolltagfaces|streamfacedetection|streamfaceenrollment|streamfacematching|streamenrollmentqualityreport|downloadfacemodel|downloadfaceembedmodel)$/.test(task)) return 'faces'
     if (/^(downloadclipmodel|streamclipembeddingbackfill|visualsearchquicksample)$/.test(task)) return 'ai_search'
-    if (/^(localaichat|localaitools|downloadlocalai)$/.test(task) || task === 'setlocalaienabled' && body?.enabled !== false) return 'ai_assistant'
     if (task === 'importmodel') return null // Query-dependent model selection is handled below.
     if (/^(duplicatedb|streammergelibrary)$/.test(task)) return 'multi_library'
   }
@@ -37,7 +36,7 @@ export function createProFeatureMiddleware(allowed = canUseProFeature, databaseI
   return (req, res, next) => {
     let feature = proFeatureForRequest(req.method, req.path, req.body, databaseIds())
     if (req.path.toLowerCase() === '/api/task/importmodel') {
-      feature = req.query.kind === 'clip' ? 'ai_search' : req.query.kind === 'localAi' ? 'ai_assistant' : 'faces'
+      feature = req.query.kind === 'clip' ? 'ai_search' : 'faces'
     }
     if (!feature || allowed(feature)) return next()
     res.status(403).json({code: 'pro_required', feature, message: 'This feature requires Pro access.'})

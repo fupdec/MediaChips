@@ -10,7 +10,6 @@ export const PRO_FEATURES = [
   'nas_sources',
   'media_servers',
   'ai_search',
-  'ai_assistant',
   'faces',
   'duplicate_automerge',
   'multi_library',

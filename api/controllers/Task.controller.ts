@@ -8,7 +8,7 @@ import createTasksDatabaseController from './tasks/TasksDatabase.controller'
 import createTasksTaggingController from './tasks/TasksTagging.controller'
 import createTasksFacesController from './tasks/TasksFaces.controller'
 import createTasksMaintenanceController from './tasks/TasksMaintenance.controller'
-import createTasksLocalAiController from './tasks/TasksLocalAi.controller'
+import createTasksLibraryActionsController from './tasks/TasksLibraryActions.controller'
 import { startVideoConversion, getVideoConversionJob, cancelVideoConversion, cancelAllVideoConversions } from '../services/videoConversionService'
 import { startVideoTrim, getVideoTrimJob, cancelVideoTrim, deleteTrimOriginal } from '../services/videoTrimService'
 import { startVideoUpscale, getVideoUpscaleJob, cancelVideoUpscale, listActiveVideoUpscaleJobs, isUpscaleModelInUse, upscalePreviewFrame as generateUpscalePreviewFrame } from '../services/videoUpscaleService'
@@ -214,6 +214,6 @@ export default function createTaskController(db: ApiDb) {
     ...createTasksTaggingController(shared),
     ...createTasksFacesController(shared),
     ...createTasksMaintenanceController(shared),
-    ...createTasksLocalAiController(shared),
+    ...createTasksLibraryActionsController(shared),
   }
 }

@@ -85,11 +85,16 @@ export const docs: DocumentationEntry[] = [
         "icon": "mdi-filter-outline",
         "children": [
           {
-            "id": "ui.filters.local_ai",
-            "name": "AI help for filters",
-            "icon": "mdi-robot-outline"
+            "id": "ui.filters.goal",
+            "name": "Filters in words",
+            "icon": "mdi-text-search"
           }
         ]
+      },
+      {
+        "id": "ui.library_actions",
+        "name": "Library actions",
+        "icon": "mdi-lightning-bolt-outline"
       },
       {
         "id": "ui.selection",
@@ -618,16 +623,6 @@ export const docs: DocumentationEntry[] = [
         ],
         "navigate": "/settings?tab=processing",
         "children": [
-          {
-            "id": "settings.general.local_ai",
-            "name": "Local AI",
-            "icon": "mdi-robot-outline",
-            "selector": [
-              "#settings-doc-tab-processing",
-              "#settings-local-ai"
-            ],
-            "navigate": "/settings?tab=processing&section=local_ai"
-          },
           {
             "id": "settings.auto_chapters",
             "name": "Automatic chapters",

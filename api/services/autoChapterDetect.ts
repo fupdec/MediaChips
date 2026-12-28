@@ -137,8 +137,6 @@ export type AutoChapterDetectOptions = {
   useSilence?: boolean
   silenceNoiseDb?: number
   silenceMinDuration?: number
-  /** Prefer Local AI titles when the model is ready; always falls back to heuristics. */
-  useLlmTitles?: boolean
   locale?: string
   shouldStop?: () => boolean
   /** 0–1 progress within the current media item (scene/silence/titles). */
@@ -535,7 +533,6 @@ export async function generateAutoChaptersForMedia(
     videoPath: resolved,
     times,
     locale: options.locale,
-    useLlmTitles: Boolean(options.useLlmTitles),
     shouldStop: options.shouldStop,
     onProgress: (fraction) => {
       options.onItemProgress?.(0.95 + Math.min(1, Math.max(0, fraction)) * 0.05)
@@ -637,7 +634,6 @@ export async function* iterateAutoChapterGeneration(
     useSilence = true,
     silenceNoiseDb,
     silenceMinDuration,
-    useLlmTitles = false,
     locale,
   }: AutoChapterDetectOptions & {
     shouldStop?: () => boolean
@@ -704,7 +700,6 @@ export async function* iterateAutoChapterGeneration(
       useSilence,
       silenceNoiseDb,
       silenceMinDuration,
-      useLlmTitles,
       locale,
       shouldStop,
       onItemProgress: (itemProgress) => {

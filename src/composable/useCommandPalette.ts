@@ -19,7 +19,6 @@ import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import {buildInboxFilters} from '@/utils/homeMediaListFilters'
 import {typedApi} from '@/services/typedApi'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {isFoldersRoute} from '@/composable/useBrowserLayout'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {isLayoutCorrectionEnabled, matchWithLayoutFallback} from '@/utils/keyboardLayoutQuery'
@@ -425,16 +424,14 @@ export function useCommandPaletteCommands(options: {
       })
     }
 
-    if (LOCAL_AI_UI_ENABLED) {
-      list.push({
-        id: 'local-ai',
-        title: t('settings_labels.local_ai.chat_title'),
-        icon: 'mdi-robot-outline',
-        group: 'help',
-        keywords: ['ai', 'assistant', 'chat'],
-        run: () => { dialogsStore.localAi.show = true },
-      })
-    }
+    list.push({
+      id: 'library-actions',
+      title: t('library_actions.title'),
+      icon: 'mdi-lightning-bolt-outline',
+      group: 'actions',
+      keywords: ['actions', 'bulk', 'find', 'rename', 'move', 'tags', 'rating'],
+      run: () => { dialogsStore.libraryActions = true },
+    })
 
     if (settingsStore.passwordProtection === '1') {
       list.push({

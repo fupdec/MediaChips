@@ -1,7 +1,6 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {usePluginsStore} from '@/stores/plugins'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {CORE_SETTINGS_TABS, SETTINGS_SECTIONS, settingsPanelTab} from '@/utils/settingsNavigation'
 import type {SettingsSearchItem} from '@/utils/settingsNavigation'
 
@@ -11,7 +10,7 @@ export function useSettingsSearch() {
   const pluginsStore = usePluginsStore()
   const items = computed((): SettingsSearchItem[] => {
     void pluginsStore.revision
-    const core = SETTINGS_SECTIONS.filter(item => (!item.localAi || LOCAL_AI_UI_ENABLED) && !['general_app', 'database_add'].includes(item.key)).map(item => {
+    const core = SETTINGS_SECTIONS.filter(item => !['general_app', 'database_add'].includes(item.key)).map(item => {
       const nav = CORE_SETTINGS_TABS.find(tab => tab.value === item.tab)!
       return {
         section: item.key,

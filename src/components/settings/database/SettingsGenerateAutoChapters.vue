@@ -182,7 +182,6 @@ async function startGeneration(force: boolean) {
       {
         force,
         useSilence: true,
-        useLlmTitles: true,
         locale: String(locale.value || 'en'),
       },
       {signal: abortController.signal},

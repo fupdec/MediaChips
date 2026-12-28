@@ -262,44 +262,6 @@
               </v-btn>
             </div>
           </div>
-
-          <div
-            v-if="aiTip || aiBusy"
-            class="widget-tag-spotlight__ai mb-3"
-          >
-            <div class="d-flex align-center ga-1 mb-1">
-              <v-icon size="14" color="primary">mdi-creation-outline</v-icon>
-              <span class="text-caption font-weight-medium">
-                {{ t('home.widgets.tag_spotlight_ai') }}
-              </span>
-              <v-progress-circular
-                v-if="aiBusy"
-                indeterminate
-                size="12"
-                width="2"
-                color="primary"
-                class="ml-1"
-              />
-            </div>
-            <div class="text-caption text-medium-emphasis">
-              {{ aiTip || t('home.widgets.tag_spotlight_ai_loading') }}
-            </div>
-          </div>
-
-          <div
-            v-else-if="LOCAL_AI_UI_ENABLED && localAiReady && !aiTip && !aiBusy"
-            class="mb-2"
-          >
-            <v-btn
-              size="x-small"
-              variant="text"
-              color="primary"
-              prepend-icon="mdi-creation-outline"
-              @click="requestAiTip()"
-            >
-              {{ t('home.widgets.tag_spotlight_ai_ask') }}
-            </v-btn>
-          </div>
         </div>
       </div>
 
@@ -368,7 +330,6 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import path from 'path-browserify'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {typedApi} from '@/services/typedApi'
 import {checkFileExists} from '@/services/fileService'
 import {useAppShell} from '@/composable/appShell'
@@ -408,10 +369,6 @@ const loading = ref(true)
 const spotlight = ref<ParsedHomeTagSpotlight | null>(null)
 const tagImage = ref('')
 const sampleMedia = ref<HomeMediaItem[]>([])
-const localAiReady = ref<boolean | null>(null)
-const aiBusy = ref(false)
-const aiTip = ref('')
-let aiAbort: AbortController | null = null
 let loadSeq = 0
 
 const mediaCount = computed(() => Number(spotlight.value?.mediaCount) || 0)
@@ -502,17 +459,6 @@ function tipLabel(id: string): string {
   return t(key)
 }
 
-function isLocalAiStatusReady(status: {
-  enabled?: boolean | string | number
-  status?: string
-}) {
-  const enabled = status.enabled === true
-    || status.enabled === 1
-    || status.enabled === '1'
-    || status.enabled === 'true'
-  return enabled && ['downloaded', 'loaded'].includes(String(status.status || ''))
-}
-
 async function resolveTagImage(metaId: number, tagId: number): Promise<string> {
   const cacheKey = tagThumbKey(metaId, tagId, 'main')
   const cached = getCachedThumb(cacheKey)
@@ -547,9 +493,6 @@ function onTagImageError() {
 async function loadSpotlight(excludeTagId?: number | null) {
   const seq = ++loadSeq
   loading.value = true
-  aiAbort?.abort()
-  aiTip.value = ''
-  aiBusy.value = false
 
   try {
     const res = await typedApi.getHomeTagSpotlight(
@@ -571,9 +514,6 @@ async function loadSpotlight(excludeTagId?: number | null) {
     const thumbsTask = sampleMedia.value.length && store.mediaPath
       ? loadHomeMediaThumbs(sampleMedia.value, store.mediaTypes, store.mediaPath)
       : Promise.resolve()
-    if (LOCAL_AI_UI_ENABLED && res.data.tag) {
-      void refreshLocalAiReady()
-    }
     await Promise.all([imageTask, thumbsTask])
   } catch (error) {
     console.error('Failed to load tag spotlight', error)
@@ -689,77 +629,6 @@ function runTip(tip: ParsedTagSpotlightTip) {
   }
 }
 
-async function refreshLocalAiReady() {
-  if (!LOCAL_AI_UI_ENABLED) {
-    localAiReady.value = false
-    return
-  }
-  try {
-    const status = (await typedApi.getLocalAiStatus()).data
-    localAiReady.value = isLocalAiStatusReady(status)
-  } catch {
-    localAiReady.value = false
-  }
-}
-
-async function requestAiTip(data: ParsedHomeTagSpotlight | null = spotlight.value) {
-  if (!LOCAL_AI_UI_ENABLED || !data?.tag) return
-  await refreshLocalAiReady()
-  if (!localAiReady.value) return
-
-  aiAbort?.abort()
-  aiAbort = new AbortController()
-  aiBusy.value = true
-  aiTip.value = ''
-
-  const tipIds = (data.tips || []).map((tip) => tip.id).join(', ')
-  const gaps = (data.gaps || []).join(', ')
-  const prompt = [
-    `Tag: ${data.tag.name}`,
-    `Category: ${data.meta?.name || ''}`,
-    `Media count: ${data.mediaCount ?? 0}`,
-    `Views: ${data.tag.views ?? 0}`,
-    gaps ? `Missing fields: ${gaps}` : 'Profile looks mostly filled',
-    tipIds ? `Suggested actions: ${tipIds}` : '',
-    'Write one short practical tip (1 sentence) for what the user should do next with this tag. No quotes, no markdown.',
-  ].filter(Boolean).join('\n')
-
-  try {
-    let text = ''
-    await typedApi.streamLocalAiChat(
-      {
-        mode: 'chat',
-        locale: String(locale.value || 'en'),
-        messages: [{role: 'user', content: prompt}],
-        context: {
-          tagId: data.tag.id,
-          gaps: data.gaps || [],
-          tips: (data.tips || []).map((tip) => tip.id),
-          mediaCount: data.mediaCount ?? 0,
-        },
-        system: 'You help organize a personal media library. Reply with one concise actionable sentence in the user locale.',
-      },
-      aiAbort.signal,
-      (event) => {
-        if (event.type === 'token' && event.text) {
-          text += event.text
-          aiTip.value = text.trim()
-        }
-        if (event.type === 'done' && event.text) {
-          aiTip.value = String(event.text).trim() || text.trim()
-        }
-        if (event.type === 'error') {
-          aiTip.value = ''
-        }
-      },
-    )
-  } catch {
-    aiTip.value = ''
-  } finally {
-    aiBusy.value = false
-  }
-}
-
 watch(
   () => store.dbPath,
   () => {
@@ -772,7 +641,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  aiAbort?.abort()
   loadSeq += 1
 })
 </script>
@@ -989,12 +857,6 @@ onBeforeUnmount(() => {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-  }
-
-  &__ai {
-    border-radius: 10px;
-    padding: 8px 10px;
-    background: rgba(var(--v-theme-primary), 0.06);
   }
 
   &__media-scroll {

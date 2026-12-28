@@ -16,7 +16,7 @@
               <v-icon :icon="modelIcons[kind]" size="20"/>
             </div>
             <div class="text-body-2 font-weight-bold">{{ t('ai.models.' + kind) }}</div>
-            <span class="model-download-panel__format">{{ kind === 'clip' ? 'ZIP' : kind === 'localAi' ? 'GGUF' : 'ONNX' }}</span>
+            <span class="model-download-panel__format">{{ kind === 'clip' ? 'ZIP' : 'ONNX' }}</span>
           </div>
           <div class="model-download-panel__files">
             <span v-for="file in MANUAL_MODELS[kind].files" :key="file" class="model-download-panel__file">{{ file }}</span>
@@ -52,7 +52,7 @@ import {apiClient} from '@/services/apiClient'
 import {setNotification} from '@/services/notificationService'
 import {modelDownloadError} from '@/services/manualModels'
 const modelIcons: Record<ManualModelKind, string> = {
-  localAi: 'mdi-robot-outline', clip: 'mdi-image-search-outline',
+  clip: 'mdi-image-search-outline',
   faceDetect: 'mdi-face-recognition', faceEmbed: 'mdi-account-search-outline',
   faceAlign: 'mdi-face-man', faceGender: 'mdi-account-outline',
 }
@@ -64,7 +64,7 @@ const menuOpen = ref(false)
 const pickerOpen = ref(false)
 const selectedKind = ref<ManualModelKind>(props.kinds[0])
 const fileExtensions = computed(() => selectedKind.value === 'clip'
-  ? ['zip'] : selectedKind.value === 'localAi' ? ['gguf', 'zip'] : ['onnx', 'zip'])
+  ? ['zip'] : ['onnx', 'zip'])
 function selectFile(kind: ManualModelKind) {
   if (importing.value || props.disabled) return
   selectedKind.value = kind

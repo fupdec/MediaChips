@@ -124,7 +124,6 @@
     "lodash": "^4.17.21",
     "mitt": "^3.0.1",
     "music-metadata": "^13.2.2",
-    "node-llama-cpp": "^3.19.1",
     "node-machine-id": "^1.1.12",
     "node-stream-zip": "^1.15.0",
     "onnxruntime-node": "1.14.0",
@@ -215,9 +214,7 @@
       "**/node_modules/@img/**",
       "**/node_modules/better-sqlite3/**",
       "**/node_modules/@parcel/watcher/**",
-      "**/node_modules/@parcel/watcher-*/**",
-      "**/node_modules/node-llama-cpp/**",
-      "**/node_modules/@node-llama-cpp/**"
+      "**/node_modules/@parcel/watcher-*/**"
     ],
     "extraResources": [
       {

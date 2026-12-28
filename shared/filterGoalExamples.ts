@@ -1,8 +1,8 @@
 /**
- * Built-in filter AI example chips (all UI locales).
+ * Built-in examples of filter requests (all UI locales).
  * Used to avoid showing another locale's preset from recent-goals storage.
  */
-export const LOCAL_AI_FILTER_EXAMPLE_PRESETS = [
+export const FILTER_GOAL_EXAMPLES = [
   // en
   'not watched month',
   'favorite, rating > 4',
@@ -72,7 +72,7 @@ const EMPTY_META_TEMPLATES = [
 ] as const
 
 const presetExact = new Set(
-  LOCAL_AI_FILTER_EXAMPLE_PRESETS.map((item) => item.trim().toLowerCase()),
+  FILTER_GOAL_EXAMPLES.map((item) => item.trim().toLowerCase()),
 )
 
 const emptyMetaPatterns = EMPTY_META_TEMPLATES.map((tmpl) => {
@@ -82,7 +82,7 @@ const emptyMetaPatterns = EMPTY_META_TEMPLATES.map((tmpl) => {
   return new RegExp(`^${escaped}$`, 'i')
 })
 
-export function isLocalAiFilterExamplePreset (text: string): boolean {
+export function isFilterGoalExample (text: string): boolean {
   const normalized = String(text || '').trim().toLowerCase()
   if (!normalized) return false
   if (presetExact.has(normalized)) return true

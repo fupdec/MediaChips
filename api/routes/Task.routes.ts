@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import {Transform} from 'stream'
 import {pipeline} from 'stream/promises'
-import {MANUAL_MODELS, type ManualModelKind} from '../../shared/manualModels'
+import {MANUAL_MODEL_MAX_BYTES, MANUAL_MODELS, type ManualModelKind} from '../../shared/manualModels'
 import {getFaceModelsRoot} from '../services/faceOrtRuntime'
 import {installManualModel} from '../services/manualModelImport'
 import type { ApiDb } from '../types/db'
@@ -11,6 +11,7 @@ import { apiErrorMessage, apiErrorStack } from '../types/errors'
 import express from 'express'
 import { validateBody, validateQuery } from '../middleware/validateBody'
 import { isSingleItemRequest, requireHeavyTaskSlot } from '../middleware/heavyTaskSlot'
+import {LibraryActionApplyRequestSchema, LibraryActionPreviewRequestSchema} from '../../shared/libraryActions'
 import type { HeavyTaskKind } from '../../shared/heavyTaskConflict'
 import {
   PathPayloadSchema,
@@ -114,10 +115,11 @@ export default function registerRoutes(app: Express, db: ApiDb) {
     }
     importingModels.add(kind)
     const modelsRoot = getFaceModelsRoot(db)
+    const maxBytes = MANUAL_MODEL_MAX_BYTES
+    const maxLabel = `${maxBytes / 1024 ** 3} GB`
     let temporary: string | undefined
     try {
       const reset = {
-        localAi: () => import('../services/localLlm'),
         clip: () => import('../services/clipEmbeddingModel'),
         faceDetect: () => import('../services/faceDetector'),
         faceEmbed: () => import('../services/faceEmbedRuntime'),
@@ -134,9 +136,9 @@ export default function registerRoutes(app: Express, db: ApiDb) {
         if (typeof source !== 'string' || !path.isAbsolute(source)) throw new Error('Expected an absolute model file path')
         upload = await fs.promises.realpath(source)
         const info = await fs.promises.stat(upload)
-        if (!info.isFile() || info.size > 2 * 1024 ** 3) throw new Error('Invalid model file or file exceeds 2 GB')
+        if (!info.isFile() || info.size > maxBytes) throw new Error(`Invalid model file or file exceeds ${maxLabel}`)
         const extension = path.extname(upload).toLowerCase()
-        const allowed = kind === 'clip' ? ['.zip'] : kind === 'localAi' ? ['.gguf', '.zip'] : ['.onnx', '.zip']
+        const allowed = kind === 'clip' ? ['.zip'] : ['.onnx', '.zip']
         if (!allowed.includes(extension)) throw new Error('Unsupported model file format')
         zipped = extension === '.zip'
       } else {
@@ -144,7 +146,7 @@ export default function registerRoutes(app: Express, db: ApiDb) {
         let bytes = 0
         const limit = new Transform({transform(chunk, _encoding, callback) {
           bytes += chunk.length
-          callback(bytes > 2 * 1024 ** 3 ? new Error('Upload exceeds 2 GB') : null, chunk)
+          callback(bytes > maxBytes ? new Error(`Upload exceeds ${maxLabel}`) : null, chunk)
         }})
         upload = path.join(temporary, 'model')
         await pipeline(req, limit, fs.createWriteStream(upload))
@@ -331,12 +333,8 @@ export default function registerRoutes(app: Express, db: ApiDb) {
   register('post', '/streamImageThumbsGeneration', 'streamImageThumbsGeneration', heavyUnlessSingle('videoImages'))
   register('get', '/tagImageAiUpscaleStatus', 'tagImageAiUpscaleStatus')
   register('post', '/streamTagImageAiUpscale', 'streamTagImageAiUpscale', requireHeavyTaskSlot('tagImageUpscale'))
-  register('get', '/localAiStatus', 'localAiStatus')
-  register('post', '/setLocalAiEnabled', 'setLocalAiEnabled')
-  register('post', '/downloadLocalAi', 'streamDownloadLocalAi')
-  register('post', '/deleteLocalAi', 'deleteLocalAi')
-  register('post', '/localAiChat', 'streamLocalAiChat')
-  register('get', '/localAiTools', 'localAiTools')
+  register('post', '/previewLibraryAction', 'previewLibraryAction', validateBody(LibraryActionPreviewRequestSchema))
+  register('post', '/applyLibraryAction', 'applyLibraryAction', validateBody(LibraryActionApplyRequestSchema))
   register('get', '/missingMediaStatus', 'missingMediaStatus')
   register('post', '/streamFileAvailability', 'streamFileAvailability', requireHeavyTaskSlot('findMissing'))
   register('post', '/streamFindMissingMedia', 'streamFindMissingMedia', requireHeavyTaskSlot('findMissing'))

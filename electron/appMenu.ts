@@ -1,6 +1,5 @@
 import {app, ipcMain, Menu, type BrowserWindow, type IpcMainInvokeEvent, type MenuItemConstructorOptions} from 'electron'
 import {recommendedThemePalettes} from '../shared/recommendedThemePalettes'
-import {LOCAL_AI_UI_ENABLED} from '../shared/features'
 import {
   APP_MENU_LOCALE_NATIVE_NAMES,
   APP_MENU_LOCALES,
@@ -25,7 +24,6 @@ export type AppMenuController = {
 
 export function buildAppMenuTemplate(options: {
   isMac: boolean
-  localAiEnabled: boolean
   appName: string
   labels: LocalizedAppMenuLabels
   state: AppMenuCheckedState
@@ -33,7 +31,7 @@ export function buildAppMenuTemplate(options: {
   onLock: () => void
   onExit: () => void
 }): MenuItemConstructorOptions[] {
-  const {isMac, localAiEnabled, appName, labels, state, sendMenuAction, onLock, onExit} = options
+  const {isMac, appName, labels, state, sendMenuAction, onLock, onExit} = options
 
   function menuActionItem(
     label: string,
@@ -159,6 +157,7 @@ export function buildAppMenuTemplate(options: {
     ...(isMac ? {role: 'viewMenu' as const} : {}),
     submenu: [
       menuActionItem(labels.commandPalette, 'commandPalette', 'CommandOrControl+K'),
+      menuActionItem(labels.libraryActions, 'libraryActions'),
       {type: 'separator'},
       {
         label: labels.theme,
@@ -257,7 +256,6 @@ export function buildAppMenuTemplate(options: {
     label: labels.menuHelp,
     submenu: [
       menuActionItem(labels.documentation, 'documentation'),
-      ...(localAiEnabled ? [menuActionItem(labels.localAi, 'localAi')] : []),
       menuActionItem(labels.gettingStarted, 'gettingStarted'),
       menuActionItem(labels.sendFeedback, 'sendFeedback'),
       menuActionItem(labels.keyboardShortcuts, 'keyboardShortcuts'),
@@ -304,11 +302,9 @@ export function buildAppMenuTemplate(options: {
 export function createAppMenuController(deps: {
   getMainWindow: () => BrowserWindow | null
   onLock: () => void
-  localAiEnabled?: boolean
   /** Optional shared delivery (queues while the main window is missing/loading). */
   sendMenuAction?: (action: string) => void
 }): AppMenuController {
-  const localAiEnabled = deps.localAiEnabled ?? LOCAL_AI_UI_ENABLED
   const isMac = process.platform === 'darwin'
   let labels: LocalizedAppMenuLabels = getAppMenuLabels('en')
   let state: AppMenuCheckedState = {...DEFAULT_APP_MENU_STATE}
@@ -324,7 +320,6 @@ export function createAppMenuController(deps: {
   function install() {
     Menu.setApplicationMenu(Menu.buildFromTemplate(buildAppMenuTemplate({
       isMac,
-      localAiEnabled,
       appName: app.name,
       labels,
       state,

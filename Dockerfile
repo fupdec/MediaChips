@@ -53,7 +53,7 @@ COPY packages/plugin-tmdb/package.json ./packages/plugin-tmdb/
 # Prune in this layer: a later rm would leave the deleted files in the image.
 # UI packages are already in dist/. Distro ffmpeg is used via FFMPEG_PATH/FFPROBE_PATH.
 # The second list is what only those packages pulled in (vite comes from vuetify's optional
-# peer), plus type declarations. typescript stays: it is a peer of node-llama-cpp.
+# peer), plus type declarations and typescript.
 # scripts/docker-runtime-prune.test.mjs fails if the server starts to need one of these.
 # Then native binaries for other platforms. sharp's wasm build stays on x64: sharp falls back
 # to it on CPUs without x86-64-v2 (old NAS boxes, some VMs).
@@ -123,6 +123,7 @@ RUN npm ci --omit=dev --ignore-scripts \
       node_modules/postcss \
       node_modules/progress \
       node_modules/rolldown \
+      node_modules/typescript \
       node_modules/sortablejs \
       node_modules/source-map-js \
       node_modules/tiny-typed-emitter \

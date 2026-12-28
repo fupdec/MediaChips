@@ -8,7 +8,6 @@ describe('Pro API enforcement', () => {
     ['POST', '/api/Media/semanticSearch', 'ai_search'],
     ['POST', '/api/Media/similarByClip', 'ai_search'],
     ['POST', '/api/Task/streamFaceDetection', 'faces'],
-    ['POST', '/api/Task/localAiChat', 'ai_assistant'],
     ['POST', '/api/Task/duplicateDb', 'multi_library'],
     ['POST', '/api/nas/import-batch', 'nas_sources'],
     ['GET', '/api/drive/oauth/start', 'cloud_sources'],
@@ -47,16 +46,16 @@ describe('Pro API enforcement', () => {
     let allowed = false, calls = 0
     const app = express()
     app.use(createProFeatureMiddleware(() => allowed))
-    app.post('/api/Task/localAiChat', (_req, res) => { calls++; res.json({ok: true}) })
+    app.post('/api/Media/semanticSearch', (_req, res) => { calls++; res.json({ok: true}) })
     const server = createServer(app)
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('Missing test port')
-    const url = `http://127.0.0.1:${address.port}/api/Task/localAiChat`
+    const url = `http://127.0.0.1:${address.port}/api/Media/semanticSearch`
     try {
       const denied = await fetch(url, {method: 'POST', headers: {connection: 'close'}})
       expect(denied.status).toBe(403)
-      expect(await denied.json()).toMatchObject({code: 'pro_required', feature: 'ai_assistant'})
+      expect(await denied.json()).toMatchObject({code: 'pro_required', feature: 'ai_search'})
       expect(calls).toBe(0)
       allowed = true
       expect((await fetch(url, {method: 'POST', headers: {connection: 'close'}})).status).toBe(200)

@@ -39,10 +39,9 @@ function nestedSubmenu(
 describe('buildAppMenuTemplate', () => {
   const labels = getAppMenuLabels('en')
 
-  function build(options: {isMac?: boolean; localAiEnabled?: boolean} = {}) {
+  function build(options: {isMac?: boolean} = {}) {
     return buildAppMenuTemplate({
       isMac: options.isMac ?? false,
-      localAiEnabled: options.localAiEnabled ?? false,
       appName: 'mediaChips',
       labels,
       state: {

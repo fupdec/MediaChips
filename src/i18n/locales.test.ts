@@ -78,8 +78,6 @@ it.each(Object.entries({en, ...fullLocales}))('%s refers to current settings cat
     'onboarding.steps.done.body': 'connections',
     'library_profile_suggest.later_toast_text': 'library',
     'empty_states.watch_folder_failed_text': 'connections',
-    'settings_labels.local_ai.not_ready': 'processing',
-    'settings_labels.local_ai.not_ready_enable': 'processing',
     'settings_labels.general.lan_without_password_warning': 'general',
     'settings_labels.general.lan_password_required': 'general',
     'settings_labels.field_pinning.no_tag_categories': 'library',

@@ -2,8 +2,6 @@
 import {computed, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import RegexReplaceTemplateEditor from '@/components/regex/RegexReplaceTemplateEditor.vue'
-import LocalAiAssistPanel from '@/components/regex/LocalAiAssistPanel.vue'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {typedApi} from '@/services/typedApi'
 import {useAppStore} from '@/stores/app'
 import {
@@ -68,7 +66,6 @@ const localPattern = ref(props.pattern)
 const localReplace = ref(props.replace || '$1')
 const localSample = ref(props.sample)
 const localCapture = ref(props.captureText)
-const aiGoal = ref('')
 const flashMessage = ref<{type: 'error' | 'info'; text: string} | null>(null)
 const flashTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 const randomizingSample = ref(false)
@@ -162,52 +159,6 @@ const patternError = computed(() => {
   if (!patternErrorCode.value) return ''
   return t('regex_builder.validation_invalid')
 })
-
-const canRunAi = computed(() => (
-  Boolean(aiGoal.value.trim() || localSample.value.trim())
-))
-
-const aiPrompt = computed(() => {
-  const goal = aiGoal.value.trim()
-  const lines: string[] = []
-  if (goal) {
-    lines.push(`PRIMARY REQUEST: ${goal}`)
-    lines.push('Return a SHORT regex fragment only (not a full file path).')
-    lines.push('Good: (\\d{4}) or (19|20)\\d{2}. Bad: /Media/Library/...(\\d{4})\\.mp4')
-  } else {
-    lines.push(
-      isExtract.value
-        ? 'Create a MediaChips path-tag regex.'
-        : 'Create a JavaScript RegExp for MediaChips matching.',
-    )
-  }
-  lines.push('Return ONLY JSON: {"pattern":"...","replace":"$1","explanation":"..."}')
-  return lines.join('\n')
-})
-
-const aiContext = computed(() => {
-  const goal = aiGoal.value.trim()
-  return {
-    mode: props.mode,
-    goal,
-    // When the user typed a request, omit sample/pattern — they bias the model into path templates.
-    pattern: goal ? '' : localPattern.value,
-    replace: goal ? '$1' : localReplace.value,
-    sample: goal ? '' : localSample.value,
-    captureText: goal ? '' : localCapture.value,
-    flags: regexFlags.value,
-  }
-})
-
-function onAiApply(value: Record<string, unknown>) {
-  if (typeof value.pattern === 'string' && value.pattern.trim()) {
-    setPattern(value.pattern.trim())
-  }
-  if (typeof value.replace === 'string' && showReplaceField.value) {
-    setReplace(value.replace)
-  }
-  showFlash('info', String(value.explanation || t('settings_labels.local_ai.assist_apply')))
-}
 
 const extractedName = computed(() => {
   if (!isExtract.value) return null
@@ -620,34 +571,7 @@ defineExpose({
       @update:model-value="setReplace"
     />
 
-    <!-- 2. AI hint -->
-    <div v-if="LOCAL_AI_UI_ENABLED" class="regex-builder__ai">
-      <div class="text-caption text-medium-emphasis mb-1">
-        {{ t('regex_builder.ai_goal_title') }}
-      </div>
-      <v-text-field
-        v-model="aiGoal"
-        :label="t('regex_builder.ai_goal')"
-        :placeholder="t('regex_builder.ai_goal_placeholder')"
-        :hint="t('regex_builder.ai_goal_hint')"
-        persistent-hint
-        density="compact"
-        variant="outlined"
-        rounded="pill"
-        clearable
-        hide-details="auto"
-      />
-      <LocalAiAssistPanel
-        mode="regex"
-        :prompt="aiPrompt"
-        :context="aiContext"
-        :can-run="canRunAi"
-        :run-hint="t('regex_builder.ai_goal_required')"
-        @apply="onAiApply"
-      />
-    </div>
-
-    <!-- 3. Sample text -->
+    <!-- 2. Sample text -->
     <v-text-field
       :model-value="localSample"
       :label="sampleLabel"
@@ -754,12 +678,6 @@ defineExpose({
 .regex-builder__pattern-field {
   /* Room for the outlined floating label above the field border */
   margin-top: 10px !important;
-}
-
-.regex-builder__ai {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .regex-builder__preview {

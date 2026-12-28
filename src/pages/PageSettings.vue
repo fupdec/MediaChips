@@ -138,7 +138,6 @@
             <SettingsList>
               <SettingsAutomaticImageTags/>
               <SettingsGenerateAutoChapters/>
-              <SettingsLocalAi v-if="LOCAL_AI_UI_ENABLED"/>
               <SettingsUpscaleModels/>
               <SettingsSection id="settings-marker-moments">
                 <div class="mx-4">
@@ -274,7 +273,6 @@ import SettingsSfwMode
   from "@/components/settings/appearance/SettingsSfwMode.vue"
 import {usePluginsStore} from "@/stores/plugins"
 import {markerMomentsAutoRefresh, markerMomentsEnabled} from '@/services/markerMomentPreferences'
-import {LOCAL_AI_UI_ENABLED} from "@shared/features"
 
 const SettingsMaintenance = defineAsyncComponent(() =>
   import("@/components/settings/database/SettingsMaintenance.vue")
@@ -335,9 +333,6 @@ const SettingsAutomaticImageTags = defineAsyncComponent(() =>
 )
 const SettingsUpscaleModels = defineAsyncComponent(() =>
   import("@/components/settings/general/SettingsUpscaleModels.vue")
-)
-const SettingsLocalAi = defineAsyncComponent(() =>
-  import("@/components/settings/general/SettingsLocalAi.vue")
 )
 const SettingsGeneral = defineAsyncComponent(() =>
   import("@/components/settings/general/SettingsGeneral.vue")

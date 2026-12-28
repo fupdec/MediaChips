@@ -893,7 +893,7 @@ export function mergeFilterSuggestions(
 
 /**
  * Strip phrases we already know how to parse. If almost nothing remains,
- * the goal can be satisfied without calling the local LLM.
+ * the whole request was understood.
  */
 export function residualUnparsedFilterGoal(goal: string): string {
   let rest = String(goal || '')

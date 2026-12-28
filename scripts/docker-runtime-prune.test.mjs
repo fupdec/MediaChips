@@ -25,7 +25,8 @@ function resolvePackage(packages, from, name) {
 function sourceFiles(dir) {
   return readdirSync(join(root, dir), {withFileTypes: true}).flatMap((entry) => {
     const path = `${dir}/${entry.name}`
-    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : sourceFiles(path)
+    // testUtils holds fixtures: only *.test.ts files import them.
+    if (entry.isDirectory()) return ['node_modules', 'testUtils'].includes(entry.name) ? [] : sourceFiles(path)
     return entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts') ? [path] : []
   })
 }
@@ -33,7 +34,6 @@ function sourceFiles(dir) {
 describe('Docker runtime prune list', () => {
   it('finds the list in the Dockerfile', () => {
     expect(removed).toContain('node_modules/vite')
-    expect(removed).not.toContain('node_modules/typescript')
   })
 
   it('keeps every dependency of the packages left in the image', () => {

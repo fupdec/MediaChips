@@ -107,22 +107,22 @@
           :class="editMode ? 'justify-space-between' : ''"
         >
           <v-btn
-            v-if="canToggleAiSection"
-            :variant="showAiBlock ? 'tonal' : 'outlined'"
+            v-if="canToggleGoalSection"
+            :variant="showGoalBlock ? 'tonal' : 'outlined'"
             rounded="xl"
             size="small"
             color="primary"
-            :aria-label="showAiBlock ? t('filters.ai_hide') : t('filters.ai_show')"
-            :title="showAiBlock ? t('filters.ai_hide') : t('filters.ai_show')"
-            @click="toggleAiBlock"
+            :aria-label="showGoalBlock ? t('filter_goal.hide') : t('filter_goal.show')"
+            :title="showGoalBlock ? t('filter_goal.hide') : t('filter_goal.show')"
+            @click="toggleGoalBlock"
           >
             <v-icon
               start
               size="small"
             >
-              mdi-creation
+              mdi-text-search
             </v-icon>
-            {{ t('filters.ai_short') }}
+            {{ t('filter_goal.title') }}
           </v-btn>
 
           <v-btn
@@ -300,16 +300,16 @@
       </v-btn>
 
       <v-btn
-        v-if="canToggleAiSection"
+        v-if="canToggleGoalSection"
         variant="text"
-        :color="showAiBlock ? 'primary' : undefined"
+        :color="showGoalBlock ? 'primary' : undefined"
         :size="isEmpty ? 'default' : 'small'"
-        prepend-icon="mdi-creation"
+        prepend-icon="mdi-text-search"
         class="filters-panel__link-btn"
-        :aria-pressed="showAiBlock"
-        @click="toggleAiBlock"
+        :aria-pressed="showGoalBlock"
+        @click="toggleGoalBlock"
       >
-        {{ t('filters.describe_with_ai') }}
+        {{ t('filter_goal.title') }}
       </v-btn>
 
       <span
@@ -354,18 +354,15 @@
     </div>
 
     <div
-      v-if="showAiSection"
-      class="filters-panel__ai-section"
+      v-if="showGoalSection"
+      class="filters-panel__goal-section"
     >
-      <LocalAiAssistPanel
-        :key="props.assistActive ? 'filter-ai-open' : 'filter-ai-idle'"
-        mode="filter"
-        :prompt="filterAiPrompt"
-        :context="filterAiContext"
+      <FilterGoalPanel
+        :context="filterGoalContext"
         :active="props.assistActive"
-        :can-undo="canUndoAiFilters"
-        @apply="emit('apply-ai-filters', $event)"
-        @undo="emit('undo-ai-filters')"
+        :can-undo="canUndoGoalFilters"
+        @apply="emit('apply-goal-filters', $event)"
+        @undo="emit('undo-goal-filters')"
       />
     </div>
   </div>
@@ -378,8 +375,7 @@ import {useI18n} from 'vue-i18n'
 import QuickFilters from '@/components/elements/QuickFilters.vue'
 import FilterRow from '@/components/app/FilterRow.vue'
 import FiltersAdd from '@/components/dialogs/filters/FiltersAdd.vue'
-import LocalAiAssistPanel from '@/components/regex/LocalAiAssistPanel.vue'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
+import FilterGoalPanel from '@/components/app/FilterGoalPanel.vue'
 import {useItemsStore} from '@/stores/items'
 import type {FilterObject, FilterListParam} from '@/types/common'
 
@@ -387,11 +383,11 @@ import type {FilterObject, FilterListParam} from '@/types/common'
 const Draggable = defineAsyncComponent(() => import('vuedraggable'))
 
 const REMOVE_ALL_MIN_FILTERS = 5
-const AI_BLOCK_STORAGE_KEY = 'filters.showAiAssist'
+const GOAL_BLOCK_STORAGE_KEY = 'filters.showAiAssist'
 
-function readShowAiBlock (): boolean {
+function readShowGoalBlock (): boolean {
   try {
-    const raw = localStorage.getItem(AI_BLOCK_STORAGE_KEY)
+    const raw = localStorage.getItem(GOAL_BLOCK_STORAGE_KEY)
     if (raw === '0' || raw === 'false') return false
     if (raw === '1' || raw === 'true') return true
   } catch {
@@ -408,12 +404,11 @@ const props = withDefaults(defineProps<{
   listBy: FilterListParam[]
   isReady?: boolean
   isFiltersChanged?: boolean
-  filterAiPrompt: string
-  filterAiContext: Record<string, unknown>
+  filterGoalContext: Record<string, unknown>
   dragOptions: Record<string, unknown>
-  /** Re-check Local AI when the filters panel is shown. */
+  /** The filters panel is shown. */
   assistActive?: boolean
-  canUndoAiFilters?: boolean
+  canUndoGoalFilters?: boolean
   /** Show the quick filters above the filter rows. */
   showQuick?: boolean
 }>(), {
@@ -422,7 +417,7 @@ const props = withDefaults(defineProps<{
   isReady: false,
   isFiltersChanged: false,
   assistActive: true,
-  canUndoAiFilters: false,
+  canUndoGoalFilters: false,
 })
 
 const emit = defineEmits([
@@ -431,8 +426,8 @@ const emit = defineEmits([
   'update:filters',
   'close',
   'apply',
-  'apply-ai-filters',
-  'undo-ai-filters',
+  'apply-goal-filters',
+  'undo-goal-filters',
   'add',
   'reorder',
   'open-saved',
@@ -467,7 +462,7 @@ const onFiltersJoinChange = (value: unknown) => {
   emit('apply')
 }
 
-const showAiBlock = ref(readShowAiBlock())
+const showGoalBlock = ref(readShowGoalBlock())
 const addOpen = ref(false)
 const isEmpty = computed(() => props.filters.length === 0)
 
@@ -476,20 +471,20 @@ const onAddFilter = (params: unknown, options?: {keepOpen?: boolean}) => {
   if (!options?.keepOpen) addOpen.value = false
 }
 
-const canToggleAiSection = computed(() =>
-  LOCAL_AI_UI_ENABLED && (props.variant !== 'top' || props.editMode || props.filters.length === 0),
+const canToggleGoalSection = computed(() =>
+  props.variant !== 'top' || props.editMode || props.filters.length === 0,
 )
 
-const showAiSection = computed(() => canToggleAiSection.value && showAiBlock.value)
+const showGoalSection = computed(() => canToggleGoalSection.value && showGoalBlock.value)
 
 const showRemoveAll = computed(() =>
   props.filters.filter((filter) => !filter.removed && !filter.lock).length > REMOVE_ALL_MIN_FILTERS,
 )
 
-function toggleAiBlock () {
-  showAiBlock.value = !showAiBlock.value
+function toggleGoalBlock () {
+  showGoalBlock.value = !showGoalBlock.value
   try {
-    localStorage.setItem(AI_BLOCK_STORAGE_KEY, showAiBlock.value ? '1' : '0')
+    localStorage.setItem(GOAL_BLOCK_STORAGE_KEY, showGoalBlock.value ? '1' : '0')
   } catch {
     /* ignore */
   }
@@ -553,7 +548,7 @@ function dragItemKey(filter: FilterObject) {
   min-width: 0;
 }
 
-.filters-panel__ai-section {
+.filters-panel__goal-section {
   margin-top: 0;
   margin-bottom: 8px;
   padding: 6px 8px;
@@ -690,7 +685,7 @@ function dragItemKey(filter: FilterObject) {
     letter-spacing: normal;
   }
 
-  .filters-panel__ai-section {
+  .filters-panel__goal-section {
     margin-top: 10px;
     margin-bottom: 0;
   }

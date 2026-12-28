@@ -25,7 +25,6 @@ describe('settings navigation compatibility', () => {
     ['database', 'clear_generated', 'maintenance', 'settings-clear-generated-images'],
     ['general', 'video_player', 'viewing', 'settings-video-player'],
     ['general', 'video_preview', 'viewing', 'video_preview'],
-    ['general', 'local_ai', 'processing', 'settings-local-ai'],
     ['appearance', 'appearance_image_viewer', 'viewing', 'settings-appearance-image-viewer'],
     ['appearance', 'appearance_sfw', 'general', 'settings-appearance-sfw'],
     ['library', 'parse_library_tags', 'library', 'settings-parse-library-tags'],
@@ -130,7 +129,7 @@ describe('settings navigation compatibility', () => {
     }
     walk(docs)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toEqual(expect.arrayContaining(['settings.files','settings.general.local_ai','sets.tools.video_preview','database.backups.restore','data_scraper']))
+    expect(ids).toEqual(expect.arrayContaining(['settings.files','ui.library_actions','sets.tools.video_preview','database.backups.restore','data_scraper']))
   })
 })
 

@@ -61,10 +61,6 @@ import {
   MediaFolderBrowseResponseSchema,
   MediaRootsResponseSchema,
 } from './browse'
-import {
-  LocalAiDeleteResponseSchema,
-  LocalAiStatusSchema,
-} from './localAi'
 import {BackfillStatusSchema} from './backfill'
 import {MediaServerLibrariesResponseSchema} from './imports'
 import {
@@ -615,13 +611,6 @@ export {
   MediaRootEntrySchema,
   MediaRootsResponseSchema,
 } from './browse'
-export {
-  LocalAiChatMessageSchema,
-  LocalAiChatRequestSchema,
-  LocalAiDeleteResponseSchema,
-  LocalAiSetEnabledRequestSchema,
-  LocalAiStatusSchema,
-} from './localAi'
 
 export {
   ChipRecipeCatalogEntrySchema,
@@ -690,14 +679,6 @@ export function parseMediaFolderBrowseResponse(data: unknown) {
 
 export function parseMediaRootsResponse(data: unknown) {
   return MediaRootsResponseSchema.parse(data)
-}
-
-export function parseLocalAiStatus(data: unknown) {
-  return LocalAiStatusSchema.parse(data)
-}
-
-export function parseLocalAiDeleteResponse(data: unknown) {
-  return LocalAiDeleteResponseSchema.parse(data)
 }
 
 export function parseBackfillStatus(data: unknown) {

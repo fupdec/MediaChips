@@ -35,10 +35,8 @@ export type LibraryProfileSuggestDialogPayload = {
 export const useDialogsStore = defineStore('useDialogsStore', {
   state: () => ({
     documentation: false,
-    localAi: {
-      show: false,
-      seedPrompt: '',
-    },
+    /** Window that combines search conditions with bulk actions. */
+    libraryActions: false,
     feedback: false,
     feedbackPreset: null as { subject?: string; message?: string } | null,
     versions: false,

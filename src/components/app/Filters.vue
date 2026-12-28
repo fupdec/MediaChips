@@ -99,8 +99,8 @@
                   @close="closeTopFilters"
                   @apply="apply"
                   @quick-change="onQuickChange"
-                  @apply-ai-filters="onApplyAiFilters"
-                  @undo-ai-filters="undoAiFilters"
+                  @apply-goal-filters="onApplyGoalFilters"
+                  @undo-goal-filters="undoGoalFilters"
                   @add="add"
                   @reorder="onReorder"
                   @open-saved="dialogSaved = true"
@@ -213,8 +213,8 @@
           @close="filtersStore.visible = false"
           @apply="apply"
           @quick-change="onQuickChange"
-          @apply-ai-filters="onApplyAiFilters"
-          @undo-ai-filters="undoAiFilters"
+          @apply-goal-filters="onApplyGoalFilters"
+          @undo-goal-filters="undoGoalFilters"
           @add="add"
           @reorder="onReorder"
           @open-saved="dialogSaved = true"
@@ -358,24 +358,7 @@ const filtersFloating = computed(() =>
 const updKey = ref(0)
 const filters = ref<FilterObject[]>([])
 
-const filterAiPrompt = computed(() => {
-  const activeCount = filters.value.filter((row) => row.active && !row.removed).length
-  const kind = ITEMS.value.type === 'tag'
-    ? 'tag pages'
-    : (currentMediaType.value?.type || 'media')
-  if (activeCount > 0) {
-    return [
-      `Improve my MediaChips filters for this ${kind} library page.`,
-      'Return JSON with ready-to-apply filters using only available fields.',
-    ].join(' ')
-  }
-  return [
-    `Help me design useful MediaChips filters for this ${kind} library page.`,
-    'Return JSON with ready-to-apply filters using only available fields.',
-  ].join(' ')
-})
-
-const filterAiContext = computed(() => {
+const filterGoalContext = computed(() => {
   const fieldLabel = (param: string | number | null | undefined) => {
     const found = listBy.value.find((item) => item.param == param)
     return found ? translateFilterText(found) : String(param ?? '')
@@ -482,13 +465,12 @@ const panelBindings = computed(() => ({
   listBy: listBy.value,
   isReady: props.isReady,
   isFiltersChanged: is_filters_changed.value,
-  filterAiPrompt: filterAiPrompt.value,
-  filterAiContext: filterAiContext.value as Record<string, unknown>,
+  filterGoalContext: filterGoalContext.value as Record<string, unknown>,
   dragOptions,
   assistActive: useTopPanel.value
     ? (showTopShell.value && isPanelView.value)
     : filtersVisible.value,
-  canUndoAiFilters: aiUndoSnapshot.value != null,
+  canUndoGoalFilters: goalUndoSnapshot.value != null,
 }))
 
 const currentMediaType = computed(() =>
@@ -712,7 +694,7 @@ const resolveArrayFilterVal = async (
 
   if (unresolved.length && typeof window !== 'undefined' && window.showNotification) {
     window.showNotification(
-      t('settings_labels.local_ai.assist_tag_unresolved', {
+      t('filter_goal.tag_unresolved', {
         names: unresolved.slice(0, 3).join(', '),
       }),
       'warning',
@@ -722,7 +704,7 @@ const resolveArrayFilterVal = async (
   return ids.length ? [...new Set(ids)] : null
 }
 
-const applyAiFilters = async (payload: Record<string, unknown>) => {
+const applyGoalFilters = async (payload: Record<string, unknown>) => {
   const rows = Array.isArray(payload?.filters) ? payload.filters : []
   let added = 0
   for (const entry of rows) {
@@ -777,29 +759,29 @@ const applyAiFilters = async (payload: Record<string, unknown>) => {
   return added
 }
 
-const aiUndoSnapshot = ref<FilterObject[] | null>(null)
+const goalUndoSnapshot = ref<FilterObject[] | null>(null)
 
-const onApplyAiFilters = async (payload: Record<string, unknown>) => {
-  aiUndoSnapshot.value = cloneFilters(filters.value)
+const onApplyGoalFilters = async (payload: Record<string, unknown>) => {
+  goalUndoSnapshot.value = cloneFilters(filters.value)
   if (payload?.replace === true) {
     filters.value = filters.value.filter((filter) => Boolean(filter.lock) || Boolean(filter.removed))
   }
-  const added = await applyAiFilters(payload)
+  const added = await applyGoalFilters(payload)
   if (payload?.run === true) {
     await apply()
   }
   if (added && typeof window !== 'undefined' && window.showNotification) {
     window.showNotification(
-      t('settings_labels.local_ai.assist_applied', {count: added}),
+      t('filter_goal.applied', {count: added}),
       'success',
     )
   }
 }
 
-const undoAiFilters = async () => {
-  if (!aiUndoSnapshot.value) return
-  filters.value = cloneFilters(aiUndoSnapshot.value)
-  aiUndoSnapshot.value = null
+const undoGoalFilters = async () => {
+  if (!goalUndoSnapshot.value) return
+  filters.value = cloneFilters(goalUndoSnapshot.value)
+  goalUndoSnapshot.value = null
   await apply()
 }
 

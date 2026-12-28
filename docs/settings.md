@@ -18,7 +18,7 @@ virtualization preference is no longer shown or used by the card grid.
 - **Library & tags**: tag categories and default category, metadata fields,
   field pinning, media types, chip recipes, quick tags, folder tags and library tag parsing.
   Field pinning and quick tags no longer require an Advanced switch.
-- **Media processing**: chapters, automatic image tags, Local AI, upscale models
+- **Media processing**: chapters, automatic image tags, upscale models
   and marker moments.
 - **Maintenance**: library preparation and diagnostics, followed by three groups.
   **Data and analysis** contains video parameters, creation dates, file and frame

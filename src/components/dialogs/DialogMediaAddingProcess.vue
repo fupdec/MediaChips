@@ -1111,7 +1111,6 @@ const runSmartLibraryWizard = async () => {
             mediaIds: videoIds,
             force: true,
             useSilence: true,
-            useLlmTitles: true,
             locale: String(settingsStore.locale || 'en'),
           },
           {signal: controller.signal},

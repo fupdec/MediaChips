@@ -2,7 +2,6 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 const {post} = vi.hoisted(() => ({post: vi.fn()}))
 vi.mock('./ndjsonStream', () => ({postApiNdjsonStream: post}))
 import {streamModelDownload} from './streamModelDownload'
-import {localAiApi} from './typedApi/localAi'
 
 describe('model download completion', () => {
   beforeEach(() => { post.mockReset() })
@@ -12,11 +11,6 @@ describe('model download completion', () => {
   it('rejects streams that end without completion', async () => {
     events([{type: 'status', percent: 20}])
     await expect(streamModelDownload('/model')).rejects.toThrow('did not complete')
-    await expect(localAiApi.streamLocalAiDownload(new AbortController().signal, () => {})).rejects.toThrow('did not complete')
-  })
-  it('rejects Local AI errors instead of reporting success', async () => {
-    events([{type: 'error', message: 'fetch failed'}])
-    await expect(localAiApi.streamLocalAiDownload(new AbortController().signal, () => {})).rejects.toThrow('fetch failed')
   })
   it('rejects a final status that is not ready', async () => {
     events([{type: 'done', parsed: {status: {status: 'not_downloaded'}}}])
@@ -30,6 +24,6 @@ describe('model download completion', () => {
   })
   it('preserves cancellation', async () => {
     events([{type: 'aborted'}])
-    await expect(localAiApi.streamLocalAiDownload(new AbortController().signal, () => {})).rejects.toMatchObject({name: 'AbortError'})
+    await expect(streamModelDownload('/model')).rejects.toMatchObject({name: 'AbortError'})
   })
 })

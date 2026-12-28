@@ -22,6 +22,8 @@ export type MediaListScopeKind =
   | 'clipSimilar'
   | 'fromPlayer'
   | 'inbox'
+  /** Cards found in the Library actions window. */
+  | 'libraryActions'
 
 export type MediaListScope = {
   kind: MediaListScopeKind

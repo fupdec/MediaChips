@@ -21,7 +21,6 @@ import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {openOnboarding, saveOnboardingStep} from '@/composable/useOnboarding'
 import {getDefaultMediaTypeId} from '@/utils/mediaType'
 import type {SystemMenuAction} from '@/types/systemMenu'
-import {LOCAL_AI_UI_ENABLED} from '@shared/features'
 import {
   parseLocaleMenuAction,
   parseThemeMenuAction,
@@ -232,8 +231,8 @@ export function useSystemMenuActions(options: { onLock?: () => void } = {}) {
       case 'documentation':
         appShell.showDocumentation('app')
         break
-      case 'localAi':
-        if (LOCAL_AI_UI_ENABLED) dialogsStore.localAi.show = true
+      case 'libraryActions':
+        dialogsStore.libraryActions = true
         break
       case 'gettingStarted':
         await saveOnboardingStep(0)

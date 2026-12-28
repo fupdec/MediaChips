@@ -8,7 +8,6 @@ export interface SettingsSectionDefinition {
   icon?: string
   searchKeys: string[]
   keywords?: string[]
-  localAi?: boolean
 }
 export interface SettingsSearchItem {
   section: string
@@ -898,42 +897,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     "tab": "processing",
     "titleKey": "upscale_models.title",
     "searchKeys": ["upscale_models.hint", "upscale_models.catalog_hint", "upscale_models.folder", "upscale_models.folder_hint", "upscale_models.sources_hint", "upscale_models.import", "upscale_models.open_folder"]
-  },
-  {
-    "key": "local_ai",
-    "icon": "mdi-robot-outline",
-    "elementId": "settings-local-ai",
-    "tab": "processing",
-    "titleKey": "settings_labels.local_ai.title",
-    "searchKeys": [
-      "settings.path_parser.statuses.disabled",
-      "settings_labels.database.refresh_status",
-      "settings_labels.local_ai.delete_confirm",
-      "settings_labels.local_ai.delete_done",
-      "settings_labels.local_ai.delete_model",
-      "settings_labels.local_ai.download",
-      "settings_labels.local_ai.download_confirm",
-      "settings_labels.local_ai.download_done",
-      "settings_labels.local_ai.downloading",
-      "settings_labels.local_ai.enable",
-      "settings_labels.local_ai.enable_hint",
-      "settings_labels.local_ai.enable_hint_off",
-      "settings_labels.local_ai.enable_now",
-      "settings_labels.local_ai.hint",
-      "settings_labels.local_ai.how_to_chat",
-      "settings_labels.local_ai.how_to_docs",
-      "settings_labels.local_ai.how_to_filters",
-      "settings_labels.local_ai.how_to_regex",
-      "settings_labels.local_ai.how_to_title",
-      "settings_labels.local_ai.needs_enable",
-      "settings_labels.local_ai.needs_enable_title",
-      "settings_labels.local_ai.open_chat",
-      "settings_labels.local_ai.status",
-      "settings_labels.local_ai.summary",
-      "settings_labels.local_ai.status_disabled_downloaded",
-      "settings_labels.local_ai.title"
-    ],
-    "localAi": true
   },
   {
     "key": "detect_faces",
