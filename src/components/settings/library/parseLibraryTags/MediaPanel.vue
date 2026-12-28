@@ -48,9 +48,9 @@
             <div class="preview-row__content">
               <div
                 class="text-caption text-medium-emphasis preview-row__path"
-                :title="item.path"
+                :title="formatDisplayPath(item.path)"
               >
-                {{ formatMediaPath(item.path) }}
+                {{ formatMediaPath(formatDisplayPath(item.path)) }}
               </div>
 
               <div class="d-flex flex-wrap ga-1">
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAutoListHeight } from '@/composable/useAutoListHeight'

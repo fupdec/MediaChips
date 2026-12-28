@@ -4,9 +4,9 @@
     <v-virtual-scroll :items="paths" :item-height="32" :max-height="136">
       <template #default="{item}">
         <div class="media-selected-paths__row">
-          <span class="media-selected-paths__path" :title="titles?.[item] || item"><bdi>{{ titles?.[item] || item }}</bdi></span>
+          <span class="media-selected-paths__path" :title="titles?.[item] || formatDisplayPath(item)"><bdi>{{ titles?.[item] || formatDisplayPath(item) }}</bdi></span>
           <v-btn icon="mdi-close" size="x-small" variant="text" :disabled="disabled"
-                 :aria-label="t('media.adding.remove_from_selection', {path: titles?.[item] || item})"
+                 :aria-label="t('media.adding.remove_from_selection', {path: titles?.[item] || formatDisplayPath(item)})"
                  @click="emit('remove', item)" />
         </div>
       </template>
@@ -15,6 +15,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {useI18n} from 'vue-i18n'
 
 /** What will be added, wherever it was picked: folders left behind while browsing stay in sight. */

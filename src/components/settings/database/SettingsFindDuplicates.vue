@@ -36,7 +36,7 @@
       <div v-for="proposal in mergeProposals" :key="proposal.id" class="mb-4">
         <p class="text-caption">{{ t('mergeProposal.cards', {count: proposal.cards.length}) }}</p>
         <div v-for="card in proposal.cards" :key="card.id" class="text-caption">
-          #{{ card.id }} · {{ card.name || card.path }} · {{ card.path }}
+          #{{ card.id }} · {{ card.name || formatDisplayPath(card.path) }} · {{ formatDisplayPath(card.path) }}
           <span v-if="card.copies.length"> · {{ t('mergeProposal.copies', {count: card.copies.length}) }}</span>
         </div>
         <div class="d-flex ga-2 mt-2">
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
 import SettingsToolPanel from '@/components/settings/SettingsToolPanel.vue'
 import {computed, onMounted, ref, watch} from 'vue'

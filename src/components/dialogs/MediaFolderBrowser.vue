@@ -20,7 +20,7 @@
         class="media-folder-browser__place-chip"
         :class="{'media-folder-browser__place-chip--active': activePlaceId === place.id}"
         :disabled="loading || disabled"
-        :title="place.path"
+        :title="formatDisplayPath(place.path)"
         @click="emit('selectPlace', place.path)"
       >
         <v-icon size="16" :icon="place.icon || 'mdi-folder'"/>
@@ -142,7 +142,7 @@
                 class="media-folder-browser__path-seg"
                 :class="{'media-folder-browser__path-seg--current': index === breadcrumbItems.length - 1}"
                 :disabled="loading || disabled"
-                :title="item.path"
+                :title="formatDisplayPath(item.path)"
                 @click="navigateTo(item.path)"
               >
                 <span class="media-folder-browser__path-seg-label">{{ item.title }}</span>
@@ -733,6 +733,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 import {loadFolderFavorites, saveFolderFavorites, type FolderFavorite} from '@/services/folderFavorites'
 import {useAppStore} from '@/stores/app'
@@ -1057,7 +1058,7 @@ function placeLabel(place: BrowsePlace): string {
   if (knownPlaceIds.has(place.id)) {
     return t(`media.adding.place_${place.id}`)
   }
-  return place.name || place.path
+  return place.name || formatDisplayPath(place.path)
 }
 
 function formatEntrySize(entry: BrowseDirectoryEntry): string {

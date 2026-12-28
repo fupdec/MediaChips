@@ -4,7 +4,7 @@
     <v-virtual-scroll :items="items" max-height="320">
       <template #default="{item, index}">
         <div class="media-adding-file-row" :class="{'media-adding-file-row--striped': index % 2 === 1}">
-          <slot :item="item">{{ item }}</slot>
+          <slot :item="item">{{ typeof item === 'string' ? formatDisplayPath(item) : item }}</slot>
         </div>
       </template>
     </v-virtual-scroll>
@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts" generic="T">
+import {formatDisplayPath} from '@/utils/displayPath'
 defineProps<{items: T[]}>()
 defineSlots<{default?(props: {item: T}): unknown, footer?(): unknown}>()
 </script>

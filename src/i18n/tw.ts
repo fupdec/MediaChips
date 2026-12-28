@@ -291,6 +291,7 @@ const tw = {
     or: '或',
     copy_name: '複製名稱',
     copy_path: '複製路徑',
+    copy_uri: '複製原始 URI',
     copied: '已複製到剪貼簿',
     more: '更多',
     continue: '繼續',

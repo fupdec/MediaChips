@@ -291,6 +291,7 @@ const pl = {
     or: 'lub',
     copy_name: 'Kopiuj nazwę',
     copy_path: 'Kopiuj ścieżkę',
+    copy_uri: 'Kopiuj oryginalny URI',
     copied: 'Skopiowano do schowka',
     more: 'Więcej',
     continue: 'Kontynuuj',

@@ -193,16 +193,16 @@
             <div class="copy-discovery__relink-list">
               <div v-for="item in job.items.filter(row => row.state === 'relink')" :key="item.id" class="copy-discovery__relink-row">
                 <div class="copy-discovery__relink-paths" tabindex="0" role="group"
-                  :data-copy-hint="t('copyDiscovery.relink_paths', {oldPath: item.candidates?.[0]?.path || '', newPath: item.path})"
-                  :aria-label="t('copyDiscovery.relink_paths', {oldPath: item.candidates?.[0]?.path || '', newPath: item.path})">
+                  :data-copy-hint="t('copyDiscovery.relink_paths', {oldPath: formatDisplayPath(item.candidates?.[0]?.path), newPath: formatDisplayPath(item.path)})"
+                  :aria-label="t('copyDiscovery.relink_paths', {oldPath: formatDisplayPath(item.candidates?.[0]?.path), newPath: formatDisplayPath(item.path)})">
                   <span class="copy-discovery__location copy-discovery__filename--old">
-                    <span class="copy-discovery__filename">{{ fileName(item.candidates?.[0]?.path || '') || '—' }}</span>
-                    <span class="copy-discovery__location-folder"><bdi>{{ parentPath(item.candidates?.[0]?.path || '') }}</bdi></span>
+                    <span class="copy-discovery__filename">{{ fileName(formatDisplayPath(item.candidates?.[0]?.path || '')) || '—' }}</span>
+                    <span class="copy-discovery__location-folder"><bdi>{{ parentPath(formatDisplayPath(item.candidates?.[0]?.path || '')) }}</bdi></span>
                   </span>
                   <v-icon size="16" aria-hidden="true">mdi-arrow-right</v-icon>
                   <span class="copy-discovery__location">
-                    <span class="copy-discovery__filename">{{ fileName(item.path) }}</span>
-                    <span class="copy-discovery__location-folder"><bdi>{{ parentPath(item.path) }}</bdi></span>
+                    <span class="copy-discovery__filename">{{ fileName(formatDisplayPath(item.path)) }}</span>
+                    <span class="copy-discovery__location-folder"><bdi>{{ parentPath(formatDisplayPath(item.path)) }}</bdi></span>
                   </span>
                 </div>
                 <div class="copy-discovery__relink-actions">
@@ -221,7 +221,7 @@
           <div v-else-if="job.counts.relink" class="copy-discovery__proposed">
             <p class="text-caption">{{ t('copyDiscovery.relink_hint', {count: job.counts.relink}) }}</p>
             <div v-for="item in job.items.filter(row => row.state === 'relink')" :key="item.id" class="copy-discovery__job-actions">
-              <span class="text-caption">{{ t('copyDiscovery.relink_paths', {oldPath: item.candidates?.[0]?.path || '', newPath: item.path}) }}</span>
+              <span class="text-caption">{{ t('copyDiscovery.relink_paths', {oldPath: formatDisplayPath(item.candidates?.[0]?.path), newPath: formatDisplayPath(item.path)}) }}</span>
               <v-btn size="small" variant="flat" color="primary" rounded="lg" :disabled="pending || active(job)" @click="run(() => api.confirmRelink(job.id, item.id))">{{ t('copyDiscovery.relink_confirm') }}</v-btn>
               <v-btn size="small" variant="text" rounded="lg" :disabled="pending || active(job)" @click="run(() => api.skipRelink(job.id, [item.id]))">{{ t('copyDiscovery.relink_skip') }}</v-btn>
             </div>
@@ -245,10 +245,10 @@
               <template v-for="item in job.items" :key="item.id">
                 <li v-if="minimal" class="copy-discovery__result">
                   <v-checkbox v-if="item.state === 'proposed'" :model-value="selectedProposed(job).includes(item.id)" density="compact" hide-details
-                    :aria-label="item.path" @update:model-value="toggleProposed(job.id, item.id)" />
+                    :aria-label="formatDisplayPath(item.path)" @update:model-value="toggleProposed(job.id, item.id)" />
                   <span class="copy-discovery__path copy-discovery__file" :data-copy-hint="item.path">
-                    <span v-if="parentFolder(item.path)" class="copy-discovery__folder" aria-hidden="true">{{ parentFolder(item.path) }}/</span>
-                    <span class="copy-discovery__filename">{{ fileName(item.path) }}</span>
+                    <span v-if="parentFolder(formatDisplayPath(item.path))" class="copy-discovery__folder" aria-hidden="true">{{ parentFolder(formatDisplayPath(item.path)) }}/</span>
+                    <span class="copy-discovery__filename">{{ fileName(formatDisplayPath(item.path)) }}</span>
                   </span>
                   <template v-if="item.state === 'ambiguous'">
                     <v-menu location="bottom end" max-width="420" max-height="320">
@@ -264,7 +264,7 @@
                     <v-list density="compact">
                       <v-list-item v-for="id in item.candidateIds" :key="id"
                         :title="item.candidates?.find(card => card.id === id)?.name || '#' + id"
-                        :subtitle="item.candidates?.find(card => card.id === id)?.path"
+                        :subtitle="formatDisplayPath(item.candidates?.find(card => card.id === id)?.path)"
                         :aria-label="t('copyDiscovery.choose', {name: item.candidates?.find(card => card.id === id)?.name || '#' + id})"
                         :disabled="pending || active(job)" prepend-icon="mdi-link-variant"
                         @click="run(() => api.choose(job.id, item.id, id))" />
@@ -281,10 +281,10 @@
                 </li>
                 <li v-else>
                   <v-checkbox v-if="item.state === 'proposed'" :model-value="selectedProposed(job).includes(item.id)" density="compact" hide-details @update:model-value="toggleProposed(job.id, item.id)" />
-                  <span class="copy-discovery__path" :title="item.path">{{ item.path }}</span>
+                  <span class="copy-discovery__path" :title="formatDisplayPath(item.path)">{{ formatDisplayPath(item.path) }}</span>
                   <span class="text-caption">{{ t('copyDiscovery.items.' + item.state) }}<template v-if="item.mediaId"> · #{{ item.mediaId }}</template></span>
                   <template v-if="item.state === 'ambiguous'">
-                    <v-btn v-for="id in item.candidateIds" :key="id" size="x-small" variant="text" :disabled="pending || active(job)" :title="item.candidates?.find(card => card.id === id)?.path" @click="run(() => api.choose(job.id, item.id, id))">{{ t('copyDiscovery.choose', {name: item.candidates?.find(card => card.id === id)?.name || '#' + id}) }}</v-btn>
+                    <v-btn v-for="id in item.candidateIds" :key="id" size="x-small" variant="text" :disabled="pending || active(job)" :title="formatDisplayPath(item.candidates?.find(card => card.id === id)?.path)" @click="run(() => api.choose(job.id, item.id, id))">{{ t('copyDiscovery.choose', {name: item.candidates?.find(card => card.id === id)?.name || '#' + id}) }}</v-btn>
                   </template>
                   <span v-if="item.error" class="text-caption text-error">{{ message(item.error) }}</span>
                   <v-btn v-if="item.state === 'attached'" size="x-small" variant="text" :disabled="pending" @click="run(() => api.undo(job.id, item.id))">{{ t('copyDiscovery.undo') }}</v-btn>
@@ -308,6 +308,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, shallowRef, onMounted, onBeforeUnmount, watch, useId} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'

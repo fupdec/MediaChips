@@ -728,6 +728,7 @@ const fr = {
     or: 'ou',
     copy_name: 'Copier le nom',
     copy_path: 'Copier le chemin',
+    copy_uri: 'Copier l’URI d’origine',
     copied: 'Copié dans le presse-papiers',
     more: 'Plus',
     continue: 'Continuer',

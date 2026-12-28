@@ -30,7 +30,7 @@
         {{ t(config.prerequisite.labelKey) }}
       </v-btn>
       <div v-if="active && currentPath" class="text-caption text-medium-emphasis mb-3 selectable">
-        {{ currentPath }}
+        {{ formatDisplayPath(currentPath) }}
       </div>
 
       <div v-if="active" class="text-caption text-medium-emphasis mb-3">
@@ -110,6 +110,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import SettingsMaintenanceRow from '@/components/settings/database/SettingsMaintenanceRow.vue'
 import ModelDownloadMenu from '@/components/ui/ModelDownloadMenu.vue'
 import {typedApi} from '@/services/typedApi'

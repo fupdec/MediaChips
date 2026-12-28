@@ -22,7 +22,7 @@
                 :title="t('common.select')" @click="browseOld = true" />
             </template>
           </v-text-field>
-          <div v-else class="text-caption mb-4 relink-path">{{ media.path }}</div>
+          <div v-else class="text-caption mb-4 relink-path">{{ formatDisplayPath(media.path) }}</div>
           <v-text-field v-model="destination"
             :label="t(media ? 'media.relink.new_path' : 'media.relink.new_root')"
             :disabled="busy" variant="outlined" density="comfortable" rounded="lg" @update:model-value="normalizeDestination"
@@ -36,7 +36,7 @@
         <div v-if="saving" role="status" class="mt-3">
           <v-progress-linear :model-value="relinkTotal ? relinkProcessed / relinkTotal * 100 : 0" />
           <div>{{ relinkProcessed }} / {{ relinkTotal }}</div>
-          <div class="text-caption relink-path">{{ relinkPath }}</div>
+          <div class="text-caption relink-path">{{ formatDisplayPath(relinkPath) }}</div>
           <v-btn variant="text" @click="stopRelinking">{{ t('common.stop') }}</v-btn>
         </div>
         <v-alert v-if="error" type="error" variant="tonal" class="mt-4">{{ error }}</v-alert>
@@ -49,13 +49,13 @@
           <v-list-item v-for="item in candidates" :key="item.id" class="relink-dialog__result">
             <template #prepend>
               <v-checkbox-btn v-model="selected" :value="item.id" :disabled="busy || !selectable(item)"
-                :aria-label="item.oldPath" />
+                :aria-label="formatDisplayPath(item.oldPath)" />
             </template>
             <v-chip :color="item.status === 'same' ? 'success' : 'warning'" size="small" class="mb-1">
               {{ t(`media.relink.status_${item.status}`) }}
             </v-chip>
-            <div class="text-caption relink-path">{{ item.oldPath }}</div>
-            <div class="text-caption relink-path">→ {{ item.newPath }}</div>
+            <div class="text-caption relink-path">{{ formatDisplayPath(item.oldPath) }}</div>
+            <div class="text-caption relink-path">→ {{ formatDisplayPath(item.newPath) }}</div>
             <div v-if="item.status === 'different'" class="text-caption mt-1">
               {{ t('media.relink.replacement_hint') }}
             </div>
@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {useMediaRelinking} from '@/composable/useMediaRelinking'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'

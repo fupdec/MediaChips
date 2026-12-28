@@ -37,7 +37,7 @@
                   {{ item.name || item.basename || `#${item.id}` }}
                 </div>
                 <div class="text-caption text-medium-emphasis text-truncate">
-                  {{ item.path || '' }}
+                  {{ formatDisplayPath(item.path) }}
                 </div>
                 <div class="text-caption text-medium-emphasis">
                   {{ formatMeta(item) }}
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -171,7 +172,7 @@ async function merge() {
       type: 'success',
       title: t('media.dialogs.merge_media_done'),
       text: t('media.dialogs.merge_media_done_text', {
-        name: survivor.name || survivor.path || `#${survivor.id}`,
+        name: survivor.name || formatDisplayPath(survivor.path) || `#${survivor.id}`,
         count: deletedIds.length,
       }),
     })

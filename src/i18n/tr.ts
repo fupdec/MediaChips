@@ -291,6 +291,7 @@ const tr = {
     or: 'veya',
     copy_name: 'Adı kopyala',
     copy_path: 'Yolu kopyala',
+    copy_uri: 'Orijinal URI’yi kopyala',
     copied: 'Panoya kopyalandı',
     more: 'Daha fazla',
     continue: 'Devam et',

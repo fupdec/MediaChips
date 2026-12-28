@@ -47,7 +47,7 @@
         </div>
 
         <div v-if="active && currentPath" class="text-caption text-medium-emphasis mb-4 selectable">
-          {{ currentPath }}
+          {{ formatDisplayPath(currentPath) }}
         </div>
 
         <div v-if="active" class="text-caption text-medium-emphasis mb-4">
@@ -108,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import SettingsMaintenanceRow from '@/components/settings/database/SettingsMaintenanceRow.vue'
 import {ref, computed, onMounted} from 'vue'
 import {useI18n} from 'vue-i18n'

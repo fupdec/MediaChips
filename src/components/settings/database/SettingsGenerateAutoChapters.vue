@@ -32,7 +32,7 @@
     />
 
     <div v-if="running && currentPath" class="text-caption text-medium-emphasis mb-4 selectable">
-      {{ currentPath }}
+      {{ formatDisplayPath(currentPath) }}
     </div>
 
     <div v-if="running" class="text-caption text-medium-emphasis mb-4">
@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'

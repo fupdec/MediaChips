@@ -96,7 +96,7 @@
               <template v-if="kind === 'delete'">
                 <v-alert type="warning" variant="tonal" rounded="lg">
                   {{ t('originals.delete_count', {count: sources.length}) }}
-                  <div v-for="row in sources" :key="row.path" class="originals-delete-source">{{ row.name }} · {{ row.path }}</div>
+                  <div v-for="row in sources" :key="row.path" class="originals-delete-source">{{ row.name }} · {{ formatDisplayPath(row.path) }}</div>
                 </v-alert>
                 <v-checkbox v-model="confirmDelete" :disabled="pending" color="error" density="compact" :label="t('originals.confirm_delete')" hide-details />
               </template>
@@ -146,6 +146,7 @@
   </v-dialog>
 </template>
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogBrowseFolder from './DialogBrowseFolder.vue'

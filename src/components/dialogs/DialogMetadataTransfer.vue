@@ -74,7 +74,7 @@
             <v-btn class="mt-3" variant="tonal" color="primary" prepend-icon="mdi-file-search-outline" :loading="busy" :disabled="!formats.length || !mediaIds.length" @click="previewSidecars">{{ t('metadata_transfer.preview_paths') }}</v-btn>
             <template v-if="sidecarPreview">
               <v-list lines="two" density="compact" max-height="300" class="metadata-transfer__paths mt-3 overflow-auto">
-                <v-list-item v-for="file in sidecarPreview.files" :key="file.path" :title="file.path" :subtitle="file.exists ? t('metadata_transfer.file_exists') : t('metadata_transfer.new_file')" :prepend-icon="file.exists ? 'mdi-alert-circle' : 'mdi-file-plus-outline'" />
+                <v-list-item v-for="file in sidecarPreview.files" :key="file.path" :title="formatDisplayPath(file.path)" :subtitle="file.exists ? t('metadata_transfer.file_exists') : t('metadata_transfer.new_file')" :prepend-icon="file.exists ? 'mdi-alert-circle' : 'mdi-file-plus-outline'" />
               </v-list>
               <v-btn class="mt-4" color="primary" :loading="busy" :disabled="sidecarPreview.files.some(f => f.exists)" @click="writeSidecars">{{ t('metadata_transfer.write_sidecars') }}</v-btn>
             </template>
@@ -87,6 +87,7 @@
   </v-dialog>
 </template>
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'

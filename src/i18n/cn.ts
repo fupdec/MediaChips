@@ -728,6 +728,7 @@ const cn = {
     or: '或',
     copy_name: '复制名称',
     copy_path: '复制路径',
+    copy_uri: '复制原始 URI',
     copied: '已复制到剪贴板',
     more: '更多',
     continue: '继续',

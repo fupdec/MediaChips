@@ -150,7 +150,7 @@
               class="mb-2"
             />
             <div v-if="activeJob === 'enroll' && currentPath" class="text-caption text-medium-emphasis mb-1 selectable">
-              {{ currentPath }}
+              {{ formatDisplayPath(currentPath) }}
             </div>
             <div v-if="activeJob === 'enroll'" class="text-caption text-medium-emphasis">
               {{ activeProgressLabel }}
@@ -232,7 +232,7 @@
               class="mb-2"
             />
             <div v-if="activeJob === 'detect' && currentPath" class="text-caption text-medium-emphasis mb-1 selectable">
-              {{ currentPath }}
+              {{ formatDisplayPath(currentPath) }}
             </div>
             <div v-if="activeJob === 'detect'" class="text-caption text-medium-emphasis">
               {{ activeProgressLabel }}
@@ -283,7 +283,7 @@
               class="mb-2"
             />
             <div v-if="activeJob === 'match' && currentPath" class="text-caption text-medium-emphasis mb-1 selectable">
-              {{ currentPath }}
+              {{ formatDisplayPath(currentPath) }}
             </div>
             <div v-if="activeJob === 'match'" class="text-caption text-medium-emphasis">
               {{ activeProgressLabel }}
@@ -487,6 +487,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import ModelDownloadMenu from '@/components/ui/ModelDownloadMenu.vue'
 import PillSlider from '@/components/ui/PillSlider.vue'
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'

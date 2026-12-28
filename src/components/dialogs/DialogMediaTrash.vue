@@ -535,7 +535,7 @@ function itemKey(item: Pick<TrashItem, 'kind' | 'id'>) {
 }
 
 function itemLabel(item: TrashItem) {
-  return item.name || item.basename || item.originalPath || item.path || `#${item.id}`
+  return item.name || item.basename || trashDisplayPath(item.originalPath || item.path) || `#${item.id}`
 }
 
 function daysLeftLabel(deletedAt: string) {

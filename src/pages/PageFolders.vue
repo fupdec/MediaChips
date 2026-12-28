@@ -184,7 +184,7 @@
                     v-for="hidden in segment.hidden"
                     :key="hidden.path"
                     :title="hidden.name"
-                    :subtitle="hidden.path"
+                    :subtitle="formatDisplayPath(hidden.path)"
                     :disabled="loading"
                     @click="navigateTo(hidden.path)"
                   />
@@ -196,7 +196,7 @@
                 class="folders-page__path-seg"
                 :class="{'folders-page__path-seg--current': segment.crumb.path === shownCurrentPath}"
                 :disabled="loading"
-                :title="segment.crumb.path"
+                :title="formatDisplayPath(segment.crumb.path)"
                 @click="navigateTo(segment.crumb.path)"
               >
                 {{ segment.crumb.name }}
@@ -932,6 +932,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {confirmLeave} from '@/utils/leaveCheck'
 import {escapeHtml} from '@/utils/sanitizeHtml'
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'

@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {getReadableFileSize} from '@/services/formatUtils'
@@ -63,7 +64,7 @@ const {t} = useI18n()
 const totalCopies = computed(() => props.cards.reduce((sum, card) => sum + card.copies.length, 0))
 const cardTitle = (card: OriginalCopyChoice) => {
   const main = card.copies.find(copy => copy.primary) || card.copies[0]
-  return main.name || main.path
+  return main.name || formatDisplayPath(main.path)
 }
 </script>
 

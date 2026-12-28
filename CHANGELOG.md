@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Settings navigation shows only the main categories, without subsection links or descriptions that expand on hover.
+- Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
+
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.
 

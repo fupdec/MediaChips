@@ -78,9 +78,9 @@
 
             <v-list-item-title
               class="folder-tags-manager__path text-body-2"
-              :title="folder.path"
+              :title="formatDisplayPath(folder.path)"
             >
-              {{ folder.path }}
+              {{ formatDisplayPath(folder.path) }}
             </v-list-item-title>
 
             <div class="d-flex flex-wrap ga-1 mt-2">
@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'

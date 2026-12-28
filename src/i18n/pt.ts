@@ -728,6 +728,7 @@ const pt = {
     or: 'ou',
     copy_name: 'Copiar nome',
     copy_path: 'Copiar caminho',
+    copy_uri: 'Copiar URI original',
     copied: 'Copiado para a área de transferência',
     more: 'Mais',
     continue: 'Continuar',

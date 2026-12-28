@@ -108,7 +108,7 @@
             class="ctx-detail__path text-medium-emphasis"
           >
             <v-icon size="13" class="ctx-detail__path-icon">mdi-folder-outline</v-icon>
-            <span>{{ mediaPath }}</span>
+            <span>{{ formatDisplayPath(mediaPath, (item as MediaItem)?.pathSourceName) }}</span>
           </div>
           <div
             v-if="facts.length"
@@ -130,6 +130,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import ItemPinnedMeta from '@/components/items/ItemPinnedMeta.vue'

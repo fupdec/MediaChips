@@ -158,11 +158,11 @@
                     :key="item.key"
                     class="media-inbox__row"
                   >
-                    <div class="media-inbox__name" :title="item.path">
-                      {{ basenameFromInboxPath(item.path) }}
+                    <div class="media-inbox__name" :title="formatDisplayPath(item.path)">
+                      {{ basenameFromInboxPath(formatDisplayPath(item.path)) }}
                     </div>
-                    <div class="media-inbox__path text-caption text-medium-emphasis" :title="item.path">
-                      {{ item.path }}
+                    <div class="media-inbox__path text-caption text-medium-emphasis" :title="formatDisplayPath(item.path)">
+                      {{ formatDisplayPath(item.path) }}
                     </div>
                     <div class="media-inbox__row-actions">
                       <v-btn
@@ -200,14 +200,14 @@
                 :key="item.key"
                 class="media-inbox__row"
               >
-                <div class="media-inbox__name" :title="item.path">
-                  {{ basenameFromInboxPath(item.path) }}
+                <div class="media-inbox__name" :title="formatDisplayPath(item.path)">
+                  {{ basenameFromInboxPath(formatDisplayPath(item.path)) }}
                 </div>
                 <div class="media-inbox__meta text-caption">
                   {{ item.folderName }}
                 </div>
-                <div class="media-inbox__path text-caption text-medium-emphasis" :title="item.path">
-                  {{ item.path }}
+                <div class="media-inbox__path text-caption text-medium-emphasis" :title="formatDisplayPath(item.path)">
+                  {{ formatDisplayPath(item.path) }}
                 </div>
                 <div class="media-inbox__row-actions">
                   <v-btn
@@ -286,9 +286,9 @@
                 <div
                   v-if="item.path"
                   class="media-inbox__path text-caption text-medium-emphasis"
-                  :title="item.path"
+                  :title="formatDisplayPath(item.path)"
                 >
-                  {{ item.path }}
+                  {{ formatDisplayPath(item.path) }}
                 </div>
                 <div class="media-inbox__row-actions">
                   <v-btn
@@ -319,6 +319,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'

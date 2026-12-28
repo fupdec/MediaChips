@@ -194,9 +194,9 @@
                       >
                         {{ media.name || media.basename || `#${media.id}` }}
                       </div>
-                      <div class="dup-review-path" :title="media.path || ''">
+                      <div class="dup-review-path" :title="formatDisplayPath(media.path)">
                         <v-icon size="14" :icon="sourceIcon(media.path)"/>
-                        <span>{{ media.path || '' }}</span>
+                        <span>{{ formatDisplayPath(media.path) }}</span>
                       </div>
                       <div class="dup-review-stats">
                         <span
@@ -359,6 +359,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {useSettingsStore} from '@/stores/settings'
 import {parseDuplicatePolicy, compareSimilarity, pickSimilarityOriginal, SIMILARITY_SIGNALS, type SimilarityItem, type SimilarityEvidence} from '@shared/duplicateSimilarity'
 import {computed, defineAsyncComponent, ref, toRaw, watch} from 'vue'
@@ -606,8 +607,8 @@ function keepOptions(group: ReviewGroup) {
     .filter(item => Number(item.id) !== group.survivorId)
     .map(item => ({
       value: Number(item.id),
-      title: String(item.basename || item.name || item.path || `#${item.id}`),
-      props: {subtitle: String(item.path || '')},
+      title: String(item.basename || item.name || formatDisplayPath(item.path) || `#${item.id}`),
+      props: {subtitle: formatDisplayPath(item.path)},
     }))
 }
 

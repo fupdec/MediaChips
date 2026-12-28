@@ -35,9 +35,9 @@
             @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
           />
 
-          <div v-if="gallery.path" class="dialog-gallery__path" :title="gallery.path">
+          <div v-if="gallery.path" class="dialog-gallery__path" :title="formatDisplayPath(gallery.path)">
             <v-icon size="16">{{ gallery.kind === 'zip' ? 'mdi-folder-zip-outline' : 'mdi-folder-outline' }}</v-icon>
-            <span class="text-truncate">{{ gallery.path }}</span>
+            <span class="text-truncate">{{ formatDisplayPath(gallery.path) }}</span>
           </div>
 
           <div class="dialog-gallery__section">
@@ -186,6 +186,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'

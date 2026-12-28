@@ -1,3 +1,4 @@
+import {decodePathSegment} from '@/utils/displayPath'
 /** Items removed by one action (a bulk delete runs in chunks) land in Trash within this gap. */
 export const TRASH_BATCH_GAP_MS = 5_000
 
@@ -113,10 +114,6 @@ const SOURCE_BY_SCHEME: Record<string, TrashPathSource> = {
   sftp: 'sftp', ftp: 'ftp', ftps: 'ftp', webdav: 'webdav', webdavs: 'webdav', http: 'web', https: 'web',
 }
 
-function decodeSegment(segment: string): string {
-  try { return decodeURIComponent(segment) } catch { return segment }
-}
-
 /**
  * Splits a stored media path for display. Remote paths are stored as
  * `nas://<connection id>/pron/%23best/a%2C%20b.mp4?v=<hash>`: the row shows the source as an icon
@@ -127,9 +124,9 @@ export function trashPathParts(value: string | null | undefined): TrashPathParts
   const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)([^?#]*)/i.exec(raw)
   if (!match) return {source: 'local', path: raw}
   const source = SOURCE_BY_SCHEME[match[1].toLowerCase()] ?? 'other'
-  const rest = match[3].split('/').map(decodeSegment).join('/')
+  const rest = match[3].split('/').map(decodePathSegment).join('/')
   if (source === 'web') return {source, path: `${match[2]}${rest}`}
-  return {source, path: rest || decodeSegment(match[2])}
+  return {source, path: rest || decodePathSegment(match[2])}
 }
 
 /** Readable path as one string (used for search and tooltips). */

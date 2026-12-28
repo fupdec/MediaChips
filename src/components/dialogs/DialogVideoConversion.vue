@@ -44,7 +44,7 @@
           <div class="text-caption text-medium-emphasis mb-1">{{ summaryText }}</div>
           <div v-if="job.items.length === 1 && sizeText" class="text-caption text-medium-emphasis mb-3">{{ sizeText }}</div>
           <v-list density="compact">
-            <v-list-item v-for="entry in job.items" :key="`${entry.id}-${entry.outputPath || entry.status}`" :title="entry.path">
+            <v-list-item v-for="entry in job.items" :key="`${entry.id}-${entry.outputPath || entry.status}`" :title="formatDisplayPath(entry.path)">
               <template #subtitle>
                 <span>{{ statusLabel(entry) }}</span>
                 <span v-if="entry.error">: {{ entry.error }}</span>
@@ -62,6 +62,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'

@@ -728,6 +728,7 @@ const es = {
     or: 'o',
     copy_name: 'Copiar nombre',
     copy_path: 'Copiar ruta',
+    copy_uri: 'Copiar URI original',
     copied: 'Copiado al portapapeles',
     more: 'Más',
     continue: 'Continuar',

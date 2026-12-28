@@ -1,16 +1,17 @@
 <template>
-  <span class="compact-path" :title="path">
+  <span class="compact-path" :title="formatDisplayPath(path)">
     <span v-if="parts.folder" class="compact-path__folder"><bdi>{{ parts.folder }}</bdi></span>
     <span class="compact-path__name">{{ parts.name }}</span>
   </span>
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed} from 'vue'
 import {splitDisplayPath} from '@/services/originalCopyChoice'
 
 const props = defineProps<{path: string}>()
-const parts = computed(() => splitDisplayPath(props.path))
+const parts = computed(() => splitDisplayPath(formatDisplayPath(props.path)))
 </script>
 
 <style scoped lang="scss">

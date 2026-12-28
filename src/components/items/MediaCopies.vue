@@ -236,14 +236,18 @@ const menuEntries: Record<MediaFileAction, (copy: MediaCopy) => CopyMenuEntry> =
 function copyMenu(copy: MediaCopy): CopyMenuEntry[] {
   const actions = mediaFileActions(copy, multiple.value)
   const divider = actions.findIndex(action => action === 'detach' || action === 'delete')
-  return actions.map((action, index) => ({...menuEntries[action](copy), divided: index > 0 && index === divider}))
+  const entries: CopyMenuEntry[] = actions.map((action, index) => ({...menuEntries[action](copy), divided: index > 0 && index === divider}))
+  if (copy.provider !== 'local') {
+    entries.unshift({name: t('common.copy_uri'), icon: 'mdi-link-variant', action: () => copyPath(copy, true)})
+  }
+  return entries
 }
 const downloading = ref('')
 const copiedId = ref('')
 let copyTimer: ReturnType<typeof setTimeout> | undefined
-async function copyPath(copy: MediaCopy) {
+async function copyPath(copy: MediaCopy, original = false) {
   try {
-    await navigator.clipboard.writeText(copyDisplayPath(copy.path))
+    await navigator.clipboard.writeText(original ? copy.path : copyDisplayPath(copy.path))
     copiedId.value = copy.id
     clearTimeout(copyTimer)
     copyTimer = setTimeout(() => { if (copiedId.value === copy.id) copiedId.value = '' }, 1500)

@@ -328,6 +328,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {splitNumberedTitle} from '@/utils/numberedTitle'
 import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
@@ -534,7 +535,7 @@ const mediaItem = computed((): MediaItem | null => (
 const minimalFilename = computed(() => {
   if (mediaItem.value) {
     if (mediaItem.value.basename) return mediaItem.value.basename
-    if (mediaItem.value.path) return path.basename(mediaItem.value.path)
+    if (mediaItem.value.path) return path.basename(formatDisplayPath(mediaItem.value.path))
     return mediaItem.value.name || ''
   }
   return props.item.name || ''

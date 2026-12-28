@@ -291,6 +291,7 @@ const it = {
     or: 'o',
     copy_name: 'Copia nome',
     copy_path: 'Copia percorso',
+    copy_uri: 'Copia URI originale',
     copied: 'Copiato negli appunti',
     more: 'Altro',
     continue: 'Continua',

@@ -146,7 +146,7 @@
               v-if="currentPath"
               class="text-caption text-medium-emphasis text-center selectable scan-state__path"
             >
-              {{ currentPath }}
+              {{ formatDisplayPath(currentPath) }}
             </div>
           </div>
 
@@ -321,6 +321,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -582,7 +583,7 @@ const searchedDisplayItems = computed(() => {
   const query = mediaSearch.value.trim().toLowerCase()
   if (!query) return displayItems.value
 
-  return displayItems.value.filter((item) => item.path.toLowerCase().includes(query))
+  return displayItems.value.filter((item) => item.path.toLowerCase().includes(query) || formatDisplayPath(item.path).toLowerCase().includes(query))
 })
 
 const filteredGlobalTagKeys = computed(() => filteredUniqueNewTags.value.map((tag) => tag.key))

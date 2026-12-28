@@ -42,13 +42,13 @@
           <div v-if="result.cards.length" class="detach-results">
             <div v-for="card in result.cards" :key="card.mediaId" class="detach-card">
               <div class="detach-card__title" :title="card.title || `#${card.mediaId}`">{{ card.title || `#${card.mediaId}` }}</div>
-              <div v-for="copy in card.detach" :key="copy.copyId" class="detach-path detach-path--remove" :title="copy.path">
+              <div v-for="copy in card.detach" :key="copy.copyId" class="detach-path detach-path--remove" :title="formatDisplayPath(copy.path)">
                 <v-icon icon="mdi-minus" size="14" class="detach-path__sign" />
-                <span class="detach-path__text">{{ copy.path }}</span>
+                <span class="detach-path__text">{{ formatDisplayPath(copy.path) }}</span>
               </div>
-              <div v-for="copy in card.keep" :key="copy.path" class="detach-path detach-path--keep" :title="copy.path">
+              <div v-for="copy in card.keep" :key="copy.path" class="detach-path detach-path--keep" :title="formatDisplayPath(copy.path)">
                 <v-icon icon="mdi-check" size="14" class="detach-path__sign" />
-                <span class="detach-path__text">{{ copy.path }}</span>
+                <span class="detach-path__text">{{ formatDisplayPath(copy.path) }}</span>
               </div>
             </div>
           </div>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'

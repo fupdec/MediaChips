@@ -11,11 +11,12 @@
         />
       </template>
     </v-tooltip>
-    <div class="duplicate-row__text text-caption">{{ path }}</div>
+    <div class="duplicate-row__text text-caption">{{ formatDisplayPath(path) }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 defineProps({
   icon: {
     type: String,

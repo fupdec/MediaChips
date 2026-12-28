@@ -219,6 +219,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {toggleMixedGridSelection, type MixedGridEntry} from '@/composable/mixedGridSelection'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
@@ -499,7 +500,7 @@ function resolveMediaType(id: number | null | undefined): MediaType | null {
 
 function mediaTitle(item: MediaItem) {
   if (item.basename) return String(item.basename)
-  if (item.path) return path.basename(String(item.path))
+  if (item.path) return path.basename(formatDisplayPath(String(item.path)))
   return item.name || ''
 }
 

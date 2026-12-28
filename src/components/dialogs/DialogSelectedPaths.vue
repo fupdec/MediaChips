@@ -7,7 +7,7 @@
       <v-card-text class="pa-4">
         <template v-if="filePicker">
           <div v-for="path in draftPaths" :key="path" class="selected-paths-dialog__file">
-            <span>{{ path }}</span>
+            <span>{{ formatDisplayPath(path) }}</span>
             <v-btn size="small" variant="text" icon="mdi-close" :disabled="disabled"
                    :aria-label="t('media.adding.browser_clear_selection')" @click="draft = ''"/>
           </div>
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'

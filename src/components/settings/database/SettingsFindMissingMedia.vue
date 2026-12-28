@@ -118,7 +118,7 @@
         rounded
         class="mt-2"
       />
-      <div v-if="currentPath" class="file-path text-caption text-medium-emphasis mt-2">{{ currentPath }}</div>
+      <div v-if="currentPath" class="file-path text-caption text-medium-emphasis mt-2">{{ formatDisplayPath(currentPath) }}</div>
     </div>
 
     <v-alert v-if="searchError" type="error" variant="tonal" density="compact" class="mt-4">
@@ -163,7 +163,7 @@
         <li v-for="item in reviewMatches" :key="item.id" class="match-row">
           <v-checkbox
             :model-value="selectedIdSet.has(item.id)"
-            :aria-label="item.oldPath"
+            :aria-label="formatDisplayPath(item.oldPath)"
             :disabled="!item.newPath || relinking"
             hide-details
             density="compact"
@@ -178,7 +178,7 @@
                 : t('settings_labels.database.find_missing_media_match_size') }}
             </v-chip>
             <div class="file-path text-body-2 text-medium-emphasis mt-1">
-              {{ t('maintenanceView.oldPath', {path: item.oldPath}) }}
+              {{ t('maintenanceView.oldPath', {path: formatDisplayPath(item.oldPath)}) }}
             </div>
             <v-select
               v-if="item.ambiguous"
@@ -193,7 +193,7 @@
               @update:model-value="toggleMatch(item.id, false)"
             />
             <div v-if="item.newPath" class="file-path text-body-2 mt-1">
-              {{ t('maintenanceView.newPath', {path: item.newPath}) }}
+              {{ t('maintenanceView.newPath', {path: formatDisplayPath(item.newPath)}) }}
             </div>
           </div>
         </li>
@@ -202,7 +202,7 @@
       <div v-if="relinking" role="status" class="mt-3">
         <v-progress-linear :model-value="relinkTotal ? relinkProcessed / relinkTotal * 100 : 0" />
         <div>{{ relinkProcessed }} / {{ relinkTotal }}</div>
-        <div class="file-path text-caption">{{ relinkPath }}</div>
+        <div class="file-path text-caption">{{ formatDisplayPath(relinkPath) }}</div>
         <v-btn variant="text" @click="stopRelinking">{{ t('common.stop') }}</v-btn>
       </div>
       <div class="match-review__footer">
@@ -240,6 +240,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {useMediaRelinking} from '@/composable/useMediaRelinking'
 import {prioritizeUnresolvedMatches} from '@shared/mediaRelink'
 import {computed, ref} from 'vue'

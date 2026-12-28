@@ -1347,6 +1347,7 @@ const en = {
     or: 'or',
     copy_name: 'Copy name',
     copy_path: 'Copy path',
+    copy_uri: 'Copy original URI',
     copied: 'Copied to clipboard',
     more: 'More',
     continue: 'Continue',

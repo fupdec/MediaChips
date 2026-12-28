@@ -728,6 +728,7 @@ const ja = {
     or: 'または',
     copy_name: '名前をコピーする',
     copy_path: 'パスをコピーする',
+    copy_uri: '元の URI をコピー',
     copied: 'クリップボードにコピーされました',
     more: 'その他',
     continue: '続行',

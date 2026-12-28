@@ -50,7 +50,7 @@
               'pick-images__item--taken': taken.has(item.id),
             }"
             :disabled="taken.has(item.id)"
-            :title="item.path"
+            :title="formatDisplayPath(item.path)"
             :aria-pressed="selected.has(item.id)"
             @click="toggle(item.id)"
           >
@@ -68,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'

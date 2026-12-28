@@ -89,7 +89,7 @@
             </div>
             <div v-if="commonFolder" class="availability__common" :title="commonFolder">
               <v-icon icon="mdi-folder-outline" size="15"/>
-              <span class="availability__path">{{ commonFolder }}</span>
+              <span class="availability__path">{{ formatDisplayPath(commonFolder) }}</span>
             </div>
           </div>
           <v-btn
@@ -112,7 +112,7 @@
         <ul class="availability__folders">
           <li v-for="folder in folderRows" :key="folder.folder">
             <details>
-              <summary :title="folder.folder || t('fileAvailability.noPath')">
+              <summary :title="formatDisplayPath(folder.folder) || t('fileAvailability.noPath')">
                 <v-icon class="availability__chevron" icon="mdi-chevron-right" size="18"/>
                 <span class="availability__folder">
                   <span class="availability__name">{{ folder.name || t('fileAvailability.noPath') }}</span>
@@ -124,9 +124,9 @@
                 <span class="availability__count">{{ formatNumber(folder.count) }}</span>
               </summary>
               <div class="availability__files">
-                <div v-for="(file, index) in folder.paths" :key="index" class="availability__file" :title="file">
+                <div v-for="(file, index) in folder.paths" :key="index" class="availability__file" :title="formatDisplayPath(file)">
                   <v-icon icon="mdi-file-outline" size="15"/>
-                  <span class="availability__path">{{ availabilityFileName(file, folder.folder) }}</span>
+                  <span class="availability__path">{{ availabilityFileName(formatDisplayPath(file), formatDisplayPath(folder.folder)) }}</span>
                 </div>
                 <div v-if="folder.count > folder.paths.length" class="availability__more-files">
                   {{ t('fileAvailability.moreFiles', {count: formatNumber(folder.count - folder.paths.length)}) }}
@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {availabilityFileName, availabilityFolderLabel, commonMissingFileFolder} from '@shared/fileAvailability'

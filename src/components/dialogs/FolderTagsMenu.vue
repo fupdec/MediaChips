@@ -20,9 +20,9 @@
     >
       <div
         class="text-caption text-medium-emphasis text-truncate mb-2"
-        :title="folderPath"
+        :title="formatDisplayPath(folderPath)"
       >
-        {{ folderPath }}
+        {{ formatDisplayPath(folderPath) }}
       </div>
 
       <div
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {typedApi} from '@/services/typedApi'

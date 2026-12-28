@@ -60,7 +60,7 @@
         </div>
 
         <div class="text-caption text-medium-emphasis mb-1">
-          {{ state.folderPath }}
+          {{ formatDisplayPath(state.folderPath) }}
         </div>
 
         <div class="watch-risk-dialog__excludes mt-4">
@@ -75,7 +75,7 @@
               closable
               @click:close="removeExclude(path)"
             >
-              {{ path }}
+              {{ formatDisplayPath(path) }}
             </v-chip>
           </div>
           <div class="d-flex ga-2">
@@ -133,6 +133,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, defineAsyncComponent, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DialogHeader from '@/components/elements/DialogHeader.vue'

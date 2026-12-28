@@ -68,7 +68,7 @@
             <v-icon :icon="entryIcon(entry)" size="18" />
           </div>
           <div class="upscale-item__body">
-            <div class="upscale-item__name" :title="entry.outputPath || entry.path">{{ fileName(entry.outputPath || entry.path) }}</div>
+            <div class="upscale-item__name" :title="formatDisplayPath(entry.outputPath || entry.path)">{{ fileName(formatDisplayPath(entry.outputPath || entry.path)) }}</div>
             <div class="upscale-item__meta">
               {{ upscaleEntryText(entry, t) }}<template v-if="entryResolution(entry)"> · {{ entryResolution(entry) }}</template>
             </div>
@@ -229,7 +229,7 @@
           <span>{{ t('video_upscale.preview_title') }}</span>
         </div>
         <p class="upscale-hint">{{ t('video_upscale.preview_hint') }}</p>
-        <p v-if="items.length > 1" class="upscale-hint">{{ t('video_upscale.preview_first', {name: fileName(String(items[0].path))}) }}</p>
+        <p v-if="items.length > 1" class="upscale-hint">{{ t('video_upscale.preview_first', {name: fileName(formatDisplayPath(String(items[0].path)))}) }}</p>
         <div class="upscale-trial__controls">
           <SettingsSegmentedControl v-model="previewSeconds" :label="t('video_upscale.preview_title')" :items="previewItems" compact />
           <div class="upscale-trial__buttons">
@@ -318,6 +318,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import AppDialog from '@/components/elements/AppDialog.vue'
@@ -464,10 +465,10 @@ const dialogTitle = computed(() => job.value?.preview
   : t('video_upscale.title'))
 const dialogSubtitle = computed(() => {
   if (!job.value) return t('video_upscale.subtitle')
-  return job.value.items.length > 1 ? t('video_upscale.selected_count', {count: job.value.items.length}) : fileName(job.value.items[0]?.path || '')
+  return job.value.items.length > 1 ? t('video_upscale.selected_count', {count: job.value.items.length}) : fileName(formatDisplayPath(job.value.items[0]?.path))
 })
 const sourceTitle = computed(() => single.value
-  ? fileName(String(single.value.path))
+  ? fileName(formatDisplayPath(String(single.value.path)))
   : t('video_upscale.selected_count', {count: items.value.length}))
 
 const inputSize = computed(() => {

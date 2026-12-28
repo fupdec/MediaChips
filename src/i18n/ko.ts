@@ -291,6 +291,7 @@ const ko = {
     or: '또는',
     copy_name: '이름 복사',
     copy_path: '경로 복사',
+    copy_uri: '원본 URI 복사',
     copied: '클립보드에 복사됨',
     more: '더 보기',
     continue: '계속',

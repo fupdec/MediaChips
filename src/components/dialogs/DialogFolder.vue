@@ -123,7 +123,7 @@
                 :item-height="15"
               >
                 <template v-slot:default="{ item }">
-                  <div class="text-caption">{{ item.path }}</div>
+                  <div class="text-caption">{{ formatDisplayPath(item.path) }}</div>
                 </template>
               </v-virtual-scroll>
             </v-card>
@@ -147,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {ref, computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import AppDialog from '@/components/elements/AppDialog.vue'

@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import path from 'path-browserify'
@@ -122,7 +123,7 @@ async function load() {
       const sheet = !isImage && tileIndex != null ? resolveGridSpriteDisplayUrl(app.mediaPath, id) : null
       out.push({
         id,
-        title: String(item.title || item.name || path.basename(String(item.path))),
+        title: String(item.title || item.name || path.basename(formatDisplayPath(String(item.path)))),
         isImage,
         originalPath: String(item.path),
         tileIndex,

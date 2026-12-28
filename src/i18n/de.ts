@@ -728,6 +728,7 @@ const de = {
     or: 'oder',
     copy_name: 'Namen kopieren',
     copy_path: 'Pfad kopieren',
+    copy_uri: 'Original-URI kopieren',
     copied: 'In die Zwischenablage kopiert',
     more: 'Mehr',
     continue: 'Fortfahren',

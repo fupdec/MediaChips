@@ -94,7 +94,7 @@
         <div class="watched-folders-card__meta">
           <div class="watched-folders-card__title-row">
             <span class="watched-folders-card__title">
-              {{ folder.name || folder.path }}
+              {{ folder.name || formatDisplayPath(folder.path) }}
             </span>
             <v-chip
               size="x-small"
@@ -111,9 +111,9 @@
           <div class="watched-folders-card__stats">
             <span
               class="watched-folders-card__stat watched-folders-card__stat--mono"
-              :title="folder.path"
+              :title="formatDisplayPath(folder.path)"
             >
-              {{ folder.path }}
+              {{ formatDisplayPath(folder.path) }}
             </span>
             <span
               v-if="(folder.excludedPaths || []).length"
@@ -304,8 +304,8 @@
               @click:close="removeExclude(path)"
             >
               <v-icon start size="16">mdi-folder-cancel-outline</v-icon>
-              <span class="watched-folders-excludes__chip-text" :title="path">
-                {{ path }}
+              <span class="watched-folders-excludes__chip-text" :title="formatDisplayPath(path)">
+                {{ formatDisplayPath(path) }}
               </span>
             </v-chip>
           </div>
@@ -356,6 +356,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {ref, computed, onMounted, nextTick} from 'vue'
 import {typedApi} from '@/services/typedApi'
 import {useI18n} from 'vue-i18n'

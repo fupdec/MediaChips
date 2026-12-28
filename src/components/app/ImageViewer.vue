@@ -407,7 +407,7 @@
                 class="image-viewer__info"
               >
                 <template v-if="infoMeta.summary">
-                  <span class="image-viewer__info-text" :title="infoMeta.path || infoMeta.summary">
+                  <span class="image-viewer__info-text" :title="formatDisplayPath(infoMeta.path) || infoMeta.summary">
                     {{ infoMeta.summary }}
                   </span>
                   <v-btn
@@ -468,6 +468,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {ref, computed, watch, nextTick, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
@@ -863,7 +864,7 @@ const infoMeta = computed(() => {
     parts.push(getReadableFileSize(Number(image.filesize)))
   }
   if (image.path) {
-    parts.push(image.path)
+    parts.push(formatDisplayPath(image.path))
   }
 
   return {

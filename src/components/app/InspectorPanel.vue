@@ -57,7 +57,7 @@
           {{ pendingDraft.name }}
         </div>
         <div class="inspector-panel__path text-medium-emphasis text-center mt-1">
-          {{ pendingDraft.path }}
+          {{ formatDisplayPath(pendingDraft.path) }}
         </div>
         <div
           v-if="pendingDraft.size != null"
@@ -271,10 +271,10 @@
             <div
               v-if="mediaPath"
               class="inspector-panel__path"
-              :title="mediaPath"
+              :title="formatDisplayPath(mediaPath, focusedMedia?.pathSourceName)"
             >
               <v-icon size="13" class="inspector-panel__path-icon">mdi-folder-outline</v-icon>
-              <span class="inspector-panel__path-text">{{ mediaPath }}</span>
+              <span class="inspector-panel__path-text">{{ formatDisplayPath(mediaPath, focusedMedia?.pathSourceName) }}</span>
             </div>
 
             <MediaOriginalsButton
@@ -378,6 +378,7 @@
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {loadNotifications} from '@/components/app/appBarChunks'
 import {getApiErrorMessage} from '@/types/vue'
 import {computed, defineAsyncComponent, onUnmounted, ref, watch} from 'vue'
