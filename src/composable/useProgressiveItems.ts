@@ -1,6 +1,7 @@
 import {computed, onScopeDispose, ref, watch, type Ref} from 'vue'
+import {isRemovalOrAppend} from '@/utils/listContinuity'
 
-/** Mount a few cards per paint; retain mounted cards when more data is appended. */
+/** Mount a few cards per paint; retain mounted cards when data is appended or removed. */
 export function useProgressiveItems<T extends {id: number | string}>(
   source: Readonly<Ref<T[]>>,
   resetKey: Readonly<Ref<unknown>>,
@@ -37,13 +38,12 @@ export function useProgressiveItems<T extends {id: number | string}>(
 
   watch([source, () => source.value.length, resetKey, enabled, initialCount], ([items, _length, key, active]) => {
     cancel()
-    const samePrefix = key === previousKey
-      && previousIds.length <= items.length
-      && previousIds.every((id, index) => id === items[index].id)
+    const ids = items.map(item => item.id)
+    const keepMounted = key === previousKey && isRemovalOrAppend(previousIds, ids)
     const firstScreen = Math.max(batch, Math.floor(Number(initialCount.value) || batch))
     count.value = !active ? items.length
-      : Math.min(items.length, samePrefix ? Math.max(count.value, firstScreen) : firstScreen)
-    previousIds = items.map(item => item.id)
+      : Math.min(items.length, keepMounted ? Math.max(count.value, firstScreen) : firstScreen)
+    previousIds = ids
     previousKey = key
     schedule()
   }, {immediate: true})

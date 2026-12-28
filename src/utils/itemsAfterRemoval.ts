@@ -15,7 +15,8 @@ export type RemovalRefetch = {kind: 'none'} | {kind: 'reload'; page: number} | {
 /**
  * Removing cards only drops them from the page in memory. After a bulk delete (select all
  * visible -> Trash) that left an empty or half-empty page although more items match, the page
- * has to be fetched again; a single delete keeps the page as is so the grid does not jump.
+ * has to be fetched again. The fetch is quiet and keeps unchanged cards mounted, so a single
+ * delete is refilled the same way.
  */
 export function planRefetchAfterRemoval(input: RemovalRefetchInput): RemovalRefetch {
   const {removedCount, onPage, page, limit, totalFiltered, infinite} = input
@@ -32,6 +33,6 @@ export function planRefetchAfterRemoval(input: RemovalRefetchInput): RemovalRefe
   if (onPage === 0) return {kind: 'reload', page: targetPage}
 
   const shownThrough = (targetPage - 1) * size + onPage
-  if (removedCount > 1 && onPage < size && totalFiltered > shownThrough) return {kind: 'reload', page: targetPage}
+  if (onPage < size && totalFiltered > shownThrough) return {kind: 'reload', page: targetPage}
   return {kind: 'none'}
 }

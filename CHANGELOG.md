@@ -135,6 +135,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deleting an item no longer makes the whole grid blink: the remaining cards stay in place without reloading, and the freed slot is filled from the next page.
 - The control deck's buttons no longer disappear for a moment between the deck and the app bar, or flicker around one scroll position, and they return to the deck after a jump to the top of a tag page.
 - A filters or appearance button is highlighted only where it is in charge: a panel left open in the scrolled-away control deck no longer lights up its button in the app bar.
 - Sort and group menus opened in the app bar close when you scroll back to the control deck, and no longer reopen by themselves on the next scroll down.

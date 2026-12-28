@@ -17,8 +17,8 @@ describe('planRefetchAfterRemoval', () => {
     expect(planRefetchAfterRemoval({...base, removedCount: 10, onPage: 14})).toEqual({kind: 'reload', page: 1})
   })
 
-  it('keeps the page after a single delete so the grid does not jump', () => {
-    expect(planRefetchAfterRemoval({...base, removedCount: 1, onPage: 23})).toEqual({kind: 'none'})
+  it('refills the slot freed by a single delete', () => {
+    expect(planRefetchAfterRemoval({...base, removedCount: 1, onPage: 23})).toEqual({kind: 'reload', page: 1})
   })
 
   it('does nothing when nothing is left or the page already shows the rest', () => {

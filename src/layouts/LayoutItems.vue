@@ -303,7 +303,7 @@
       class="items-pagination--top"
       keyboard
       v-if="showPagination"
-      :class="{ 'items-pagination--busy': loader.is_busy }"
+      :class="{ 'items-pagination--busy': loader.is_busy && !loader.quiet }"
       v-model:page="paginationPage"
       v-model:jump-page="jumpPageForPagination"
       :pages="pages"
@@ -483,7 +483,7 @@
     <ItemsPaginationBar
       class="items-pagination--bottom"
       v-if="showPagination"
-      :class="{ 'items-pagination--busy': loader.is_busy }"
+      :class="{ 'items-pagination--busy': loader.is_busy && !loader.quiet }"
       v-model:page="paginationPage"
       v-model:jump-page="jumpPageForPagination"
       :pages="pages"
@@ -814,7 +814,7 @@ const {
 
 const showInfiniteLoader = computed(() => isLoadingMore.value || infiniteLoadPending.value)
 /** Refilter/reload while stale cards are still on screen — dim the grid, not only pagination. */
-const gridRefetchBusy = computed(() => loader.value.is_busy && itemsStore.itemsOnPage.length > 0)
+const gridRefetchBusy = computed(() => loader.value.is_busy && !loader.value.quiet && itemsStore.itemsOnPage.length > 0)
 const infiniteScrollHasMore = computed(() => (
   is_infinite_scroll.value
   && itemsStore.totalFiltered > 0

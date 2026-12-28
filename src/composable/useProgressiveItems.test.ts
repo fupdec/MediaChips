@@ -73,6 +73,19 @@ describe('progressive card rendering', () => {
     await paintBatch()
     expect(state.renderedItems.value).toHaveLength(6)
   })
+  // Regression: deleting one card dropped the grid back to the first screen and remounted the rest.
+  it('keeps every other card mounted after a removal and its refill', async () => {
+    const state = setup(6)
+    await paintBatch()
+    state.source.value.splice(1, 1)
+    await nextTick()
+    expect(state.renderedItems.value.map(item => item.id)).toEqual([0, 2, 3, 4, 5])
+    state.source.value = [...state.source.value, {id: 6}]
+    await nextTick()
+    expect(state.renderedItems.value.map(item => item.id).slice(0, 5)).toEqual([0, 2, 3, 4, 5])
+    await paintBatch()
+    expect(state.renderedItems.value).toHaveLength(6)
+  })
   it('cancels stale batches when a sorted or filtered list replaces the previous list', async () => {
     const state = setup(10)
     await paintBatch()

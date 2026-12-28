@@ -1,4 +1,5 @@
 import {indexItemsById} from '@/utils/indexItemsById'
+import {reuseUnchangedItems} from '@/utils/reuseUnchangedItems'
 import {resolveRequestFilters} from '@/utils/quickFilters'
 import {useVisibleImportRefresh} from './useVisibleImportRefresh'
 import {useAppStore} from '@/stores/app'
@@ -504,6 +505,8 @@ export function useItemsPage({
       infiniteJumpPage?: number
       infiniteJumpLimit?: number
       absoluteWindowStart?: number
+      /** Refresh the page in place: no dimming, and unchanged cards are left alone. */
+      quiet?: boolean
     } = {},
   ): Promise<void> => {
     let url = '/api/'
@@ -685,8 +688,9 @@ export function useItemsPage({
     listAbortController = abortController
 
     if (!appendListPage && !isInfiniteJump) {
-      itemsStore.updateState({key: 'isFiltersLoaded', value: false})
+      if (!options.quiet) itemsStore.updateState({key: 'isFiltersLoaded', value: false})
       loader.value.is_busy = true
+      loader.value.quiet = Boolean(options.quiet)
       loader.value.show = false
     }
     // Infinite jumps keep the grid mounted (isLoadingMore / slot spinner only).
@@ -718,6 +722,9 @@ export function useItemsPage({
 
       if (!append) {
         infiniteScrollExhausted.value = false
+      }
+      if (options.quiet && response.data.items) {
+        response.data.items = reuseUnchangedItems(ITEMS.value.itemsOnPage, response.data.items)
       }
 
       const applied = applyListResponse(response, {append, requestedPage, absoluteWindowStart})

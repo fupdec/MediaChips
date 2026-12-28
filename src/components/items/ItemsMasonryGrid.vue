@@ -1,7 +1,7 @@
 <template>
   <div
     ref="layoutRef"
-    :class="[gridClasses, { 'items-masonry-grid--virtual': virtual }]"
+    :class="[gridClasses, { 'items-masonry-grid--virtual': virtual, 'items-masonry-grid--squares': !virtual && squareItems }]"
     :style="rootStyle"
     class="items-masonry-grid masonry-grid"
   >
@@ -27,6 +27,20 @@
         />
       </div>
     </div>
+
+    <!-- Equal tiles need no columns: one flat keyed list lets cards move without remounting. -->
+    <template v-else-if="squareItems">
+      <Item
+        v-for="(item, index) in items"
+        :key="item.id"
+        :type="itemsType"
+        :item="item"
+        :meta="meta"
+        :media-type="mediaType"
+        :reg="reg"
+        :x="index"
+      />
+    </template>
 
     <template v-else>
       <div
@@ -58,14 +72,13 @@ import {useVirtualMasonryWindow} from '@/composable/useVirtualMasonryWindow'
 import {setVisibleItemIds, clearVisibleItemIds} from '@/utils/visibleItemsWindow'
 import {
   estimateMasonryItemHeight,
-  estimateSquareItemHeight,
   getDistributedCardWidth,
   getLayoutGap,
   getLayoutMetrics,
   getTargetCardWidth,
-  packMasonryColumns,
   type GridLayoutOptions,
 } from '@/utils/gridLayout'
+import {createStableMasonryPacker} from '@/utils/stableMasonryColumns'
 import type {MediaType} from '@/types/media'
 import type {MediaItem, Meta} from '@/types/stores'
 
@@ -160,17 +173,17 @@ const effectiveColumnCount = computed(() => {
   return Math.min(columnCount.value, Math.max(1, count))
 })
 
+const packColumns = createStableMasonryPacker<MediaItem>()
 const columns = computed(() => {
-  if (props.virtual) return []
+  if (props.virtual || props.squareItems) return []
 
   const items = props.items || []
   const width = colWidth.value
-  const heightFn = props.squareItems ? estimateSquareItemHeight : estimateMasonryItemHeight
 
-  return packMasonryColumns(
+  return packColumns(
     items,
     effectiveColumnCount.value,
-    (item) => heightFn(item, width),
+    (item) => estimateMasonryItemHeight(item, width),
     width,
     gap.value.y,
   )
@@ -179,6 +192,12 @@ const columns = computed(() => {
 const rootStyle = computed(() => ({
   ...gridStyle.value,
   ...(props.virtual ? {} : { columnGap: `${gap.value.x}px` }),
+  ...(!props.virtual && props.squareItems
+    ? {
+      rowGap: `${gap.value.y}px`,
+      gridTemplateColumns: `repeat(${effectiveColumnCount.value}, var(--card-width, 220px))`,
+    }
+    : {}),
 }))
 
 const columnStyle = computed(() => ({
@@ -192,6 +211,11 @@ const columnStyle = computed(() => ({
   display: flex;
   align-items: flex-start;
   width: 100%;
+}
+
+.items-masonry-grid--squares {
+  display: grid;
+  align-items: start;
 }
 
 .items-masonry-grid--virtual {

@@ -36,6 +36,8 @@ export interface ItemsPageLoader {
   show: boolean
   timeout: ReturnType<typeof setTimeout> | number
   is_busy: boolean
+  /** The running request refreshes the page in the background: do not dim the grid. */
+  quiet?: boolean
 }
 
 export type MediaListResponse = AxiosResponse<MediaListResponseData>
@@ -74,7 +76,7 @@ export interface UseItemsPageEventsOptions {
   updatePageSetting: (data: PageSettingData) => Promise<void>
   getFilters: () => Promise<void>
   getPinnedMeta: () => Promise<void>
-  getItemsFromDb: (ids?: number[]) => Promise<void>
+  getItemsFromDb: (ids?: number[], options?: {quiet?: boolean}) => Promise<void>
   getEntitiesOnPage: (ids_remove?: number[]) => void
   bindMediaInfiniteScroll: () => void
   unbindMediaInfiniteScroll: () => void

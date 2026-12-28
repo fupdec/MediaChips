@@ -155,16 +155,24 @@ export function useItemsPageEvents({
       totalFiltered: Number(ITEMS.value.totalFiltered) || 0,
       infinite: is_infinite_scroll.value,
     })
+    const onPage = ITEMS.value.itemsOnPage.length
+    // Refetching these lists would reshuffle the page or drop the kept duplicate after one delete.
+    if (removedCount === 1 && onPage > 0 && !is_infinite_scroll.value
+      && (ITEMS.value.sortBy === 'shuffle' || ITEMS.value.find_duplicates)) return
     if (plan.kind === 'load-more') {
       maybeLoadMoreIfNearBottom()
       return
     }
-    if (plan.kind !== 'reload') return
+    if (plan.kind !== 'reload') {
+      // A request sent before this removal may still return the removed cards.
+      if (loader.value.is_busy && !is_infinite_scroll.value) void getItemsFromDb(undefined, {quiet: true})
+      return
+    }
     if (plan.page !== ITEMS.value.page) {
       itemsStore.updateState({key: 'page', value: plan.page})
       void updatePageSetting({page: plan.page})
     }
-    void getItemsFromDb()
+    void getItemsFromDb(undefined, {quiet: true})
   }
 
   const handleRemoveEntitiesFromState = (event: RemoveEntitiesEvent) => {
@@ -176,6 +184,12 @@ export function useItemsPageEvents({
     if (props.items_type === 'media' || props.items_type === 'tag') {
       for (const id of ids) {
         itemsStore.removeItem(id)
+      }
+      if (ITEMS.value.listScopeIds?.length) {
+        const removed = new Set(ids.map(Number))
+        const remaining = ITEMS.value.listScopeIds.filter(id => !removed.has(Number(id)))
+        // An empty scope means "no scope" and would load the whole library.
+        if (remaining.length) itemsStore.listScopeIds = remaining
       }
       total.value = ITEMS.value.totalFiltered
       totalInDb.value = Math.max(0, totalInDb.value - ids.length)
