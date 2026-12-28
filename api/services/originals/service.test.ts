@@ -519,7 +519,7 @@ describe('managed transfers between sources', () => {
   const useNasOriginal = async () => {
     objects.set('source.mp4', Buffer.from('original bytes'))
     const info = await nas.stat('source.mp4')
-    createMediaRepository(db.drizzle).updateById(id, {path: nasMediaPath(connectionId, 'source.mp4')})
+    createMediaRepository(db.drizzle).updateById(id, {path: nasMediaPath(connectionId, 'source.mp4'), trashOriginalPath: original})
     fixture.sqlite.prepare('INSERT INTO mediaLocations (id,mediaId,connectionId,resourceKey,version) VALUES (?,?,?,?,?)').run('nas-original', id, connectionId, 'source.mp4', info.version)
   }
   it('copies local → NAS, retaining both locations and every metadata relation on the same card', async () => {

@@ -280,7 +280,7 @@ function createAuthService(db: ApiDb, options: AuthServiceOptions = {}) {
 
   function isRequestAuthenticated(req: Request): boolean {
     const token = extractToken(req)
-    const allowMedia = allowsQuerySessionToken(req.url || '', req.method || 'GET')
+    const allowMedia = allowsMediaQueryToken(req.url || '', req.method || 'GET')
       && !(typeof req.headers.authorization === 'string' && req.headers.authorization.startsWith('Bearer '))
     return validateToken(token, {allowMedia})
   }
@@ -402,6 +402,12 @@ function allowsQuerySessionToken(url: string, method: string): boolean {
   if (isProtectedWsPath(url)) return true
   if (method !== 'GET' && method !== 'HEAD') return false
   return QUERY_TOKEN_GET_PATH.test(requestPathname(url))
+}
+
+/** Media tokens may appear in image/video URLs; they must not open mutating sockets. */
+function allowsMediaQueryToken(url: string, method: string): boolean {
+  if (isProtectedWsPath(url)) return false
+  return allowsQuerySessionToken(url, method)
 }
 
 function requiresAuthCheck(url: string): boolean {

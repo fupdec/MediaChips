@@ -9,15 +9,9 @@ import {
 import {remountPluginMainsAfterInstall} from '../services/pluginMainRuntime'
 import {HttpError} from '../types/errors'
 import {isLocalSetupRequest} from '../utils/requestTrust'
-import {getAuthService} from '../../app/server/authRegistry'
 
 function canManagePlugins(req: ApiRequest): boolean {
-  if (isLocalSetupRequest(req)) return true
-  try {
-    return getAuthService().isRequestAuthenticated(req)
-  } catch {
-    return false
-  }
+  return isLocalSetupRequest(req)
 }
 
 export default function createPluginController(_db: ApiDb) {

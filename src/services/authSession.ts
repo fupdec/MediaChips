@@ -9,12 +9,12 @@ export function getAuthToken(): string | null {
   }
 }
 
-/** Query-string token for media/img/video URLs. Falls back to the session token. */
+/** Query-string token for media/img/video URLs. Never falls back to the session token. */
 export function getMediaToken(): string | null {
   try {
-    return sessionStorage.getItem(MEDIA_TOKEN_KEY) || getAuthToken()
+    return sessionStorage.getItem(MEDIA_TOKEN_KEY)
   } catch {
-    return getAuthToken()
+    return null
   }
 }
 
@@ -40,6 +40,6 @@ export function clearAuthToken(): void {
 /** Build a ws:// URL for a server WebSocket route; browsers can't set headers on upgrade, so the session token rides in the query. */
 export function buildAuthedWsUrl(baseHttpUrl: string, route: string): string {
   const base = (baseHttpUrl || '').replace(/^http/, 'ws').replace(/\/+$/, '')
-  const token = getMediaToken()
+  const token = getAuthToken()
   return base + route + (token ? `?token=${encodeURIComponent(token)}` : '')
 }

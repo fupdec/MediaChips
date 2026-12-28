@@ -26,7 +26,7 @@ vi.mock('../../services/contentHash', () => ({
 }))
 
 vi.mock('../../services/mediaPathResolver', () => ({
-  resolveActiveDbFilePath: vi.fn(() => '/tmp/video.mp4'),
+  resolveActiveDbFilePath: vi.fn(() => '/tmp/db/video.mp4'),
 }))
 
 vi.mock('../../services/videoPreviewThumb', () => ({
@@ -85,7 +85,7 @@ describe('TasksVideoPreviewController createGrid output name', () => {
       getImageMedia: vi.fn(),
     } as never)
     const res = createResponse()
-    await controller.createGrid({body: {input: '/tmp', output}} as ApiRequest, res)
+    await controller.createGrid({body: {input: '/tmp/db/video.mp4', output}} as ApiRequest, res)
     expect(res.statusCode).toBe(400)
     expect(res.body).toEqual({message: 'Invalid output name'})
   })
@@ -110,7 +110,7 @@ describe('TasksVideoPreviewController createThumb errors', () => {
     await controller.createThumb(
       {
         body: {
-          inputPath: '/tmp/video.mp4',
+          inputPath: '/tmp/db/video.mp4',
           outputPath: '/tmp/db/out.jpg',
           timestamp: '00:00:01',
           width: 320,

@@ -43,7 +43,7 @@ export function stripAuthTokenFromUrl(url: string): string {
   return next ? `${path}?${next}` : path
 }
 
-/** Re-attach the current session token when reading cached get-file URLs. */
+/** Re-attach the current media token when reading cached get-file URLs. */
 export function withAuthToken(url: string): string {
   const token = getMediaToken()
   if (!token) return url

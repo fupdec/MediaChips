@@ -48,12 +48,12 @@ describe('thumbDisplayCache', () => {
     expect(getCachedThumb('auth')).toBe('/api/get-file?url=test.jpg&cv=1')
   })
 
-  it('re-attaches the current session token when reading cached get-file URLs', () => {
+  it('re-attaches the current media token when reading cached get-file URLs', () => {
     clearThumbDisplayCache()
-    sessionStorage.setItem('mediachips_auth_token', 'live-token')
+    sessionStorage.setItem('mediachips_media_token', 'live-media')
     setCachedThumb('auth2', '/api/get-file?url=photo.jpg&cv=1&token=old')
-    expect(getCachedThumb('auth2')).toBe('/api/get-file?url=photo.jpg&cv=1&token=live-token')
-    sessionStorage.removeItem('mediachips_auth_token')
+    expect(getCachedThumb('auth2')).toBe('/api/get-file?url=photo.jpg&cv=1&token=live-media')
+    sessionStorage.removeItem('mediachips_media_token')
   })
 
   it('clears all cached entries', () => {

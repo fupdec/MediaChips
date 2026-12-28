@@ -17,6 +17,7 @@ import {resolveMediaLocation, nasVersionMatches, ensureDriveConnection} from '..
 import {openSource, pinSourceDb, sourceError} from '../mediaSources/context'
 import {offlineDirectory} from '../mediaSources/offline'
 import {createLocalOriginalAdapter, localOriginalKey} from '../mediaSources/localAdapter'
+import {createLocalOriginalPathCheck} from './localPathAccess'
 import {normalizeNasRelativePath} from '../nas/transport'
 import type {SourceWriteAdapter, SourceObject} from '../mediaSources/adapter'
 import {clearResolvedPathCache} from '../../../app/server/resolvePathCache'
@@ -152,7 +153,13 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
   const maybeStat = async (db: ApiDb, ref: OriginalTarget, signal: AbortSignal) => {
     try { return await stat(db, ref, signal) } catch (err) { if (absent(err)) return undefined; throw err }
   }
-  const cleanTarget = (ref: OriginalTarget): OriginalTarget => ({...ref, key: ref.connectionId === 'google-drive' ? DriveFileIdSchema.parse(ref.key) : ref.connectionId ? normalizeNasRelativePath(ref.key) : localOriginalKey(ref.key)})
+  const cleanTarget = (ref: OriginalTarget): OriginalTarget => {
+    if (ref.connectionId === 'google-drive') return {...ref, key: DriveFileIdSchema.parse(ref.key)}
+    if (ref.connectionId) return {...ref, key: normalizeNasRelativePath(ref.key)}
+    const key = localOriginalKey(ref.key)
+    if (!createLocalOriginalPathCheck(publicDb)(key)) throw sourceError('invalid_path', 400)
+    return {...ref, key}
+  }
   const staged = (item: OriginalItem): OriginalTarget => {
     const target = item.target!
     const paths = target.connectionId ? path.posix : path
@@ -588,6 +595,7 @@ export function createOriginalOperationsService(publicDb: ApiDb, options: {
       if (job.items.some(item => item.target?.connectionId === 'google-drive')) ensureDriveConnection(db)
       // The card's own file keeps the ordinary path, which also updates the card.
       for (const item of job.items) if (item.copyId && resolveCopySource(db, item.mediaId!, item.copyId).primary) delete item.copyId
+      for (const item of job.items) if (item.target) item.target = cleanTarget(item.target)
       for (const item of job.items) if (item.mediaId) { const initial = snapshot(db, item); item.sourcePath = initial.path; item.source = initial.ref; item.version = initial.version }
       job.connectionVersions = Object.fromEntries([...new Set(job.items.flatMap(item => [item.source?.connectionId, item.target?.connectionId]).filter((id): id is string => !!id))]
         .map(id => [id, connectionVersion(db, id)]))

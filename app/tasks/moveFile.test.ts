@@ -13,6 +13,11 @@ vi.mock('../server/resolvePathCache', () => ({
   clearResolvedPathCache: vi.fn(),
 }))
 
+const allowLocalPath = vi.fn(() => true)
+vi.mock('../../api/services/originals/localPathAccess', () => ({
+  createLocalOriginalPathCheck: () => allowLocalPath,
+}))
+
 import {
   checkBatchDiskSpace,
   estimateSeconds,
@@ -38,7 +43,23 @@ describe('prepareMoveItems', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     findById.mockReset()
+    allowLocalPath.mockReset()
+    allowLocalPath.mockReturnValue(true)
     vi.spyOn(fsPromises, 'stat').mockRejectedValue(new Error('missing'))
+  })
+
+  it('refuses a destination outside the library', async () => {
+    findById.mockReturnValue({id: 5, path: '/library/movie.mp4'})
+    allowLocalPath.mockReturnValue(false)
+
+    const result = await prepareMoveItems({drizzle: {}} as never, [{id: 5, folder: '/etc'}])
+
+    expect(result.prepared).toEqual([
+      expect.objectContaining({
+        id: 5,
+        error: {code: 'ACCESS_DENIED', message: 'Destination is outside the library'},
+      }),
+    ])
   })
 
   it('marks missing database rows as DB_NOT_FOUND', async () => {

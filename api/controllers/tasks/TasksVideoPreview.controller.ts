@@ -24,6 +24,7 @@ import { ensureVideoGrid } from '../../services/videoGrid'
 import { resolveMediaIdFromGridRequest } from '../../services/videoGridRequest'
 import { resolveGeneratedImageOutput } from '../../utils/realPathContainment'
 import { evaluateFileServe } from '../../services/fileServePolicy'
+import { isAllowedPreviewInputPath } from '../../services/originals/localPathAccess'
 import { isUsableVideoThumbFile, parseVideoThumbMediaId } from '../../services/videoPreviewThumb'
 
 export default function createTasksVideoPreviewController(shared: TaskControllerShared) {
@@ -47,6 +48,10 @@ export default function createTasksVideoPreviewController(shared: TaskController
         sendBadRequest(res, 'The video does not exist.')
         return
       }
+      if (!isAllowedPreviewInputPath(db, dbPath, resolvedInputPath)) {
+        sendBadRequest(res, 'The video does not exist.')
+        return
+      }
       const result = await createThumbMiddle(resolvedInputPath, req.body.id, seekRatio)
       sendOk(res, result)
     } catch (e) {
@@ -58,6 +63,10 @@ export default function createTasksVideoPreviewController(shared: TaskController
     try {
       const resolvedInputPath = resolveActiveDbFilePath(req.body.inputPath, dbPath)
       if (!resolvedInputPath) {
+        sendBadRequest(res, 'The video does not exist.')
+        return
+      }
+      if (!isAllowedPreviewInputPath(db, dbPath, resolvedInputPath)) {
         sendBadRequest(res, 'The video does not exist.')
         return
       }
@@ -94,15 +103,15 @@ export default function createTasksVideoPreviewController(shared: TaskController
   const createGrid = async function (req: ApiRequest, res: ApiResponse) {
     const gridsPath = path.join(dbPath ?? '', 'media', 'videos', 'grids')
 
-    if (!fs.existsSync(req.body.input)) {
-      sendBadRequest(res, 'The video does not exist.')
-      return
-    }
-
     // `output` is a file name inside the grids folder; never let it point elsewhere.
     const outputName = String(req.body.output ?? '')
     if (!outputName || outputName === '.' || outputName === '..' || path.basename(outputName) !== outputName) {
       sendBadRequest(res, 'Invalid output name')
+      return
+    }
+
+    if (!fs.existsSync(req.body.input) || !isAllowedPreviewInputPath(db, dbPath, String(req.body.input))) {
+      sendBadRequest(res, 'The video does not exist.')
       return
     }
     const gridPath = path.join(gridsPath, outputName);
@@ -159,7 +168,7 @@ export default function createTasksVideoPreviewController(shared: TaskController
 
   const createTimeline = async function (req: ApiRequest, res: ApiResponse) {
     const resolvedVideoPath = await resolveExistingPath(req.body.path)
-    if (!resolvedVideoPath) {
+    if (!resolvedVideoPath || !isAllowedPreviewInputPath(db, dbPath, resolvedVideoPath)) {
       sendBadRequest(res, 'The video does not exist.')
       return
     }
@@ -186,7 +195,8 @@ export default function createTasksVideoPreviewController(shared: TaskController
       if (downloadUrl) {
         buf = await downloadRemoteImage(downloadUrl)
       } else if (typeof image === 'string' && path.isAbsolute(image) && fs.existsSync(image)
-        && evaluateFileServe(image, {trustedRoots: [dbPath]}).allowed) {
+        && evaluateFileServe(image, {trustedRoots: [dbPath]}).allowed
+        && isAllowedPreviewInputPath(db, dbPath, image)) {
         buf = await fs.promises.readFile(image)
       } else if (typeof image === 'string') {
         const bundled = resolveBundledPublicFile(image)
@@ -242,7 +252,7 @@ export default function createTasksVideoPreviewController(shared: TaskController
       }
 
       const resolvedInputPath = resolveActiveDbFilePath(media.path, dbPath)
-      if (!resolvedInputPath) {
+      if (!resolvedInputPath || !isAllowedPreviewInputPath(db, dbPath, resolvedInputPath)) {
         sendBadRequest(res, 'The video does not exist.')
         return
       }

@@ -13,6 +13,7 @@ import fssync from 'fs'
 import path from 'path'
 import { pipeline } from 'stream/promises'
 import { createMediaRepository } from '../../api/db/repositories/media'
+import { createLocalOriginalPathCheck } from '../../api/services/originals/localPathAccess'
 import { isCaseOnlyRename } from '../../api/utils/caseOnlyRename'
 import { clearResolvedPathCache } from '../server/resolvePathCache'
 
@@ -196,6 +197,18 @@ async function prepareMoveItems(db: ApiDb, items: MoveItemInput[]): Promise<Prep
     const oldPath = String(media.path ?? '')
     const fileName = path.basename(oldPath)
     const newPath = path.join(item.folder, fileName)
+    const folder = path.resolve(String(item.folder ?? ''))
+    if (!createLocalOriginalPathCheck(db)(folder) && !createLocalOriginalPathCheck(db)(path.resolve(newPath))) {
+      prepared.push({
+        id: item.id,
+        fileName,
+        folder: item.folder,
+        oldPath,
+        newPath,
+        error: { code: ERROR_CODES.ACCESS_DENIED, message: 'Destination is outside the library' },
+      })
+      continue
+    }
 
     const sourceExists = await fs.stat(oldPath).catch(() => null)
     if (!sourceExists) {

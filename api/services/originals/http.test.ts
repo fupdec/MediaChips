@@ -112,6 +112,7 @@ describe('original operations HTTP contract', () => {
     expect((await fetch(base + '/jobs/not-an-id')).status).toBe(400)
     expect((await post('/jobs', {items: [{kind: 'upload', target: {key: 'x'}, uploadSize: -1}]})).status).toBe(400)
     expect((await post('/jobs', {items: [{kind: 'rename', mediaId: id, target: {key: '/tmp/x'}, unexpected: true}]})).status).toBe(400)
+    expect((await post('/jobs', {items: [{kind: 'rename', mediaId: id, target: {key: '/tmp/x'}}]})).status).toBe(400)
     expect(fs.readFileSync(path.join(directory, 'old.mp4'), 'utf8')).toBe('original')
   })
 })

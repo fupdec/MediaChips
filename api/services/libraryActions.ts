@@ -11,6 +11,7 @@ import {applyBulkMetaEdits} from './bulkMetaEdit'
 import {loadFilteredMediaIds} from './mediaItemsLoader'
 import {findMediaByText} from './mediaTextSearch'
 import {createPendingActions} from './pendingActions'
+import {createLocalOriginalPathCheck} from './originals/localPathAccess'
 
 type CardsAction = Extract<LibraryActionResult, {kind: 'cards'}>['action']
 type PreparedAction =
@@ -227,6 +228,10 @@ function planFiles(db: ApiDb, ids: number[], step: Extract<LibraryActionStep, {k
   const root = step.kind === 'move' ? path.resolve(step.folder.trim()) : ''
   if (step.kind === 'move' && (!path.isAbsolute(step.folder.trim()) || !fs.statSync(root, {throwIfNoEntry: false})?.isDirectory())) {
     throw fail('The destination folder does not exist.')
+  }
+  const allowedPath = createLocalOriginalPathCheck(db)
+  if (step.kind === 'move' && !allowedPath(root)) {
+    throw fail('The destination folder is outside the library.')
   }
   const cards = loadCards(db, ids)
   const tags = tagNamesByCategory(db, ids)

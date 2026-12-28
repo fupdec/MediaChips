@@ -60,7 +60,7 @@ describe('playerWindow', () => {
       setAuthToken('session-1')
       try {
         openSeparatePlayer({ video: { id: 1 } })
-        expect(window.electronAPI!.send).toHaveBeenCalledWith('open-player', { video: { id: 1 }, authToken: 'session-1', mediaToken: 'session-1' })
+        expect(window.electronAPI!.send).toHaveBeenCalledWith('open-player', { video: { id: 1 }, authToken: 'session-1' })
       } finally {
         clearAuthToken()
       }

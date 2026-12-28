@@ -165,6 +165,31 @@ describe('query session tokens', () => {
       method: 'GET',
     } as never)).toBe(token)
   })
+
+  it('rejects a media token on mutating websocket routes', () => {
+    const auth = createAuthService({} as Parameters<typeof createAuthService>[0])
+    const token = auth.createSession()
+    const mediaToken = auth.mediaTokenFor(token)
+    expect(mediaToken).toBeTruthy()
+    expect(auth.isRequestAuthenticated({
+      headers: {},
+      query: {token: mediaToken},
+      url: '/api/get-file?token=' + mediaToken,
+      method: 'GET',
+    } as never)).toBe(true)
+    expect(auth.isRequestAuthenticated({
+      headers: {},
+      query: {token: mediaToken},
+      url: '/moving/.websocket?token=' + mediaToken,
+      method: 'GET',
+    } as never)).toBe(false)
+    expect(auth.isRequestAuthenticated({
+      headers: {},
+      query: {token},
+      url: '/moving/.websocket?token=' + token,
+      method: 'GET',
+    } as never)).toBe(true)
+  })
 })
 
 describe('login hardening', () => {

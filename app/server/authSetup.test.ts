@@ -33,13 +33,13 @@ afterEach(() => {
 describe('first-run password setup', () => {
   it('asks a remote LAN client to create a password', async () => {
     const auth = createAuthService(db)
-    const remote = {socket: {remoteAddress: '172.17.0.1'}, hostname: 'localhost'} as never
+    const remote = {socket: {remoteAddress: '172.17.0.1'}, headers: {host: 'localhost'}} as never
     expect(await auth.needsPasswordSetup(remote)).toBe(true)
   })
 
   it('lets the owner at this computer skip first-run setup', async () => {
     const auth = createAuthService(db)
-    const local = {socket: {remoteAddress: '127.0.0.1'}, hostname: 'localhost'} as never
+    const local = {socket: {remoteAddress: '127.0.0.1'}, headers: {host: 'localhost'}} as never
     expect(await auth.needsPasswordSetup(local)).toBe(false)
   })
 
