@@ -41,12 +41,6 @@ const {t} = useI18n()
     />
 
     <settings-switch
-      :title="t('settings_labels.appearance.inspector_inline_edit')"
-      :hint="t('settings_labels.appearance.inspector_inline_edit_hint')"
-      option="inspectorInlineEdit"
-    />
-
-    <settings-switch
       :title="t('settings_labels.appearance.sticky_control_deck')"
       :hint="t('settings_labels.appearance.sticky_control_deck_hint')"
       option="stickyControlDeck"

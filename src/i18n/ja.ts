@@ -3052,8 +3052,6 @@ const ja = {
       browser_layout_hint: '左側にタグサイドバー、右側にインスペクター。表示とインライン編集を切り替えます。',
       context_menu_card_preview: 'コンテキストメニューを開くときにカードを拡大',
       context_menu_card_preview_hint: 'カードを拡大し、背景をぼかします。オフにすると、カーソルの位置にメニューだけを表示します。',
-      inspector_inline_edit: 'インスペクターでインライン編集',
-      inspector_inline_edit_hint: '詳細表示だけでなく、評価・タグ・メタデータをインスペクターで編集',
       sticky_control_deck: "操作バーを固定",
       sticky_control_deck_hint: "スクロール中も並べ替えとフィルターのツールバーをグリッドの上に固定します。無効にするとページと一緒にスクロールします。",
       sticky_control_deck_pin: "ツールバーを固定",

@@ -3755,8 +3755,6 @@ const en = {
       browser_layout_hint: 'Expanded tags sidebar on the left and an inspector panel on the right. Switch the inspector between view and inline edit.',
       context_menu_card_preview: 'Enlarge the card when opening its context menu',
       context_menu_card_preview_hint: 'Show an enlarged card and blur the background. Turn off to show only the menu at the cursor.',
-      inspector_inline_edit: 'Inspector inline editing',
-      inspector_inline_edit_hint: 'Edit rating, tags, and metadata in the inspector instead of only viewing details',
       sticky_control_deck: 'Sticky control deck',
       sticky_control_deck_hint: 'Keep the sort/filter toolbar pinned above the grid while scrolling. Turn off to let it scroll away with the page.',
       sticky_control_deck_pin: 'Pin toolbar (sticky)',

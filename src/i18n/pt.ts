@@ -3052,8 +3052,6 @@ const pt = {
       browser_layout_hint: 'Barra lateral de tags à esquerda e painel inspetor à direita. Alterne entre ver e editar no inspetor.',
       context_menu_card_preview: 'Ampliar o cartão ao abrir o menu de contexto',
       context_menu_card_preview_hint: 'Mostra o cartão ampliado e desfoca o fundo. Desative para mostrar apenas o menu junto ao cursor.',
-      inspector_inline_edit: 'Edição no inspetor',
-      inspector_inline_edit_hint: 'Editar classificação, tags e metadados no inspetor em vez de só ver',
       sticky_control_deck: "Barra de controles fixa",
       sticky_control_deck_hint: "Mantém a barra de ordenação e filtros fixa acima da grade durante a rolagem. Desative para que ela role com a página.",
       sticky_control_deck_pin: "Fixar barra de ferramentas",

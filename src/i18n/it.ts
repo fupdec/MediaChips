@@ -1804,8 +1804,6 @@ const it = {
       browser_layout_hint: "Barra laterale dei tag espansa a sinistra e pannello ispettore a destra. Passa l'ispettore tra visualizzazione e modifica diretta.",
       context_menu_card_preview: 'Ingrandisci la scheda quando apri il menu contestuale',
       context_menu_card_preview_hint: 'Mostra la scheda ingrandita e sfoca lo sfondo. Disattiva per mostrare solo il menu accanto al cursore.',
-      inspector_inline_edit: "Modifica diretta nell'ispettore",
-      inspector_inline_edit_hint: "Modifica valutazione, tag e metadati nell'ispettore invece di limitarti a visualizzare i dettagli",
       sticky_control_deck: 'Barra di controllo fissa',
       sticky_control_deck_hint: 'Mantiene la barra di ordinamento/filtri fissata sopra la griglia durante lo scorrimento. Disattiva per farla scorrere via con la pagina.',
       sticky_control_deck_pin: 'Fissa la barra degli strumenti',

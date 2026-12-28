@@ -1804,8 +1804,6 @@ const tw = {
       browser_layout_hint: '左側為展開的標籤側邊欄，右側為檢視面板。可在檢視與就地編輯之間切換檢視面板。',
       context_menu_card_preview: '開啟快顯功能表時放大卡片',
       context_menu_card_preview_hint: '顯示放大的卡片並模糊背景。關閉後僅在游標位置顯示功能表。',
-      inspector_inline_edit: '檢視面板就地編輯',
-      inspector_inline_edit_hint: '在檢視面板中編輯評分、標籤與中繼資料，而不只是檢視詳細資料',
       sticky_control_deck: '固定控制列',
       sticky_control_deck_hint: '捲動時將排序／篩選工具列固定在網格上方。關閉後會隨頁面一起捲動。',
       sticky_control_deck_pin: '固定工具列（置頂）',

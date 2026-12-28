@@ -1804,8 +1804,6 @@ const pl = {
       browser_layout_hint: 'Rozwinięty pasek boczny tagów po lewej i panel inspektora po prawej. Przełączaj inspektora między podglądem a edycją w miejscu.',
       context_menu_card_preview: 'Powiększ kartę przy otwieraniu menu kontekstowego',
       context_menu_card_preview_hint: 'Pokazuje powiększoną kartę i rozmywa tło. Wyłącz, aby pokazywać tylko menu przy kursorze.',
-      inspector_inline_edit: 'Edycja w miejscu w inspektorze',
-      inspector_inline_edit_hint: 'Edytuj ocenę, tagi i metadane w inspektorze zamiast tylko przeglądać szczegóły',
       sticky_control_deck: 'Przypięty pasek sterowania',
       sticky_control_deck_hint: 'Utrzymuj pasek sortowania/filtrów przypięty nad siatką podczas przewijania. Wyłącz, aby przewijał się razem ze stroną.',
       sticky_control_deck_pin: 'Przypnij pasek (przyklejony)',

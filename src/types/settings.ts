@@ -136,11 +136,6 @@ export type SettingsState = {
   /** '1' when the browser-layout inspector panel is collapsed. */
   inspectorCollapsed: string
   /**
-   * '1' — inspector shows the inline edit form.
-   * '0' — inspector shows read-only details (classic view).
-   */
-  inspectorInlineEdit: string
-  /**
    * '1' — items control deck stays sticky above the grid while scrolling.
    * '0' — deck scrolls away with the page.
    */
@@ -357,7 +352,6 @@ export const defaultSettingsState = (): SettingsState => ({
   bottomBar: '0',
   browserLayout: '1',
   inspectorCollapsed: '0',
-  inspectorInlineEdit: '1',
   stickyControlDeck: '1',
   contextMenuCardPreview: '1',
   sidebarCollapsed: '0',

@@ -341,8 +341,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.appearance.group_layout",
       "settings_labels.appearance.context_menu_card_preview",
       "settings_labels.appearance.context_menu_card_preview_hint",
-      "settings_labels.appearance.inspector_inline_edit",
-      "settings_labels.appearance.inspector_inline_edit_hint",
       "settings_labels.appearance.meta_icon_editing_dialog",
       "settings_labels.appearance.mixed_tags_input",
       "settings_labels.appearance.mixed_tags_input_hint",

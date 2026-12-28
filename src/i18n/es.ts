@@ -3052,8 +3052,6 @@ const es = {
       browser_layout_hint: 'Barra lateral de etiquetas a la izquierda y panel de inspector a la derecha. Alterna entre ver y editar en el inspector.',
       context_menu_card_preview: 'Ampliar la ficha al abrir su menú contextual',
       context_menu_card_preview_hint: 'Muestra la ficha ampliada y desenfoca el fondo. Desactiva para mostrar solo el menú junto al cursor.',
-      inspector_inline_edit: 'Edición en el inspector',
-      inspector_inline_edit_hint: 'Editar valoración, etiquetas y metadatos en el inspector en lugar de solo verlos',
       sticky_control_deck: "Barra de controles fija",
       sticky_control_deck_hint: "Mantiene la barra de ordenación y filtros fija sobre la cuadrícula al desplazarte. Desactívalo para que se desplace con la página.",
       sticky_control_deck_pin: "Fijar barra de herramientas",

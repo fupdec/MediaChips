@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model stays on disk and can be deleted by hand.
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 
+- Removed the obsolete inspector editing switch from Appearance settings. Ratings, tags and metadata remain editable in the inspector.
+
 - Clarified how linking copies differs from replacing folder paths in source mapping.
 
 - Save for offline now appears as an icon on the remote file row, without a duplicate source badge.
