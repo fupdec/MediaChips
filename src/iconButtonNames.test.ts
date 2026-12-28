@@ -65,4 +65,5 @@ it('gives every icon button a name', () => {
   }
   expect(files).toBeGreaterThan(100)
   expect(nameless).toEqual([])
-})
+  // Parses every template in the repo; a loaded CI runner needs more than the default 5 s.
+}, 30_000)

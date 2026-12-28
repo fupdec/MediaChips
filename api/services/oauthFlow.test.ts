@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
-import type {Request} from 'express'
-import {completeOAuth, oauthLaunchMode, oauthResultPage, parseOAuthReturnUrl, registerOAuthHandler} from './oauthFlow'
+import express, {type Request} from 'express'
+import type {AddressInfo} from 'node:net'
+import {completeOAuth, oauthLaunchMode, oauthResultPage, parseOAuthReturnUrl, registerOAuthHandler, sendOAuthResult} from './oauthFlow'
 
 const request = (remoteAddress: string, forwarded?: string) =>
   ({socket: {remoteAddress}, headers: forwarded ? {'x-forwarded-for': forwarded} : {}}) as unknown as Request
@@ -43,5 +44,22 @@ describe('completeOAuth', () => {
   })
   it('escapes messages in the result page', () => {
     expect(oauthResultPage({ok: false, code: 'x', message: '<script>'})).toContain('&lt;script&gt;')
+  })
+  it('keeps the sign-in window attached to the app so it can be closed', async () => {
+    const app = express()
+    app.use((_req, res, next) => { res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups'); next() })
+    app.get('/ok', (_req, res) => sendOAuthResult(res, {ok: true}))
+    app.get('/failed', (_req, res) => sendOAuthResult(res, {ok: false, code: 'expired', message: 'Expired'}))
+    const server = app.listen(0, '127.0.0.1')
+    await new Promise(resolve => server.once('listening', resolve))
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const ok = await fetch(`${base}/ok`)
+      expect(ok.status).toBe(200)
+      expect(ok.headers.get('cross-origin-opener-policy')).toBe('unsafe-none')
+      const failed = await fetch(`${base}/failed`)
+      expect(failed.status).toBe(400)
+      expect(failed.headers.get('cross-origin-opener-policy')).toBe('unsafe-none')
+    } finally { await new Promise(resolve => server.close(resolve)) }
   })
 })
