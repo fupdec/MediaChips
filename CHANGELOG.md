@@ -151,6 +151,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed local imports reporting unreadable library files as content duplicates based on file size alone.
+
 - Fixed “Invalid file filter” when adding files with multiple media types selected, including comics.
 
 - Setting the current frame as a thumbnail, and marker images, work when the card's own file is unavailable (for example, an unmounted network drive) and the video plays from a NAS or cloud copy.

@@ -23,6 +23,23 @@ describe('import location decisions', () => {
     closeTestDb(fixture); fs.rmSync(directory, {recursive: true, force: true})
   })
 
+  it('imports a local comic when only an unreadable ZIP image has the same size', async () => {
+    fixture.sqlite.exec(`INSERT INTO mediaTypes (id,type,name,extensions,createdAt,updatedAt)
+      VALUES (2,'image','Images','jpg','2026','2026'), (3,'comic','Comics','cbz','2026','2026')`)
+    const comic = file('book.cbz')
+    const size = fs.statSync(comic).size
+    const image = path.join(directory, 'missing.zip!/051.jpg')
+    createMediaRepository(db.drizzle).create({path: image, name: 'Image', filesize: size, mediaTypeId: 2})
+    expect(await decideImportLocation(db, {
+      path: comic, size, mapped: {kind: 'local', resourceKey: comic, size},
+    })).toEqual({action: 'create'})
+    const imported = await runMediaBulkLiteImport(db, {
+      mediaType: {id: 3, type: 'comic', extensions: 'cbz'}, files: [comic],
+    })
+    expect(imported.inserted).toBe(1)
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM media').get()).toEqual({n: 2})
+  })
+
   it('does not create a second card when the same bytes appear under another path', async () => {
     const original = file('original.mp4')
     const card = createMediaRepository(db.drizzle).create({path: original, name: 'Keep', filesize: fs.statSync(original).size, mediaTypeId: 1})

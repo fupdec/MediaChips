@@ -39,7 +39,11 @@ export async function decideImportLocation(db: ApiDb, input: {
     recordMergeProposal(db, classified.matchingCardIds)
     return {action: 'duplicate-cards', mediaIds: classified.matchingCardIds}
   }
-  if (classified.outcome === 'ambiguous') return {action: 'ambiguous', mediaIds: [...classified.matchingCardIds, ...classified.unavailableCandidateIds]}
+  if (classified.outcome === 'ambiguous') {
+    // Local imports can offer deletion of duplicates. Size alone cannot identify a target.
+    if (input.mapped?.kind === 'local' && !classified.matchingCardIds.length) return {action: 'create'}
+    return {action: 'ambiguous', mediaIds: [...classified.matchingCardIds, ...classified.unavailableCandidateIds]}
+  }
   return {action: 'create'}
 }
 
