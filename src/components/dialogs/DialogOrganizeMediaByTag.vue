@@ -165,7 +165,6 @@ import {useOperationsStore} from '@/stores/operations'
 import TagMoveHistory from './TagMoveHistory.vue'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
-import {checkFileExists} from '@/services/fileService'
 import {setNotification} from '@/services/notificationService'
 import {
   planTagMoves,
@@ -314,17 +313,8 @@ const organizeFiles = async () => {
 
   try {
     busy.value = true
-    const exists = await checkFileExists(root_folder.value)
-    if (!exists) {
-      await setNotification({
-        type: "error",
-        title: t('media.organize.root_folder_missing'),
-        text: root_folder.value,
-      })
-      return
-    }
-
-    if (selected !== moves.value || !confirmed.value) return
+    // The server checks the folder itself. /api/check-file cannot tell: it reports folders
+    // outside the library as missing, and those are valid destinations.
     const moveItems = selected
     const metaIds = structure.value.map(meta => Number(meta.id))
     if (moveItems.length > 0) {

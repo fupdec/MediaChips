@@ -12,7 +12,8 @@ function applySecurityHeaders(_req: Request, res: Response, next: NextFunction) 
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-Frame-Options', 'SAMEORIGIN')
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+  // Plain `same-origin` cuts the link to the cloud sign-in window, and the app can no longer close it.
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   res.setHeader(
     'Permissions-Policy',
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-write=(self)',
@@ -131,7 +132,8 @@ function setupStaticApp(app: Express, staticDir: string = projectPath('dist')) {
           "worker-src 'self' blob:",
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
-          `img-src 'self'${loopback.http} data: blob:`,
+          // Search results (TMDB, Openverse, scrapers) show previews straight from the provider.
+          `img-src 'self'${loopback.http} https: data: blob:`,
           `media-src 'self'${loopback.http} blob: data:`,
           `connect-src 'self'${loopback.http}${loopback.ws} https://mediachips.app blob: data:`,
           "frame-src 'self' blob:",

@@ -1,4 +1,4 @@
-import type {Request} from 'express'
+import type {Request, Response} from 'express'
 
 /**
  * Server-owned OAuth flow shared by every cloud provider. The backend decides
@@ -58,6 +58,14 @@ export async function completeOAuth(state: string, code: string | undefined, err
 }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]!))
+/** The page the provider returns to, inside the sign-in window. */
+export function sendOAuthResult(res: Response, result: OAuthCompletion) {
+  // The provider page has no opener policy. Any other value here would detach this window
+  // from the app that opened it, and neither side could close it.
+  res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none')
+  res.status(result.ok ? 200 : 400).type('html').send(oauthResultPage(result))
+}
+
 export function oauthResultPage(result: OAuthCompletion) {
   const text = result.ok ? 'Account connected. You can close this window. / Аккаунт подключён. Можно закрыть это окно.' : result.message
   return `<!doctype html><html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MediaChips</title>`

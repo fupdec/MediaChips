@@ -134,7 +134,7 @@ describe('setupStaticApp', () => {
       expect(policy).toContain("default-src 'self'")
       expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'")
       const loopback = `http://127.0.0.1:${address.port}`
-      expect(policy).toContain(`img-src 'self' ${loopback} data: blob:`)
+      expect(policy).toContain(`img-src 'self' ${loopback} https: data: blob:`)
       expect(policy).toContain(`media-src 'self' ${loopback} blob: data:`)
       expect(policy).toContain(`connect-src 'self' ${loopback} ws://127.0.0.1:${address.port} https://mediachips.app blob: data:`)
       const html = await indexHtml.text()
@@ -183,14 +183,14 @@ describe('static app CSP by Host', () => {
   it('lets the Electron page on localhost reach the API on 127.0.0.1', async () => {
     const policy = await policyFor('localhost:12400')
     expect(policy).toContain("connect-src 'self' http://127.0.0.1:12400 ws://127.0.0.1:12400 https://mediachips.app blob: data:")
-    expect(policy).toContain("img-src 'self' http://127.0.0.1:12400 data: blob:")
+    expect(policy).toContain("img-src 'self' http://127.0.0.1:12400 https: data: blob:")
     expect(policy).toContain("media-src 'self' http://127.0.0.1:12400 blob: data:")
   })
 
   it('adds no loopback sources for network clients', async () => {
     const policy = await policyFor('192.168.1.20:12321')
     expect(policy).toContain("connect-src 'self' https://mediachips.app blob: data:")
-    expect(policy).toContain("img-src 'self' data: blob:")
+    expect(policy).toContain("img-src 'self' https: data: blob:")
     expect(policy).toContain("media-src 'self' blob: data:")
   })
 })
@@ -213,7 +213,7 @@ describe('createExpressApp security headers', () => {
       expect(response.headers.get('referrer-policy')).toBe('no-referrer')
       expect(response.headers.get('x-content-type-options')).toBe('nosniff')
       expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN')
-      expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin')
+      expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups')
       expect(response.headers.get('permissions-policy')).toContain('camera=()')
     } finally {
       await new Promise<void>((resolve, reject) => {
