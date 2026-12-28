@@ -9,7 +9,7 @@ import {storageSourceAliases, storageSources} from '../../db/schema/storageSourc
 import {parseNasMediaPath} from '../../../shared/remoteMedia'
 import {mediaFileContentType} from '../../../shared/mediaFormats'
 import type {
-  SourceRootLinkItem, SourceRootLinkReport, SourceRootMapInput, SourceRootPreview,
+  SourceRootLinkItem, SourceRootLinkReport, SourceRootLinkStatus, SourceRootMapInput, SourceRootPreview,
   StorageAliasInput, StorageSource, StorageSourceAlias,
 } from '../../../shared/sourceRootMapping'
 import {isLocalFsPath} from './localVolumeIdentity'
@@ -22,7 +22,8 @@ import type {SourceObject, SourceReadAdapter} from './adapter'
 import {
   aliasIdentity, joinRemoteRoot, normalizeAlias, pathForAlias, relativeUnderAlias,
 } from './sourceRootPaths'
-import {cloudKeyForAlias, createDestinationIndex, isCloudAlias, storedCloudResources} from './sourceRootCloud'
+import {cloudKeyForAlias, createDestinationIndex, isCloudAlias, storedCloudResources, type IndexedFile} from './sourceRootCloud'
+import {createLooseMatcher} from './sourceRootLoose'
 
 const REPORT_LIMIT = 200
 const SAMPLE_LIMIT = 8
@@ -87,7 +88,7 @@ function ownerOfPath(db: ApiDb, filePath: string) {
     .get(canonical, `${canonical}?v=%`, canonical) as {mediaId: number} | undefined
 }
 
-async function defaultOpen(db: ApiDb, alias: StorageAliasInput, signal: AbortSignal) {
+export async function openAliasSource(db: ApiDb, alias: StorageAliasInput, signal: AbortSignal) {
   const normalized = normalizeAlias(alias)
   if (normalized.kind === 'local') {
     const {createLocalOriginalAdapter} = await import('./localAdapter')
@@ -111,7 +112,10 @@ function emptyReport(): SourceRootLinkReport {
 }
 
 function pushItem(report: SourceRootLinkReport, item: SourceRootLinkItem) {
-  if (item.status === 'linked') report.linked++
+  if (item.status === 'linked') {
+    report.linked++
+    if (item.difference) report.inexact = (report.inexact || 0) + 1
+  }
   else if (item.status === 'already_linked') report.alreadyLinked++
   else if (item.status === 'missing') report.missing++
   else if (item.status === 'size_mismatch') report.sizeMismatch++
@@ -255,6 +259,87 @@ async function inspectPair(db: ApiDb, left: StorageAliasInput, right: StorageAli
   return items
 }
 
+/**
+ * Non-strict matching. Exact relative paths are paired first so a namesake never takes a file that belongs to another
+ * card; only then is the whole new location listed to find moved files.
+ */
+async function inspectLoosePair(db: ApiDb, from: StorageAliasInput, to: StorageAliasInput, signal: AbortSignal, open: MappingOpen) {
+  type Resource = LibraryResource & {relativePath: string}
+  const index = createDestinationIndex(db, to, signal, open)
+  const claimed = new Map<string, number>()
+  const inexact: SourceRootLinkItem[] = []
+  const problems: SourceRootLinkItem[] = []
+  const exact: SourceRootLinkItem[] = []
+  const holder = (toPath: string) => ownerOfPath(db, toPath)?.mediaId ?? claimed.get(canonicalPath(toPath))
+  const fail = (resource: Resource, status: SourceRootLinkStatus, otherSize?: number) => {
+    problems.push({mediaId: resource.mediaId, relativePath: resource.relativePath, fromPath: resource.path, toPath: '',
+      size: resource.size, ...(otherSize == null ? {} : {otherSize}), status})
+  }
+  const accept = (resource: Resource, relativePath: string, file: SourceObject) => {
+    const toPath = destinationPath(to, relativePath, file)
+    const item = {mediaId: resource.mediaId, relativePath, fromPath: resource.path, toPath, size: resource.size}
+    const heldBy = holder(toPath)
+    if (heldBy != null) {
+      if (heldBy === resource.mediaId) exact.push({...item, status: 'already_linked'})
+      else problems.push({...item, status: 'occupied'})
+      return
+    }
+    claimed.set(canonicalPath(toPath), resource.mediaId)
+    if (file.size !== resource.size) inexact.push({...item, status: 'linked', difference: 'size', otherSize: file.size})
+    else if (relativePath !== resource.relativePath) inexact.push({...item, status: 'linked', difference: 'path'})
+    else exact.push({...item, status: 'linked'})
+  }
+
+  const seen = new Set<string>()
+  let pending: Resource[] = []
+  for (const resource of mappingResources(db, from, true)) {
+    signal.throwIfAborted()
+    const key = `${resource.mediaId}:${resource.relativePath}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    // Saved cloud locations often keep only a file name, so their exact paths are resolved from the listing below.
+    if (isCloudAlias(from)) { pending.push(resource); continue }
+    let file: SourceObject | undefined
+    try {
+      file = isCloudAlias(to) ? await index.resolveCloud(resource.relativePath)
+        : await statAliasFile(db, to, resource.relativePath, signal, open)
+    } catch { signal.throwIfAborted() }
+    if (file && !file.isDirectory && (file.size > 0 || file.size === resource.size)) accept(resource, resource.relativePath, file)
+    else pending.push(resource)
+  }
+
+  if (pending.length) {
+    let entries: IndexedFile[]
+    try { entries = await index.inventory(true) }
+    catch (err) {
+      signal.throwIfAborted()
+      throw Object.assign(sourceError('destination_unavailable', 409), {cause: err})
+    }
+    const matcher = createLooseMatcher(entries)
+    const usableFor = (resource: Resource) => (entry: IndexedFile) => {
+      const heldBy = holder(destinationPath(to, entry.relativePath, entry.file))
+      return heldBy == null || heldBy === resource.mediaId
+    }
+    const moved: Resource[] = []
+    for (const resource of pending) {
+      signal.throwIfAborted()
+      const match = matcher.byPath(resource.relativePath, resource.size, usableFor(resource))
+      if (match.status === 'matched') accept(resource, match.entry.relativePath, match.entry.file)
+      else if (match.status === 'ambiguous') fail(resource, 'ambiguous')
+      else moved.push(resource)
+    }
+    pending = moved
+    for (const resource of pending) {
+      signal.throwIfAborted()
+      const match = matcher.byName(resource.relativePath, resource.size, usableFor(resource))
+      if (match.status === 'matched') accept(resource, match.entry.relativePath, match.entry.file)
+      else fail(resource, match.status, match.status === 'size_mismatch' ? match.entry.file.size : undefined)
+    }
+  }
+  // The report is limited, so entries that need a look come first.
+  return [...inexact, ...problems, ...exact]
+}
+
 function summarize(items: SourceRootLinkItem[]): SourceRootLinkReport {
   const report = emptyReport()
   for (const item of items) pushItem(report, item)
@@ -288,7 +373,7 @@ function seedOriginalCopy(db: ApiDb, mediaId: number, checkOriginal = true) {
 }
 
 export function attachMappedCopy(db: ApiDb, mediaId: number, copyPath: string, file: {size: number; version: string; name: string; contentType?: string},
-  checkOriginal = true) {
+  checkOriginal = true, relationship: 'copy' | 'version' = 'copy') {
   const canonical = canonicalPath(copyPath)
   const owner = ownerOfPath(db, canonical)
   if (owner && owner.mediaId !== mediaId) throw sourceError('copy_already_cataloged')
@@ -297,7 +382,7 @@ export function attachMappedCopy(db: ApiDb, mediaId: number, copyPath: string, f
     .find(row => canonicalPath(row.path) === canonical)
   if (!existing) {
     db.drizzle.insert(verifiedMediaCopies).values({
-      id: randomUUID(), mediaId, path: canonical, relationship: 'copy', version: file.version || TRUSTED_COPY_VERSION,
+      id: randomUUID(), mediaId, path: canonical, relationship, version: file.version || TRUSTED_COPY_VERSION,
       sha256: '', oshash: null, verificationMethod: 'mapped', size: file.size,
       contentType: file.contentType || mediaFileContentType(file.name) || 'application/octet-stream',
       availability: 'available', verifiedAt: new Date().toISOString(), volumeId: null, relativePath: null,
@@ -355,7 +440,7 @@ export function setPreferredStorageAlias(db: ApiDb, sourceId: string, aliasId: s
 
 async function inspectMapping(db: ApiDb, input: SourceRootMapInput, left: StorageAliasInput, right: StorageAliasInput,
   signal: AbortSignal, open: MappingOpen) {
-  if (!input.direction) return {inspected: await inspectPair(db, left, right, signal, open), destination: null}
+  if (!input.direction && !input.loose) return {inspected: await inspectPair(db, left, right, signal, open), destination: null}
   if (aliasIdentity(left) === aliasIdentity(right)) throw sourceError('invalid_path', 400)
   const reverse = input.direction === 'auto' && shouldReverseSourceMapping(db, left, right)
   const from = reverse ? right : left
@@ -378,7 +463,9 @@ async function inspectMapping(db: ApiDb, input: SourceRootMapInput, left: Storag
     signal.throwIfAborted()
     throw Object.assign(sourceError('destination_unavailable', 409), {cause: err})
   }
-  return {inspected: await inspectPair(db, from, destination, signal, open, true), destination}
+  const inspected = input.loose ? await inspectLoosePair(db, from, destination, signal, open)
+    : await inspectPair(db, from, destination, signal, open, true)
+  return {inspected, destination}
 }
 
 /** Compare the new file with fingerprints saved in the library, without opening the previous location. */
@@ -407,7 +494,7 @@ async function matchesStoredFingerprint(db: ApiDb, item: SourceRootLinkItem, met
   return true
 }
 
-export async function previewStorageRootLink(db: ApiDb, input: SourceRootMapInput, signal: AbortSignal, open: MappingOpen = defaultOpen): Promise<SourceRootPreview> {
+export async function previewStorageRootLink(db: ApiDb, input: SourceRootMapInput, signal: AbortSignal, open: MappingOpen = openAliasSource): Promise<SourceRootPreview> {
   const left = normalizeAlias(input.left)
   const right = normalizeAlias(input.right)
   const {inspected} = await inspectMapping(db, input, left, right, signal, open)
@@ -415,7 +502,7 @@ export async function previewStorageRootLink(db: ApiDb, input: SourceRootMapInpu
 }
 
 export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInput & {sample?: boolean}, signal: AbortSignal,
-  open: MappingOpen = defaultOpen, openCopy: OpenCopySource = openCopySource) {
+  open: MappingOpen = openAliasSource, openCopy: OpenCopySource = openCopySource) {
   const pinned = pinSourceDb(db)
   db = pinned.db
   const left = normalizeAlias(input.left)
@@ -439,11 +526,13 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
       done.push({...item, status: 'missing'})
       continue
     }
-    if (file.size !== item.size || (destination && file.isDirectory)) {
+    const differentSize = item.difference === 'size'
+    if (file.size !== (differentSize ? item.otherSize : item.size) || (destination && file.isDirectory)) {
       done.push({...item, status: file.isDirectory ? 'missing' : 'size_mismatch', otherSize: file.size})
       continue
     }
-    if (input.sample && sampled < SAMPLE_LIMIT) {
+    // Fingerprints of files with different sizes never match, so there is nothing to compare.
+    if (input.sample && !differentSize && sampled < SAMPLE_LIMIT) {
       sampled++
       try {
         let same: boolean
@@ -482,7 +571,7 @@ export async function confirmStorageRootLink(db: ApiDb, input: SourceRootMapInpu
       }
     }
     pinned.assertCurrent()
-    attachMappedCopy(db, item.mediaId, item.toPath, file, !destination)
+    attachMappedCopy(db, item.mediaId, item.toPath, file, !destination, differentSize ? 'version' : 'copy')
     done.push(item)
   }
   invalidateMediaDerivedCaches()
@@ -523,10 +612,16 @@ export async function attachMappedImport(db: ApiDb, mediaId: number, copyPath: s
 export function mappedImportConflict(db: ApiDb, input: Parameters<typeof findMappedImportTarget>[1]) {
   const target = findMappedImportTarget(db, input)
   if (!target) return null
-  if (target.status === 'size_mismatch') return target
-  const owner = ownerOfPath(db, input.kind === 'local' ? input.resourceKey : pathForAlias({
+  const incomingPath = input.kind === 'local' ? input.resourceKey : pathForAlias({
     kind: input.kind, connectionId: input.connectionId, rootKey: '',
-  }, input.resourceKey))
+  }, input.resourceKey)
+  if (target.status === 'size_mismatch') {
+    // Non-strict matching already attached this path to the card as a version with another size.
+    const version = db.sqlite.prepare("SELECT 1 FROM verifiedMediaCopies WHERE mediaId = ? AND path = ? AND relationship = 'version'")
+      .get(target.mediaId, canonicalPath(incomingPath))
+    return version ? {...target, status: 'linked' as const} : target
+  }
+  const owner = ownerOfPath(db, incomingPath)
   if (owner && owner.mediaId !== target.mediaId) return {mediaId: owner.mediaId, status: 'occupied' as const, path: ''}
   return target
 }

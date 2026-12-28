@@ -16,12 +16,40 @@ not linked. The hash of every file is not computed; an optional sample compares
 files in the new location with fingerprints saved in the library. If no fingerprint
 was saved, that sample uses the relative path and size.
 
+**Allow non-strict matches** is off by default. It needs no fingerprints and pairs
+files in this order:
+
+1. The same relative path. Letter case and Unicode form may differ. If the byte size
+   differs, the file is attached as another version of the card, not as an identical
+   copy. Empty files are never linked this way.
+2. The same filename and byte size in any subfolder of the new location. Among several
+   candidates, the one sharing the most parent folders wins; a tie is reported as
+   multiple matches and is not linked.
+
+A filename alone is never enough. Finding moved files lists the whole new location,
+so the preview can take longer; subfolders that cannot be read are skipped. The
+preview shows these matches separately. The optional sample still compares files of
+equal size with saved fingerprints. Later imports into mapped roots stay strict, but
+recognize paths that were already linked.
+
 Each matched card keeps its metadata and gains the second path. A later WebDAV
 import or catalog refresh does not create another card for a relative path that
 already belongs to a mapped root. Size mismatches, missing files and occupied
 paths stay in the report and are not linked silently. You can prefer the mount or
 the connection for opening; if the preferred root is unavailable, another live
 path of the same card is used. User files are not moved or deleted.
+
+**Replace root** is for a folder that is now connected another way, for example a
+local mount that became a WebDAV connection. Saved paths are rewritten in the
+database in one transaction, so the time does not depend on network speed or
+library size. Up to 12 files are looked up by path and size; if none is found,
+nothing changes. The same check picks the Unicode form of file names used by the
+new location. Cards keep their metadata, fingerprints and folder chips. Chips
+inherited from the old folder are stored on the cards; new files in the new folder
+do not inherit them. The version of a remote file is saved when it is first opened.
+Paths already used by another card stay unchanged. Watched folders are not switched.
+Only local folders and NAS/WebDAV connections are supported, because cloud
+providers identify files by ID. To go back, swap the locations and replace again.
 
 Changing the mount point of the same local volume still only rewrites stored
 paths. That remap is separate from matching `/Volumes` to WebDAV, which adds a

@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When two cards share the same bytes, MediaChips shows a merge proposal. Both files stay as copies of the card you keep. Declining leaves both cards in place.
 - You can match a local NAS mount to the same WebDAV or NAS connection. Existing cards gain the second path by relative folder and size, without a full re-import or hashing every file. Import and folder refresh reuse those cards. You can choose whether to open files through the mount or the connection.
 - When another source already holds many files with the same relative path and size, MediaChips suggests matching those roots. The suggestion waits for you; dismissed pairs are not offered again.
+- Match source roots has an optional non-strict mode that does not need fingerprints. It also links moved files with the same name and size, and adds files with a different size at the same relative path as another version. The preview lists these matches separately.
+- Match source roots can replace a root: when the same folder is now connected through WebDAV, NAS or another path, saved paths are switched in one step after checking a few files, without going through the whole library.
 - You can stop a source-root match, preview or suggestion search while it is still running.
 
 ### Changed
@@ -29,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings navigation shows only the main categories, without subsection links or descriptions that expand on hover.
 - Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model stays on disk and can be deleted by hand.
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
+
+- Clarified how linking copies differs from replacing folder paths in source mapping.
 
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.

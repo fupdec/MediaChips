@@ -287,4 +287,82 @@ describe('source root mapping', () => {
       status: 'linked', toPath: path.join(nasRoot, 'nested', 'offline.mp4'),
     })
   })
+
+  describe('non-strict matching', () => {
+    const signal = new AbortController().signal
+    const card = (relativePath: string, filesize: number) => createMediaRepository(db.drizzle).create({
+      path: path.join(localRoot, relativePath), name: path.basename(relativePath), mediaTypeId: 1, filesize,
+    })
+    const put = (relativePath: string, bytes: string) => {
+      const target = path.join(nasRoot, relativePath)
+      fs.mkdirSync(path.dirname(target), {recursive: true})
+      fs.writeFileSync(target, bytes)
+      return target
+    }
+    const input = (loose = true) => ({
+      left: {kind: 'local' as const, rootKey: localRoot}, right: {kind: 'local' as const, rootKey: nasRoot},
+      direction: 'forward' as const, ...(loose ? {loose} : {}),
+    })
+    const copyAt = (mediaId: number, target: string) => listMediaCopies(db, mediaId).copies.find(copy => copy.path === target)
+
+    it('links moved and resized files without fingerprints only when enabled', async () => {
+      const moved = card('old/moved.mp4', 11)
+      const resized = card('resized.mp4', 5)
+      const movedPath = put('new/Moved.MP4', 'moved-bytes')
+      const resizedPath = put('resized.mp4', 'other-size-bytes')
+      expect(await previewStorageRootLink(db, input(false), signal, open)).toMatchObject({linked: 0, missing: 1, sizeMismatch: 1})
+
+      const preview = await previewStorageRootLink(db, input(), signal, open)
+      expect(preview).toMatchObject({linked: 2, inexact: 2, missing: 0, sizeMismatch: 0})
+      expect(preview.items.map(item => item.difference).sort()).toEqual(['path', 'size'])
+
+      const result = await confirmStorageRootLink(db, {...input(), sample: true}, signal, open, openCopy)
+      expect(result.report).toMatchObject({linked: 2, sampleMismatch: 0})
+      expect(copyAt(moved.id, movedPath)?.relationship).toBe('copy')
+      expect(copyAt(resized.id, resizedPath)?.relationship).toBe('version')
+      expect((await selectPlayableCopy(db, resized.id, signal, openCopy)).url).toContain('/copies/stream')
+      // A later import recognizes the linked path in spite of the size.
+      expect(mappedImportConflict(db, {kind: 'local', resourceKey: resizedPath, size: 16})).toMatchObject({mediaId: resized.id, status: 'linked'})
+      expect(await previewStorageRootLink(db, input(), signal, open)).toMatchObject({linked: 0, alreadyLinked: 2, missing: 0})
+    })
+
+    it('keeps exact paths for their own cards and does not guess between equal candidates', async () => {
+      const lost = card('a/clip.mp4', 10)
+      const owner = card('b/clip.mp4', 10)
+      put('b/clip.mp4', 'same-bytes')
+      const taken = await previewStorageRootLink(db, input(), signal, open)
+      expect(taken.items.find(item => item.mediaId === owner.id)?.status).toBe('linked')
+      expect(taken.items.find(item => item.mediaId === lost.id)?.status).toBe('occupied')
+
+      put('c/clip.mp4', 'same-bytes')
+      put('d/clip.mp4', 'same-bytes')
+      expect((await previewStorageRootLink(db, input(), signal, open)).items.find(item => item.mediaId === lost.id)?.status).toBe('ambiguous')
+      put('moved/a/clip.mp4', 'same-bytes')
+      expect((await previewStorageRootLink(db, input(), signal, open)).items.find(item => item.mediaId === lost.id))
+        .toMatchObject({status: 'linked', difference: 'path', toPath: path.join(nasRoot, 'moved/a/clip.mp4')})
+    })
+
+    it('does not link by name alone or link an empty file', async () => {
+      card('old/clip.mp4', 10)
+      card('empty.mp4', 10)
+      put('new/clip.mp4', 'different-size')
+      put('empty.mp4', '')
+      expect(await previewStorageRootLink(db, input(), signal, open)).toMatchObject({linked: 0, sizeMismatch: 2})
+    })
+
+    it('skips unreadable subfolders while looking for moved files', async () => {
+      card('old/clip.mp4', 10)
+      put('new/clip.mp4', 'same-bytes')
+      put('private/other.mp4', 'x')
+      const guarded: MappingOpen = async (current, alias, abort) => {
+        const opened = await open(current, alias, abort)
+        const {adapter} = opened
+        return {...opened, adapter: {...adapter, async list(key, token, listSignal) {
+          if (path.basename(key) === 'private') throw Object.assign(new Error('denied'), {code: 'EACCES'})
+          return adapter.list(key, token, listSignal)
+        }}}
+      }
+      expect(await previewStorageRootLink(db, input(), signal, guarded)).toMatchObject({linked: 1, inexact: 1})
+    })
+  })
 })

@@ -9,6 +9,7 @@ import {listLocalVolumes} from '../services/mediaSources/localVolumeIdentity'
 import {
   confirmStorageRootLink, listStorageSources, previewStorageRootLink, setPreferredStorageAlias,
 } from '../services/mediaSources/sourceRootMapping'
+import {previewSourceRootReplace, replaceSourceRoot} from '../services/mediaSources/sourceRootReplace'
 import {
   acceptSourceRootSuggestion, dismissSourceRootSuggestion, listSourceRootSuggestions, refreshSourceRootSuggestions,
 } from '../services/mediaSources/sourceRootSuggest'
@@ -25,8 +26,11 @@ const MapSchema = z.object({
   name: z.string().trim().max(200).optional(),
   sample: z.boolean().optional(),
   direction: z.enum(['forward', 'auto']).optional(),
+  loose: z.boolean().optional(),
   suggestionId: z.string().uuid().optional(),
 }).strict()
+
+const ReplaceSchema = z.object({left: AliasSchema, right: AliasSchema}).strict()
 
 export default function registerSourceRootMapping(app: Express, db: ApiDb) {
   const router = express.Router()
@@ -104,17 +108,29 @@ export default function registerSourceRootMapping(app: Express, db: ApiDb) {
       previousConnections,
     })
   }))
-  router.post('/preview', express.json(), withAbort(120_000, async (req, res, signal) => {
+  // Cloud sources and non-strict matching may have to list the whole new location.
+  router.post('/preview', express.json(), withAbort(300_000, async (req, res, signal) => {
     const input = MapSchema.parse(req.body)
     requireRemote(input)
     res.json(await previewStorageRootLink(db, input, signal))
   }))
-  router.post('/confirm', express.json(), withAbort(300_000, async (req, res, signal) => {
+  router.post('/confirm', express.json(), withAbort(600_000, async (req, res, signal) => {
     const input = MapSchema.parse(req.body)
     requireRemote(input)
     const result = await confirmStorageRootLink(db, input, signal)
     if (input.suggestionId) acceptSourceRootSuggestion(db, input.suggestionId)
     res.json(result)
+  }))
+  // Only a few files are looked up, so these do not depend on the library size.
+  router.post('/replace/preview', express.json(), withAbort(120_000, async (req, res, signal) => {
+    const input = ReplaceSchema.parse(req.body)
+    requireRemote(input)
+    res.json(await previewSourceRootReplace(db, input, signal))
+  }))
+  router.post('/replace', express.json(), withAbort(120_000, async (req, res, signal) => {
+    const input = ReplaceSchema.parse(req.body)
+    requireRemote(input)
+    res.json(await replaceSourceRoot(db, input, signal))
   }))
   router.post('/:id/preference', express.json(), handle((req, res) => {
     const aliasId = z.object({aliasId: z.string().uuid().nullable()}).strict().parse(req.body).aliasId

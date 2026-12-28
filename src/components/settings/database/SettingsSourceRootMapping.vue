@@ -130,6 +130,19 @@
 
     <div class="source-mapping__controls" :class="{'source-mapping__controls--minimal': minimal}">
     <div class="source-mapping__sample-row">
+    <v-switch v-model="loose" color="primary" hide-details inset :disabled="pending"
+      class="settings-switch settings-switch--with-description source-mapping__sample"
+      data-testid="source-mapping-loose">
+      <template #label>
+        <span class="d-flex flex-column ml-4">
+          <span class="text-body-1 text-high-emphasis">{{ t('sourceMapping.loose') }}</span>
+          <span v-if="!minimal" class="text-caption text-medium-emphasis mt-1">{{ t('sourceMapping.loose_hint') }}</span>
+        </span>
+      </template>
+    </v-switch>
+    <SettingsInfoHint v-if="minimal" :text="t('sourceMapping.loose_hint')" />
+    </div>
+    <div class="source-mapping__sample-row">
     <v-switch v-model="sample" color="primary" hide-details inset :disabled="pending"
       class="settings-switch settings-switch--with-description source-mapping__sample"
       data-testid="source-mapping-sample">
@@ -153,7 +166,12 @@
         :loading="pending && action === 'confirm'" :disabled="pending || !canConfirm" @click="confirm">
         {{ t('sourceMapping.confirm') }}
       </v-btn>
-      <v-btn v-if="pending && (action === 'preview' || action === 'confirm')" variant="tonal" color="error" rounded="lg"
+      <v-btn v-tooltip:top="t('sourceMapping.replace.hint')" variant="tonal" rounded="lg" prepend-icon="mdi-folder-swap-outline"
+        data-testid="source-root-replace" :loading="pending && action === 'replace-preview'"
+        :disabled="pending || !canReplace" @click="previewReplace">
+        {{ t('sourceMapping.replace.action') }}
+      </v-btn>
+      <v-btn v-if="pending && ['preview', 'confirm', 'replace-preview'].includes(action)" variant="tonal" color="error" rounded="lg"
         prepend-icon="mdi-stop" data-testid="source-root-mapping-stop" @click="stop">
         {{ t('common.stop') }}
       </v-btn>
@@ -164,6 +182,62 @@
     <v-alert v-if="error" type="error" variant="tonal" density="compact" class="source-mapping__alert" role="alert">{{ error }}</v-alert>
 
     </Teleport>
+    <v-alert v-if="replacedCount !== null" type="success" variant="tonal" density="compact" class="source-mapping__alert"
+      role="status" data-testid="source-root-replace-done">
+      {{ t('sourceMapping.replace.done', {count: formatCount(replacedCount)}) }}
+    </v-alert>
+    <section v-if="replacement && replaceKey === rootsKey" class="root-replace" data-testid="source-root-replace-preview">
+      <header class="root-replace__head">
+        <span class="source-mapping__side-icon"><v-icon size="18" aria-hidden="true">mdi-folder-swap-outline</v-icon></span>
+        <div>
+          <strong>{{ t('sourceMapping.replace.title') }}</strong>
+          <p>{{ t('sourceMapping.replace.safe') }}</p>
+        </div>
+      </header>
+
+      <p v-if="!replacement.total && !replacement.occupied" class="root-replace__note">
+        <v-icon size="18" aria-hidden="true">mdi-information-outline</v-icon>
+        <span>{{ t('sourceMapping.no_library_files') }}</span>
+      </p>
+      <div v-else class="root-replace__stats">
+        <div v-for="stat in replaceStats" :key="stat.key" class="root-replace__stat" :class="stat.tone && 'root-replace__stat--' + stat.tone">
+          <v-icon size="20" aria-hidden="true">{{ stat.icon }}</v-icon>
+          <div>
+            <strong>{{ stat.value }}</strong>
+            <span>{{ t('sourceMapping.replace.stats.' + stat.key) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="replaceExample.length" class="root-replace__example">
+        <span class="root-replace__caption">{{ t('sourceMapping.replace.example') }}</span>
+        <div v-for="row in replaceExample" :key="row.key" class="root-replace__path" :class="'root-replace__path--' + row.key">
+          <span class="root-replace__label">{{ t('sourceMapping.replace.' + row.key) }}</span>
+          <span class="root-replace__source"><v-icon size="14" aria-hidden="true">{{ row.icon }}</v-icon>{{ row.source }}</span>
+          <span class="root-replace__file" :title="formatDisplayPath(row.path)">{{ formatDisplayPath(row.path) }}</span>
+        </div>
+      </div>
+
+      <p v-if="replacement.total && replacement.found < replacement.checked" class="root-replace__note"
+        :class="replacement.found ? 'root-replace__note--warning' : 'root-replace__note--error'" role="status">
+        <v-icon size="18" aria-hidden="true">mdi-alert-outline</v-icon>
+        <span>{{ replacement.found
+          ? t('sourceMapping.replace.partial', {missing: replacement.checked - replacement.found, checked: replacement.checked})
+          : t('sourceMapping.replace.not_confirmed') }}</span>
+        <v-btn v-if="replacement.missing.length" size="small" variant="tonal" rounded="lg" class="root-replace__note-action"
+          data-testid="source-root-missing-open" @click="missingOpen = true">
+          {{ t('sourceMapping.replace.show_missing') }}
+        </v-btn>
+      </p>
+
+      <div class="source-mapping__actions">
+        <v-btn variant="text" rounded="lg" :disabled="pending" @click="replacement = null">{{ t('common.cancel') }}</v-btn>
+        <v-btn v-if="replacement.total" variant="flat" color="primary" rounded="lg" prepend-icon="mdi-check" data-testid="source-root-replace-apply"
+          :loading="pending && action === 'replace'" :disabled="pending || !replacement.found" @click="applyReplace">
+          {{ t('sourceMapping.replace.apply') }}
+        </v-btn>
+      </div>
+    </section>
     <div v-if="report" class="source-mapping__report" data-testid="source-root-mapping-report">
       <div class="source-mapping__stats">
         <template v-for="stat in reportStats" :key="stat.key">
@@ -182,12 +256,22 @@
       </div>
       <p v-if="!canConfirm && report" class="source-mapping__stale">{{ t('sourceMapping.preview_stale') }}</p>
       <p v-if="!report.items.length" class="text-caption text-medium-emphasis">{{ t('sourceMapping.no_library_files') }}</p>
+      <details v-if="inexactItems.length" class="source-mapping__problems" data-testid="source-mapping-inexact">
+        <summary>{{ t('sourceMapping.loose_items', {count: report.inexact || inexactItems.length}) }}</summary>
+        <ul>
+          <li v-for="item in inexactItems" :key="item.mediaId + ':' + item.toPath">
+            <span class="source-mapping__status">{{ t('sourceMapping.difference.' + item.difference) }}</span>
+            <span class="source-mapping__path">{{ formatDisplayPath(item.fromPath) }} → {{ formatDisplayPath(item.toPath) }}</span>
+          </li>
+        </ul>
+        <p v-if="report.truncated" class="text-caption">{{ t('sourceMapping.report_truncated', {count: report.items.length}) }}</p>
+      </details>
       <details v-if="problemItems.length" class="source-mapping__problems">
         <summary>{{ t('sourceMapping.report_items', {count: problemItems.length}) }}</summary>
         <ul>
           <li v-for="item in problemItems" :key="item.mediaId + ':' + item.relativePath">
             <span class="source-mapping__status" :class="'source-mapping__status--' + item.status">{{ t('sourceMapping.status.' + item.status) }}</span>
-            <span class="source-mapping__path" :title="item.fromPath + ' → ' + item.toPath">{{ item.relativePath }}</span>
+            <span class="source-mapping__path" :title="formatDisplayPath(item.fromPath) + ' → ' + formatDisplayPath(item.toPath)">{{ item.relativePath }}</span>
           </li>
         </ul>
         <p v-if="report.truncated" class="text-caption">{{ t('sourceMapping.report_truncated', {count: report.items.length}) }}</p>
@@ -213,22 +297,26 @@
       </article>
     </div>
 
+    <DialogRootReplaceMissing v-if="replacement" v-model="missingOpen" :files="replacement.missing" :checked="replacement.checked" />
     <DialogBrowseFolder v-if="browserOpen" v-model="browserOpen" :initial-path="browserPath"
       :directory-loader="browserLoader" :path-titles="browserTitles" @confirm="applyBrowsedFolder" />
   </section>
 </template>
 
 <script setup lang="ts">
+import {formatDisplayPath} from '@/utils/displayPath'
 import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {apiClient} from '@/services/apiClient'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
+import DialogRootReplaceMissing from './DialogRootReplaceMissing.vue'
 import SettingsInfoHint from '@/components/settings/SettingsInfoHint.vue'
 import {listCloudFolders} from '@/services/cloudFolderBrowse'
 import {listNasDirectory, nasBrowserPath, nasRelativePath} from '@/services/nasBrowse'
 import type {BrowseDirectoryLoader} from '@/services/typedApi/browse'
-import type {SourceRootLinkItem, SourceRootLinkReport, SourceRootSuggestion, StorageAliasInput, StorageSource} from '@shared/sourceRootMapping'
+import type {SourceRootLinkItem, SourceRootLinkReport, SourceRootReplacePreview, SourceRootReplaceResult, SourceRootSuggestion, StorageAliasInput, StorageSource} from '@shared/sourceRootMapping'
 import type {NasConnection} from '@shared/nas'
+import {parseNasMediaPath} from '@shared/remoteMedia'
 import type {CloudAccount} from '@shared/cloudAccounts'
 import {compactListProps, compactMenuProps} from '@/utils/compactFrostedSelect'
 import '@/assets/styles/compact-frosted-select.css'
@@ -257,12 +345,17 @@ const sides = reactive<Record<Side, {source: string; root: string; label: string
 })
 let initialized = false
 const sample = ref(false)
+const loose = ref(false)
 const pending = ref(false)
-const action = ref<'refresh' | 'preview' | 'confirm' | 'dismiss' | ''>('')
+const action = ref<'refresh' | 'preview' | 'confirm' | 'dismiss' | 'replace-preview' | 'replace' | ''>('')
 const error = ref('')
 const suggestionError = ref(false)
 const report = ref<SourceRootLinkReport | null>(null)
 const previewKey = ref('')
+const replacement = ref<SourceRootReplacePreview | null>(null)
+const replaceKey = ref('')
+const missingOpen = ref(false)
+const replacedCount = ref<number | null>(null)
 const sources = ref<StorageSource[]>([])
 const suggestions = ref<SourceRootSuggestion[]>([])
 const suggestionId = ref('')
@@ -329,8 +422,13 @@ const payload = () => ({
   right: sideAlias('right'),
   direction: 'forward' as const,
   sample: sample.value,
+  ...(loose.value ? {loose: true} : {}),
   ...(suggestionId.value ? {suggestionId: suggestionId.value} : {}),
 })
+const roots = () => ({left: sideAlias('left'), right: sideAlias('right')})
+const rootsKey = computed(() => JSON.stringify(roots()))
+// Cloud files are saved by ID, so their paths cannot be derived from a folder.
+const canReplace = computed(() => canPreview.value && Object.values(roots()).every(alias => alias.kind === 'local' || alias.kind === 'nas'))
 const formKey = computed(() => JSON.stringify(payload()))
 const canConfirm = computed(() => Boolean(report.value && previewKey.value === formKey.value))
 const reportStats = computed(() => {
@@ -338,6 +436,7 @@ const reportStats = computed(() => {
   if (!current) return []
   return [
     {key: 'linked', value: current.linked, alert: false},
+    ...(current.inexact ? [{key: 'inexact', value: current.inexact, alert: false}] : []),
     {key: 'alreadyLinked', value: current.alreadyLinked, alert: false},
     {key: 'missing', value: current.missing, alert: true},
     {key: 'sizeMismatch', value: current.sizeMismatch, alert: true},
@@ -348,6 +447,7 @@ const reportStats = computed(() => {
 })
 const reportIcons: Record<string, string> = {
   linked: 'mdi-link-variant',
+  inexact: 'mdi-file-compare',
   alreadyLinked: 'mdi-check-all',
   missing: 'mdi-file-question-outline',
   sizeMismatch: 'mdi-resize',
@@ -355,6 +455,7 @@ const reportIcons: Record<string, string> = {
   sampleMismatch: 'mdi-file-alert-outline',
   ambiguous: 'mdi-file-question-outline',
 }
+const inexactItems = computed(() => (report.value?.items || []).filter(item => item.status === 'linked' && item.difference))
 const problemItems = computed(() => (report.value?.items || []).filter((item: SourceRootLinkItem) => item.status !== 'linked' && item.status !== 'already_linked'))
 
 const aliasIcon = (alias: StorageAliasInput) => {
@@ -374,6 +475,33 @@ const aliasItems = (source: StorageSource) => [
   {title: t('sourceMapping.automatic'), value: null},
   ...source.aliases.map(alias => ({title: aliasPath(alias), value: alias.id})),
 ]
+
+const formatCount = (value: number) => new Intl.NumberFormat().format(value)
+const replaceStats = computed(() => {
+  const current = replacement.value
+  if (!current) return []
+  return [
+    {key: 'total', value: formatCount(current.total), icon: 'mdi-file-multiple-outline', tone: 'primary'},
+    ...(current.checked ? [{
+      key: 'checked', value: `${current.found} / ${current.checked}`, icon: 'mdi-file-search-outline',
+      tone: current.found === current.checked ? 'success' : current.found ? 'warning' : 'error',
+    }] : []),
+    ...(current.occupied ? [{key: 'occupied', value: formatCount(current.occupied), icon: 'mdi-file-lock-outline', tone: ''}] : []),
+  ]
+})
+/** Saved remote paths are URL-encoded and start with a connection ID; show them the way folders are named. */
+const readablePath = (value: string, side: Side) => {
+  const alias = sideAlias(side)
+  const nas = parseNasMediaPath(value)
+  return {
+    icon: aliasIcon(alias), path: nas?.relativePath ?? value,
+    source: alias.kind === 'local' ? t('sourceMapping.replace.local') : connectionName(alias) || t('sourceMapping.previous_connection'),
+  }
+}
+const replaceExample = computed(() => {
+  const example = replacement.value?.example
+  return example ? [{key: 'before', ...readablePath(example.from, 'left')}, {key: 'after', ...readablePath(example.to, 'right')}] : []
+})
 
 async function load() {
   const [mapping, matches, nas, cloud, hints] = await Promise.all([
@@ -443,6 +571,10 @@ async function run(next: typeof action.value, work: (signal: AbortSignal) => Pro
     const code = (err as {response?: {data?: {code?: string}}})?.response?.data?.code
     error.value = code === 'destination_unavailable' ? t('sourceMapping.destination_unavailable')
       : code === 'cloud_folder_not_cataloged' ? t('sourceMapping.cloud_folder_not_cataloged')
+      : code === 'replace_not_confirmed' ? t('sourceMapping.replace.not_confirmed')
+      : code === 'overlapping_roots' ? t('sourceMapping.replace.overlapping')
+      : code === 'source_busy' ? t('sourceMapping.replace.busy')
+      : next === 'replace' || next === 'replace-preview' ? t('sourceMapping.replace.failed')
       : t('sourceMapping.failed')
   } finally {
     if (abort === controller) abort = null
@@ -472,7 +604,7 @@ async function dismiss(id: string) {
 }
 
 async function preview() {
-  report.value = null; previewKey.value = ''
+  replacement.value = null; replacedCount.value = null; report.value = null; previewKey.value = ''
   await run('preview', async signal => {
     report.value = (await apiClient.post<SourceRootLinkReport>('/api/source-mapping/preview', payload(), requestConfig(signal))).data
     previewKey.value = formKey.value
@@ -486,6 +618,26 @@ async function confirm() {
     previewKey.value = formKey.value
     emit('mappingChanged')
     suggestionId.value = ''
+    await load()
+  })
+}
+
+async function previewReplace() {
+  missingOpen.value = false
+  report.value = null; previewKey.value = ''; replacement.value = null; replacedCount.value = null
+  await run('replace-preview', async signal => {
+    const key = rootsKey.value
+    replacement.value = (await apiClient.post<SourceRootReplacePreview>('/api/source-mapping/replace/preview', roots(), requestConfig(signal))).data
+    replaceKey.value = key
+  })
+}
+
+async function applyReplace() {
+  await run('replace', async signal => {
+    const result = await apiClient.post<SourceRootReplaceResult>('/api/source-mapping/replace', roots(), requestConfig(signal))
+    replacement.value = null
+    replacedCount.value = result.data.updated
+    emit('mappingChanged')
     await load()
   })
 }
@@ -584,6 +736,41 @@ onBeforeUnmount(() => { abort?.abort() })
 .source-mapping__sample :deep(.v-label) { opacity: 1; white-space: normal; overflow-wrap: anywhere; }
 .source-mapping__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .source-mapping__report { display: grid; gap: 10px; }
+.root-replace { display: grid; gap: 14px; padding: 16px; border: 1px solid rgba(var(--v-theme-primary), .2); border-radius: 16px; background: rgb(var(--v-theme-surface)); container-type: inline-size; }
+.root-replace p { margin: 0; }
+.root-replace__head { display: flex; align-items: center; gap: 10px; }
+.root-replace__head strong { display: block; font-size: .875rem; line-height: 1.4; }
+.root-replace__head p { font-size: .75rem; line-height: 1.45; color: rgba(var(--v-theme-on-surface), .6); }
+.root-replace__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.root-replace__stat { --tone: var(--v-theme-on-surface); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(var(--tone), .06); }
+.root-replace__stat > .v-icon { color: rgb(var(--tone)); }
+.root-replace__stat strong { display: block; font-size: 1.25rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.root-replace__stat span { display: block; font-size: .75rem; line-height: 1.35; color: rgba(var(--v-theme-on-surface), .65); }
+.root-replace__stat--primary { --tone: var(--v-theme-primary); }
+.root-replace__stat--success { --tone: var(--v-theme-success); }
+.root-replace__stat--warning { --tone: var(--v-theme-warning); }
+.root-replace__stat--error { --tone: var(--v-theme-error); }
+.root-replace__example { display: grid; gap: 6px; }
+.root-replace__caption { font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); }
+.root-replace__path { display: grid; grid-template-columns: 48px minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(var(--v-theme-on-surface), .035); }
+.root-replace__path--after { background: rgba(var(--v-theme-primary), .07); }
+.root-replace__label { font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); }
+.root-replace__source { display: inline-flex; align-items: center; gap: 5px; max-width: 180px; padding: 2px 8px; border-radius: 999px; font-size: .75rem; overflow-wrap: anywhere; background: rgba(var(--v-theme-on-surface), .06); }
+.root-replace__file { min-width: 0; font-size: .8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.root-replace__note { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; font-size: .8125rem; line-height: 1.45; background: rgba(var(--v-theme-on-surface), .04); }
+.root-replace__note > span { flex: 1; min-width: 0; }
+.root-replace__note-action { flex-shrink: 0; align-self: center; }
+.root-replace__note--warning { background: rgba(var(--v-theme-warning), .1); }
+.root-replace__note--warning > .v-icon { color: rgb(var(--v-theme-warning)); }
+.root-replace__note--error { background: rgba(var(--v-theme-error), .08); }
+.root-replace__note--error > .v-icon { color: rgb(var(--v-theme-error)); }
+@container (max-width: 560px) {
+  .root-replace__path { grid-template-columns: auto minmax(0, 1fr); }
+  .root-replace__note { flex-wrap: wrap; }
+  .root-replace__note > span { flex-basis: calc(100% - 28px); }
+  .root-replace__source { justify-self: start; }
+  .root-replace__file { grid-column: 1 / -1; }
+}
 .source-mapping__stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .source-mapping__stat { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(var(--v-theme-on-surface), .035); }
 .source-mapping__stat strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }

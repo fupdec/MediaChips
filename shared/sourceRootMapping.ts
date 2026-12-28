@@ -24,6 +24,8 @@ export type SourceRootMapInput = {
   name?: string
   /** Match library records on the left against files on the right. Auto chooses the side recorded in the library. */
   direction?: 'forward' | 'auto'
+  /** Also accept moved files (same name and size) and files with another size at the same relative path. */
+  loose?: boolean
 }
 
 export type SourceRootLinkStatus = 'linked' | 'already_linked' | 'missing' | 'size_mismatch' | 'occupied' | 'sample_mismatch' | 'ambiguous'
@@ -36,6 +38,8 @@ export type SourceRootLinkItem = {
   status: SourceRootLinkStatus
   size?: number
   otherSize?: number
+  /** What differs in a non-strict match: the file size or the folder. */
+  difference?: 'size' | 'path'
 }
 
 export type SourceRootLinkReport = {
@@ -46,6 +50,8 @@ export type SourceRootLinkReport = {
   occupied: number
   sampleMismatch: number
   ambiguous?: number
+  /** How many of the linked files are non-strict matches. */
+  inexact?: number
   items: SourceRootLinkItem[]
   truncated: boolean
 }
@@ -68,3 +74,26 @@ export type SourceRootSuggestion = {
   /** The right side contains the library records when the left side has none. */
   reversed?: boolean
 }
+
+export type SourceRootReplaceMissing = {
+  /** Path relative to both roots. */
+  path: string
+  reason: 'missing' | 'size' | 'unreadable'
+  savedSize?: number
+  foundSize?: number
+}
+
+/** Replacing a root rewrites saved paths only; a few files are looked up to confirm the new root. */
+export type SourceRootReplacePreview = {
+  /** Library files whose path will change. */
+  total: number
+  /** Files left alone because another card already uses the new path. */
+  occupied: number
+  checked: number
+  found: number
+  /** Sampled files that were not confirmed in the new location. */
+  missing: SourceRootReplaceMissing[]
+  example?: {from: string; to: string}
+}
+
+export type SourceRootReplaceResult = {updated: number; occupied: number; checked: number; found: number}

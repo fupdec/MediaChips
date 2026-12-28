@@ -119,7 +119,8 @@ export function createDestinationIndex(db: ApiDb, alias: StorageAliasInput, sign
     return found
   }
 
-  function inventory(): Promise<IndexedFile[]> {
+  /** `skipUnreadable` ignores inaccessible subfolders (system folders on a volume root); the root itself must be readable. */
+  function inventory(skipUnreadable = false): Promise<IndexedFile[]> {
     if (!all) all = (async () => {
       const result: IndexedFile[] = []
       const pending = [{key: root, relativePath: ''}]
@@ -130,7 +131,14 @@ export function createDestinationIndex(db: ApiDb, alias: StorageAliasInput, sign
         const current = pending.pop()!
         if (seen.has(current.key)) continue
         seen.add(current.key)
-        for (const entry of await list(current.key)) {
+        let entries: SourceObject[]
+        try { entries = await list(current.key) }
+        catch (err) {
+          signal.throwIfAborted()
+          if (!skipUnreadable || current.key === root || (err as {code?: string}).code === 'catalog_too_large') throw err
+          continue
+        }
+        for (const entry of entries) {
           if (++count > 500_000) throw sourceError('catalog_too_large')
           const relativePath = joinRemoteRoot(current.relativePath, entry.name)
           if (entry.isDirectory) pending.push({key: entry.resourceKey, relativePath})

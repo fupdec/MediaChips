@@ -2,10 +2,15 @@ import {afterEach, expect, it, vi} from 'vitest'
 import {createApp, nextTick, type App} from 'vue'
 import SettingsSourceRootMapping from './SettingsSourceRootMapping.vue'
 
-const {stub, field, select, button, chip, api} = await vi.hoisted(async () => {
+const {stub, toggle, field, select, button, chip, api} = await vi.hoisted(async () => {
   const {h} = await import('vue')
   return {
     stub: {setup: (_: unknown, {slots}: any) => () => h('div', slots.default?.())},
+    toggle: {
+      props: {modelValue: Boolean},
+      emits: ['update:modelValue'],
+      setup: (props: any, {slots, emit}: any) => () => h('div', {onClick: () => emit('update:modelValue', !props.modelValue)}, slots.label?.()),
+    },
     field: {
       props: {modelValue: null, label: String, clearable: Boolean},
       emits: ['update:modelValue'],
@@ -47,7 +52,7 @@ vi.mock('vuetify/lib/components/VBtn/index.mjs', () => ({VBtn: button}))
 vi.mock('vuetify/lib/components/VChip/index.mjs', () => ({VChip: chip}))
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => ({VIcon: stub}))
 vi.mock('vuetify/lib/components/VAlert/index.mjs', () => ({VAlert: stub}))
-vi.mock('vuetify/lib/components/VSwitch/index.mjs', () => ({VSwitch: stub}))
+vi.mock('vuetify/lib/components/VSwitch/index.mjs', () => ({VSwitch: toggle}))
 vi.mock('vuetify/lib/components/VList/index.mjs', () => ({VListItem: stub}))
 vi.mock('vuetify/lib/components/VTooltip/index.mjs', async () => {
   const {h} = await import('vue')
@@ -55,6 +60,12 @@ vi.mock('vuetify/lib/components/VTooltip/index.mjs', async () => {
     setup: (_: unknown, {slots}: any) => () => h('div', {'data-tooltip': ''}, [slots.activator?.({props: {}}), h('span', {hidden: true}, slots.default?.())]),
   }}
 })
+vi.mock('vuetify/lib/components/VDialog/index.mjs', async () => {
+  const {h} = await import('vue')
+  return {VDialog: {props: ['modelValue'], setup: (props: any, {slots}: any) => () => props.modelValue ? h('div', slots.default?.()) : null}}
+})
+vi.mock('vuetify/lib/components/VCard/index.mjs', () => ({VCard: stub, VCardText: stub}))
+vi.mock('@/components/elements/DialogHeader.vue', () => ({default: stub}))
 vi.mock('vuetify/lib/directives/index.mjs', () => ({Tooltip: {}}))
 vi.mock('@/components/dialogs/DialogBrowseFolder.vue', () => ({default: stub}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string, values?: Record<string, unknown>) => values ? `${key}:${JSON.stringify(values)}` : key})}))
@@ -320,4 +331,77 @@ it.each([
   await flush()
   expect(api.post).toHaveBeenLastCalledWith('/api/source-mapping/preview',
     {...expected, left: expected.right, right: expected.left}, expect.anything())
+})
+
+it('requests non-strict matching only when enabled and lists such matches separately', async () => {
+  api.get.mockImplementation(async (url: string) => {
+    if (url === '/api/source-mapping') return {data: {sources: []}}
+    if (url === '/api/source-mapping/matches') return {data: {suggestions: []}}
+    if (url === '/api/nas/connections' || url === '/api/cloud-accounts') return {data: []}
+    if (url === '/api/source-mapping/suggestions') return {data: {volumes: []}}
+    throw new Error(url)
+  })
+  api.post.mockResolvedValue({data: {
+    linked: 1, inexact: 1, alreadyLinked: 0, missing: 0, sizeMismatch: 0, occupied: 0, sampleMismatch: 0, truncated: false,
+    items: [{mediaId: 1, relativePath: 'b/clip.mp4', fromPath: '/old/a/clip.mp4', toPath: '/new/b/clip.mp4', status: 'linked', difference: 'path'}],
+  }})
+  await mount()
+  const roots = host.querySelectorAll<HTMLInputElement>('[data-label="sourceMapping.local_root"]')
+  for (const [index, value] of ['/old', '/new'].entries()) {
+    roots[index].value = value
+    roots[index].dispatchEvent(new Event('input'))
+  }
+  await flush()
+  const button = (name: string) => [...host.querySelectorAll('button')].find(element => element.textContent?.includes(name))!
+  button('sourceMapping.preview').click()
+  await flush()
+  expect(api.post.mock.lastCall?.[1]).not.toHaveProperty('loose')
+
+  host.querySelector<HTMLElement>('[data-testid="source-mapping-loose"]')!.click()
+  await flush()
+  expect(button('sourceMapping.confirm').disabled).toBe(true)
+  button('sourceMapping.preview').click()
+  await flush()
+  expect(api.post.mock.lastCall?.[1]).toMatchObject({loose: true, sample: false})
+  const matches = host.querySelector('[data-testid="source-mapping-inexact"]')
+  expect(matches?.textContent).toContain('sourceMapping.difference.path')
+  expect(matches?.textContent).toContain('/old/a/clip.mp4 → /new/b/clip.mp4')
+})
+
+it('replaces a root after showing how many paths change', async () => {
+  api.get.mockImplementation(async (url: string) => {
+    if (url === '/api/nas/connections') return {data: [{id: 'bf3bd043-6e5f-4288-a6da-557a229e6b75', name: 'Media', protocol: 'webdav', root: '/'}]}
+    if (url === '/api/cloud-accounts') return {data: []}
+    return {data: {sources: [], suggestions: [], volumes: [{rootKey: '/Volumes/Media', label: 'Media'}]}}
+  })
+  api.post.mockImplementation(async (url: string) => ({data: url.endsWith('/preview')
+    ? {total: 18000, occupied: 0, checked: 12, found: 9, missing: [{path: 'A B/gone.mp4', reason: 'missing'}, {path: 'big.mp4', reason: 'size', savedSize: 10, foundSize: 25}], example: {from: '/Volumes/Media/A B/#1.mp4', to: 'nas://bf3bd043-6e5f-4288-a6da-557a229e6b75/A%20B/%231.mp4'}}
+    : {updated: 18000, occupied: 0, checked: 12, found: 12}}))
+  await mount()
+  ;[...host.querySelectorAll('button')].find(item => item.textContent?.includes('Media'))?.click()
+  await flush()
+  host.querySelector<HTMLButtonElement>('[data-testid="source-root-replace"]')!.click()
+  await flush()
+  const summary = host.querySelector('[data-testid="source-root-replace-preview"]')!.textContent!
+  expect(summary).toContain(new Intl.NumberFormat().format(18000))
+  expect(summary).toContain('9 / 12')
+  expect(summary).toContain('sourceMapping.replace.partial:{"missing":3,"checked":12}')
+  // The saved URL is shown as a connection name and a plain path.
+  expect(summary).toContain('A B/#1.mp4')
+  expect(summary).not.toContain('%20')
+  expect(summary).not.toContain('nas://')
+  expect(host.querySelector('[data-testid="source-root-missing-list"]')).toBeNull()
+  host.querySelector<HTMLButtonElement>('[data-testid="source-root-missing-open"]')!.click()
+  await flush()
+  const missing = host.querySelector('[data-testid="source-root-missing-list"]')!.textContent!
+  expect(missing).toContain('gone.mp4')
+  expect(missing).toContain('sourceMapping.replace.reasons.missing')
+  expect(missing).toContain('sourceMapping.replace.sizes:{"saved":"10","found":"25"}')
+  expect(api.post).toHaveBeenCalledTimes(1)
+  host.querySelector<HTMLButtonElement>('[data-testid="source-root-replace-apply"]')!.click()
+  await flush()
+  expect(api.post).toHaveBeenLastCalledWith('/api/source-mapping/replace', {
+    left: {kind: 'local', rootKey: '/Volumes/Media'}, right: {kind: 'nas', connectionId: 'bf3bd043-6e5f-4288-a6da-557a229e6b75', rootKey: ''},
+  }, expect.objectContaining({timeout: 0}))
+  expect(host.querySelector('[data-testid="source-root-replace-done"]')?.textContent).toContain(new Intl.NumberFormat().format(18000))
 })
