@@ -99,6 +99,25 @@ describe('useItemPreviewTimelineFrames', () => {
     expect(storyUsesThumbFallback.value).toBe(false)
   })
 
+  it.each([true, false])('shows only saved NAS hover frames (sprite exists: %s)', async (exists) => {
+    const createGrid = vi.fn(async () => {})
+    const api = useItemPreviewTimelineFrames({
+      media: {id: 7, path: 'nas://12345678-1234-4321-abcd-123456789abc/video.mp4'} as never,
+      isFileExists: true, isMounted: true, isViewTimeline: false,
+      showTimelinePreview: true, mediaDuration: 100, durationLabel: '01:40',
+      mediaAspectRatio: 16 / 9, isTaskRunning: false, mediaPath: '/media',
+      itemsView: 1, previewActive: true, thumb: '/poster.jpg',
+      resolveThumbFallback: () => '/poster.jpg', getImg: async () => {},
+      runImageProbe: async () => exists, createGrid,
+      getStoryEl: () => null, getStoryWrapperEl: () => null,
+    })
+    await api.initFrames()
+    await nextTick()
+    expect(api.hoverFramesReady.value).toBe(exists)
+    expect(Boolean(api.hoverGridSheetStyle.value)).toBe(exists)
+    expect(createGrid).not.toHaveBeenCalled()
+  })
+
   it('uses the remote poster in timeline view without requesting or generating a sprite', async () => {
     const getImg = vi.fn(async () => {})
     const runImageProbe = vi.fn(async () => false)

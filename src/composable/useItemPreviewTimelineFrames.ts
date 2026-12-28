@@ -190,7 +190,9 @@ export function useItemPreviewTimelineFrames(options: ItemPreviewTimelineFramesO
       && toValue(options.media)?.path === media?.path
       && toValue(options.mediaPath) === mediaPath
     if (!media?.id) return false
-    if (isRemoteMediaPath(media.path)) {
+    // Remote hover may use a saved sprite, but must never start extraction.
+    const remote = isRemoteMediaPath(media.path)
+    if (remote && !toValue(options.showTimelinePreview)) {
       storyUsesThumbFallback.value = true
       gridSpriteUrl.value = null
       return false
@@ -222,7 +224,7 @@ export function useItemPreviewTimelineFrames(options: ItemPreviewTimelineFramesO
         storyUsesThumbFallback.value = true
         gridSpriteUrl.value = null
       }
-      if (!hasGrid && options.createGrid && media.path) {
+      if (!hasGrid && !remote && options.createGrid && media.path) {
         if (!gridGenerationPromise) {
           gridGenerationPromise = options.createGrid(String(media.path), `${media.id}.jpg`)
             .catch(() => undefined)

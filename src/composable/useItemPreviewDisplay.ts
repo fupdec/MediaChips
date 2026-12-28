@@ -13,6 +13,12 @@ import {
 } from '@/services/formatUtils'
 import {getMediaAspectRatio} from '@/utils/gridLayout'
 
+export function resolveHoverMode(setting: string, localAvailable: boolean, gridAvailable: boolean) {
+  if (setting !== 'video' && setting !== 'timeline') return 'none'
+  if (localAvailable) return setting
+  return gridAvailable ? 'timeline' : 'none'
+}
+
 export type PreviewHost = 'grid' | 'embedded' | 'compact'
 
 export type PreviewContainerClassesInput = {

@@ -35,7 +35,7 @@ export function disposeWebVideo(video: HTMLVideoElement | null) {
   hlsSpeeds.delete(video)
 }
 
-export async function prepareWebVideoPlayback(mediaId: number, options: {quality?: number | null; fresh?: boolean; path?: string; copies?: boolean; signal?: AbortSignal} = {}) {
+export async function prepareWebVideoPlayback(mediaId: number, options: {quality?: number | null; fresh?: boolean; path?: string; copies?: boolean | 'local'; signal?: AbortSignal} = {}) {
   const cloud = parseCloudMediaPath(options.path)
   if (mediaId === 0 && cloud) {
     const token = getMediaToken()
@@ -49,6 +49,7 @@ export async function prepareWebVideoPlayback(mediaId: number, options: {quality
     return WebVideoPlayableSchema.parse({url: token ? `${url}?token=${encodeURIComponent(token)}` : url, kind: 'mp4', title: ''})
   }
   const params: Record<string, string | number> = {}
+  if (options.copies === 'local') params.localOnly = '1'
   if (options.quality != null) params.quality = options.quality
   if (options.fresh) params.fresh = '1'
   const preview = mediaId === 0 ? parseNasMediaPath(options.path) : null

@@ -94,6 +94,13 @@ describe('web video playback lifecycle', () => {
     expect(result.url).toContain('copyId=copy&version=v1&token=test%20token')
   })
 
+  it('restricts hover playback to a pinned local copy', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({data: {kind: 'mp4', url: '/api/Media/8/copies/stream?copyId=local&version=v1', title: ''}})
+    const result = await prepareWebVideoPlayback(8, {copies: 'local'})
+    expect(apiClient.get).toHaveBeenCalledWith('/api/Media/8/copies/playable', expect.objectContaining({params: {localOnly: '1'}}))
+    expect(result.url).toContain('copyId=local&version=v1')
+  })
+
   it('prepares an authenticated NAS stream using the NAS API', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({data: {...source, kind: 'mp4', url: '/api/nas/media/8/stream?session=nas'}})
     const result = await prepareWebVideoPlayback(8, {path: 'nas://11111111-1111-4111-8111-111111111111/film.mp4'})

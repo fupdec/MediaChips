@@ -4,7 +4,22 @@ import {
   buildPreviewHostClasses,
   getPlaybackTimelinePercent,
   getProgressPosition,
+  resolveHoverMode,
 } from './useItemPreviewDisplay'
+
+describe('resolveHoverMode', () => {
+  it('prefers local playback, then saved frames, then the static thumbnail', () => {
+    expect(resolveHoverMode('video', true, true)).toBe('video')
+    expect(resolveHoverMode('video', false, true)).toBe('timeline')
+    expect(resolveHoverMode('video', false, false)).toBe('none')
+  })
+
+  it('respects frame-only and disabled previews', () => {
+    expect(resolveHoverMode('timeline', true, false)).toBe('timeline')
+    expect(resolveHoverMode('none', true, true)).toBe('none')
+    expect(resolveHoverMode('none', false, true)).toBe('none')
+  })
+})
 
 describe('buildPreviewHostClasses', () => {
   it('includes host variant and missing-file flag', () => {

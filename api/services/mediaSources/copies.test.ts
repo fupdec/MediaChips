@@ -335,6 +335,14 @@ describe('verified file copies', () => {
     expect(observation().availability).toBe('available')
     const remote = copyCandidates(db, a.id).find(copy => copy.provider === 'gdrive')!
     setPreferredCopy(db, a.id, remote.id)
+    repo.updateById(a.id, {path: b.path + '?v=' + 'a'.repeat(64)})
+    const localOnly = vi.fn(open)
+    const hover = await selectPlayableCopy(db, a.id, signal(), localOnly, true)
+    expect(hover.url).toContain(verification.copies[0].id)
+    expect(localOnly.mock.calls.map(call => call[1])).toEqual([a.path])
+    const missing = vi.fn(async () => { throw new Error('missing') })
+    await expect(selectPlayableCopy(db, a.id, signal(), missing, true)).rejects.toMatchObject({code: 'no_available_copy'})
+    expect(missing).toHaveBeenCalledTimes(1)
     const unavailable: OpenCopySource = async (db, filename, signal) => {
       if (!filename.startsWith('/')) throw new Error('disconnected')
       return open(db, filename, signal)

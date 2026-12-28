@@ -1,5 +1,5 @@
 import {parseCloudMediaPath, cloudMediaPath} from '../../../shared/cloudAccounts'
-import type {CopyFingerprintMethod, CopyVerificationMethod} from '../../../shared/copyVerification'
+import type {CopyFingerprintMethod} from '../../../shared/copyVerification'
 import {copyVerificationMethod} from './copyVerification'
 import {computeSourceOshash} from './oshash'
 import {createHash, randomUUID} from 'crypto'
@@ -11,7 +11,7 @@ import type {ApiDb} from '../../types/db'
 import {media} from '../../db/schema/media'
 import {mediaLocations, sourceConnections} from '../../db/schema/mediaSources'
 import {verifiedMediaCopies, mediaCopyPreferences} from '../../db/schema/mediaCopies'
-import {nasMediaPath, parseNasMediaPath} from '../../../shared/remoteMedia'
+import {isRemoteMediaPath, nasMediaPath, parseNasMediaPath} from '../../../shared/remoteMedia'
 import {driveMediaPath, parseDriveMediaPath} from '../../../shared/cloudDrive'
 import {DEFAULT_DRIVE_CONNECTION_ID} from '../../../shared/mediaSources'
 import {mediaFileContentType} from '../../../shared/mediaFormats'
@@ -338,7 +338,7 @@ async function probeReadable(adapter: SourceReadAdapter, key: string, size: numb
 }
 
 /** Pin a concrete copy in the URL. A range request must never silently switch representations. */
-export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: AbortSignal, open = openCopySource) {
+export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: AbortSignal, open = openCopySource, localOnly = false) {
   const pinned = pinSourceDb(db)
   db = pinned.db
   const copies = copyCandidates(db, mediaId)
@@ -350,6 +350,7 @@ export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: Abo
     || Number(Boolean(preferredAliasForCopy(db, b.path))) - Number(Boolean(preferredAliasForCopy(db, a.path)))
     || Number(b.provider === 'local') - Number(a.provider === 'local'))
   for (const copy of ordered) {
+    if (localOnly && (copy.provider !== 'local' || isRemoteMediaPath(copy.path))) continue
     let adapter: SourceReadAdapter | undefined
     try {
       const attempt = new AbortController()
@@ -408,6 +409,7 @@ export async function selectPlayableCopy(db: ApiDb, mediaId: number, signal: Abo
       observe(db, mediaId, copy, 'unavailable')
     } finally { adapter?.close() }
   }
+  if (localOnly) throw sourceError('no_available_copy')
   // Preserve the existing verified offline cache when the original connection is down.
   try {
     const cached = getOfflineFile(db, mediaId)

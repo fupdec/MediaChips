@@ -56,6 +56,7 @@ import {
 
 export type HoverPreviewPlaybackOptions = {
   mediaId: MaybeRefOrGetter<number>
+  useLocalCopy?: MaybeRefOrGetter<boolean>
   mediaDuration: MaybeRefOrGetter<number>
   isFileExists: MaybeRefOrGetter<boolean>
   /** Effective hover mode for this card; defaults to the global setting. */
@@ -100,6 +101,9 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
   let hoverNeedsRemux = false
   let hoverPlayablePromise: Promise<void> | null = null
   let hoverPlayableToken = 0
+  let copyRequest: AbortController | undefined
+  let copyUrl = ''
+  const usesCopy = () => Boolean(toValue(options.useLocalCopy))
 
   const getHoverMode = (): string =>
     options.videoPreviewHover != null
@@ -149,6 +153,9 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
   }
 
   const resetPreviewLiveFallbackState = () => {
+    copyRequest?.abort()
+    copyRequest = undefined
+    copyUrl = ''
     previewLiveFallbackAttempted = false
     preferLivePreview = false
     ignoreVideoErrorsUntil = 0
@@ -160,6 +167,7 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
   }
 
   const buildPreviewVideoUrl = (startSeconds = progress.value || 0) => {
+    if (usesCopy()) return Promise.resolve(copyUrl)
     if (preferLivePreview || previewUsesLiveStream.value) {
       return Promise.resolve(buildLiveStreamUrl(
         buildApiUrl,
@@ -304,7 +312,8 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
   }
 
   const recoverHoverPlaybackFailure = (playbackToken: number) => {
-    if (hoverPlayableSafe === false) {
+    // The transcode endpoints resolve the primary path, not the selected copy.
+    if (usesCopy() || hoverPlayableSafe === false) {
       markPreviewUnavailable()
       return
     }
@@ -633,7 +642,7 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
       }
 
       markHoverPreviewReady()
-      if (!previewUsesLiveStream.value) {
+      if (!usesCopy() && !previewUsesLiveStream.value) {
         armHoverDirectStallWatch(token)
         void beginHoverPlayableGate(mediaId).then(() => {
           maybePromoteHoverForLayoutRemux(token)
@@ -673,6 +682,15 @@ export function useHoverPreviewPlayback(options: HoverPreviewPlaybackOptions) {
 
       resetPreviewLiveFallbackState()
 
+      if (usesCopy()) {
+        const controller = new AbortController()
+        copyRequest = controller
+        const source = await import('@/services/webVideoPlayback').then(({prepareWebVideoPlayback}) =>
+          prepareWebVideoPlayback(mediaId, {copies: 'local', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3000)])}),
+        ).catch(() => null)
+        if (controller.signal.aborted || !toValue(options.isHovered) || mediaId !== toValue(options.mediaId)) return
+        copyUrl = source?.url ?? ''
+      }
       const previewUrl = await buildPreviewVideoUrl(progress.value || 0)
       const urlGate = resolveHoverPreviewUrlReadyGate({
         isHovered: toValue(options.isHovered),

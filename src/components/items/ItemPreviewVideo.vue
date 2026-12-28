@@ -390,7 +390,7 @@ import {useBigPreviewChromeIdle} from '@/composable/useBigPreviewChrome'
 import {useItemPreviewBigPreviewSession} from '@/composable/useItemPreviewBigPreviewSession'
 import {useItemPreviewCardActions} from '@/composable/useItemPreviewCardActions'
 import {useItemPreviewContextMenu} from '@/composable/useItemPreviewContextMenu'
-import {useItemPreviewDisplay} from '@/composable/useItemPreviewDisplay'
+import {resolveHoverMode, useItemPreviewDisplay} from '@/composable/useItemPreviewDisplay'
 import {findPreviewOverlayHost, useItemPreviewHoverSession} from '@/composable/useItemPreviewHoverSession'
 import {useItemPreviewLifecycle} from '@/composable/useItemPreviewLifecycle'
 import {useItemPreviewTimelineFrames} from '@/composable/useItemPreviewTimelineFrames'
@@ -444,28 +444,26 @@ const {isFullscreen: isDarwinFullscreen} = useMainWindowFullscreen()
 
 const isRemoteVideo = computed(() => isRemoteMediaPath(props.media.path))
 
-/**
- * Source video is unavailable (file missing, hover playback failed, or remote
- * path that should not stream on hover) but its grid sprite exists: hover shows
- * the grid (timeline) preview instead of an error / nothing. Only for the
- * "video" / "timeline" hover settings. Remote files never open a live stream.
- */
+// Only local files can play on hover. A saved grid can still work offline.
 const gridFallbackAvailable = ref(false)
+const useLocalCopy = computed(() =>
+  isRemoteVideo.value && Boolean(props.media.hasCopies) && settingsStore.videoPreviewHover === 'video',
+)
+const hasVideoSource = computed(() => useLocalCopy.value || (props.isFileExists && !isRemoteVideo.value))
+const localVideoAvailable = computed(() =>
+  hasVideoSource.value && !playbackError.value,
+)
+const effectiveHoverMode = computed(() => resolveHoverMode(
+  settingsStore.videoPreviewHover, localVideoAvailable.value, gridFallbackAvailable.value,
+))
 const isGridFallbackCandidate = computed(() =>
-  (isRemoteVideo.value || !props.isFileExists || playbackError.value)
+  !localVideoAvailable.value
   && (settingsStore.videoPreviewHover === 'video' || settingsStore.videoPreviewHover === 'timeline'),
 )
 const isGridFallbackActive = computed(() =>
-  isGridFallbackCandidate.value && gridFallbackAvailable.value,
+  !localVideoAvailable.value && effectiveHoverMode.value === 'timeline',
 )
-const canHoverPreview = computed(() =>
-  (props.isFileExists && !isRemoteVideo.value) || isGridFallbackActive.value,
-)
-const effectiveHoverMode = computed(() => {
-  if (isRemoteVideo.value) return isGridFallbackActive.value ? 'timeline' : 'none'
-  if (isGridFallbackActive.value) return 'timeline'
-  return settingsStore.videoPreviewHover
-})
+const canHoverPreview = computed(() => effectiveHoverMode.value !== 'none')
 /** Hover shows the frame strip: overlays make room for its bars. */
 const hasFrameHover = computed(() => canHoverPreview.value && effectiveHoverMode.value === 'timeline')
 const remoteSourceKinds = computed((): string[] => {
@@ -498,10 +496,7 @@ const remoteSourceTitle = computed(() => {
   const availability = props.media.availability
     ? t(`sources.catalog.states.${props.media.availability}`)
     : t('sources.catalog.states.unknown')
-  const hoverHint = settingsStore.videoPreviewHover === 'none'
-    ? ''
-    : ` — ${t('media.preview.hover_remote_unavailable')}`
-  return `${sourceLabel}: ${availability}${hoverHint}`
+  return `${sourceLabel}: ${availability}`
 })
 
 const hasFixedPreviewTime = computed(() => props.previewStartTime != null)
@@ -612,6 +607,7 @@ const {
   teardownWhenPreviewHidden,
   invalidateOnPlaybackError,
 } = useHoverPreviewPlayback({
+  useLocalCopy,
   mediaId: () => Number(props.media.id),
   mediaDuration: () => mediaDuration.value,
   isFileExists: () => canHoverPreview.value,
@@ -734,7 +730,7 @@ const {
   playbackTimelineTimeLabel,
 } = useItemPreviewDisplay({
   previewHost: () => props.previewHost,
-  isFileExists: () => props.isFileExists,
+  isFileExists: () => hasVideoSource.value || props.isFileExists,
   isEmbeddedHost: () => isEmbeddedHost.value,
   isViewCard: () => isViewCard.value,
   videoPreviewHover: () => effectiveHoverMode.value,
@@ -747,8 +743,8 @@ const {
   mediaDuration: () => mediaDuration.value,
   progress: () => progress.value,
   playbackTime: () => playbackTime.value,
-  // Grid fallback replaces the "preview unavailable" notice.
-  playbackError: () => playbackError.value && !isGridFallbackActive.value,
+  // Keep the poster unobstructed while probing the grid and if it is missing.
+  playbackError: () => playbackError.value && !isGridFallbackActive.value && !showThumbImage.value && !showStaticGridPoster.value,
   isHovered: () => isHovered.value,
   isShrinking: () => isShrinking.value,
   hoverPreviewReady: () => hoverPreviewReady.value,
@@ -909,13 +905,13 @@ const checkGridFallback = (): Promise<boolean> => {
   return gridFallbackProbe
 }
 
-watch(() => [props.media.id, props.isFileExists], () => {
+watch(() => [props.media.id, props.media.path, props.isFileExists], () => {
   gridFallbackAvailable.value = false
 })
 
 // Hover playback failed while the file exists: look for a grid to show instead.
 watch(playbackError, (failed) => {
-  if (failed && props.isFileExists) void checkGridFallback()
+  if (failed && hasVideoSource.value) void checkGridFallback()
 })
 
 /** Start on the frame under the pointer instead of flashing the last shown one. */
@@ -934,7 +930,7 @@ const onPreviewMouseEnter = (e: MouseEvent) => {
   // Missing local files and remote paths need a grid probe before hover can start.
   const needsGridProbe = isGridFallbackCandidate.value
     && !gridFallbackAvailable.value
-    && (isRemoteVideo.value || !props.isFileExists || playbackError.value)
+
   if (!needsGridProbe) {
     handleMouseEnter(e)
     return

@@ -33,7 +33,7 @@ export function mediaCopiesRouter(db: ApiDb) {
     await sendCopies(res, await attachLocalMediaCopy(db, id, path, signal))
   }))
   router.delete('/:copyId', handle((id, req, res) => sendCopies(res, detachMediaCopy(db, id, z.string().min(1).parse(req.params.copyId)))))
-  router.get('/playable', handle(async (id, _req, res, signal) => res.json(await selectPlayableCopy(db, id, signal))))
+  router.get('/playable', handle(async (id, req, res, signal) => res.json(await selectPlayableCopy(db, id, signal, undefined, req.query.localOnly === '1'))))
   const copyId = (req: Request) => z.string().min(1).parse(req.query.copyId)
   router.get('/download/info', handle(async (id, req, res, signal) => res.json(await mediaCopyDownloadInfo(db, id, copyId(req), signal))))
   router.get('/download', handle((id, req, res, signal) => downloadMediaCopy(db, id, copyId(req), req, res, signal)))

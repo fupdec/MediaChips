@@ -147,6 +147,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
 
+- Video previews on hover prefer local playback, then saved frames, then the thumbnail. Cards from NAS and other remote sources use an available local copy for hover playback without streaming the remote file.
+
 - The separate player follows library edits, removals and preview changes, refreshes media credentials on reopen and cancels queued playback when closed during startup.
 
 - Show in library in the separate player window now opens the card in the main window instead of getting stuck on the startup screen.
