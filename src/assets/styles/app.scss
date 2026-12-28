@@ -138,6 +138,13 @@ html.dev-text-selection body * {
   user-select: text !important;
 }
 
+// Cards are click targets: a second click would highlight the text of a whole masonry column.
+html.dev-text-selection body :is(.item[data-item-id], .folders-virtual-grid),
+html.dev-text-selection body :is(.item[data-item-id], .folders-virtual-grid) * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
 .v-progress-linear {
   pointer-events: none;
 }
