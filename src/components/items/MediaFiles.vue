@@ -2,9 +2,7 @@
 <template>
   <div>
     <DialogOriginalOperations v-model="operationsOpen" :media-ids="[Number(media.id)]" :copy-id="copyId" :initial-kind="kind" @changed="onChanged" />
-    <MediaCopies ref="copies" :media="media" @operate="open" @path-change="reportPath($event.path)">
-      <template #source><MediaCatalogSourceInfo :media="media" /></template>
-    </MediaCopies>
+    <MediaCopies ref="copies" :media="media" @operate="open" @path-change="reportPath($event.path)" />
   </div>
 </template>
 
@@ -13,7 +11,6 @@ import {defineAsyncComponent, ref} from 'vue'
 import {parseMediaFilePath} from '@shared/mediaPath'
 import type {OriginalOperation} from '@shared/originalOperations'
 import MediaCopies from '@/components/items/MediaCopies.vue'
-import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import type {MediaItem} from '@/types/stores'
 
 const DialogOriginalOperations = defineAsyncComponent(() => import('@/components/dialogs/DialogOriginalOperations.vue'))

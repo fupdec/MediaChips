@@ -1,69 +1,34 @@
 <template>
-  <div class="media-offline-copy">
-    <div class="media-offline-copy__toolbar">
-      <div v-if="status?.state !== 'absent' && status" class="media-offline-copy__chip-row">
-        <v-chip size="x-small" :color="status.state === 'ready' ? 'success' : 'warning'">
-          {{ t('sources.offline.' + status.state) }} · {{ (status.size / 1024 ** 2).toFixed(1) }} MB
-        </v-chip>
-        <v-icon
-          v-if="status.state === 'ready'"
-          size="14"
-          :title="t('sources.offline.verified_hint')"
-          :aria-label="t('sources.offline.verified_hint')"
-          tabindex="0"
-        >mdi-information-outline</v-icon>
-      </div>
-      <div class="media-offline-copy__actions">
-        <v-btn
-          class="media-offline-copy__primary"
-          size="x-small"
-          color="primary"
-          variant="tonal"
-          prepend-icon="mdi-download"
-          :loading="pending"
-          :disabled="pending || !!job"
-          @click="save"
-        >
-          {{ t(status?.state === 'ready' ? 'sources.offline.verify' : 'sources.offline.save') }}
-        </v-btn>
-        <v-btn
-          v-if="status && status.state !== 'absent'"
-          class="media-offline-copy__secondary"
-          size="x-small"
-          variant="text"
-          :disabled="pending || !!job"
-          @click="remove"
-        >{{ t('sources.offline.remove') }}</v-btn>
-        <v-btn
-          v-if="job"
-          class="media-offline-copy__secondary"
-          size="x-small"
-          variant="text"
-          :disabled="pending"
-          @click="cancel"
-        >{{ t('common.cancel') }}</v-btn>
-      </div>
-    </div>
-    <div v-if="job || error || notice" class="media-offline-copy__status" role="status">
-      <template v-if="job">
-        <v-progress-linear
-          :model-value="status?.size ? Math.min(100, job.processed / status.size * 100) : 0"
-          :indeterminate="!status?.size"
-          color="primary"
-          height="4"
-          rounded
-        />
-        <span>{{ t('sources.offline.downloading', {size: (job.processed / 1024 ** 2).toFixed(1)}) }}</span>
+  <v-btn
+    variant="text" size="small"
+    icon
+    :color="job ? 'primary' : hasCopy ? (status?.state === 'ready' ? 'success' : 'warning') : undefined"
+    :loading="pending" :disabled="pending"
+    v-tooltip:top="label" :aria-label="label"
+    @click="job ? cancel() : !hasCopy && save()"
+  >
+    <v-progress-circular v-if="job" :size="21" :width="2" :indeterminate="!status?.size"
+      :model-value="status?.size ? Math.min(100, job.processed / status.size * 100) : 0">
+      <v-icon size="14">mdi-close</v-icon>
+    </v-progress-circular>
+    <v-icon v-else>{{ hasCopy ? 'mdi-download-circle-outline' : 'mdi-download' }}</v-icon>
+    <v-menu v-if="hasCopy && !job" activator="parent" location="bottom end">
+      <v-list density="compact">
+        <v-list-subheader :title="status?.state === 'ready' ? t('sources.offline.verified_hint') : undefined">{{ label }}</v-list-subheader>
+        <v-list-item :title="t(status?.state === 'ready' ? 'sources.offline.verify' : 'sources.offline.save')" @click="save" />
+        <v-list-item :title="t('sources.offline.remove')" @click="remove" />
+      </v-list>
+    </v-menu>
+    <v-snackbar :model-value="!!(error || notice)" role="status" @update:model-value="error = ''; notice = ''">
+      {{ error || notice }}
+      <template #actions>
+        <v-btn icon="mdi-close" size="small" variant="text" :aria-label="t('common.close')" @click="error = ''; notice = ''" />
       </template>
-      <span v-if="error" class="media-offline-copy__error text-warning" role="alert" :title="error">
-        <v-icon size="14" aria-hidden="true">mdi-alert-circle-outline</v-icon>{{ error }}
-      </span>
-      <span v-else-if="notice">{{ notice }}</span>
-    </div>
-  </div>
+    </v-snackbar>
+  </v-btn>
 </template>
 <script setup lang="ts">
-import {onBeforeUnmount, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {sourceCatalogApi as api} from '@/services/typedApi/sourceCatalog'
@@ -76,6 +41,12 @@ const job = ref<SourceJob>()
 const pending = ref(false)
 const error = ref('')
 const notice = ref('')
+const hasCopy = computed(() => status.value && status.value.state !== 'absent')
+const label = computed(() => {
+  if (job.value) return t('sources.offline.downloading', {size: (job.value.processed / 1024 ** 2).toFixed(1)}) + ' · ' + t('common.cancel')
+  if (hasCopy.value && status.value) return t('sources.offline.' + status.value.state) + ' · ' + (status.value.size / 1024 ** 2).toFixed(1) + ' MB'
+  return t('sources.offline.save')
+})
 let generation = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 const errorText = (code?: string) => code && te(`sources.update_errors.${code}`) ? t(`sources.update_errors.${code}`) : t('sources.update_errors.failed')
@@ -118,58 +89,3 @@ watch([() => props.mediaId, () => app.dbPath, () => app.localhost], async () => 
 }, {immediate: true})
 onBeforeUnmount(() => { generation++; clearTimeout(timer) })
 </script>
-
-<style scoped>
-.media-offline-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 240px;
-}
-.media-offline-copy__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-}
-.media-offline-copy__chip-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.media-offline-copy__actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.media-offline-copy__status {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: .6875rem;
-  line-height: 1.45;
-  color: rgba(var(--v-theme-on-surface), .7);
-}
-.media-offline-copy__error {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.media-offline-copy .v-btn {
-  height: 26px !important;
-  min-height: 26px !important;
-  padding: 0 9px !important;
-  border-radius: 7px;
-  font-size: .6875rem !important;
-  text-transform: none;
-  letter-spacing: 0;
-  flex: 0 0 auto;
-}
-.media-offline-copy .v-btn :deep(.v-btn__content) { font-size: inherit; line-height: 1.2; }
-.media-offline-copy .v-btn :deep(.v-icon) { font-size: 15px; }
-.media-offline-copy .v-btn :deep(.v-btn__prepend) { margin-inline: 0 5px; }
-.media-offline-copy__primary.v-btn { font-weight: 600; }
-</style>

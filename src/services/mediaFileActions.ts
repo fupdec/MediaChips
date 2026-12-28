@@ -7,6 +7,9 @@ export type MediaFileAction = 'editPath' | 'rename' | 'move' | 'relink' | 'downl
 /** Web video addresses are listed as local too, but have no file on disk. */
 export const isLocalFile = (copy: MediaCopy) => copy.provider === 'local' && !isRemoteMediaPath(copy.path)
 
+// The offline cache resolves the card's path by media ID, independently of the preferred copy.
+export const canSaveOffline = (copy: MediaCopy) => Boolean(copy.primary) && copy.provider !== 'local'
+
 /** The card's own file is gone: finding it is the first thing to do, so it gets a button in the row. */
 export const needsRelink = (copy: MediaCopy) => Boolean(copy.primary) && isLocalFile(copy) && copy.availability === 'unavailable'
 

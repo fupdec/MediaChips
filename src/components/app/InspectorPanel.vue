@@ -286,7 +286,6 @@
             <MediaCatalogSourceInfo
               v-if="focusedMedia"
               class="inspector-panel__source"
-              compact
               :media="focusedMedia"
             />
           </div>

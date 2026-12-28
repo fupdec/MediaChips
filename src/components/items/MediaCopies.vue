@@ -14,7 +14,7 @@
               <span class="media-copies__provider-icon" aria-hidden="true"><v-icon size="20">{{ providerIcon(copy.provider) }}</v-icon></span>
               <div class="media-copies__copy-content">
                 <div class="media-copies__copy-heading">
-                  <span class="media-copies__provider">{{ providerLabel(copy.provider) }}</span>
+                  <span class="media-copies__provider" :title="canSaveOffline(copy) ? media.pathSourceName || (!multiple && media.sourceNames) || undefined : undefined">{{ providerLabel(copy.provider) }}</span>
                   <span class="media-copies__availability" :class="availabilityColor(copy.availability) && `text-${availabilityColor(copy.availability)}`">
                     <span class="media-copies__status-dot" aria-hidden="true" />
                     {{ copy.availability === 'unknown' ? t('copies.availability_unknown') : t('sources.catalog.states.' + copy.availability) }}
@@ -43,6 +43,7 @@
                 <v-btn v-if="isLocalFile(copy)" class="media-copies__action" icon="mdi-folder-open-outline" variant="text" size="small"
                   v-tooltip:top="t('media.file_path.open_directory')" :aria-label="t('media.file_path.open_directory') + ': ' + copyDisplayPath(copy.path)"
                   @click="openFolder(copy)" />
+                <MediaOfflineCopy v-if="canSaveOffline(copy)" :media-id="mediaId" class="media-copies__action" />
                 <v-btn class="media-copies__action" :class="{'media-copies__action--active': copiedId === copy.id}"
                   :icon="copiedId === copy.id ? 'mdi-check' : 'mdi-content-copy'" variant="text" size="small"
                   v-tooltip:top="t('common.copy_path')" :aria-label="t('common.copy_path') + ': ' + copyDisplayPath(copy.path)"
@@ -71,7 +72,6 @@
           </ul>
         </template>
         <p v-if="data.preferredId === null && multiple" class="media-copies__automatic">{{ t('copies.preferred') }}: {{ t('copies.automatic') }}</p>
-        <slot name="source" />
         <div class="media-copies__add-row">
           <v-expansion-panels class="media-copies__section edit-deck-panel" variant="accordion" :model-value="addOpen ? 0 : undefined" @update:model-value="onAddPanel">
             <v-expansion-panel elevation="0">
@@ -121,7 +121,6 @@
         <DialogBrowseFolder v-model="browseOpen" :file-extensions="fileExtensions" :initial-path="parentFolder(localPath.trim())"
           :header="t('copies.add_local')" :z-index="2700" persistent @confirm="([path]) => { localPath = path }" />
       </template>
-      <slot v-else-if="!loading" name="source" />
       <v-alert v-if="error" type="error" variant="tonal" density="compact" class="media-copies__error" role="alert">{{ error }}</v-alert>
     </div>
     <FilePathEditing v-if="primary" ref="pathDialogs" :media="primaryMedia" @update="onPathUpdate" />
@@ -133,6 +132,7 @@ import {computed, inject, onBeforeUnmount, ref, watch} from 'vue'
 import MediaCopyDiscovery from './MediaCopyDiscovery.vue'
 import FilePathEditing from './FilePathEditing.vue'
 import DialogBrowseFolder from '@/components/dialogs/DialogBrowseFolder.vue'
+import MediaOfflineCopy from './MediaOfflineCopy.vue'
 import CompactPath from '@/components/elements/CompactPath.vue'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {useI18n} from 'vue-i18n'
@@ -142,7 +142,7 @@ import {useSettingsStore} from '@/stores/settings'
 import {useAppStore} from '@/stores/app'
 import {mediaCopiesApi as api, downloadMediaCopy} from '@/services/typedApi/mediaCopies'
 import {COPY_PROVIDER_ICONS, copyDisplayPath} from '@/services/originalCopyChoice'
-import {isLocalFile, mediaFileActions, needsRelink, type MediaFileAction} from '@/services/mediaFileActions'
+import {canSaveOffline, isLocalFile, mediaFileActions, needsRelink, type MediaFileAction} from '@/services/mediaFileActions'
 import {openPath} from '@/services/shellService'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import type {MediaItem} from '@/types/stores'

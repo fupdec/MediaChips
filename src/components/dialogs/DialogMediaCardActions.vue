@@ -9,9 +9,7 @@
     <v-card rounded="xl">
       <DialogHeader :header="t('copies.title')" icon="file-multiple-outline" closable @close="visible = false" />
       <v-card-text class="pa-4">
-        <MediaCopies :media="action.media" standalone @operate="operate" @path-change="refresh">
-          <template #source><MediaCatalogSourceInfo :media="action.media" /></template>
-        </MediaCopies>
+        <MediaCopies :media="action.media" standalone @operate="operate" @path-change="refresh" />
       </v-card-text>
     </v-card>
   </v-dialog>
@@ -25,7 +23,6 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import MediaCopies from '@/components/items/MediaCopies.vue'
-import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 
 const DialogOriginalOperations = defineAsyncComponent(() => import('./DialogOriginalOperations.vue'))
 const DialogRelinkMedia = defineAsyncComponent(() => import('./DialogRelinkMedia.vue'))

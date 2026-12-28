@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Clarified how linking copies differs from replacing folder paths in source mapping.
 
+- Save for offline now appears as an icon on the remote file row, without a duplicate source badge.
+
+
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.
 

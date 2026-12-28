@@ -60,7 +60,7 @@ for (const [implementation, port, root] of [
     await card.locator('.description').dblclick()
     const editor = page.locator('.edit-dialog-card')
     await editor.getByRole('button', {name: /^(File copies|Копии файла)$/}).click()
-    await expect(editor.locator('.media-catalog-source-info')).toContainText(`Acceptance ${implementation}`)
+    await expect(editor.locator('.media-copies__provider').first()).toHaveAttribute('title', `Acceptance ${implementation}`)
     const bookmark = `${implementation}: metadata saved over WebDAV HTTPS`
     await editor.locator('textarea:not([readonly])').last().fill(bookmark)
     await editor.getByRole('button', {name: /^(Save|Сохранить)$/}).click()
