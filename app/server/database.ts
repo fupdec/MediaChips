@@ -7,6 +7,7 @@ import {installSourceProfiles} from '../../api/services/sourceProfiles'
 import {installChangeHistory} from '../../api/db/changeHistory'
 import { createApiDb } from '../../api/createApiDb'
 import { scheduleLegacyTimelineCleanup } from '../../api/services/legacyTimelineCleanup'
+import { scheduleLegacyLanguageModelCleanup } from '../../api/services/legacyLanguageModelCleanup'
 import { scheduleTagSlotMigration } from '../../api/services/tagSlotMigration'
 import { scheduleMisplacedTagAssetRecovery } from '../../api/services/categoryAssetMoves'
 import { scheduleLibrarySnapshots } from '../../api/services/librarySnapshots'
@@ -45,6 +46,7 @@ function setupDatabase({databasesPath, dbConfig}: { databasesPath: string; dbCon
     const mediaCount = smokeTestDrizzle(db.drizzle)
     console.log('\x1b[32m%s\x1b[0m', `✅ Drizzle connected (${mediaCount} media rows)`)
     scheduleLegacyTimelineCleanup(db)
+    scheduleLegacyLanguageModelCleanup(db)
     scheduleTagSlotMigration(db)
     scheduleMisplacedTagAssetRecovery(db)
     scheduleLibrarySnapshots(db)
