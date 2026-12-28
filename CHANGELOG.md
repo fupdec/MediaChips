@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Missing-file notifications let you specify a new location or move the card to Trash. File checks warn about disconnected drives and allow moving selected missing cards to Trash with restoration.
+
 - Saved Plex, Jellyfin and Emby servers can be deleted together with their token or API key. Imported media stays in the library.
 
 - Manual backups can save only the database, without images and media, from the dropdown attached to the create backup button. Restoring such a backup keeps the library's current images and media.

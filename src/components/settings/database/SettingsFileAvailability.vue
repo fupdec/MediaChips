@@ -25,7 +25,7 @@
           color="primary"
           variant="tonal"
           size="small"
-          :disabled="blocked"
+          :disabled="blocked || trashing"
           prepend-icon="mdi-magnify"
           data-testid="check-file-availability"
           @click="start"
@@ -79,6 +79,23 @@
           </div>
         </dl>
       </div>
+
+      <v-alert
+        v-if="!active && report?.disconnectedDrives?.length"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="mt-3"
+        data-testid="disconnected-drives-warning"
+      >
+        <div class="font-weight-medium">{{ t('missingMedia.driveDisconnected') }}</div>
+        <div>{{ t('missingMedia.drivesWarning') }}</div>
+        <ul class="availability__drives">
+          <li v-for="drive in report.disconnectedDrives" :key="drive.drive">
+            {{ t('missingMedia.driveCount', {drive: formatDisplayPath(drive.drive), count: formatNumber(drive.count)}) }}
+          </li>
+        </ul>
+      </v-alert>
 
       <div v-if="!active && report?.folders.length" class="availability__list">
         <div class="availability__list-header">
@@ -139,22 +156,34 @@
           {{ t('fileAvailability.moreFolders', {shown: formatNumber(report.folders.length), total: formatNumber(report.folderCount)}) }}
         </div>
       </div>
+
+      <MissingMediaTrashList
+        v-if="!active && report?.missingCards?.length && report.library"
+        :cards="report.missingCards"
+        :library="report.library"
+        :disabled="blocked"
+        @trashed="onTrashed"
+        @skipped="onSkipped"
+        @busy="trashing = $event"
+      />
     </div>
   </SettingsHealthTask>
 </template>
 
 <script setup lang="ts">
 import {formatDisplayPath} from '@/utils/displayPath'
-import {computed, onBeforeUnmount, ref} from 'vue'
+import {computed, defineAsyncComponent, onBeforeUnmount, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {availabilityFileName, availabilityFolderLabel, commonMissingFileFolder} from '@shared/fileAvailability'
-import type {FileAvailabilityReport, FileAvailabilityResult} from '@shared/fileAvailability'
+import {availabilityFileName, availabilityFolderLabel, commonMissingFileFolder, withMissingMediaCards} from '@shared/fileAvailability'
+import type {FileAvailabilityReport, FileAvailabilityResult, MissingMediaCard, TrashedMissingMedia} from '@shared/fileAvailability'
 import {typedApi} from '@/services/typedApi'
 import {useTasksStore} from '@/stores/tasks'
 import {useHeavyTaskLock} from '@/composable/useHeavyTaskLock'
 import SettingsHealthTask from './SettingsHealthTask.vue'
 import SettingsHealthSectionHeader from './SettingsHealthSectionHeader.vue'
 import HeavyTaskBlockedHint from '@/components/app/HeavyTaskBlockedHint.vue'
+
+const MissingMediaTrashList = defineAsyncComponent(() => import('./MissingMediaTrashList.vue'))
 
 const emit = defineEmits<{restore: [folder: string]}>()
 const {t, locale} = useI18n()
@@ -226,8 +255,56 @@ function stop() {
   controller.abort()
 }
 
+const trashing = ref(false)
+const removedCards = new Map<number, MissingMediaCard>()
+let unsubscribeRestore: (() => void) | null = null
+
+async function listenForRestore() {
+  if (unsubscribeRestore) return
+  const {onMissingMediaRestored} = await import('@/services/missingMediaService')
+  if (disposed || unsubscribeRestore) return
+  unsubscribeRestore = onMissingMediaRestored((library, ids) => {
+    const current = report.value
+    if (!current?.missingCards || (library !== null && current.library !== library)) return
+    const restored: MissingMediaCard[] = []
+    for (const id of ids) {
+      const card = removedCards.get(id)
+      if (card) {
+        restored.push(card)
+        removedCards.delete(id)
+      }
+    }
+    if (restored.length) {
+      report.value = withMissingMediaCards(current, [...current.missingCards, ...restored].sort((a, b) => a.id - b.id))
+    }
+  })
+}
+
+function onTrashed(items: TrashedMissingMedia[]) {
+  const current = report.value
+  if (!current?.missingCards) return
+  const ids = new Set(items.map(item => item.id))
+  for (const card of current.missingCards) {
+    if (ids.has(card.id)) removedCards.set(card.id, card)
+  }
+  report.value = withMissingMediaCards(current, current.missingCards.filter(card => !ids.has(card.id)))
+  void listenForRestore()
+}
+
+function onSkipped(items: MissingMediaCard[]) {
+  const current = report.value
+  if (!current?.missingCards) return
+  const skipped = new Map(items.map(item => [item.id, item]))
+  report.value = withMissingMediaCards(current, current.missingCards.map(card => {
+    const item = skipped.get(card.id)
+    if (!item?.disconnectedDrive) return card
+    return {...card, disconnectedDrive: item.disconnectedDrive}
+  }))
+}
+
 async function start() {
-  if (active.value) return
+  if (active.value || trashing.value) return
+  removedCards.clear()
   active.value = true
   stopping.value = false
   stopped.value = false
@@ -260,6 +337,7 @@ async function start() {
       if (event.type === 'complete') {
         report.value = event
         counts.value = event
+        if (event.missingCards?.length) void listenForRestore()
       }
     })
     if (!report.value && !stopping.value) throw new Error(t('maintenanceView.searchIncomplete'))
@@ -287,6 +365,7 @@ defineExpose({invalidate})
 onBeforeUnmount(() => {
   disposed = true
   controller?.abort()
+  unsubscribeRestore?.()
 })
 </script>
 
@@ -419,6 +498,11 @@ onBeforeUnmount(() => {
   .availability__stats[data-count="4"] {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.availability__drives {
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
 }
 .availability__list {
   margin-top: 14px;

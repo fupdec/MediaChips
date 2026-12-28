@@ -876,7 +876,7 @@ export const tasksApi = {
     return postApiNdjsonStream(
       API_ROUTES.taskStreamFindMissingMedia,
       {
-        body,
+        body: {...body, includeMissingCards: true},
         signal: options.signal,
         errorMessage: 'Missing media search request failed',
       },
@@ -891,7 +891,7 @@ export const tasksApi = {
     return postApiNdjsonStream<FileAvailabilityEvent>(
       API_ROUTES.taskStreamFileAvailability,
       {
-        body: {},
+        body: {includeCards: true},
         signal: options.signal,
         errorMessage: 'File availability check request failed',
       },

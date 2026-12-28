@@ -10,7 +10,7 @@
     :color="notification.color"
     :label="iconLabel($t('common.error'))"
     :progress="hasDownloadProgress ? downloadProgress : null"
-    :data-critical="notification.type === 'error' || undefined"
+    :data-critical="notification.type === 'error' || Boolean(notification.missingMediaKey) || undefined"
   />
 
   <v-card
@@ -22,7 +22,7 @@
     @focusout="onCardFocusOut"
     @click="onCardClick"
     class="notification"
-    :data-critical="notification.type === 'error' || undefined"
+    :data-critical="notification.type === 'error' || Boolean(notification.missingMediaKey) || undefined"
     :class="[swipeClass, {'notification--clickable': Boolean(notificationClick), 'notification--history': isHidden, 'notification--compact': compactText}]"
     :style="notificationSwipeStyle"
   >

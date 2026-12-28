@@ -46,6 +46,12 @@ export type MissingMediaSearchEvent =
   }
   | { type: 'match'; match: MissingMediaMatch }
   | {
+    type: 'missing'
+    cards: import('@shared/fileAvailability').MissingMediaCard[]
+    disconnectedDrives: import('@shared/fileAvailability').DisconnectedDrive[]
+    library: string
+  }
+  | {
     type: 'complete'
     matches?: MissingMediaMatch[]
     scanned?: number

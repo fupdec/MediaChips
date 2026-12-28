@@ -1,6 +1,6 @@
 <template>
   <DialogOriginalOperations v-if="action.kind === 'originals'" v-model="visible" :media-ids="action.mediaIds" :copy-id="action.copyId" :initial-kind="operationKind" @changed="refresh" />
-  <DialogRelinkMedia v-else-if="action.kind === 'relink' && action.media" v-model="visible" :media="action.media" @applied="refresh" />
+  <DialogRelinkMedia v-else-if="action.kind === 'relink' && action.media" v-model="visible" :media="action.media" @applied="onRelinked" />
   <DialogChangeHistory v-else-if="action.kind === 'history' && action.media" v-model="visible" entity-type="media" :entity-id="action.media.id">
     <template #activator />
   </DialogChangeHistory>
@@ -20,6 +20,10 @@ import {computed, defineAsyncComponent, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {OriginalOperation} from '@shared/originalOperations'
 import {useDialogsStore} from '@/stores/dialogs'
+import {useItemsStore} from '@/stores/items'
+import {invalidateFileExistsCache} from '@/services/fileService'
+import {parseMediaFilePath} from '@shared/mediaPath'
+import type {MediaRelinkCandidate} from '@shared/mediaRelink'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import MediaCopies from '@/components/items/MediaCopies.vue'
@@ -45,5 +49,16 @@ function operate(copyId: string, kind: OriginalOperation['kind']) {
 }
 function refresh() {
   sync.getItemsFromDb({ids: [...action.value.mediaIds], type: 'media'})
+}
+function onRelinked(matches: MediaRelinkCandidate[]) {
+  const items = useItemsStore()
+  for (const match of matches) {
+    const {path, basename, ext} = parseMediaFilePath(match.newPath)
+    invalidateFileExistsCache(match.oldPath)
+    invalidateFileExistsCache(match.newPath)
+    items.updateItem({id: match.id, item: {path, basename, ext}})
+  }
+  refresh()
+  action.value.onRelinked?.()
 }
 </script>

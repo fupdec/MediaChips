@@ -6,6 +6,7 @@ import type { Express } from 'express'
 import express from 'express'
 import {z} from 'zod'
 import {createMediaRelinkController} from '../controllers/MediaRelink.controller'
+import {createMissingMediaController} from '../controllers/MissingMedia.controller'
 import { validateBody, validateQuery } from '../middleware/validateBody'
 import {
   ItemsListRequestSchema,
@@ -102,6 +103,19 @@ export default function registerRoutes(app: Express, db: ApiDb) {
 
   router.get('/get-stats', Media.getStats)
   router.get('/catalogSources', (_req, res) => res.json(listCatalogSources(db)))
+
+  const missingMedia = createMissingMediaController(db)
+  const missingItem = z.object({id: z.number().int().positive(), path: z.string()})
+  router.post('/missing/status', validateBody(missingItem.extend({library: z.string().min(1).optional()})), missingMedia.status)
+  router.post('/missing/trash', validateBody(z.object({
+    library: z.string().min(1),
+    items: z.array(missingItem).min(1).max(500),
+    confirmedDrives: z.array(z.string()).optional(),
+  })), missingMedia.trash)
+  router.post('/missing/restore', validateBody(z.object({
+    library: z.string().min(1),
+    items: z.array(missingItem.extend({deletedAt: z.string().min(1)})).min(1).max(500),
+  })), missingMedia.restore)
 
   router.get('/trash', validateQuery(MediaTrashListQuerySchema), Media.listTrash)
   router.post('/trash/restore', validateBody(MediaTrashIdsRequestSchema), Media.restoreTrash)

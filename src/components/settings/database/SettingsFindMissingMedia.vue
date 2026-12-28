@@ -210,7 +210,7 @@
           {{ t('maintenanceView.selectedMatches', {count: selectedIds.length, total: matches.length}) }}
         </span>
         <v-btn
-          :disabled="!selectedIds.length || relinking"
+          :disabled="!selectedIds.length || relinking || trashing"
           :loading="relinking"
           color="primary"
           rounded
@@ -222,6 +222,33 @@
         </v-btn>
       </div>
     </section>
+
+    <v-alert
+      v-if="!active && disconnectedDrives.length"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mt-4"
+      data-testid="search-disconnected-drives-warning"
+    >
+      <div class="font-weight-medium">{{ t('missingMedia.driveDisconnected') }}</div>
+      <div>{{ t('missingMedia.drivesWarning') }}</div>
+      <ul class="mt-2">
+        <li v-for="drive in disconnectedDrives" :key="drive.drive">
+          {{ t('missingMedia.driveCount', {drive: formatDisplayPath(drive.drive), count: drive.count}) }}
+        </li>
+      </ul>
+    </v-alert>
+
+    <MissingMediaTrashList
+      v-if="!active && missingCards.length && missingLibrary"
+      :cards="missingCards"
+      :library="missingLibrary"
+      :disabled="relinking || heavyBlocked"
+      @trashed="onMissingTrashed"
+      @skipped="onMissingSkipped"
+      @busy="trashing = $event"
+    />
 
     <DialogBrowseFolder
       v-model="showBrowseDialog"
@@ -243,7 +270,8 @@
 import {formatDisplayPath} from '@/utils/displayPath'
 import {useMediaRelinking} from '@/composable/useMediaRelinking'
 import {prioritizeUnresolvedMatches} from '@shared/mediaRelink'
-import {computed, ref} from 'vue'
+import type {DisconnectedDrive, MissingMediaCard, TrashedMissingMedia} from '@shared/fileAvailability'
+import {computed, defineAsyncComponent, onBeforeUnmount, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {useTasksStore} from '@/stores/tasks'
@@ -262,7 +290,70 @@ import type {
   MissingMediaSummary,
 } from '@/types/settings'
 
+const MissingMediaTrashList = defineAsyncComponent(() => import('./MissingMediaTrashList.vue'))
 const {t} = useI18n()
+const missingCards = ref<MissingMediaCard[]>([])
+const missingLibrary = ref('')
+const trashing = ref(false)
+const trashedCards = new Map<number, MissingMediaCard>()
+let unsubscribeRestore: (() => void) | null = null
+let disposed = false
+
+const disconnectedDrives = computed<DisconnectedDrive[]>(() => {
+  const drives = new Map<string, number>()
+  for (const card of missingCards.value) {
+    if (card.disconnectedDrive) drives.set(card.disconnectedDrive, (drives.get(card.disconnectedDrive) || 0) + 1)
+  }
+  return [...drives].map(([drive, count]) => ({drive, count}))
+})
+
+function clearMissingCards() {
+  missingCards.value = []
+  missingLibrary.value = ''
+  trashedCards.clear()
+}
+
+async function listenForRestore() {
+  if (unsubscribeRestore) return
+  const {onMissingMediaRestored} = await import('@/services/missingMediaService')
+  if (disposed || unsubscribeRestore) return
+  unsubscribeRestore = onMissingMediaRestored((library, ids) => {
+    if (library !== null && library !== missingLibrary.value) return
+    const restored: MissingMediaCard[] = []
+    for (const id of ids) {
+      const card = trashedCards.get(id)
+      if (card) {
+        restored.push(card)
+        trashedCards.delete(id)
+      }
+    }
+    if (restored.length) missingCards.value = [...missingCards.value, ...restored]
+  })
+}
+
+function onMissingTrashed(items: TrashedMissingMedia[]) {
+  const ids = new Set(items.map(item => item.id))
+  for (const card of missingCards.value) {
+    if (ids.has(card.id)) trashedCards.set(card.id, card)
+  }
+  missingCards.value = missingCards.value.filter(card => !ids.has(card.id))
+  matches.value = matches.value.filter(item => !ids.has(Number(item.id)))
+  selectedIds.value = selectedIds.value.filter(id => !ids.has(Number(id)))
+  emit('relinked')
+}
+
+function onMissingSkipped(items: MissingMediaCard[]) {
+  const skipped = new Map(items.map(item => [item.id, item]))
+  missingCards.value = missingCards.value.map(card => {
+    const drive = skipped.get(card.id)?.disconnectedDrive
+    return drive ? {...card, disconnectedDrive: drive} : card
+  })
+}
+
+onBeforeUnmount(() => {
+  disposed = true
+  unsubscribeRestore?.()
+})
 const {relink: applyWithProgress, stop: stopRelinking, processed: relinkProcessed, total: relinkTotal, currentPath: relinkPath} = useMediaRelinking()
 const appStore = useAppStore()
 const tasksStore = useTasksStore()
@@ -272,8 +363,9 @@ const emit = defineEmits<{relinked: []}>()
 const originalFolder = ref('')
 
 function selectOriginalFolder(folder: string): boolean {
-  if (active.value || relinking.value) return false
+  if (active.value || relinking.value || trashing.value) return false
   if (originalFolder.value !== folder) {
+    clearMissingCards()
     matches.value = []
     selectedIds.value = []
     lastSummary.value = null
@@ -319,6 +411,7 @@ const canStart = computed(() => (
   originalFolder.value.trim().length > 0 &&
   searchFolders.value.length > 0 &&
   !relinking.value &&
+  !trashing.value &&
   !heavyBlocked.value
 ))
 
@@ -392,6 +485,7 @@ const startSearch = async () => {
   if (!heavyToken) return
 
   active.value = true
+  clearMissingCards()
   searchError.value = ''
   relinkedCount.value = 0
   progress.value = 0
@@ -439,6 +533,12 @@ const startSearch = async () => {
             progress: hasKnownProgress.value ? progress.value : 0,
           })
         }
+      }
+
+      if (event.type === 'missing') {
+        missingCards.value = event.cards
+        missingLibrary.value = event.library
+        void listenForRestore()
       }
 
       if (event.type === 'match' && event.match) {
@@ -521,7 +621,7 @@ const startSearch = async () => {
 
 const relinkSelected = async () => {
   const selectedMatches = matches.value.filter((item) => selectedIdSet.value.has(item.id))
-  if (!selectedMatches.length || relinking.value) return
+  if (!selectedMatches.length || relinking.value || trashing.value) return
 
   relinking.value = true
 
@@ -529,6 +629,8 @@ const relinkSelected = async () => {
     const data = await applyWithProgress(selectedMatches.map((item) => ({...item, id: Number(item.id), confirmedOriginal: true})))
     const relinkedIds = new Set(selectedMatches.map((item) => item.id))
     matches.value = matches.value.filter((item) => !relinkedIds.has(item.id))
+    const relinkedNumbers = new Set(selectedMatches.map(item => Number(item.id)))
+    missingCards.value = missingCards.value.filter(card => !relinkedNumbers.has(card.id))
     selectedIds.value = []
     relinkedCount.value += data.updated ?? selectedMatches.length
     emit('relinked')

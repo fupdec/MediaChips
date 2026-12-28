@@ -3,36 +3,27 @@ import {createMediaRepository} from '../db/repositories/media'
 import {findVerifiedCopyPaths} from '../db/repositories/fileAvailability'
 import {fileExists} from './contentHash'
 import {isRemoteMediaPath} from '../../shared/remoteMedia'
-import {commonMissingFileFolder} from '../../shared/fileAvailability'
-import type {FileAvailabilityEvent, FileAvailabilityReport, MissingFileFolder} from '../../shared/fileAvailability'
+import {commonMissingFileFolder, missingFileFolder} from '../../shared/fileAvailability'
+export {missingFileFolder}
+import type {DisconnectedDrive, FileAvailabilityEvent, FileAvailabilityReport, MissingFileFolder, MissingMediaCard} from '../../shared/fileAvailability'
+import {createDisconnectedDriveLookup, missingMediaLibraryToken, type DisconnectedDriveLookup} from './missingMediaVolumes'
 
 const CONCURRENCY = 16
 const CHUNK_SIZE = 200
 const MAX_FOLDERS = 100
 const SAMPLE_PATHS = 5
 
-export function missingFileFolder(filePath: string): Pick<MissingFileFolder, 'folder' | 'canRestore'> {
-  const archive = filePath.search(/\.zip!\//i)
-  const actual = archive >= 0 ? filePath.slice(0, archive + 4) : filePath
-  const windows = /^[a-z]:[\\/]/i.test(actual) || actual.startsWith('\\\\')
-  const index = windows
-    ? Math.max(actual.lastIndexOf('/'), actual.lastIndexOf('\\'))
-    : actual.lastIndexOf('/')
-  if (index < 0) return {folder: '', canRestore: false}
-  let folder = actual.slice(0, index)
-  if (index === 0) folder = '/'
-  else if (windows && /^[a-z]:$/i.test(folder)) folder += actual[index]
-  const canRestore = Boolean(folder) && !/^[\\/]+$/.test(folder)
-    && (folder.startsWith('/') || windows)
-  return {folder, canRestore}
-}
-
 type CardState = 'available' | 'copy' | 'missing' | 'remote'
 
 /** Read-only check of every active card. Remote locations are reported separately. */
 export async function* iterateFileAvailability(
   db: ApiDb,
-  options: {shouldStop?: () => boolean; pathExists?: (filePath: string) => Promise<boolean>} = {},
+  options: {
+    shouldStop?: () => boolean
+    pathExists?: (filePath: string) => Promise<boolean>
+    includeCards?: boolean
+    disconnectedDrive?: DisconnectedDriveLookup
+  } = {},
 ): AsyncGenerator<FileAvailabilityEvent> {
   const shouldStop = options.shouldStop || (() => false)
   const pathExists = options.pathExists || fileExists
@@ -65,6 +56,8 @@ export async function* iterateFileAvailability(
     stopped: false,
   }
   const folders = new Map<string, MissingFileFolder>()
+  const missingCards: MissingMediaCard[] = []
+  const library = options.includeCards ? missingMediaLibraryToken(db) : undefined
 
   const check = async (id: number, primary: string): Promise<CardState> => {
     const paths = [primary, ...(copies.get(id) || [])].filter(Boolean)
@@ -101,6 +94,7 @@ export async function* iterateFileAvailability(
       else {
         report.missing++
         const filePath = String(card.path || '')
+        if (options.includeCards) missingCards.push({id: Number(card.id), path: filePath})
         const location = missingFileFolder(filePath)
         let folder = folders.get(location.folder)
         if (!folder) {
@@ -127,6 +121,28 @@ export async function* iterateFileAvailability(
       report.restore = {folder: commonMissingFileFolder(folders.values())}
       break
     }
+  }
+  if (options.includeCards) {
+    const disconnected = options.disconnectedDrive || createDisconnectedDriveLookup(db)
+    const drives = new Map<string, DisconnectedDrive>()
+    for (const card of missingCards) {
+      for (const filePath of [card.path, ...(copies.get(card.id) || [])]) {
+        if (!filePath || isRemoteMediaPath(filePath)) continue
+        const drive = await disconnected(filePath)
+        if (drive) {
+          card.disconnectedDrive = drive
+          const entry = drives.get(drive)
+          if (entry) entry.count++
+          else drives.set(drive, {drive, count: 1})
+          break
+        }
+      }
+    }
+    assertLibrary()
+    if (missingMediaLibraryToken(db) !== library) throw new Error('The active library changed.')
+    report.missingCards = missingCards
+    report.disconnectedDrives = [...drives.values()]
+    report.library = library
   }
   yield {type: 'complete', ...report}
 }

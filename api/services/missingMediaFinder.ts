@@ -12,6 +12,8 @@ import {collectMissingMediaByPathExist} from './missingMediaExistScan'
 import {cardHasLiveLocalLocation, cardLocationPaths} from './mediaSources/cardLocations'
 import {remapMediaRoot} from '../../shared/mediaRelink'
 import {normalizeUserPath} from '../utils/normalizeUserPath'
+import {createDisconnectedDriveLookup, missingMediaLibraryToken} from './missingMediaVolumes'
+import type {DisconnectedDrive, MissingMediaCard} from '../../shared/fileAvailability'
 
 async function loadMissingMedia(db: ApiDb, options: MissingMediaSearchOptions = {}) {
   const mediaRepo = createMediaRepository(db.drizzle)
@@ -129,6 +131,31 @@ async function* iterateMissingMediaSearch(db: ApiDb, options: MissingMediaSearch
       missing: missingMedia.length,
       matched: 0,
     }
+  }
+
+  if (options.includeMissingCards && missingMedia.length) {
+    const library = missingMediaLibraryToken(db)
+    const disconnected = createDisconnectedDriveLookup(db)
+    const cards: MissingMediaCard[] = []
+    const drives = new Map<string, DisconnectedDrive>()
+    for (const item of missingMedia) {
+      const id = Number(item.id)
+      const filePath = String(item.path || '')
+      const card: MissingMediaCard = {id, path: filePath}
+      for (const location of [filePath, ...cardLocationPaths(db, id).filter(value => value !== filePath)]) {
+        const drive = await disconnected(location)
+        if (drive) {
+          card.disconnectedDrive = drive
+          const entry = drives.get(drive)
+          if (entry) entry.count++
+          else drives.set(drive, {drive, count: 1})
+          break
+        }
+      }
+      cards.push(card)
+    }
+    if (missingMediaLibraryToken(db) !== library) throw new Error('The active library changed.')
+    yield {type: 'missing', cards, disconnectedDrives: [...drives.values()], library}
   }
 
   if (shouldStop()) {

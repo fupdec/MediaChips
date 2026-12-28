@@ -61,6 +61,13 @@ export const useDialogsStore = defineStore('useDialogsStore', {
       media: null as MediaItem | null,
       /** `originals` only: the file of the card to start with. */
       copyId: undefined as string | undefined,
+    } as {
+      kind: 'copies' | 'originals' | 'relink' | 'history' | 'metadata' | null
+      mediaIds: number[]
+      media: MediaItem | null
+      /** `originals` only: the file of the card to start with. */
+      copyId: string | undefined
+      onRelinked?: () => void
     },
     mediaEditing: { show: false, media: null as MediaItem | null, mediaType: {} as Partial<MediaType> },
     faceResults: { show: false, media: null as MediaItem | null, taskId: null as string | null },

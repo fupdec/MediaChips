@@ -8,6 +8,18 @@ const mocks = vi.hoisted(() => ({
   acquire: vi.fn(),
   release: vi.fn(),
   remove: vi.fn(),
+  confirm: vi.fn(),
+  trash: vi.fn(),
+  restoreListener: null as null | ((library: string | null, ids: number[]) => void),
+}))
+
+vi.mock('@/services/missingMediaService', () => ({
+  confirmMissingMediaTrash: mocks.confirm,
+  trashMissingCards: mocks.trash,
+  onMissingMediaRestored: (listener: (library: string | null, ids: number[]) => void) => {
+    mocks.restoreListener = listener
+    return () => { mocks.restoreListener = null }
+  },
 }))
 
 vi.mock('vuetify/lib/components/VBtn/index.mjs', () => ({
@@ -115,6 +127,54 @@ describe('file availability settings', () => {
     start()
     await vi.waitFor(() => expect(root.textContent).toContain('fileAvailability.noPath'))
     expect(button('maintenanceView.restorePaths')).toBeUndefined()
+  })
+
+  it('warns about disconnected drives and moves only selected missing cards to Trash', async () => {
+    const cards = [
+      {id: 1, path: '/media/a.mp4'},
+      {id: 2, path: '/media/b.mp4'},
+      {id: 3, path: '/Volumes/External/c.mp4', disconnectedDrive: '/Volumes/External'},
+    ]
+    mocks.stream.mockImplementation(async (_options: unknown, onEvent: (event: FileAvailabilityEvent) => void) => {
+      onEvent({
+        type: 'complete', ...counts, total: 3, processed: 3, missing: 3,
+        folders: [
+          {folder: '/media', count: 2, paths: ['/media/a.mp4', '/media/b.mp4'], canRestore: true},
+          {folder: '/Volumes/External', count: 1, paths: ['/Volumes/External/c.mp4'], canRestore: true},
+        ],
+        folderCount: 2, stopped: false,
+        missingCards: cards,
+        disconnectedDrives: [{drive: '/Volumes/External', count: 1}],
+        library: 'lib',
+      })
+    })
+    mocks.confirm.mockResolvedValue(true)
+    mocks.trash.mockResolvedValue({
+      trashed: [
+        {id: 1, path: '/media/a.mp4', deletedAt: '2026'},
+        {id: 2, path: '/media/b.mp4', deletedAt: '2026'},
+      ],
+      skipped: [],
+    })
+    start()
+    await vi.waitFor(() => expect(root.querySelector('[data-testid="missing-media-trash"]')).not.toBeNull())
+    expect(root.querySelector('[data-testid="disconnected-drives-warning"]')?.textContent).toContain('missingMedia.drivesWarning')
+
+    const all = root.querySelector<HTMLInputElement>('[data-testid="select-all-missing"]')!
+    all.checked = true
+    all.dispatchEvent(new Event('change'))
+    await nextTick()
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('.missing-trash__list input')]
+    expect(boxes.map(box => box.checked)).toEqual([true, true, false])
+
+    root.querySelector<HTMLButtonElement>('[data-testid="trash-selected-missing"]')!.click()
+    await vi.waitFor(() => expect(mocks.trash).toHaveBeenCalledWith('lib', cards.slice(0, 2), []))
+    await vi.waitFor(() => expect(root.querySelectorAll('.missing-trash__list input')).toHaveLength(1))
+
+    await vi.waitFor(() => expect(mocks.restoreListener).not.toBeNull())
+    mocks.restoreListener!('lib', [1, 2])
+    await nextTick()
+    expect(root.querySelectorAll('.missing-trash__list input')).toHaveLength(3)
   })
 
   it('cancels a running check and releases the task', async () => {

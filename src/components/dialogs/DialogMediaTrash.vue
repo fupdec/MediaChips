@@ -355,6 +355,8 @@ import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
+import {useItemsListSync} from '@/composable/itemsListSync'
+import {notifyTrashRestored} from '@/services/missingMediaService'
 import {typedApi} from '@/services/typedApi'
 import {buildLocalFileUrl} from '@/services/fileService'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
@@ -803,7 +805,15 @@ async function refresh() {
 
 function restoreItems(targets: TrashItem[]) {
   return processItems(targets, 'restore', {
-    media: body => typedApi.restoreMediaTrash(body),
+    media: async body => {
+      const response = await typedApi.restoreMediaTrash(body)
+      const restored = response.data?.restoredIds
+      if (Array.isArray(restored) && restored.length) {
+        useItemsListSync().getItemsFromDb({type: 'media'})
+        notifyTrashRestored(restored.map(Number))
+      }
+      return response
+    },
     tag: body => typedApi.restoreTagTrash(body),
     mark: body => typedApi.restoreMarkTrash(body),
     playlist: body => typedApi.restorePlaylistTrash(body),

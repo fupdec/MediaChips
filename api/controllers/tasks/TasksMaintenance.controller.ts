@@ -319,6 +319,7 @@ export default function createTasksMaintenanceController(shared: TaskControllerS
       iterate: (shouldStop) => iterateMissingMediaSearch(db, {
         folders,
         originalFolder: originalFolder === undefined || typeof originalFolder === 'string' ? originalFolder : '',
+        includeMissingCards: req.body?.includeMissingCards === true,
         shouldStop,
       }),
     })
@@ -327,7 +328,7 @@ export default function createTasksMaintenanceController(shared: TaskControllerS
   const streamFileAvailability = async (req: ApiRequest, res: ApiResponse) => {
     await runNdjsonAsyncGenerator(req, res, {
       errorMessage: 'Some error occurred while checking file availability.',
-      iterate: (shouldStop) => iterateFileAvailability(db, {shouldStop}),
+      iterate: (shouldStop) => iterateFileAvailability(db, {shouldStop, includeCards: req.body?.includeCards === true}),
     })
   }
 

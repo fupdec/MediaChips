@@ -241,11 +241,8 @@ export const useItemsStore = defineStore('items', {
       const imagePath = image.path || ''
       const isFileExists = await checkFileExists(imagePath)
       if (!isFileExists) {
-        setNotification({
-          type: 'error',
-          title: await translateLazy('notifications_text.file_not_found'),
-          text: imagePath,
-        })
+        const {notifyMissingMedia} = await import('@/services/missingMediaService')
+        await notifyMissingMedia(image)
         return
       }
 
@@ -366,11 +363,8 @@ export const useItemsStore = defineStore('items', {
         const isFileExists = await isMediaFileAvailable(targetVideo, checkFileExists)
 
         if (!isFileExists) {
-          setNotification({
-            type: 'error',
-            title: await translateLazy('notifications_text.file_not_found'),
-            text: targetVideo.path
-          })
+          const {notifyMissingMedia} = await import('@/services/missingMediaService')
+          await notifyMissingMedia(targetVideo)
           return false
         }
       }
