@@ -136,9 +136,13 @@
             <span class="upscale-mode__text">
               <span class="upscale-mode__title">{{ option.title }}</span>
               <span class="upscale-mode__hint">{{ option.hint }}</span>
-              <span v-if="option.model" class="upscale-mode__model" :class="{'is-installed': option.model.installed}">
-                <v-icon :icon="option.model.installed ? 'mdi-check-circle' : 'mdi-cloud-download-outline'" size="13" />
-                {{ option.model.text }}
+            </span>
+            <span v-if="option.model" class="upscale-mode__model">
+              <span class="upscale-mode__name">{{ option.model.name }}</span>
+              <span class="upscale-mode__size">{{ option.model.size }}</span>
+              <span class="upscale-mode__status" :class="{'is-installed': option.model.installed}">
+                <v-icon :icon="option.model.installed ? 'mdi-check-circle' : 'mdi-cloud-download-outline'" size="14" />
+                {{ t(option.model.installed ? 'video_upscale.model_installed' : 'video_upscale.model_not_installed') }}
               </span>
             </span>
           </button>
@@ -437,12 +441,12 @@ const modeOptions = computed(() => [
   {value: 'other' as const, icon: 'mdi-view-grid-plus-outline', title: t('video_upscale.mode_other'), hint: otherModeHint.value, model: mode.value === 'catalog' ? catalogModelLine(catalogModel.value) : null},
 ])
 /** Model name with its download state, so a card shows what the first run will fetch. */
-function catalogModelLine(key: string): {installed: boolean; text: string} | null {
+function catalogModelLine(key: string) {
   const model = UPSCALE_MODEL_CATALOG.find((entry) => entry.key === key)
   if (!model || !customUpscaleModelsLoaded.value) return null
   const installed = Boolean(upscaleCatalogStatus.value[key]?.installed)
   const size = formatModelSizeMb(model.binBytes)
-  return {installed, text: t(installed ? 'video_upscale.model_installed' : 'video_upscale.model_not_installed', {name: model.name, size})}
+  return {installed, name: model.name, size: t('video_upscale.model_size', {size})}
 }
 const otherModeHint = computed(() => {
   if (mode.value === 'custom') return customModel.value
@@ -850,7 +854,7 @@ onMounted(() => {
 /* The mode choice is a large segmented control: the same frame and selected state, with a description per option. */
 .upscale-modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(210px, 45%)), 1fr));
   gap: 4px;
   padding: 4px;
   border: 1px solid rgba(var(--v-theme-on-surface), .07);
@@ -858,9 +862,17 @@ onMounted(() => {
   background: rgba(var(--v-theme-on-surface), .035);
 }
 
+.upscale-mode:last-child {
+  grid-column: 1 / -1;
+}
+
 .upscale-mode {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: space-between;
+  align-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid transparent;
@@ -926,16 +938,38 @@ onMounted(() => {
 }
 
 .upscale-mode__model {
-  display: inline-flex;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  color: rgba(var(--v-theme-on-surface), .55);
+  gap: 4px 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), .1);
   font-size: .6875rem;
   line-height: 1.4;
 }
 
-.upscale-mode__model.is-installed {
+.upscale-mode__name {
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.upscale-mode__size {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-on-surface), .06);
+  white-space: nowrap;
+}
+
+.upscale-mode__status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(var(--v-theme-on-surface), .65);
+}
+
+.upscale-mode__status.is-installed .v-icon {
   color: rgb(var(--v-theme-success));
 }
 

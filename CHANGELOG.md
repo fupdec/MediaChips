@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Video upscaling cards now show model names, sizes and download status separately, with clearer Russian descriptions.
 - In the player, B creates a bookmark and Shift + B creates a favorite mark, replacing the previous 2 and 1 shortcuts.
 - Unsupported videos open faster in the system player or separate window: AVI, WMV, FLV, MPEG, MPEG-TS, RealMedia and similar files, and videos whose saved codec is known to be unsupported, are no longer analyzed first.
 - A video opened in the system player, mpv or IINA now has the Playing badge on its card. The badge stays until another video opens or the video's duration passes, because MediaChips cannot see when that player is closed.
