@@ -72,7 +72,7 @@ vi.mock('../../services/openPathInFileManager', () => ({
 
 import {moveFile, prepareRename} from '../../../app/tasks/moveFile'
 import {openPathInFileManager} from '../../services/openPathInFileManager'
-import createTasksFileController from './TasksFile.controller'
+import createTasksFileController, {compileFileListFilter} from './TasksFile.controller'
 
 function createResponse() {
   const res = {
@@ -97,6 +97,26 @@ function createResponse() {
   }
   return res as typeof res & ApiResponse
 }
+
+describe('compileFileListFilter', () => {
+  it('accepts the combined media picker filter including comics', () => {
+    const extensions = 'avi,3gp,f4v,flv,m4v,mkv,mod,mov,mp4,mpeg,mpg,mts,rm,rmvb,swf,ts,vob,webm,wmv,yuv,jpg,jpeg,bmp,png,webp,gif,tiff,tif,heic,avif,svg,mp3,m4a,wav,flac,ogg,aac,opus,wma,txt,doc,pdf,html,cbz,cbr,cb7,cbt'
+    const source = '.' + extensions.split(',').join('$|.') + '$'
+    expect(source.length).toBeGreaterThan(200)
+    const filter = compileFileListFilter(JSON.stringify(source))
+    for (const ext of ['cbz', 'cbr', 'cb7', 'cbt', 'jpg', 'mp4']) {
+      expect(filter.test('/tmp/book.' + ext)).toBe(true)
+    }
+    expect(filter.test('/tmp/bookcbz')).toBe(false)
+    expect(filter.test('/tmp/book.cbz.tmp')).toBe(false)
+  })
+
+  it('still rejects oversized arbitrary patterns and nested repetition', () => {
+    for (const source of ['.cbz$|.' + 'a'.repeat(201) + '.*$', '.(a+)+$']) {
+      expect(() => compileFileListFilter(JSON.stringify(source))).toThrow('Invalid file filter')
+    }
+  })
+})
 
 describe('TasksFileController getFileList errors', () => {
   beforeEach(() => {

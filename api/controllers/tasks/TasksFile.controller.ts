@@ -21,6 +21,7 @@ import { checkFilesExist } from '../../services/checkFilesExist'
 import { checkAccess } from '../../services/browseOperations'
 import { createLibraryPathCheck } from '../../services/libraryPathCheck'
 import { isLibraryOrBrowsablePath } from '../../services/servePathAccess'
+import { buildExtensionRegexFromParts } from '../../utils/mediaExtensions'
 import { normalizeMediaPath } from '../../utils/normalizeUserPath'
 import { isRealPathInside } from '../../utils/realPathContainment'
 import { isManagedMediaPath } from '../../services/mediaRoots'
@@ -57,6 +58,13 @@ export function compileFileListFilter(raw: unknown): RegExp {
     : parsed && typeof parsed === 'object' && typeof (parsed as {source?: unknown}).source === 'string'
       ? (parsed as {source: string}).source
       : null
+  // The combined media picker can exceed the arbitrary regex limit even with default types.
+  if (source && source.length <= 4096 && source.startsWith('.') && source.endsWith('$')) {
+    const parts = source.slice(1, -1).split('$|.')
+    if (parts.every(part => /^[a-z0-9_-]+$/i.test(part))) {
+      return buildExtensionRegexFromParts(parts)
+    }
+  }
   if (!source || source.length > FILE_LIST_FILTER_MAX) {
     throw new Error('Invalid file filter')
   }

@@ -151,6 +151,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed “Invalid file filter” when adding files with multiple media types selected, including comics.
+
 - Setting the current frame as a thumbnail, and marker images, work when the card's own file is unavailable (for example, an unmounted network drive) and the video plays from a NAS or cloud copy.
 - A video name with a number no longer has a wide gap after the number in the title of the separate player window, or in the audio player.
 - Escape, and deleting the last video, now close the separate player window instead of leaving it open and empty.
