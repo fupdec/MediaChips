@@ -511,7 +511,7 @@ import {
   MODEL_DOWNLOAD_SIZES_MB,
 } from '@/services/modelDownloadConsent'
 import type { Meta } from '@/types/stores'
-import {leafCategoryOptions} from '@/utils/tagCategoryTree'
+import {leafCategoryOptions, type LeafCategoryOption} from '@/utils/tagCategoryTree'
 import {
   clampFaceDetectFramesPerVideoForm,
   clampFaceDetectMinScoreForm,
@@ -611,7 +611,7 @@ const statusChipLabel = computed(() => {
   return undefined
 })
 
-const selectedPerformerMeta = ref<Meta | null>(null)
+const selectedPerformerMeta = ref<LeafCategoryOption | null>(null)
 const minConfidence = ref(clampFaceMatchConfidenceForm(settingsStore['faceMatch.minConfidence']))
 const candidateLimit = ref(clampFaceMatchCandidateLimitForm(settingsStore['faceMatch.candidateLimit']))
 const detectMinScore = ref(clampFaceDetectMinScoreForm(settingsStore['faceDetect.minScore']))
@@ -819,7 +819,7 @@ const syncSelectedMetaFromSettings = () => {
   selectedPerformerMeta.value = arrayMetas.value.find((meta) => Boolean((meta as Meta & {scraper?: unknown}).scraper)) || null
 }
 
-const onPerformerMetaChange = (meta: Meta | null) => {
+const onPerformerMetaChange = (meta: LeafCategoryOption | null) => {
   selectedPerformerMeta.value = meta
   void setOption(meta?.id ? String(meta.id) : '', 'faceMatch.performerMetaId')
   void refreshMatchStatus()
