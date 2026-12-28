@@ -314,6 +314,8 @@
               'widget-tag-spotlight__chip--colored': muteTagColors && related.color,
             }"
             :style="muteTagColors ? {'--related-tag-accent': related.color || 'rgb(var(--v-theme-on-surface))'} : undefined"
+            @mouseenter="showRelatedTagPreview($event, related)"
+            @mouseleave="hideHoverImage"
             @click="openRelatedTag(related)"
             @contextmenu="showRelatedTagContextMenu($event, related)"
           >
@@ -331,6 +333,7 @@ import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import path from 'path-browserify'
 import {typedApi} from '@/services/typedApi'
+import {hideHoverImage, showHoverImage} from '@/services/hoverService'
 import {checkFileExists} from '@/services/fileService'
 import {useAppShell} from '@/composable/appShell'
 import {useAppStore} from '@/stores/app'
@@ -340,6 +343,7 @@ import {useSettingsStore} from '@/stores/settings'
 import WidgetMediaCard from '@/components/widgets/WidgetMediaCard.vue'
 import HomeCardSkeleton from '@/components/widgets/HomeCardSkeleton.vue'
 import {openItemContextMenu} from '@/composable/openItemContextMenu'
+import {categoryImageRatio} from '@/utils/categoryImageRatio'
 import {IMAGE_UNAVAILABLE_URL} from '@/utils/imageSource'
 import {loadHomeMediaThumbs} from '@/utils/homeMediaThumbs'
 import {getDefaultMediaTypeId, findMediaTypeById} from '@/utils/mediaType'
@@ -399,7 +403,10 @@ const relatedTags = computed(() => {
     entry.id > 0
     && entry.id !== spotlight.value?.tag?.id
     && list.findIndex((other) => other.id === entry.id) === index
-  )).slice(0, 10)
+  )).slice(0, 10).map(tag => ({
+    ...tag,
+    metaId: store.getTagById(tag.id)?.metaId || tag.metaId,
+  }))
 })
 
 const categoryLabel = computed(() => {
@@ -421,8 +428,11 @@ const viewsLabel = computed(() => {
 
 const thumbStyle = computed(() => {
   const color = spotlight.value?.tag?.color
-  if (!color) return undefined
-  return {boxShadow: `inset 0 0 0 2px ${color}`}
+  const meta = resolveMetaForTag(spotlight.value?.tag?.metaId)
+  return {
+    aspectRatio: String(categoryImageRatio(meta)),
+    boxShadow: color ? `inset 0 0 0 2px ${color}` : undefined,
+  }
 })
 
 function tipIcon(id: string): string {
@@ -566,7 +576,19 @@ function editTag() {
   dialogsStore.editTag(tag as Tag, meta)
 }
 
-function openRelatedTag(related: {id: number; metaId: number}) {
+type RelatedTag = (typeof relatedTags.value)[number]
+
+function showRelatedTagPreview(event: MouseEvent, related: RelatedTag) {
+  const {metaId} = related
+  if (!metaId) return
+  showHoverImage(event, metaId, related.id, 'tag', {
+    label: related.name,
+    imageAspectRatio: store.getMetaById(metaId)?.imageAspectRatio ?? undefined,
+  })
+}
+
+function openRelatedTag(related: RelatedTag) {
+  hideHoverImage()
   if (!related.id || !related.metaId) return
   router.push(
     `/tag?metaId=${related.metaId}&tagId=${related.id}&mediaTypeId=${getDefaultMediaTypeId(store.mediaTypes)}`,
@@ -581,19 +603,11 @@ function showSpotlightTagContextMenu(event: MouseEvent) {
   openItemContextMenu(event, fullTag, 'tag', meta)
 }
 
-function showRelatedTagContextMenu(
-  event: MouseEvent,
-  related: {id: number; metaId: number; name: string; color: string | null},
-) {
-  if (!related.id) return
-  const fullTag = store.getTagById(related.id) || {
-    id: related.id,
-    name: related.name,
-    metaId: related.metaId,
-    color: related.color || undefined,
-  } as Tag
-  const meta = resolveMetaForTag(related.metaId)
-  openItemContextMenu(event, fullTag, 'tag', meta)
+function showRelatedTagContextMenu(event: MouseEvent, related: RelatedTag) {
+  hideHoverImage()
+  const tag = store.getTagById(related.id)
+  const fullTag = tag?.metaId ? tag : {...related, color: related.color || undefined} as Tag
+  openItemContextMenu(event, fullTag, 'tag', resolveMetaForTag(related.metaId))
 }
 
 async function openMedia(item: MediaItem) {
@@ -717,7 +731,7 @@ onBeforeUnmount(() => {
   &__thumb {
     width: 112px;
     flex: 0 0 112px;
-    aspect-ratio: 3 / 4;
+    align-self: flex-start;
     border-radius: 8px;
     overflow: hidden;
     border: 0;

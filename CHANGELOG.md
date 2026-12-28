@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Related tags in Tag Spotlight show a preview on hover and an enlarged tag card beside the context menu.
 - Library actions (View menu or command palette) combine what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
 
 - Duplicate search and merge settings now show icons for both dropdown options and selected values.
@@ -121,6 +122,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OneDrive and Dropbox are no longer marked as beta.
 
 ### Fixed
+
+- Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
 
 - Links to backup management now highlight the Manage backups button.
 - The chip recipe catalog loads from the current project repository.

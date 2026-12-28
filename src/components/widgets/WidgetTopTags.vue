@@ -251,6 +251,7 @@ import {setOption} from '@/services/settingsService'
 import WidgetLazyMount from '@/components/widgets/WidgetLazyMount.vue'
 import HomeCardSkeleton from '@/components/widgets/HomeCardSkeleton.vue'
 import {getTagInitials} from '@/utils/tagInitials'
+import {categoryImageRatio} from '@/utils/categoryImageRatio'
 import {IMAGE_UNAVAILABLE_URL} from '@/utils/imageSource'
 import {isThumbUnavailable, resolveTagThumbDisplayUrl} from '@/utils/thumbSource'
 import {
@@ -477,13 +478,6 @@ function tagBadge(metaId: number | string, tag: TopTagItem): {icon: string; text
 const CARD_PREVIEW_HEIGHT = 104 * 4 / 3
 const CARD_MIN_WIDTH = 80
 const CARD_MAX_WIDTH = 240
-const DEFAULT_IMAGE_RATIO = 3 / 4
-
-/** Image aspect ratio (width / height) from the category settings. */
-function categoryImageRatio(meta: Meta): number {
-  const ratio = Number(meta.imageAspectRatio)
-  return Number.isFinite(ratio) && ratio > 0 ? ratio : DEFAULT_IMAGE_RATIO
-}
 
 /** Keep the row height stable; card width follows the category ratio. */
 function categoryCardStyle(meta: Meta): Record<string, string> {
