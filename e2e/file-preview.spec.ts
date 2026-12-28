@@ -134,6 +134,9 @@ for (const source of ['local', 'drive', 'nas'] as const) {
 
 // A real HTTP producer deliberately withholds the second half of the file.
 // route.fulfill alone cannot establish that decoding started before EOF.
+// The app streams from its own origin; this producer has its own port, which the CSP blocks.
+test.describe('progressive producer', () => {
+test.use({bypassCSP: true})
 test('NAS: starts before the download completes, seeks and cancels reading on close', async ({page}) => {
   const {createServer} = await import('node:http')
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-progressive-preview-'))
@@ -191,4 +194,5 @@ test('NAS: starts before the download completes, seeks and cancels reading on cl
     await new Promise<void>(resolve => server.close(() => resolve()))
     fs.rmSync(directory, {recursive: true, force: true})
   }
+})
 })

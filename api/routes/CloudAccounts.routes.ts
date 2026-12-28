@@ -17,7 +17,7 @@ import {connectionDisplayName} from '../services/mediaSources/playbackSourceInfo
 import {saveWebVideoFrame} from '../services/webVideo/frames'
 import {WebVideoFrameSchema} from '../../shared/webVideo'
 import {createCloudPlaybackSessions} from '../services/cloudPlayback'
-import {completeOAuth, oauthLaunchMode, oauthResultPage, parseOAuthReturnUrl, registerOAuthHandler} from '../services/oauthFlow'
+import {completeOAuth, oauthLaunchMode, parseOAuthReturnUrl, registerOAuthHandler, sendOAuthResult} from '../services/oauthFlow'
 import {getDriveConfig} from '../services/cloudDrive/config'
 import {holdNasBackgroundWork, NAS_INTERACTION_HOLD_MAX_MS} from '../services/nas/foregroundActivity'
 
@@ -135,7 +135,7 @@ export default function registerCloudAccounts(app: Express, db: ApiDb) {
     res.setHeader('Cache-Control', 'no-store')
     const result = await completeOAuth(typeof req.query.state === 'string' ? req.query.state : '',
       typeof req.query.code === 'string' ? req.query.code : undefined, req.query.error ? String(req.query.error) : undefined)
-    res.status(result.ok ? 200 : 400).type('html').send(oauthResultPage(result))
+    sendOAuthResult(res, result)
   })
   router.post('/oauth/complete', route(async (req, res) => {
     const parsed = parseOAuthReturnUrl((req.body as {url?: unknown} | undefined)?.url)
