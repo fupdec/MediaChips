@@ -1,4 +1,4 @@
-import {mediaServerProfiles} from '../../../../api/services/mediaServerProfiles'
+import {registerMediaServerProfileRoutes} from '../../../../api/routes/mediaServerProfileRoutes'
 import type {Express} from 'express'
 import express from 'express'
 import type {ApiDb} from '../../../../api/types/db'
@@ -17,10 +17,7 @@ import createImportFromJellyfinController from './ImportFromJellyfin.controller'
 export default function registerJellyfinPluginMain(app: Express, db: ApiDb): void {
   const controller = createImportFromJellyfinController(db)
   const router = express.Router()
-  router.get('/profiles', (_req, res) => {
-    res.setHeader('Cache-Control', 'private, no-store')
-    res.json(mediaServerProfiles(db, 'jellyfin')?.list() || [])
-  })
+  registerMediaServerProfileRoutes(router, db, 'jellyfin')
 
   router.post(
     '/listLibraries',

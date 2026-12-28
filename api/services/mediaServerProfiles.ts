@@ -4,10 +4,10 @@ import type Database from 'better-sqlite3'
 import type {ApiDb} from '../types/db'
 import {createNasCredentialStore} from './nas/credentials'
 
-type Provider = 'plex' | 'jellyfin' | 'emby'
+export type MediaServerProvider = 'plex' | 'jellyfin' | 'emby'
 type Profile = {id: string; baseUrl: string}
 
-export function createMediaServerProfiles(sqlite: Database.Database, databasesPath: string, libraryId: string, provider: Provider) {
+export function createMediaServerProfiles(sqlite: Database.Database, databasesPath: string, libraryId: string, provider: MediaServerProvider) {
   const vault = createNasCredentialStore(path.join(databasesPath, '.media-server-secrets'))
   const normalize = (baseUrl: string) => baseUrl.trim().replace(/\/+$/, '')
   const find = (baseUrl: string) => sqlite.prepare(
@@ -35,16 +35,29 @@ export function createMediaServerProfiles(sqlite: Database.Database, databasesPa
     save(baseUrl: string, credential: string) {
       sqlite.transaction(() => {
         const profile = find(baseUrl)
+        // The server may have been deleted while a request using its credential was running.
+        if (!credential && !(profile && vault.has(profile.id))) return
         const id = profile?.id || randomUUID()
         if (!profile) sqlite.prepare('INSERT INTO source_profiles.mediaServerProfiles VALUES (?, ?, ?)').run(id, provider, normalize(baseUrl))
         if (credential) vault.set(id, {password: credential})
         bind(id)
       }).immediate()
     },
+    /** Forget the server and its credential in every library. Imported media is not touched. */
+    remove(id: string) {
+      sqlite.transaction(() => {
+        const profile = sqlite.prepare('SELECT id FROM source_profiles.mediaServerProfiles WHERE id = ? AND provider = ?').get(id, provider)
+        if (!profile) return
+        sqlite.prepare('DELETE FROM source_profiles.mediaServerBindings WHERE profileId = ?').run(id)
+        sqlite.prepare('DELETE FROM source_profiles.mediaServerProfiles WHERE id = ?').run(id)
+        // Last, so a credential that cannot be deleted keeps its server in the list for another try.
+        vault.delete(id)
+      }).immediate()
+    },
   }
 }
 
-export function mediaServerProfiles(db: ApiDb, provider: Provider) {
+export function mediaServerProfiles(db: ApiDb, provider: MediaServerProvider) {
   if (!db.path_databases || !db.config?.id) return
   const attached = db.sqlite.pragma('database_list') as Array<{name: string}>
   if (!attached.some(entry => entry.name === 'source_profiles')) return

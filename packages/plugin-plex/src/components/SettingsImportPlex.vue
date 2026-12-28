@@ -36,11 +36,9 @@
       <section class="plugin-scraper-settings__block">
         <div class="integration-settings__connection">
           <slot name="server-selector" />
-          <v-select v-if="profiles.length" :model-value="hasSavedCredential() ? baseUrl : undefined"
-                    :items="profiles" item-title="baseUrl" item-value="baseUrl"
-                    :label="t('sources.media_servers.saved_profiles')" :disabled="active || loadingLibraries"
-                    variant="outlined" density="compact" rounded="lg" hide-details
-                    @update:model-value="selectProfile" />
+          <MediaServerProfileSelect v-show="profiles.length" :profiles="profiles" :selected="savedProfile"
+                                    :remove="removeProfile" :disabled="active || loadingLibraries"
+                                    @select="selectProfile" />
           <v-text-field
             v-model="baseUrl"
             :label="t('settings_labels.database.import_plex_url')"
@@ -192,6 +190,7 @@
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
+import MediaServerProfileSelect from '@/components/dialogs/MediaServerProfileSelect.vue'
 import {setNotification} from '@/services/notificationService'
 import {useMediaServerProfiles} from '@/composable/useMediaServerProfiles'
 import {typedApi} from '@/services/typedApi'
@@ -202,7 +201,7 @@ const {t} = useI18n()
 
 const baseUrl = ref('')
 const token = ref('')
-const {profiles, refresh: refreshProfiles, hasSavedCredential} = useMediaServerProfiles('plex', baseUrl)
+const {profiles, savedProfile, refresh: refreshProfiles, remove: removeProfile, hasSavedCredential} = useMediaServerProfiles('plex', baseUrl)
 function selectProfile(url: string) {
   token.value = ''
   baseUrl.value = url

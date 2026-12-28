@@ -9,6 +9,10 @@ imports still open the Files tab; unavailable tabs fall back to Files. Actions s
 access, replacing credentials, disconnecting and reconnecting; disconnecting keeps
 library cards and the NAS connection identity.
 
+Saved Plex, Jellyfin and Emby servers can be deleted next to the saved profile list
+(`DELETE /api/<provider>/profiles/:id`). This removes the address and its credential
+for every library on this installation; imported media stays.
+
 A connection check reads the source root. When browsing is open, a successful
 check also refreshes the current folder. A successful folder listing updates the
 internal last checked time. The check action sits beside the connection selector;

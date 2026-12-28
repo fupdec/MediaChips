@@ -6,7 +6,7 @@ import type {RemoteImportOptions} from '@/services/remoteImportOptions'
 
 const mocks = vi.hoisted(() => ({
   listMediaServerLibraries: vi.fn(), streamMediaServerImport: vi.fn(),
-  ensureCanImport: vi.fn(), get: vi.fn(), post: vi.fn(), parseTags: vi.fn(), refreshCount: vi.fn(), sync: vi.fn(), emit: vi.fn(),
+  ensureCanImport: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn(), parseTags: vi.fn(), refreshCount: vi.fn(), sync: vi.fn(), emit: vi.fn(),
 }))
 vi.mock('@/services/typedApi/imports', async importOriginal => {
   const actual = await importOriginal<typeof import('@/services/typedApi/imports')>()
@@ -15,7 +15,7 @@ vi.mock('@/services/typedApi/imports', async importOriginal => {
     streamMediaServerImport: mocks.streamMediaServerImport,
   }}
 })
-vi.mock('@/services/apiClient', () => ({apiClient: {get: mocks.get, post: mocks.post}}))
+vi.mock('@/services/apiClient', () => ({apiClient: {get: mocks.get, post: mocks.post, delete: mocks.delete}}))
 // Heavy-task server leases are covered elsewhere; keep them out of the request counts here.
 vi.mock('@/services/typedApi/heavyTasks', () => ({heavyTasksApi: {
   acquire: async () => ({data: {token: 'lease', ttlMs: 180_000}}),
@@ -61,6 +61,7 @@ vi.mock('vuetify/directives', () => ({Tooltip: {}}))
 import NasSources from './NasSources.vue'
 import GoogleDriveSource from './GoogleDriveSource.vue'
 import WebVideoImport from './WebVideoImport.vue'
+import MediaServerProfileSelect from './MediaServerProfileSelect.vue'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import SettingsImportPlex from '@mediachips/plugin-plex/components/SettingsImportPlex.vue'
@@ -146,6 +147,36 @@ describe('embedded media server imports', () => {
     state.baseUrl = 'http://another-server'
     await nextTick()
     expect(importer.canSubmit).toBe(false)
+  })
+
+  it.each([
+    ['plex', SettingsImportPlex, 'token'],
+    ['jellyfin', SettingsImportJellyfin, 'apiKey'],
+    ['emby', SettingsImportEmby, 'apiKey'],
+  ] as const)('deletes a saved %s server and clears the form only on success', async (kind, component, credential) => {
+    const profile = {id: '22222222-2222-4222-8222-222222222222', baseUrl: 'http://media-server', selected: 1}
+    mocks.get.mockResolvedValue({data: [profile]})
+    const {state: form} = mountSource(component, {embedded: true}) as unknown as {state: Record<string, any>}
+    await vi.waitFor(() => expect(form.savedProfile).toEqual(profile))
+    form[credential] = 'typed-key'
+    const select = mountSource(MediaServerProfileSelect, {
+      profiles: form.profiles, selected: form.savedProfile, remove: form.removeProfile, onSelect: form.selectProfile,
+    }).state as unknown as {askRemoval: () => void; confirmed: () => Promise<void>}
+
+    select.askRemoval()
+    expect(mocks.delete).not.toHaveBeenCalled()
+    mocks.delete.mockRejectedValueOnce(new Error('offline'))
+    await select.confirmed()
+    expect(form.profiles).toEqual([profile])
+    expect(form.baseUrl).toBe(profile.baseUrl)
+    expect(form[credential]).toBe('typed-key')
+
+    mocks.delete.mockResolvedValue({data: {ok: true}})
+    await select.confirmed()
+    expect(mocks.delete).toHaveBeenLastCalledWith(`/api/${kind}/profiles/${profile.id}`)
+    expect(form.profiles).toEqual([])
+    expect(form.baseUrl).toBe('')
+    expect(form[credential]).toBe('')
   })
 })
 

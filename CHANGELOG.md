@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Saved Plex, Jellyfin and Emby servers can be deleted together with their token or API key. Imported media stays in the library.
+
 - Manual backups can save only the database, without images and media, from the dropdown attached to the create backup button. Restoring such a backup keeps the library's current images and media.
 
 - Related tags in Tag Spotlight show a preview on hover and an enlarged tag card beside the context menu.
