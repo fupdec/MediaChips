@@ -30,12 +30,19 @@ for (const keyboard of [false, true]) {
     await expect(result.locator('mark').first()).toBeVisible()
     const title = (await result.locator('.global-search__setting-copy').innerText()).split(' · ')[0].trim()
     if (keyboard) {
-      await input.press('ArrowDown')
-      await expect(result).toHaveClass(/global-search__item--active/)
+      // Media types arriving later re-run search and clear the highlighted row.
+      await expect(async () => {
+        await input.focus()
+        if (!await result.evaluate(el => el.classList.contains('global-search__item--active'))) {
+          await input.press('ArrowDown')
+        }
+        await expect(result).toHaveClass(/global-search__item--active/, {timeout: 500})
+      }).toPass({timeout: 10_000})
       await input.press('Enter')
     } else {
       await result.click()
     }
+    await expect(page.locator('.documentation-container')).toBeVisible()
     await expect(page.locator('.selected-content .text-h5')).toHaveText(title)
     await expect(page.locator('.global-search__input-text')).not.toBeVisible()
     expect(semantic).toEqual([])

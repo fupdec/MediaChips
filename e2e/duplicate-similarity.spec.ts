@@ -38,8 +38,7 @@ test('persists concise similarity settings and disables automatic deletion', asy
   await page.reload()
   await waitForAppShell(page)
   await expect(card.locator('.v-select').first()).toContainText(/Largest file|Самый большой/)
-  await card.scrollIntoViewIfNeeded()
-  await card.screenshot({path: '/tmp/mediachips-similarity-settings.png'})
+  await page.locator('#settings-duplicate-options').screenshot({path: '/tmp/mediachips-similarity-settings.png'})
 })
 for (const automatic of [false, true]) {
   test(`merges with ${automatic ? 'automatic file retention' : 'a manual primary and confirmed deletion'}`, async ({page}) => {
@@ -55,7 +54,13 @@ for (const automatic of [false, true]) {
     })
     await settings(page, automatic)
     await page.locator('#settings-find-duplicates').getByRole('button', {name: /Open duplicate review|Открыть.*дубликат|Review duplicates|Открыть просмотр/i}).click()
-    if (!automatic) {
+    if (automatic) {
+      // Opening review no longer merges on its own; automatic merge stays a Pro maintenance action.
+      await expect(page.getByText(/Automatic merging is locked|Автослияние недоступно/)).toBeAttached()
+      expect(writes).toEqual([])
+      return
+    }
+    {
       const dialog = page.locator('.dup-review-root')
       await expect(dialog.locator('.dup-review-card')).toHaveCount(2)
       await dialog.locator('.dup-review-card').nth(1).click()

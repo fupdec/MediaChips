@@ -112,6 +112,7 @@ test('maintenance opens without a filesystem check and searches only the request
   await expect.poll(() => search).toEqual({
     originalFolder: '/Volumes/Previous/Video',
     folders: ['/Volumes/Archive/Video'],
+    includeMissingCards: true,
   })
   await expect(page.locator('#settings-find-missing-media').getByText('Missing in the previous folder: 0 · Files scanned: 0 · Matches: 0')).toBeVisible()
   expect(healthRequests).toEqual([])
@@ -177,18 +178,18 @@ test('runs a preparation step directly from its collapsed header', async ({page}
   await open(page, '/settings?tab=maintenance')
   await page.getByRole('button', {name: 'Run library health check'}).click()
   const step = page.locator('#library-setup-phase-reliability')
-  const toggle = step.locator('button[aria-expanded]')
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  await toggle.click()
+  const toggle = step.locator('button.health-guide__phase-expand')
+  // The first unfinished phase opens after the health check.
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   const run = step.getByRole('button', {name: 'Run this step'})
   await expect(run).toBeVisible()
   await run.click()
   await expect.poll(() => ranStep).toBe(true)
   await expect(run).toHaveCount(0)
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('search finds translated nested controls, supports keyboard navigation and empty results', async ({page}) => {

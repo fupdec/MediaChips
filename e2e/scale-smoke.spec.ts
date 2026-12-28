@@ -23,7 +23,9 @@ test.describe('A5 scale smoke: import + scroll + watcher', () => {
         type: imageType,
         roots: [dir],
       })
+      expect(imported.scanned).toBe(40)
       expect(imported.inserted).toBe(40)
+      expect(imported.skipped).toBe(0)
       expect(imported.errors).toEqual([])
 
       const page1 = await listMediaItems(request, {

@@ -72,7 +72,7 @@ test('offers per-file choices for ambiguous results in settings', async ({page})
   await expect(panel.getByRole('region', {name: /(Check history|История проверок) \(1\)/})).toContainText(/1 need review|1 требуют выбора/)
   await panel.getByRole('region').locator('summary').click()
   await panel.getByTestId('copy-discovery-candidates').click()
-  await expect(page.getByRole('button', {name: /Link to Archive movie|Привязать к «Archive movie»/})).toBeVisible()
+  await expect(page.getByRole('listitem', {name: /Link to Archive movie|Привязать к «Archive movie»/})).toBeVisible()
 })
 
 test('opens separate path editing tools and the legacy source mapping link', async ({page}) => {

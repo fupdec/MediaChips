@@ -189,10 +189,12 @@ export async function getImageMediaType(request: APIRequestContext): Promise<Med
 
 export function writeTinyJpegDir(count: number, prefix = 'mc-e2e-import-'): {dir: string; cleanup: () => void} {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+  const token = path.basename(dir)
   for (let i = 0; i < count; i += 1) {
+    // Unique trailing bytes keep shared-library imports from treating these as copies.
     fs.writeFileSync(
       path.join(dir, `smoke-${String(i).padStart(3, '0')}.jpg`),
-      TINY_JPEG,
+      Buffer.concat([TINY_JPEG, Buffer.from(`${token}-${i}`)]),
     )
   }
   return {
