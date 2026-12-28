@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 1–5 (or Shift + 1–5) rates the current media in the player or the selected media cards in the library, and Shift + 0 clears the rating. A short on-screen hint confirms the change.
+- The player control bar's file actions menu starts with rating stars, a favorite button and Edit, separated from the other actions by a divider.
 - Videos the in-app player cannot play can open in the separate player window automatically. The switch is in the player error message and in Settings → Viewing → Video Player of the desktop app.
 
 - The player error message can also make the separate window or the system player the default for all videos. Choosing one player turns the other one off.
@@ -49,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- In the player, B creates a bookmark and Shift + B creates a favorite mark, replacing the previous 2 and 1 shortcuts.
 - Unsupported videos open faster in the system player or separate window: AVI, WMV, FLV, MPEG, MPEG-TS, RealMedia and similar files, and videos whose saved codec is known to be unsupported, are no longer analyzed first.
 - A video opened in the system player, mpv or IINA now has the Playing badge on its card. The badge stays until another video opens or the video's duration passes, because MediaChips cannot see when that player is closed.
 - The player error message is redesigned: the problem and file details come first, then a group for each player with its play button and its switches for all videos or only unsupported ones, then other actions.

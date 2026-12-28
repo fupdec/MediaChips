@@ -852,6 +852,9 @@ const de = {
     move: 'Verschieben',
   },
   keyboard_shortcuts: {
+    rate_selected: 'Ausgewählte Medien bewerten (1–5 Sterne)',
+    clear_selected_rating: 'Bewertung ausgewählter Medien entfernen',
+    rating_selected_count: 'Ausgewählt: {count}',
     title: 'Tastaturkürzel',
     app: 'Anwendung',
     player: 'Player',

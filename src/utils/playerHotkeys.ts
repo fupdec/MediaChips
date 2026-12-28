@@ -9,6 +9,7 @@ import {
   type Translate,
 } from '@/utils/playerPictureActions'
 import { cycleAbLoop, type AbLoopStoreLike } from '@/utils/playerAbLoop'
+import { resolveRatingHotkey } from '@/utils/ratingHotkeys'
 import {
   cycleSubtitleTrack,
   shiftSubtitleDelay,
@@ -134,6 +135,7 @@ export interface PlayerHotkeyContext {
   changeVolume?: (payload: { deltaY: number }) => void
   openAddingMark?: (type: string) => void
   closePlayer?: () => void
+  setRating?: (rating: number) => void
   /** Translates the on-screen status of picture hotkeys; keys are shown as is without it. */
   t?: Translate
 }
@@ -151,6 +153,13 @@ export function handlePlayerKeydown(event: KeyboardEvent, ctx: PlayerHotkeyConte
   } = ctx
 
   let step = SEEK_STEP_SECONDS
+
+  const rating = resolveRatingHotkey(event)
+  if (rating !== null) {
+    if (typeof ctx.setRating !== 'function') return false
+    if (!event.repeat) ctx.setRating(rating)
+    return true
+  }
 
   switch (true) {
     case event.code === 'Escape':
@@ -260,16 +269,9 @@ export function handlePlayerKeydown(event: KeyboardEvent, ctx: PlayerHotkeyConte
     case event.code === 'KeyX' && isPlainKey(event):
       return callControl(controls, 'stop')
 
-    case event.code === 'Digit1' && isPlainKey(event):
+    case event.code === 'KeyB' && isPlainKey(event):
       if (typeof openAddingMark === 'function') {
-        openAddingMark('favorite')
-        return true
-      }
-      return false
-
-    case event.code === 'Digit2' && isPlainKey(event):
-      if (typeof openAddingMark === 'function') {
-        openAddingMark('bookmark')
+        if (!event.repeat) openAddingMark(event.shiftKey ? 'favorite' : 'bookmark')
         return true
       }
       return false

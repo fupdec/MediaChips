@@ -852,6 +852,9 @@ const ja = {
     move: '移動',
   },
   keyboard_shortcuts: {
+    rate_selected: '選択したメディアを評価（星1～5）',
+    clear_selected_rating: '選択したメディアの評価をクリア',
+    rating_selected_count: '選択数: {count}',
     title: 'キーボードショートカット',
     app: 'アプリ',
     player: 'プレーヤー',

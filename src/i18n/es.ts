@@ -852,6 +852,9 @@ const es = {
     move: 'Mover',
   },
   keyboard_shortcuts: {
+    rate_selected: 'Valorar archivos seleccionados (1–5 estrellas)',
+    clear_selected_rating: 'Borrar valoración de los archivos seleccionados',
+    rating_selected_count: 'Seleccionados: {count}',
     title: 'Atajos de teclado',
     app: 'Aplicación',
     player: 'Reproductor',

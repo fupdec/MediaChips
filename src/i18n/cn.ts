@@ -852,6 +852,9 @@ const cn = {
     move: '移动',
   },
   keyboard_shortcuts: {
+    rate_selected: '为所选媒体评分（1–5 星）',
+    clear_selected_rating: '清除所选媒体的评分',
+    rating_selected_count: '已选择: {count}',
     title: '键盘快捷键',
     app: '应用',
     player: '播放器',

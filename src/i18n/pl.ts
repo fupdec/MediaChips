@@ -4692,6 +4692,9 @@ const pl = {
     },
   },
   keyboard_shortcuts: {
+    rate_selected: 'Oceń wybrane multimedia (1–5 gwiazdek)',
+    clear_selected_rating: 'Wyczyść ocenę wybranych multimediów',
+    rating_selected_count: 'Wybrano: {count}',
     title: 'Skróty klawiszowe',
     app: 'Aplikacja',
     player: 'Odtwarzacz',

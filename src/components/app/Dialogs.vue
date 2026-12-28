@@ -260,6 +260,7 @@
         </v-card-text>
       </v-card>
     </v-dialog>
+    <LibraryKeyboardRating/>
   </div>
 </template>
 
@@ -280,6 +281,7 @@ import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import {useBrowserLayoutHotkeys} from '@/composable/useBrowserLayoutHotkeys'
 import {useItemsSelectionScope} from '@/composable/useItemsSelectionScope'
 import {useItemsSelectionHotkeys} from '@/composable/useItemsSelectionHotkeys'
+import LibraryKeyboardRating from '@/components/app/LibraryKeyboardRating.vue'
 import useItemContextMenu from '@/composable/ItemContextMenu'
 import {registerAppShellHandler, type AddMediaOptions} from '@/composable/appShell'
 import {useChooseLibraryFolderDialog} from '@/composable/useChooseLibraryFolder'

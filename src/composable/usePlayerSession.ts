@@ -21,6 +21,7 @@ import {invalidateFileExistsCache} from '@/services/fileService'
 import {isWinElectronUi} from '@/utils/electronUi'
 import {clearStashedPlayVideo, takeStashedPlayVideo} from '@/utils/playerShellState'
 import {usePlayerHotkeys} from '@/composable/usePlayerHotkeys'
+import {usePlayerKeyboardRating} from '@/composable/usePlayerKeyboardRating'
 import {usePlayerWindowBridge} from '@/composable/usePlayerWindowBridge'
 import {useNativePlayerPointer} from '@/composable/useNativePlayerPointer'
 import {usePlayerPlayback} from '@/composable/usePlayerPlayback'
@@ -482,8 +483,10 @@ export function usePlayerSession() {
     scheduleHideControls()
   }
 
+  const {setRating: setKeyboardRating} = usePlayerKeyboardRating()
   const {attach: attachHotkeys, detach: detachHotkeys} = usePlayerHotkeys(() => ({
     playerStore,
+    setRating: (rating: number) => { void setKeyboardRating(rating) },
     controls: controls.value,
     togglePause,
     toggleFullscreen,

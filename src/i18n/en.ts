@@ -1471,6 +1471,9 @@ const en = {
     move: 'Move',
   },
   keyboard_shortcuts: {
+    rate_selected: 'Rate selected media (1–5 stars)',
+    clear_selected_rating: 'Clear rating of selected media',
+    rating_selected_count: 'Selected: {count}',
     title: 'Keyboard shortcuts',
     app: 'App',
     player: 'Player',

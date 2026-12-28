@@ -4692,6 +4692,9 @@ const tr = {
     },
   },
   keyboard_shortcuts: {
+    rate_selected: 'Seçili medyayı puanla (1–5 yıldız)',
+    clear_selected_rating: 'Seçili medyanın puanını temizle',
+    rating_selected_count: 'Seçilen: {count}',
     title: 'Klavye kısayolları',
     app: 'Uygulama',
     player: 'Oynatıcı',

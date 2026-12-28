@@ -4692,6 +4692,9 @@ const it = {
     },
   },
   keyboard_shortcuts: {
+    rate_selected: 'Valuta i contenuti selezionati (1–5 stelle)',
+    clear_selected_rating: 'Cancella la valutazione dei contenuti selezionati',
+    rating_selected_count: 'Selezionati: {count}',
     title: 'Scorciatoie da tastiera',
     app: 'App',
     player: 'Lettore',

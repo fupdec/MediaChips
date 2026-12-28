@@ -4692,6 +4692,9 @@ const tw = {
     },
   },
   keyboard_shortcuts: {
+    rate_selected: '為所選媒體評分（1–5 星）',
+    clear_selected_rating: '清除所選媒體的評分',
+    rating_selected_count: '已選擇: {count}',
     title: '鍵盤快速鍵',
     app: '應用程式',
     player: '播放器',

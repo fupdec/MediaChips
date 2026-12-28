@@ -121,6 +121,8 @@ const browserRows = computed(() => [
   {keys: 't', label: `${t('keyboard_shortcuts.browser_tags')} / ${t('keyboard_shortcuts.session_focus_apply')}`},
   {keys: 'shift+t', label: t('keyboard_shortcuts.session_focus_remove')},
   {keys: 'r', label: t('keyboard_shortcuts.review_mode')},
+  {keys: '1–5', label: t('keyboard_shortcuts.rate_selected')},
+  {keys: 'shift+0', label: t('keyboard_shortcuts.clear_selected_rating')},
   {keys: 'delete', label: t('keyboard_shortcuts.browser_delete')},
   {keys: 'esc', label: t('keyboard_shortcuts.browser_clear')},
 ])
@@ -132,6 +134,10 @@ const selectRows = computed(() => [
   {keys: 'shift+arrowup shift+arrowdown shift+arrowleft shift+arrowright', label: t('keyboard_shortcuts.select_range')},
   {keys: 'ctrl+a', label: t('keyboard_shortcuts.select_visible')},
   {keys: 'e', label: t('keyboard_shortcuts.bulk_edit')},
+  ...(browserLayoutActive.value ? [] : [
+    {keys: '1–5', label: t('keyboard_shortcuts.rate_selected')},
+    {keys: 'shift+0', label: t('keyboard_shortcuts.clear_selected_rating')},
+  ]),
   {keys: 'delete', label: t('keyboard_shortcuts.delete')},
   {keys: 'esc', label: t('keyboard_shortcuts.exit_select')},
 ])

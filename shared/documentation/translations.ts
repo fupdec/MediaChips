@@ -10,7 +10,8 @@ const playerHotkeys = {
       <tr><td>C or Alt+Right</td><td>Next video</td><td>Switch to the next playlist item.</td></tr>
       <tr><td>Left / Right</td><td>Seek</td><td>Jump backward or forward. Hold Shift for a larger step.</td></tr>
       <tr><td>Up / Down</td><td>Volume</td><td>Increase or decrease volume.</td></tr>
-      <tr><td>1 / 2</td><td>Create marks</td><td>Create favorite or bookmark marks at the current time.</td></tr>
+      <tr><td>B / Shift+B</td><td>Create marks</td><td>B creates a bookmark, Shift+B creates a favorite mark at the current time.</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>Rate media</td><td>Set a rating of 1 to 5 stars for the current media in the player or the selected cards in the library (Shift+1–5 also works). Shift+0 clears the rating.</td></tr>
       <tr><td>, / .</td><td>Navigate marks</td><td>Jump to previous or next mark.</td></tr>
       <tr><td>F / M</td><td>Display and sound</td><td>Toggle fullscreen or mute.</td></tr>
       <tr><td>P / I</td><td>Panels</td><td>Show or hide the playlist and marks panels.</td></tr>
@@ -54,7 +55,8 @@ const playerHotkeys = {
       <tr><td>C ou Alt+Right</td><td>Próximo vídeo</td><td>Alterna para o próximo item da playlist.</td></tr>
       <tr><td>Left / Right</td><td>Buscar posição</td><td>Avança ou retrocede. Mantenha Shift pressionado para um passo maior.</td></tr>
       <tr><td>Up / Down</td><td>Volume</td><td>Aumenta ou diminui o volume.</td></tr>
-      <tr><td>1 / 2</td><td>Criar marcações</td><td>Cria uma marcação de favorito ou de indicador no momento atual.</td></tr>
+      <tr><td>B / Shift+B</td><td>Criar marcações</td><td>B cria um indicador, Shift+B cria uma marcação de favorito no momento atual.</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>Avaliar mídia</td><td>Define uma avaliação de 1 a 5 estrelas para a mídia atual no player ou para os cartões selecionados na biblioteca (Shift+1–5 também funciona). Shift+0 limpa a avaliação.</td></tr>
       <tr><td>, / .</td><td>Navegar pelas marcações</td><td>Vai para a marcação anterior ou seguinte.</td></tr>
       <tr><td>F / M</td><td>Exibição e som</td><td>Alterna entre tela cheia e mudo.</td></tr>
       <tr><td>P / I</td><td>Painéis</td><td>Mostra ou oculta os painéis de playlist e marcações.</td></tr>
@@ -98,7 +100,8 @@ const playerHotkeys = {
       <tr><td>C ou Alt+Right</td><td>Vidéo suivante</td><td>Passe à l’élément suivant de la liste de lecture.</td></tr>
       <tr><td>Left / Right</td><td>Rechercher</td><td>Avance ou recule dans la vidéo. Maintenez Shift pour un pas plus grand.</td></tr>
       <tr><td>Up / Down</td><td>Volume</td><td>Augmente ou diminue le volume.</td></tr>
-      <tr><td>1 / 2</td><td>Créer des repères</td><td>Crée un repère favori ou un signet à l’instant actuel.</td></tr>
+      <tr><td>B / Shift+B</td><td>Créer des repères</td><td>B crée un signet, Shift+B crée un repère favori à l’instant actuel.</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>Noter le média</td><td>Attribue une note de 1 à 5 étoiles au média en cours dans le lecteur ou aux cartes sélectionnées dans la bibliothèque (Shift+1–5 fonctionne aussi). Shift+0 efface la note.</td></tr>
       <tr><td>, / .</td><td>Parcourir les repères</td><td>Va au repère précédent ou suivant.</td></tr>
       <tr><td>F / M</td><td>Affichage et son</td><td>Bascule le plein écran ou le son muet.</td></tr>
       <tr><td>P / I</td><td>Panneaux</td><td>Affiche ou masque les panneaux de liste de lecture et de repères.</td></tr>
@@ -142,7 +145,8 @@ const playerHotkeys = {
       <tr><td>C или Alt+Right</td><td>Следующее видео</td><td>Переходит к следующему элементу плейлиста.</td></tr>
       <tr><td>Left / Right</td><td>Перемотка</td><td>Перематывает назад или вперед. С Shift шаг больше.</td></tr>
       <tr><td>Up / Down</td><td>Громкость</td><td>Увеличивает или уменьшает громкость.</td></tr>
-      <tr><td>1 / 2</td><td>Создать метки</td><td>Создает метку избранного или закладку в текущей позиции.</td></tr>
+      <tr><td>B / Shift+B</td><td>Создать метки</td><td>B создает закладку, Shift+B создает метку избранного в текущей позиции.</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>Оценить медиафайл</td><td>Ставит оценку от 1 до 5 звёзд текущему файлу в плеере или выбранным карточкам в библиотеке (Shift+1–5 тоже работает). Shift+0 сбрасывает оценку.</td></tr>
       <tr><td>, / .</td><td>Переход по меткам</td><td>Переходит к предыдущей или следующей метке.</td></tr>
       <tr><td>F / M</td><td>Экран и звук</td><td>Переключает полный экран или звук.</td></tr>
       <tr><td>P / I</td><td>Панели</td><td>Показывает или скрывает плейлист и список меток.</td></tr>
@@ -186,7 +190,8 @@ const playerHotkeys = {
       <tr><td>C o Alt+Right</td><td>Video siguiente</td><td>Cambia al siguiente elemento de la lista.</td></tr>
       <tr><td>Left / Right</td><td>Buscar</td><td>Salta hacia atrás o adelante. Con Shift el paso es mayor.</td></tr>
       <tr><td>Up / Down</td><td>Volumen</td><td>Sube o baja el volumen.</td></tr>
-      <tr><td>1 / 2</td><td>Crear marcas</td><td>Crea una marca favorita o marcador en el tiempo actual.</td></tr>
+      <tr><td>B / Shift+B</td><td>Crear marcas</td><td>B crea un marcador, Shift+B crea una marca favorita en el momento actual.</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>Valorar archivo</td><td>Asigna una valoración de 1 a 5 estrellas al archivo actual del reproductor o a las tarjetas seleccionadas de la biblioteca (Shift+1–5 también funciona). Shift+0 borra la valoración.</td></tr>
       <tr><td>, / .</td><td>Navegar marcas</td><td>Salta a la marca anterior o siguiente.</td></tr>
       <tr><td>F / M</td><td>Pantalla y sonido</td><td>Alterna pantalla completa o silencio.</td></tr>
       <tr><td>P / I</td><td>Paneles</td><td>Muestra u oculta la lista y el panel de marcas.</td></tr>
@@ -230,7 +235,8 @@ const playerHotkeys = {
       <tr><td>C 或 Alt+Right</td><td>下一个视频</td><td>切换到播放列表中的下一个项目。</td></tr>
       <tr><td>Left / Right</td><td>跳转</td><td>向后或向前跳转。按住 Shift 步长更大。</td></tr>
       <tr><td>Up / Down</td><td>音量</td><td>增大或减小音量。</td></tr>
-      <tr><td>1 / 2</td><td>创建标记</td><td>在当前时间创建收藏标记或书签标记。</td></tr>
+      <tr><td>B / Shift+B</td><td>创建标记</td><td>B 创建书签，Shift+B 在当前时间创建收藏标记。</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>媒体评分</td><td>为播放器中的当前媒体或媒体库中选中的卡片设置 1 到 5 星评分（Shift+1–5 同样有效）。Shift+0 清除评分。</td></tr>
       <tr><td>, / .</td><td>导航标记</td><td>跳转到上一个或下一个标记。</td></tr>
       <tr><td>F / M</td><td>显示和声音</td><td>切换全屏或静音。</td></tr>
       <tr><td>P / I</td><td>面板</td><td>显示或隐藏播放列表和标记面板。</td></tr>
@@ -274,7 +280,8 @@ const playerHotkeys = {
       <tr><td>C oder Alt+Right</td><td>Nächstes Video</td><td>Wechselt zum nächsten Element der Wiedergabeliste.</td></tr>
       <tr><td>Left / Right</td><td>Springen</td><td>Springt zurück oder vor. Mit Shift ist der Schritt größer.</td></tr>
       <tr><td>Up / Down</td><td>Lautstärke</td><td>Erhöht oder verringert die Lautstärke.</td></tr>
-      <tr><td>1 / 2</td><td>Markierungen erstellen</td><td>Erstellt an der aktuellen Position eine Favoriten- oder Lesezeichenmarkierung.</td></tr>
+      <tr><td>B / Shift+B</td><td>Markierungen erstellen</td><td>B erstellt ein Lesezeichen, Shift+B erstellt eine Favoriten-Markierung an der aktuellen Position.</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>Medien bewerten</td><td>Vergibt 1 bis 5 Sterne an das aktuelle Medium im Player oder an ausgewählte Karten in der Bibliothek (Shift+1–5 funktioniert ebenfalls). Shift+0 entfernt die Bewertung.</td></tr>
       <tr><td>, / .</td><td>Markierungen navigieren</td><td>Springt zur vorherigen oder nächsten Markierung.</td></tr>
       <tr><td>F / M</td><td>Anzeige und Ton</td><td>Schaltet Vollbild oder Stummschaltung um.</td></tr>
       <tr><td>P / I</td><td>Panels</td><td>Zeigt die Panels für Wiedergabeliste und Markierungen an oder blendet sie aus.</td></tr>
@@ -318,7 +325,8 @@ const playerHotkeys = {
       <tr><td>C or Alt+Right</td><td>次の動画</td><td>プレイリストの次の項目に切り替えます。</td></tr>
       <tr><td>Left / Right</td><td>シーク</td><td>前後に移動します。Shift を押すと移動幅が大きくなります。</td></tr>
       <tr><td>Up / Down</td><td>音量</td><td>音量を上げ下げします。</td></tr>
-      <tr><td>1 / 2</td><td>マークを作成</td><td>現在時刻にお気に入りまたはブックマークのマークを作成します。</td></tr>
+      <tr><td>B / Shift+B</td><td>マークを作成</td><td>Bでブックマーク、Shift+Bでお気に入りマークを現在時刻に作成します。</td></tr>
+      <tr><td>1–5 / Shift+0</td><td>メディアを評価</td><td>プレーヤーの現在のメディア、またはライブラリで選択したカードを星1～5で評価します（Shift+1～5でも可能）。Shift+0で評価をクリアします。</td></tr>
       <tr><td>, / .</td><td>マークを移動</td><td>前または次のマークに移動します。</td></tr>
       <tr><td>F / M</td><td>表示と音声</td><td>フルスクリーンまたはミュートを切り替えます。</td></tr>
       <tr><td>P / I</td><td>パネル</td><td>プレイリストとマークのパネルを表示または非表示にします。</td></tr>

@@ -852,6 +852,9 @@ const pt = {
     move: 'Mover',
   },
   keyboard_shortcuts: {
+    rate_selected: 'Avaliar mídias selecionadas (1–5 estrelas)',
+    clear_selected_rating: 'Limpar avaliação das mídias selecionadas',
+    rating_selected_count: 'Selecionados: {count}',
     title: 'Atalhos de teclado',
     app: 'Aplicativo',
     player: 'Player',

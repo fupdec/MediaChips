@@ -852,6 +852,9 @@ const fr = {
     move: 'Déplacer',
   },
   keyboard_shortcuts: {
+    rate_selected: 'Noter les médias sélectionnés (1 à 5 étoiles)',
+    clear_selected_rating: 'Effacer la note des médias sélectionnés',
+    rating_selected_count: 'Sélection : {count}',
     title: 'Raccourcis clavier',
     app: 'Application',
     player: 'Lecteur',

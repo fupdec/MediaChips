@@ -1472,6 +1472,9 @@ const ru = {
     move: 'Переместить',
   },
   keyboard_shortcuts: {
+    rate_selected: 'Оценить выбранные файлы (1–5 звёзд)',
+    clear_selected_rating: 'Сбросить оценку выбранных файлов',
+    rating_selected_count: 'Выбрано: {count}',
     title: 'Горячие клавиши',
     app: 'Приложение',
     player: 'Плеер',

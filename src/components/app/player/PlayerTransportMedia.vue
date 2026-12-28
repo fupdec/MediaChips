@@ -23,6 +23,24 @@
       </template>
 
       <v-list density="compact" class="player-menu__list">
+        <PlayerMenuRating
+          :rating="rating"
+          :favorite="favorite"
+          :disabled="disabled"
+          @rating="setRating"
+          @toggle-favorite="toggleFavorite"
+        />
+
+        <v-list-item
+          @click="editVideo"
+          :title="t('player.edit_video')"
+          prepend-icon="mdi-square-edit-outline"
+        >
+          <template #append><v-hotkey keys="e"/></template>
+        </v-list-item>
+
+        <v-divider class="player-menu__divider"/>
+
         <v-list-item
           v-if="!isAudioMode"
           @click="setAsThumb"
@@ -71,15 +89,6 @@
 
       >
           <template #append><v-hotkey keys="shift+m"/></template>
-        </v-list-item>
-
-        <v-list-item
-          @click="editVideo"
-          :title="t('player.edit_video')"
-          prepend-icon="mdi-square-edit-outline"
-
-      >
-          <template #append><v-hotkey keys="e"/></template>
         </v-list-item>
 
         <v-list-item
@@ -166,9 +175,12 @@ import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import {useEditDialogGuard} from '@/composable/useEditDialog'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import {PLAYER_TRANSPORT_KEY} from '@/composable/playerTransportKey'
+import {usePlayerMenuRating} from '@/composable/usePlayerMenuRating'
+import PlayerMenuRating from '@/components/app/player/PlayerMenuRating.vue'
 
 const {t} = useI18n()
 const menuOpen = ref(false)
+const {rating, favorite, disabled, setRating, toggleFavorite} = usePlayerMenuRating(menuOpen)
 const {
   player,
   dialogsStore,

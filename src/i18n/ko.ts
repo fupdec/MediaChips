@@ -4692,6 +4692,9 @@ const ko = {
     },
   },
   keyboard_shortcuts: {
+    rate_selected: '선택한 미디어 평가 (별 1–5개)',
+    clear_selected_rating: '선택한 미디어의 평점 해제',
+    rating_selected_count: '선택됨: {count}',
     title: '키보드 단축키',
     app: '앱',
     player: '플레이어',
