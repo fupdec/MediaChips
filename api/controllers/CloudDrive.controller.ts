@@ -26,7 +26,7 @@ import {checkOAuthClient, validateOAuthClient} from '../services/cloudDrive/oaut
 import {DriveOAuthError, driveOAuthErrorCode, driveOAuthErrorMessages, type DriveOAuthErrorCode} from '../services/cloudDrive/oauthErrors'
 import {createCloudPlaybackSessions} from '../services/cloudPlayback'
 import {createDriveSourceAdapter} from '../services/mediaSources/driveAdapter'
-import {completeOAuth, oauthLaunchMode, oauthResultPage, parseOAuthReturnUrl, registerOAuthHandler, type OAuthCompletion} from '../services/oauthFlow'
+import {completeOAuth, oauthLaunchMode, parseOAuthReturnUrl, registerOAuthHandler, sendOAuthResult, type OAuthCompletion} from '../services/oauthFlow'
 
 function createCloudDriveController(db: ApiDb) {
   const playback = createCloudPlaybackSessions(db)
@@ -103,7 +103,7 @@ function createCloudDriveController(db: ApiDb) {
       const state = typeof req.query.state === 'string' ? req.query.state : ''
       const result = await completeOAuth(state, typeof req.query.code === 'string' ? req.query.code : undefined,
         typeof req.query.error === 'string' ? req.query.error : req.query.error ? 'unknown' : undefined)
-      res.status(result.ok ? 200 : 400).type('html').send(oauthResultPage(result))
+      sendOAuthResult(res, result)
     },
 
     /** NAS/Docker: the browser cannot reach the API's 127.0.0.1 callback, so the
