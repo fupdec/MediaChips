@@ -16,6 +16,7 @@ import {createThumb} from '@/services/fileService'
 import {isRemoteMediaPath, isNasMediaPath, parseNasMediaPath} from '@shared/remoteMedia'
 import {isWebVideoPath} from '@shared/webVideo'
 import {saveWebVideoCurrentFrame} from '@/services/webVideoFrames'
+import {needsPlayerFrame} from '@/services/playerFrameSource'
 import {openExternal} from '@/services/shellService'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {getReadableDuration} from '@/services/formatUtils'
@@ -29,6 +30,7 @@ import {
   playerTransportDensity,
   resolvePlaylistIndex,
 } from '@/composable/usePlayerTransportPlayback'
+import {playlistStateAfterRemoval} from '@/composable/playerPlaylist'
 import {PLAYER_SESSION_KEY, type PlayerSessionContext} from '@/composable/usePlayerSession'
 import {usePlayerTrim} from '@/composable/usePlayerTrim'
 import {maybeRefillSimilarRadio} from '@/services/similarRadio'
@@ -294,7 +296,9 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
   const setAsThumb = async () => {
     const current = video.value
     if (!playerStore.isLibraryMedia || !current?.path || !canCaptureFrame.value) return
-    const webVideo = isRemoteMediaPath(current.path)
+    const fromPlayer = await needsPlayerFrame(current)
+    // The playlist may have moved on while the file was being checked.
+    if (video.value?.id !== current.id || !canCaptureFrame.value) return
 
     const imgPath = path.join(
       appStore.mediaPath || '',
@@ -305,7 +309,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
     const time = player.value.currentTime
 
     try {
-      if (webVideo) {
+      if (fromPlayer) {
         if (!await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: current.id, mediaPath: current.path})) {
           // Never fail silently: the frame was not available (still loading, seeking or no picture).
           playerStore.changePlayerStatusText({text: t('player.video_thumb_not_updated'), icon: 'image-off', color: '#ef5350'})
@@ -315,7 +319,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
       } else await createThumb(time, current.path, imgPath, 320, true)
       emit('updateVideo', current.id)
       invalidateVideoThumbCaches(current.id)
-      itemsStore.refreshThumb(current.id, {regenerate: !webVideo})
+      itemsStore.refreshThumb(current.id, {regenerate: !fromPlayer})
       if (is_separate_window.value && window.electronAPI?.send) {
         window.electronAPI.send('updateVideoFrames', current.id)
       }
@@ -333,7 +337,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
       setNotification({
         title: t('player.video_thumb_not_updated'),
         text: String(e),
-        filePath: webVideo ? undefined : current.path,
+        filePath: fromPlayer ? undefined : current.path,
         icon: 'image',
         type: 'error',
       })
@@ -418,7 +422,10 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
     const video_edit = {...video.value}
     if (isRemoteMediaPath(video_edit.path)) with_file = false
 
-    if (isNextDisabled.value) {
+    // With loop on, "next" of the only item is the very video being deleted.
+    if (player.value.playlist.length <= 1) {
+      emit('close')
+    } else if (isNextDisabled.value) {
       if (!isPrevDisabled.value) {
         await prev()
       } else {
@@ -431,6 +438,10 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
     const index = player.value.playlist.map((item) => item.id).indexOf(video_edit.id)
     if (index > -1) {
       player.value.playlist.splice(index, 1)
+      Object.assign(playerStore, playlistStateAfterRemoval({
+        nowPlaying: playerStore.nowPlaying,
+        playlistShuffle: playerStore.playlistShuffle,
+      }, index))
     }
 
     setTimeout(async () => {

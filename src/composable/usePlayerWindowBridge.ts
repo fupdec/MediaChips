@@ -69,6 +69,13 @@ export function usePlayerWindowBridge({
     }
   }
 
+  /** Asks the main process to stop and hide the player window; false when this is not one. */
+  const requestWindowClose = () => {
+    if (!isPlayerWindow.value || !window.electronAPI?.invoke) return false
+    void window.electronAPI.invoke('closePlayer')
+    return true
+  }
+
   let cleanups: Array<() => void> = []
 
   const detach = () => {
@@ -128,6 +135,7 @@ export function usePlayerWindowBridge({
     updatePlayerWindowTitle,
     resetPlayerWindowTitle,
     exitElectronFullscreenIfNeeded,
+    requestWindowClose,
     attach,
     detach,
   }

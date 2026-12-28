@@ -2,7 +2,8 @@ import {sourceFailure, sourceRateLimited, sourceRetryAfter} from '../../shared/s
 import express, {type Express} from 'express'
 import type {ApiDb} from '../types/db'
 import {validateBody, validateQuery} from '../middleware/validateBody'
-import {WebVideoImportSchema, WebVideoPlaybackQuerySchema, WebVideoFrameSchema} from '../../shared/webVideo'
+import {isRemoteMediaPath} from '../../shared/remoteMedia'
+import {isWebVideoPath, WebVideoImportSchema, WebVideoPlaybackQuerySchema, WebVideoFrameSchema} from '../../shared/webVideo'
 import {importWebVideo, prepareWebVideo, streamWebVideo} from '../services/webVideo/service'
 import {saveWebVideoFrame} from '../services/webVideo/frames'
 
@@ -24,7 +25,11 @@ export default function registerWebVideo(app: Express, db: ApiDb) {
   })
   router.post('/:id/frame', validateBody(WebVideoFrameSchema), async (req, res) => {
     try {
-      await saveWebVideoFrame(db, Number(req.params.id), req.body)
+      const id = Number(req.params.id)
+      // A card with a local path is allowed too when it can play from a copy (its own drive may be unmounted).
+      const isAllowed = (value: unknown) => isWebVideoPath(value) || (typeof value === 'string' && !isRemoteMediaPath(value)
+        && Boolean(db.sqlite.prepare('SELECT 1 FROM verifiedMediaCopies WHERE mediaId = ? LIMIT 1').get(id)))
+      await saveWebVideoFrame(db, id, req.body, isAllowed)
       res.json({ok: true})
     } catch {
       res.status(422).json({message: 'Unable to save this video frame.'})

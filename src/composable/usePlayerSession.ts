@@ -17,9 +17,11 @@ import {formatMarkTimeRange, getMarkTimelineColor, getMarkTimelineIcon} from '@/
 import {getReadableDuration} from '@/services/formatUtils'
 import {getMarkImagePath} from '@/utils/markThumb'
 import {saveWebVideoCurrentFrame} from '@/services/webVideoFrames'
+import {needsPlayerFrame} from '@/services/playerFrameSource'
 import {invalidateFileExistsCache} from '@/services/fileService'
 import {isWinElectronUi} from '@/utils/electronUi'
 import {clearStashedPlayVideo, takeStashedPlayVideo} from '@/utils/playerShellState'
+import {togglePlayerFullscreen} from '@/utils/playerFullscreen'
 import {usePlayerHotkeys} from '@/composable/usePlayerHotkeys'
 import {usePlayerKeyboardRating} from '@/composable/usePlayerKeyboardRating'
 import {usePlayerWindowBridge} from '@/composable/usePlayerWindowBridge'
@@ -87,6 +89,7 @@ export function usePlayerSession() {
     updatePlayerWindowTitle,
     resetPlayerWindowTitle,
     exitElectronFullscreenIfNeeded,
+    requestWindowClose,
     attach: attachPlayerWindowBridge,
     detach: detachPlayerWindowBridge,
   } = usePlayerWindowBridge({
@@ -111,6 +114,7 @@ export function usePlayerSession() {
     loadSrc,
     reloadWebVideo,
     updatePlaybackTime,
+    isPositionOf,
     clearLiveTranscodeHandlers,
     changeLiveTranscodeMaxHeight,
     disableLiveTranscode,
@@ -280,14 +284,22 @@ export function usePlayerSession() {
   })
 
   const closePlayer = async () => {
-    const {stopSimilarRadio} = await import('@/services/similarRadio')
-    stopSimilarRadio({silent: true})
-
-    const mediaToSave = video.value
+    // Before the first await: the playlist and the position may change while closing. A video that
+    // is still opening has no position of its own yet, the store holds the previous video's one.
+    const mediaToSave = isPositionOf(video.value) ? video.value : null
     const savedCurrentTime = playerStore.currentTime
 
     // Stop media immediately so audio does not keep playing while async cleanup runs
     // (separate player window is hidden with backgroundThrottling: false).
+    playerStore.player?.pause()
+    const {stopSimilarRadio} = await import('@/services/similarRadio')
+    stopSimilarRadio({silent: true})
+
+    // A hidden dialog would stay fullscreen as a black screen.
+    if (!isPlayerWindow.value && document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {})
+      playerStore.fullscreen = false
+    }
     if (document.pictureInPictureElement) {
       try {
         await document.exitPictureInPicture()
@@ -331,13 +343,17 @@ export function usePlayerSession() {
     detachHotkeys()
     resetPlayerWindowTitle()
 
-    if (mediaToSave) {
-      playerStore.currentTime = savedCurrentTime
-      await updatePlaybackTime(mediaToSave)
-    }
+    if (mediaToSave) await updatePlaybackTime(mediaToSave, savedCurrentTime)
+    // Reopened while the position was being saved: the rest belongs to the new video.
+    if (playerStore.active) return
 
     await clearLiveTranscodeHandlers()
-    playerStore.currentTime = 0
+    if (!playerStore.active) playerStore.currentTime = 0
+  }
+
+  /** Close by the user. The separate window has to go away too: its main process stops playback and hides it. */
+  const requestClose = () => {
+    if (!requestWindowClose()) void closePlayer()
   }
 
   const openInSeparateWindow = async () => {
@@ -492,7 +508,7 @@ export function usePlayerSession() {
     toggleFullscreen,
     changeVolume,
     openAddingMark,
-    closePlayer,
+    closePlayer: requestClose,
     showControls: bumpChrome,
   }))
 
@@ -505,35 +521,45 @@ export function usePlayerSession() {
     showControls()
     controls.value?.resize?.()
 
-    if (playerStore.fullscreen) {
-      try {
-        screen.orientation.unlock()
-        await document.exitFullscreen()
-      } catch (e) {
-        exitElectronFullscreenIfNeeded()
-        console.log(e)
-      }
-    } else {
-      document.getElementById('player')?.requestFullscreen()
-      if (!playerStore.isAudioMode && screen.orientation?.lock) {
-        screen.orientation.lock('landscape').catch(() => {})
-      }
-    }
-    playerStore.fullscreen = !playerStore.fullscreen
+    await togglePlayerFullscreen({
+      isFullscreen: () => playerStore.fullscreen,
+      setFullscreen: (value) => { playerStore.fullscreen = value },
+      enter: async () => {
+        const entering = document.getElementById('player')?.requestFullscreen()
+        if (!playerStore.isAudioMode && screen.orientation?.lock) {
+          screen.orientation.lock('landscape').catch(() => {})
+        }
+        await entering
+      },
+      exit: async () => {
+        try {
+          screen.orientation.unlock()
+          await document.exitFullscreen()
+        } catch (e) {
+          exitElectronFullscreenIfNeeded()
+          console.log(e)
+        }
+      },
+    })
   }
 
   const togglePictureInPicture = async () => {
     if (playerStore.nativeEngine) return
     showControls()
-    if (playerStore.fullscreen) {
-      await document.exitFullscreen()
-      playerStore.fullscreen = false
-    }
+    try {
+      if (playerStore.fullscreen) {
+        await document.exitFullscreen()
+        playerStore.fullscreen = false
+      }
 
-    if (document.pictureInPictureElement) {
-      await document.exitPictureInPicture()
-    } else if (document.pictureInPictureEnabled && playerStore.player) {
-      playerStore.player.requestPictureInPicture()
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture()
+      } else if (document.pictureInPictureEnabled && playerStore.player) {
+        await playerStore.player.requestPictureInPicture()
+      }
+    } catch (error) {
+      // The browser refuses while the video has no picture yet.
+      console.warn('Failed to toggle picture-in-picture', error)
     }
   }
 
@@ -552,6 +578,8 @@ export function usePlayerSession() {
     if (volume < 0) volume = 0
     if (volume > 1) volume = 1
 
+    // Same as the volume slider: turning the sound up also unmutes.
+    if (playerStore.muted && volume > playerStore.volume) playerStore.muted = false
     playerStore.player.volume = volume
     playerStore.volume = volume
     persistPlayerVolume(volume)
@@ -577,10 +605,18 @@ export function usePlayerSession() {
     }
   }
 
+  let playRequest = 0
   const playVideoObject = async (videos: PlayVideoSwitch) => {
     const {n, o} = videos
-    if (o) {
-      await updatePlaybackTime(o)
+    const request = ++playRequest
+    // Skipping quickly through the playlist: a video that has not opened has no position to save.
+    if (o && isPositionOf(o)) {
+      const saving = updatePlaybackTime(o)
+      // Only a replay of the same video reads this position back; another one opens at once.
+      if (o.id === n.id) {
+        await saving
+        if (request !== playRequest || !playerStore.active) return
+      }
     }
 
     const nextIndex = playerStore.playlist.findIndex((item) => {
@@ -728,7 +764,10 @@ export function usePlayerSession() {
   }
 
   const addMark = async (data: Record<string, unknown> = {}) => {
-    if (!video.value?.id) return
+    const media = video.value
+    if (!media?.id) return
+    // Saving takes a few requests; the playlist may move on to another video meanwhile.
+    const isStillOpen = () => playerStore.active && playerStore.media?.id === media.id
 
     const adding = dialogsStore.markAdding
     const editId = Number(adding.editId)
@@ -740,7 +779,7 @@ export function usePlayerSession() {
     const mark = buildMarkPayload({
       adding,
       data,
-      mediaId: video.value.id,
+      mediaId: media.id,
     }) as {
       type: string
       time: number
@@ -759,12 +798,12 @@ export function usePlayerSession() {
       if (isEditing) {
         await typedApi.updateMark(editId, mark)
         try {
-          if (isRemoteMediaPath(video.value.path)) {
-            await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: video.value.id, mediaPath: video.value.path,
+          if (await needsPlayerFrame(media)) {
+            if (isStillOpen()) await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: media.id, mediaPath: media.path,
               markId: editId, expectedTime: mark.time})
           } else await typedApi.createMarkThumb({
             markId: editId,
-            mediaId: video.value.id,
+            mediaId: media.id,
             overwrite: true,
           })
           if (appStore.mediaPath) {
@@ -777,9 +816,9 @@ export function usePlayerSession() {
       } else {
         const created = await typedApi.createMark(mark)
         savedId = Number(created.data?.id) || null
-        if (savedId && isRemoteMediaPath(video.value.path)) {
+        if (savedId && await needsPlayerFrame(media) && isStillOpen()) {
           try {
-            if (await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: video.value.id, mediaPath: video.value.path,
+            if (await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: media.id, mediaPath: media.path,
               markId: savedId, expectedTime: mark.time})) {
               invalidateFileExistsCache(getMarkImagePath(appStore.mediaPath, savedId))
               eventBus.emit('updateMarkImage', savedId)
@@ -788,10 +827,13 @@ export function usePlayerSession() {
         }
       }
 
-      await getMarks(video.value)
-      restorePlayhead(resume)
+      if (isStillOpen()) {
+        await getMarks(media)
+        if (isStillOpen()) restorePlayhead(resume)
+      }
       // Marker/tag edits belong on the wall card too (main + separate player window via IPC).
-      updateItemVideo(video.value.id)
+      updateItemVideo(media.id)
+      if (!isStillOpen()) return
       const savedMark = savedId != null
         ? playerStore.marks.find((item) => Number(item.id) === savedId)
         : null
@@ -990,7 +1032,7 @@ export function usePlayerSession() {
     openUnsupportedInSeparateWindow,
     alwaysOpenInSystemPlayer,
     alwaysOpenInSeparateWindow,
-    closePlayer,
+    closePlayer: requestClose,
     reloadWebVideo,
     changeLiveTranscodeMaxHeight,
     disableLiveTranscode,

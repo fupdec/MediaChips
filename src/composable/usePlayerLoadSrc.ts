@@ -36,6 +36,7 @@ import {
   playlistItemKey,
 } from '@/utils/mediaItem'
 import {resolveMediaThumbDisplayUrl} from '@/utils/thumbSource'
+import {createShuffledPlaylistIndexes, promotePlaylistIndex} from '@/composable/playerPlaylist'
 import {playerPictureKey} from '@/utils/playerOpeningPoster'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 
@@ -374,7 +375,11 @@ export function createPlayerLoadSrc({
       playerStore.isAudioMode = isAudioMediaType(mediaType) || isAudioFilePath(media.path)
       playerStore.is_file_exists = Boolean(media.hasCopies) || (media.path ? await checkFileExists(media.path) : false)
       if (isLoadSrcStale(session)) return
-      if (playerStore.playlist.length > 0) playerStore.nowPlaying = resolved.index
+      if (playerStore.playlist.length > 0) {
+        // The playlist may have lost an item (deleted video) while the file was being checked.
+        const currentIndex = playerStore.playlist.findIndex((item) => item.key != null && item.key === resolved.video.key)
+        playerStore.nowPlaying = currentIndex >= 0 ? currentIndex : resolved.index
+      }
       // Publish before metadata awaits so the grid "now playing" plaque tracks next/prev immediately.
       playerStore.media = media
 
@@ -607,6 +612,10 @@ export function createPlayerLoadSrc({
     return saved
   }
 
+  /** The store's position belongs to `media` only once its own file has opened and until it is closed. */
+  const isPositionOf = (media: Pick<MediaItem, 'id'> | null | undefined) => Boolean(media)
+    && playerStore.active && !playerStore.mediaOpening && playerStore.media?.id === media?.id
+
   const initPlayingVideo = async (
     media: MediaItem,
     videos: MediaItem[],
@@ -619,6 +628,11 @@ export function createPlayerLoadSrc({
         text: t('player.could_not_play_video'),
       })
       return
+    }
+    // The separate window gets the next video while the previous one is still playing.
+    const previous = playerStore.media
+    if (playerStore.active && previous && previous.id !== media.id && isPositionOf(previous)) {
+      void updatePlaybackTime(previous)
     }
     if (media.id <= 0) {
       playerStore.metadata = {}
@@ -658,6 +672,13 @@ export function createPlayerLoadSrc({
       return Number(item.id) === Number(media.id)
     })
     if (foundIndex >= 0) playerStore.nowPlaying = foundIndex
+    if (playerStore.playlistMode.includes('shuffle')) {
+      // Shuffle outlives the playlist it was switched on for; its old order points at other items.
+      playerStore.playlistShuffle = promotePlaylistIndex(
+        createShuffledPlaylistIndexes(playerStore.playlist.length),
+        playerStore.nowPlaying,
+      )
+    }
     // After the index: the opening picture depends on which video it is.
     playerStore.mediaOpening = true
     updatePlayerWindowTitle(media)
@@ -681,6 +702,7 @@ export function createPlayerLoadSrc({
     getMarks,
     getMetadata,
     initPlayingVideo,
+    isPositionOf,
     loadSrc,
     reloadWebVideo,
     resolveVideoSource,

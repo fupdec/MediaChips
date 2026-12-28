@@ -551,7 +551,8 @@ export function createPlayerLiveSession(state: PlayerPlaybackSharedState) {
       playerStore.playbackError = false
       playerStore.syncPlaybackState()
     }
-    playerStore.player.addEventListener('playing', onPlaying, {once: true})
+    // A paused player never reports 'playing': its new frame is what ends the loading state.
+    playerStore.player.addEventListener(wasPaused ? 'loadeddata' : 'playing', onPlaying, {once: true})
     if (!wasPaused) {
       try {
         await playCurrentLiveStream(true)

@@ -111,6 +111,31 @@ describe('web video quality changes and recovery', () => {
     expect(video.getAttribute('src')).toBe(`/tmp/${id}.mp4`)
   })
 
+  it('does not take the position of the previous video for the one that is opening', () => {
+    expect(loader.isPositionOf(item)).toBe(true)
+    expect(loader.isPositionOf({id: 18})).toBe(false)
+    player.mediaOpening = true
+    expect(loader.isPositionOf(item)).toBe(false)
+    expect(loader.isPositionOf(undefined)).toBe(false)
+  })
+
+  it('has no position to save once the player is closed, so a second stop cannot reset it to zero', () => {
+    player.active = false
+    player.currentTime = 0
+    expect(loader.isPositionOf(item)).toBe(false)
+  })
+
+  it('builds a new shuffle order for a new playlist, starting with the opened video', async () => {
+    player.playlistMode = ['autoplay', 'shuffle']
+    player.playlistShuffle = [7, 3, 5]
+    const videos = [21, 22, 23].map(id => ({...item, id, path: `/tmp/${id}.mp4`}))
+    vi.mocked(fetchPlayableInfo).mockResolvedValue({mode: 'direct'})
+    void loader.initPlayingVideo(videos[1], videos)
+    expect(player.playlistShuffle[0]).toBe(1)
+    expect([...player.playlistShuffle].sort()).toEqual([0, 1, 2])
+    player.active = false
+  })
+
   it('still tries original playback if the advisory probe request fails', async () => {
     vi.mocked(fetchPlayableInfo).mockRejectedValueOnce(new Error('probe unavailable'))
     const media = {...item, path: '/tmp/movie.mp4'}

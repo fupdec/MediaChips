@@ -71,14 +71,20 @@ export function usePlayerMarks({ emit }: UsePlayerMarksOptions) {
     })
   }
 
-  const getThumbs = async () => {
-    if (!appStore.mediaPath) return
+  let thumbsRun = 0
 
+  const getThumbs = async () => {
+    // The thumbs are only shown in the sidebar; opening it loads them.
+    if (!appStore.mediaPath || !playerStore.marksVisible) return
+
+    const run = ++thumbsRun
     is_thumbs_loaded.value = false
     const mediaId = playerStore.media?.id
     const videoPath = playerStore.media?.path
 
     for (const mark of playerStore.marks) {
+      // A newer call (another video, refreshed marks) loads the list again from the start.
+      if (run !== thumbsRun) return
       if (mark.id != null && mediaId != null && !isRemoteMediaPath(videoPath)) {
         const imgPath = getMarkImagePath(appStore.mediaPath, mark.id)
         try {
@@ -96,6 +102,7 @@ export function usePlayerMarks({ emit }: UsePlayerMarksOptions) {
       }
       await loadMarkThumb(mark)
     }
+    if (run !== thumbsRun) return
 
     is_thumbs_loaded.value = true
   }
@@ -115,9 +122,9 @@ export function usePlayerMarks({ emit }: UsePlayerMarksOptions) {
   }
 
   const handleUpdateMarkImage = (id: unknown) => {
-    if (player.value.marks.some((i) => i.id === id)) {
-      getThumbs()
-    }
+    if (!playerStore.marksVisible) return
+    const mark = playerStore.marks.find((item) => Number(item.id) === Number(id))
+    if (mark) void loadMarkThumb(mark)
   }
 
   const ensureMetaTypeSelected = (metaId: string | number | null | undefined) => {
@@ -133,6 +140,10 @@ export function usePlayerMarks({ emit }: UsePlayerMarksOptions) {
       if (mark.type !== 'meta') return
       ensureMetaTypeSelected(mark.meta?.id ?? mark.metaId)
     })
+  })
+
+  watch(() => playerStore.marksVisible, (visible) => {
+    if (visible) void getThumbs()
   })
 
   watch(() => appStore.mediaPath, (mediaPath) => {

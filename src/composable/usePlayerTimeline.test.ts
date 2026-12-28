@@ -1,5 +1,8 @@
-import {describe, it, expect} from 'vitest'
-import {findMarkToJump, getMarkStatusLabel, getTimelineTimeAt, isTimelineGapSeekTarget} from '@/composable/usePlayerTimeline'
+import {createApp} from 'vue'
+import {createPinia, setActivePinia} from 'pinia'
+import {describe, it, expect, vi} from 'vitest'
+import {usePlayerStore} from '@/stores/player'
+import {findMarkToJump, getMarkStatusLabel, getTimelineTimeAt, isTimelineGapSeekTarget, usePlayerTimeline} from '@/composable/usePlayerTimeline'
 import type { PlayerMark } from '@/types/player'
 
 describe('usePlayerTimeline helpers', () => {
@@ -61,5 +64,35 @@ describe('getTimelineTimeAt', () => {
     expect(isTimelineGapSeekTarget(timeline.querySelector('.track'))).toBe(false)
     expect(isTimelineGapSeekTarget(timeline.querySelector('.mark span'))).toBe(false)
     expect(isTimelineGapSeekTarget(null)).toBe(false)
+  })
+})
+
+describe('timeline hover', () => {
+  it('stays hidden when the pointer leaves in the same frame as its last move', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const player = usePlayerStore()
+    player.duration = 100
+    let timeline!: ReturnType<typeof usePlayerTimeline>
+    const app = createApp({setup() { timeline = usePlayerTimeline({emit: vi.fn() as never}); return () => null }})
+    app.use(pinia)
+    app.mount(document.createElement('div'))
+    const block = document.createElement('div')
+    block.getBoundingClientRect = () => ({left: 0, right: 200, width: 200, top: 0, bottom: 20, height: 20}) as DOMRect
+    const move = () => {
+      const event = {currentTarget: block, target: block, clientX: 100} as unknown as MouseEvent
+      timeline.saveEvent(event)
+      timeline.showPreview(event)
+    }
+    const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+    move()
+    await frame()
+    expect(player.progress_hover).not.toBeNull()
+    move()
+    timeline.clearPreviewHover()
+    await frame()
+    expect(player.progress_hover).toBeNull()
+    app.unmount()
   })
 })

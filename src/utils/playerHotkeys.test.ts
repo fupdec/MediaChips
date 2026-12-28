@@ -32,6 +32,24 @@ describe('shouldHandlePlayerShortcut Escape', () => {
   })
 })
 
+describe('handlePlayerKeydown toggles', () => {
+  it('does not flip pause or fullscreen while the key is held', () => {
+    const togglePause = vi.fn()
+    const toggleFullscreen = vi.fn()
+    const press = (code: string, repeat: boolean) => handlePlayerKeydown(
+      new KeyboardEvent('keydown', { code, repeat }),
+      { playerStore: { active: true }, togglePause, toggleFullscreen },
+    )
+    for (const code of ['Space', 'KeyF']) {
+      expect(press(code, false)).toBe(true)
+      // Still handled, so the page does not scroll on a held Space.
+      expect(press(code, true)).toBe(true)
+    }
+    expect(togglePause).toHaveBeenCalledOnce()
+    expect(toggleFullscreen).toHaveBeenCalledOnce()
+  })
+})
+
 describe('handlePlayerKeydown seek', () => {
   it('uses absolute store time for arrow seek during live transcode', () => {
     const playerJumpTo = vi.fn()

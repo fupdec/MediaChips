@@ -342,7 +342,10 @@ export function createMpvNativeController(deps: {
         viewFrames.set(contentsId, frame)
       }
       else trackWindow(win, contentsId)
-      win.once('close', () => destroyView(contentsId))
+      win.on('close', (closeEvent) => {
+        // The player window only hides on a user close and reuses this view for the next video.
+        if (!closeEvent.defaultPrevented) destroyView(contentsId)
+      })
       win.once('closed', () => destroyView(contentsId))
       return {ok: true, blurSupported: typeof views.get(event.sender.id)?.setBlurRegions === 'function'}
     } catch (error) {

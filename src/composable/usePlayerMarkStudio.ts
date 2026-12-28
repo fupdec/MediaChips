@@ -5,8 +5,8 @@ import { useEventBus } from '@/utils/eventBus'
 import { typedApi } from '@/services/typedApi'
 import { getMarkImagePath } from '@/utils/markThumb'
 import { invalidateFileExistsCache } from '@/services/fileService'
-import {isRemoteMediaPath} from '@shared/remoteMedia'
 import {saveWebVideoCurrentFrame} from '@/services/webVideoFrames'
+import {needsPlayerFrame} from '@/services/playerFrameSource'
 import { normalizeMarkTime } from '@/utils/markAdding'
 import { DEFAULT_BOOKMARK_ICON } from '@shared/markIcons'
 import { getMarkRangeDeltaFromWheel, preventWheelDefault } from '@/utils/playerWheel'
@@ -117,7 +117,10 @@ async function refreshThumb(markId: number) {
   const eventBus = useEventBus()
 
   try {
-    if (isRemoteMediaPath(playerStore.media?.path)) {
+    const media = playerStore.media
+    const fromPlayer = await needsPlayerFrame(media)
+    if (playerStore.media?.id !== media?.id) return
+    if (fromPlayer) {
       const mark = playerStore.marks.find((item) => item.id === markId)
       if (!mark || !await saveWebVideoCurrentFrame({video: playerStore.player, mediaId: Number(playerStore.media?.id),
         markId, expectedTime: mark.time, mediaPath: playerStore.media?.path})) return

@@ -57,7 +57,6 @@ import {ref, computed, watch, onBeforeUnmount} from 'vue'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {usePlayerStore} from '@/stores/player'
-import {useTasksStore} from '@/stores/tasks'
 import {getReadableDuration} from '@/services/formatUtils'
 import {typedApi} from '@/services/typedApi'
 import {
@@ -77,6 +76,7 @@ import {
   resolveMediaThumbDisplayUrl,
 } from '@/utils/thumbSource'
 import {probeDisplayImageUrl} from '@/utils/probeImageUrl'
+import {abortVideoPlayback} from '@/utils/liveTranscodeLifecycle'
 import throttle from 'lodash/throttle'
 
 const SEEK_MIN_DELTA = 0.25
@@ -84,10 +84,10 @@ const SEEK_MIN_DELTA = 0.25
 const appStore = useAppStore()
 const itemsStore = useItemsStore()
 const playerStore = usePlayerStore()
-const tasksStore = useTasksStore()
 
 const preview = ref<HTMLVideoElement | null>(null)
 const gridGenRequestedFor = ref<number | null>(null)
+const gridGenerating = ref(false)
 const gridFrameCacheBust = ref(0)
 const gridFrameFailed = ref(false)
 
@@ -219,14 +219,8 @@ const gridFrameKey = computed(() => {
   return `${mediaId}-${frameIndex}-${gridFrameCacheBust.value}`
 })
 
-const isGeneratingGrid = computed(() =>
-  tasksStore.list.some((task) => task.key === 'generating_grid_images'),
-)
-
 const showTimelineGenerating = computed(() =>
-  useTimelineFrames.value &&
-  (isGeneratingGrid.value || gridGenRequestedFor.value === playerStore.media?.id) &&
-  gridFrameFailed.value,
+  useTimelineFrames.value && gridGenerating.value && gridFrameFailed.value,
 )
 
 const requestGridGeneration = () => {
@@ -234,7 +228,9 @@ const requestGridGeneration = () => {
   if (!media?.id || !media.path || playerStore.isWebVideo) return
   if (gridGenRequestedFor.value === media.id) return
 
+  const isCurrent = () => gridGenRequestedFor.value === media.id
   gridGenRequestedFor.value = media.id
+  gridGenerating.value = true
   typedApi.taskCreateGrid(buildVideoGridTaskParams(media.path, `${media.id}.jpg`))
     .then(() => {
       // Broadcast so the main-window wall busts its thumb cache too (separate player window).
@@ -242,10 +238,14 @@ const requestGridGeneration = () => {
       if (new URLSearchParams(window.location.search).get('player') && window.electronAPI?.send) {
         window.electronAPI.send('updateVideoFrames', media.id)
       }
+      if (!isCurrent()) return
       gridFrameCacheBust.value++
       gridFrameFailed.value = false
     })
     .catch(() => {})
+    .finally(() => {
+      if (isCurrent()) gridGenerating.value = false
+    })
 }
 
 const onGridFrameError = () => {
@@ -254,6 +254,7 @@ const onGridFrameError = () => {
 }
 
 const probeGridSprite = async () => {
+  const mediaId = playerStore.media?.id
   const spriteUrl = resolveGridSpriteDisplayUrl(
     appStore.mediaPath,
     playerStore.media?.id ?? '',
@@ -265,6 +266,8 @@ const probeGridSprite = async () => {
   }
 
   const exists = await probeDisplayImageUrl(spriteUrl)
+  // Another video was opened meanwhile and is probed on its own.
+  if (playerStore.media?.id !== mediaId) return
   if (!exists) {
     onGridFrameError()
   } else {
@@ -294,6 +297,20 @@ const syncPreviewFrame = () => {
 
 const throttledSyncPreviewFrame = throttle(syncPreviewFrame, 80, {leading: true, trailing: true})
 
+const releasePreviewVideo = () => {
+  throttledSyncPreviewFrame.cancel()
+  abortVideoPlayback(preview.value)
+}
+
+// Runs before the probe below, which may already mark the new video's grid as missing.
+watch(() => playerStore.media?.id, () => {
+  gridGenRequestedFor.value = null
+  gridGenerating.value = false
+  gridFrameCacheBust.value = 0
+  gridFrameFailed.value = false
+  releasePreviewVideo()
+})
+
 watch(
   () => (useTimelineFrames.value ? playerStore.media?.id : null),
   (mediaId) => {
@@ -304,22 +321,12 @@ watch(
 )
 
 watch(() => playerStore.progress_hover, () => {
-  if (useTimelineFrames.value) {
-    gridFrameFailed.value = false
-    return
-  }
-  throttledSyncPreviewFrame()
+  if (!useTimelineFrames.value) throttledSyncPreviewFrame()
 })
 
-watch(() => playerStore.media?.id, () => {
-  gridGenRequestedFor.value = null
-  gridFrameCacheBust.value = 0
-  gridFrameFailed.value = false
-  const video = preview.value
-  if (video) {
-    video.removeAttribute('src')
-    video.load()
-  }
+// A closed player must not keep the file open and a decoder busy.
+watch(() => playerStore.active, (active) => {
+  if (!active) releasePreviewVideo()
 })
 
 watch(
@@ -330,7 +337,5 @@ watch(
   },
 )
 
-onBeforeUnmount(() => {
-  throttledSyncPreviewFrame.cancel()
-})
+onBeforeUnmount(releasePreviewVideo)
 </script>

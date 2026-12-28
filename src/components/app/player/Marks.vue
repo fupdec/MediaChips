@@ -82,7 +82,7 @@
             <template #default="{ item }">
               <PlayerMarkListItem
                 :mark="item"
-                :is-thumbs-loaded="is_thumbs_loaded"
+                :is-thumbs-loaded="is_thumbs_loaded || Boolean(item.thumb)"
                 :get-icon="getIcon"
                 :get-color="getColor"
                 :get-duration="getDuration"
@@ -119,7 +119,7 @@
             <template #default="{ item }">
               <PlayerMarkListItem
                 :mark="item"
-                :is-thumbs-loaded="is_thumbs_loaded"
+                :is-thumbs-loaded="is_thumbs_loaded || Boolean(item.thumb)"
                 :get-icon="getIcon"
                 :get-color="getColor"
                 :get-duration="getDuration"

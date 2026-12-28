@@ -79,6 +79,9 @@ chip on the volume track.
 In native mpv the control-bar gradient is off (`transparent`): pills carry their own
 tint and shadow. HTML5 players keep the soft gradient on `.controls.v-card`.
 
+In native mpv the bar also switches without a fade: an `opacity` / `transform` transition
+gives it its own compositor layer over the transparent window.
+
 ## Checklist for new player UI
 
 1. Prefer `var(--player-chrome-surface)` (or `--mark-form-surface` / `--trim-surface`)

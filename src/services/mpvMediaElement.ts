@@ -151,6 +151,7 @@ export class MpvMediaElement extends EventTarget {
   set currentTime(value: number) {
     const target = Math.max(0, Number(value) || 0)
     this.timePos = target
+    this.ended_ = false
     if (this.ready < HAVE_METADATA) {
       this.pendingSeek = target
       return
@@ -393,6 +394,9 @@ export class MpvMediaElement extends EventTarget {
           this.ended_ = true
           this.pausedValue = true
           this.fire('ended')
+        } else if (data === false) {
+          // Seeked back from the end: the next end of file has to be reported again.
+          this.ended_ = false
         }
         break
       case 'paused-for-cache':

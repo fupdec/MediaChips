@@ -7,19 +7,16 @@ import {registerBridgeIpc} from './bridgeIpc'
 
 vi.mock('electron', () => ({ipcMain: {on: vi.fn()}}))
 
-function createWindow(fullScreen = false) {
+function createWindow() {
   return {
     webContents: {send: vi.fn()},
     isDestroyed: () => false,
-    isFullScreen: () => fullScreen,
-    setFullScreen: vi.fn(),
-    once: vi.fn(),
   }
 }
 
 function setup(player = createWindow()) {
   const main = createWindow()
-  const closePlayer = vi.fn()
+  const closePlayer = vi.fn((onHidden?: () => void) => onHidden?.())
   const focusMainWindow = vi.fn()
   registerBridgeIpc({
     getMainWindow: () => main as never,
@@ -65,18 +62,11 @@ describe('showInLibrary relay', () => {
     expect(focusMainWindow).toHaveBeenCalledOnce()
   })
 
-  it('leaves full screen before hiding the player', () => {
-    const {player, closePlayer, focusMainWindow, request} = setup(createWindow(true))
+  it('does not take the focus before the player is hidden', () => {
+    const {player, closePlayer, focusMainWindow, request} = setup()
+    closePlayer.mockImplementation(() => {})
     request(player.webContents)
-
-    expect(player.setFullScreen).toHaveBeenCalledWith(false)
-    expect(closePlayer).not.toHaveBeenCalled()
-
-    const [event, listener] = player.once.mock.calls[0]
-    expect(event).toBe('leave-full-screen')
-    listener()
-    expect(closePlayer).toHaveBeenCalledOnce()
-    expect(focusMainWindow).toHaveBeenCalledOnce()
+    expect(focusMainWindow).not.toHaveBeenCalled()
   })
 
   it('ignores senders other than the player window', () => {

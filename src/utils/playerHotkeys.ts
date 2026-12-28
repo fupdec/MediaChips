@@ -23,6 +23,9 @@ export const SEEK_REPEAT_THROTTLE_MS = 120
 
 let lastSeekAt = 0
 
+/** On/off actions: holding the key must not flip them back and forth. */
+const TOGGLE_KEYS = new Set(['Space', 'KeyF', 'KeyM', 'KeyP', 'KeyT', 'KeyI'])
+
 export function isPlainKey(event: KeyboardEvent): boolean {
   return !event.ctrlKey && !event.metaKey && !event.altKey
 }
@@ -160,6 +163,8 @@ export function handlePlayerKeydown(event: KeyboardEvent, ctx: PlayerHotkeyConte
     if (!event.repeat) ctx.setRating(rating)
     return true
   }
+
+  if (event.repeat && TOGGLE_KEYS.has(event.code) && isPlainKey(event)) return true
 
   switch (true) {
     case event.code === 'Escape':

@@ -76,6 +76,17 @@ describe('direct playback fallback', () => {
     expect(await session.tryFallbackDirectToLiveTranscode(4)).toBe(false)
     expect(playLiveStreamWhenReady).not.toHaveBeenCalled()
   })
+  it('ends the loading state of a paused seek once its frame is there', async () => {
+    player.player!.currentTime = 42
+    await session.tryFallbackDirectToLiveTranscode(3)
+    player.paused = true
+    session.seekLiveStream(600)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(player.isLiveStreamSeeking).toBe(true)
+    player.player!.dispatchEvent(new Event('loadeddata'))
+    expect(player.isLiveStreamSeeking).toBe(false)
+    expect(player.paused).toBe(true)
+  })
   it('does not start playback when an unsupported source was opened paused', async () => {
     player.paused = true
     player.player!.currentTime = 42

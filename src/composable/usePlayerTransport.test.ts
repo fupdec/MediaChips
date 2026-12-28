@@ -7,6 +7,9 @@ import {usePlayerTransport} from '@/composable/usePlayerTransport'
 const mocks = vi.hoisted(() => ({
   query: {} as Record<string, string>,
   openMediaList: vi.fn(async () => undefined),
+  needsPlayerFrame: vi.fn(),
+  saveFrame: vi.fn(async () => true),
+  createThumb: vi.fn(async () => undefined),
 }))
 
 vi.mock('vue-router', async (original) => ({
@@ -20,6 +23,13 @@ vi.mock('vue-i18n', async (original) => ({
 vi.mock('vuetify', async (original) => ({
   ...await original<typeof import('vuetify')>(),
   useDisplay: () => ({xs: {value: false}, xl: {value: false}, mdAndDown: {value: false}, smAndDown: {value: false}}),
+}))
+vi.mock('@/services/playerFrameSource', () => ({needsPlayerFrame: mocks.needsPlayerFrame}))
+vi.mock('@/services/webVideoFrames', () => ({saveWebVideoCurrentFrame: mocks.saveFrame}))
+vi.mock('@/services/notificationService', () => ({setNotification: vi.fn()}))
+vi.mock('@/services/fileService', async (original) => ({
+  ...await original<typeof import('@/services/fileService')>(),
+  createThumb: mocks.createThumb,
 }))
 vi.mock('@/utils/openMediaList', () => ({useOpenMediaList: () => ({openMediaList: mocks.openMediaList})}))
 
@@ -77,5 +87,18 @@ describe('usePlayerTransport show in library', () => {
       mediaTypeId: 2, ids: [7], scope: {kind: 'fromPlayer', label: 'Clip'},
     })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it.each([[true, 1, 0], [false, 0, 1]])('sets the thumb from the player when the file is unavailable: %s', async (unavailable, frames, files) => {
+    mocks.needsPlayerFrame.mockResolvedValue(unavailable)
+    const transport = mountTransport()
+    const player = usePlayerStore()
+    player.playlist = [{id: 7, name: 'Clip', path: '/Volumes/nas/clip.avi', hasCopies: true}] as never
+    player.media = player.playlist[0] as never
+    await transport.setAsThumb()
+    clearTimeout(player.statusTimeout)
+    expect(mocks.saveFrame).toHaveBeenCalledTimes(frames)
+    expect(mocks.createThumb).toHaveBeenCalledTimes(files)
+    expect(emit).toHaveBeenCalledWith('updateVideo', 7)
   })
 })

@@ -16,13 +16,16 @@ import {resolveWindowIconPath} from './windowIcon'
 import {markPlayerWindowClear} from './playerWindowBackground'
 import {registerPlayerOverlay} from './playerOverlay'
 
+const FULLSCREEN_EXIT_TIMEOUT_MS = 2000
+
 export type PlayerWindowController = {
   getWindow: () => BrowserWindow | null
   createPlayerWindow: () => BrowserWindow
   destroyPlayerWindow: () => void
   schedulePlayerWarmup: () => void
   stopPlayerPlayback: () => void
-  closePlayer: () => void
+  /** Stop playback and hide the window; `onHidden` runs once it is off the screen. */
+  closePlayer: (onHidden?: () => void) => void
   registerIpc: () => void
 }
 
@@ -41,6 +44,8 @@ export function createPlayerWindowController(deps: {
   bindZoomChangedListener: (browserWindow: BrowserWindow) => void
   isPlayerMaximizedPreferred: () => boolean
   isMainWindowRevealed: () => boolean
+  /** While the app quits the window must really close instead of being hidden for the next video. */
+  isQuitting: () => boolean
   /** Native video sits under the web view, so the window must be transparent. */
   transparentWindow?: boolean
 }): PlayerWindowController {
@@ -52,6 +57,7 @@ export function createPlayerWindowController(deps: {
   let isPlayerRendererReady = false
   let playerWarmupTimer: ReturnType<typeof setTimeout> | null = null
   let suppressPlayerWarmup = false
+  let cancelPendingHide: (() => void) | null = null
 
   function getPlayerWindowOptions(): BrowserWindowConstructorOptions {
     const bounds = deps.readStoredWindowBounds('player', 1280, 720)
@@ -94,8 +100,12 @@ export function createPlayerWindowController(deps: {
    * must not run for the warm-up window created in the background (it would pop up on its own).
    */
   function showPlayerWindow(browserWindow: BrowserWindow) {
+    // Another video was opened while the window was still leaving full screen to be hidden.
+    cancelPendingHide?.()
+    sendVisibility(browserWindow, true)
     if (frame && !frame.window.isDestroyed()) {
       const frameWindow = frame.window
+      if (frameWindow.isMinimized()) frameWindow.restore()
       if (frameWindow.isVisible() && browserWindow.isVisible()) return
       if (deps.isPlayerMaximizedPreferred() && !frameWindow.isMaximized()) frameWindow.maximize()
       frameWindow.show()
@@ -103,6 +113,8 @@ export function createPlayerWindowController(deps: {
       browserWindow.show()
       return
     }
+    // A minimized window counts as visible on Windows and stays in the taskbar without this.
+    if (browserWindow.isMinimized()) browserWindow.restore()
     if (browserWindow.isVisible()) return
     if (deps.isPlayerMaximizedPreferred() && !browserWindow.isMaximized()) browserWindow.maximize()
     browserWindow.show()
@@ -128,6 +140,10 @@ export function createPlayerWindowController(deps: {
     }, 30_000)
   }
 
+  function sendVisibility(browserWindow: BrowserWindow, visible: boolean) {
+    if (!browserWindow.isDestroyed()) browserWindow.webContents.send(visible ? 'focus' : 'blur')
+  }
+
   function setupPlayerWindowEvents(browserWindow: BrowserWindow) {
     deps.bindWindowBoundsPersistence('player', frame && !frame.window.isDestroyed() ? frame.window : browserWindow)
 
@@ -139,11 +155,19 @@ export function createPlayerWindowController(deps: {
       browserWindow.webContents.send('unmaximize')
     })
 
-    browserWindow.on('close', () => {
-      stopPlayerPlayback()
+    // The system close button, Cmd+W and Alt+F4 hide the window like our own close button does: the
+    // page finishes saving the position and the next video opens without starting the page again.
+    browserWindow.on('close', (event) => {
+      if (deps.isQuitting()) {
+        stopPlayerPlayback()
+        return
+      }
+      event.preventDefault()
+      closePlayer()
     })
 
     browserWindow.on('closed', () => {
+      cancelPendingHide?.()
       player = null
       frame = null
       isPlayerRendererReady = false
@@ -161,6 +185,29 @@ export function createPlayerWindowController(deps: {
 
     browserWindow.on('leave-full-screen', () => {
       browserWindow.webContents.send('leave-full-screen')
+    })
+
+    // The page runs without background throttling and pauses its CSS animations by these events.
+    // Visibility, not focus: a player next to another window is still being watched.
+    const shell = frame && !frame.window.isDestroyed() ? frame.window : browserWindow
+    for (const name of ['show', 'restore'] as const) {
+      shell.on(name as 'show', () => sendVisibility(browserWindow, true))
+    }
+    for (const name of ['hide', 'minimize'] as const) {
+      shell.on(name as 'hide', () => sendVisibility(browserWindow, false))
+    }
+
+    // A reloaded page listens again only after its own `player-ready`.
+    browserWindow.webContents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) isPlayerRendererReady = false
+    })
+
+    // A dead page can neither play nor report ready: drop the window so the next video gets a new one.
+    browserWindow.webContents.on('render-process-gone', () => {
+      isPlayerRendererReady = false
+      setImmediate(() => {
+        if (!browserWindow.isDestroyed()) browserWindow.destroy()
+      })
     })
 
     browserWindow.webContents.on('did-finish-load', () => {
@@ -231,12 +278,34 @@ export function createPlayerWindowController(deps: {
     pendingPlayerPayload = null
   }
 
-  function closePlayer() {
+  function closePlayer(onHidden?: () => void) {
     stopPlayerPlayback()
-    if (player && !player.isDestroyed()) {
-      player.hide()
+    cancelPendingHide?.()
+    const hide = () => {
+      if (player && !player.isDestroyed()) player.hide()
+      if (frame && !frame.window.isDestroyed()) frame.window.hide()
+      onHidden?.()
     }
-    if (frame && !frame.window.isDestroyed()) frame.window.hide()
+    const current = player
+    if (!current || current.isDestroyed() || frame || !current.isFullScreen()) {
+      hide()
+      return
+    }
+
+    // Hiding a window that is still full screen leaves an empty black space on macOS.
+    const finish = () => {
+      cancelPendingHide?.()
+      hide()
+    }
+    // The system may never report the end of the transition; the window must not stay open for that.
+    const timer = setTimeout(finish, FULLSCREEN_EXIT_TIMEOUT_MS)
+    cancelPendingHide = () => {
+      cancelPendingHide = null
+      clearTimeout(timer)
+      if (!current.isDestroyed()) current.removeListener('leave-full-screen', finish)
+    }
+    current.once('leave-full-screen', finish)
+    current.setFullScreen(false)
   }
 
   function registerIpc() {
@@ -252,6 +321,7 @@ export function createPlayerWindowController(deps: {
       if (!player || player.isDestroyed() || event.sender !== player.webContents) return
 
       isPlayerRendererReady = true
+      sendVisibility(player, player.isVisible())
 
       if (pendingPlayerPayload) {
         deliverPlayerPayload(pendingPlayerPayload)

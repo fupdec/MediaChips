@@ -111,6 +111,17 @@ describe('MpvMediaElement', () => {
     expect(element.error?.message).toBe('loading failed')
   })
 
+  it('reports the end of file again after seeking back from it', () => {
+    const {bridge, emit} = createBridge()
+    const element = new MpvMediaElement(bridge)
+    const seen = record(element, ['ended'])
+    emit({event: 'property-change', name: 'eof-reached', data: true})
+    emit({event: 'property-change', name: 'eof-reached', data: false})
+    expect(element.ended).toBe(false)
+    emit({event: 'property-change', name: 'eof-reached', data: true})
+    expect(seen).toEqual(['ended', 'ended'])
+  })
+
   it('exposes a buffered range from the demuxer cache', () => {
     const {bridge, emit} = createBridge()
     const element = new MpvMediaElement(bridge)

@@ -159,7 +159,9 @@ onUnmounted(() => {
     }
 
     .numbered-title > span:last-child {
-      flex: 1 1 0;
+      // Not `flex: 1`: in a centered title a stretched suffix drifts away from the number.
+      // The huge shrink factor still cuts the suffix off before the text in front of the number.
+      flex: 0 9999 auto;
     }
   }
 }

@@ -3,6 +3,7 @@ import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
 import {buildLocalFileUrl, createThumb} from '@/services/fileService'
 import {saveWebVideoCurrentFrame} from '@/services/webVideoFrames'
+import {needsPlayerFrame} from '@/services/playerFrameSource'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
 import {useI18n} from 'vue-i18n'
 import {remoteMediaError, remoteSourceErrorMessage} from '@/services/remoteSourceErrors'
@@ -98,7 +99,9 @@ export function usePlayerPlayback({
       // Only a confirmed missing file permits automatic poster creation.
       const response = await fetch(buildLocalFileUrl(thumbPath, false, true), {method: 'HEAD'})
       if (response.status !== 404 || !isCurrent() || video.seeking) return
-      if (isRemoteMediaPath(media.path)) {
+      const fromPlayer = await needsPlayerFrame(media)
+      if (!isCurrent() || video.seeking) return
+      if (fromPlayer) {
         if (!await saveWebVideoCurrentFrame({video, mediaId: media.id, mediaPath: media.path})) return
       } else {
         await createThumb(video.currentTime, media.path, thumbPath, 320, false)
@@ -269,6 +272,7 @@ export function usePlayerPlayback({
     playerStore.player.addEventListener('ended', async () => {
       playerStore.isStreamWaiting = false
       if (playerStore.isWebVideo) playerStore.paused = true
+      const session = state.transcodeSessionId
       const current = playerStore.playlist[playerStore.nowPlaying]
       const segmentEnd = getSegmentEnd(current)
 
@@ -295,6 +299,8 @@ export function usePlayerPlayback({
         if (canContinueSegment) {
           const advanced = await liveSession.switchLiveStreamChunk(nextStart)
           if (advanced) return
+          // Closed, switched or seeked away meanwhile: this end of file no longer matters.
+          if (!playerStore.active || session !== state.transcodeSessionId || playerStore.isLiveStreamSeeking) return
         }
         // EOF / failed handoff inside a ranged clip: finish the clip instead of
         // freezing on the last frame until segmentEnd (often ~tens of seconds).
@@ -304,9 +310,22 @@ export function usePlayerPlayback({
       }
 
       maybeRefillSimilarRadio()
-      if (playerStore.playlistMode.includes('autoplay') && controls.value) {
-        controls.value.next?.()
+      const canAutoplayNext = playerStore.playlistMode.includes('autoplay')
+        && controls.value
+        && !isPlaylistNavDisabled({
+          playlistMode: playerStore.playlistMode,
+          playlistShuffle: playerStore.playlistShuffle,
+          nowPlaying: playerStore.nowPlaying,
+          playlistLength: playerStore.playlist.length,
+          direction: 'next',
+        })
+      if (canAutoplayNext) {
+        controls.value?.next?.()
+        return
       }
+      // Nothing follows: show Play instead of a Pause button over a stopped picture.
+      playerStore.paused = true
+      clearInterval(playerStore.currentTimeTimeout)
     })
     playerStore.player.addEventListener('error', () => {
       void handleVideoElementError()
@@ -355,9 +374,16 @@ export function usePlayerPlayback({
     }
     playerStore.player.addEventListener('loadeddata', onWebFrameReady)
     playerStore.player.addEventListener('canplay', onWebFrameReady)
+    // Media keys, headphones and the picture-in-picture window pause and resume the element
+    // directly. While a source is opening or being replaced its events say nothing about the user.
+    const followsElementState = () => playerStore.active && !playerStore.webVideoLoading
+      && !playerStore.playbackError && !playerStore.isLiveStreamSeeking
+      && (playerStore.isWebVideo || !playerStore.mediaOpening)
     playerStore.player.addEventListener('pause', () => {
-      if (playerStore.isWebVideo && !playerStore.webVideoLoading && !playerStore.playbackError
-        && playerStore.player?.paused) playerStore.paused = true
+      const video = playerStore.player
+      // 'pause' also precedes 'ended', which decides itself whether something plays next.
+      if (!video?.paused || (video.ended && !playerStore.isWebVideo)) return
+      if (followsElementState()) playerStore.paused = true
     })
     playerStore.player.addEventListener('waiting', () => {
       // 'waiting' fires only when playback stopped for lack of the next data.
@@ -384,6 +410,8 @@ export function usePlayerPlayback({
       if (playerStore.isWebVideo) {
         onWebFrameReady()
         if (!playerStore.webVideoLoading) playerStore.paused = false
+      } else if (playerStore.player && !playerStore.player.paused && followsElementState()) {
+        playerStore.paused = false
       }
       if (!playerStore.usesLiveTranscode) {
         // Direct path may have leftover background status from a prior live item.
@@ -479,6 +507,7 @@ export function usePlayerPlayback({
     loadSrc: loadSrcSession.loadSrc,
     reloadWebVideo: loadSrcSession.reloadWebVideo,
     updatePlaybackTime: loadSrcSession.updatePlaybackTime,
+    isPositionOf: loadSrcSession.isPositionOf,
     stopLiveTranscodeSession: liveSession.stopLiveTranscodeSession,
     clearLiveTranscodeHandlers: liveSession.clearLiveTranscodeHandlers,
     changeLiveTranscodeMaxHeight: liveSession.changeLiveTranscodeMaxHeight,

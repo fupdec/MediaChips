@@ -322,6 +322,10 @@ export function usePlayerTimeline({ emit }: UsePlayerTimelineOptions) {
   }
 
   const clearPreviewHover = () => {
+    // A move from the same frame would otherwise bring the preview back after the pointer left.
+    if (previewRafId) cancelAnimationFrame(previewRafId)
+    previewRafId = null
+    previewPendingX = null
     playerStore.progress_hover = null
     preview_show.value = false
   }

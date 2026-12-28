@@ -259,11 +259,15 @@ async function ensureBackendAfterResume(): Promise<void> {
 const {
   readStoredWindowBounds,
   bindWindowBoundsPersistence,
+  flushWindowBounds,
 } = createWindowBoundsPersistence({
   getStore: () => shellConfig,
   getConfigPath: () => configPath,
   saveConfig: (targetPath) => {
-    saveConfigFile(targetPath, shellConfig)
+    // shellConfig is a snapshot from the start of the app: writing all of it would undo everything
+    // the server has saved since then (libraries, license, settings).
+    const current = loadConfigFile(targetPath).config ?? shellConfig
+    saveConfigFile(targetPath, {...current, win: shellConfig.win, player: shellConfig.player})
   },
 })
 
@@ -398,6 +402,7 @@ const playerWindow = createPlayerWindowController({
   bindZoomChangedListener,
   isPlayerMaximizedPreferred: () => Boolean(shellConfig.player?.maximized),
   isMainWindowRevealed: () => loadingWindow.isMainWindowRevealed(),
+  isQuitting: () => appLifecycle.isQuitting(),
 })
 playerWindow.registerIpc()
 
@@ -416,10 +421,15 @@ const appLifecycle = createAppLifecycleController({
   ensureTray: () => appTray.ensureTray(),
   hasTrayIcon: () => appTray.hasTrayIcon(),
   destroyPlayerWindow: () => playerWindow.destroyPlayerWindow(),
-  stopPlayerPlayback: () => playerWindow.stopPlayerPlayback(),
+  // Locking: a stopped but visible player would stay on the screen as an empty window.
+  stopPlayerPlayback: () => playerWindow.closePlayer(),
   schedulePlayerWarmup: () => playerWindow.schedulePlayerWarmup(),
   revealMainWindow,
-  closeServerListener: () => { apiSupervisor.stop() },
+  closeServerListener: () => {
+    apiSupervisor.stop()
+    // The server saves its own copy of the config, with the bounds this session started with.
+    flushWindowBounds()
+  },
   initAppUpdater: () => initAppUpdater({
     getWindow: () => mainWindow.getWindow(),
     // Clicking Install must close every window (no hide-to-tray) without waiting for Squirrel's event.
@@ -455,7 +465,7 @@ registerMediaDragIpc()
 registerBridgeIpc({
   getMainWindow: () => mainWindow.getWindow(),
   getPlayerWindow: () => playerWindow.getWindow(),
-  closePlayer: () => playerWindow.closePlayer(),
+  closePlayer: (onHidden) => playerWindow.closePlayer(onHidden),
   focusMainWindow,
 })
 

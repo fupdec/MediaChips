@@ -210,6 +210,17 @@ describe('usePlayerWindowBridge', () => {
     }
   })
 
+  it('asks the main process to hide the window only in standalone mode', () => {
+    const invoke = vi.fn(async () => undefined)
+    window.electronAPI = mockElectronApi({invoke: invoke as never})
+    expect(usePlayerWindowBridge().requestWindowClose()).toBe(false)
+    expect(invoke).not.toHaveBeenCalled()
+
+    routeRef.value = {query: {player: 'true'}}
+    expect(usePlayerWindowBridge().requestWindowClose()).toBe(true)
+    expect(invoke).toHaveBeenCalledExactlyOnceWith('closePlayer')
+  })
+
   it('exits electron fullscreen on macOS when needed', () => {
     window.os = 'darwin'
     window.electronAPI = mockElectronApi({send: vi.fn()})

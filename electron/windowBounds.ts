@@ -70,6 +70,7 @@ export function createWindowBoundsPersistence(deps: {
   saveConfig?: (configPath: string, store: WindowBoundsStore) => void
 }) {
   const saveTimers: Partial<Record<WindowBoundsKind, ReturnType<typeof setTimeout>>> = {}
+  let changed = false
   const saveConfig = deps.saveConfig || ((configPath, store) => {
     saveConfigFile(configPath, store)
   })
@@ -91,14 +92,16 @@ export function createWindowBoundsPersistence(deps: {
   function persistWindowBounds(kind: WindowBoundsKind, browserWindow: BrowserWindow) {
     if (!browserWindow || browserWindow.isDestroyed()) return
 
-    const isMaximized = browserWindow.isMaximized()
-    const bounds = (
-      isMaximized && typeof browserWindow.getNormalBounds === 'function'
-        ? browserWindow.getNormalBounds()
-        : browserWindow.getBounds()
-    )
+    // Normal bounds: a maximized, full-screen or minimized window must reopen at its own size.
+    const bounds = typeof browserWindow.getNormalBounds === 'function'
+      ? browserWindow.getNormalBounds()
+      : browserWindow.getBounds()
 
     const store = deps.getStore()
+    // Full screen and minimized are temporary and hide whether the window was maximized before.
+    const isMaximized = browserWindow.isFullScreen() || browserWindow.isMinimized()
+      ? Boolean(store[kind]?.maximized)
+      : browserWindow.isMaximized()
     store[kind] = {
       ...(store[kind] || {}),
       x: bounds.x,
@@ -108,11 +111,22 @@ export function createWindowBoundsPersistence(deps: {
       maximized: isMaximized,
     }
 
+    changed = true
+    save()
+  }
+
+  function save() {
     try {
-      saveConfig(deps.getConfigPath(), store)
+      saveConfig(deps.getConfigPath(), deps.getStore())
     } catch (error) {
       console.warn('Failed to persist window bounds:', error)
     }
+  }
+
+  /** Write the bounds changed in this session once more, e.g. over a config saved by the server. */
+  function flushWindowBounds() {
+    for (const timer of Object.values(saveTimers)) clearTimeout(timer)
+    if (changed) save()
   }
 
   function schedulePersistWindowBounds(kind: WindowBoundsKind, browserWindow: BrowserWindow) {
@@ -124,11 +138,11 @@ export function createWindowBoundsPersistence(deps: {
   }
 
   function bindWindowBoundsPersistence(kind: WindowBoundsKind, browserWindow: BrowserWindow) {
-    const save = () => schedulePersistWindowBounds(kind, browserWindow)
-    browserWindow.on('move', save)
-    browserWindow.on('resize', save)
-    browserWindow.on('maximize', save)
-    browserWindow.on('unmaximize', save)
+    const schedule = () => schedulePersistWindowBounds(kind, browserWindow)
+    browserWindow.on('move', schedule)
+    browserWindow.on('resize', schedule)
+    browserWindow.on('maximize', schedule)
+    browserWindow.on('unmaximize', schedule)
   }
 
   return {
@@ -136,5 +150,6 @@ export function createWindowBoundsPersistence(deps: {
     persistWindowBounds,
     schedulePersistWindowBounds,
     bindWindowBoundsPersistence,
+    flushWindowBounds,
   }
 }

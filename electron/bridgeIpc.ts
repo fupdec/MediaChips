@@ -7,7 +7,7 @@ import {ipcMain, type BrowserWindow, type IpcMainEvent} from 'electron'
 export function registerBridgeIpc(deps: {
   getMainWindow: () => BrowserWindow | null
   getPlayerWindow: () => BrowserWindow | null
-  closePlayer: () => void
+  closePlayer: (onHidden?: () => void) => void
   focusMainWindow: () => void
 }) {
   const isSentBy = (event: IpcMainEvent, win: BrowserWindow | null) =>
@@ -43,16 +43,6 @@ export function registerBridgeIpc(deps: {
     if (!main || main.isDestroyed()) return
 
     main.webContents.send('showInLibrary', data)
-    const switchToMain = () => {
-      deps.closePlayer()
-      deps.focusMainWindow()
-    }
-    if (player.isFullScreen()) {
-      // Hiding a window that is still full screen leaves an empty black space on macOS.
-      player.once('leave-full-screen', switchToMain)
-      player.setFullScreen(false)
-      return
-    }
-    switchToMain()
+    deps.closePlayer(deps.focusMainWindow)
   })
 }

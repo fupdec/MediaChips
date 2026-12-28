@@ -7,7 +7,7 @@ import {useI18n} from 'vue-i18n'
 import {loadLocale} from '@/i18n/loadLocale'
 import {typedApi} from '@/services/typedApi'
 import {getAuthToken, clearAuthToken} from '@/services/authSession'
-import {refreshLockedConfig, refreshServerConfig, updateConfig} from '@/services/configService'
+import {refreshLockedConfig, refreshServerConfig} from '@/services/configService'
 import {getWatchedFolders} from '@/services/watcherService'
 import {getActiveWatchedFolders} from '@/services/watcherUtils'
 import {useWatcher} from '@/composable/Watcher'
@@ -55,14 +55,12 @@ import {
   syncAppWindowFocusedFromDocument,
   syncWindowBackgroundClass,
 } from '@/utils/windowFocus'
-import {debounce} from '@/utils/debounce'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
 import {relayLibraryEdits, applyPlayerMediaChange} from '@/composable/playerMediaSync'
 import {usePlayerStore} from '@/stores/player'
 import type {PlayerMediaChange} from '@shared/electron/ipc'
 import {subscribeItemsListIpcRelay} from '@/composable/itemsListIpcRelay'
 import {subscribeShowInLibraryRelay, useShowInLibrary} from '@/composable/useShowInLibrary'
-import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {useIdleAutoLock} from '@/composable/useIdleAutoLock'
 import {formatStartupMark, resolveStartupT0} from '@shared/startupTimeline'
 import {runBootstrapContentReady} from '@/composable/bootstrapReadyBarrier'
@@ -118,7 +116,6 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   const stopSystemColorSchemeWatch = watchSystemColorScheme(() => {
     if (settingsStore.system_dark_mode === '1') applyTheme()
   })
-  const {isWindowMaximized} = useWindowMaximizedState()
   const nativeMenuState = useAppMenuCheckedState()
   let stopNativeMenuStateSync: (() => void) | undefined
 
@@ -343,21 +340,6 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     })
   }
 
-  const saveWindowSize = debounce(() => {
-    if (import.meta.env.MEDIA_CHIPS_DEMO) return
-    const app_window = isPlayerWindow.value ? 'player' : 'win'
-    const data = {
-      [app_window]: {
-        height: window.outerHeight,
-        width: window.outerWidth,
-        x: window.screenX,
-        y: window.screenY,
-        maximized: isWindowMaximized.value,
-      },
-    }
-    void updateConfig(data)
-  }, 500)
-
   const handleAboutApp = (): void => {
     dialogsStore.showAbout()
   }
@@ -431,6 +413,8 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       // Document focus alone is unreliable when MediaChips sits on another desktop.
       unsubscribeWindowBlur = subscribeElectronIpc('blur', () => setAppWindowFocused(false))
       unsubscribeWindowFocus = subscribeElectronIpc('focus', () => setAppWindowFocused(true))
+      // The player window gets its own events by visibility; the main window's focus says nothing about it.
+      if (isPlayerWindow.value) return
       void getElectronAPI()?.invoke?.('isMainWindowFocused').then((facing) => {
         setAppWindowFocused(Boolean(facing))
       }).catch(() => {
@@ -482,8 +466,6 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
         if (!store.isLocked) void showInLibrary(payload)
       })
     }
-
-    window.addEventListener('resize', saveWindowSize)
   }
 
   function teardownPlayerElectronListeners(): void {
@@ -875,8 +857,6 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     thumbBroadcastChannel?.removeEventListener('message', handleThumbBroadcast)
     thumbBroadcastChannel?.close()
     thumbBroadcastChannel = null
-    window.removeEventListener('resize', saveWindowSize)
-    saveWindowSize.cancel()
     teardownPlayerElectronListeners()
     unsubscribeAboutApp?.()
     unsubscribeShowDocumentation?.()

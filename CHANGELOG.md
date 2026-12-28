@@ -151,6 +151,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Setting the current frame as a thumbnail, and marker images, work when the card's own file is unavailable (for example, an unmounted network drive) and the video plays from a NAS or cloud copy.
+- A video name with a number no longer has a wide gap after the number in the title of the separate player window, or in the audio player.
+- Escape, and deleting the last video, now close the separate player window instead of leaving it open and empty.
+- Closing the separate player with the system close button, Cmd+W or Alt+F4 saves the exact position, and the next video opens at once. From fullscreen it no longer leaves a black screen on macOS.
+- Locking the app after closing the player no longer resets the saved position of the last video, and an open separate player is hidden.
+- A minimized separate player comes back when another video is opened, and it recovers after its page crashes or reloads.
+- Loading animations in the separate player no longer freeze when the app started in the background, and they pause while its window is hidden.
+- Windows reopen at their normal size after being closed maximized or in fullscreen, and moving a window no longer writes outdated libraries and settings to the config file.
+- Skipping quickly through a playlist or closing the player while a video is still opening no longer saves the previous video's position to it, and the next video starts opening at once.
+- Pausing or resuming with media keys, headphones or the picture-in-picture window updates the player's button and controls, so the next click works the first time.
+- After the last video ends the player shows Play and restarts it from the beginning with one click; in the separate window autoplay also works again after seeking back from the end.
+- Switching loop or autoplay in the player's playlist no longer jumps to a random video.
+- Shuffle works for a newly opened playlist and after a video is deleted from the player.
+- The timeline preview no longer stays on screen after the pointer leaves it quickly.
+- The timeline preview falls back to the video's thumbnail when preview frames cannot be created, and its loading spinner stops.
+- Seeking a paused converted video hides the loading status as soon as the new frame is shown.
+- Saving a marker while the playlist moves on no longer seeks the next video.
+- Closing the player from fullscreen leaves fullscreen, and the preview releases the video file.
+- Holding Space, F, M, P, T or I no longer switches the action back and forth, and turning the volume up with the wheel or arrow keys unmutes the sound.
+- Marker thumbnails load only when the marker list is open and appear one by one; changing one image no longer reloads all of them.
+- In the separate native player window the control bar shows and hides at once instead of fading, so that it is redrawn reliably over the video.
+- Leaving fullscreen in the player no longer leaves it marked as fullscreen, which hid the title bar and the controls in a normal window.
 - Deleting an item no longer makes the whole grid blink: the remaining cards stay in place without reloading, and the freed slot is filled from the next page.
 - The control deck's buttons no longer disappear for a moment between the deck and the app bar, or flicker around one scroll position, and they return to the deck after a jump to the top of a tag page.
 - A filters or appearance button is highlighted only where it is in charge: a panel left open in the scrolled-away control deck no longer lights up its button in the app bar.

@@ -204,6 +204,18 @@ export const usePlayerStore = defineStore('player', {
       if (!this.player || this.webVideoLoading) return
       const video = this.player
       const source = video.src
+      if (video.ended) {
+        // mpv stays on the last frame when unpaused there, and a live stream would only repeat its last chunk.
+        this.currentTime = 0
+        if (this.usesLiveTranscode && this.liveStreamSeekHandler) {
+          this.paused = false
+          this.liveStreamSeekHandler(0)
+          this.showTimedStatus(0, {subtitleKey: 'player.controls.play', icon: 'play'})
+          this.trackCurrentTime()
+          return
+        }
+        video.currentTime = 0
+      }
       void video.play().catch(() => {
         if (this.player !== video || video.src !== source) return
         this.paused = video.paused
