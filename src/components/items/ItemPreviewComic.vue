@@ -20,15 +20,16 @@
         class="comic-preview-container__cover"
       />
 
-      <v-icon
-        v-if="Number(media.comicFinished)"
-        v-tooltip:top="t('comics.finished')"
-        class="comic-preview-container__finished"
-        icon="mdi-check-circle"
-        color="success"
-        size="20"
-      />
-      <div v-if="pagesLabel" class="comic-preview-container__pages">{{ pagesLabel }}</div>
+      <div v-if="pagesLabel || finished" class="comic-preview-container__pages">
+        <v-icon
+          v-if="finished"
+          v-tooltip:top="t('comics.finished')"
+          icon="mdi-check-circle"
+          color="success"
+          size="16"
+        />
+        {{ pagesLabel }}
+      </div>
     </v-responsive>
   </div>
 </template>
@@ -69,11 +70,12 @@ const thumb = computed(() => {
 
 watch(thumb, () => { thumbFailed.value = false })
 
+const finished = computed(() => Boolean(Number(props.media.comicFinished)))
 const pagesLabel = computed(() => {
   const pages = Number(props.media.pageCount) || 0
   if (!pages) return ''
   const page = Number(props.media.currentPage) || 0
-  return page > 0 && !Number(props.media.comicFinished) ? `${page + 1} / ${pages}` : String(pages)
+  return page > 0 && !finished.value ? `${page + 1} / ${pages}` : String(pages)
 })
 
 async function onThumbError() {
@@ -118,16 +120,12 @@ const read = () => {
   object-fit: fill;
 }
 
-.comic-preview-container__finished {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 55%);
-}
-
 .comic-preview-container__pages {
   position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
   right: 6px;
   bottom: 6px;
   padding: 2px 6px;

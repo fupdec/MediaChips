@@ -151,6 +151,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The finished checkmark now sits beside the comic page count so it no longer covers the rating stars.
+
 - Comic covers now fill portrait cards without cropping on Home and in the library.
 
 - Fixed local imports reporting unreadable library files as content duplicates based on file size alone.
