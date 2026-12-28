@@ -14,38 +14,44 @@
         v-tooltip:top="selectionLabel"
         :aria-label="selectionLabel"
         class="items-control-deck__sort-icon"
-        color="primary"
-        variant="tonal"
-        size="small"
-        icon
+        :color="labeled ? undefined : 'primary'"
+        :variant="labeled ? 'text' : 'tonal'"
+        :size="labeled ? undefined : 'small'"
+        :icon="!labeled"
+        :rounded="labeled ? 'xl' : undefined"
         :disabled="disabled"
       >
-        <v-icon size="18">{{ directionIcon }}</v-icon>
+        <v-icon size="18" :start="labeled">{{ directionIcon }}</v-icon>
+        <span v-if="labeled" class="deck-sort-picker__label">{{ selectionLabel }}</span>
       </v-btn>
     </template>
 
-    <template v-if="panelMode">
-      <v-btn
-        v-if="direction"
-        block
-        variant="text"
-        color="primary"
-        size="small"
-        class="mb-1"
-        :prepend-icon="directionIcon"
-        :disabled="!hasDirection"
-        @click="emit('toggleDirection')"
-      >
-        {{ t('filters.change_direction') }}
-      </v-btn>
-      <PickerPanel
-        show-search
-        :items="items"
-        :model-value="modelValue ?? ''"
-        :direction="direction && hasDirection ? direction : undefined"
-        @select="select"
-      />
-    </template>
+    <PickerPanel
+      v-if="panelMode"
+      show-search
+      :items="items"
+      :model-value="modelValue ?? ''"
+      :direction="direction && hasDirection ? direction : undefined"
+      @select="select"
+    >
+      <template v-if="direction" #search-append>
+        <!-- mousedown.prevent keeps the focus in the search box. -->
+        <v-btn
+          v-tooltip:top="t('filters.change_direction')"
+          :aria-label="t('filters.change_direction')"
+          class="deck-sort-picker__direction"
+          color="primary"
+          variant="tonal"
+          rounded="lg"
+          icon
+          :disabled="!hasDirection"
+          @mousedown.prevent
+          @click="emit('toggleDirection')"
+        >
+          <v-icon size="20">{{ directionIcon }}</v-icon>
+        </v-btn>
+      </template>
+    </PickerPanel>
 
     <v-list
       v-else
@@ -107,9 +113,10 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
+import {useDeckMenu} from '@/composable/useDeckControlsInAppBar'
 import PagePickerField from '@/components/elements/PagePickerField.vue'
 import PickerPanel from '@/components/elements/PickerPanel.vue'
 import {PICKER_PANEL_THRESHOLD, type PickerEntry} from '@/utils/pagePickerField'
@@ -127,6 +134,8 @@ const props = withDefaults(defineProps<{
   hasDirection?: boolean
   placeholder?: string
   compact?: boolean
+  /** The compact button shows the current option next to its icon (wide app bar). */
+  labeled?: boolean
   disabled?: boolean
 }>(), {
   direction: undefined,
@@ -142,7 +151,7 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const {smAndDown} = useDisplay()
-const menuOpen = ref(false)
+const menuOpen = useDeckMenu()
 
 const options = computed(() => props.items.filter((entry) => entry.kind === 'option'))
 const panelMode = computed(() => options.value.length >= PICKER_PANEL_THRESHOLD)
@@ -162,6 +171,18 @@ function select(value: string) {
 </script>
 
 <style scoped lang="scss">
+.deck-sort-picker__direction {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.deck-sort-picker__label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .deck-sort-picker__menu {
   min-width: 220px;
 }

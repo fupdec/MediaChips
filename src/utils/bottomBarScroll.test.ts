@@ -34,4 +34,17 @@ describe('bottomBarScroll', () => {
     expect(nextBottomBarScrollState(hidden, {...viewport, scrollTop: 120, fromUser: true, menuOpen: true}).hidden).toBe(false)
     expect(nextBottomBarScrollState(hidden, {...viewport, scrollTop: 120, fromUser: true, keyboardFocus: true}).hidden).toBe(false)
   })
+
+  it('does not come back at the end of the page when the hidden header makes it shorter', () => {
+    const hidden = {...emptyBottomBarScrollState(1200), hidden: true}
+    const taller = {scrollHeight: 2000, clientHeight: 848}
+    const atEnd = nextBottomBarScrollState(hidden, {...taller, scrollTop: 1152, fromUser: true})
+    expect(atEnd.hidden).toBe(true)
+    expect(nextBottomBarScrollState(atEnd, {...taller, scrollTop: 1130, fromUser: true}).hidden).toBe(false)
+  })
+
+  it('stays on pages that barely scroll', () => {
+    const short = {scrollHeight: 900, clientHeight: 800}
+    expect(nextBottomBarScrollState(emptyBottomBarScrollState(0), {...short, scrollTop: 60, fromUser: true}).hidden).toBe(false)
+  })
 })

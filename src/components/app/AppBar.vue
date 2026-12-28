@@ -13,12 +13,13 @@
       'content-actions-preview--traffic-lights': inline && (noSidebar || sidebarHidden) && showDarwinTrafficLightSpacer,
       'os-windows-electron': isWinElectron,
       'content-actions-preview--sidebar-hidden': inline && sidebarHidden,
+      'content-actions-preview--away': inline && headerAway,
       'windows-caption-space': isWinElectron && !fullscreen && (!inline || !showInspector || !inspectorOpen),
     }"
     density="compact"
     :extended="showHeaderTabs"
     extension-height="36"
-    :hide-on-scroll="xs && !isWinElectron"
+    :model-value="inline ? undefined : !headerAway"
     :style="inline ? undefined : [gradient, {'--app-header-bg': colorRGBA}]"
   >
     <!-- Gradient bg -->
@@ -131,6 +132,13 @@
       </div>
 
       <v-spacer v-if="!inline && !itemsStore.isSelect"/>
+
+      <!-- Sort, group, appearance and filter buttons of a scrolled-away control deck land here. -->
+      <div
+        v-show="!itemsStore.isSelect"
+        :ref="setDeckHost"
+        class="app-header__deck"
+      />
 
       <Teleport :to="utilitiesTarget || 'body'" :disabled="!inline || !utilitiesTarget">
       <!-- RIGHT AREA: search stays in selection mode; the rarer utility cluster hides. -->
@@ -287,8 +295,11 @@ import MediaTrash from '@/components/app/appbar/MediaTrash.vue'
 import AppBarOverflowActions from '@/components/app/appbar/AppBarOverflowActions.vue'
 import type {AppBarOverflowAction} from '@/components/app/appbar/overflowActions'
 import {pageHeaderActions} from '@/composable/pageHeaderActions'
+import {appBarDeckHost, appBarWidth} from '@/composable/useDeckControlsInAppBar'
 import {loadAppBarTabs, loadGlobalSearch, loadNotifications} from '@/components/app/appBarChunks'
-import {computed, defineAsyncComponent, onMounted, onUnmounted, ref} from 'vue'
+import {contentHeaderCover} from '@/composable/contentHeader'
+import {useBottomBarAutoHide} from '@/composable/useBottomBarAutoHide'
+import {computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch} from 'vue'
 import {VAppBar} from 'vuetify/components'
 import {useRoute, useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
@@ -375,18 +386,60 @@ const itemsEditMetaRef = ref<{editMeta: () => void} | null>(null)
   height from --content-header-h to pad the content and offset sticky bars under it.
 */
 const headerRef = ref<HTMLElement | {$el?: unknown} | null>(null)
+function setDeckHost(el: unknown): void {
+  appBarDeckHost.value = el instanceof HTMLElement ? el : null
+}
+
+/*
+  On a phone the header leaves and returns together with the bottom bar. Not in Electron, where it
+  also carries the window buttons, and not while it shows the selection actions.
+*/
+const {hidden: phoneBarsHidden} = useBottomBarAutoHide(() => itemsStore.isSelect)
+const headerAway = computed(() => xs.value && !isElectron && phoneBarsHidden.value)
+
+let headerHeight = 0
+/** What sticks under the header follows it up; the page padding (--content-header-h) stays. */
+function syncHeaderCover(): void {
+  if (!headerLayoutEl) return
+  const cover = headerAway.value ? 0 : headerHeight
+  contentHeaderCover.value = cover
+  headerLayoutEl.style.setProperty('--content-header-cover', `${cover}px`)
+}
+watch(headerAway, syncHeaderCover)
+
 let headerResizeObserver: ResizeObserver | null = null
 let headerLayoutEl: HTMLElement | null = null
 
+function getHeaderEl(): HTMLElement | null {
+  const raw = headerRef.value
+  return raw instanceof HTMLElement ? raw : (raw?.$el instanceof HTMLElement ? raw.$el : null)
+}
+
+let headerWidthObserver: ResizeObserver | null = null
+
+function observeHeaderWidth(): void {
+  const el = getHeaderEl()
+  if (!el || typeof ResizeObserver === 'undefined') return
+  headerWidthObserver = new ResizeObserver(() => { appBarWidth.value = el.offsetWidth })
+  headerWidthObserver.observe(el)
+}
+
+function stopObservingHeaderWidth(): void {
+  headerWidthObserver?.disconnect()
+  headerWidthObserver = null
+  appBarWidth.value = 0
+}
+
 function observeInlineHeaderHeight(): void {
   if (!inline || typeof ResizeObserver === 'undefined') return
-  const raw = headerRef.value
-  const el = raw instanceof HTMLElement ? raw : (raw?.$el instanceof HTMLElement ? raw.$el : null)
+  const el = getHeaderEl()
   headerLayoutEl = el?.closest<HTMLElement>('.app-main-layout') ?? null
   if (!el || !headerLayoutEl) return
   const layout = headerLayoutEl
   headerResizeObserver = new ResizeObserver(() => {
-    layout.style.setProperty('--content-header-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    headerHeight = Math.ceil(el.getBoundingClientRect().height)
+    layout.style.setProperty('--content-header-h', `${headerHeight}px`)
+    syncHeaderCover()
   })
   headerResizeObserver.observe(el)
 }
@@ -395,6 +448,8 @@ function stopObservingInlineHeaderHeight(): void {
   headerResizeObserver?.disconnect()
   headerResizeObserver = null
   headerLayoutEl?.style.removeProperty('--content-header-h')
+  headerLayoutEl?.style.removeProperty('--content-header-cover')
+  contentHeaderCover.value = 0
   headerLayoutEl = null
 }
 
@@ -644,6 +699,7 @@ onMounted(() => {
   unsubscribeLeaveFullScreen = subscribeElectronIpc('leave-full-screen', handleLeaveFullScreen)
   window.addEventListener('focus', syncFullscreenState)
   observeInlineHeaderHeight()
+  observeHeaderWidth()
 })
 
 onUnmounted(() => {
@@ -651,6 +707,7 @@ onUnmounted(() => {
   unsubscribeLeaveFullScreen?.()
   window.removeEventListener('focus', syncFullscreenState)
   stopObservingInlineHeaderHeight()
+  stopObservingHeaderWidth()
 })
 </script>
 
@@ -669,6 +726,16 @@ onUnmounted(() => {
   padding: 4px 12px 4px 16px;
   background: transparent;
   user-select: none;
+  transition: transform 0.2s ease;
+
+  &.content-actions-preview--away {
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   .app-bar-container {
     order: 2;
@@ -880,6 +947,23 @@ onUnmounted(() => {
     min-width: 0;
   }
 
+  .app-header__deck {
+    flex: none;
+
+    &:not(:has(> *)) {
+      display: none;
+    }
+
+    :deep(.items-control-deck__controls) {
+      gap: var(--app-header-gap) !important;
+
+      /* Spacing comes from the gap, not from AppBarButton's own ml-1. */
+      > .v-btn {
+        margin-inline: 0 !important;
+      }
+    }
+  }
+
   /* Never squeezed or pushed out of the header. */
   .app-bar-notifications,
   .app-header__panel-toggle {
@@ -932,7 +1016,7 @@ onUnmounted(() => {
   }
 }
 
-/* Follow the sidebar instantly when it collapses; keep the slide of hide-on-scroll. */
+/* Follow the sidebar instantly when it collapses; keep the slide of the phone header. */
 .v-app-bar {
   transition-property: transform, box-shadow !important;
 }

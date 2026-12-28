@@ -11,6 +11,8 @@
       icon="tooltip-outline"
       :title="t('navigation.markers')"
       controls-class="markers-control-deck__controls"
+      :panel-open="showFiltersPanel || clipStudioMode"
+      @close-panels="showFiltersPanel = false"
     >
       <template v-if="!marksStore.isLoading && marksStore.totalFiltered > 0" #badges>
         <span class="items-page-header__meta">
@@ -23,9 +25,9 @@
         </span>
       </template>
 
-      <template #controls>
+      <template #controls="{inAppBar, labels, togglePanel, panelActive}">
         <PillSlider
-          v-if="!smAndDown"
+          v-if="!smAndDown && !inAppBar"
           :model-value="itemsStore.size"
           :min="1"
           :max="6"
@@ -37,6 +39,8 @@
         />
 
         <DeckSortPicker
+          :compact="inAppBar"
+          :labeled="labels"
           :model-value="marksStore.sortBy"
           :items="markSortOptions"
           :direction="marksStore.sortDir === 'desc' ? 'desc' : 'asc'"
@@ -45,25 +49,44 @@
           @toggle-direction="toggleSortDir"
         />
 
+        <AppBarButton
+          v-if="labels"
+          :action="() => onStudioToggle(togglePanel)"
+          :text="t('markers.clip_studio_mode')"
+          icon="movie-open-outline"
+          :active="panelActive(clipStudioMode)"
+        />
         <v-btn
+          v-else
           color="primary"
-          :variant="clipStudioMode ? 'flat' : 'tonal'"
+          :variant="panelActive(clipStudioMode) ? 'flat' : 'tonal'"
           size="small"
-          rounded="xl"
+          :icon="smAndDown || inAppBar"
+          :rounded="smAndDown || inAppBar ? undefined : 'xl'"
           class="markers-control-deck__studio-toggle"
           v-tooltip:top="clipStudioMode ? t('markers.clip_studio_mode_on') : t('markers.clip_studio_mode')"
-          @click="toggleClipStudioMode"
+          :aria-label="t('markers.clip_studio_mode')"
+          @click="onStudioToggle(togglePanel)"
         >
-          <v-icon size="18" :start="!smAndDown">mdi-movie-open-outline</v-icon>
-          <span v-if="!smAndDown">{{ t('markers.clip_studio_mode') }}</span>
+          <v-icon size="18" :start="!smAndDown && !inAppBar">mdi-movie-open-outline</v-icon>
+          <span v-if="!smAndDown && !inAppBar">{{ t('markers.clip_studio_mode') }}</span>
         </v-btn>
 
+        <AppBarButton
+          v-if="labels"
+          :action="() => { showFiltersPanel = togglePanel(showFiltersPanel) }"
+          :text="t('appbar.buttons.filter')"
+          icon="filter-outline"
+          :badge="activeFiltersCount"
+          :active="panelActive(showFiltersPanel)"
+        />
         <v-btn
+          v-else
           :aria-label="activeFiltersCount ? `${t('appbar.buttons.filter')} (${activeFiltersCount})` : t('appbar.buttons.filter')"
-          @click="showFiltersPanel = !showFiltersPanel"
+          @click="showFiltersPanel = togglePanel(showFiltersPanel)"
           v-tooltip:top="t('appbar.buttons.filter')"
           color="primary"
-          :variant="showFiltersPanel ? 'flat' : 'tonal'"
+          :variant="panelActive(showFiltersPanel) ? 'flat' : 'tonal'"
           size="small"
           icon
         >
@@ -458,6 +481,7 @@ import {ref, computed, watch, onMounted, onBeforeUnmount, nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import draggable from 'vuedraggable'
 import {useMarksStore} from '@/stores/marks'
 import {useAppStore} from '@/stores/app'
@@ -742,6 +766,11 @@ function clearSelection() {
   selectedMarkCache.value = new Map()
   reelThumbUrls.value = new Map()
   lastSelectedId.value = null
+}
+
+/** From the app bar a studio left on out of sight is shown first, not switched off. */
+function onStudioToggle(togglePanel: (open: boolean) => boolean) {
+  if (togglePanel(clipStudioMode.value) !== clipStudioMode.value) void toggleClipStudioMode()
 }
 
 async function toggleClipStudioMode() {

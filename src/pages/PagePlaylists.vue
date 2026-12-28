@@ -3,10 +3,12 @@
     ref="container"
     class="playlists-layout-container"
   >
+    <!-- Its only control, "new playlist", is always in the app bar already. -->
     <PageControlDeck
       class="playlists-control-deck"
       icon="format-list-bulleted"
       :title="t('navigation.playlists')"
+      :controls-to-app-bar="false"
     >
       <template v-if="playlists.length || dynamicPlaylists.length" #badges>
         <span class="items-page-header__meta">

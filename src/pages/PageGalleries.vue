@@ -5,6 +5,7 @@
       icon="image-album"
       :title="t('navigation.galleries')"
       :loading="scanning || syncing"
+      :panel-open="filtersOpen"
     >
       <template v-if="loaded && total > 0" #badges>
         <span class="items-page-header__meta">
@@ -12,9 +13,9 @@
         </span>
       </template>
 
-      <template #controls>
+      <template #controls="{inAppBar, labels, togglePanel, panelActive}">
         <PillSlider
-          v-if="!smAndDown"
+          v-if="!smAndDown && !inAppBar"
           :model-value="size"
           :min="1"
           :max="6"
@@ -27,6 +28,8 @@
 
         <!-- Each gallery sort has a fixed order, so the direction is shown but cannot be flipped. -->
         <DeckSortPicker
+          :compact="inAppBar"
+          :labeled="labels"
           :model-value="sort"
           :items="sortOptions"
           :direction="sort === 'title' ? 'asc' : 'desc'"
@@ -34,7 +37,15 @@
           @update:model-value="sort = $event as GallerySort"
         />
 
+        <AppBarButton
+          v-if="labels"
+          :action="rescan"
+          :text="t('galleries.rescan')"
+          icon="refresh"
+          :loading="scanning"
+        />
         <v-btn
+          v-else
           v-tooltip:top="t('galleries.rescan')"
           :aria-label="t('galleries.rescan')"
           :loading="scanning"
@@ -47,15 +58,24 @@
           <v-icon size="18">mdi-refresh</v-icon>
         </v-btn>
 
+        <AppBarButton
+          v-if="labels"
+          :action="() => { filtersOpen = togglePanel(filtersOpen) }"
+          :text="t('appbar.buttons.filter')"
+          icon="filter-outline"
+          :badge="activeFiltersCount"
+          :active="panelActive(filtersOpen)"
+        />
         <v-btn
+          v-else
           v-tooltip:top="t('appbar.buttons.filter')"
           :aria-label="t('appbar.buttons.filter')"
-          :aria-pressed="filtersOpen ? 'true' : 'false'"
+          :aria-pressed="panelActive(filtersOpen) ? 'true' : 'false'"
           color="primary"
-          :variant="filtersOpen ? 'flat' : 'tonal'"
+          :variant="panelActive(filtersOpen) ? 'flat' : 'tonal'"
           size="small"
           icon
-          @click="filtersOpen = !filtersOpen"
+          @click="filtersOpen = togglePanel(filtersOpen)"
         >
           <v-badge
             v-if="activeFiltersCount > 0"
@@ -221,6 +241,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {useAppStore} from '@/stores/app'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'

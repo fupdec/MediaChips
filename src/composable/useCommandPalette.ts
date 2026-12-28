@@ -7,6 +7,7 @@ import {useItemsStore} from '@/stores/items'
 import {useSettingsStore} from '@/stores/settings'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useSessionFocusStore} from '@/stores/sessionFocus'
+import {toggleDeckPanel} from '@/composable/useDeckControlsInAppBar'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
 import {useAppShell} from '@/composable/appShell'
 import {useLibraryNavItems} from '@/composable/useLibraryNavItems'
@@ -228,8 +229,10 @@ export function useCommandPaletteCommands(options: {
           if (!isItemsLibraryRoute(router.currentRoute.value.path)) {
             const id = getDefaultMediaTypeId(appStore.mediaTypes)
             if (id != null) void router.push(`/media?mediaTypeId=${id}`)
+            appStore.filters.visible = !appStore.filters.visible
+            return
           }
-          appStore.filters.visible = !appStore.filters.visible
+          appStore.filters.visible = toggleDeckPanel(Boolean(appStore.filters.visible))
         },
       },
       {

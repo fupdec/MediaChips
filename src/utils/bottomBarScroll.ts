@@ -1,5 +1,7 @@
 export const BOTTOM_BAR_SCROLL_THRESHOLD = 12
 export const BOTTOM_BAR_TOP_REVEAL = 8
+/** Pages that scroll less than this keep their bars: hiding one could leave nothing to scroll back. */
+export const BOTTOM_BAR_MIN_RANGE = 120
 
 export interface BottomBarScrollState {
   hidden: boolean
@@ -12,7 +14,7 @@ export function emptyBottomBarScrollState(scrollTop = 0): BottomBarScrollState {
   return {hidden: false, lastTop: scrollTop, downTravel: 0, upTravel: 0}
 }
 
-/** Decide whether the floating phone bar should hide after a user scroll. */
+/** Decide whether the phone bars (header and bottom bar) should hide after a user scroll. */
 export function nextBottomBarScrollState(
   state: BottomBarScrollState,
   input: {
@@ -31,7 +33,7 @@ export function nextBottomBarScrollState(
   if (input.menuOpen || input.keyboardFocus || !input.fromUser) {
     return {...next, hidden: false, downTravel: 0, upTravel: 0}
   }
-  if (top <= BOTTOM_BAR_TOP_REVEAL) {
+  if (top <= BOTTOM_BAR_TOP_REVEAL || (!state.hidden && maxTop < BOTTOM_BAR_MIN_RANGE)) {
     return {...next, hidden: false, downTravel: 0, upTravel: 0}
   }
   // Rubber-band past the end must not flip the bar.
@@ -39,6 +41,8 @@ export function nextBottomBarScrollState(
 
   const delta = top - state.lastTop
   if (Math.abs(delta) < 1) return next
+  // Still at the very end: the page got shorter (a hidden header frees its space), nobody scrolled up.
+  if (delta < 0 && top >= maxTop) return next
 
   if (delta > 0) {
     const downTravel = state.downTravel + delta

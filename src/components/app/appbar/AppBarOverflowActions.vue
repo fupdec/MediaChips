@@ -157,6 +157,9 @@ function observeAll(): void {
   // The row is capped to its visible buttons, so it no longer grows with the window by itself:
   // a wider header is the cue to check whether hidden buttons fit again.
   observer.observe(rowRef.value.closest('.app-header') ?? document.body)
+  // Same for the control deck's buttons coming to the header and leaving it.
+  const deckHost = rowRef.value.closest('.app-header')?.querySelector('.app-header__deck')
+  if (deckHost) observer.observe(deckHost)
   for (const el of rowRef.value.querySelectorAll(':scope > [data-overflow-id]')) observer.observe(el)
 }
 

@@ -7,6 +7,8 @@
       class="folders-control-deck"
       icon="folder-outline"
       :title="pageTitle"
+      :panel-open="showAppearancePanel || showFiltersPanel"
+      @close-panels="showAppearancePanel = showFiltersPanel = false"
     >
       <template v-if="!loading && entryCount > 0" #badges>
         <span class="items-page-header__meta">
@@ -14,8 +16,10 @@
         </span>
       </template>
 
-      <template #controls>
+      <template #controls="{inAppBar, labels, togglePanel, panelActive}">
         <DeckSortPicker
+          :compact="inAppBar"
+          :labeled="labels"
           v-model="sortParam"
           :items="pickerOptions"
           :direction="sort === 'name-asc' ? 'asc' : 'desc'"
@@ -23,24 +27,41 @@
           @toggle-direction="toggleSortDir"
         />
 
+        <AppBarButton
+          v-if="labels"
+          :action="() => { showAppearancePanel = togglePanel(showAppearancePanel) }"
+          :text="t('appbar.buttons.customize_appearance')"
+          icon="tune-variant"
+          :active="panelActive(showAppearancePanel)"
+        />
         <v-btn
+          v-else
           :aria-label="t('appbar.buttons.customize_appearance')"
-          @click="showAppearancePanel = !showAppearancePanel"
+          @click="showAppearancePanel = togglePanel(showAppearancePanel)"
           v-tooltip:top="t('appbar.buttons.customize_appearance')"
           color="primary"
-          :variant="showAppearancePanel ? 'flat' : 'tonal'"
+          :variant="panelActive(showAppearancePanel) ? 'flat' : 'tonal'"
           size="small"
           icon
         >
           <v-icon size="18">mdi-tune-variant</v-icon>
         </v-btn>
 
+        <AppBarButton
+          v-if="labels"
+          :action="() => { showFiltersPanel = togglePanel(showFiltersPanel) }"
+          :text="t('appbar.buttons.filter')"
+          icon="filter-outline"
+          :badge="activeFiltersCount"
+          :active="panelActive(showFiltersPanel)"
+        />
         <v-btn
+          v-else
           :aria-label="activeFiltersCount ? `${t('appbar.buttons.filter')} (${activeFiltersCount})` : t('appbar.buttons.filter')"
-          @click="showFiltersPanel = !showFiltersPanel"
+          @click="showFiltersPanel = togglePanel(showFiltersPanel)"
           v-tooltip:top="t('appbar.buttons.filter')"
           color="primary"
-          :variant="showFiltersPanel ? 'flat' : 'tonal'"
+          :variant="panelActive(showFiltersPanel) ? 'flat' : 'tonal'"
           size="small"
           icon
         >
@@ -63,7 +84,7 @@
 
 
 
-      <div class="folders-page__explorer">
+      <div class="folders-page__explorer items-control-deck__fixed-part">
         <div class="folders-page__nav">
           <div class="folders-page__nav-cluster">
             <button
@@ -939,6 +960,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import {useDisplay} from 'vuetify'
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
 import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
 import {pickerOption} from '@/utils/pagePickerField'

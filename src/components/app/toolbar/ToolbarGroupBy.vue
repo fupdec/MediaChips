@@ -10,18 +10,20 @@
     <template #activator="{ props: activatorProps }">
       <v-btn
         v-bind="activatorProps"
-        color="primary"
-        :variant="isOff ? 'tonal' : 'flat'"
-        size="small"
-        :icon="isOff"
-        :class="{'toolbar-group-by-compact': !isOff}"
+        :color="labeled && isOff ? undefined : 'primary'"
+        :variant="isOff ? (labeled ? 'text' : 'tonal') : 'flat'"
+        :size="labeled ? undefined : 'small'"
+        :icon="isOff && !labeled"
+        :rounded="labeled ? 'xl' : undefined"
+        :class="{'toolbar-group-by-compact': !isOff && !labeled}"
         :disabled="!itemsStore.isFiltersLoaded"
         :aria-label="activatorLabel"
         v-tooltip:top="activatorLabel"
       >
-        <v-icon size="18">mdi-{{ selectionIcon }}</v-icon>
+        <v-icon size="18" :start="labeled">mdi-{{ selectionIcon }}</v-icon>
+        <span v-if="labeled" class="toolbar-group-by-label">{{ isOff ? t('items.group_by') : activeLabel }}</span>
         <span
-          v-if="!isOff"
+          v-else-if="!isOff"
           class="toolbar-group-by-compact__label"
         >{{ activeLabel }}</span>
       </v-btn>
@@ -84,13 +86,14 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import PickerPanel from '@/components/elements/PickerPanel.vue'
 import PagePickerField from '@/components/elements/PagePickerField.vue'
 import {PICKER_PANEL_THRESHOLD, pickerOption, type PickerEntry} from '@/utils/pagePickerField'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
+import {useDeckMenu} from '@/composable/useDeckControlsInAppBar'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
 import {getMetaName} from '@/utils/metaI18n'
 import {getCurrentMediaType} from '@/utils/mediaType'
@@ -115,6 +118,11 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  /** The compact button always shows its label (wide app bar). */
+  labeled: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const itemsStore = useItemsStore()
@@ -122,7 +130,7 @@ const appStore = useAppStore()
 const pageCommands = useItemsPageCommands()
 const {t} = useI18n()
 
-const menuOpen = ref(false)
+const menuOpen = useDeckMenu()
 
 const currentMediaType = computed(() => {
   if (itemsStore.type !== 'media') return null
@@ -270,6 +278,12 @@ watch(
 </script>
 
 <style scoped lang="scss">
+.toolbar-group-by-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .toolbar-group-by-compact {
   max-width: 160px;
   padding-inline: 10px !important;

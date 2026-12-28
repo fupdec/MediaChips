@@ -1,3 +1,5 @@
+import {contentHeaderCover} from '@/composable/contentHeader'
+
 export const MAIN_SCROLL_SELECTOR = '.main-scroll'
 
 export function getMainScrollEl(): Element | null {
@@ -55,9 +57,13 @@ export function scrollMainToSelector(
   const element = document.querySelector(selector) as HTMLElement | null
 
   if (scrollContainer && element) {
-    const top = element.getBoundingClientRect().top
+    // The floating content header covers the top of the scroller.
+    const visibleTop = element.getBoundingClientRect().top
       - scrollContainer.getBoundingClientRect().top
-      + scrollContainer.scrollTop
+      - contentHeaderCover.value
+    // Already in view near the top (e.g. inside the stuck deck): moving the page would only lose the place.
+    if (visibleTop >= 0 && visibleTop < scrollContainer.clientHeight / 2) return
+    const top = visibleTop + scrollContainer.scrollTop
 
     scrollContainer.scrollTo({
       top: Math.max(0, top - offset),

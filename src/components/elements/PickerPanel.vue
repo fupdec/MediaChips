@@ -4,22 +4,27 @@
     class="filters-picker__panel picker-panel"
     @mouseover="kbd.onHover"
   >
-    <v-text-field
+    <div
       v-if="showSearch"
-      v-model="ownQuery"
-      density="compact"
-      variant="outlined"
-      color="primary"
-      rounded="lg"
-      hide-details
-      clearable
-      autofocus
-      prepend-inner-icon="mdi-magnify"
-      class="mb-2"
-      :placeholder="t('common.search')"
-      :aria-label="t('common.search')"
-      @keydown="onSearchKeydown"
-    />
+      class="picker-panel__search"
+    >
+      <v-text-field
+        v-model="ownQuery"
+        density="compact"
+        variant="outlined"
+        color="primary"
+        rounded="lg"
+        hide-details
+        clearable
+        autofocus
+        prepend-inner-icon="mdi-magnify"
+        :placeholder="t('common.search')"
+        :aria-label="t('common.search')"
+        @keydown="onSearchKeydown"
+      />
+      <!-- A compact control next to the search box (e.g. the sort direction). -->
+      <slot name="search-append"/>
+    </div>
 
     <section
       v-for="section in sections"
@@ -157,6 +162,13 @@ defineExpose({pickFirst, handleKeydown, reset: resetKeyboard})
 </script>
 
 <style scoped lang="scss">
+.picker-panel__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .picker-panel__match {
   padding: 0;
   background: rgba(var(--v-theme-primary), 0.22);

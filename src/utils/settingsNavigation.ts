@@ -349,8 +349,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       "settings_labels.appearance.quick_action_button_hint",
       "settings_labels.appearance.saved_filters",
       "settings_labels.appearance.saved_filters_hint",
-      "settings_labels.appearance.sticky_control_deck",
-      "settings_labels.appearance.sticky_control_deck_hint",
       "settings_labels.appearance.visible_pages_pagination"
     ]
   },

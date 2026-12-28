@@ -1,4 +1,4 @@
-import {onBeforeUnmount, onMounted, ref, watch, type Ref} from 'vue'
+import {onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter} from 'vue'
 import {useRoute} from 'vue-router'
 import {useDisplay} from 'vuetify'
 import {getMainScrollEl} from '@/utils/mainScroll'
@@ -9,7 +9,8 @@ import {
   type BottomBarScrollState,
 } from '@/utils/bottomBarScroll'
 
-export function useBottomBarAutoHide(menuOpen: Ref<boolean>) {
+/** Phone bars hide on the way down and return on the way up; `keepVisible` (an open menu, selection) holds them. */
+export function useBottomBarAutoHide(keepVisible: MaybeRefOrGetter<boolean>) {
   const route = useRoute()
   const {mobile} = useDisplay()
   const hidden = ref(false)
@@ -48,7 +49,7 @@ export function useBottomBarAutoHide(menuOpen: Ref<boolean>) {
       scrollHeight: scrollEl.scrollHeight,
       clientHeight: scrollEl.clientHeight,
       fromUser: Date.now() <= userScrollUntil,
-      menuOpen: menuOpen.value,
+      menuOpen: toValue(keepVisible),
       keyboardFocus,
     }))
   }
@@ -84,8 +85,8 @@ export function useBottomBarAutoHide(menuOpen: Ref<boolean>) {
     reveal()
     scrollEl = null
   })
-  watch(menuOpen, (open) => {
-    if (open) reveal()
+  watch(() => toValue(keepVisible), (keep) => {
+    if (keep) reveal()
   })
   watch(mobile, (isMobile) => {
     if (!isMobile) reveal()

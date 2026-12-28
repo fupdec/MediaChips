@@ -8,6 +8,8 @@
       id="items-control-deck"
       :icon="ITEMS.icon"
       :title="pageTitle"
+      :panel-open="filtersPanelOpen || toolbarStore.appearance.show"
+      @close-panels="closeDeckPanels"
     >
       <template v-if="shownTotal > 0 || shownFilesize" #badges>
         <span
@@ -33,8 +35,8 @@
         </span>
       </template>
 
-      <template #controls>
-        <ToolbarSort :compact="itemsStore.isSelect && (settledGridWidth || 0) < 800"/>
+      <template #controls="{inAppBar, labels, togglePanel, panelActive}">
+        <ToolbarSort :compact="inAppBar || itemsStore.isSelect && (settledGridWidth || 0) < 800" :labeled="labels"/>
 
         <!-- On a phone the rarer controls share one button, so the page title keeps its room.
              Eager: ToolbarGroupBy also resets a grouping the page does not support. -->
@@ -76,26 +78,45 @@
         <ToolbarGroupBy
           v-else
           compact
+          :labeled="labels"
           class="items-control-deck__group-by-icon"
         />
 
+        <!-- A wide app bar shows full buttons there, like its own ones. -->
+        <AppBarButton
+          v-if="labels"
+          :action="() => { toolbarStore.appearance.show = togglePanel(toolbarStore.appearance.show) }"
+          :text="t('appbar.buttons.customize_appearance')"
+          icon="tune-variant"
+          :active="panelActive(toolbarStore.appearance.show)"
+        />
         <v-btn
-          v-if="!deckMoreMenu"
+          v-else-if="!deckMoreMenu"
           :aria-label="t('appbar.buttons.customize_appearance')"
-          @click="toggleCustomization"
+          @click="toolbarStore.appearance.show = togglePanel(toolbarStore.appearance.show)"
           v-tooltip:top="t('appbar.buttons.customize_appearance')"
           color="primary"
-          :variant="toolbarStore.appearance.show ? 'flat' : 'tonal'"
+          :variant="panelActive(toolbarStore.appearance.show) ? 'flat' : 'tonal'"
           size="small"
           icon
         >
           <v-icon size="18">mdi-tune-variant</v-icon>
         </v-btn>
 
+        <AppBarButton
+          v-if="labels"
+          :action="() => { appStore.filters.visible = togglePanel(filtersPanelOpen) }"
+          :text="t('appbar.buttons.filter')"
+          icon="filter-outline"
+          :badge="activeFiltersCount"
+          :active="panelActive(filtersPanelOpen)"
+          hotkey="f"
+        />
         <v-btn
-          @click="toggleFiltersPanel"
+          v-else
+          @click="appStore.filters.visible = togglePanel(filtersPanelOpen)"
           color="primary"
-          :variant="filtersPanelOpen ? 'flat' : 'tonal'"
+          :variant="panelActive(filtersPanelOpen) ? 'flat' : 'tonal'"
           size="small"
           icon
           :aria-label="t('appbar.buttons.filter')"
@@ -617,6 +638,7 @@
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {getMainScrollEl} from '@/utils/mainScroll'
 import {useDisplay} from 'vuetify'
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {useSettingsStore} from '@/stores/settings'
@@ -1419,13 +1441,14 @@ const toggleCustomization = () => {
   toolbarStore.appearance.show = !toolbarStore.appearance.show
 }
 
+const closeDeckPanels = () => {
+  appStore.filters.visible = false
+  toolbarStore.appearance.show = false
+}
+
 const openCustomizationFromMenu = () => {
   deckMoreOpen.value = false
   toggleCustomization()
-}
-
-const toggleFiltersPanel = () => {
-  appStore.filters.visible = !appStore.filters.visible
 }
 
 const updatePinnedMeta = () => {

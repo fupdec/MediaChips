@@ -135,11 +135,6 @@ export type SettingsState = {
   browserLayout: string
   /** '1' when the browser-layout inspector panel is collapsed. */
   inspectorCollapsed: string
-  /**
-   * '1' — items control deck stays sticky above the grid while scrolling.
-   * '0' — deck scrolls away with the page.
-   */
-  stickyControlDeck: string
   /** Enlarge the context-menu target card over a blurred background. */
   contextMenuCardPreview: string
   /** '1' when the browser-layout sidebar is collapsed. */
@@ -352,7 +347,6 @@ export const defaultSettingsState = (): SettingsState => ({
   bottomBar: '0',
   browserLayout: '1',
   inspectorCollapsed: '0',
-  stickyControlDeck: '1',
   contextMenuCardPreview: '1',
   sidebarCollapsed: '0',
   sidebarChrome: '1',

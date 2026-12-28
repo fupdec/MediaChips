@@ -9,6 +9,7 @@ import { isBlockingOverlayOpen, isTypingTarget } from '@/utils/keyboardTarget'
 import { isFoldersRoute, isItemsGridRoute } from '@/composable/useBrowserLayout'
 import { useFsBrowseSelection } from '@/stores/fsBrowseSelection'
 import { useSessionFocusStore } from '@/stores/sessionFocus'
+import { toggleDeckPanel } from '@/composable/useDeckControlsInAppBar'
 import { useSessionFocusActions } from '@/composable/useSessionFocusActions'
 
 function isItemsLibraryRoute(path: string): boolean {
@@ -100,7 +101,7 @@ export function useAppHotkeys() {
     if (event.code === 'KeyF') {
       if (!isItemsLibraryRoute(router.currentRoute.value.path)) return
       event.preventDefault()
-      appStore.filters.visible = !appStore.filters.visible
+      appStore.filters.visible = toggleDeckPanel(Boolean(appStore.filters.visible))
       return
     }
 

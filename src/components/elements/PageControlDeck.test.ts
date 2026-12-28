@@ -1,6 +1,7 @@
 import {afterEach, expect, it, vi} from 'vitest'
-import {computed, createApp, h, nextTick, ref} from 'vue'
+import {createApp, h, nextTick, ref} from 'vue'
 import PageControlDeck from './PageControlDeck.vue'
+import {appBarDeckHost} from '@/composable/useDeckControlsInAppBar'
 
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => ({
   VIcon: {setup: (_: unknown, {slots}: any) => () => h('i', {class: 'v-icon'}, slots.default?.())},
@@ -11,22 +12,11 @@ vi.mock('vuetify/lib/components/VProgressLinear/index.mjs', () => ({
 vi.mock('vuetify/directives', () => ({Tooltip: {}}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 
-const sticky = ref(true)
-const toggle = vi.fn()
-vi.mock('@/composable/useStickyControlDeck', () => ({
-  useStickyControlDeck: () => ({
-    controlDeckSentinel: ref(null),
-    controlDeckClass: computed(() => ({'items-control-deck--static': !sticky.value})),
-    stickyControlDeck: sticky,
-    toggleStickyControlDeck: toggle,
-  }),
-}))
+vi.mock('vuetify', () => ({useDisplay: () => ({xs: ref(false)})}))
 
 let cleanup: (() => void) | undefined
 afterEach(() => {
   cleanup?.()
-  sticky.value = true
-  toggle.mockReset()
 })
 
 function mount(slots: Record<string, () => unknown> = {}, props: Record<string, unknown> = {}) {
@@ -72,14 +62,6 @@ it('renders badges, controls and sections only when given', () => {
   expect(host.querySelector('.items-control-deck__surface > .section')).not.toBeNull()
 })
 
-it('toggles the sticky mode from the pin button', () => {
-  const host = mount()
-  const pin = host.querySelector<HTMLButtonElement>('.items-control-deck__sticky-pin')
-  expect(pin?.getAttribute('aria-pressed')).toBe('true')
-  pin?.click()
-  expect(toggle).toHaveBeenCalledOnce()
-})
-
 it('shows the progress bar only while loading', () => {
   expect(mount().querySelector('.v-progress-linear')).toBeNull()
   cleanup?.()
@@ -95,4 +77,35 @@ it('opens a cut title in full on tap and cuts it again on the next one', async (
   name.click()
   await nextTick()
   expect(name.classList.contains('text-truncate')).toBe(true)
+})
+
+it('hands the controls over to the app bar once the deck is scrolled away', async () => {
+  // The deck watches several lines at once; a long scroll crosses all of them.
+  const callbacks: Array<(entries: unknown[]) => void> = []
+  const notify = (entries: unknown[]) => { for (const callback of callbacks) callback(entries) }
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: (entries: unknown[]) => void) { callbacks.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  const bar = document.createElement('div')
+  appBarDeckHost.value = bar
+  try {
+    const host = mount({controls: () => h('button', {class: 'ctl'})}, {panelOpen: true})
+    await nextTick()
+    await nextTick()
+    const button = host.querySelector('.ctl')
+    notify([{isIntersecting: false, boundingClientRect: {top: -80, height: 50}, rootBounds: {top: 0}}])
+    await nextTick()
+    expect(bar.querySelector('.ctl')).toBe(button)
+    expect(host.querySelector('.ctl')).toBeNull()
+
+    notify([{isIntersecting: true, boundingClientRect: {top: 10, height: 50}, rootBounds: {top: 0}}])
+    await nextTick()
+    expect(host.querySelector('.items-control-deck__header .ctl')).toBe(button)
+    expect(bar.children).toHaveLength(0)
+  } finally {
+    appBarDeckHost.value = null
+    vi.unstubAllGlobals()
+  }
 })

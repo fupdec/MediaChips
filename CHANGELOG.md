@@ -29,8 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Match source roots can replace a root: when the same folder is now connected through WebDAV, NAS or another path, saved paths are switched in one step after checking a few files, without going through the whole library.
 - You can stop a source-root match, preview or suggestion search while it is still running.
 
+- The control deck's buttons (sort, group, appearance, filters) move to the app bar when the deck scrolls out of view on media, tag, folder, marker and gallery pages. Filters or appearance opened from there show only their own panel, and the buttons stay in the app bar until you are back near the top.
+- In a wide app bar the control deck's buttons are shown with their labels, like the other buttons there; in a narrower one they stay icons.
+- The buttons fade out in the control deck and rise smoothly into the app bar, and fade back in when they return; with reduced motion in the system settings they still move at once.
+- On phones the header hides while you scroll down and returns when you scroll up, together with the bottom bar.
+
 ### Changed
 
+- The control deck can no longer be pinned to the top of the screen: it always scrolls away with the page, and its pin button and the Sticky control deck setting are gone. Only the panels opened from the app bar stay under it.
 - Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model stays on disk and can be deleted by hand.
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 
@@ -123,6 +129,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The control deck's buttons no longer disappear for a moment between the deck and the app bar, or flicker around one scroll position, and they return to the deck after a jump to the top of a tag page.
+- A filters or appearance button is highlighted only where it is in charge: a panel left open in the scrolled-away control deck no longer lights up its button in the app bar.
+- Sort and group menus opened in the app bar close when you scroll back to the control deck, and no longer reopen by themselves on the next scroll down.
+- The F hotkey and the filters command work like the filter button in the app bar: filters left open in the scrolled-away control deck are shown first instead of being closed out of sight.
+- A long filters or appearance panel that stays under the app bar scrolls inside instead of running past the bottom of the screen.
+- Opening filters or appearance from the quick actions no longer moves the page when the panel is already in view.
 - Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
 
 - Settings subsections stay below the sticky active category when hovered or focused.

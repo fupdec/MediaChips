@@ -10,9 +10,15 @@
         </span>
       </template>
 
-      <template v-if="tagCategories.length >= 2" #controls>
+      <template v-if="tagCategories.length >= 2" #controls="{inAppBar, labels}">
+        <AppBarButton
+          v-if="labels"
+          :action="openCategoryMerge"
+          :text="t('meta.dialogs.merge_categories_title')"
+          icon="set-merge"
+        />
         <v-btn
-          v-if="smAndDown"
+          v-else-if="smAndDown || inAppBar"
           v-tooltip:top="t('meta.dialogs.merge_categories_title')"
           :aria-label="t('meta.dialogs.merge_categories_title')"
           color="primary"
@@ -45,6 +51,7 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useDisplay} from 'vuetify'
+import AppBarButton from '@/components/app/appbar/AppBarButton.vue'
 import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import AnimatedNumber from '@/components/elements/AnimatedNumber.vue'
 import AllTagsBoard from '@/components/tags/AllTagsBoard.vue'

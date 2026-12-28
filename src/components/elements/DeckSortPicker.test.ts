@@ -1,7 +1,7 @@
 import {afterEach, expect, it, vi} from 'vitest'
 import {createApp, nextTick} from 'vue'
 import DeckSortPicker from './DeckSortPicker.vue'
-import {pickerOption} from '@/utils/pagePickerField'
+import {PICKER_PANEL_THRESHOLD, pickerOption} from '@/utils/pagePickerField'
 
 const {narrow, h} = await vi.hoisted(async () => {
   const vue = await import('vue')
@@ -40,7 +40,9 @@ vi.mock('@/components/elements/PagePickerField.vue', () => ({
     }),
   },
 }))
-vi.mock('@/components/elements/PickerPanel.vue', () => ({default: {render: () => h('div', {class: 'picker-panel'})}}))
+vi.mock('@/components/elements/PickerPanel.vue', () => ({
+  default: {setup: (_: unknown, {slots}: any) => () => h('div', {class: 'picker-panel'}, slots['search-append']?.())},
+}))
 
 let cleanup: (() => void) | undefined
 afterEach(() => {
@@ -93,9 +95,30 @@ it('uses an icon menu on narrow screens and emits the picked option', async () =
   expect(onUpdate).toHaveBeenCalledWith('title')
 })
 
+it('puts the direction button into the search row of a long list', async () => {
+  narrow.value = true
+  const long = Array.from({length: PICKER_PANEL_THRESHOLD}, (_, i) => pickerOption(`o${i}`, `Option ${i}`))
+  const {host, onToggle} = mount({direction: 'asc', items: long})
+  await nextTick()
+  host.querySelector<HTMLElement>('.picker-panel .deck-sort-picker__direction')!.click()
+  expect(onToggle).toHaveBeenCalledOnce()
+  cleanup?.()
+
+  const plain = mount({items: long}).host
+  expect(plain.querySelector('.picker-panel')).not.toBeNull()
+  expect(plain.querySelector('.deck-sort-picker__direction')).toBeNull()
+})
+
 it('has no direction entry when the list has no direction', async () => {
   narrow.value = true
   const {host} = mount()
   await nextTick()
   expect(host.querySelectorAll('.v-list-item')).toHaveLength(items.length)
+})
+
+it('names the current option on the compact button only when labeled', () => {
+  const label = ({host}: ReturnType<typeof mount>) => host.querySelector('.items-control-deck__sort-icon .deck-sort-picker__label')
+  expect(label(mount({compact: true}))).toBeNull()
+  cleanup?.()
+  expect(label(mount({compact: true, labeled: true}))?.textContent).toBe('Newest')
 })

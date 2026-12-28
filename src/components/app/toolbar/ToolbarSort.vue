@@ -1,6 +1,7 @@
 <template>
   <DeckSortPicker
     :compact="compact"
+    :labeled="labeled"
     :model-value="items.sortBy == null ? '' : String(items.sortBy)"
     :items="fieldItems"
     :direction="items.sortDir === 'asc' ? 'asc' : 'desc'"
@@ -28,7 +29,7 @@ import {
   isSortParamItem,
 } from '@/utils/mediaSortFilter'
 
-defineProps<{compact?: boolean}>()
+defineProps<{compact?: boolean; labeled?: boolean}>()
 
 const itemsStore = useItemsStore()
 const appStore = useAppStore()

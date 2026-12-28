@@ -1,4 +1,4 @@
-/* Shared sticky control deck — used by media/tags, folders, markers, playlists. */
+/* Shared control deck — used by media/tags, folders, markers, playlists. */
 
 .items-page-header {
   row-gap: 12px;
@@ -104,8 +104,26 @@
     --deck-gap: 10px;
     --deck-radius: 16px;
     --deck-control-h: 40px;
-    /* Under the floating content header (sidebar chrome) the deck stops below it. */
-    --deck-sticky-top: calc(var(--content-header-h, 0px) + 8px);
+
+    margin-top: 0;
+    margin-bottom: 28px;
+    background: rgb(var(--v-theme-background));
+    border-radius: var(--deck-radius, 16px);
+
+    @media (max-width: 959px) {
+      --deck-pad-x: 12px;
+      --deck-gap: 8px;
+      --deck-control-h: 36px;
+    }
+  }
+
+  /*
+    The deck scrolls away with the page. Only the panels opened from the app bar stick under it,
+    alone: their buttons are in the bar.
+  */
+  &--panels-only {
+    /* Under the floating content header (sidebar chrome) they stop below it. */
+    --deck-sticky-top: calc(var(--content-header-cover, var(--content-header-h, 0px)) + 8px);
 
     position: sticky;
     top: var(--deck-sticky-top);
@@ -114,26 +132,12 @@
       below app bar / side chrome (~1000+).
     */
     z-index: 950;
-    margin-top: 0;
-    margin-bottom: 28px;
-    /* Opaque page bg under rounded surface — do not use overflow:hidden here
-       or the stuck elevation shadow gets clipped and the deck blends in. */
-    background: rgb(var(--v-theme-background));
-    border-radius: var(--deck-radius, 16px);
     isolation: isolate;
+  }
 
-    &.items-control-deck--static {
-      position: static;
-      top: auto;
-      z-index: auto;
-      isolation: auto;
-    }
-
-    @media (max-width: 959px) {
-      --deck-pad-x: 12px;
-      --deck-gap: 8px;
-      --deck-control-h: 36px;
-    }
+  &--panels-only &__header,
+  &--panels-only &__fixed-part {
+    display: none !important;
   }
 
   &__surface--card {
@@ -148,13 +152,28 @@
     transition: box-shadow 180ms ease, border-color 180ms ease;
   }
 
-  &--stuck &__surface--card {
+  /*
+    Sticking panels never get taller than the screen: their lower part could not be scrolled to.
+    They also stop above the notification icons (NotificationsPool) while there are any.
+    One edge line only: no extra ring around the border.
+  */
+  &--panels-only &__surface--card {
+    max-height: max(
+      240px,
+      calc(100dvh - var(--v-layout-top, 0px) - var(--deck-sticky-top) - max(var(--floating-nav-clearance, 0px) + 16px, var(--notifications-micro-space, 0px)))
+    );
+    overflow-y: auto;
     border-color: rgba(var(--v-theme-primary), 0.28);
     box-shadow:
-      0 0 0 1px rgba(var(--v-theme-primary), 0.08),
-      0 1px 0 rgba(var(--v-theme-on-surface), 0.06),
       0 10px 28px -10px rgba(0, 0, 0, 0.38),
       0 4px 14px -6px rgba(0, 0, 0, 0.22);
+  }
+
+  /* The line between the deck header and its first panel would double the card's own top border. */
+  &--panels-only &__header + &__section,
+  &--panels-only &__fixed-part + &__section,
+  &--panels-only &__header + &__filters-host .filters-top__shell {
+    border-top: 0 !important;
   }
 
   &__header {
@@ -183,58 +202,6 @@
       .items-page-header__badges {
         display: none;
       }
-    }
-  }
-
-  &__sticky-pin {
-    position: absolute;
-    top: -4px;
-    left: -4px;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: rgba(var(--v-theme-on-surface), 0.36);
-    cursor: pointer;
-    transition:
-      color 160ms ease,
-      background-color 160ms ease;
-
-    &:hover {
-      color: rgb(var(--v-theme-primary));
-      background: rgba(var(--v-theme-primary), 0.08);
-    }
-
-    &:focus-visible {
-      outline: 2px solid rgba(var(--v-theme-primary), 0.45);
-      outline-offset: -2px;
-    }
-
-    &--active {
-      color: rgb(var(--v-theme-primary));
-    }
-  }
-
-  &__sticky-pin-glyph {
-    display: inline-flex;
-    transform: rotate(42deg) translate(0.5px, -0.5px);
-    transform-origin: center 60%;
-    opacity: 0.9;
-    transition: transform 180ms cubic-bezier(0.33, 1, 0.68, 1), opacity 160ms ease;
-
-    .items-control-deck__sticky-pin--active & {
-      transform: rotate(0deg) translate(0, 0.5px);
-      opacity: 1;
-    }
-
-    .items-control-deck__sticky-pin:hover & {
-      opacity: 1;
     }
   }
 
@@ -394,6 +361,13 @@
   &__group-by-icon {
     flex: 0 0 auto;
   }
+}
+
+/* The app bar doesn't clip the buttons while they rise into it from the deck (useDeckControlsFlow). */
+.v-app-bar .v-toolbar__content:has(.items-control-deck__controls[data-flowing]) {
+  overflow: visible;
+  /* Above the tabs row under it. */
+  z-index: 3;
 }
 
 .items-filters-top-host {
