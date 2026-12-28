@@ -6,7 +6,13 @@ import SettingsDuplicateSimilarity from './SettingsDuplicateSimilarity.vue'
 vi.mock('vuetify/lib/components/VBtn/index.mjs', () => ({VBtn: {render: () => h('button')}}))
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => ({VIcon: {render: () => h('span')}}))
 vi.mock('vuetify/lib/components/VSwitch/index.mjs', () => ({VSwitch: {render: () => h('div')}}))
-vi.mock('vuetify/lib/components/VSelect/index.mjs', () => ({VSelect: {render: () => h('div')}}))
+vi.mock('vuetify/lib/components/VSelect/index.mjs', () => ({
+  VSelect: {
+    props: ['items'],
+    setup: (props: {items?: Array<{value: string; props?: {prependIcon?: string}}>}) => () =>
+      h('div', props.items?.map(item => h('span', {'data-option': item.value, 'data-icon': item.props?.prependIcon}))),
+  },
+}))
 vi.mock('vuetify/lib/components/VBtnToggle/index.mjs', () => ({VBtnToggle: {render: () => h('div')}}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key, locale: {value: 'en'}})}))
 vi.mock('vue-router', () => ({useRouter: () => ({push: vi.fn()})}))
@@ -60,6 +66,18 @@ it('places recognition and merging under separate page-level headings and cards'
     }
     expect(root.querySelector('#settings-duplicate-merge .similarity-auto .settings-responsive-row__icon')).not.toBeNull()
     expect(root.querySelector('#settings-duplicate-merge .similarity-outcome')).not.toBeNull()
+    expect([...root.querySelectorAll('#settings-duplicate-merge [prepend-inner-icon]')]
+      .map(select => select.getAttribute('prepend-inner-icon'))).toEqual(['mdi-high-definition', 'mdi-content-save-all'])
+    expect(Object.fromEntries([...root.querySelectorAll('#settings-duplicate-merge [data-option]')]
+      .map(option => [option.getAttribute('data-option'), option.getAttribute('data-icon')]))).toEqual({
+      quality: 'mdi-high-definition',
+      largest: 'mdi-file-upload-outline',
+      smallest: 'mdi-file-download-outline',
+      oldest: 'mdi-history',
+      newest: 'mdi-new-box',
+      keep: 'mdi-content-save-all',
+      delete: 'mdi-delete-outline',
+    })
     expect(root.querySelector('[data-settings-card] [data-settings-card]')).toBeNull()
   } finally {
     app.unmount()

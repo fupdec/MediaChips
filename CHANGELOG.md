@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Library actions (View menu or command palette) combine what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
 
+- Duplicate search and merge settings now show icons for both dropdown options and selected values.
+
 - Files, paths & duplicates can check local file availability across the whole library and shows the status of fingerprint indexing.
 
 - Click a step number or checkmark in library preparation to expand or collapse that step.
@@ -37,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Save for offline now appears as an icon on the remote file row, without a duplicate source badge.
 
 
+- Primary file and remaining files dropdowns in duplicate merge settings use the same compact frosted style.
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.
 

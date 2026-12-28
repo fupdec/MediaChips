@@ -58,8 +58,12 @@
           <div class="similarity-outcome">
             <div class="similarity-fields">
               <v-select v-model="draft.priority" :items="priorities" :label="t('duplicateSimilarity.original')"
+                :prepend-inner-icon="priorityIcons[draft.priority]"
+                class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
                 density="compact" variant="outlined" rounded="lg" hide-details />
               <v-select v-model="draft.files" :items="fileActions" :label="t('duplicateSimilarity.otherFiles')"
+                :prepend-inner-icon="fileActionIcons[draft.files]"
+                class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
                 density="compact" variant="outlined" rounded="lg" hide-details />
             </div>
             <p class="similarity-caption mt-2">{{ t('duplicateSimilarity.overrideShort') }}</p>
@@ -93,6 +97,8 @@ import SettingsResponsiveRow from '@/components/settings/SettingsResponsiveRow.v
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsSegmentedControl from '@/components/ui/SettingsSegmentedControl.vue'
 import {settingsSectionQuery} from '@/utils/settingsNavigation'
+import {compactListProps, compactMenuProps} from '@/utils/compactFrostedSelect'
+import '@/assets/styles/compact-frosted-select.css'
 import {VISUAL_STRICTNESS, parseDuplicatePolicy, type SimilarityLevel, type VisualStrictness} from '@shared/duplicateSimilarity'
 withDefaults(defineProps<{similarityMode?: boolean}>(), {similarityMode: true})
 const {t, locale} = useI18n()
@@ -132,8 +138,23 @@ function setAutoMerge(value: boolean | null) {
   draft.value.autoMerge = Boolean(value)
 }
 watch(() => draft.value.files, value => { if (value !== 'keep') draft.value.autoMerge = false })
-const priorities = computed(() => ['quality', 'largest', 'smallest', 'oldest', 'newest'].map(value => ({value, title: t(`duplicateSimilarity.${value}`)})))
-const fileActions = computed(() => ['keep', 'delete'].map(value => ({value, title: t(`duplicateSimilarity.${value}`)})))
+const priorityIcons = {
+  quality: 'mdi-high-definition',
+  largest: 'mdi-file-upload-outline',
+  smallest: 'mdi-file-download-outline',
+  oldest: 'mdi-history',
+  newest: 'mdi-new-box',
+}
+const fileActionIcons = {
+  keep: 'mdi-content-save-all',
+  delete: 'mdi-delete-outline',
+}
+const priorities = computed(() => (['quality', 'largest', 'smallest', 'oldest', 'newest'] as const).map(value => ({
+  value, title: t(`duplicateSimilarity.${value}`), props: {prependIcon: priorityIcons[value]},
+})))
+const fileActions = computed(() => (['keep', 'delete'] as const).map(value => ({
+  value, title: t(`duplicateSimilarity.${value}`), props: {prependIcon: fileActionIcons[value]},
+})))
 const changed = computed(() => JSON.stringify(draft.value) !== stored.value)
 async function save(): Promise<boolean> {
   clearTimeout(autosaveTimer)

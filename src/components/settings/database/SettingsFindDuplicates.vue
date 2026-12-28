@@ -8,10 +8,12 @@
     >
       <div class="duplicates-search__controls">
         <v-select v-model="mediaTypeId" :items="mediaTypeItems" item-title="title" item-value="value"
+          :prepend-inner-icon="mediaTypeItems.find(item => item.value === mediaTypeId)?.props.prependIcon"
           :label="t('settings_labels.database.find_duplicates_media_type')"
           class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
           variant="outlined" density="compact" rounded="lg" hide-details />
         <v-select v-model="duplicatesBy" :items="modeItems" item-title="title" item-value="value"
+          :prepend-inner-icon="modeItems.find(item => item.value === duplicatesBy)?.props.prependIcon"
           :label="t('settings_labels.database.find_duplicates_mode')"
           class="compact-frosted-select" :menu-props="compactMenuProps" :list-props="compactListProps"
           variant="outlined" density="compact" rounded="lg" hide-details />
@@ -61,7 +63,9 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {
   getDefaultMediaTypeId,
   getCurrentMediaType,
+  getMediaTypeKey,
 } from '@/utils/mediaType'
+import type {MediaType} from '@/types/media'
 import {getDuplicateMenuModes, getDuplicatesGroupKey} from '@/utils/mediaSortFilter'
 import {compactListProps, compactMenuProps} from '@/utils/compactFrostedSelect'
 import '@/assets/styles/compact-frosted-select.css'
@@ -89,10 +93,25 @@ async function dismissProposal(id: string) {
 }
 onMounted(loadMergeProposals)
 
+const fallbackMediaTypeIcons: Record<string, string> = {
+  video: 'video',
+  image: 'image-outline',
+  audio: 'music',
+  text: 'file-document-outline',
+  comic: 'book-open-page-variant-outline',
+}
+function mediaTypeIcon(item: MediaType): string {
+  const key = getMediaTypeKey(item)
+  const fallback = Object.hasOwn(fallbackMediaTypeIcons, key) ? fallbackMediaTypeIcons[key] : 'file-outline'
+  const icon = String(item.icon || '').trim() || fallback
+  return icon.startsWith('mdi-') ? icon : `mdi-${icon}`
+}
+
 const mediaTypeItems = computed(() =>
   (appStore.mediaTypes || []).map((item) => ({
     value: Number(item.id),
     title: item.name || `#${item.id}`,
+    props: {prependIcon: mediaTypeIcon(item)},
   })),
 )
 
@@ -101,9 +120,10 @@ const selectedMediaType = computed(() =>
 )
 
 const modeItems = computed(() =>
-  [{value: 'similarity', title: t('duplicateSimilarity.title')}, ...getDuplicateMenuModes(selectedMediaType.value, {scene: pluginsStore.isAdultEnabled}).map((mode) => ({
+  [{value: 'similarity', title: t('duplicateSimilarity.title'), props: {prependIcon: 'mdi-file-compare'}}, ...getDuplicateMenuModes(selectedMediaType.value, {scene: pluginsStore.isAdultEnabled}).map((mode) => ({
     value: mode.value,
     title: t(mode.labelKey),
+    props: {prependIcon: mode.icon},
   }))],
 )
 
