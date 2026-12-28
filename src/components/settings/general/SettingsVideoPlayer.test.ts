@@ -54,5 +54,7 @@ it('does not promise mpv on a computer without it', async () => {
 it('says in a browser where the system player opens', async () => {
   await setup(false)
   expect(option('open_player_in_separate_window')).toBeNull()
+  expect(option('openUnsupportedVideoInSeparateWindow')).toBeNull()
+  expect(option('openUnsupportedVideoInSystemPlayer')).not.toBeNull()
   expect(option('isPlayVideoInSystemPlayer')?.textContent).toContain('open_system_player_browser_hint')
 })

@@ -11,6 +11,7 @@ import {getReadableFileSize} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import {computed, onMounted, ref} from 'vue'
 import {setOption} from '@/services/settingsService'
+import {setUnsupportedVideoPlayer} from '@/services/unsupportedVideoPlayer'
 
 const SETTINGS = useSettingsStore()
 const appStore = useAppStore()
@@ -96,10 +97,20 @@ onMounted(async () => {
     />
 
     <settings-switch
+      v-if="appStore.isElectron"
+      option="openUnsupportedVideoInSeparateWindow"
+      :title="$t('settings_labels.video_player.open_unsupported_separate')"
+      :hint="$t('settings_labels.video_player.open_unsupported_separate_hint')"
+      :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
+      @update="setUnsupportedVideoPlayer('separate', $event === '1')"
+    />
+
+    <settings-switch
       option="openUnsupportedVideoInSystemPlayer"
       :title="$t('settings_labels.video_player.open_unsupported_system')"
       :hint="$t('settings_labels.video_player.open_unsupported_system_hint')"
       :disabled="SETTINGS.isPlayVideoInSystemPlayer === '1'"
+      @update="setUnsupportedVideoPlayer('system', $event === '1')"
     />
 
     <settings-switch

@@ -138,6 +138,10 @@ const Settings = [
     "value": 0
   },
   {
+    "option": "openUnsupportedVideoInSeparateWindow",
+    "value": 0
+  },
+  {
     "option": "isPlayVideoInSystemPlayer",
     "value": 0
   },

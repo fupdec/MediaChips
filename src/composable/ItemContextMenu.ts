@@ -38,6 +38,7 @@ import {refreshMediaFileInfoMany} from '@/services/mediaFileInfoService'
 import {runFaceDetectionForMediaIds} from '@/composable/useFaceDetectionTask'
 import {checkFileExists} from '@/services/fileService'
 import {openPath} from '@/services/shellService'
+import {clearExternalPlayingMedia, setExternalPlayingMedia} from '@/utils/nowPlayingMedia'
 import {detectAppPlatform} from '@/composable/useAppPlatform'
 import {copyToClipboard} from '@/utils/copyToClipboard'
 import {parseFilePath} from '@/services/pathTagParser'
@@ -1818,11 +1819,17 @@ export default function useItemContextMenu(
     )
 
     try {
-      await typedApi.openInExternalPlayer({
-        path: mediaPath,
-        player,
-        mediaId: Number(item.id) || undefined,
-      })
+      setExternalPlayingMedia(item.id, item.duration)
+      try {
+        await typedApi.openInExternalPlayer({
+          path: mediaPath,
+          player,
+          mediaId: Number(item.id) || undefined,
+        })
+      } catch (error) {
+        clearExternalPlayingMedia(Number(item.id))
+        throw error
+      }
       await itemsStore.countViewNumber(item, 'media')
     } catch (error) {
       const err = error as {response?: {data?: {message?: string}}; message?: string}

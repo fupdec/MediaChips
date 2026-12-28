@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Videos the in-app player cannot play can open in the separate player window automatically. The switch is in the player error message and in Settings → Viewing → Video Player of the desktop app.
+
+- The player error message can also make the separate window or the system player the default for all videos. Choosing one player turns the other one off.
+
+- When the in-app player cannot play a local video, the error message includes the "Open unsupported videos in the system player" switch from Settings.
+
 - With no tabs open the app bar buttons may take the full width of the header, so more of them are shown with labels instead of going into the More menu.
 - Missing-file notifications let you specify a new location or move the card to Trash. File checks warn about disconnected drives and allow moving selected missing cards to Trash with restoration.
 
@@ -43,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Unsupported videos open faster in the system player or separate window: AVI, WMV, FLV, MPEG, MPEG-TS, RealMedia and similar files, and videos whose saved codec is known to be unsupported, are no longer analyzed first.
+- A video opened in the system player, mpv or IINA now has the Playing badge on its card. The badge stays until another video opens or the video's duration passes, because MediaChips cannot see when that player is closed.
+- The player error message is redesigned: the problem and file details come first, then a group for each player with its play button and its switches for all videos or only unsupported ones, then other actions.
 - The "Customize appearance" button is now called "Customize", since its panel covers more than appearance.
 - Toolbar button labels name an action, such as "Create gallery" instead of "New gallery"; the Russian, Polish, Turkish, Korean and Traditional Chinese labels for grouping or filtering follow the same rule.
 - When filters are active, the full filter button in the app bar shows their number in a badge and the compact icon button shows a dot in its bottom right corner.

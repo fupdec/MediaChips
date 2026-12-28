@@ -1,9 +1,12 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {
+  clearExternalPlayingMedia,
   getNowPlayingMediaId,
   installNowPlayingMediaListener,
+  isMediaNowPlaying,
   resetNowPlayingMediaForTests,
   resolveNowPlayingMediaId,
+  setExternalPlayingMedia,
   setNowPlayingMediaId,
 } from '@/utils/nowPlayingMedia'
 
@@ -45,6 +48,7 @@ describe('nowPlayingMedia', () => {
     resetNowPlayingMediaForTests()
     FakeBroadcastChannel.instances = []
     vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 
   it('stores a positive media id and clears invalid values', () => {
@@ -73,6 +77,28 @@ describe('nowPlayingMedia', () => {
     publisher.postMessage({mediaId: null})
     expect(getNowPlayingMediaId()).toBeNull()
     stop()
+  })
+
+  it('marks external playback until its duration passes', () => {
+    vi.useFakeTimers()
+    setExternalPlayingMedia(5, 60)
+    vi.advanceTimersByTime(59_000)
+    expect(isMediaNowPlaying(5)).toBe(true)
+    vi.advanceTimersByTime(1_000)
+    expect(isMediaNowPlaying(5)).toBe(false)
+  })
+
+  it('replaces the external mark when another video opens', () => {
+    setExternalPlayingMedia(5)
+    setNowPlayingMediaId(null, {broadcast: false})
+    expect(isMediaNowPlaying(5)).toBe(true)
+    setExternalPlayingMedia(6)
+    clearExternalPlayingMedia(5)
+    expect(isMediaNowPlaying(5)).toBe(false)
+    expect(isMediaNowPlaying(6)).toBe(true)
+    setNowPlayingMediaId(7, {broadcast: false})
+    expect(isMediaNowPlaying(6)).toBe(false)
+    expect(isMediaNowPlaying(7)).toBe(true)
   })
 
   it('resolves the playlist cursor before the still-loading media object', () => {

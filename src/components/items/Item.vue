@@ -390,7 +390,7 @@ import {toChipVariant} from '@/utils/chipVariant'
 import {getCardChipLimit} from '@/utils/gridLayout'
 import {resolveTagChipColor} from '@shared/tagChipColor'
 import {useAppStore} from '@/stores/app'
-import {useNowPlayingMediaId} from '@/utils/nowPlayingMedia'
+import {isMediaNowPlaying} from '@/utils/nowPlayingMedia'
 import path from 'path-browserify'
 import type {MediaType} from '@/types/media'
 import type {ContextMenuEntry, MediaItem, Meta, Tag} from '@/types/stores'
@@ -1002,12 +1002,7 @@ const isKeyboardCursor = computed(() =>
   && Number(itemsStore.selected_last) === Number(props.item.id),
 )
 
-const nowPlayingMediaId = useNowPlayingMediaId()
-const isNowPlaying = computed(() =>
-  props.type === 'media'
-  && nowPlayingMediaId.value != null
-  && Number(props.item.id) === nowPlayingMediaId.value,
-)
+const isNowPlaying = computed(() => props.type === 'media' && isMediaNowPlaying(props.item.id))
 
 const is_context_target = computed(() => {
   return contextMenuStore.show

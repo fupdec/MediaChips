@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserVideo} from './browserPlaybackSupport'
+import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserExtension, hasUnsupportedBrowserVideo} from './browserPlaybackSupport'
 
 describe('browser audio compatibility', () => {
   it('detects unsupported AC3 even when the video/container can play', () => {
@@ -38,6 +38,22 @@ describe('browser container compatibility', () => {
   it('never blocks unknown or missing containers', () => {
     expect(hasUnsupportedBrowserContainer(media([]), null)).toBe(false)
     expect(hasUnsupportedBrowserContainer(media([]), 'somethingnew')).toBe(false)
+  })
+})
+
+describe('browser extension compatibility', () => {
+  it('settles legacy containers by name and leaves the rest to a probe', () => {
+    const media = {canPlayType: vi.fn(() => '' as const)}
+    for (const file of ['/v/a.avi', '/v/a.WMV', 'C:\\v\\a.m2ts', '/v/a.rmvb']) {
+      expect(hasUnsupportedBrowserExtension(media, file)).toBe(true)
+    }
+    for (const file of ['/v/a.mp4', '/v/a.mkv', '/v/a.webm', '/v.avi/a', '', null]) {
+      expect(hasUnsupportedBrowserExtension(media, file)).toBe(false)
+    }
+  })
+  it('respects a browser that plays the container', () => {
+    const media = {canPlayType: vi.fn((type: string) => type === 'video/mp2t' ? 'maybe' as const : '' as const)}
+    expect(hasUnsupportedBrowserExtension(media, '/v/a.ts')).toBe(false)
   })
 })
 

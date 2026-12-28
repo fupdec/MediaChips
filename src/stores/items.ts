@@ -18,8 +18,9 @@ import {getDateForDB} from '@/services/formatUtils'
 import {setNotification} from '@/services/notificationService'
 import {translateLazy} from '@/services/lazyTranslate'
 import {fetchPlayableInfo} from '@/services/transcodeService'
-import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserVideo} from '@/utils/browserPlaybackSupport'
+import {hasUnsupportedBrowserAudio, hasUnsupportedBrowserContainer, hasUnsupportedBrowserExtension, hasUnsupportedBrowserVideo} from '@/utils/browserPlaybackSupport'
 import {openPath} from '@/services/shellService'
+import {clearExternalPlayingMedia, setExternalPlayingMedia} from '@/utils/nowPlayingMedia'
 import type { FilterObject } from '@/types/common'
 import type { EntityUpdatePayload } from '@shared/api/responses'
 import type { PlayableMedia } from '@shared/entities/media'
@@ -373,15 +374,27 @@ export const useItemsStore = defineStore('items', {
         ?? (in_system === true ? 'system' : in_system === false ? 'builtin' : 'default')
       let useSystemPlayer = !isRemoteMediaPath(targetVideo.path) && (resolvedPlayer === 'system'
         || (resolvedPlayer === 'default' && settingsStore.isPlayVideoInSystemPlayer === '1'))
+      const unsupportedInSeparateWindow = !inline && canOpenSeparatePlayer()
+        && settingsStore.openUnsupportedVideoInSeparateWindow === '1'
+      let useSeparateWindow = !inline && canOpenSeparatePlayer()
+        && settingsStore.open_player_in_separate_window == '1'
       if (!useSystemPlayer && resolvedPlayer === 'default'
-        && settingsStore.openUnsupportedVideoInSystemPlayer === '1'
+        && (unsupportedInSeparateWindow ? !useSeparateWindow : settingsStore.openUnsupportedVideoInSystemPlayer === '1')
         && targetVideo.id > 0 && targetVideo.path && !isRemoteMediaPath(targetVideo.path)) {
-        const info = await fetchPlayableInfo(targetVideo.id).catch(() => null)
         const media = document.createElement('video')
-        const probe = info?.playability as {videoCodec?: string | null; audioCodec?: string | null; container?: string | null} | undefined
-        useSystemPlayer = hasUnsupportedBrowserVideo(media, probe?.videoCodec)
-          || hasUnsupportedBrowserAudio(media, probe?.audioCodec)
-          || hasUnsupportedBrowserContainer(media, probe?.container)
+        // The extension or the codec saved in the library often settles it; ffprobe is the slow part.
+        const savedCodec = this.resolveMediaById(targetVideo.id)?.codec as string | null | undefined
+        let unsupported = hasUnsupportedBrowserExtension(media, targetVideo.path)
+          || hasUnsupportedBrowserVideo(media, savedCodec)
+        if (!unsupported) {
+          const info = await fetchPlayableInfo(targetVideo.id).catch(() => null)
+          const probe = info?.playability as {videoCodec?: string | null; audioCodec?: string | null; container?: string | null} | undefined
+          unsupported = hasUnsupportedBrowserVideo(media, probe?.videoCodec)
+            || hasUnsupportedBrowserAudio(media, probe?.audioCodec)
+            || hasUnsupportedBrowserContainer(media, probe?.container)
+        }
+        if (unsupportedInSeparateWindow) useSeparateWindow = unsupported
+        else useSystemPlayer = unsupported
       }
       // System player needs a real local path; with only a copy left, use the built-in player.
       if (useSystemPlayer && targetVideo.hasCopies && targetVideo.path && !(await checkFileExists(targetVideo.path))) {
@@ -390,7 +403,14 @@ export const useItemsStore = defineStore('items', {
 
       if (useSystemPlayer) {
         if (targetVideo.path) {
-          await openPath(targetVideo.path)
+          const duration = targetVideo.duration ?? this.resolveMediaById(targetVideo.id)?.duration
+          setExternalPlayingMedia(targetVideo.id, duration)
+          try {
+            await openPath(targetVideo.path)
+          } catch (error) {
+            clearExternalPlayingMedia(targetVideo.id)
+            throw error
+          }
         }
 
         await this.countViewNumber(targetVideo, 'media')
@@ -453,14 +473,7 @@ export const useItemsStore = defineStore('items', {
           : getSegmentStart(targetVideo),
       };
 
-      if (
-        !inline && settingsStore.open_player_in_separate_window == '1' &&
-        canOpenSeparatePlayer()
-      ) {
-        if (openSeparatePlayer(data)) {
-          return true
-        }
-      }
+      if (useSeparateWindow && openSeparatePlayer(data)) return true
 
       // Lazy-mount the in-app Player, then emit. If it is not mounted yet the stash is
       // consumed when the session registers its listener; if it already is, the handler

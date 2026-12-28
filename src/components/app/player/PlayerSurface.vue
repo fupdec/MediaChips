@@ -151,44 +151,90 @@
 
           <div v-if="showPlaybackError" class="video-error">
             <div class="video-error__message" role="alert">
-              <div class="video-error__title">
-                <v-icon size="20">mdi-alert-circle-outline</v-icon>
-                {{ t('common.error') }}
-              </div>
-              <div class="video-error__filename" :title="currentPlaying" v-text="t('player.file') + ' ' + currentPlaying"></div>
-              <div v-if="currentSource" class="video-error__source">
-                <v-icon size="16" aria-hidden="true">{{ currentSource.icon }}</v-icon>
-                <span v-text="t('player.error_source', { source: currentSourceLabel })"></span>
-              </div>
-              <div v-if="player.is_file_exists">
-                {{ formatErrorMessage }}
-                <div v-if="fileExtension" class="video-error__detail">
-                  {{ t('player.error_extension', { ext: fileExtension }) }}
+              <div class="video-error__header">
+                <div class="video-error__icon" aria-hidden="true">
+                  <v-icon size="24">mdi-alert-circle-outline</v-icon>
                 </div>
-                <div v-if="player.metadata.codec" class="video-error__detail">
-                  {{ t('player.error_codec', { codec: player.metadata.codec }) }}
+                <div class="video-error__heading">
+                  <div class="video-error__title">
+                    {{ t(isAudioMode ? 'common.error' : 'player.could_not_play_video') }}
+                  </div>
+                  <div class="video-error__filename" :title="currentPlaying">{{ currentPlaying }}</div>
                 </div>
               </div>
-              <div v-else>{{ t('player.file_is_missing') }}</div>
+              <div class="video-error__reason">
+                {{ player.is_file_exists ? formatErrorMessage : missingFileMessage }}
+              </div>
+              <div v-if="showErrorDetails" class="video-error__details">
+                <span v-if="currentSource" class="video-error__detail" :title="currentSourceLabel">
+                  <v-icon size="14" aria-hidden="true">{{ currentSource.icon }}</v-icon>
+                  <span>{{ t('player.error_source', { source: currentSourceLabel }) }}</span>
+                </span>
+                <span v-if="player.is_file_exists && fileExtension" class="video-error__detail">
+                  <span>{{ t('player.error_extension', { ext: fileExtension.toLowerCase() }) }}</span>
+                </span>
+                <span v-if="player.is_file_exists && player.metadata.codec" class="video-error__detail">
+                  <span>{{ t('player.error_codec', { codec: player.metadata.codec }) }}</span>
+                </span>
+              </div>
+            </div>
+            <div v-if="canOfferSeparatePlayer" class="video-error__group">
+              <v-btn color="primary" variant="flat" @click.stop="openInSeparateWindow()">
+                <v-icon start>mdi-dock-window</v-icon>
+                <span>{{ t('player.open_in_separate_window') }}</span>
+              </v-btn>
+              <v-switch
+                v-model="alwaysOpenInSeparateWindow"
+                class="video-error__setting"
+                density="compact"
+                hide-details
+                inset
+                color="primary"
+                :label="t('player.always_open_in_separate_window')"
+                @click.stop
+              />
+              <v-switch
+                v-model="openUnsupportedInSeparateWindow"
+                :disabled="alwaysOpenInSeparateWindow"
+                class="video-error__setting"
+                density="compact"
+                hide-details
+                inset
+                color="primary"
+                :label="t('settings_labels.video_player.open_unsupported_separate')"
+                @click.stop
+              />
+            </div>
+            <div v-if="canOpenInSystemPlayer" class="video-error__group">
+              <v-btn @click.stop="openPath">
+                <v-icon start>mdi-play-circle-outline</v-icon>
+                <span>{{ t('actions.open_system_player') }}</span>
+              </v-btn>
+              <v-switch
+                v-if="showSystemPlayerSetting"
+                v-model="alwaysOpenInSystemPlayer"
+                class="video-error__setting"
+                density="compact"
+                hide-details
+                inset
+                color="primary"
+                :label="t('player.always_open_in_system_player')"
+                @click.stop
+              />
+              <v-switch
+                v-if="showSystemPlayerSetting"
+                v-model="openUnsupportedInSystemPlayer"
+                :disabled="alwaysOpenInSystemPlayer"
+                class="video-error__setting"
+                density="compact"
+                hide-details
+                inset
+                color="primary"
+                :label="t('settings_labels.video_player.open_unsupported_system')"
+                @click.stop
+              />
             </div>
             <div class="video-error__actions">
-              <div v-if="canOfferSeparatePlayer" class="video-error__separate">
-                <v-btn color="primary" variant="flat" @click.stop="openInSeparateWindow()">
-                  <v-icon start>mdi-dock-window</v-icon>
-                  <span>{{ t('player.open_in_separate_window') }}</span>
-                </v-btn>
-                <v-switch
-                  class="video-error__always"
-                  density="compact"
-                  hide-details
-                  inset
-                  color="primary"
-                  :label="t('player.always_open_in_separate_window')"
-                  :model-value="false"
-                  @click.stop
-                  @update:model-value="(enabled) => { if (enabled) void openInSeparateWindow({always: true}) }"
-                />
-              </div>
               <v-btn v-if="player.isWebVideo && !player.webVideoLoading" @click.stop="reloadWebVideo({fresh: true})">
                 <v-icon start>mdi-refresh</v-icon>
                 <span>{{ t('player.controls.web_video_refresh') }}</span>
@@ -202,12 +248,9 @@
                 <v-icon start>mdi-google-drive</v-icon>
                 <span>{{ t('drive.open_in_drive') }}</span>
               </v-btn>
-              <v-btn
-                v-if="player.is_file_exists && !isNasMediaPath(player.media?.path) && !isDriveMediaPath(player.media?.path) && !isCloudMediaPath(player.media?.path)"
-                @click.stop="openPath"
-              >
+              <v-btn v-if="player.is_file_exists && isWebVideoPath(player.media?.path)" @click.stop="openPath">
                 <v-icon start>mdi-play-circle-outline</v-icon>
-                <span>{{ t(isWebVideoPath(player.media?.path) ? 'media.adding.web_video_open' : 'actions.open_system_player') }}</span>
+                <span>{{ t('media.adding.web_video_open') }}</span>
               </v-btn>
               <v-btn v-if="canPlayNext" @click.stop="nextVideo">
                 <v-icon start>mdi-skip-next</v-icon>
@@ -361,6 +404,11 @@ const {
   showPlaybackError,
   canOfferSeparatePlayer,
   openInSeparateWindow,
+  showSystemPlayerSetting,
+  openUnsupportedInSystemPlayer,
+  openUnsupportedInSeparateWindow,
+  alwaysOpenInSystemPlayer,
+  alwaysOpenInSeparateWindow,
   closePlayer,
   stopSmoothScroll,
   moveOverPlayer,
@@ -429,6 +477,17 @@ const currentSourceLabel = computed(() => {
   const label = source.name || t(`sources.catalog.kinds.${source.kind}`)
   return source.offline ? t('player.source_offline', {source: label}) : label
 })
+const canOpenInSystemPlayer = computed(() => {
+  const mediaPath = player.value.media?.path
+  return player.value.is_file_exists && !isWebVideoPath(mediaPath)
+    && !isNasMediaPath(mediaPath) && !isDriveMediaPath(mediaPath) && !isCloudMediaPath(mediaPath)
+})
+// "File:" is a field label elsewhere; without its colon the two strings read as one sentence.
+const missingFileMessage = computed(() =>
+  `${t('player.file').replace(/\s*[:：]\s*$/, '')} ${t('player.file_is_missing')}`)
+const showErrorDetails = computed(() => Boolean(currentSource.value) || (
+  player.value.is_file_exists && Boolean(fileExtension.value || player.value.metadata.codec)
+))
 async function openDrivePlayer() {
   if (driveViewUrl.value) await openExternal(driveViewUrl.value)
 }

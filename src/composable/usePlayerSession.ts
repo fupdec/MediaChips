@@ -33,9 +33,14 @@ import {
 import {getTranscodePlayerStatus} from '@/utils/playerTranscodeStatus'
 import {setNotification} from '@/services/notificationService'
 import {openPath as openFilePath, openExternal} from '@/services/shellService'
-import {setOption} from '@/services/settingsService'
 import {canOpenSeparatePlayer, openSeparatePlayer} from '@/utils/playerWindow'
-import {canOfferSeparatePlayerFromHtmlError} from '@/utils/playerSeparateWindowOffer'
+import {
+  canOfferSeparatePlayerFromHtmlError,
+  canOfferSystemPlayerSetting,
+  isUnsupportedFormatFailure,
+} from '@/utils/playerSeparateWindowOffer'
+import {hasUnsupportedBrowserVideo} from '@/utils/browserPlaybackSupport'
+import {setAlwaysUsePlayer, setUnsupportedVideoPlayer} from '@/services/unsupportedVideoPlayer'
 import {isWebVideoPath} from '@shared/webVideo'
 import {isRemoteMediaPath, isNasMediaPath, parseNasMediaPath} from '@shared/remoteMedia'
 import {
@@ -173,6 +178,32 @@ export function usePlayerSession() {
     playbackError: playerStore.playbackError,
   }))
 
+  const showSystemPlayerSetting = computed(() => canOfferSystemPlayerSetting({
+    isPlayerWindow: isPlayerWindow.value,
+    isAudioMode: isAudioMode.value,
+    isRemote: isRemoteMediaPath(playerStore.media?.path),
+    fileExists: playerStore.is_file_exists,
+    playbackError: playerStore.playbackError,
+  }))
+  const alwaysOpenInSystemPlayer = computed({
+    get: () => settingsStore.isPlayVideoInSystemPlayer === '1',
+    set: (enabled: boolean) => setAlwaysUsePlayer('system', enabled),
+  })
+  const alwaysOpenInSeparateWindow = computed({
+    get: () => settingsStore.open_player_in_separate_window === '1',
+    set: (enabled: boolean) => setAlwaysUsePlayer('separate', enabled),
+  })
+  // "Always" includes unsupported videos, so their switch shows as on (and is disabled in the card).
+  const openUnsupportedInSystemPlayer = computed({
+    get: () => alwaysOpenInSystemPlayer.value || settingsStore.openUnsupportedVideoInSystemPlayer === '1',
+    set: (enabled: boolean) => setUnsupportedVideoPlayer('system', enabled),
+  })
+  const openUnsupportedInSeparateWindow = computed({
+    get: () => settingsStore.openUnsupportedVideoInSeparateWindow === '1'
+      || (alwaysOpenInSeparateWindow.value && !openUnsupportedInSystemPlayer.value),
+    set: (enabled: boolean) => setUnsupportedVideoPlayer('separate', enabled),
+  })
+
   const formatErrorMessage = computed(() => {
     // mpv plays any container and never transcodes, so the browser-oriented advice below does not apply.
     if (playerStore.nativeEngine && !playerStore.transcodeError) {
@@ -308,14 +339,10 @@ export function usePlayerSession() {
     playerStore.currentTime = 0
   }
 
-  const openInSeparateWindow = async (options?: {always?: boolean}) => {
+  const openInSeparateWindow = async () => {
     if (!canOfferSeparatePlayer.value) return
     const current = video.value
     if (!current) return
-
-    if (options?.always) {
-      await setOption('1', 'open_player_in_separate_window')
-    }
 
     const opened = openSeparatePlayer({
       video: toRaw(current),
@@ -325,6 +352,22 @@ export function usePlayerSession() {
     if (!opened) return
     await closePlayer()
   }
+
+  // Videos the check before opening cannot cover: remote files, unknown codecs, the next playlist item.
+  // The codec may arrive after the error, so both are watched.
+  watch(
+    [canOfferSeparatePlayer, () => playerStore.metadata?.codec],
+    ([offered, codec]) => {
+      if (!offered || settingsStore.openUnsupportedVideoInSeparateWindow !== '1') return
+      const media = playerStore.player
+      if (!isUnsupportedFormatFailure({
+        errorCode: media?.error?.code,
+        codecUnsupported: hasUnsupportedBrowserVideo(document.createElement('video'), codec ? String(codec) : null),
+        isRemote: isRemoteMediaPath(playerStore.media?.path),
+      })) return
+      void openInSeparateWindow()
+    },
+  )
 
   const onPlayerClickOutside = () => {
     const isDoubleClick = outsideDoubleClick.registerClick()
@@ -939,6 +982,11 @@ export function usePlayerSession() {
     showPlaybackError,
     canOfferSeparatePlayer,
     openInSeparateWindow,
+    showSystemPlayerSetting,
+    openUnsupportedInSystemPlayer,
+    openUnsupportedInSeparateWindow,
+    alwaysOpenInSystemPlayer,
+    alwaysOpenInSeparateWindow,
     closePlayer,
     reloadWebVideo,
     changeLiveTranscodeMaxHeight,
