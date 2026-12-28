@@ -103,7 +103,7 @@
     "axios": "^1.18.1",
     "basic-ftp": "^6.2.3",
     "better-sqlite3": "^12.4.2",
-    "chart.js": "^4.5.1",
+    "chart.js": "^4.6.4",
     "chokidar": "^5.0.0",
     "connect-history-api-fallback": "^2.0.0",
     "cors": "^2.8.5",
