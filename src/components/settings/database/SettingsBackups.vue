@@ -71,17 +71,23 @@
           </p>
 
           <div class="backups-toolbar mb-4">
-            <v-btn
-              prepend-icon="mdi-plus"
-              :text="t('settings_labels.database.create_backup')"
-              color="success"
-              variant="flat"
-              rounded="pill"
-              class="pr-4"
+            <BackupCreateButton
               :loading="creatingBackup"
               :disabled="backupLock.blocked.value"
-              @click="createBackup"
-            />
+              @create="createBackup"
+            >
+              <v-btn
+                prepend-icon="mdi-plus"
+                :text="t('settings_labels.database.create_backup')"
+                color="success"
+                variant="flat"
+                rounded="pill"
+                class="pr-4"
+                :loading="creatingBackup"
+                :disabled="backupLock.blocked.value"
+                @click="createBackup(false)"
+              />
+            </BackupCreateButton>
 
             <div class="backups-toolbar__group">
               <v-btn
@@ -199,7 +205,7 @@
               </div>
 
               <div class="backups-card__icon" aria-hidden="true">
-                <v-icon :icon="backup.auto ? 'mdi-history' : 'mdi-archive-outline'" size="20"/>
+                <v-icon :icon="backup.auto ? 'mdi-history' : backup.databaseOnly ? 'mdi-database-outline' : 'mdi-archive-outline'" size="20"/>
               </div>
 
               <div class="backups-card__meta">
@@ -451,6 +457,7 @@
 
 <script setup lang="ts">
 import StorageSummary from './StorageSummary.vue'
+import BackupCreateButton from './BackupCreateButton.vue'
 import DatabasePickerEntry from './DatabasePickerEntry.vue'
 import DeckSortPicker from '@/components/elements/DeckSortPicker.vue'
 import {pickerOption} from '@/utils/pagePickerField'
@@ -581,6 +588,7 @@ const totalBackupSize = computed(() =>
 const restoreConfirmText = computed(() => [
   t('settings_labels.database.restore_confirm'),
   selected.value[0]?.auto ? t('settings_labels.database.restore_auto_note') : '',
+  !selected.value[0]?.auto && selected.value[0]?.databaseOnly ? t('settings_labels.database.restore_db_only_note') : '',
   selectedDatabase.value?.name || '',
 ].filter(Boolean).join('\n'))
 
@@ -714,7 +722,11 @@ const SNAPSHOT_REASON_KEYS: Record<string, string> = {
 
 /** What the backup holds and why it was made, in words. */
 function backupKindLabel(backup: BackupEntry) {
-  if (!backup.auto) return t('settings_labels.database.backup_kind_manual')
+  if (!backup.auto) {
+    return backup.databaseOnly
+      ? t('settings_labels.database.backup_kind_manual_db_only')
+      : t('settings_labels.database.backup_kind_manual')
+  }
   const key = backup.kind === 'pre-upgrade'
     ? 'backup_kind_pre_upgrade'
     : SNAPSHOT_REASON_KEYS[backup.reason || ''] || 'backup_kind_scheduled'
@@ -728,12 +740,13 @@ function formatBackupSize(size: BackupEntry['size']) {
   return t('settings_labels.database.backup_size_mb', {size: num.toFixed(2)})
 }
 
-async function createBackup() {
+async function createBackup(databaseOnly = false) {
   const id = databaseId.value
   const created = await runLibraryBackupTask({
     databaseId: id,
     name: selectedDatabase.value?.name || id,
     t,
+    databaseOnly,
   })
   if (!created) return
   await getBackups()

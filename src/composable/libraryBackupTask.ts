@@ -12,6 +12,7 @@ export interface LibraryBackupTaskOptions {
   /** Library name shown in the notification and the task. */
   name: string
   t: Translate
+  databaseOnly?: boolean
 }
 
 /**
@@ -19,7 +20,7 @@ export interface LibraryBackupTaskOptions {
  * never during a library reset, and listed in the Tasks panel until the archive is written
  * (large libraries take minutes). Returns true when the backup was created.
  */
-export async function runLibraryBackupTask({databaseId, name, t}: LibraryBackupTaskOptions): Promise<boolean> {
+export async function runLibraryBackupTask({databaseId, name, t, databaseOnly = false}: LibraryBackupTaskOptions): Promise<boolean> {
   const tasksStore = useTasksStore()
   const heavyToken = await tasksStore.acquireHeavyTask('libraryBackup')
   if (!heavyToken) return false
@@ -35,7 +36,8 @@ export async function runLibraryBackupTask({databaseId, name, t}: LibraryBackupT
   })
 
   try {
-    await typedApi.createBackup(databaseId)
+    if (databaseOnly) await typedApi.createBackup(databaseId, {databaseOnly: true})
+    else await typedApi.createBackup(databaseId)
     setNotification({
       type: 'success',
       icon: 'content-save-check-outline',

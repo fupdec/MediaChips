@@ -10,7 +10,7 @@ import archiver from 'archiver'
 import StreamZip from 'node-stream-zip'
 
 /** SQLite's online backup includes committed WAL pages without copying live sidecars. */
-export async function createLibraryBackup(sqlite: Database.Database, root: string, destination: string) {
+export async function createLibraryBackup(sqlite: Database.Database, root: string, destination: string, options: {databaseOnly?: boolean} = {}) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-backup-'))
   const partial = `${destination}.${randomUUID()}.partial`
   try {
@@ -18,7 +18,7 @@ export async function createLibraryBackup(sqlite: Database.Database, root: strin
     fs.mkdirSync(path.dirname(destination), {recursive: true})
     const archive = archiver('zip')
     const completed = pipeline(archive as unknown as Readable, fs.createWriteStream(partial, {flags: 'wx'}))
-    for (const name of ['media', 'meta']) {
+    for (const name of options.databaseOnly ? [] : ['media', 'meta']) {
       if (fs.existsSync(path.join(root, name))) archive.directory(path.join(root, name), name, entry => {
         const secret = entry.name.split(/[\\/]/).some(part =>
           /^(?:nas-secrets|.*\.vault|master\.key|(?:drive-oauth-)?tokens\.json|[a-f0-9-]{36}\.enc)$/i.test(part))

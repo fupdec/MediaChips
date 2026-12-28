@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Manual backups can save only the database, without images and media, from the dropdown attached to the create backup button. Restoring such a backup keeps the library's current images and media.
+
 - Related tags in Tag Spotlight show a preview on hover and an enlarged tag card beside the context menu.
 - Library actions (View menu or command palette) combine what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
 

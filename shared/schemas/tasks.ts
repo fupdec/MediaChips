@@ -78,6 +78,7 @@ export const BackupEntrySchema = z.object({
   date: z.string().optional(),
   size: z.union([z.number(), z.string()]).optional(),
   auto: z.boolean().optional(),
+  databaseOnly: z.boolean().optional(),
   createdAt: z.string().optional(),
   kind: z.enum(['manual', 'snapshot', 'pre-upgrade']).optional(),
   reason: z.string().optional(),

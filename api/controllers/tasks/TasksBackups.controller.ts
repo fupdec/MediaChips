@@ -13,6 +13,7 @@ import path from 'path'
 import StreamZip from 'node-stream-zip'
 import fse from 'fs-extra'
 import {createLibraryBackup, stageLibraryBackup, replaceLibraryFromStage} from '../../services/libraryBackup'
+import {isDatabaseOnlyBackup} from '../../services/libraryBackupContents'
 import {snapshotBeforeRisk} from '../../services/librarySnapshots'
 import {autoBackupFile, isAutoBackupId, listAutoBackups, manualBackupCreatedAt, stageAutoBackup} from '../../services/autoBackups'
 import { getDatabaseManager } from '../../../app/server/databaseRegistry'
@@ -56,6 +57,9 @@ export default function (app: Express, db: ApiDb) {
 
   const createBackup = async function (req: ApiRequest, res: ApiResponse) {
     try {
+      const mode = req.query?.databaseOnly
+      if (mode !== undefined && mode !== 'true' && mode !== 'false') throw new HttpError(400, 'Invalid backup mode')
+      const databaseOnly = mode === 'true'
       const name = new Date().toISOString().replace(/[:]/g, '-') + '-' + crypto.randomUUID()
       const target = targetFor(req)
       if (runningBackups.has(target.root)) throw new HttpError(409, 'A backup of this library is already being created')
@@ -63,7 +67,7 @@ export default function (app: Express, db: ApiDb) {
       try {
         const sqlite = target.active ? db.sqlite : new Database(path.join(target.root, 'db.sqlite'), {readonly: true, fileMustExist: true})
         try {
-          await createLibraryBackup(sqlite, target.root, path.join(target.root, 'backups', name + '.zip'))
+          await createLibraryBackup(sqlite, target.root, path.join(target.root, 'backups', name + '.zip'), {databaseOnly})
         } finally { if (!target.active) sqlite.close() }
       } finally { runningBackups.delete(target.root) }
       sendOk(res)
@@ -88,6 +92,7 @@ export default function (app: Express, db: ApiDb) {
         size: (filestats.size / 1024 / 1024).toFixed(2),
         createdAt: manualBackupCreatedAt(fileName, filestats.mtimeMs),
         kind: 'manual',
+        ...(isDatabaseOnlyBackup(pathToFile) ? {databaseOnly: true} : {}),
       }
       backups.push(info)
     })

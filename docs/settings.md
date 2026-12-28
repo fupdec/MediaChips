@@ -30,6 +30,8 @@ virtualization preference is no longer shown or used by the card grid.
   import options and metadata transfer.
 - **Data & backups**: library creation/switching, backups and restore, data folder
   and change history. The **Manage backups** button opens backup management in a dialog.
+  The dropdown attached to either **Create backup** button creates a manual backup containing only the database.
+  Restoring it keeps the library's current images and media.
 - **Plugins**: installation, permissions, status, enabling/disabling, removal,
   and all plugin settings, including scrapers and Plex/Emby/Jellyfin/Stash imports.
   An enabled plugin's card links to its settings at their current location.

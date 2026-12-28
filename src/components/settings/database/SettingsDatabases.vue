@@ -22,23 +22,30 @@
         {{ t('settings_labels.database.add_new_database') }}
       </v-btn>
 
-      <v-btn
+      <BackupCreateButton
         v-if="activeDatabase"
-        id="database_create_backup"
-        color="success"
-        rounded="pill"
         variant="tonal"
-        class="databases__backup-btn pr-4"
         :loading="creatingBackup"
         :disabled="backupLock.blocked.value"
-        v-tooltip:top="{text: backupLock.blockedHint.value, disabled: creatingBackup || !backupLock.blocked.value}"
-        @click="createActiveBackup(activeDatabase)"
+        @create="createActiveBackup(activeDatabase, $event)"
       >
-        <v-icon :icon="backupJustCreated ? 'mdi-check' : 'mdi-content-save-plus-outline'" start/>
-        {{ backupJustCreated
-          ? t('settings_labels.database.backup_created')
-          : t('settings_labels.database.create_backup_now') }}
-      </v-btn>
+        <v-btn
+          id="database_create_backup"
+          color="success"
+          rounded="pill"
+          variant="tonal"
+          class="databases__backup-btn pr-4"
+          :loading="creatingBackup"
+          :disabled="backupLock.blocked.value"
+          v-tooltip:top="{text: backupLock.blockedHint.value, disabled: creatingBackup || !backupLock.blocked.value}"
+          @click="createActiveBackup(activeDatabase)"
+        >
+          <v-icon :icon="backupJustCreated ? 'mdi-check' : 'mdi-content-save-plus-outline'" start/>
+          {{ backupJustCreated
+            ? t('settings_labels.database.backup_created')
+            : t('settings_labels.database.create_backup_now') }}
+        </v-btn>
+      </BackupCreateButton>
 
       <v-btn
         v-if="databases.length"
@@ -327,6 +334,7 @@ import {getApiErrorMessage, getErrorResponseData} from '@/types/vue'
 
 import StorageSummary from './StorageSummary.vue'
 import SettingsBackups from './SettingsBackups.vue'
+import BackupCreateButton from './BackupCreateButton.vue'
 const backupsDialog = ref<InstanceType<typeof SettingsBackups> | null>(null)
 
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
@@ -574,10 +582,10 @@ function shareOf(id: string): number | null {
 }
 
 /* actions */
-async function createActiveBackup(item: DatabaseEntry) {
+async function createActiveBackup(item: DatabaseEntry, databaseOnly = false) {
   if (backupLock.blocked.value) return
   backupJustCreated.value = false
-  const created = await runLibraryBackupTask({databaseId: item.id, name: item.name, t})
+  const created = await runLibraryBackupTask({databaseId: item.id, name: item.name, t, databaseOnly})
   if (!created) return
   // Bump the counter right away; the size refresh below confirms it.
   dbBackupCounts.value = {
@@ -1160,10 +1168,14 @@ watch(databases, loadDatabaseSizes)
 }
 
 .databases__backup-btn {
-  transition: background-color .2s ease, transform .15s ease;
+  transition: background-color .2s ease;
 }
 
-.databases__backup-btn:active {
+.databases__toolbar :deep(.backup-create-button) {
+  transition: transform .15s ease;
+}
+
+.databases__toolbar :deep(.backup-create-button:has(.databases__backup-btn:active)) {
   transform: scale(.97);
 }
 

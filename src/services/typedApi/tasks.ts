@@ -429,8 +429,10 @@ export const tasksApi = {
     }))
   },
 
-  createBackup(databaseId?: string) {
-    return apiClient.get(API_ROUTES.tasksBackupsCreateBackup, {params: {databaseId}})
+  createBackup(databaseId?: string, options: {databaseOnly?: boolean} = {}) {
+    return apiClient.get(API_ROUTES.tasksBackupsCreateBackup, {
+      params: {databaseId, ...(options.databaseOnly ? {databaseOnly: 'true'} : {})},
+    })
   },
 
   deleteBackup(body: BackupNamePayload, databaseId?: string) {

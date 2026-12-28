@@ -258,6 +258,8 @@ export interface BackupEntry {
   path?: string
   /** An automatic copy of the database only (scheduled snapshot or pre-upgrade copy). */
   auto?: boolean
+  /** A ZIP archive that holds only the database; restoring it keeps the current pictures and media. */
+  databaseOnly?: boolean
   /** ISO time the backup was made (from its name, or the file time for names of unknown shape). */
   createdAt?: string
   /** A full ZIP backup, a scheduled or pre-operation snapshot, or the copy made before an upgrade. */
