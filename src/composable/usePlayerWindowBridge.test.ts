@@ -1,7 +1,7 @@
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
 import {ref} from 'vue'
 import {usePlayerWindowBridge} from '@/composable/usePlayerWindowBridge'
-import {clearAuthToken, getAuthToken} from '@/services/authSession'
+import {clearAuthToken, getAuthToken, getMediaToken} from '@/services/authSession'
 import type { MediaItem } from '@/types/stores'
 import type { ElectronBridgeAPI } from '@shared/electron/ipc'
 
@@ -187,7 +187,7 @@ describe('usePlayerWindowBridge', () => {
     appState.isLocked = true
     const onPlayVideo = vi.fn()
     usePlayerWindowBridge().attach({onPlayVideo, onStopPlaying: vi.fn()})
-    const play = (id: number) => listeners.get('play-video')?.(null, {video: {id}, videos: [], time: 0, authToken: 'session-1'})
+    const play = (id: number) => listeners.get('play-video')?.(null, {video: {id}, videos: [], time: 0, authToken: 'session-1', mediaToken: 'media-' + id})
 
     try {
       play(1)
@@ -200,6 +200,7 @@ describe('usePlayerWindowBridge', () => {
 
       // Stopped while the session is still being set up: the video must not start afterwards.
       play(2)
+      expect(getMediaToken()).toBe('media-2')
       listeners.get('stop-playing-video')?.()
       configReady()
       await new Promise((resolve) => setTimeout(resolve))

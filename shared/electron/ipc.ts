@@ -6,6 +6,8 @@ export const IPC_SEND_CHANNELS = [
   'getItemsFromDb',
   'updateVideoFrames',
   'removeEntitiesFromState',
+  'showInLibrary',
+  'playerMediaChange',
   'stop-playing-video',
   'setFullScreen',
   'player-ready',
@@ -70,6 +72,8 @@ export const IPC_ON_CHANNELS = [
   'getItemsFromDb',
   'updateVideoFrames',
   'removeEntitiesFromState',
+  'showInLibrary',
+  'playerMediaChange',
   'stop-playing-video',
   'config',
   'maximize',
@@ -223,6 +227,17 @@ export interface RemoveEntitiesPayload {
   type?: string
 }
 
+export type PlayerMediaChange =
+  | {kind: 'patch'; id: number; patch: Record<string, unknown>}
+  | {kind: 'remove'; ids: number[]}
+
+/** Card the separate player window asks the main window to show. */
+export interface ShowInLibraryPayload {
+  id: number
+  mediaTypeId?: number
+  name?: string
+}
+
 export interface UpdaterState {
   state: string
   manualInstall?: boolean
@@ -352,6 +367,8 @@ export interface IpcSendPayloads {
   getItemsFromDb: GetItemsFromDbEvent
   updateVideoFrames: number | string
   removeEntitiesFromState: RemoveEntitiesPayload
+  playerMediaChange: PlayerMediaChange
+  showInLibrary: ShowInLibraryPayload
   'stop-playing-video': void
   setFullScreen: boolean
   'player-ready': void
@@ -372,6 +389,8 @@ export type IpcOnPayload<C extends IpcOnChannel> =
   C extends 'getItemsFromDb' ? GetItemsFromDbEvent :
   C extends 'updateVideoFrames' ? number | string :
   C extends 'removeEntitiesFromState' ? RemoveEntitiesPayload :
+  C extends 'playerMediaChange' ? PlayerMediaChange :
+  C extends 'showInLibrary' ? ShowInLibraryPayload :
   C extends 'zoom-changed' ? number :
   C extends 'updater:status' ? UpdaterState :
   C extends 'deviceDownload:status' ? DeviceDownloadStatus :

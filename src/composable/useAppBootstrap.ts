@@ -57,7 +57,11 @@ import {
 } from '@/utils/windowFocus'
 import {debounce} from '@/utils/debounce'
 import {subscribeElectronIpc} from '@/utils/electronIpc'
+import {relayLibraryEdits, applyPlayerMediaChange} from '@/composable/playerMediaSync'
+import {usePlayerStore} from '@/stores/player'
+import type {PlayerMediaChange} from '@shared/electron/ipc'
 import {subscribeItemsListIpcRelay} from '@/composable/itemsListIpcRelay'
+import {subscribeShowInLibraryRelay, useShowInLibrary} from '@/composable/useShowInLibrary'
 import {useWindowMaximizedState} from '@/utils/windowMaximizedState'
 import {useIdleAutoLock} from '@/composable/useIdleAutoLock'
 import {formatStartupMark, resolveStartupT0} from '@shared/startupTimeline'
@@ -97,7 +101,8 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   const dialogsStore = useDialogsStore()
   const operationsStore = useOperationsStore()
   const eventBus = useEventBus()
-  const listSync = useItemsListSync()
+  const listSync = useItemsListSync({fromPlayer: true})
+  const {showInLibrary} = useShowInLibrary()
   const appShell = useAppShell()
   const {init: initAppUpdater} = useAppUpdater()
   const {runSystemMenuAction} = useSystemMenuActions({
@@ -381,7 +386,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   const handleUpdateVideoFramesImpl = (id: number): void => {
-    itemsStore.refreshThumb(id, {broadcast: false})
+    itemsStore.refreshThumb(id)
   }
 
   const handleUpdateVideoFrames: Handler = (event) => {
@@ -399,6 +404,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   let unsubscribeWindowFocus: (() => void) | void | undefined
   let stopWindowBackgroundClassSync: (() => void) | undefined
   let unsubscribeItemsListRelay: (() => void) | undefined
+  let unsubscribeShowInLibrary: (() => void) | undefined
   let thumbBroadcastChannel: BroadcastChannel | null = null
   let markImageChannel: BroadcastChannel | null = null
   let unbindMarkImageRelay: (() => void) | null = null
@@ -452,22 +458,41 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
     unsubscribeWindowFocus = undefined
   }
 
+  let unsubscribeLibraryEdits: (() => void) | undefined
   function setupPlayerElectronListeners(): void {
     if (!store.isElectron || playerElectronListenersRegistered) return
 
     playerElectronListenersRegistered = true
+    if (isPlayerWindow.value) {
+      const player = usePlayerStore()
+      unsubscribeLibraryEdits = subscribeElectronIpc('playerMediaChange', data => {
+        applyPlayerMediaChange(player, data as PlayerMediaChange)
+      })
+      bindThumbBroadcast()
+    } else {
+      unsubscribeLibraryEdits = relayLibraryEdits(itemsStore)
+    }
     unsubscribeItemsListRelay = subscribeItemsListIpcRelay({
       getItemsFromDb: (event) => listSync.getItemsFromDb(event),
       updateVideoFrames: (id) => itemsStore.refreshThumb(id, {broadcast: false}),
       removeEntitiesFromState: (event) => listSync.removeEntitiesFromState(event),
     })
+    if (!isPlayerWindow.value) {
+      unsubscribeShowInLibrary = subscribeShowInLibraryRelay((payload) => {
+        if (!store.isLocked) void showInLibrary(payload)
+      })
+    }
 
     window.addEventListener('resize', saveWindowSize)
   }
 
   function teardownPlayerElectronListeners(): void {
+    unsubscribeLibraryEdits?.()
+    unsubscribeLibraryEdits = undefined
     unsubscribeItemsListRelay?.()
     unsubscribeItemsListRelay = undefined
+    unsubscribeShowInLibrary?.()
+    unsubscribeShowInLibrary = undefined
     playerElectronListenersRegistered = false
   }
 
@@ -505,6 +530,12 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
   }
 
   let unbindNowPlayingMedia: (() => void) | null = null
+
+  function bindThumbBroadcast() {
+    if (thumbBroadcastChannel || typeof BroadcastChannel === 'undefined') return
+    thumbBroadcastChannel = new BroadcastChannel(THUMB_BROADCAST_CHANNEL)
+    thumbBroadcastChannel.addEventListener('message', handleThumbBroadcast)
+  }
 
   // Separate-player playback lives in another window's Pinia store; mirror its media id for grid cards.
   function bindNowPlayingMediaRelay(): void {
@@ -805,10 +836,7 @@ export function useAppBootstrap({isPlayerWindow, appZoom}: UseAppBootstrapOption
       bindMarkImageRelay()
       bindNowPlayingMediaRelay()
 
-      if (typeof BroadcastChannel !== 'undefined') {
-        thumbBroadcastChannel = new BroadcastChannel(THUMB_BROADCAST_CHANNEL)
-        thumbBroadcastChannel.addEventListener('message', handleThumbBroadcast)
-      }
+      bindThumbBroadcast()
     } finally {
       if (authenticated && !isAppReady.value) {
         await markAppReady()

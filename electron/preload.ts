@@ -21,6 +21,8 @@ const validOnChannels = [...IPC_ON_CHANNELS]
 const payloadObjectChannels = new Set([
   'getItemsFromDb',
   'removeEntitiesFromState',
+  'showInLibrary',
+  'playerMediaChange',
 ])
 
 function includesChannel(channels: readonly string[], channel: string): boolean {
@@ -42,6 +44,8 @@ let pendingPlayVideo: unknown = null
 const playVideoListeners = new Set<PlayVideoListener>()
 let pendingMenuAction: string | null = null
 const menuActionListeners = new Set<MenuActionListener>()
+
+ipcRenderer.on('stop-playing-video', () => { pendingPlayVideo = null })
 
 ipcRenderer.on('play-video', (_event: IpcRendererEvent, ...args: unknown[]) => {
   const data = args.length > 0 ? args[0] : null;

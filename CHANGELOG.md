@@ -141,6 +141,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
 
+- The separate player follows library edits, removals and preview changes, refreshes media credentials on reopen and cancels queued playback when closed during startup.
+
+- Show in library in the separate player window now opens the card in the main window instead of getting stuck on the startup screen.
+
 - Settings subsections stay below the sticky active category when hovered or focused.
 
 - Links to backup management now highlight the Manage backups button.

@@ -1,4 +1,4 @@
-import {ref, computed, watch, inject, nextTick, onMounted, onBeforeUnmount} from 'vue'
+import {ref, computed, watch, inject, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute} from 'vue-router'
 import {useDisplay} from 'vuetify'
@@ -32,8 +32,7 @@ import {
 import {PLAYER_SESSION_KEY, type PlayerSessionContext} from '@/composable/usePlayerSession'
 import {usePlayerTrim} from '@/composable/usePlayerTrim'
 import {maybeRefillSimilarRadio} from '@/services/similarRadio'
-import {useOpenMediaList} from '@/utils/openMediaList'
-import {findItemElementById} from '@/composable/useBrowserLayoutHotkeys'
+import {useShowInLibrary} from '@/composable/useShowInLibrary'
 import type { MediaItem } from '@/types/stores'
 import type { PlayerMark, PlayVideoSwitch } from '@/types/player'
 
@@ -67,7 +66,7 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
   const route = useRoute()
   const {xs, xl, mdAndDown, smAndDown} = useDisplay()
   const {t} = useI18n()
-  const {openMediaList} = useOpenMediaList()
+  const {showInLibrary: openInLibrary} = useShowInLibrary()
   const trim = usePlayerTrim(session)
 
   const editingComponent = ref<VideoEditComponentRef | null>(null)
@@ -376,28 +375,21 @@ export function usePlayerTransport({emit, jumpToMark}: UsePlayerTransportOptions
     const id = Number(current.id)
     if (!Number.isFinite(id) || id <= 0) return
 
-    const mediaTypeId = current.mediaTypeId != null
-      ? Number(current.mediaTypeId)
-      : getDefaultMediaTypeId(appStore.mediaTypes)
+    const request = {
+      id,
+      ...(current.mediaTypeId != null ? {mediaTypeId: Number(current.mediaTypeId)} : {}),
+      ...(current.name ? {name: String(current.name)} : {}),
+    }
+
+    // Navigating here would turn the player window into a main window that never boots
+    // (endless splash). Electron shows the card in the real one and closes this window.
+    if (is_separate_window.value) {
+      window.electronAPI?.send('showInLibrary', request)
+      return
+    }
 
     emit('close')
-
-    await openMediaList({
-      mediaTypeId: mediaTypeId != null ? Number(mediaTypeId) : undefined,
-      ids: [id],
-      scope: {
-        kind: 'fromPlayer',
-        label: current.name ? String(current.name) : undefined,
-      },
-    })
-
-    itemsStore.selection = [id]
-    itemsStore.selected_last = id
-    await nextTick()
-    requestAnimationFrame(() => {
-      const el = findItemElementById(id)
-      if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'})
-    })
+    await openInLibrary(request)
   }
 
   const updateVideoInfo = async () => {

@@ -1,3 +1,4 @@
+import {mediaIpcPayload} from '@/utils/mediaIpcPayload'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -55,7 +56,7 @@ export function usePlayerWindowBridge({
     }
 
     if (isPlayerWindow.value && window.electronAPI?.send) {
-      window.electronAPI.send('getItemsFromDb', data)
+      window.electronAPI.send('getItemsFromDb', mediaIpcPayload(data))
     } else {
       listSync.getItemsFromDb(data)
     }
@@ -78,7 +79,8 @@ export function usePlayerWindowBridge({
   /** Take over the main window's login before the first request for the video. */
   const adoptSession = async (token: string, mediaToken?: string) => {
     const changed = getAuthToken() !== token
-    if (changed) setAuthToken(token, mediaToken)
+    // Media credentials can rotate independently of the login session.
+    setAuthToken(token, mediaToken)
     try {
       await refreshLockedConfig()
     } catch (error) {
@@ -94,6 +96,7 @@ export function usePlayerWindowBridge({
 
     if (window.electronAPI?.on) {
       let latestPlay = 0
+      cleanups.push(() => { latestPlay++ })
       const handlePlayVideo = async (...args: unknown[]) => {
         const data = args[1] as PlayVideoPayload | undefined
         const play = ++latestPlay

@@ -1,3 +1,4 @@
+import {mediaIpcPayload} from '@/utils/mediaIpcPayload'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { getAuthToken, getMediaToken } from '@/services/authSession'
 
@@ -15,7 +16,7 @@ export function openSeparatePlayer(data: Record<string, unknown>): boolean {
   // server refuses it the video.
   const authToken = getAuthToken()
   const mediaToken = getMediaToken()
-  window.electronAPI.send('open-player', authToken ? {...data, authToken, mediaToken} : data)
+  window.electronAPI.send('open-player', mediaIpcPayload(authToken ? {...data, authToken, mediaToken} : data))
   return true
 }
 

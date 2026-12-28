@@ -83,6 +83,7 @@ export function createPlayerWindowController(deps: {
   }
 
   function stopPlayerPlayback() {
+    pendingPlayerPayload = null
     if (player && !player.isDestroyed()) {
       player.webContents.send('stop-playing-video')
     }
@@ -274,9 +275,7 @@ export function createPlayerWindowController(deps: {
       showPlayerWindow(player)
     })
 
-    ipcMain.on('stop-playing-video', () => {
-      player?.webContents.send('stop-playing-video')
-    })
+    ipcMain.on('stop-playing-video', stopPlayerPlayback)
 
     ipcMain.on('setFullScreen', () => {
       player?.setFullScreen(false)

@@ -433,16 +433,18 @@ const appLifecycle = createAppLifecycleController({
   startupT0,
 })
 
+function focusMainWindow() {
+  const win = mainWindow.getWindow()
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
 registerWindowChromeIpc({
   getMainWindow: () => mainWindow.getWindow(),
   getPlayerWindow: () => playerWindow.getWindow(),
-  focusMainWindow: () => {
-    const win = mainWindow.getWindow()
-    if (!win || win.isDestroyed()) return
-    if (win.isMinimized()) win.restore()
-    win.show()
-    win.focus()
-  },
+  focusMainWindow,
   setWebContentsZoomFactor,
   beforeRelaunch: () => { apiSupervisor.stop() },
   restartBackend: () => restartBackendAndWait(30000),
@@ -450,7 +452,12 @@ registerWindowChromeIpc({
 registerShellIpc({ log: devLog })
 registerDeviceDownloadIpc()
 registerMediaDragIpc()
-registerBridgeIpc({ getMainWindow: () => mainWindow.getWindow() })
+registerBridgeIpc({
+  getMainWindow: () => mainWindow.getWindow(),
+  getPlayerWindow: () => playerWindow.getWindow(),
+  closePlayer: () => playerWindow.closePlayer(),
+  focusMainWindow,
+})
 
 powerMonitor.on('resume', () => {
   void ensureBackendAfterResume()
