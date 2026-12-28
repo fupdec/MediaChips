@@ -103,7 +103,9 @@ export function categoryPathLabel(metaId: number, all: MetaLike[]): string {
   return createCategoryPathLabel(all)(metaId)
 }
 
-export function leafCategoryOptions(all: MetaLike[]): Array<MetaLike & {pickerTitle: string}> {
+export type LeafCategoryOption = MetaLike & {pickerTitle: string}
+
+export function leafCategoryOptions(all: MetaLike[]): LeafCategoryOption[] {
   const pathLabel = createCategoryPathLabel(all)
   return flattenTagCategories(all)
     .filter((row) => !row.isGroup)

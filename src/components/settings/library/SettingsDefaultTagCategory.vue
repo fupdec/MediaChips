@@ -46,14 +46,13 @@ import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {setOption} from '@/services/settingsService'
 import {getDefaultTagCategoryId} from '@/services/ensureStarterMeta'
-import {leafCategoryOptions} from '@/utils/tagCategoryTree'
-import type {Meta} from '@/types/stores'
+import {leafCategoryOptions, type LeafCategoryOption} from '@/utils/tagCategoryTree'
 
 const {t} = useI18n()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 
-const selectedMeta = ref<Meta | null>(null)
+const selectedMeta = ref<LeafCategoryOption | null>(null)
 
 const arrayMetas = computed(() =>
   leafCategoryOptions(appStore.meta || []),
@@ -67,7 +66,7 @@ function syncFromSettings() {
   selectedMeta.value = arrayMetas.value.find((meta) => Number(meta.id) === resolvedId) || null
 }
 
-function onMetaChange(meta: Meta | null) {
+function onMetaChange(meta: LeafCategoryOption | null) {
   if (!meta?.id) {
     syncFromSettings()
     return
