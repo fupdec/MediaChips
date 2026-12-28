@@ -184,6 +184,8 @@ const {
 
 const show = ref(false)
 const isDownloading = ref(false)
+// A running check or download keeps sending progress; it must not reopen a toast the user hid.
+const hiddenState = ref('')
 const releasesUrl = 'https://github.com/fupdec/MediaChips/releases/latest'
 
 const message = computed(() => {
@@ -289,11 +291,11 @@ const snackbarTimeout = computed(() => {
 })
 
 const showDismiss = computed(() => (
-  ['available', 'available-manual', 'downloaded', 'downloaded-manual', 'error', 'up-to-date', 'disabled'].includes(status.value.state)
+  ['checking', 'downloading', 'available', 'available-manual', 'downloaded', 'downloaded-manual', 'error', 'up-to-date', 'disabled'].includes(status.value.state)
 ))
 
 const dismissLabel = computed(() => (
-  status.value.state === 'up-to-date' ? t('common.close') : t('auto_update.later')
+  ['checking', 'downloading', 'up-to-date'].includes(status.value.state) ? t('common.close') : t('auto_update.later')
 ))
 
 const showSkipVersion = computed(() => (
@@ -386,6 +388,9 @@ const showFallbackDownload = computed(() => (
 ))
 
 watch(status, (value) => {
+  if (value.state === hiddenState.value) return
+  hiddenState.value = ''
+
   if (!lastCheckManual.value) {
     if (['available', 'available-manual', 'downloading', 'downloaded', 'downloaded-manual', 'error'].includes(value.state)) {
       show.value = true
@@ -417,6 +422,10 @@ function handleRetry() {
 
 function handleDismiss() {
   show.value = false
+  if (['checking', 'downloading'].includes(status.value.state)) {
+    hiddenState.value = status.value.state
+    return
+  }
   dismiss()
 }
 

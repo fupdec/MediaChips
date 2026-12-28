@@ -133,8 +133,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A filters or appearance button is highlighted only where it is in charge: a panel left open in the scrolled-away control deck no longer lights up its button in the app bar.
 - Sort and group menus opened in the app bar close when you scroll back to the control deck, and no longer reopen by themselves on the next scroll down.
 - The F hotkey and the filters command work like the filter button in the app bar: filters left open in the scrolled-away control deck are shown first instead of being closed out of sight.
+- Pop-up notifications no longer cover the filters, appearance, sort and group panels opened from the app bar: while one is open they shrink to small icons at the bottom right. Click an icon to expand that notification. Errors wait as icons until the panel is closed.
+- On phones pop-up notifications are always small icons, so they no longer cover the page. Tap an icon to expand that notification.
 - A long filters or appearance panel that stays under the app bar scrolls inside instead of running past the bottom of the screen.
 - Opening filters or appearance from the quick actions no longer moves the page when the panel is already in view.
+- Every notification can be hidden with a button, including the running processes one, update check and download, and offline copy messages. Hiding does not stop the process.
+
 - Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
 
 - Settings subsections stay below the sticky active category when hovered or focused.

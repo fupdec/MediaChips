@@ -1,9 +1,25 @@
 <template>
+  <NotificationIcon
+    v-if="micro"
+    @click="expand"
+    @mouseenter="hovered = true"
+    @mouseleave="hovered = false"
+    @focus="focused = true"
+    @blur="focused = false"
+    :icon="notification.icon"
+    :color="notification.color"
+    :label="iconLabel($t('common.error'))"
+    :progress="hasDownloadProgress ? downloadProgress : null"
+    :data-critical="notification.type === 'error' || undefined"
+  />
+
   <v-card
+    v-else
     ref="cardRef"
     @pointerdown="onSwipePointerDown"
-    @mouseenter="stopTimer"
-    @mouseleave="resumeTimer"
+    @mouseenter="hovered = true"
+    @mouseleave="hovered = false"
+    @focusout="onCardFocusOut"
     @click="onCardClick"
     class="notification"
     :data-critical="notification.type === 'error' || undefined"
@@ -111,8 +127,9 @@
 </template>
 
 <script setup lang="ts">
-import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
+import {inlineHtmlToText, sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, onMounted, onUnmounted, watch} from 'vue'
+import NotificationIcon from '@/components/app/NotificationIcon.vue'
 import {useSettingsStore} from '@/stores/settings'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useSwipeToDismiss} from '@/composable/useSwipeToDismiss'
@@ -159,11 +176,23 @@ dayjs.locale(locale)
 
 const props = defineProps<{
   notification: PoolNotification
+  /** Show only an icon; a click on it asks the owner to expand the notification. */
+  micro?: boolean
+  /** An error does not time out as an icon for now: the panel next to it has the user's attention. */
+  keepErrors?: boolean
 }>()
+const emit = defineEmits<{expand: []}>()
+
+const ICON_LABEL_MAX = 200
 
 const cardRef = ref<{ $el?: HTMLElement } | null>(null)
 const progress = ref(100)
 const collapsed = ref(true)
+const hovered = ref(false)
+/** Keyboard focus is on the icon, or on the card it has just been expanded to. */
+const focused = ref(false)
+/** How the icon was activated, until the card replaces it. */
+let expandedBy: 'pointer' | 'keyboard' | null = null
 let rafId = 0
 let periodMs = 5000
 let endsAt = 0
@@ -182,6 +211,29 @@ const notificationClick = computed(() => {
   const click = props.notification.click
   return typeof click === 'function' ? click : null
 })
+
+const iconLabel = (errorWord: string) => {
+  const {type, title, text, shortText} = props.notification
+  const parts = [
+    type === 'error' ? errorWord : '',
+    title || shortText || '',
+    inlineHtmlToText(text),
+    hasDownloadProgress.value ? `${Math.round(downloadProgress.value)}%` : '',
+  ].filter(Boolean)
+  const label = [...new Set(parts)].join(' · ')
+  return label.length > ICON_LABEL_MAX ? `${label.slice(0, ICON_LABEL_MAX)}…` : label
+}
+
+const expand = (event: MouseEvent) => {
+  // Enter and Space on a button come as a click with no pointer clicks counted.
+  expandedBy = event.detail === 0 ? 'keyboard' : 'pointer'
+  emit('expand')
+}
+
+const onCardFocusOut = (event: FocusEvent) => {
+  const card = event.currentTarget as HTMLElement | null
+  if (!card?.contains(event.relatedTarget as Node | null)) focused.value = false
+}
 
 const closeNotification = () => {
   notificationsStore.closeNotification(props.notification.id)
@@ -209,6 +261,7 @@ const {
   swipeClass,
   onPointerDown: onSwipePointerDown,
   bindWheel,
+  unbindWheel,
   resolveEl,
 } = useSwipeToDismiss(() => {
   // Swipe away from the toast pool removes the toast (same as auto-timeout / X).
@@ -312,8 +365,15 @@ const runTimer = () => {
   rafId = requestAnimationFrame(tick)
 }
 
+const errorKept = computed(() => Boolean(props.micro && props.keepErrors && props.notification.type === 'error'))
+
+const paused = computed(() => (
+  hovered.value || focused.value || isDragging.value || offsetX.value > 0 || dismissing.value
+  || errorKept.value
+))
+
 const resumeTimer = () => {
-  if (dismissing.value || isDragging.value || offsetX.value > 0) return
+  if (paused.value) return
   if (isHidden.value) return
   if (!props.notification.timeout || props.notification.timeout <= 0) return
   if (!rafId && progress.value > 0) {
@@ -321,19 +381,45 @@ const resumeTimer = () => {
   }
 }
 
-watch([isDragging, offsetX, dismissing], ([dragging, ox, isDismissing]) => {
-  if (dragging || ox > 0 || isDismissing) {
-    stopTimer()
-    return
-  }
-  resumeTimer()
+// Full time for an error that was kept, whether it comes back as a toast or stays an icon (phones).
+watch(errorKept, (kept) => {
+  if (!kept) progress.value = 100
 })
 
-onMounted(() => {
-  if (!props.notification.hidden && props.notification.timeout && props.notification.timeout > 0) {
-    runTimer()
+watch(paused, (isPaused) => {
+  if (isPaused) stopTimer()
+  else resumeTimer()
+})
+
+const bindCard = () => {
+  const card = resolveEl(cardRef)
+  if (card) bindWheel(card)
+  else unbindWheel()
+  return card
+}
+
+watch(() => props.micro, (micro) => {
+  const card = bindCard()
+  stopTimer()
+  // The element under the pointer or the focus is gone, without mouseleave or blur.
+  hovered.value = false
+  focused.value = false
+  if (!micro) {
+    // Full time to read what was asked for.
+    if (expandedBy) progress.value = 100
+    if (expandedBy === 'keyboard' && card) {
+      focused.value = true
+      card.tabIndex = -1
+      card.focus({preventScroll: true})
+    }
   }
-  bindWheel(resolveEl(cardRef))
+  expandedBy = null
+  resumeTimer()
+}, {flush: 'post'})
+
+onMounted(() => {
+  resumeTimer()
+  bindCard()
 })
 
 onUnmounted(() => {

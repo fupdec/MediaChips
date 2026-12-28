@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {sanitizeInlineHtml, sandboxedPreviewHtml} from './sanitizeHtml'
+import {inlineHtmlToText, sanitizeInlineHtml, sandboxedPreviewHtml} from './sanitizeHtml'
 
 it('puts network restrictions before any preview markup', () => {
   const html = sandboxedPreviewHtml('<img src="https://example.org/">')
@@ -22,5 +22,12 @@ describe('sanitizeInlineHtml', () => {
   it('escapes stray angle brackets and tolerates nullish input', () => {
     expect(sanitizeInlineHtml('a < b > c')).toBe('a &lt; b &gt; c')
     expect(sanitizeInlineHtml(undefined)).toBe('')
+  })
+})
+
+describe('inlineHtmlToText', () => {
+  it('drops the markup and decodes entities', () => {
+    expect(inlineHtmlToText('<b>a</b> &lt;b&gt;<br>c\nd')).toBe('a <b> c d')
+    expect(inlineHtmlToText(undefined)).toBe('')
   })
 })

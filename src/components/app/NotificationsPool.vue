@@ -3,39 +3,67 @@
     class="notifications-pool"
     :class="{
       'notifications-pool--review': reviewStore.active,
-      'notifications-pool--quiet': dialogOpen || isPlayerUiActive,
+      'notifications-pool--quiet': quiet,
+      'notifications-pool--micro': micro,
+      'notifications-pool--bottom': atBottom,
     }"
+    :style="atBottom ? {bottom: microBottom} : undefined"
   >
     <transition name="toast-slide" @before-leave="onBeforeLeave">
       <div
         v-if="taskSummaryItem"
-        ref="taskSummaryEl"
         :key="taskSummaryItem.key"
-        class="task-summary"
-        :class="swipeClass"
-        :style="swipeStyle"
-        @pointerdown="onSwipePointerDown"
+        class="notifications-pool__item"
+        :class="{'notifications-pool__item--expanded': expandedKey === taskSummaryItem.key}"
       >
-        <!-- Decoration that keeps the button look: not focusable and hidden from screen readers. -->
-        <v-btn color="secondary" class="task-summary__icon" variant="tonal" icon tag="div" readonly aria-hidden="true">
-          <v-icon :icon="`mdi-${taskSummaryItem.icon}`"></v-icon>
-        </v-btn>
+        <NotificationIcon
+          v-if="isCollapsed(taskSummaryItem.key)"
+          @click="expandTaskSummary"
+          :icon="taskSummaryItem.icon"
+          :label="`${taskSummaryItem.title} · ${taskSummaryItem.text}`"
+          color="secondary"
+        />
+        <div
+          v-else
+          ref="taskSummaryEl"
+          tabindex="-1"
+          class="task-summary"
+          :class="swipeClass"
+          :style="swipeStyle"
+          @pointerdown="onSwipePointerDown"
+        >
+          <!-- Decoration that keeps the button look: not focusable and hidden from screen readers. -->
+          <v-btn color="secondary" class="task-summary__icon" variant="tonal" icon tag="div" readonly aria-hidden="true">
+            <v-icon :icon="`mdi-${taskSummaryItem.icon}`"></v-icon>
+          </v-btn>
 
-        <div class="task-summary__body">
-          <div class="task-summary__title">{{ taskSummaryItem.title }}</div>
-          <div class="task-summary__text">{{ taskSummaryItem.text }}</div>
-          <div class="task-summary__actions">
-            <v-btn
-              @click="showAll"
-              color="secondary"
-              variant="text"
-              size="small"
-              class="task-summary__action"
-            >
-              <v-icon start>mdi-bell-outline</v-icon>
-              {{ t('appbar.openNotificationsList') }}
-            </v-btn>
+          <div class="task-summary__body">
+            <div class="task-summary__title">{{ taskSummaryItem.title }}</div>
+            <div class="task-summary__text">{{ taskSummaryItem.text }}</div>
+            <div class="task-summary__actions">
+              <v-btn
+                @click="showAll"
+                color="secondary"
+                variant="text"
+                size="small"
+                class="task-summary__action"
+              >
+                <v-icon start>mdi-bell-outline</v-icon>
+                {{ t('appbar.openNotificationsList') }}
+              </v-btn>
+            </div>
           </div>
+
+          <v-btn
+            v-tooltip:top="t('appbar.hideNotification')"
+            @click="hideTaskSummary"
+            :aria-label="t('appbar.hideNotification')"
+            class="task-summary__hide-btn"
+            variant="plain"
+            icon
+          >
+            <v-icon>mdi-minus</v-icon>
+          </v-btn>
         </div>
       </div>
     </transition>
@@ -46,15 +74,35 @@
       class="notifications-pool__stack"
       @before-leave="onBeforeLeave"
     >
-      <Notification
+      <div
         v-for="item in visibleNotificationPoolItems"
         :key="item.key"
-        :notification="item.notification"
-      />
+        class="notifications-pool__item"
+        :class="{'notifications-pool__item--expanded': expandedKey === item.key}"
+      >
+        <Notification
+          @expand="expandedKey = item.key"
+          :notification="item.notification"
+          :micro="isCollapsed(item.key)"
+          :keep-errors="panelShown"
+        />
+      </div>
     </transition-group>
 
+    <v-btn
+      v-if="micro && hiddenUnderCutCount > 0"
+      v-tooltip:top="t('appbar.showAllNotifications', {count: hiddenUnderCutCount})"
+      @click="showAll"
+      :aria-label="t('appbar.showAllNotifications', {count: hiddenUnderCutCount})"
+      class="notifications-pool__more"
+      size="36"
+      icon
+    >
+      +{{ hiddenUnderCutCount }}
+    </v-btn>
+
     <div
-      v-if="hiddenUnderCutCount > 0"
+      v-else-if="hiddenUnderCutCount > 0"
       class="notifications-pool__actions"
     >
       <v-btn
@@ -101,15 +149,19 @@
 </template>
 
 <script setup lang="ts">
-import {computed, nextTick, onUnmounted, ref, watch} from 'vue'
+import {computed, nextTick, onUnmounted, ref, watch, watchEffect} from 'vue'
 import {useNotificationsStore} from '@/stores/notifications'
 import {useReviewModeStore} from '@/stores/reviewMode'
 import {useTasksStore} from '@/stores/tasks'
 import {useI18n} from 'vue-i18n'
+import {useDisplay} from 'vuetify'
+import {appBarPanelShown} from '@/composable/appBarPanels'
 import {useDialogPresence} from '@/composable/useDialogPresence'
+import {useNavigationLayout} from '@/composable/useNavigationLayout'
 import {useSwipeToDismiss} from '@/composable/useSwipeToDismiss'
 import {isPlayerUiActive} from '@/utils/playerShellState'
 import Notification from '@/components/app/Notification.vue'
+import NotificationIcon from '@/components/app/NotificationIcon.vue'
 import type {NotificationInput} from '@/services/notificationService'
 
 type PoolNotification = NotificationInput & {id: number; timestamp?: number; title?: string}
@@ -136,15 +188,38 @@ const tasksStore = useTasksStore()
 const reviewStore = useReviewModeStore()
 const {t} = useI18n()
 const dialogOpen = useDialogPresence()
+const {useBottomBar} = useNavigationLayout()
+const {xs} = useDisplay()
+const quiet = computed(() => dialogOpen.value || isPlayerUiActive.value)
+
+/** Something covers the page, and any panel on it: the pool stays at the top, away from the bottom buttons. */
+const pageCovered = computed(() => quiet.value || reviewStore.active)
+/** A panel or a menu opened from the app bar needs the toasts' corner. */
+const panelShown = computed(() => appBarPanelShown.value && !pageCovered.value)
+/** Icons instead of toasts: next to such a panel, and always on a phone, where a toast covers the content. */
+const micro = computed(() => panelShown.value || xs.value)
+const atBottom = computed(() => micro.value && !pageCovered.value)
+/** The one notification (or the task summary) opened from its icon. */
+const expandedKey = ref<string | null>(null)
+const isCollapsed = (key: string) => micro.value && expandedKey.value !== key
+
+/** Above the bottom navigation and the floating dock. */
+const microBottom = computed(() => (
+  `calc(max(${useBottomBar.value ? 84 : 16}px, var(--floating-bottom-dock-reserve, 0px)) + env(safe-area-inset-bottom, 0px))`
+))
+
 const taskSummaryVisible = ref(false)
 const knownTaskIds = ref(new Set<string>())
 const taskSummaryTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 const taskSummaryEl = ref<HTMLElement | null>(null)
 
+const TASK_SUMMARY_KEY = 'task-summary'
+
 const hideTaskSummary = () => {
   taskSummaryVisible.value = false
   if (taskSummaryTimer.value) clearTimeout(taskSummaryTimer.value)
   taskSummaryTimer.value = null
+  if (expandedKey.value === TASK_SUMMARY_KEY) expandedKey.value = null
 }
 
 const {
@@ -164,10 +239,15 @@ const showTaskSummary = () => {
   resetSwipe()
   taskSummaryVisible.value = true
   if (taskSummaryTimer.value) clearTimeout(taskSummaryTimer.value)
-  taskSummaryTimer.value = setTimeout(() => {
-    taskSummaryVisible.value = false
-    taskSummaryTimer.value = null
-  }, 5000)
+  taskSummaryTimer.value = setTimeout(hideTaskSummary, 5000)
+}
+
+const expandTaskSummary = async (event: MouseEvent) => {
+  expandedKey.value = TASK_SUMMARY_KEY
+  showTaskSummary()
+  await nextTick()
+  // Activated by keyboard: the focused icon is gone.
+  if (event.detail === 0) taskSummaryEl.value?.focus({preventScroll: true})
 }
 
 // While the notifications panel is open new events go straight into its list; toasts would cover it.
@@ -189,7 +269,7 @@ const taskSummaryItem = computed((): TaskSummaryItem | null => {
     const [task] = list
     return {
       kind: 'task-summary',
-      key: 'task-summary',
+      key: TASK_SUMMARY_KEY,
       title: task.title || t('appbar.processStarted'),
       text: task.subtitle
         ? `${t('appbar.processStarted')} · ${task.subtitle}`
@@ -202,7 +282,7 @@ const taskSummaryItem = computed((): TaskSummaryItem | null => {
   const more = list.length - shown.length
   return {
     kind: 'task-summary',
-    key: 'task-summary',
+    key: TASK_SUMMARY_KEY,
     title: t('appbar.activeProcessesTitle', {count: list.length}),
     text: shown.length
       ? [...shown, ...(more > 0 ? [t('appbar.activeProcessesMore', {count: more})] : [])].join(' · ')
@@ -220,17 +300,26 @@ const notificationPoolItems = computed((): NotificationPoolItem[] =>
   })),
 )
 
-/** Max 2 pool slots total (task summary counts as one). */
+/** Pool slots, the task summary counts as one. Icons are small, so more of them fit in a row. */
+const maxPoolItems = computed(() => micro.value ? 4 : 2)
+
 const visibleNotificationPoolItems = computed((): NotificationPoolItem[] => {
-  const maxNotifications = taskSummaryItem.value ? 1 : 2
-  return notificationPoolItems.value.slice(0, maxNotifications)
+  const maxNotifications = maxPoolItems.value - (taskSummaryItem.value ? 1 : 0)
+  const items = notificationPoolItems.value
+  if (!micro.value) return items.slice(0, maxNotifications)
+  // Neither the expanded notification nor an error may drop behind the "+N" button.
+  const rank = (item: NotificationPoolItem) => (
+    item.key === expandedKey.value ? 0 : item.notification.type === 'error' ? 1 : 2
+  )
+  const shown = new Set([...items].sort((a, b) => rank(a) - rank(b)).slice(0, maxNotifications))
+  return items.filter(item => shown.has(item))
 })
 
 const poolItemsCount = computed(() => (
   (taskSummaryItem.value ? 1 : 0) + notificationPoolItems.value.length
 ))
 
-const hiddenUnderCutCount = computed(() => Math.max(0, poolItemsCount.value - 2))
+const hiddenUnderCutCount = computed(() => Math.max(0, poolItemsCount.value - maxPoolItems.value))
 
 const showAll = () => {
   hideTaskSummary()
@@ -280,6 +369,16 @@ watch(
   {immediate: true, flush: 'sync'},
 )
 
+watch([micro, panelShown], () => { expandedKey.value = null })
+
+// Room under a full-height panel (control-deck.scss), so that the icons do not lie on its last row.
+const MICRO_SPACE_VAR = '--notifications-micro-space'
+watchEffect(() => {
+  const {style} = document.documentElement
+  if (atBottom.value && poolItemsCount.value > 0) style.setProperty(MICRO_SPACE_VAR, `calc(${microBottom.value} + 44px)`)
+  else style.removeProperty(MICRO_SPACE_VAR)
+})
+
 watch(taskSummaryEl, (el) => {
   if (el) bindWheel(el)
   else unbindWheel()
@@ -323,6 +422,7 @@ watch(
 )
 
 onUnmounted(() => {
+  document.documentElement.style.removeProperty(MICRO_SPACE_VAR)
   if (taskSummaryTimer.value) clearTimeout(taskSummaryTimer.value)
 })
 </script>
@@ -331,7 +431,7 @@ onUnmounted(() => {
 @use "../../assets/styles/notification-card" as card;
 
 // Keep timers running so dismissed overlays do not replay stale messages.
-.notifications-pool--quiet :deep(:is(.notification:not([data-critical]), .task-summary, .notifications-pool__actions)) {
+.notifications-pool--quiet :deep(:is(.notification:not([data-critical]), .notification-icon:not([data-critical]), .task-summary, .notifications-pool__actions, .notifications-pool__more)) {
   display: none !important;
 }
 
@@ -372,6 +472,49 @@ onUnmounted(() => {
   &:empty {
     display: none;
   }
+}
+
+.notifications-pool__item {
+  min-width: 0;
+}
+
+// Only the icons and the expanded card catch the pointer.
+.notifications-pool--micro {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  width: var(--toast-width);
+  padding: 0;
+
+  .notifications-pool__stack {
+    display: contents;
+  }
+
+  .notifications-pool__item--expanded {
+    order: -1;
+    width: 100%;
+  }
+
+  .notifications-pool__item :deep(:is(.notification, .task-summary)) {
+    width: 100%;
+    margin-bottom: 0;
+  }
+}
+
+// Left of the quick action button. The doubled class wins over the phone positions below.
+.notifications-pool.notifications-pool--bottom {
+  top: auto;
+  right: calc(var(--app-inspector-width, 0px) + 88px);
+  max-width: calc(100vw - var(--app-inspector-width, 0px) - 98px);
+}
+
+.notifications-pool__more {
+  pointer-events: all;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
+  border-radius: 10px;
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
 .notifications-pool__actions {
@@ -447,6 +590,16 @@ onUnmounted(() => {
   &__action {
     min-width: 0;
   }
+
+  &__hide-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-size: 12px;
+  }
 }
 
 // Unique name — avoid Vuetify's global slide-x (slides LEFT via translateX(-15px)).
@@ -491,17 +644,12 @@ onUnmounted(() => {
     right: 5px;
     max-width: calc(100vw - 10px);
   }
-
-  // Leave the bell, filter controls and bottom navigation reachable.
-  .notifications-pool:not(.notifications-pool--review):has(.notification--compact) {
-    top: auto;
-    bottom: calc(72px + env(safe-area-inset-bottom));
-  }
 }
 
 @media (max-width: 768px) {
-  // Toasts span the width of a phone: keep the review header with its close button reachable.
-  .notifications-pool--review {
+  // Keep the header with its close button reachable: in the review mode, and in a dialog on a phone.
+  .notifications-pool--review,
+  .notifications-pool--quiet.notifications-pool--micro {
     top: 74px;
     max-height: calc(100vh - 84px);
   }

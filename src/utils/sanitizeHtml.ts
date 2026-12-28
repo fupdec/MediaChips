@@ -34,6 +34,13 @@ function escapeText(value: string): string {
   return value.replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+/** The same text without markup, for tooltips and accessible names. */
+export function inlineHtmlToText(value: unknown): string {
+  const html = sanitizeInlineHtml(value).replace(/<br>/g, ' ')
+  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? ''
+  return text.replace(/\s+/g, ' ').trim()
+}
+
 export function sanitizeInlineHtml(value: unknown): string {
   const source = value == null ? '' : String(value)
   if (!source.includes('<') && !source.includes('>')) return source
