@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getTranscodePlayerStatus, isTranscodeBusy } from '@/utils/playerTranscodeStatus'
+import { getRemoteConnectionStatus, getTranscodePlayerStatus, isTranscodeBusy } from '@/utils/playerTranscodeStatus'
 
 const t = (key: string) => key
 
@@ -87,5 +87,25 @@ describe('isTranscodeBusy', () => {
       ...busyBase,
       usesLiveTranscode: false,
     })).toBe(false)
+  })
+})
+
+describe('getRemoteConnectionStatus', () => {
+  const opening = {
+    webVideoLoading: true, isWebVideo: true, usesCopySource: false, nativeEngine: false,
+    isStreamWaiting: false, mediaOpening: true, paused: true,
+  }
+
+  it('adds measured speed during initial loading even before playback starts', () => {
+    expect(getRemoteConnectionStatus(opening, null, t)).toBe('player.remote_connecting')
+    expect(getRemoteConnectionStatus(opening, 1572864, t)).toBe('player.remote_connecting · 1.5 MB/s')
+  })
+
+  it('shows buffering during startup and after seeking but hides it on user pause', () => {
+    const waiting = {...opening, webVideoLoading: false, isStreamWaiting: true}
+    expect(getRemoteConnectionStatus(waiting, 2048, t)).toBe('player.remote_buffering · 2.0 KB/s')
+    const paused = {...waiting, mediaOpening: false}
+    expect(getRemoteConnectionStatus(paused, 2048, t)).toBe('')
+    expect(getRemoteConnectionStatus({...paused, paused: false}, 2048, t)).toBe('player.remote_buffering · 2.0 KB/s')
   })
 })

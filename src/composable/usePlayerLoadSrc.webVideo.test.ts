@@ -6,6 +6,7 @@ import {typedApi} from '@/services/typedApi'
 import {buildLocalFileUrl, checkFileExists} from '@/services/fileService'
 import {fetchPlayableInfo, buildVideoStreamUrl, buildLiveStreamUrl} from '@/services/transcodeService'
 import {attachWebVideo, disposeWebVideo, prepareWebVideoPlayback} from '@/services/webVideoPlayback'
+import {getMarkImagePath} from '@/utils/markThumb'
 import {createPlayerLoadSrc} from './usePlayerLoadSrc'
 import type {MediaItem, PlayerPlaylistItem} from '@/types/stores'
 import type {PlayerPlaybackSharedState} from './usePlayerLiveSession'
@@ -373,6 +374,46 @@ describe('web video quality changes and recovery', () => {
     expect(attachWebVideo).toHaveBeenCalledWith(video, expect.any(Object), expect.any(Function), expect.any(Function), 38)
     expect(video.currentTime).toBe(38)
     expect(video.play).toHaveBeenCalled()
+  })
+
+  it('shows markers while the stream is still opening and requests them once', async () => {
+    let finish!: (value: unknown) => void
+    vi.mocked(prepareWebVideoPlayback).mockImplementationOnce(() => new Promise(resolve => {finish = resolve}) as never)
+    vi.mocked(typedApi.getMarksForVideo).mockResolvedValue({data: [{id: 100, time: 2}]} as never)
+    const loading = loader.loadSrc(item)
+    await vi.waitFor(() => expect(player.marks.map(mark => mark.id)).toEqual([100]))
+    expect(player.webVideoLoading).toBe(true)
+    expect(player.duration).toBe(100)
+    finish({url: 'http://localhost/video.mp4', kind: 'mp4', title: 'Test', qualities: [], quality: null, adaptive: false})
+    await loading
+    expect(typedApi.getMarksForVideo).toHaveBeenCalledOnce()
+  })
+
+  it('requests markers after opening when the duration is not known in advance', async () => {
+    vi.mocked(typedApi.getVideoMetadata).mockResolvedValue({data: {}} as never)
+    vi.mocked(typedApi.getMarksForVideo).mockImplementationOnce(async () => {
+      expect(video.play).toHaveBeenCalledOnce()
+      return {data: [{id: 100, time: 2}]} as never
+    })
+    await loader.loadSrc(item)
+    await vi.waitFor(() => expect(player.marks.map(mark => mark.id)).toEqual([100]))
+  })
+
+  it('creates marker thumbs of a local file only after playback has started', async () => {
+    const media = {...item, path: '/tmp/movie.mp4'}
+    player.playlist = [{...media, key: '17'} as PlayerPlaylistItem]
+    vi.mocked(fetchPlayableInfo).mockResolvedValue({mode: 'direct', playability: {playable: true}} as never)
+    vi.mocked(typedApi.getMarksForVideo).mockResolvedValue({data: [{id: 100, time: 2}]} as never)
+    vi.mocked(getMarkImagePath).mockReturnValue('/tmp/media/mark.jpg')
+    let play!: () => void
+    vi.mocked(video.play).mockImplementationOnce(() => new Promise(resolve => {play = resolve}))
+    const loading = loader.loadSrc(media)
+    await vi.waitFor(() => expect(video.play).toHaveBeenCalledOnce())
+    expect(player.marks).toHaveLength(1)
+    expect(checkFileExists).not.toHaveBeenCalledWith('/tmp/media/mark.jpg')
+    play()
+    await loading
+    await vi.waitFor(() => expect(checkFileExists).toHaveBeenCalledWith('/tmp/media/mark.jpg'))
   })
 
   it('does not replace current markers with a late response for the previous video', async () => {

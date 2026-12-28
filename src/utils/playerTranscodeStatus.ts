@@ -63,3 +63,25 @@ export function getTranscodePlayerStatus(
 
   return null
 }
+
+interface RemoteConnectionState {
+  webVideoLoading: boolean
+  isWebVideo: boolean
+  usesCopySource: boolean
+  nativeEngine: boolean
+  isStreamWaiting: boolean
+  mediaOpening: boolean
+  paused: boolean
+}
+
+export function getRemoteConnectionStatus(state: RemoteConnectionState, speed: number | null, t: TranslateFn): string {
+  const buffering = (state.isWebVideo || state.usesCopySource || state.nativeEngine)
+    && state.isStreamWaiting && (state.mediaOpening || !state.paused)
+  if (!state.webVideoLoading && !buffering) return ''
+
+  const label = t(state.webVideoLoading ? 'player.remote_connecting' : 'player.remote_buffering')
+  if (speed == null) return label
+  const unit = speed >= 1024 * 1024 ? 'MB' : 'KB'
+  const value = speed / (unit === 'MB' ? 1024 * 1024 : 1024)
+  return `${label} · ${value.toFixed(1)} ${unit}/s`
+}

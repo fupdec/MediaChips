@@ -246,7 +246,7 @@
                 mdi-{{ player.displayStatusIcon }}
               </v-icon>
               <span class="status-text__label" :title="playbackStatusText">
-                <span v-if="player.statusLarge && numberedStatusTitle" class="numbered-title" :aria-label="playbackStatusText">
+                <span v-if="numberedStatusTitle" class="numbered-title" :aria-label="playbackStatusText">
                   <span>{{ numberedStatusTitle.prefix }}</span>
                   <span>{{ numberedStatusTitle.number }}</span>
                   <span>{{ numberedStatusTitle.suffix }}</span>
@@ -329,7 +329,7 @@ import {usePlayerEqualizer} from '@/composable/usePlayerEqualizer'
 import PlayerSubtitles from '@/components/app/player/PlayerSubtitles.vue'
 import PlayerAreaSelect from '@/components/app/player/PlayerAreaSelect.vue'
 import {PLAYER_GAMMA_FILTER_ID, PLAYER_SHARPEN_FILTER_ID} from '@/utils/playerVideoFilters'
-import {getTranscodePlayerStatus, isTranscodeBusy} from '@/utils/playerTranscodeStatus'
+import {getRemoteConnectionStatus, getTranscodePlayerStatus, isTranscodeBusy} from '@/utils/playerTranscodeStatus'
 import {playbackSource} from '@/utils/playbackSource'
 import {
   getRemainingPlaybackSeconds,
@@ -433,9 +433,13 @@ async function openDrivePlayer() {
   if (driveViewUrl.value) await openExternal(driveViewUrl.value)
 }
 
+const remoteDownloadSpeed = useRemotePlaybackSpeed(
+  computed(() => player.value.player),
+  computed(() => player.value.active && (player.value.isWebVideo || player.value.usesCopySource)),
+)
+const remoteConnectionStatus = computed(() => getRemoteConnectionStatus(player.value, remoteDownloadSpeed.value, t))
 const showTranscodeSpinner = computed(() => !player.value.playbackError && (
-  isTranscodeBusy(player.value) || player.value.webVideoLoading
-  || ((player.value.isWebVideo || player.value.usesCopySource || player.value.nativeEngine) && player.value.isStreamWaiting && !player.value.paused)
+  isTranscodeBusy(player.value) || Boolean(remoteConnectionStatus.value)
 ))
 
 const hideCursor = computed(() => shouldHidePlayerCursor({
@@ -444,31 +448,14 @@ const hideCursor = computed(() => shouldHidePlayerCursor({
   hasUpNext: showUpNextOverlay.value,
 }))
 
-const remoteDownloadSpeed = useRemotePlaybackSpeed(
-  computed(() => player.value.player),
-  computed(() => player.value.active && (player.value.isWebVideo || player.value.usesCopySource)),
-)
-const remoteDownloadSpeedText = computed(() => {
-  const speed = remoteDownloadSpeed.value
-  if (speed == null) return ''
-  const unit = speed >= 1024 * 1024 ? 'MB' : 'KB'
-  const value = speed / (unit === 'MB' ? 1024 * 1024 : 1024)
-  return `${value.toFixed(1)} ${unit}/s`
-})
-
-const remoteConnectionStatus = computed(() => {
-  if (player.value.webVideoLoading) return t('player.remote_connecting')
-  if ((player.value.isWebVideo || player.value.usesCopySource || player.value.nativeEngine) && player.value.isStreamWaiting && !player.value.paused) {
-    return t('player.remote_buffering') + (remoteDownloadSpeedText.value ? ` · ${remoteDownloadSpeedText.value}` : '')
-  }
-  return ''
-})
-
 const playbackStatusText = computed(() => showTranscodeSpinner.value
   ? remoteConnectionStatus.value || getTranscodePlayerStatus(player.value, t)?.text || t('player.transcode_preparing')
   : player.value.displayStatusText)
 const numberedPlayingTitle = computed(() => splitNumberedTitle(currentPlaying.value || ''))
-const numberedStatusTitle = computed(() => splitNumberedTitle(playbackStatusText.value || ''))
+// Titles only: the digits of a download speed must not be split like an episode number.
+const numberedStatusTitle = computed(() => !showTranscodeSpinner.value && player.value.statusLarge
+  ? splitNumberedTitle(playbackStatusText.value || '')
+  : null)
 
 const {
   setSurfaceEl,

@@ -139,6 +139,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opening filters or appearance from the quick actions no longer moves the page when the panel is already in view.
 - Every notification can be hidden with a button, including the running processes one, update check and download, and offline copy messages. Hiding does not stop the process.
 
+- The player shows the connection status and download speed while a stream first opens; the opening thumbnail no longer covers them.
+
+- Markers appear on the player timeline right away, while the video or stream is still opening.
+
+- The player keeps the seek bar filled up to the resume position while a video stream loads.
+
 - Tag Spotlight now respects the tag category’s image aspect ratio even when the text beside it wraps.
 
 - The separate player follows library edits, removals and preview changes, refreshes media credentials on reopen and cancels queued playback when closed during startup.

@@ -22,6 +22,21 @@ describe('player timeline layers', () => {
     expect(timeline).not.toMatch(/\.v-slider-track\s*\{[^}]*backdrop-filter/)
   })
 
+  it('paints the loading status above the opening poster and under the controls', () => {
+    const layer = (start: number) => Number(/z-index:\s*(\d+)/.exec(scss.slice(start, scss.indexOf('}', start)))?.[1])
+    const status = layer(scss.indexOf('\n.status-text {'))
+    expect(status).toBeGreaterThan(layer(scss.indexOf('> .player-video-poster {')))
+    expect(status).toBeLessThan(layer(scss.indexOf('> .controls {')))
+  })
+
+  it('keeps played progress visible while stream loading disables the slider', () => {
+    const start = scss.indexOf('&--loading {', scss.indexOf('.timeline-slider {'))
+    const loading = scss.slice(start, scss.indexOf('&--stream.timeline-slider', start))
+    expect(loading).toMatch(/&\.v-input--disabled\s*\{\s*\.v-slider__container\s*\{\s*opacity: 1;/)
+    expect(loading).toMatch(/\.v-slider-track__fill\s*\{\s*background-color: white;/)
+    expect(loading).toMatch(/\.v-slider-track__background\s*\{\s*background-color: var\(--player-seek-track-lane\);/)
+  })
+
   it('gives the lane and mark ranges the thickness of the progress fill', () => {
     const start = scss.indexOf('.timeline-slider {')
     const slider = scss.slice(start, scss.indexOf('&--transcode', start))

@@ -974,6 +974,21 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
 
     // Moving stripes over the not-yet-played part while the stream is loading.
     &--loading {
+      // Vuetify drops the fill and lane colors and dims the track while seeking is disabled.
+      &.v-input--disabled {
+        .v-slider__container {
+          opacity: 1;
+        }
+
+        .v-slider-track__background {
+          background-color: var(--player-seek-track-lane);
+        }
+
+        .v-slider-track__fill {
+          background-color: white;
+        }
+      }
+
       .v-slider-track {
         position: relative;
         overflow: hidden;
@@ -2611,6 +2626,8 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
   position: absolute;
   top: 0;
   left: 0;
+  // Above the opening poster (1), which would otherwise hide the loading status; below the controls (3).
+  z-index: 2;
   font-size: 14px;
   display: flex;
   align-items: center;

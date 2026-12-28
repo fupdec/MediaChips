@@ -99,7 +99,8 @@ export function createPlayerLoadSrc({
     playerStore.resumeRemoteLoadHandler = null
   }
 
-  const getMarks = async (media: MediaItem) => {
+  /** `whenPlaying` postpones only the thumbs, so extracting them does not compete with the opening file. */
+  const getMarks = async (media: MediaItem, whenPlaying?: Promise<void>) => {
     const session = state.transcodeSessionId
     const isStale = () => isLoadSrcStale(session) || playerStore.media?.id !== media.id
     if (media.id <= 0) { playerStore.marks = []; return }
@@ -109,6 +110,8 @@ export function createPlayerLoadSrc({
       playerStore.marks = res.data
       if (usesCopyOrRemoteSource(media)) return
       if (!media?.id || !appStore.mediaPath) return
+      await whenPlaying
+      if (isStale()) return
       for (const mark of res.data) {
         if (isStale()) return
         if (mark.id == null) continue
@@ -293,6 +296,8 @@ export function createPlayerLoadSrc({
     playerStore.bufferedRanges = []
     playerStore.isStreamWaiting = false
     if (!options.preservePlayback) playerStore.marks = []
+    let marksRequested = Boolean(options.preservePlayback)
+    let playbackStarted = () => {}
     if (!options.preservePlayback) {
       playerStore.webVideoQualities = []
       playerStore.webVideoQuality = null
@@ -378,6 +383,11 @@ export function createPlayerLoadSrc({
       const metadataDuration = metadataNumber(playerStore.metadata, 'duration')
       if (metadataDuration != null && metadataDuration > 0) {
         playerStore.duration = metadataDuration
+        // Marks need only the duration, so the timeline shows them while the stream is still opening.
+        if (!marksRequested) {
+          marksRequested = true
+          void getMarks(media, new Promise<void>(resolve => { playbackStarted = resolve }))
+        }
       }
       const playingClip = requestedClip || isClipPlaylistItem(media)
       const segmentStart = getSegmentStart(media) ?? requestedSegmentStart
@@ -547,7 +557,9 @@ export function createPlayerLoadSrc({
       }
       if (isLoadSrcStale(session)) return
       isReady.value = true
-      if (!options.preservePlayback) void getMarks(media)
+      playbackStarted()
+      // Unknown duration: marks could not be placed before the file itself reported it.
+      if (!marksRequested) void getMarks(media)
     } catch (error) {
       if (isLoadSrcStale(session)) return
       playerStore.playbackError = true
