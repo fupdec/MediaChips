@@ -6,6 +6,7 @@ export type WhatsNewAction =
   /** The media list of the default media type (the bare /media route renders an empty page). */
   | {kind: 'media'}
   | {kind: 'pro'}
+  | {kind: 'libraryActions'}
 
 export type WhatsNewHighlight = {
   id: string
@@ -33,6 +34,39 @@ export const MAX_WHATS_NEW_HIGHLIGHTS = 3
  * Add an entry when a release brings something users should discover, not for every fix.
  */
 export const WHATS_NEW_HIGHLIGHTS: WhatsNewHighlight[] = [
+  {
+    id: 'comics',
+    changelogTitle: 'Comics',
+    sinceVersion: '4.0.0',
+    priority: 1,
+    icon: 'book-open-page-variant-outline',
+    titleKey: 'whats_new_highlights.comics_title',
+    bodyKey: 'whats_new_highlights.comics_body',
+    actionKey: 'whats_new_highlights.comics_action',
+    action: {kind: 'route', to: '/settings?tab=library&section=media_types'},
+  },
+  {
+    id: 'video-upscale',
+    changelogTitle: 'AI video upscale',
+    sinceVersion: '4.0.0',
+    priority: 2,
+    icon: 'movie-open-star-outline',
+    titleKey: 'whats_new_highlights.video_upscale_title',
+    bodyKey: 'whats_new_highlights.video_upscale_body',
+    actionKey: 'whats_new_highlights.video_upscale_action',
+    action: {kind: 'route', to: '/settings?tab=processing&section=upscale_models'},
+  },
+  {
+    id: 'library-actions',
+    changelogTitle: 'Library actions',
+    sinceVersion: '4.0.0',
+    priority: 3,
+    icon: 'lightning-bolt-outline',
+    titleKey: 'whats_new_highlights.library_actions_title',
+    bodyKey: 'whats_new_highlights.library_actions_body',
+    actionKey: 'whats_new_highlights.library_actions_action',
+    action: {kind: 'libraryActions'},
+  },
   {
     id: 'galleries',
     changelogTitle: 'Galleries page',

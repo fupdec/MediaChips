@@ -7,15 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-29
+
 ### Added
 
 - Turning forward from a spread to a single page now lifts the outer page from the spine.
+
 - The comic reader recognizes consecutive trackpad swipes during inertial scrolling and smoothly brings the cover back over a spread.
+
 - Single pages show a softly shaded paper back and fade away as the next spread opens.
+
 - The comic reader adds flexible page turns that follow the mouse or lift from the lower corner on swipes, adapted from [OpenComic](https://github.com/ollm/OpenComic) with mouse and trackpad swipes, a 2× magnifier, mouse dragging, zoom around the pointer, direct page entry and an option to pair the first two pages in comics without a cover.
 
 - 1–5 (or Shift + 1–5) rates the current media in the player or the selected media cards in the library, and Shift + 0 clears the rating. A short on-screen hint confirms the change.
+
 - The player control bar's file actions menu starts with rating stars, a favorite button and Edit, separated from the other actions by a divider.
+
 - Videos the in-app player cannot play can open in the separate player window automatically. The switch is in the player error message and in Settings → Viewing → Video Player of the desktop app.
 
 - The player error message can also make the separate window or the system player the default for all videos. Choosing one player turns the other one off.
@@ -23,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When the in-app player cannot play a local video, the error message includes the "Open unsupported videos in the system player" switch from Settings.
 
 - With no tabs open the app bar buttons may take the full width of the header, so more of them are shown with labels instead of going into the More menu.
+
 - Missing-file notifications let you specify a new location or move the card to Trash. File checks warn about disconnected drives and allow moving selected missing cards to Trash with restoration.
 
 - Saved Plex, Jellyfin and Emby servers can be deleted together with their token or API key. Imported media stays in the library.
@@ -30,7 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Manual backups can save only the database, without images and media, from the dropdown attached to the create backup button. Restoring such a backup keeps the library's current images and media.
 
 - Related tags in Tag Spotlight show a preview on hover and an enlarged tag card beside the context menu.
-- Library actions (View menu or command palette) combine what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
+
+- **Library actions** — View menu or command palette combines what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
 
 - Duplicate search and merge settings now show icons for both dropdown options and selected values.
 
@@ -41,31 +50,101 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop automatic NAS previews and metadata from Tasks and re-enable them in Settings → Sources for each library.
 
 - If a card has no readable location and the same file is found elsewhere, MediaChips asks you to confirm relink. The card path is not rewritten until you confirm, and the file is not attached as a copy of the dead path.
+
 - Import and folder refresh look up known content before creating a card. The same bytes under another path become a location of the existing card.
+
 - When two cards share the same bytes, MediaChips shows a merge proposal. Both files stay as copies of the card you keep. Declining leaves both cards in place.
+
 - You can match a local NAS mount to the same WebDAV or NAS connection. Existing cards gain the second path by relative folder and size, without a full re-import or hashing every file. Import and folder refresh reuse those cards. You can choose whether to open files through the mount or the connection.
+
 - When another source already holds many files with the same relative path and size, MediaChips suggests matching those roots. The suggestion waits for you; dismissed pairs are not offered again.
+
 - Match source roots has an optional non-strict mode that does not need fingerprints. It also links moved files with the same name and size, and adds files with a different size at the same relative path as another version. The preview lists these matches separately.
+
 - Match source roots can replace a root: when the same folder is now connected through WebDAV, NAS or another path, saved paths are switched in one step after checking a few files, without going through the whole library.
+
 - You can stop a source-root match, preview or suggestion search while it is still running.
 
 - The control deck's buttons (sort, group, appearance, filters) move to the app bar when the deck scrolls out of view on media, tag, folder, marker and gallery pages. Filters or appearance opened from there show only their own panel, and the buttons stay in the app bar until you are back near the top.
+
 - In a wide app bar the control deck's buttons are shown with their labels, like the other buttons there; in a narrower one they stay icons.
+
 - The buttons fade out in the control deck and fade in in the app bar with a short move up, and come back the same way; with reduced motion in the system settings they still move at once.
+
 - On phones the header hides while you scroll down and returns when you scroll up, together with the bottom bar.
+
+- Copy discovery remembers a persistent ID for each local volume. If a disk comes back under a different folder or drive letter, known cards and copies are found at the new paths without rewriting them by hand. Files are not moved or deleted.
+
+- Comics on NAS, WebDAV and cloud sources can be opened in the built-in reader. CBZ and CBT pages are read without downloading the whole archive; CBR and CB7 use a temporary copy inside the library cache.
+
+- Library search now locates cards in the current grouped order on the server and scrolls virtual rows into view. Saved views retain required filters and zero duration limits. Bulk rating validation, touch previews, mobile scroll behavior and selection toolbar sizing have been tightened.
+
+- Global search can show a media result in the library without opening it. Enter and a click still open the item. If filters hide the card, the app asks before opening it without those filters and can restore them.
+
+- **Comics** — a new built-in media type for CBZ, CBR, CB7 and CBT files (turn it on in Settings → Media types). Cards show the cover, the series and issue from ComicInfo.xml, the page count and how much has been read. The built-in reader has single-page, two-page and vertical layouts, left-to-right and right-to-left (manga) reading, page thumbnails, zoom, full screen, keyboard, wheel and swipe control, and remembers the page, the layout and the direction of every comic. Comics can be sorted by series, pages, year and last reading, filtered by series, authors, publisher, genre, year and finished state, found by the text of ComicInfo.xml, marked as read or unread, and continued from the home page. Comics on this computer, a NAS (SFTP, FTP, FTPS, WebDAV) or a cloud source (Google Drive, OneDrive, Dropbox) can be read. ZIP and TAR pages are read in parts; RAR and 7z are copied into the library cache first. Password-protected archives are not supported.
+
+- Move history and guarded restore for new tag organization runs. Both directions require a single volume with hard links and never fall back to copying.
+
+- Organize by tags now previews local file moves, explains skips and lets you exclude files before confirming. Missing tag folders are created during the move.
+
+- **AI video upscale** — for videos in the library (card menu → File operations → AI upscale…): a free local Real-ESRGAN engine restores and enlarges old low-resolution videos 2×, 3× or 4× on the GPU, in a fast video mode or a slower detailed mode. The result is saved as a new MP4 next to the original or in a chosen folder and can be added to the library as a new card; the original is never changed. The engine (about 50 MB) is downloaded on the first run, and jobs keep running in the Tasks panel after the dialog is closed.
+
+- Trial export in AI video upscale: upscale 1, 2, 5 or 30 seconds or one minute from the middle of a video to check the quality and the speed before the full run, then see how long the whole video would take and start it from the same dialog. The clip is saved next to the result and is not added to the library. The upscale dialog now looks like the rest of the app (sections, segmented choices for the mode, factor, codec and trial length, a switch for adding to the library), keeps the video and its resolution in view while scrolling and remembers the last settings, and its notification card shows the engine download and upscale progress with buttons to cancel the download or the upscale and to reopen the dialog, also after the page is reloaded.
+
+- Model catalog for AI video upscale: Settings → Processing → AI upscale models lists ten free models (Real-ESRGAN General and its denoising variant, LSDIR Compact, AnimeVideo 2×, HFA2k, LSDIR+C, Nomos8k SC, NMKD Siax, UltraSharp, Remacri) with a short description, speed, size and license of each, and lets you download or delete them. The upscale dialog gets an "Other model" choice where any catalog model can be picked and downloaded right away; a model that is not installed yet is downloaded on the first run. Fast mode now uses Real-ESRGAN General v3 and Quality mode uses 4x HFA2k, both of which give visibly sharper results than before.
+
+- Custom models for AI video upscale: import your own Real-ESRGAN-compatible ncnn models (`name.param` + `name.bin`, or a ZIP with them) in Settings → Processing → AI upscale models, or copy them straight into the models folder shown there. The scale is read from the file name, broken or incompatible files are listed with the reason, and the models can be chosen under "Other model" in the upscale dialog, also for the test frame and the trial export.
+
+- Originals from NAS and cloud sources can be downloaded to your device, and a card with several file copies lets you choose which one to download, transfer, rename, move or delete. Every copy in the File copies list has its own download and operations buttons.
+
+- Working with originals and file copies is quicker: each copy shows its size on disk and has buttons to copy its path and open file operations, its menu opens transfer, rename, move or delete directly, and duplicate review can open Manage originals for a whole group. Long paths are shown on one line with the file name and the closest folders kept visible; the full path appears on hover or keyboard focus. The saved-sources list in copy search shows an icon and the folder of each source.
+
+- Folders can be picked in the built-in folder browser instead of typing the path: in Manage originals (on the server, a NAS connection or Google Drive), when adding a local copy to a card, editing a file path, replacing paths in bulk and searching for missing media.
+
+- Dialogs with a form ask before dropping unsaved input: tag category and field settings, media types, playlists, saved filters, tabs, watched folders, NAS and cloud connections, and editing from the player.
+
+- The inspector asks before unsaved edits, including a bulk edit draft, are lost by switching to another card, changing filters or leaving the page; you can go back to the edited cards or continue without saving.
+
+- Enter saves simple dialogs, and Ctrl/⌘+S saves in every editing dialog, including non-Latin keyboard layouts.
+
+- Moving files can be stopped and continued; files that were not moved are listed with reasons, stay selected, and can be retried or saved under a different name.
+
+- Restoring and permanently deleting many Trash items shows a counter and can be stopped.
+
+- Deleting many tags, markers and playlists runs as one server job with progress, stop and retry.
+
+- Configure visible video marker tag categories from Marker Studio or the Video media type settings.
+
+- Optional automatic system-player playback for unsupported local videos; the built-in player starts transcoding when the browser reports an unsupported video codec or container.
+
+- The bulk editing dialog shows the current values of the selected items under each field, previews the result (what is added, removed or replaced and how many items change), and warns when a chosen mode has no value.
+
+- Selecting several cards opens a compact bulk editor right in the inspector; the selection stays after applying, so further edits can follow.
+
+- Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
 ### Changed
 
 - Video upscaling cards now show model names, sizes and download status separately, with clearer Russian descriptions.
+
 - In the player, B creates a bookmark and Shift + B creates a favorite mark, replacing the previous 2 and 1 shortcuts.
+
 - Unsupported videos open faster in the system player or separate window: AVI, WMV, FLV, MPEG, MPEG-TS, RealMedia and similar files, and videos whose saved codec is known to be unsupported, are no longer analyzed first.
+
 - A video opened in the system player, mpv or IINA now has the Playing badge on its card. The badge stays until another video opens or the video's duration passes, because MediaChips cannot see when that player is closed.
+
 - The player error message is redesigned: the problem and file details come first, then a group for each player with its play button and its switches for all videos or only unsupported ones, then other actions.
+
 - The "Customize appearance" button is now called "Customize", since its panel covers more than appearance.
+
 - Toolbar button labels name an action, such as "Create gallery" instead of "New gallery"; the Russian, Polish, Turkish, Korean and Traditional Chinese labels for grouping or filtering follow the same rule.
+
 - When filters are active, the full filter button in the app bar shows their number in a badge and the compact icon button shows a dot in its bottom right corner.
+
 - The control deck can no longer be pinned to the top of the screen: it always scrolls away with the page, and its pin button and the Sticky control deck setting are gone. Only the panels opened from the app bar stay under it.
+
 - Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model (about 1 GB) is deleted automatically after the update.
+
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 
 - Removed the obsolete inspector editing switch from Appearance settings. Ratings, tags and metadata remain editable in the inspector.
@@ -74,10 +153,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Save for offline now appears as an icon on the remote file row, without a duplicate source badge.
 
-
 - Settings navigation no longer expands category descriptions on hover. Clicking the active category hides or shows its subsections, and activating another category shows that category's subsections.
+
 - Primary file and remaining files dropdowns in duplicate merge settings use the same compact frosted style.
+
 - Match source roots links any combination of local, NAS and cloud sources, even when the previous location is unavailable; only the new location is checked.
+
 - Source selection and dropdown menus in Match source roots use compact single-line options and the frosted style of the context menu.
 
 - Media type and matching mode dropdowns in duplicate card search use the same compact frosted style.
@@ -105,15 +186,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved files and paths settings now show restoring moved files, changing the root folder, replacing text in paths and detaching copies as separate sections.
 
 - Library preparation step titles link directly to the corresponding settings; nested task lists are shown only for steps with multiple tasks.
+
 - Moved-file search now has compact fields with persistent labels and grouped folder and search buttons.
 
 - The Saved sources menu in copy discovery now uses the compact frosted menu style.
+
 - Enabled metadata fields now have rounded ends to match the available fields.
 
 - Maintenance groups tools into data and analysis, image creation and improvement, and cleanup. Maintenance and file settings show all sections directly, with square icons to the left of their titles.
 
 - Moved file restoration, path editing, copy discovery and duplicate management are grouped in Files, paths & duplicates, with clearer names and descriptions.
-
 
 - AI upscale model settings have a minimal layout, with explanations in tooltips and only relevant model actions shown.
 
@@ -122,6 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the simplified view and its settings switch. Everyone now sees the full interface, regardless of their previous setting.
 
 - Relinking an unavailable file now uses a compact button with a shorter label, leaving more room for the file path.
+
 - Settings sections have consistent spacing across all settings tabs.
 
 - Show the Files & copies description directly below the settings page title.
@@ -129,11 +212,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Show the active data folder path with copy and open buttons in Database settings.
 
 - Files & copies has three compact sections for finding copies, editing file locations and matching source roots, with compact scan history and results, candidate menus and explanations in tooltips.
+
 - Settings navigation places related sections together, with extra spacing between groups.
+
 - Settings → Catalog & tags is now named Library & tags.
+
 - The metadata transfer settings section shows import and export options, supported formats and a link to the library.
+
 - Watched folder explanations are now in the built-in documentation, opened by the help button next to the section title.
+
 - The right column on the Settings page sits slightly higher on desktop.
+
 - The active category in the Settings navigation is highlighted with a background.
 
 - Group Files & copies into discovery and path management, with per-file actions in scan history and one Edit paths button for folder and text replacements.
@@ -141,19 +230,148 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files & copies now shows separate banners explaining when to change a root folder or replace text in paths.
 
 - Settings → Processing → AI upscale models is more compact: catalog rows are denser, and the longer notes sit behind info buttons.
+
 - Files & copies is one scrolling list of path edits, extra copies and source-root matching.
+
 - Maintenance keeps library preparation and diagnostics together with the matching tools in health-guide order: previews, fingerprints, codec data, CLIP, faces, duplicates, tag-image upscaling and missing files. Media processing keeps chapters, and automatic tags. Old Maintenance links still open the matching section.
+
 - Match source roots is laid out as two sides: the local folder and the saved connection. You can pick mounted volumes, browse folders, preview matches as counts, and see which files will not be linked.
+
 - Finding several copies of existing cards now asks whether to link all of them, only the selected files, or skip. A single unambiguous copy can still be linked automatically. Two existing cards stay separate until you confirm a merge.
+
 - Find missing treats a card as present when a verified copy is still readable. A folder scan does not offer a verified copy as a new import.
+
 - Finding file copies uses one block: the path list, saved sources, folder picker and start button are together. Choosing a saved source adds its path right away; the folder button next to it opens that source.
+
 - Docker and NAS start with one command: `docker compose up -d`, then open the page and set a password. Media folders are mounted as `/media/...`.
+
 - Docker Compose has one setting for who can reach the port. The default still lets phones on the same Wi-Fi in (over IPv4); `MEDIA_CHIPS_BIND_IP=127.0.0.1` keeps it on this computer, for an HTTPS reverse proxy or a server with a public IP. See "Network access" in DOCKER.md.
+
 - The Docker image is smaller: it uses the system ffmpeg and ffprobe, drops UI packages already bundled into the web app and native libraries for other platforms, and no longer copies `/app` into a second layer just to change ownership.
+
 - The Docker image no longer includes the browser and WebAssembly builds of ONNX Runtime and Transformers.js (about 109 MB). AI search, translation and faces use the native runtime as before.
+
 - The Docker image no longer includes the OpenGL drivers that came with the system ffmpeg (about 160 MB). The ffmpeg build and its codecs are the same.
+
 - Image thumbnails, crops and tag pictures are made by one image library (sharp) for every format. BMP files, which sharp cannot open, are decoded by a small separate package, so their thumbnails now match the quality of other formats. Jimp is no longer bundled.
+
 - OneDrive and Dropbox are no longer marked as beta.
+
+- Country flags, resolution, rating and favorite marks on cards appear at once, without animations, and no longer grow to their size when a page of cards opens.
+
+- Hover frame previews on video cards keep the poster visible until the frames are loaded, dissolve into them and start on the frame under the cursor. Clicking a frame bar at the bottom of the preview opens the built-in player at that frame, and a tooltip shows its time. A click elsewhere on the preview opens the video as usual; the rating and duration rise as the bars slide in from below, with a gap that scales smoothly with the card size, and the frames stay visible while the cursor is on the rating or favorite button.
+
+- Saved views remember quick filters such as favorite, unwatched, rating, search, added days and duration, and restore them separately from the regular filter rows.
+
+- On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
+
+- On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
+
+- Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
+
+- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback. Mobile search gives the query more space, collapsed filters show individually removable conditions, and numbered cards keep the number visible.
+
+- Simplified first import on Home and moved secondary phone actions into More.
+
+- Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
+
+- The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
+
+- On phones, the editor keeps a row of buttons at the top that jump to the file, tags and other sections.
+
+- On phones, choosing a media type or tag category under “Fields for media and tags” takes one button, with the fields right below it.
+
+- On phones, All tags shows the current category as a button that opens the category list, and a single search for tags.
+
+- Empty smart playlists are folded into one line below the others. Opening an empty one shows the conditions that fill it.
+
+- The audio player shows a larger title and the duration, takes less height, and no longer leaves an empty square when a file has no cover.
+
+- On phones, the menu of an image is about half as long: adding to collections, tags and metadata, similar and duplicates, and file actions are in expandable groups.
+
+- Clearing generated images and resetting the library have their own “Cleanup & reset” tab in Maintenance, apart from checks and previews.
+
+- Each database in Settings shows when it was last backed up, and whether that copy holds only the database.
+
+- “Items per page” says “All” instead of the ∞ sign.
+
+- Global search no longer shows keyboard hints on touch screens.
+
+- The filter panel shows how many items match, next to removing the filters.
+
+- Clicking the file name in the image viewer shows it in full, with a button to copy it.
+
+- The metadata block on a tag page stays collapsed or expanded for the next tags; on phones the header no longer repeats the counts shown on the tabs.
+
+- The empty notifications panel has a button that opens the change history.
+
+- Player settings mark the option that works only in the in-app player, and say when the separate window has no mpv or a browser opens the system player on another computer.
+
+- Watched folders explain how they differ from folder browsing and list the places open for browsing.
+
+- Settings → About has separate sections for the license, version and updates, and support with logs and feedback. A copied log starts with the app version.
+
+- In selection mode the number of selected items is always shown next to the button that ends the selection. On phones, “Select visible” moved to the ⋮ menu so that the row fits.
+
+- On narrow screens, the documentation shows either the contents or the article, with a button back to the contents.
+
+- NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
+
+- The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
+
+- The edit form shows every file of a card once, in one “File” block that is always open. It replaces “File operations” and “File copies”, which repeated the same path. Opening the folder and copying the path are buttons; everything else, including changing the path, is in the menu of the file. A missing file gets a “Locate original file” button. Marks that compare copies appear only when a card has several files, and both ways to add a copy are under “Add a copy”.
+
+- File copies now shows paths in lighter secondary text and adds space below the list. The “Unknown” label now reads “Availability unknown”. The file size is a chip after the availability. The full path appears in a plain system hint on hover, also in the dialogs for file operations.
+
+- The Top tags widget on Home shows a personal top by default, based on what you open and mark as favorite. Each category can switch to favorites, recently viewed, views, number of files or the order of its tag page, and be pinned to the top.
+
+- Rows in the context menu, the sidebar and all other lists highlight on hover immediately, without a fade.
+
+- Popup menus and select dropdowns across the app now share the translucent frosted look of the context menu. Where the blur cannot work (native mpv video, no GPU acceleration, an older browser, or transparency turned off in the OS) menus become solid instead of see-through.
+
+- The File copies list is more compact: smaller path text, a denser actions menu, and tooltips on its icon buttons.
+
+- The edit dialog remembers which of its Media file information, File copies and Markers blocks are expanded for every card until the app is closed.
+
+- The media information, file copies and markers blocks in the edit dialog share the same header, border, hover and focus style. Each header now has an icon to the left of the title. Hover fill on those accordion titles eases from sharp bottom corners to rounded ones as the panel collapses. Media file information now opens and closes with the same expand animation as the other accordions.
+
+- The File copies panel has even spacing, matching field and button heights and fewer nested frames. A file size now sits next to its source name, and “Content not compared” appears only when there is another copy to compare with. “Add a local copy” and “Find and link file copies” use the same accordion header and expand animation as the blocks above them. Those collapsed headers no longer show a double bottom edge.
+
+- Double-clicking outside the in-app HTML player closes it even while the video is playing, after the dialog shake finishes. A single click on the scrim still keeps playback going.
+
+- A single click outside the playing in-app player now shows a short hint on the dimmed background that a double-click closes it. A double-click outside now also closes the zoomed image viewer, the error window and the backups window (unless it is busy), with the same hint.
+
+- Player seek, volume, buffer, loading stripes and stream progress on the timeline are white.
+
+- The player seek bar no longer blurs the video behind the track.
+
+- The unplayed part of the player seek bar has a gray background with a dark edge for better visibility over bright and dark video.
+
+- The unplayed background and marker ranges on the player seek bar are exactly as thick as the progress fill and share one soft outer edge.
+
+- Hovering the player seek bar shows only the dot under the pointer and no longer tints the track up to it.
+
+- The vertical gap between the player seek bar and the transport buttons matches the vertical gap between the buttons and the bottom edge.
+
+- Arrow-key seeks show the skipped seconds on the timeline, and volume changes show the percent on the volume bar. Both chips are white and sit on the track.
+
+- The File copies window is shorter and easier to read: each copy shows its source, availability and a readable path, the preferred copy is chosen with a star, rarely used actions are in a menu, and adding a local copy is folded until needed.
+
+- Operations with originals (download, transfer, rename, move, upload, delete) are listed among the running tasks with progress and a stop button, and report their result in a notification even after the dialog is closed.
+
+- The window for adding media has one main button and labelled import settings, lists everything you have selected with a way to remove each entry, and asks before closing would lose the selection. On a phone its bottom bar takes two compact rows.
+
+- The window of the adding process sums up the result in one line, opens the tab that explains it (errors or existing files when nothing was added) and shows files in larger rows that wrap long paths.
+
+- Enhancing added files takes one button: it says what will be done, and everything else is in a plain list under “Configure”, with a note about models to download. Tagging by names and face search are started only there.
+
+- Closing that window no longer cancels the enhancement: it goes on in the background and can be stopped from the task list.
+
+- Dialogs for playlists, tabs, media types, tag categories and fields, saved filters, watched folders, NAS and cloud connections, and the icon, folder, gallery, tag photo and marker category pickers share one layout: standard widths, full screen on phones and every action in the header. Saving a playlist closes its dialog.
+
+- Icons in the icon picker can be chosen from the keyboard, and the current icon is highlighted.
+
+- Adding or refreshing local audio reads duration, bitrate, codec, title, artist, album and the embedded cover in-process with music-metadata instead of starting ffprobe and ffmpeg for each file; ffprobe and ffmpeg remain the fallback for files it cannot read.
 
 ### Fixed
 
@@ -166,36 +384,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed “Invalid file filter” when adding files with multiple media types selected, including comics.
 
 - Setting the current frame as a thumbnail, and marker images, work when the card's own file is unavailable (for example, an unmounted network drive) and the video plays from a NAS or cloud copy.
+
 - A video name with a number no longer has a wide gap after the number in the title of the separate player window, or in the audio player.
+
 - Escape, and deleting the last video, now close the separate player window instead of leaving it open and empty.
+
 - Closing the separate player with the system close button, Cmd+W or Alt+F4 saves the exact position, and the next video opens at once. From fullscreen it no longer leaves a black screen on macOS.
+
 - Locking the app after closing the player no longer resets the saved position of the last video, and an open separate player is hidden.
+
 - A minimized separate player comes back when another video is opened, and it recovers after its page crashes or reloads.
+
 - Loading animations in the separate player no longer freeze when the app started in the background, and they pause while its window is hidden.
+
 - Windows reopen at their normal size after being closed maximized or in fullscreen, and moving a window no longer writes outdated libraries and settings to the config file.
+
 - Skipping quickly through a playlist or closing the player while a video is still opening no longer saves the previous video's position to it, and the next video starts opening at once.
+
 - Pausing or resuming with media keys, headphones or the picture-in-picture window updates the player's button and controls, so the next click works the first time.
+
 - After the last video ends the player shows Play and restarts it from the beginning with one click; in the separate window autoplay also works again after seeking back from the end.
+
 - Switching loop or autoplay in the player's playlist no longer jumps to a random video.
+
 - Shuffle works for a newly opened playlist and after a video is deleted from the player.
+
 - The timeline preview no longer stays on screen after the pointer leaves it quickly.
+
 - The timeline preview falls back to the video's thumbnail when preview frames cannot be created, and its loading spinner stops.
+
 - Seeking a paused converted video hides the loading status as soon as the new frame is shown.
+
 - Saving a marker while the playlist moves on no longer seeks the next video.
+
 - Closing the player from fullscreen leaves fullscreen, and the preview releases the video file.
+
 - Holding Space, F, M, P, T or I no longer switches the action back and forth, and turning the volume up with the wheel or arrow keys unmutes the sound.
+
 - Marker thumbnails load only when the marker list is open and appear one by one; changing one image no longer reloads all of them.
+
 - In the separate native player window the control bar shows and hides at once instead of fading, so that it is redrawn reliably over the video.
+
 - Leaving fullscreen in the player no longer leaves it marked as fullscreen, which hid the title bar and the controls in a normal window.
+
 - Deleting an item no longer makes the whole grid blink: the remaining cards stay in place without reloading, and the freed slot is filled from the next page.
+
 - The control deck's buttons no longer disappear for a moment between the deck and the app bar, or flicker around one scroll position, and they return to the deck after a jump to the top of a tag page.
+
 - A filters or appearance button is highlighted only where it is in charge: a panel left open in the scrolled-away control deck no longer lights up its button in the app bar.
+
 - Sort and group menus opened in the app bar close when you scroll back to the control deck, and no longer reopen by themselves on the next scroll down.
+
 - The F hotkey and the filters command work like the filter button in the app bar: filters left open in the scrolled-away control deck are shown first instead of being closed out of sight.
+
 - Pop-up notifications no longer cover the filters, appearance, sort and group panels opened from the app bar: while one is open they shrink to small icons at the bottom right. Click an icon to expand that notification. Errors wait as icons until the panel is closed. With the inspector open they stay as they are, over the inspector.
+
 - On phones pop-up notifications are always small icons, so they no longer cover the page. Tap an icon to expand that notification.
+
 - A long filters or appearance panel that stays under the app bar scrolls inside instead of running past the bottom of the screen.
+
 - Opening filters or appearance from the quick actions no longer moves the page when the panel is already in view.
+
 - Every notification can be hidden with a button, including the running processes one, update check and download, and offline copy messages. Hiding does not stop the process.
 
 - The player shows the connection status and download speed while a stream first opens; the opening thumbnail no longer covers them.
@@ -215,12 +464,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings subsections stay below the sticky active category when hovered or focused.
 
 - Links to backup management now highlight the Manage backups button.
+
 - The chip recipe catalog loads from the current project repository.
+
 - Updated documentation, interface messages and version history links to match the current settings and project resources.
+
 - Maintenance actions now move below the description when there is not enough room, keeping titles and descriptions readable.
+
 - Removed the unwanted gray stripe at the top of maintenance settings cards.
+
 - Removed the extra divider at the top of file and maintenance settings cards.
+
 - Fixed clipped text in the folder search field when adding copies in the media editor.
+
 - The clear buttons in the source-root mapping fields now empty the local and remote folder paths.
 
 - Show the stop icon on the button that cancels a source-root suggestion search in the compact settings layout.
@@ -232,27 +488,217 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Similar file searches now cover the entire library or filtered selection, including more than 5,000 files.
 
 - Hover previews now switch to the converted stream when the browser cannot open the original file (for example MPEG-TS saved as `.mkv`), instead of failing with "no supported sources".
+
 - In Docker, Settings → Network access no longer says that local network access is disabled when it is on.
+
 - `docker stop` passes the stop signal to the server instead of ending with a `tini` permission error.
+
 - Docker Compose now passes `MEDIA_CHIPS_TRUST_PROXY` from `.env` to the container; before, setting it there had no effect.
+
 - Docker Compose health checks use Node instead of `wget`, which the image does not include. Container start no longer rewrites ownership of the whole `/data` library when it already matches `PUID`/`PGID`.
+
+- Restoring a manual or automatic backup now rejects newer database schemas and broken foreign keys before replacing library files.
+
+- The server starts again: saved views can store quick filters without crashing route loading.
+
+- An empty rating in bulk Replace no longer clears existing ratings. Replace needs a real score, including half stars; clearing a rating stays an explicit Clear. A bad rating blocks the whole batch.
+
+- Opening a direct link in an empty library now keeps the requested page.
+
+- Text files in UTF-16, Windows-1251 and other legacy encodings open readable in the text preview. Their card excerpt and search text are right after the file is added or refreshed.
+
+- The number of filtered markers no longer shows the English word “of” in other languages.
+
+- Editing a smart playlist shows its conditions also after visiting another media type.
+
+- Global search finds media and tags also when the query was typed before the library finished loading.
+
+- Global search keeps the result picked with the arrow keys when media and tags appear a moment after settings and help.
+
+- Refused operations in the file browser (no access to the folder, name already taken) are explained in the app language, and a refused copy or move is no longer silent. Missing permissions and a full disk are explained too.
+
+- Divider lines are visible again on phones; the styles of the documentation hid all of them.
+
+- Files and folders can be moved to another disk or Docker volume in the file browser. The original is removed only after the copy is complete.
+
+- Copying, moving or deleting large files in the file browser is no longer reported as failed after 15–30 seconds while it is still running. Files selected meanwhile stay selected.
+
+- A gallery image without a preview has a button to create the preview again. Gallery covers show the number of images while they load.
+
+- Reloading or closing the page while files are being moved no longer blocks new moves for up to three minutes with “running in another window”.
+
+- Direct visits to /media open a media type. Home only offers a network link when LAN sharing is available.
+
+- Gallery covers and images now request missing previews after quick imports. Indexed folders outside disk access roots stay browsable in the catalog.
+
+- On narrow screens, settings open with a collapsible section list so the selected controls are immediately visible.
+
+- On a phone, grouping and appearance on media and tag pages share one “More” button, so the page title fits; tapping a cut title shows it in full.
+
+- Touch screens no longer show keyboard hints in review mode and Trash; they explain the buttons and tapping instead. Notifications no longer cover the close button of review mode on narrow screens, and the Trash description is shown in full.
+
+- Review mode on touch screens: a “Done & next” button for new files from the Inbox, which only had the D key, and the first tap on a preview tile plays its clip instead of opening the player at once.
+
+- The result of the background duplicate check is a one-line notification; details stay in the notifications list. On a phone it no longer covers the sort and filter buttons.
+
+- Home starts with your widgets once the library has files; the welcome, network and install hints follow below. Keyboard hints there are hidden on touch screens.
+
+- When the server has no folders to browse, adding media says so and offers to connect a source; the Docker instructions open on request.
+
+- Global search keeps the visual search setup details folded until you open them or search for a scene.
+
+- Counts use the right word form in Russian and Polish (“42 файла”, “1 изображение”), and a folder with one file says “1 file”.
+
+- After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.
+
+- Rename, Move and other actions in the menu of a file open with that action chosen also in the File copies window.
+
+- File copies shows whether a local file is on disk instead of always saying its availability is unknown. The choice of a copy for file operations does the same.
+
+- Changing only the letter case of a file or folder name (`photo.jpg` → `Photo.jpg`) works on macOS and Windows; it was refused because the name looked taken.
+
+- Files added to a watched folder while it is being scanned are no longer missed until the next scan.
+
+- Moving files to several disks at once no longer stops with a false “not enough space”: free space is checked for each disk separately.
+
+- Files moved to another disk keep their modification date. If the original cannot be deleted, the copy is removed, so the move can be repeated.
+
+- Folder tags and path filters are up to date right after moving files.
+
+- Moving or renaming a folder in the file browser updates its cards all together. A card whose new path is already taken no longer stops the rest, and on Linux folders that differ only in letter case are not mixed up.
+
+- Watched folders on network and external disks are read less often when reading them is slow, and never several times at once. Copying many files into a large watched folder no longer freezes the app.
+
+- The app no longer reads the whole history of file operations every second while idle.
+
+- Adding web videos works again after the app was closed or crashed during the first yt-dlp download.
+
+- Looking for duplicates before adding now checks every selected media type; with all types selected only the first one was checked.
+
+- After adding a mix of videos and other files, the library enhancement offers its video steps and runs them only for the videos.
+
+- Relinked moved files leave the list of files to relink.
+
+- Restoring from Trash says when an item stays there because its name or file is already used in the library, instead of skipping it silently.
+
+- While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams. Reloading within the same video (transcoding, seeking, quality change) keeps its last frame instead of flashing the thumbnail.
+
+- The player seek bar no longer drops onto the transport buttons. It stays in the timeline instead of being pinned from a measured offset.
+
+- Mark range bars on the player timeline keep their own height again and sit centred on the seek track.
+
+- The background, progress, hover dot, markers, A–B loop and trim range on the player timeline all sit on the same line, also right after the player opens or resizes.
+
+- The timeline hover dot sits above a marker range and under the marker dot.
+
+- “Download to this device” in the desktop app opened the system browser. The app now asks where to save the file and downloads it itself, with progress, a stop button and a notification that opens the folder; the download is also listed in the operations history of Manage originals.
+
+- Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.
+
+- Deleting a folder’s media says that library entries go to Trash and the files stay on disk, instead of announcing file deletion.
+
+- Confirmations for deleting markers and playlists mention Trash in every language, and the Italian, Korean, Polish, Turkish and Traditional Chinese playlist confirmation no longer shows a stray “\n”.
+
+- Tags can be added from the names of files that were imported before the import was stopped.
+
+- Scanning a folder for duplicates no longer shows files added by the previous run.
+
+- Deleting duplicates after adding media or scanning a folder can no longer remove every copy of a file: each file is compared in full with the copy that stays, files used by a card are kept, and the confirmation and summary show how many files are deleted, kept and why.
+
+- Renaming a saved filter keeps the dialog open and shows the reason when saving fails, instead of closing without a message.
+
+- Closing the marker tag category picker or the quick rename of a saved filter asks before dropping changes.
+
+- Screen readers announce dialogs by their title.
+
+- Icon-only buttons have names for screen readers across the app, including folders, the player, markers and quick actions, and more of them show a tooltip.
+
+- The random color button in the tag category settings shows the current color.
+
+- Media type settings show why saving failed, and an invalid name is explained in words instead of an internal key.
+
+- Deleting a custom media type now really deletes it; a type that still has media is kept, with a message saying how many cards use it.
+
+- Esc closes every dialog whose close button promises it; dialogs that are busy no longer show the hint.
+
+- Confirmation buttons name the action instead of Yes/No, and merging tags, organizing files or pushing to Jellyfin/Stash no longer shows a red “Delete” button.
+
+- Editing a video from the player keeps the dialog open when saving fails.
+
+- The tab editing dialog and the database removal question are translated.
+
+- Moving more than 500 files at once no longer fails, and one problem file no longer stops the rest.
+
+- Deleting a folder’s media on the Folders page reports files that were not deleted instead of always showing success.
+
+- Adding a selection to a playlist keeps the selection order, reports files that were already there or not added, and no longer sends one request per file.
+
+- Stop works while many files are being moved to Trash.
+
+- Applying or removing the tag tray on many items, and reading tags from paths, work in batches; tray failures are now shown instead of being ignored.
+
+- Selections above the request limits no longer fail in “Apply tags from similar”, “Add to tag photos”, “Add to gallery”, video conversion and original file operations.
+
+- Removing missing files from the folder check window reports files that were not removed and can be retried.
+
+- An interrupted unit change, playlist reorder or restore from Trash no longer leaves half of the records updated.
+
+- Scene and performer scraping passes tag name conflict options through to the server, preventing save failures when a scraped tag name is in Trash.
+
+- File names sort naturally (1, 2, 10), and the portrait 2:3 card preset now uses the correct ratio.
+
+- Root-folder relinking supports selecting all confirmed matches; missing-file repair shows unresolved choices first.
+
+- Applying repaired file paths reports progress and supports stopping validation without partial path updates; legacy files are no longer fully read twice during the same validation.
+
+- Moving files starts in the original file’s folder on Windows, and the native folder picker opens at the current destination.
+
+- Timeline hover previews no longer fail for 4096×2160 videos and other aspect ratios that produced odd preview tile dimensions.
+
+- Native mpv on macOS initializes layer-backed video rendering before its OpenGL context so the video does not cover the HTML controls.
+
+- Desktop builds include bundled chip recipes so applying a profile works when the online catalog is unavailable.
+
+- Opening global search or the command palette closes the notifications panel so it cannot cover the dialog.
+
+- Notifications for tag images and bulk edits/deletions retain concise object names and image roles so their history remains understandable.
+
+- "Update paths" for moved files in the Add media dialog no longer fails with "Original file identity must be confirmed" for files matched by fingerprint or by name and size (common in libraries from 2.x): it now asks for confirmation once, and one failing file no longer stops the rest.
 
 ### Security
 
+- A reverse proxy on the same machine is no longer treated as a local session. Local setup uses the raw Host header, ignores forwarded client headers, and stays off when `MEDIA_CHIPS_TRUST_PROXY` is set, so a proxied request cannot skip the password or run first-time setup.
+
+- Original file operations, library-action moves and the `/moving` destination stay inside the library, watched folders, configured media roots and folders that already hold library files. Paths outside those places are refused.
+
+- Thumbnail, grid, timeline and mark previews read only library videos and files inside the active library folder.
+
+- WebSocket routes `/moving` and `/watcher` accept the session token in the query string. A media token from an image or video URL cannot open those sockets, and the UI no longer reuses the session token as a media token.
+
+- User plugins can be installed or removed only from this computer, including when a remote client is logged in.
+
 - The server no longer downloads CLIP, face, translation, tagger or parser models on its own. A missing model stays unused until you confirm the download in the app or install the files manually.
+
 - Sessions last 12 hours. Media URLs use a separate query token that cannot call the rest of the API. `POST /api/auth/logout-all` ends every session. Behind a reverse proxy set `MEDIA_CHIPS_TRUST_PROXY=1` so login limits and HSTS see the real client.
+
 - User plugins can be installed or removed only from this computer. Library restore refuses oversized archives. Remote images must be HTTPS and look like pictures.
+
 - The native player accepts only playback commands and known properties. The port prompt window is sandboxed. Electron open/reveal paths stay under the home folder or browse roots. Dead IPC channels are gone.
 
 - Network and internet access now require a password. Remote clients are refused until password protection is on, `MEDIA_CHIPS_ALLOWED_HOSTS=*` no longer disables the Host guard, and unauthenticated config/health responses hide library paths, host addresses and route errors.
+
 - Docker first run asks for a password in the browser. The container no longer treats a published localhost port as a local desktop session, because Docker rewrites that address.
+
 - File reads, folder listing, opening paths and remote backup import/export stay inside the library, watched folders and configured media roots. Symlinks are judged by their real target. Changelog HTML is escaped, JSON bodies are capped at 16 MB, and chip-recipe downloads use the public-address filter.
+
 - A symlink under a media root no longer serves a file outside that root. Unauthenticated `/api/config` hides library paths and host addresses for remote clients while LAN access is on.
 
 - Session tokens in query strings now work only for media, download and WebSocket reads. Other API calls need the Authorization header. Responses send Referrer-Policy, framing and permission headers, the app CSP allows connections only to itself and the license service, and library files are cached as private.
+
 - Windows update notifications now direct users to GitHub Releases for manual installation until signed installers are available.
 
 - Restrict OAuth and NAS vault permissions, mask connection credentials in diagnostics and exclude vault files from library backups.
+
 - Require `api.routes` before loading plugin server code. Limit FFmpeg job runtime to 24 hours and bound diagnostic logs for conversions and live streams.
 
 - Align file and API CORS with Host checks, restrict LAN origins, and default Compose to reduced capabilities and read-only media mounts.
@@ -263,198 +709,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Restricted public API exceptions by HTTP method, added per-IP limits to authentication endpoints and unified session revocation notifications.
 
-### Added
-
-- Copy discovery remembers a persistent ID for each local volume. If a disk comes back under a different folder or drive letter, known cards and copies are found at the new paths without rewriting them by hand. Files are not moved or deleted.
-- Comics on NAS, WebDAV and cloud sources can be opened in the built-in reader. CBZ and CBT pages are read without downloading the whole archive; CBR and CB7 use a temporary copy inside the library cache.
-- Library search now locates cards in the current grouped order on the server and scrolls virtual rows into view. Saved views retain required filters and zero duration limits. Bulk rating validation, touch previews, mobile scroll behavior and selection toolbar sizing have been tightened.
-
-- Global search can show a media result in the library without opening it. Enter and a click still open the item. If filters hide the card, the app asks before opening it without those filters and can restore them.
-- Comics: a new built-in media type for CBZ, CBR, CB7 and CBT files (turn it on in Settings → Media types). Cards show the cover, the series and issue from ComicInfo.xml, the page count and how much has been read. The built-in reader has single-page, two-page and vertical layouts, left-to-right and right-to-left (manga) reading, page thumbnails, zoom, full screen, keyboard, wheel and swipe control, and remembers the page, the layout and the direction of every comic. Comics can be sorted by series, pages, year and last reading, filtered by series, authors, publisher, genre, year and finished state, found by the text of ComicInfo.xml, marked as read or unread, and continued from the home page. Comics on this computer, a NAS (SFTP, FTP, FTPS, WebDAV) or a cloud source (Google Drive, OneDrive, Dropbox) can be read. ZIP and TAR pages are read in parts; RAR and 7z are copied into the library cache first. Password-protected archives are not supported.
-- Move history and guarded restore for new tag organization runs. Both directions require a single volume with hard links and never fall back to copying.
-- Organize by tags now previews local file moves, explains skips and lets you exclude files before confirming. Missing tag folders are created during the move.
-- AI video upscale for videos in the library (card menu → File operations → AI upscale…): a free local Real-ESRGAN engine restores and enlarges old low-resolution videos 2×, 3× or 4× on the GPU, in a fast video mode or a slower detailed mode. The result is saved as a new MP4 next to the original or in a chosen folder and can be added to the library as a new card; the original is never changed. The engine (about 50 MB) is downloaded on the first run, and jobs keep running in the Tasks panel after the dialog is closed.
-- Trial export in AI video upscale: upscale 1, 2, 5 or 30 seconds or one minute from the middle of a video to check the quality and the speed before the full run, then see how long the whole video would take and start it from the same dialog. The clip is saved next to the result and is not added to the library. The upscale dialog now looks like the rest of the app (sections, segmented choices for the mode, factor, codec and trial length, a switch for adding to the library), keeps the video and its resolution in view while scrolling and remembers the last settings, and its notification card shows the engine download and upscale progress with buttons to cancel the download or the upscale and to reopen the dialog, also after the page is reloaded.
-- Model catalog for AI video upscale: Settings → Processing → AI upscale models lists ten free models (Real-ESRGAN General and its denoising variant, LSDIR Compact, AnimeVideo 2×, HFA2k, LSDIR+C, Nomos8k SC, NMKD Siax, UltraSharp, Remacri) with a short description, speed, size and license of each, and lets you download or delete them. The upscale dialog gets an "Other model" choice where any catalog model can be picked and downloaded right away; a model that is not installed yet is downloaded on the first run. Fast mode now uses Real-ESRGAN General v3 and Quality mode uses 4x HFA2k, both of which give visibly sharper results than before.
-- Custom models for AI video upscale: import your own Real-ESRGAN-compatible ncnn models (`name.param` + `name.bin`, or a ZIP with them) in Settings → Processing → AI upscale models, or copy them straight into the models folder shown there. The scale is read from the file name, broken or incompatible files are listed with the reason, and the models can be chosen under "Other model" in the upscale dialog, also for the test frame and the trial export.
-- Originals from NAS and cloud sources can be downloaded to your device, and a card with several file copies lets you choose which one to download, transfer, rename, move or delete. Every copy in the File copies list has its own download and operations buttons.
-- Working with originals and file copies is quicker: each copy shows its size on disk and has buttons to copy its path and open file operations, its menu opens transfer, rename, move or delete directly, and duplicate review can open Manage originals for a whole group. Long paths are shown on one line with the file name and the closest folders kept visible; the full path appears on hover or keyboard focus. The saved-sources list in copy search shows an icon and the folder of each source.
-- Folders can be picked in the built-in folder browser instead of typing the path: in Manage originals (on the server, a NAS connection or Google Drive), when adding a local copy to a card, editing a file path, replacing paths in bulk and searching for missing media.
-- Dialogs with a form ask before dropping unsaved input: tag category and field settings, media types, playlists, saved filters, tabs, watched folders, NAS and cloud connections, and editing from the player.
-- The inspector asks before unsaved edits, including a bulk edit draft, are lost by switching to another card, changing filters or leaving the page; you can go back to the edited cards or continue without saving.
-- Enter saves simple dialogs, and Ctrl/⌘+S saves in every editing dialog, including non-Latin keyboard layouts.
-- Moving files can be stopped and continued; files that were not moved are listed with reasons, stay selected, and can be retried or saved under a different name.
-- Restoring and permanently deleting many Trash items shows a counter and can be stopped.
-- Deleting many tags, markers and playlists runs as one server job with progress, stop and retry.
-- Configure visible video marker tag categories from Marker Studio or the Video media type settings.
-- Optional automatic system-player playback for unsupported local videos; the built-in player starts transcoding when the browser reports an unsupported video codec or container.
-- The bulk editing dialog shows the current values of the selected items under each field, previews the result (what is added, removed or replaced and how many items change), and warns when a chosen mode has no value.
-- Selecting several cards opens a compact bulk editor right in the inspector; the selection stays after applying, so further edits can follow.
-- Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
-
-### Changed
-
-- Country flags, resolution, rating and favorite marks on cards appear at once, without animations, and no longer grow to their size when a page of cards opens.
-- Hover frame previews on video cards keep the poster visible until the frames are loaded, dissolve into them and start on the frame under the cursor. Clicking a frame bar at the bottom of the preview opens the built-in player at that frame, and a tooltip shows its time. A click elsewhere on the preview opens the video as usual; the rating and duration rise as the bars slide in from below, with a gap that scales smoothly with the card size, and the frames stay visible while the cursor is on the rating or favorite button.
-- Saved views remember quick filters such as favorite, unwatched, rating, search, added days and duration, and restore them separately from the regular filter rows.
-- On touch screens the player keeps 44–48 px targets for the main transport buttons, hides the neighbour preview after a tap, and keeps a numbered title such as “episode 12” visible.
-- On a phone, the floating bottom bar hides while the list is scrolled down and returns when the list moves up, at the top, or when a menu or keyboard focus needs it.
-- Selection commands follow the header width left beside open side panels: key hints go first, then secondary actions move into More. On a phone, delete stays apart from bulk edit, and Select is on the bar.
-- Repeated duplicate reports now share one notification. Routine toasts stay out of dialogs and playback. Mobile search gives the query more space, collapsed filters show individually removable conditions, and numbered cards keep the number visible.
-
-- Simplified first import on Home and moved secondary phone actions into More.
-- Clicking the title of a playlist shows its files: play all of it or start from any file. Renaming, order and removal are under Edit. On touch screens the play button on the cover is always visible.
-- The inspector stays hidden until the first selection, leaving its room to the cards. After that it stays open until you close it.
-- On phones, the editor keeps a row of buttons at the top that jump to the file, tags and other sections.
-- On phones, choosing a media type or tag category under “Fields for media and tags” takes one button, with the fields right below it.
-- On phones, All tags shows the current category as a button that opens the category list, and a single search for tags.
-- Empty smart playlists are folded into one line below the others. Opening an empty one shows the conditions that fill it.
-- The audio player shows a larger title and the duration, takes less height, and no longer leaves an empty square when a file has no cover.
-- On phones, the menu of an image is about half as long: adding to collections, tags and metadata, similar and duplicates, and file actions are in expandable groups.
-- Clearing generated images and resetting the library have their own “Cleanup & reset” tab in Maintenance, apart from checks and previews.
-- Each database in Settings shows when it was last backed up, and whether that copy holds only the database.
-- “Items per page” says “All” instead of the ∞ sign.
-- Global search no longer shows keyboard hints on touch screens.
-- The filter panel shows how many items match, next to removing the filters.
-- Clicking the file name in the image viewer shows it in full, with a button to copy it.
-- The metadata block on a tag page stays collapsed or expanded for the next tags; on phones the header no longer repeats the counts shown on the tabs.
-- The empty notifications panel has a button that opens the change history.
-- Player settings mark the option that works only in the in-app player, and say when the separate window has no mpv or a browser opens the system player on another computer.
-- Watched folders explain how they differ from folder browsing and list the places open for browsing.
-- Settings → About has separate sections for the license, version and updates, and support with logs and feedback. A copied log starts with the app version.
-- In selection mode the number of selected items is always shown next to the button that ends the selection. On phones, “Select visible” moved to the ⋮ menu so that the row fits.
-- On narrow screens, the documentation shows either the contents or the article, with a button back to the contents.
-- NAS, cloud and web icons on video cards are now optional in card display settings. When enabled, they appear above the video duration.
-- The media editor separates card completion, dates and views from file properties and paths. Card and file details collapse independently. Editor accordions share a consistent header layout. Collapsed headers show the view count and individual file properties in chips with icons. The file header shows a live count of additional copies when present.
-
-- The edit form shows every file of a card once, in one “File” block that is always open. It replaces “File operations” and “File copies”, which repeated the same path. Opening the folder and copying the path are buttons; everything else, including changing the path, is in the menu of the file. A missing file gets a “Locate original file” button. Marks that compare copies appear only when a card has several files, and both ways to add a copy are under “Add a copy”.
-- File copies now shows paths in lighter secondary text and adds space below the list. The “Unknown” label now reads “Availability unknown”. The file size is a chip after the availability. The full path appears in a plain system hint on hover, also in the dialogs for file operations.
-- The Top tags widget on Home shows a personal top by default, based on what you open and mark as favorite. Each category can switch to favorites, recently viewed, views, number of files or the order of its tag page, and be pinned to the top.
-- Rows in the context menu, the sidebar and all other lists highlight on hover immediately, without a fade.
-- Popup menus and select dropdowns across the app now share the translucent frosted look of the context menu. Where the blur cannot work (native mpv video, no GPU acceleration, an older browser, or transparency turned off in the OS) menus become solid instead of see-through.
-- The File copies list is more compact: smaller path text, a denser actions menu, and tooltips on its icon buttons.
-- The edit dialog remembers which of its Media file information, File copies and Markers blocks are expanded for every card until the app is closed.
-- The media information, file copies and markers blocks in the edit dialog share the same header, border, hover and focus style. Each header now has an icon to the left of the title. Hover fill on those accordion titles eases from sharp bottom corners to rounded ones as the panel collapses. Media file information now opens and closes with the same expand animation as the other accordions.
-- The File copies panel has even spacing, matching field and button heights and fewer nested frames. A file size now sits next to its source name, and “Content not compared” appears only when there is another copy to compare with. “Add a local copy” and “Find and link file copies” use the same accordion header and expand animation as the blocks above them. Those collapsed headers no longer show a double bottom edge.
-- Double-clicking outside the in-app HTML player closes it even while the video is playing, after the dialog shake finishes. A single click on the scrim still keeps playback going.
-- A single click outside the playing in-app player now shows a short hint on the dimmed background that a double-click closes it. A double-click outside now also closes the zoomed image viewer, the error window and the backups window (unless it is busy), with the same hint.
-- Player seek, volume, buffer, loading stripes and stream progress on the timeline are white.
-- The player seek bar no longer blurs the video behind the track.
-- The unplayed part of the player seek bar has a gray background with a dark edge for better visibility over bright and dark video.
-- The unplayed background and marker ranges on the player seek bar are exactly as thick as the progress fill and share one soft outer edge.
-- Hovering the player seek bar shows only the dot under the pointer and no longer tints the track up to it.
-- The vertical gap between the player seek bar and the transport buttons matches the vertical gap between the buttons and the bottom edge.
-- Arrow-key seeks show the skipped seconds on the timeline, and volume changes show the percent on the volume bar. Both chips are white and sit on the track.
-- The File copies window is shorter and easier to read: each copy shows its source, availability and a readable path, the preferred copy is chosen with a star, rarely used actions are in a menu, and adding a local copy is folded until needed.
-- Operations with originals (download, transfer, rename, move, upload, delete) are listed among the running tasks with progress and a stop button, and report their result in a notification even after the dialog is closed.
-- The window for adding media has one main button and labelled import settings, lists everything you have selected with a way to remove each entry, and asks before closing would lose the selection. On a phone its bottom bar takes two compact rows.
-- The window of the adding process sums up the result in one line, opens the tab that explains it (errors or existing files when nothing was added) and shows files in larger rows that wrap long paths.
-- Enhancing added files takes one button: it says what will be done, and everything else is in a plain list under “Configure”, with a note about models to download. Tagging by names and face search are started only there.
-- Closing that window no longer cancels the enhancement: it goes on in the background and can be stopped from the task list.
-- Dialogs for playlists, tabs, media types, tag categories and fields, saved filters, watched folders, NAS and cloud connections, and the icon, folder, gallery, tag photo and marker category pickers share one layout: standard widths, full screen on phones and every action in the header. Saving a playlist closes its dialog.
-- Icons in the icon picker can be chosen from the keyboard, and the current icon is highlighted.
-- Adding or refreshing local audio reads duration, bitrate, codec, title, artist, album and the embedded cover in-process with music-metadata instead of starting ffprobe and ffmpeg for each file; ffprobe and ffmpeg remain the fallback for files it cannot read.
-
-### Security
 - Enable Electron sandboxing for the main and player windows and explicitly enforce web security in all three app windows.
 
 - With password protection on, a request whose path used a different capitalisation (`/API/...` instead of `/api/...`) no longer skips the login check, so a client on the network cannot turn the password off, read stored keys or call the library API without signing in.
+
 - With password protection on, video streams and transcoding controls need a login like everything else. They could be opened without one. The separate player window gets the login from the main window.
+
 - Changing the password, or turning protection on or off, logs out every other device. Older logins used to stay valid for up to a week.
+
 - The library location and license details are no longer sent to clients that have not logged in.
+
 - “Open file” requests over the network show programs, scripts and files without an extension in their folder instead of starting them.
+
 - Requests to rename a file by its path only work for library files, and the file browser no longer renames a file into a type that would make a private file readable.
+
 - Changing the password also disconnects other devices that were already connected for moving files and watching folders.
+
 - The limit on wrong passwords also counts attempts sent at the same time.
 
-### Fixed
+### Upgrade notes
 
-- Restoring a manual or automatic backup now rejects newer database schemas and broken foreign keys before replacing library files.
-
-- The server starts again: saved views can store quick filters without crashing route loading.
-- An empty rating in bulk Replace no longer clears existing ratings. Replace needs a real score, including half stars; clearing a rating stays an explicit Clear. A bad rating blocks the whole batch.
-- Opening a direct link in an empty library now keeps the requested page.
-- Text files in UTF-16, Windows-1251 and other legacy encodings open readable in the text preview. Their card excerpt and search text are right after the file is added or refreshed.
-- The number of filtered markers no longer shows the English word “of” in other languages.
-- Editing a smart playlist shows its conditions also after visiting another media type.
-- Global search finds media and tags also when the query was typed before the library finished loading.
-- Global search keeps the result picked with the arrow keys when media and tags appear a moment after settings and help.
-- Refused operations in the file browser (no access to the folder, name already taken) are explained in the app language, and a refused copy or move is no longer silent. Missing permissions and a full disk are explained too.
-- Divider lines are visible again on phones; the styles of the documentation hid all of them.
-- Files and folders can be moved to another disk or Docker volume in the file browser. The original is removed only after the copy is complete.
-- Copying, moving or deleting large files in the file browser is no longer reported as failed after 15–30 seconds while it is still running. Files selected meanwhile stay selected.
-- A gallery image without a preview has a button to create the preview again. Gallery covers show the number of images while they load.
-- Reloading or closing the page while files are being moved no longer blocks new moves for up to three minutes with “running in another window”.
-- Direct visits to /media open a media type. Home only offers a network link when LAN sharing is available.
-- Gallery covers and images now request missing previews after quick imports. Indexed folders outside disk access roots stay browsable in the catalog.
-- On narrow screens, settings open with a collapsible section list so the selected controls are immediately visible.
-- On a phone, grouping and appearance on media and tag pages share one “More” button, so the page title fits; tapping a cut title shows it in full.
-- Touch screens no longer show keyboard hints in review mode and Trash; they explain the buttons and tapping instead. Notifications no longer cover the close button of review mode on narrow screens, and the Trash description is shown in full.
-- Review mode on touch screens: a “Done & next” button for new files from the Inbox, which only had the D key, and the first tap on a preview tile plays its clip instead of opening the player at once.
-- The result of the background duplicate check is a one-line notification; details stay in the notifications list. On a phone it no longer covers the sort and filter buttons.
-- Home starts with your widgets once the library has files; the welcome, network and install hints follow below. Keyboard hints there are hidden on touch screens.
-- When the server has no folders to browse, adding media says so and offers to connect a source; the Docker instructions open on request.
-- Global search keeps the visual search setup details folded until you open them or search for a scene.
-- Counts use the right word form in Russian and Polish (“42 файла”, “1 изображение”), and a folder with one file says “1 file”.
-
-- After changing the path of a file in the edit form, its list of files no longer shows the old path, and a title typed but not saved yet is kept.
-- Rename, Move and other actions in the menu of a file open with that action chosen also in the File copies window.
-- File copies shows whether a local file is on disk instead of always saying its availability is unknown. The choice of a copy for file operations does the same.
-- Changing only the letter case of a file or folder name (`photo.jpg` → `Photo.jpg`) works on macOS and Windows; it was refused because the name looked taken.
-- Files added to a watched folder while it is being scanned are no longer missed until the next scan.
-- Moving files to several disks at once no longer stops with a false “not enough space”: free space is checked for each disk separately.
-- Files moved to another disk keep their modification date. If the original cannot be deleted, the copy is removed, so the move can be repeated.
-- Folder tags and path filters are up to date right after moving files.
-- Moving or renaming a folder in the file browser updates its cards all together. A card whose new path is already taken no longer stops the rest, and on Linux folders that differ only in letter case are not mixed up.
-- Watched folders on network and external disks are read less often when reading them is slow, and never several times at once. Copying many files into a large watched folder no longer freezes the app.
-- The app no longer reads the whole history of file operations every second while idle.
-- Adding web videos works again after the app was closed or crashed during the first yt-dlp download.
-- Looking for duplicates before adding now checks every selected media type; with all types selected only the first one was checked.
-- After adding a mix of videos and other files, the library enhancement offers its video steps and runs them only for the videos.
-- Relinked moved files leave the list of files to relink.
-- Restoring from Trash says when an item stays there because its name or file is already used in the library, instead of skipping it silently.
-- While a video is opening, the player keeps that file’s thumbnail on screen until the first frame is ready. The previous video’s last frame or thumbnail no longer stays up, including on slow streams. Reloading within the same video (transcoding, seeking, quality change) keeps its last frame instead of flashing the thumbnail.
-- The player seek bar no longer drops onto the transport buttons. It stays in the timeline instead of being pinned from a measured offset.
-- Mark range bars on the player timeline keep their own height again and sit centred on the seek track.
-- The background, progress, hover dot, markers, A–B loop and trim range on the player timeline all sit on the same line, also right after the player opens or resizes.
-- The timeline hover dot sits above a marker range and under the marker dot.
-- “Download to this device” in the desktop app opened the system browser. The app now asks where to save the file and downloads it itself, with progress, a stop button and a notification that opens the folder; the download is also listed in the operations history of Manage originals.
-- Permanent deletion of media, tags, markers, playlists, saved filters, folder contents and whole library sections no longer promises 30-day recovery; deleting originals explicitly warns that it bypasses the system Trash and MediaChips backups cannot restore them.
-- Deleting a folder’s media says that library entries go to Trash and the files stay on disk, instead of announcing file deletion.
-- Confirmations for deleting markers and playlists mention Trash in every language, and the Italian, Korean, Polish, Turkish and Traditional Chinese playlist confirmation no longer shows a stray “\n”.
-- Tags can be added from the names of files that were imported before the import was stopped.
-- Scanning a folder for duplicates no longer shows files added by the previous run.
-- Deleting duplicates after adding media or scanning a folder can no longer remove every copy of a file: each file is compared in full with the copy that stays, files used by a card are kept, and the confirmation and summary show how many files are deleted, kept and why.
-- Renaming a saved filter keeps the dialog open and shows the reason when saving fails, instead of closing without a message.
-- Closing the marker tag category picker or the quick rename of a saved filter asks before dropping changes.
-- Screen readers announce dialogs by their title.
-- Icon-only buttons have names for screen readers across the app, including folders, the player, markers and quick actions, and more of them show a tooltip.
-- The random color button in the tag category settings shows the current color.
-- Media type settings show why saving failed, and an invalid name is explained in words instead of an internal key.
-- Deleting a custom media type now really deletes it; a type that still has media is kept, with a message saying how many cards use it.
-- Esc closes every dialog whose close button promises it; dialogs that are busy no longer show the hint.
-- Confirmation buttons name the action instead of Yes/No, and merging tags, organizing files or pushing to Jellyfin/Stash no longer shows a red “Delete” button.
-- Editing a video from the player keeps the dialog open when saving fails.
-- The tab editing dialog and the database removal question are translated.
-- Moving more than 500 files at once no longer fails, and one problem file no longer stops the rest.
-- Deleting a folder’s media on the Folders page reports files that were not deleted instead of always showing success.
-- Adding a selection to a playlist keeps the selection order, reports files that were already there or not added, and no longer sends one request per file.
-- Stop works while many files are being moved to Trash.
-- Applying or removing the tag tray on many items, and reading tags from paths, work in batches; tray failures are now shown instead of being ignored.
-- Selections above the request limits no longer fail in “Apply tags from similar”, “Add to tag photos”, “Add to gallery”, video conversion and original file operations.
-- Removing missing files from the folder check window reports files that were not removed and can be retried.
-- An interrupted unit change, playlist reorder or restore from Trash no longer leaves half of the records updated.
-- Scene and performer scraping passes tag name conflict options through to the server, preventing save failures when a scraped tag name is in Trash.
-- File names sort naturally (1, 2, 10), and the portrait 2:3 card preset now uses the correct ratio.
-- Root-folder relinking supports selecting all confirmed matches; missing-file repair shows unresolved choices first.
-- Applying repaired file paths reports progress and supports stopping validation without partial path updates; legacy files are no longer fully read twice during the same validation.
-- Moving files starts in the original file’s folder on Windows, and the native folder picker opens at the current destination.
-- Timeline hover previews no longer fail for 4096×2160 videos and other aspect ratios that produced odd preview tile dimensions.
-- Native mpv on macOS initializes layer-backed video rendering before its OpenGL context so the video does not cover the HTML controls.
-- Desktop builds include bundled chip recipes so applying a profile works when the online catalog is unavailable.
-- Opening global search or the command palette closes the notifications panel so it cannot cover the dialog.
-- Notifications for tag images and bulk edits/deletions retain concise object names and image roles so their history remains understandable.
-- "Update paths" for moved files in the Add media dialog no longer fails with "Original file identity must be confirmed" for files matched by fingerprint or by name and size (common in libraries from 2.x): it now asks for confirmation once, and one failing file no longer stops the rest.
+- **Back up first** — close MediaChips and copy the whole library folder before updating. 4.0.0 adds 6 database migrations.
+- **No way back** — a library opened in 4.0.0 cannot be opened by 3.4.1 or older. To go back, restore the copy made before updating.
+- **Password** — network, internet and Docker access require a password. Docker asks for one on first run.
+- **Local AI** — the local language-model chat is removed. An already downloaded model (about 1 GB) is deleted automatically after the update. Semantic search, automatic tags, faces and video upscaling stay.
+- **Interface** — the simplified view is gone; everyone sees the full interface. The control deck no longer pins to the top of the screen.
+- **Player shortcuts** — B creates a bookmark and Shift + B creates a favorite mark, replacing the previous 2 and 1 shortcuts.
 
 ## [3.4.1] - 2026-12-10
 

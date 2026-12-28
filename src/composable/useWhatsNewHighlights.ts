@@ -39,6 +39,8 @@ export function useWhatsNewHighlights() {
     } else if (card.action.kind === 'media') {
       const mediaTypeId = getDefaultMediaTypeId(appStore.mediaTypes)
       void router.push(mediaTypeId ? mediaTypePath(mediaTypeId) : '/media')
+    } else if (card.action.kind === 'libraryActions') {
+      dialogsStore.libraryActions = true
     } else {
       dialogsStore.openPaywall(null)
     }
