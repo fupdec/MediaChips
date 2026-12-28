@@ -123,8 +123,12 @@ const CARD_CHIP_LIMIT: Record<number, number> = {
 
 const WIDE_PREVIEW_ASPECT = 16 / 9
 
-/** Width/height of a comic card preview: covers are portrait, usually close to 2:3. */
-export const COMIC_CARD_ASPECT = 2 / 3
+/** Width/height of a comic card preview: match a 1000 × 1400 cover. */
+export const COMIC_CARD_ASPECT = 5 / 7
+
+export function getMediaCardAspect(isComic: boolean): number {
+  return isComic ? COMIC_CARD_ASPECT : 16 / 9
+}
 const MIN_CARD_CHIP_LIMIT = 6
 
 /**

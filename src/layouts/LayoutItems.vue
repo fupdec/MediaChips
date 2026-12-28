@@ -662,7 +662,7 @@ import Item from '@/components/items/Item.vue'
 import ItemsBrowseSkeleton from '@/components/items/ItemsBrowseSkeleton.vue'
 import ItemsMasonryGrid from '@/components/items/ItemsMasonryGrid.vue'
 import ItemsVirtualGrid from '@/components/items/ItemsVirtualGrid.vue'
-import {getLayoutMetrics, hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted, COMIC_CARD_ASPECT} from '@/utils/gridLayout'
+import {getLayoutMetrics, hasFixedGridRows, getInitialGridRenderCount, isVirtualGridWanted, getMediaCardAspect} from '@/utils/gridLayout'
 import {useInfiniteWindowSeek} from '@/composable/useInfiniteWindowSeek'
 import {useLibraryReveal} from '@/composable/useLibraryReveal'
 import {libraryRevealReturn} from '@/utils/libraryReveal'
@@ -965,7 +965,7 @@ const tagImageAspectRatio = computed(() => {
 /** Tag meta aspect only on tag pages; media cards estimate as 16:9, except portrait comic covers. */
 const virtualCardAspectRatio = computed(() => {
   if (tagImageAspectRatio.value) return tagImageAspectRatio.value
-  if (props.items_type === 'media') return isComicMediaType(mediaType.value) ? COMIC_CARD_ASPECT : 16 / 9
+  if (props.items_type === 'media') return getMediaCardAspect(isComicMediaType(mediaType.value))
   return undefined
 })
 const listItemType = computed((): ItemsPageType =>

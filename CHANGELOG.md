@@ -151,6 +151,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Comic covers now fill portrait cards without cropping on Home and in the library.
+
 - Fixed local imports reporting unreadable library files as content duplicates based on file size alone.
 
 - Fixed “Invalid file filter” when adding files with multiple media types selected, including comics.

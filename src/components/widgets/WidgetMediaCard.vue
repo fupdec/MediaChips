@@ -15,6 +15,7 @@
   >
     <div
       class="home-media-card__preview"
+      :style="{aspectRatio: getMediaCardAspect(isComicMedia)}"
       :class="{ 'no-file': !isFileExists }"
     >
       <ItemPreviewVideo
@@ -30,7 +31,8 @@
       <template v-else>
         <v-img
           :src="displayThumb"
-          cover
+          :cover="!isComicMedia"
+          :class="{'home-media-card__thumb--comic': isComicMedia}"
           class="home-media-card__thumb"
           @error="onThumbError"
         />
@@ -154,7 +156,8 @@ import 'dayjs/locale/ru'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
-import {findMediaTypeById, isVideoMediaType} from '@/utils/mediaType'
+import {getMediaCardAspect} from '@/utils/gridLayout'
+import {findMediaTypeById, isComicMediaType, isVideoMediaType} from '@/utils/mediaType'
 import {comicReadPercent} from '@shared/comics'
 import {IMAGE_UNAVAILABLE_URL} from '@/utils/imageSource'
 import {isThumbUnavailable} from '@/utils/thumbSource'
@@ -224,6 +227,7 @@ const mediaType = computed(() =>
   findMediaTypeById(appStore.mediaTypes, props.item.mediaTypeId),
 )
 
+const isComicMedia = computed(() => isComicMediaType(mediaType.value))
 const isVideoMedia = computed(() => isVideoMediaType(mediaType.value))
 
 const displayTitle = computed(() =>
@@ -391,7 +395,6 @@ function handleBodyClick() {
     .home-media-card__preview {
       flex: 0 0 auto;
       width: 100%;
-      aspect-ratio: 16 / 9;
       height: auto;
     }
 
@@ -439,7 +442,6 @@ function handleBodyClick() {
 
   &__preview {
     position: relative;
-    aspect-ratio: 16 / 9;
     flex: 0 0 auto;
     overflow: hidden;
     border-radius: 0;
@@ -493,10 +495,10 @@ function handleBodyClick() {
     inset: 0;
     width: 100%;
     height: 100%;
+  }
 
-    :deep(.v-img__img) {
-      object-fit: cover;
-    }
+  &__thumb--comic :deep(.v-img__img) {
+    object-fit: fill;
   }
 
   &__badge {

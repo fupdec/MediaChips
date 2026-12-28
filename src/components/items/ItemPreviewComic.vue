@@ -11,7 +11,6 @@
         v-if="thumb && !thumbFailed"
         :src="thumb"
         class="comic-preview-container__cover"
-        cover
         @error="onThumbError"
       />
       <MediaThumbPlaceholder
@@ -58,7 +57,7 @@ const appStore = useAppStore()
 const itemsStore = useItemsStore()
 const thumbFailed = ref(false)
 
-const isViewCard = computed(() => [1, 5].includes(Number(itemsStore.view)))
+const isViewCard = computed(() => [1, 4, 5].includes(Number(itemsStore.view)))
 
 const thumb = computed(() => {
   const id = props.media?.id
@@ -113,6 +112,10 @@ const read = () => {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.comic-preview-container__cover :deep(.v-img__img) {
+  object-fit: fill;
 }
 
 .comic-preview-container__finished {

@@ -37,7 +37,7 @@
       variant="flat"
       :hover="!itemsStore.isSelect"
     >
-      <div class="item_preview">
+      <div class="item_preview" :style="isComicMedia ? {aspectRatio: cardPreviewAspect} : undefined">
         <ItemPreviewVideo
           v-if="type === 'media' && isVideoMedia"
           @update-big-preview="(val) => big_preview = val"
@@ -351,7 +351,7 @@ import ItemFavorite from '@/components/items/ItemFavorite.vue'
 import useItemContextMenu from '@/composable/ItemContextMenu'
 import {useLazyInView} from '@/composable/useLazyInView'
 import {useBrowserLayout, isInspectorRoute} from '@/composable/useBrowserLayout'
-import {COMIC_CARD_ASPECT} from '@/utils/gridLayout'
+import {getMediaCardAspect} from '@/utils/gridLayout'
 import {comicReadPercent, comicSeriesLabel} from '@shared/comics'
 import {isAudioMediaType, isComicMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
@@ -582,10 +582,9 @@ const tagPreviewAspectStyle = computed(() => {
 
 const itemRootStyle = computed(() => tagPreviewAspectStyle.value)
 
-/** Preview width/height in the card view: media thumbs are 16:9, tag thumbs follow the category. */
+/** Preview width/height in the card view: comic covers are portrait, tag thumbs follow the category. */
 const cardPreviewAspect = computed((): number => {
-  if (isComicMedia.value) return COMIC_CARD_ASPECT
-  if (props.type !== 'tag') return 16 / 9
+  if (props.type !== 'tag') return getMediaCardAspect(isComicMedia.value)
   const ratio = Number(previewMeta.value.imageAspectRatio)
   return ratio > 0 ? ratio : 1
 })

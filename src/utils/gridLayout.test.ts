@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getMediaCardAspect,
   getCardChipLimit,
   getCardSizeForWidth,
   averageMeasuredRowStride,
@@ -577,4 +578,9 @@ describe('fixed-height virtual eligibility and viewport-first mounting', () => {
     expect(large).toBeGreaterThan(small)
     expect(getInitialGridRenderCount(10000, 10000, {size: 1})).toBe(48)
   })
+})
+
+it('uses portrait cards for comics and widescreen cards for other media', () => {
+  expect(1000 / getMediaCardAspect(true)).toBeCloseTo(1400)
+  expect(getMediaCardAspect(false)).toBeCloseTo(16 / 9)
 })
