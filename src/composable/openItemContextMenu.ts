@@ -1,5 +1,6 @@
 import useItemContextMenu, {type ItemContextMenuOptions} from '@/composable/ItemContextMenu'
 import {useContextMenu} from '@/stores/contextMenu'
+import {useItemsStore} from '@/stores/items'
 import {anchorRectFromEvent, tagCardMenuFields} from '@/components/app/contextMenuDetail'
 import type {ContextMenuEntry, MediaItem, Meta} from '@/types/stores'
 import type {PageItem} from '@/utils/pageItem'
@@ -41,5 +42,37 @@ export function openItemContextMenu(
     targetItemId: Number(item.id) || null,
     ...tagCard,
     ...mediaCard,
+  })
+}
+
+/**
+ * Opens the selection context menu for the inspector sticker pile.
+ * The pile already is the multi-selection, so the menu acts on every selected card.
+ */
+export function openSelectionPileContextMenu(
+  event: MouseEvent,
+  item: PageItem,
+  type: 'media' | 'tag',
+  meta: Meta | null | undefined = null,
+  isFileExists = true,
+) {
+  event.preventDefault()
+  event.stopPropagation()
+
+  const itemsStore = useItemsStore()
+  const {getContextMenu} = useItemContextMenu(
+    item,
+    type,
+    meta,
+    isFileExists,
+    null,
+  )
+
+  useContextMenu().showContextMenu({
+    content: getContextMenu() as ContextMenuEntry[],
+    selectionCount: itemsStore.selection.length > 1 ? itemsStore.selection.length : 0,
+    x: event.clientX,
+    y: event.clientY,
+    tagMeta: meta,
   })
 }

@@ -12,6 +12,9 @@ vi.mock('@/composable/ItemContextMenu', () => ({
 vi.mock('@/stores/contextMenu', () => ({
   useContextMenu: () => ({showContextMenu}),
 }))
+vi.mock('@/stores/items', () => ({
+  useItemsStore: () => ({selection: [1, 2, 3]}),
+}))
 
 describe('openItemContextMenu', () => {
   beforeEach(() => {
@@ -82,5 +85,27 @@ describe('openItemContextMenu', () => {
         targetNestedTagId: 7,
       }),
     )
+  })
+
+  it('opens the selection menu for the inspector sticker pile', async () => {
+    const {openSelectionPileContextMenu} = await import('./openItemContextMenu')
+    const item = {id: 3, name: 'Clip', path: '/c.mp4'} as PageItem
+    const event = {
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+      clientX: 40,
+      clientY: 50,
+    } as unknown as MouseEvent
+
+    openSelectionPileContextMenu(event, item, 'media')
+
+    expect(useItemContextMenu).toHaveBeenCalledWith(item, 'media', null, true, null)
+    expect(showContextMenu).toHaveBeenCalledWith({
+      content: [{name: 'Edit', type: 'item'}],
+      selectionCount: 3,
+      x: 40,
+      y: 50,
+      tagMeta: null,
+    })
   })
 })

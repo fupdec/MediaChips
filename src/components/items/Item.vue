@@ -383,8 +383,14 @@ import {
 import type {MediaTagDragPayload} from '@/utils/mediaTagDrag'
 import {useMediaTagTransfer} from '@/composable/useMediaTagTransfer'
 import {useSessionFocusActions} from '@/composable/useSessionFocusActions'
-import {writeSessionFocusTagsDrag} from '@/utils/sessionFocusDrag'
-import {normalizeSessionFocusTag} from '@/stores/sessionFocus'
+import {getActiveDraggedTagIds, readSessionFocusTagsDrag, writeSessionFocusTagsDrag} from '@/utils/sessionFocusDrag'
+import {normalizeSessionFocusTag, type SessionFocusTag} from '@/stores/sessionFocus'
+import {selectionDragIds, sessionFocusTagsFromIds} from '@/utils/selectionCardDrag'
+import {
+  buildSelectionDragGhostDataUrl,
+  selectionDragGhostStickers,
+  setSelectionDragImage,
+} from '@/utils/selectionDragGhost'
 import {setNotification} from '@/services/notificationService'
 import {isMediaPageItem, isTagPageItem} from '@/utils/pageItem'
 import {markItemHidden, markItemVisible} from '@/utils/visibleItemsWindow'
@@ -717,8 +723,23 @@ function armEditClickSuppress() {
 }
 
 const onTagCardDragStart = (event: DragEvent) => {
-  const tag = normalizeSessionFocusTag({
-    tagId: Number(props.item.id),
+  const draggedId = Number(props.item.id)
+  const ids = selectionDragIds(
+    draggedId,
+    itemsStore.selection,
+    itemsStore.selected_last,
+    itemsStore.selectionTrail,
+  )
+  const tags = ids.length > 1
+    ? sessionFocusTagsFromIds(
+      ids,
+      id => itemsStore.getItemById(id) as Tag | undefined,
+      tagMetaId.value,
+      props.meta?.icon ? String(props.meta.icon) : null,
+    )
+    : []
+  const tag = tags[tags.length - 1] ?? normalizeSessionFocusTag({
+    tagId: draggedId,
     metaId: Number(tagMetaId.value),
     name: String(props.item.name || ''),
     icon: props.meta?.icon ? String(props.meta.icon) : null,
@@ -728,7 +749,20 @@ const onTagCardDragStart = (event: DragEvent) => {
     event.preventDefault()
     return
   }
-  writeSessionFocusTagsDrag(event, [tag])
+  writeSessionFocusTagsDrag(event, tags.length > 1 ? tags : [tag])
+  if (tags.length > 1) {
+    setSelectionDragImage(
+      event,
+      selectionDragGhostStickers(
+        itemsStore.selection,
+        itemsStore.selected_last,
+        itemsStore.selectionTrail,
+        1,
+      ),
+      itemsStore.selection.length,
+    )
+    return
+  }
   setTagCardDragImage(event)
 }
 
@@ -858,12 +892,21 @@ const onMediaDragStart = (event: DragEvent) => {
     ? path.join(appStore.mediaPath, folder, 'thumbs', `${mediaItem.value.id}.jpg`)
     : null
   // Main builds the rounded card ghost (with thumb) via sharp; renderer icon is fallback only.
-  const iconDataUrl = buildMediaDragGhostDataUrl({
-    cardEl: itemRootRef.value,
-    title: mediaItem.value.name,
-    count: paths.length,
-    thumbPath,
-  })
+  const pile = paths.length > 1
+    ? selectionDragGhostStickers(
+      itemsStore.selection,
+      itemsStore.selected_last,
+      itemsStore.selectionTrail,
+    )
+    : []
+  const iconDataUrl = pile.length > 1
+    ? buildSelectionDragGhostDataUrl(pile, paths.length)
+    : buildMediaDragGhostDataUrl({
+      cardEl: itemRootRef.value,
+      title: mediaItem.value.name,
+      count: paths.length,
+      thumbPath,
+    })
   startNativeMediaDragOut(paths, {
     iconDataUrl,
     thumbPath,
@@ -875,6 +918,8 @@ const onMediaDragStart = (event: DragEvent) => {
 /** The dragged tag would land on itself (its own tag card / the card it came from). */
 const isOwnTagDrag = (payload: MediaTagDragPayload | null): boolean => {
   if (!payload) return false
+  // A pile of selected tags can still land on one of those tag cards: the others apply.
+  if (getActiveDraggedTagIds().length > 1) return false
   if (props.type === 'tag') return Number(payload.tagId) === Number(tagItem.value?.id)
   const sourceId = Number(payload.sourceMediaId)
   return sourceId > 0 && sourceId === Number(mediaItem.value?.id)
@@ -929,8 +974,16 @@ const onMediaTagDrop = async (event: DragEvent) => {
   event.stopPropagation()
   isTagDropTarget.value = false
 
+  const draggedTags = readSessionFocusTagsDrag(event)
   const payload = readMediaTagDragPayload(event)
   clearMediaTagDrag()
+  if (!payload && !draggedTags.length) return
+
+  if (draggedTags.length > 1) {
+    await dropDraggedTags(draggedTags)
+    return
+  }
+
   if (!payload) return
 
   if (props.type === 'tag' && tagItem.value) {
@@ -986,6 +1039,59 @@ const onMediaTagDrop = async (event: DragEvent) => {
     type: 'error',
     text: t('items.tag_transfer_failed'),
     filePath: mediaItem.value.path,
+  })
+}
+
+const dropDraggedTags = async (tags: SessionFocusTag[]) => {
+  const targetId = props.type === 'tag' ? Number(tagItem.value?.id) : Number(mediaItem.value?.id)
+  if (!Number.isFinite(targetId) || targetId <= 0) return
+
+  let added = 0
+  let failed = 0
+  for (const tag of tags) {
+    if (props.type === 'tag' && Number(tag.tagId) === targetId) continue
+    if (props.type === 'tag' && tagItem.value) {
+      const alreadyHad = (tagItem.value.tags || []).some((entry) => Number(entry.tagId) === Number(tag.tagId))
+      if (alreadyHad) continue
+      const ok = await applyTagToItem(tag, targetId, 'tag')
+      if (ok) added++
+      else failed++
+      continue
+    }
+    if (!mediaItem.value) return
+    const result = await transferTagToMedia({
+      tagId: tag.tagId,
+      metaId: tag.metaId,
+      sourceMediaId: 0,
+      name: tag.name,
+      icon: tag.icon,
+      color: tag.color,
+    }, mediaItem.value.id, 'copy')
+    if (result.ok) added++
+    else if (result.reason !== 'already_had' && result.reason !== 'same_card') failed++
+  }
+
+  const filePath = mediaItem.value?.path
+  if (added > 0) {
+    setNotification({
+      type: 'success',
+      text: t('notifications_text.tags_added_count', {count: added}),
+      filePath,
+    })
+    return
+  }
+  if (failed > 0) {
+    setNotification({
+      type: 'error',
+      text: t('items.tag_transfer_failed'),
+      filePath,
+    })
+    return
+  }
+  setNotification({
+    type: 'info',
+    text: t('items.tag_already_on_card', {name: tags[0]?.name || ''}),
+    filePath,
   })
 }
 

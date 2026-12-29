@@ -80,6 +80,17 @@ describe('context menu stage selection stack', () => {
     stage.finish()
   })
 
+  it('shows thumbnails for cards outside the grid and hides failed images', () => {
+    const stage = createContextMenuStage()
+    stage.open(makeCard(112), origin, layout, {others: ['/near.jpg', '/far.jpg'], count: 3})
+    const images = Array.from(document.querySelectorAll('.context-menu-stage-stack > img'))
+    expect(images.map(image => image.getAttribute('src'))).toEqual(['/far.jpg', '/near.jpg'])
+    images[0].dispatchEvent(new Event('error'))
+    expect(document.querySelector('.context-menu-stage-stack--blank img')).toBeNull()
+    expect(document.querySelector('.context-menu-stage-stack > img')).toBe(images[1])
+    stage.finish()
+  })
+
   it('sizes a blank stack layer to the lifted card preview', () => {
     const top = makeCard(112)
     const stage = createContextMenuStage()

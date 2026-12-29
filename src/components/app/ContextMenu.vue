@@ -150,7 +150,9 @@ import {
   type StageRect,
 } from './contextMenuStageLayout'
 import {createContextMenuStage, type StageSelection} from './contextMenuStage'
-import {selectionPileSeed} from '@/utils/selectionPile'
+import {selectionThumbSrc} from '@/composable/selectionThumb'
+import {inspectorSelectionPileIds} from '@/utils/inspectorSelectionStack'
+import {SELECTION_PILE_BEHIND_LIMIT, selectionPileSeed} from '@/utils/selectionPile'
 import ContextMenuDetailCard from './ContextMenuDetailCard.vue'
 import {createContextMenuActivationGuard} from './contextMenuActivation'
 import {
@@ -508,13 +510,14 @@ const stageBesideMenu = async (menuRect: StageRect) => {
 const selectionStack = (el: HTMLElement): StageSelection | null => {
   if (!itemsStore.isSelect || itemsStore.selection.length < 2) return null
   const targetId = Number(contextMenu.targetItemId)
-  const others = itemsStore.selection
-    .filter((id) => Number(id) !== targetId)
-    .slice(0, 3)
-    .map((id) => {
-      const card = document.querySelector(`.item[data-item-id="${Number(id)}"]`) as HTMLElement | null
-      return card && card !== el && card.querySelector('.item_wrapper') ? card : null
-    })
+  const others = inspectorSelectionPileIds(
+    itemsStore.selection, itemsStore.selected_last, SELECTION_PILE_BEHIND_LIMIT + 1, itemsStore.selectionTrail,
+  ).reverse().filter(id => id !== targetId).slice(0, SELECTION_PILE_BEHIND_LIMIT).map(id => {
+    const card = document.querySelector<HTMLElement>(`.item[data-item-id="${id}"]`)
+    const picture = card?.querySelector<HTMLImageElement>('.item_preview img.thumb, .item_preview img.main-img')
+    return picture?.currentSrc || picture?.src || selectionThumbSrc(id)
+      || (card && card !== el && card.querySelector('.item_wrapper') ? card : null)
+  })
   return {others, count: itemsStore.selection.length, seed: selectionPileSeed(itemsStore.selection)}
 }
 
@@ -859,8 +862,11 @@ body.context-menu-stage-open .system-bar-custom.v-system-bar {
   left: 0;
   width: 100%;
   height: var(--stage-stack-height, 100%);
+  box-sizing: border-box;
   overflow: hidden;
   border-radius: 17px;
+  background: rgb(var(--v-theme-surface));
+  border: 3px solid rgb(var(--v-theme-surface));
   transform-origin: 50% 100%;
   transition: transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s, filter 0.36s ease;
   filter: brightness(0.9);
@@ -877,14 +883,15 @@ body.context-menu-stage-open .system-bar-custom.v-system-bar {
   display: none !important;
 }
 
-/* Grid pictures square their bottom edge for the title band; a stacked picture is a whole card. */
+/* Grid pictures square their bottom edge for the title band; a stacked picture is a whole card.
+   The 3px rim sits outside the picture, so the inner radius follows the rim. */
 .context-menu-stage-stack .item_wrapper,
 .context-menu-stage-stack .item_preview,
 .context-menu-stage-stack .item_preview :is(
   .image-preview-wrap, .image-preview-container, .v-responsive, .v-img, .thumb, img, canvas,
   .video-preview-host, .video-preview-container
 ) {
-  border-radius: 17px !important;
+  border-radius: 14px !important;
 }
 
 .context-menu-stage-stack--blank {

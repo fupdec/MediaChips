@@ -17,7 +17,9 @@ const {h, xs, contextMenu, settings, stage, loadMedia} = await vi.hoisted(async 
 vi.mock('vuetify', () => ({useDisplay: () => ({xs})}))
 vi.mock('@/stores/contextMenu', () => ({useContextMenu: () => contextMenu}))
 vi.mock('@/stores/settings', () => ({useSettingsStore: () => settings}))
-vi.mock('@/stores/items', () => ({useItemsStore: () => ({itemsOnPage: [], entities: [], isSelect: false, selection: []})}))
+const items = vi.hoisted(() => ({itemsOnPage: [], entities: [], isSelect: false, selection: [] as number[]}))
+vi.mock('@/stores/items', () => ({useItemsStore: () => items}))
+vi.mock('@/composable/selectionThumb', () => ({selectionThumbSrc: (id: number) => `/thumbs/${id}.jpg`}))
 vi.mock('@/stores/app', () => ({useAppStore: () => ({})}))
 vi.mock('./contextMenuStage', () => ({createContextMenuStage: () => stage}))
 vi.mock('./ContextMenuDetailCard.vue', () => ({default: {render: () => h('div', 'Details')}}))
@@ -39,6 +41,8 @@ let cleanup: (() => void) | undefined
 let frames: FrameRequestCallback[] = []
 beforeEach(() => {
   vi.clearAllMocks()
+  items.isSelect = false
+  items.selection = []
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(220)
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(240)
   frames = []
@@ -71,6 +75,15 @@ async function flush() {
 }
 
 describe('context menu card preview preference', () => {
+  it('requests stickers for selected cards missing from the grid, excluding the lifted card', async () => {
+    items.isSelect = true
+    items.selection = [2, 1, 3]
+    mount()
+    contextMenu.show = true
+    await flush()
+    expect(stage.open.mock.calls[0]?.[3]?.others).toEqual(['/thumbs/3.jpg', '/thumbs/2.jpg'])
+  })
+
   it('opens a plain menu without lifting or blurring when disabled', async () => {
     settings.contextMenuCardPreview = '0'
     mount()

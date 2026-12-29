@@ -109,6 +109,25 @@ async function resolveDragIcon(options: {
   title?: string
   count?: number
 }): Promise<NativeImage> {
+  const count = Math.max(1, Math.floor(options.count || 1))
+  const fromDataUrl = (): NativeImage | null => {
+    if (typeof options.iconDataUrl !== 'string' || !options.iconDataUrl.startsWith('data:image/')) {
+      return null
+    }
+    try {
+      const image = nativeImage.createFromDataURL(options.iconDataUrl)
+      return image.isEmpty() ? null : image
+    } catch {
+      return null
+    }
+  }
+
+  // A multi-selection ghost is a sticker pile built in the renderer; keep that picture.
+  if (count > 1) {
+    const pile = fromDataUrl()
+    if (pile) return pile
+  }
+
   const sharpIcon = await buildMediaDragCardIcon({
     title: options.title,
     count: options.count,
@@ -116,14 +135,8 @@ async function resolveDragIcon(options: {
   })
   if (sharpIcon) return sharpIcon
 
-  if (typeof options.iconDataUrl === 'string' && options.iconDataUrl.startsWith('data:image/')) {
-    try {
-      const fromDataUrl = nativeImage.createFromDataURL(options.iconDataUrl)
-      if (!fromDataUrl.isEmpty()) return fromDataUrl
-    } catch {
-      // fall through
-    }
-  }
+  const fallback = fromDataUrl()
+  if (fallback) return fallback
 
   if (typeof options.thumbPath === 'string' && options.thumbPath.length > 0) {
     try {

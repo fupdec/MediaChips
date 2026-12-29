@@ -106,9 +106,6 @@
         class="inspector-panel__multi"
       >
         <InspectorSelectionPreview />
-        <div class="text-body-2 text-medium-emphasis text-center px-4">
-          {{ t('originals.selected_count', {count: multiSelectCount}) }}
-        </div>
       </div>
 
       <div
@@ -133,96 +130,107 @@
         <div class="inspector-panel__scroll">
           <div
             class="inspector-panel__preview"
-            :class="{
-              'inspector-panel__preview--clickable': Boolean(previewSrc),
-              'inspector-panel__preview--video': isVideoInspectorItem,
-            }"
+            :class="{'inspector-panel__preview--clickable': Boolean(previewSrc)}"
+            :style="previewFrameStyle"
             @click="openPreviewViewer"
           >
-            <img
-              v-if="previewSrc"
-              :key="previewSrc"
+            <InspectorCardPreview
+              :key="previewSrc || 'missing'"
               :src="previewSrc"
-              alt=""
-              class="inspector-panel__thumb"
+              :kind="previewKind"
+              :fit="previewFit"
+              :path="mediaPath"
+              :initials="tagInitials"
+              :media-kind="mediaPlaceholderKind"
               @load="onThumbLoad"
               @error="onThumbError"
-            >
-            <div
-              v-else
-              class="inspector-panel__thumb-fallback"
-            >
-              <v-icon size="36" color="medium-emphasis">
-                {{ fallbackIcon }}
-              </v-icon>
-            </div>
+            />
 
-            <!-- Overlay: crop always OK; recreate-from-video needs the source file -->
+            <!-- Overlay: crop always OK; recreate-from-video needs the source file.
+                 Tag cards edit the main picture the same way the tag editor does. -->
             <div
-              v-if="isVideoInspectorItem && (previewSrc || !isFileExists)"
+              v-if="isVideoInspectorItem || canEditTagImage"
               class="inspector-panel__thumb-overlay"
               @click.stop
             >
               <div class="inspector-panel__thumb-overlay-actions">
+                <template v-if="isVideoInspectorItem">
+                  <DialogImageEditing
+                    v-if="previewSrc"
+                    detached
+                    compact
+                    variant="flat"
+                    size="x-small"
+                    :icon-size="16"
+                    :image="previewSrc"
+                    :options="{aspectRatio: 16 / 9}"
+                    :image-path="videoThumbPath"
+                    :min-width="500"
+                    :min-height="281"
+                    @edited="onThumbEdited"
+                  />
+                  <v-btn
+                    :aria-label="t('image.create_thumb_source_missing')"
+                    v-if="!isFileExists"
+                    size="x-small"
+                    variant="flat"
+                    color="error"
+                    rounded="lg"
+                    icon
+                    class="inspector-panel__thumb-overlay-missing"
+                    v-tooltip:top="t('image.create_thumb_source_missing')"
+                    tabindex="-1"
+                    @click.stop
+                  >
+                    <v-icon size="16">mdi-file-alert</v-icon>
+                  </v-btn>
+                  <template v-else>
+                    <v-btn
+                      :aria-label="t('image.create_thumb_random')"
+                      size="x-small"
+                      variant="flat"
+                      color="primary"
+                      rounded="lg"
+                      icon
+                      v-tooltip:top="t('image.create_thumb_random')"
+                      :loading="isCreatingThumb === 'random'"
+                      :disabled="!canCreateThumb || isCreatingThumb != null"
+                      @click="createVideoThumb('random')"
+                    >
+                      <v-icon size="16">mdi-dice-5-outline</v-icon>
+                    </v-btn>
+                    <v-btn
+                      :aria-label="t('image.create_thumb_default')"
+                      size="x-small"
+                      variant="flat"
+                      color="primary"
+                      rounded="lg"
+                      icon
+                      v-tooltip:top="t('image.create_thumb_default')"
+                      :loading="isCreatingThumb === 'default'"
+                      :disabled="!canCreateThumb || isCreatingThumb != null"
+                      @click="createVideoThumb('default')"
+                    >
+                      <v-icon size="16">mdi-restore</v-icon>
+                    </v-btn>
+                  </template>
+                </template>
                 <DialogImageEditing
-                  v-if="previewSrc"
+                  v-else-if="canEditTagImage"
                   detached
                   compact
                   variant="flat"
                   size="x-small"
                   :icon-size="16"
-                  :image="previewSrc"
-                  :options="{aspectRatio: 16 / 9}"
-                  :image-path="videoThumbPath"
-                  :min-width="500"
-                  :min-height="281"
-                  @edited="onThumbEdited"
+                  :image="previewSrc || ''"
+                  :suggest-query="tagSuggestQuery"
+                  :options="tagCropperOptions"
+                  :image-path="tagMainImagePath"
+                  :tag-slot="tagImageSlot"
+                  :min-width="tagImageMinWidth"
+                  :min-height="tagImageMinHeight"
+                  @edited="onTagImageEdited"
                 />
-                <v-btn
-                  :aria-label="t('image.create_thumb_source_missing')"
-                  v-if="!isFileExists"
-                  size="x-small"
-                  variant="flat"
-                  color="error"
-                  rounded="lg"
-                  icon
-                  class="inspector-panel__thumb-overlay-missing"
-                  v-tooltip:top="t('image.create_thumb_source_missing')"
-                  tabindex="-1"
-                  @click.stop
-                >
-                  <v-icon size="16">mdi-file-alert</v-icon>
-                </v-btn>
-                <template v-else>
-                  <v-btn
-                    :aria-label="t('image.create_thumb_random')"
-                    size="x-small"
-                    variant="flat"
-                    color="primary"
-                    rounded="lg"
-                    icon
-                    v-tooltip:top="t('image.create_thumb_random')"
-                    :loading="isCreatingThumb === 'random'"
-                    :disabled="!canCreateThumb || isCreatingThumb != null"
-                    @click="createVideoThumb('random')"
-                  >
-                    <v-icon size="16">mdi-dice-5-outline</v-icon>
-                  </v-btn>
-                  <v-btn
-                    :aria-label="t('image.create_thumb_default')"
-                    size="x-small"
-                    variant="flat"
-                    color="primary"
-                    rounded="lg"
-                    icon
-                    v-tooltip:top="t('image.create_thumb_default')"
-                    :loading="isCreatingThumb === 'default'"
-                    :disabled="!canCreateThumb || isCreatingThumb != null"
-                    @click="createVideoThumb('default')"
-                  >
-                    <v-icon size="16">mdi-restore</v-icon>
-                  </v-btn>
-                </template>
               </div>
             </div>
           </div>
@@ -246,13 +254,6 @@
               >
               <span>{{ image.type }}</span>
             </button>
-          </div>
-
-          <div
-            v-if="isTag && previewInfoLabel"
-            class="inspector-panel__media-info text-medium-emphasis"
-          >
-            {{ previewInfoLabel }}
           </div>
 
           <div class="inspector-panel__identity">
@@ -382,6 +383,9 @@ import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import InspectorBulkEditor from '@/components/app/InspectorBulkEditor.vue'
 import InspectorSelectionPreview from '@/components/app/InspectorSelectionPreview.vue'
+import InspectorCardPreview, {
+  type InspectorCardPreviewKind,
+} from '@/components/app/InspectorCardPreview.vue'
 import MediaOriginalsButton from '@/components/items/MediaOriginalsButton.vue'
 import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import {useAppStore} from '@/stores/app'
@@ -405,12 +409,24 @@ import {
   isThumbUnavailable,
 } from '@/utils/thumbSource'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
+import {refreshTagThumbDisplay} from '@/utils/tagThumbRefresh'
+import {invalidateTagHoverCache} from '@/services/tagHoverCache'
+import {invalidateTagPhotosCache} from '@/composable/tagPhotoSlideshow'
+import {buildSuggestionQuery} from '@/utils/tagImageSuggestions'
+import {TAG_IMAGE_SAVE_WIDTH} from '@shared/tagImages'
+import type {ImageEditedPayload} from '@/components/dialogs/DialogImageEditing.vue'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {useInspectorAutoOpen, useInspectorVisibility} from '@/composable/useInspectorVisibility'
 import {useInspectorItemGuard} from '@/composable/useInspectorItemGuard'
 import {setNotification} from '@/services/notificationService'
 import type {MediaItem, Tag} from '@/types/stores'
 import {buildMediaFacts, buildTagAssignmentFacts, type ItemFact} from '@/utils/itemFacts'
+import {getTagInitials} from '@/utils/tagInitials'
+import {
+  inspectorStickerAspect,
+  inspectorStickerThumbFit,
+  inspectorTagAspectRatio,
+} from '@/utils/inspectorStickerAspect'
 
 const props = withDefaults(defineProps<{
   width?: number
@@ -428,6 +444,7 @@ type EditComponentInstance = {
   discard?: () => void
   isDirty?: () => boolean
   hasUnsavedEdits?: () => boolean
+  tryApplyAutoColorFromImage?: (color: string) => void
 }
 
 const {t} = useI18n()
@@ -441,7 +458,7 @@ const {focused: foldersFocus} = useFoldersBrowserFocus()
 const Notifications = defineAsyncComponent(loadNotifications)
 
 const DialogImageEditing = defineAsyncComponent(() =>
-  import('@/components/dialogs/DialogImageEditing.vue'),
+  import('@/components/dialogs/DialogImageEditing.vue').then((mod) => mod.default),
 )
 
 const {inspectorOpen, toggleInspector} = useInspectorVisibility()
@@ -487,10 +504,8 @@ const {shown: shownTarget, askOpen: askUnsaved, keepEditing, discard: discardEdi
   saving: () => saving.value || Boolean(bulkRef.value?.isSaving()),
 })
 
-/** Several cards selected: show the bulk editor (or a count) instead of the first item's metadata. */
+/** Several cards selected: show the bulk editor (or the pile) instead of the first item's metadata. */
 const isMultiSelect = computed(() => shownTarget.value.multi)
-
-const multiSelectCount = computed(() => itemsStore.selection.length)
 
 const supportsBulkEdit = computed(() =>
   itemsStore.type === 'media' || itemsStore.type === 'tag',
@@ -552,6 +567,47 @@ const isVideoInspectorItem = computed(() =>
   isVideoMediaType(mediaType.value ?? undefined),
 )
 
+const canEditTagImage = computed(() =>
+  Boolean(isTag.value && focusedTag.value?.id && meta.value?.id && appStore.dbPath),
+)
+
+const tagSuggestQuery = computed(() =>
+  buildSuggestionQuery(focusedTag.value?.name, focusedTag.value?.synonyms),
+)
+
+const tagImageAspect = computed(() => inspectorTagAspectRatio(meta.value))
+
+const tagImageMinWidth = TAG_IMAGE_SAVE_WIDTH
+
+const tagImageMinHeight = computed(() =>
+  Math.max(1, Math.floor(tagImageMinWidth / tagImageAspect.value)),
+)
+
+const tagCropperOptions = computed(() => ({
+  aspectRatio: tagImageAspect.value,
+  viewMode: 1,
+  autoCropArea: 1,
+  movable: true,
+  rotatable: true,
+  scalable: true,
+  zoomable: true,
+  cropBoxMovable: true,
+  cropBoxResizable: true,
+}))
+
+const tagMainImagePath = computed(() => {
+  const tag = focusedTag.value
+  const category = meta.value
+  if (!tag?.id || category?.id == null || !appStore.dbPath) return ''
+  return path.join(appStore.dbPath, 'meta', String(category.id), `${tag.id}_main.jpg`)
+})
+
+const tagImageSlot = computed(() => {
+  const tagId = Number(focusedTag.value?.id)
+  if (!Number.isFinite(tagId) || tagId <= 0) return null
+  return {tagId, slot: 'main' as const}
+})
+
 const isCreatingThumb = ref<'random' | 'default' | null>(null)
 const isFileExists = ref(true)
 
@@ -609,6 +665,32 @@ function onThumbEdited() {
   itemsStore.refreshThumb(focusedMedia.value.id)
 }
 
+async function onTagImageEdited(payload?: ImageEditedPayload) {
+  const tag = focusedTag.value
+  const category = meta.value
+  if (!tag?.id || category?.id == null) return
+
+  refreshTagThumbDisplay(itemsStore, appStore.dbPath, category.id, tag.id)
+  invalidateTagPhotosCache(tag.id)
+  invalidateTagHoverCache(category.id, tag.id)
+  thumbFailed.value = false
+  await loadTagGallery(tag, {cacheBust: true})
+
+  if (payload?.extractedColor) {
+    editingRef.value?.tryApplyAutoColorFromImage?.(payload.extractedColor)
+  }
+
+  listSync.getItemsFromDb({
+    ids: [tag.id],
+    type: 'tag',
+  })
+
+  void typedApi.enrollTagFaces({
+    tagId: Number(tag.id),
+    force: true,
+  }).catch(() => undefined)
+}
+
 const mediaWidth = computed(() => {
   if (!focusedItem.value) return 0
   const fromItem = Number((focusedItem.value as MediaItem).width)
@@ -645,24 +727,47 @@ const inspectorFacts = computed((): InspectorFact[] => (
   isTag.value ? tagFacts.value : mediaFacts.value
 ))
 
-const previewInfoLabel = computed(() => {
-  if (!isTag.value) return ''
-  const parts: string[] = []
-  if (activeGalleryType.value) parts.push(activeGalleryType.value)
-  if (mediaWidth.value > 0 && mediaHeight.value > 0) {
-    parts.push(`${mediaWidth.value}×${mediaHeight.value}`)
-  }
-  return parts.join(' · ')
+const tagInitials = computed(() => getTagInitials(focusedItem.value?.name))
+
+const mediaPlaceholderKind = computed(() => {
+  if (isTag.value || !focusedMedia.value) return null
+  if (isImageMediaType(mediaType.value ?? undefined)) return 'image' as const
+  if (isAudioMediaType(mediaType.value ?? undefined)) return 'audio' as const
+  if (isComicMediaType(mediaType.value ?? undefined)) return 'comic' as const
+  if (isTextMediaType(mediaType.value ?? undefined)) return null
+  return 'video' as const
 })
 
-const fallbackIcon = computed(() => {
-  if (itemsStore.type === 'tag') return 'mdi-tag-outline'
-  if (isImageMediaType(mediaType.value ?? undefined)) return 'mdi-image-outline'
-  if (isAudioMediaType(mediaType.value ?? undefined)) return 'mdi-music-note'
-  if (isTextMediaType(mediaType.value ?? undefined)) return 'mdi-file-document-outline'
-  if (isComicMediaType(mediaType.value ?? undefined)) return 'mdi-book-open-page-variant-outline'
-  return 'mdi-video-outline'
+const previewKind = computed((): InspectorCardPreviewKind => {
+  if (isTag.value) return 'tag'
+  return mediaPlaceholderKind.value ?? 'text'
 })
+
+const previewMedia = computed(() => ({
+  width: mediaWidth.value,
+  height: mediaHeight.value,
+}))
+
+const previewFit = computed(() => inspectorStickerThumbFit({
+  itemType: isTag.value ? 'tag' : 'media',
+  view: Number(itemsStore.view),
+  mediaType: mediaType.value,
+  media: previewMedia.value,
+}))
+
+const previewAspect = computed(() => inspectorStickerAspect({
+  itemType: isTag.value ? 'tag' : 'media',
+  view: Number(itemsStore.view),
+  tagAspectRatio: inspectorTagAspectRatio(meta.value),
+  mediaType: mediaType.value,
+  media: previewMedia.value,
+}))
+
+/** Keep the card aspect when a tall preview would otherwise fill the panel. */
+const previewFrameStyle = computed(() => ({
+  aspectRatio: String(previewAspect.value),
+  width: `min(100%, calc(min(36vh, 280px) * ${previewAspect.value}))`,
+}))
 
 const mediaThumbSrc = computed(() => {
   if (!focusedMedia.value || thumbFailed.value) return null
@@ -710,7 +815,7 @@ const previewSrc = computed(() => {
   return mediaThumbSrc.value
 })
 
-async function loadTagGallery(tag: Tag): Promise<void> {
+async function loadTagGallery(tag: Tag, {cacheBust = false}: {cacheBust?: boolean} = {}): Promise<void> {
   const token = ++galleryLoadToken.value
   galleryImages.value = []
   activeGalleryType.value = null
@@ -730,6 +835,7 @@ async function loadTagGallery(tag: Tag): Promise<void> {
       metaId,
       tagId: tag.id,
       type,
+      cacheBust,
     })
     if (!isThumbUnavailable(src)) {
       loaded.push({type, src})
@@ -798,6 +904,15 @@ watch(focusedItem, (item, previous) => {
     void loadTagAssignmentCounts(item as Tag)
   }
 }, {immediate: true})
+
+watch(
+  () => focusedTag.value ? itemsStore.thumbRefreshKeys[Number(focusedTag.value.id)] : undefined,
+  (version, previous) => {
+    if (version == null || version === previous || !focusedTag.value) return
+    thumbFailed.value = false
+    void loadTagGallery(focusedTag.value, {cacheBust: true})
+  },
+)
 
 watch(activeGalleryType, () => {
   thumbFailed.value = false
@@ -977,36 +1092,18 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
 }
 
 .inspector-panel__preview {
+  position: relative;
   width: 100%;
-  max-height: min(26vh, 220px);
-  min-height: 96px;
+  max-width: 100%;
+  max-height: min(36vh, 280px);
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  margin-inline: auto;
   overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  border-radius: 17px;
+  background: #7878782b;
 
   &--clickable {
     cursor: zoom-in;
-  }
-
-  &--video {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    max-height: none;
-    min-height: 0;
-    background: #000;
-    border-color: transparent;
-
-    .inspector-panel__thumb {
-      width: 100%;
-      height: 100%;
-      max-height: none;
-      object-fit: cover;
-    }
   }
 }
 
@@ -1044,31 +1141,6 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   :deep(.inspector-panel__thumb-overlay-missing:hover) {
     background: rgba(var(--v-theme-error), 0.55) !important;
   }
-}
-
-.inspector-panel__thumb {
-  max-width: 100%;
-  max-height: min(26vh, 220px);
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.inspector-panel__thumb-fallback {
-  width: 100%;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.inspector-panel__media-info {
-  padding: 6px 8px 0;
-  font-size: 0.7rem;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
 }
 
 .inspector-panel__details {

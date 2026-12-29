@@ -28,7 +28,8 @@ export function selectionPileSeed(ids: Array<number | string>): number {
   return hash >>> 0
 }
 
-function mulberry32(seed: number): () => number {
+/** Seeded 0..1 generator, so the same selection keeps the same pile. */
+export function selectionPileRandom(seed: number): () => number {
   let state = seed >>> 0
   return () => {
     state |= 0
@@ -52,7 +53,7 @@ export function selectionPileBehindPoses(
   seed = 1,
 ): SelectionPilePose[] {
   const count = Math.max(0, Math.min(SELECTION_PILE_BEHIND_LIMIT, Math.floor(behindCount) || 0))
-  const random = mulberry32(seed || 1)
+  const random = selectionPileRandom(seed || 1)
   const poses: SelectionPilePose[] = []
   for (let depth = count; depth >= 1; depth--) {
     const base = BASE_BEHIND_POSES[depth - 1] ?? BASE_BEHIND_POSES[BASE_BEHIND_POSES.length - 1]

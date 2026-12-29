@@ -2,12 +2,11 @@
   <div class="inspector-bulk" @keydown="onKeydown">
     <InspectorSelectionPreview />
 
-    <div class="inspector-bulk__summary">
-      <span class="inspector-bulk__count">
-        {{ t('originals.selected_count', {count: itemsStore.selection.length}) }}
-      </span>
+    <div
+      v-if="activeChangesCount"
+      class="inspector-bulk__summary"
+    >
       <v-btn
-        v-if="activeChangesCount"
         size="x-small"
         variant="text"
         prepend-icon="mdi-restore"
@@ -161,17 +160,10 @@ function onKeydown(event: KeyboardEvent) {
 .inspector-bulk__summary {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
   flex-shrink: 0;
   min-height: 32px;
   padding: 2px 8px 4px 12px;
-}
-
-.inspector-bulk__count {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 
 .inspector-bulk__scroll {

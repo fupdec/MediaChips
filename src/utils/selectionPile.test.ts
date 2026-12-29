@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {
   selectionPileBehindPoses,
+  selectionPileRandom,
   selectionPileSeed,
   selectionPileTransform,
 } from './selectionPile'
@@ -9,6 +10,15 @@ describe('selectionPileSeed', () => {
   it('is stable for the same cards and changes when the selection changes', () => {
     expect(selectionPileSeed([1, 2, 3])).toBe(selectionPileSeed([1, 2, 3]))
     expect(selectionPileSeed([1, 2, 3])).not.toBe(selectionPileSeed([1, 2, 4]))
+  })
+})
+
+describe('selectionPileRandom', () => {
+  it('repeats the same sequence for the same seed', () => {
+    const a = selectionPileRandom(11)
+    const b = selectionPileRandom(11)
+    expect([a(), a(), a()]).toEqual([b(), b(), b()])
+    expect(selectionPileRandom(11)()).not.toBe(selectionPileRandom(12)())
   })
 })
 

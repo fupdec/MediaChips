@@ -5,12 +5,28 @@ import {
 import {
   MEDIA_TAG_DRAG_MIME,
   encodeMediaTagDragPayload,
+  isMediaTagDragActive,
   parseMediaTagDragPayload,
   setMediaTagDragActive,
   type MediaTagDragPayload,
 } from '@/utils/mediaTagDrag'
 
 export const SESSION_FOCUS_TAGS_DRAG_MIME = 'application/x-mediachips-session-focus-tags'
+
+let activeDraggedTagIds: number[] = []
+
+/** Tag ids carried by the current HTML5 drag, including a multi-selection. */
+export function getActiveDraggedTagIds(): number[] {
+  return isMediaTagDragActive() ? [...activeDraggedTagIds] : []
+}
+
+function rememberDraggedTagIds(tags: SessionFocusTag[]) {
+  activeDraggedTagIds = tags.map(tag => tag.tagId)
+}
+
+export function clearActiveDraggedTagIds() {
+  activeDraggedTagIds = []
+}
 
 export function sessionFocusTagFromMediaPayload(payload: MediaTagDragPayload): SessionFocusTag | null {
   return normalizeSessionFocusTag({
@@ -75,6 +91,7 @@ export function writeSessionFocusTagsMime(event: DragEvent, tags: SessionFocusTa
   const transfer = event.dataTransfer
   if (!transfer || !tags.length) return false
   transfer.setData(SESSION_FOCUS_TAGS_DRAG_MIME, encodeSessionFocusTagsPayload(tags))
+  rememberDraggedTagIds(tags)
   setMediaTagDragActive(true)
   return true
 }
@@ -84,7 +101,7 @@ export function writeSessionFocusTagsDrag(event: DragEvent, tags: SessionFocusTa
   if (!transfer || !tags.length) return false
   const encoded = encodeSessionFocusTagsPayload(tags)
   transfer.setData(SESSION_FOCUS_TAGS_DRAG_MIME, encoded)
-  const first = tags[0]
+  const first = tags[tags.length - 1]
   const payload = {
     tagId: first.tagId,
     metaId: first.metaId,
@@ -93,6 +110,7 @@ export function writeSessionFocusTagsDrag(event: DragEvent, tags: SessionFocusTa
     icon: first.icon,
     color: first.color,
   }
+  rememberDraggedTagIds(tags)
   transfer.setData(MEDIA_TAG_DRAG_MIME, encodeMediaTagDragPayload(payload))
   transfer.setData('text/plain', encoded)
   transfer.effectAllowed = 'copy'

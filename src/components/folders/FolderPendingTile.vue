@@ -128,6 +128,8 @@ import {
   readMediaTagDragPayload,
   type MediaTagDragPayload,
 } from '@/utils/mediaTagDrag'
+import {readSessionFocusTagsDrag} from '@/utils/sessionFocusDrag'
+import type {SessionFocusTag} from '@/stores/sessionFocus'
 
 const {t} = useI18n()
 
@@ -146,7 +148,7 @@ const emit = defineEmits<{
   'toggle-select': [entry: FsBrowseEntry, event: MouseEvent]
   add: [entry: FsBrowseEntry]
   focus: [entry: FsBrowseEntry]
-  'tag-drop': [entry: FsBrowseEntry, payload: MediaTagDragPayload, mode: 'copy' | 'move']
+  'tag-drop': [entry: FsBrowseEntry, payload: MediaTagDragPayload, mode: 'copy' | 'move', tags: SessionFocusTag[]]
 }>()
 
 /** Path plus a short hint — pending tiles expose extra actions only via the context menu. */
@@ -204,10 +206,11 @@ function onTagDrop(event: DragEvent) {
   event.preventDefault()
   event.stopPropagation()
   isTagDropTarget.value = false
+  const tags = readSessionFocusTagsDrag(event)
   const payload = readMediaTagDragPayload(event)
   clearMediaTagDrag()
   if (!payload) return
-  emit('tag-drop', props.entry, payload, event.shiftKey ? 'move' : 'copy')
+  emit('tag-drop', props.entry, payload, event.shiftKey ? 'move' : 'copy', tags)
 }
 </script>
 

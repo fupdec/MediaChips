@@ -7,33 +7,50 @@
     <div
       ref="stackRef"
       class="inspector-selection__stack"
-      :class="`inspector-selection__stack--${cells.length}`"
+      :class="[
+        `inspector-selection__stack--${cells.length}`,
+        {'inspector-selection__stack--draggable': canDragStack},
+      ]"
       :style="{height: `${stackHeight}px`}"
+      :draggable="canDragStack"
+      @contextmenu="onStackContextMenu"
+      @dragstart="onStackDragStart"
+      @dragend="onStackDragEnd"
     >
       <div
         v-for="(cell, index) in cells"
         :key="cell.id"
         class="inspector-selection__sticker"
-        :class="`inspector-selection__sticker--${index}`"
+        :class="[
+          `inspector-selection__sticker--${index}`,
+          {'inspector-selection__sticker--appear': appearingIds.has(cell.id)},
+        ]"
+        :data-item-id="cell.id"
         :title="cell.name"
         :style="stickerStyle(index)"
+        @animationend="onAppearEnd(cell.id)"
       >
-        <img
-          v-if="cell.src"
-          class="inspector-selection__img"
+        <InspectorCardPreview
+          v-if="cell.picture"
+          class="inspector-selection__preview"
           :src="cell.src"
-          alt=""
-          draggable="false"
+          :kind="cell.kind"
+          :fit="cell.fit"
+          :path="cell.path"
+          :initials="cell.initials"
+          :media-kind="cell.mediaKind"
           @error="onThumbError(cell.id)"
-        >
+        />
         <div
           v-else
-          class="inspector-selection__fallback"
-        >
-          <v-icon size="28" color="medium-emphasis">{{ cell.icon }}</v-icon>
-        </div>
+          class="inspector-selection__fill"
+          :style="{background: cell.fill ?? undefined}"
+        />
       </div>
-      <div class="inspector-selection__count">
+      <div
+        class="inspector-selection__count"
+        :style="{zIndex: INSPECTOR_SELECTION_STACK_LIMIT + 1}"
+      >
         {{ count }}
       </div>
     </div>
@@ -42,42 +59,66 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
-import path from 'path-browserify'
+import {selectionThumbSrc} from '@/composable/selectionThumb'
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {useItemsStore} from '@/stores/items'
-import {buildLocalFileUrl} from '@/services/fileService'
+import {openSelectionPileContextMenu} from '@/composable/openItemContextMenu'
+import {
+  canNativeMediaDragOut,
+  collectMediaDragPaths,
+  startNativeMediaDragOut,
+} from '@/utils/mediaDragOut'
+import {writeSessionFocusTagsDrag, clearActiveDraggedTagIds} from '@/utils/sessionFocusDrag'
+import {clearMediaTagDrag} from '@/utils/mediaTagDrag'
+import {selectionDragIds, sessionFocusTagsFromIds} from '@/utils/selectionCardDrag'
+import {
+  buildSelectionDragGhostDataUrl,
+  selectionDragGhostStickers,
+  setSelectionDragImage,
+} from '@/utils/selectionDragGhost'
 import {
   findMediaTypeById,
-  getMediaDeleteAssetFolder,
   isAudioMediaType,
   isComicMediaType,
   isImageMediaType,
   isTextMediaType,
 } from '@/utils/mediaType'
+import InspectorCardPreview, {
+  type InspectorCardPreviewKind,
+  type InspectorCardPreviewMediaKind,
+} from '@/components/app/InspectorCardPreview.vue'
 import {
-  isThumbUnavailable,
-  resolveMediaThumbDisplayUrl,
-  resolveTagThumbDisplayUrl,
-} from '@/utils/thumbSource'
-import {inspectorSelectionStack} from '@/utils/inspectorSelectionStack'
+  INSPECTOR_SELECTION_STACK_LIMIT,
+  inspectorSelectionPileIds,
+  inspectorSelectionStack,
+  inspectorSelectionStickerHasPicture,
+  inspectorStickerAppearIds,
+  inspectorStickerFillGradient,
+} from '@/utils/inspectorSelectionStack'
 import {
   inspectorStickerAspect,
-  inspectorStickerPileLayout,
+  inspectorStickerPileAdvance,
+  inspectorStickerThumbFit,
   inspectorTagAspectRatio,
+  type InspectorStickerPileMemory,
+  type InspectorStickerThumbFit,
 } from '@/utils/inspectorStickerAspect'
-import {selectionPileSeed} from '@/utils/selectionPile'
+import {getTagInitials} from '@/utils/tagInitials'
 import type {MediaItem, Meta, Tag} from '@/types/stores'
-
-/** Stickers are narrower than the inspector column. */
-const STACK_THUMB_MAX_EDGE = 360
 
 type StackCell = {
   id: number
   name: string
+  picture: boolean
+  fill: string | null
   src: string | null
-  icon: string
+  initials: string | null
+  mediaKind: InspectorCardPreviewMediaKind | null
+  path: string | null
   aspect: number
+  kind: InspectorCardPreviewKind
+  fit: InspectorStickerThumbFit
 }
 
 const {t} = useI18n()
@@ -92,20 +133,59 @@ let stackObserver: ResizeObserver | null = null
 
 const count = computed(() => itemsStore.selection.length)
 const stack = computed(() => inspectorSelectionStack(count.value))
-const pile = computed(() =>
-  inspectorStickerPileLayout(
-    stackWidth.value,
-    cells.value.map((cell) => cell.aspect),
-    selectionPileSeed(itemsStore.selection),
-  ),
-)
+const canDragStack = computed(() => {
+  if (count.value < 2) return false
+  if (itemsStore.type === 'tag') return true
+  return itemsStore.type === 'media' && canNativeMediaDragOut()
+})
+const pile = ref<InspectorStickerPileMemory>({width: 0, height: 132, stickers: []})
 const stackHeight = computed(() => pile.value.height)
+const appearingIds = ref(new Set<number>())
+let seenPileIds: number[] = []
+
+function motionReduced(): boolean {
+  return typeof window !== 'undefined'
+    && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+}
+
+function syncAppear(): void {
+  const nextIds = cells.value.map((cell) => cell.id)
+  const incoming = motionReduced() ? [] : inspectorStickerAppearIds(seenPileIds, nextIds)
+  seenPileIds = nextIds
+  const next = new Set([...appearingIds.value].filter((id) => nextIds.includes(id)))
+  for (const id of incoming) next.add(id)
+  appearingIds.value = next
+}
+
+function onAppearEnd(id: number): void {
+  if (!appearingIds.value.has(id)) return
+  const next = new Set(appearingIds.value)
+  next.delete(id)
+  appearingIds.value = next
+}
+
+function relayoutPile(): void {
+  if (!cells.value.length) {
+    pile.value = {width: stackWidth.value, height: 132, stickers: []}
+    return
+  }
+  if (!stackWidth.value) return
+  pile.value = inspectorStickerPileAdvance(
+    stackWidth.value,
+    cells.value.map((cell) => ({id: cell.id, aspect: cell.aspect})),
+    pile.value.stickers.length ? pile.value : null,
+  )
+}
 
 function stickerStyle(index: number): Record<string, string> {
   const sticker = pile.value.stickers[index]
-  const aspect = cells.value[index]?.aspect ?? 16 / 9
-  if (!sticker) return {aspectRatio: String(aspect), width: '70%'}
+  const cell = cells.value[index]
+  const aspect = cell?.aspect ?? 16 / 9
+  const depth = cells.value.length - 1 - index
+  const opacity = cell?.picture ? '1' : String(0.1 + 0.9 * 0.92 ** depth)
+  if (!sticker) return {opacity, aspectRatio: String(aspect), width: '70%'}
   return {
+    opacity,
     width: `${sticker.width}px`,
     height: `${sticker.height}px`,
     left: `${sticker.left}px`,
@@ -113,11 +193,13 @@ function stickerStyle(index: number): Record<string, string> {
     aspectRatio: String(aspect),
     filter: `brightness(${sticker.brightness})`,
     transform: `rotate(${sticker.rotate}deg)`,
+    zIndex: String(index + 1),
   }
 }
 
 function measureStack(): void {
   stackWidth.value = stackRef.value?.clientWidth ?? 0
+  relayoutPile()
 }
 
 onMounted(() => {
@@ -163,75 +245,79 @@ function itemName(id: number): string {
   return name || t('browser_layout.untitled')
 }
 
-function fallbackIcon(id: number): string {
-  if (itemsStore.type === 'tag') return 'mdi-tag-outline'
+function mediaPlaceholderKind(id: number): InspectorCardPreviewMediaKind | null {
   const item = itemsStore.getItemById(id) as MediaItem | undefined
   const mediaType = findMediaTypeById(appStore.mediaTypes, item?.mediaTypeId)
-  if (isImageMediaType(mediaType ?? undefined)) return 'mdi-image-outline'
-  if (isAudioMediaType(mediaType ?? undefined)) return 'mdi-music-note'
-  if (isTextMediaType(mediaType ?? undefined)) return 'mdi-file-document-outline'
-  if (isComicMediaType(mediaType ?? undefined)) return 'mdi-book-open-page-variant-outline'
-  return 'mdi-video-outline'
+  if (isImageMediaType(mediaType ?? undefined)) return 'image'
+  if (isAudioMediaType(mediaType ?? undefined)) return 'audio'
+  if (isComicMediaType(mediaType ?? undefined)) return 'comic'
+  if (isTextMediaType(mediaType ?? undefined)) return null
+  return 'video'
+}
+
+function stickerKind(id: number): InspectorCardPreviewKind {
+  if (itemsStore.type === 'tag') return 'tag'
+  return mediaPlaceholderKind(id) ?? 'text'
+}
+
+function stickerFit(id: number): InspectorStickerThumbFit {
+  if (itemsStore.type === 'tag') {
+    return inspectorStickerThumbFit({itemType: 'tag', view: Number(itemsStore.view)})
+  }
+  const media = itemsStore.getItemById(id) as MediaItem | undefined
+  return inspectorStickerThumbFit({
+    itemType: 'media',
+    view: Number(itemsStore.view),
+    mediaType: findMediaTypeById(appStore.mediaTypes, media?.mediaTypeId),
+    media,
+  })
+}
+
+function mediaPath(id: number): string | null {
+  const item = itemsStore.getItemById(id) as MediaItem | undefined
+  const filePath = String(item?.path || '').trim()
+  return filePath || null
 }
 
 function thumbSrc(id: number): string | null {
   if (failedIds.value.has(id)) return null
 
-  const bust = itemsStore.thumbRefreshKeys[id] ?? 0
-
-  if (itemsStore.type === 'tag') {
-    const tag = itemsStore.getItemById(id) as Tag | undefined
-    const metaId = tag?.metaId ?? itemsStore.meta?.id
-    if (!appStore.dbPath || metaId == null) return null
-    const src = resolveTagThumbDisplayUrl({
-      dbPath: appStore.dbPath,
-      metaId,
-      tagId: id,
-      type: 'main',
-      cacheBust: bust || false,
-    })
-    return isThumbUnavailable(src) ? null : src
-  }
-
-  if (!appStore.mediaPath) return null
-  const item = itemsStore.getItemById(id) as MediaItem | undefined
-  const mediaType = findMediaTypeById(appStore.mediaTypes, item?.mediaTypeId)
-  const folder = getMediaDeleteAssetFolder(mediaType) || 'videos'
-
-  if (bust) {
-    return buildLocalFileUrl(
-      path.join(appStore.mediaPath, folder, 'thumbs', `${id}.jpg`),
-      false,
-      bust,
-      {maxEdge: STACK_THUMB_MAX_EDGE},
-    )
-  }
-
-  const url = resolveMediaThumbDisplayUrl(
-    appStore.mediaPath,
-    folder,
-    id,
-    'thumbs',
-    {maxEdge: STACK_THUMB_MAX_EDGE},
-  )
-  return url && !isThumbUnavailable(url) ? url : null
+  return selectionThumbSrc(id)
 }
 
 function rebuildCells(): void {
-  // Farthest first, so the first selected card sits on top of the pile.
-  const ids = itemsStore.selection.slice(0, stack.value.visible).reverse()
-  cells.value = ids.map((id) => ({
-    id,
-    name: itemName(id),
-    src: thumbSrc(id),
-    icon: fallbackIcon(id),
-    aspect: stickerAspect(id),
-  }))
+  // Farthest first, so the last selected card sits on top of the pile.
+  const ids = inspectorSelectionPileIds(
+    itemsStore.selection,
+    itemsStore.selected_last,
+    stack.value.visible,
+    itemsStore.selectionTrail,
+  )
+  cells.value = ids.map((id, index) => {
+    const name = itemName(id)
+    const tag = itemsStore.type === 'tag'
+    const picture = inspectorSelectionStickerHasPicture(index, ids.length)
+    return {
+      id,
+      name,
+      picture,
+      fill: picture ? null : inspectorStickerFillGradient(id),
+      src: picture ? thumbSrc(id) : null,
+      initials: picture && tag ? getTagInitials(name) : null,
+      mediaKind: picture && !tag ? mediaPlaceholderKind(id) : null,
+      path: picture && !tag ? mediaPath(id) : null,
+      aspect: stickerAspect(id),
+      kind: stickerKind(id),
+      fit: stickerFit(id),
+    }
+  })
 }
 
 watch(
   () => [
     itemsStore.selection.join(','),
+    (itemsStore.selectionTrail ?? []).join(','),
+    itemsStore.selected_last,
     itemsStore.type,
     itemsStore.view,
     itemsStore.thumbRefreshKeys,
@@ -248,6 +334,8 @@ watch(
       failedIds.value = new Set([...failedIds.value].filter((id) => selected.has(id)))
     }
     rebuildCells()
+    relayoutPile()
+    syncAppear()
   },
   {immediate: true, deep: true},
 )
@@ -257,18 +345,117 @@ function onThumbError(id: number) {
   failedIds.value = new Set([...failedIds.value, id])
   rebuildCells()
 }
+
+function pileTopItem() {
+  const ids = inspectorSelectionPileIds(
+    itemsStore.selection,
+    itemsStore.selected_last,
+    stack.value.visible,
+    itemsStore.selectionTrail,
+  )
+  const topId = ids[ids.length - 1] ?? itemsStore.selection[0]
+  return topId == null ? null : itemsStore.getItemById(topId) ?? null
+}
+
+function pileMenuMeta() {
+  if (itemsStore.type !== 'tag') return itemsStore.meta ?? null
+  const item = pileTopItem() as Tag | null
+  return metaForTag(item ?? undefined)
+}
+
+function onStackContextMenu(event: MouseEvent) {
+  const item = pileTopItem()
+  if (!item) return
+  const type = itemsStore.type === 'tag' ? 'tag' : 'media'
+  openSelectionPileContextMenu(event, item, type, pileMenuMeta())
+}
+
+function dragStickers() {
+  return selectionDragGhostStickers(
+    itemsStore.selection,
+    itemsStore.selected_last,
+    itemsStore.selectionTrail,
+    itemsStore.type === 'tag' ? 1 : 16 / 9,
+  )
+}
+
+function onStackDragStart(event: DragEvent) {
+  if (!canDragStack.value) {
+    event.preventDefault()
+    return
+  }
+
+  if (itemsStore.type === 'tag') {
+    const last = Number(itemsStore.selected_last)
+    const anchor = itemsStore.selectedIds.has(last) ? last : Number(itemsStore.selection[0])
+    const ids = selectionDragIds(
+      anchor,
+      itemsStore.selection,
+      itemsStore.selected_last,
+      itemsStore.selectionTrail,
+    )
+    const metaId = Number(itemsStore.meta?.id)
+    const icon = itemsStore.meta?.icon ? String(itemsStore.meta.icon) : null
+    const tags = sessionFocusTagsFromIds(
+      ids,
+      id => itemsStore.getItemById(id) as Tag | undefined,
+      metaId,
+      icon,
+    )
+    if (!writeSessionFocusTagsDrag(event, tags)) {
+      event.preventDefault()
+      return
+    }
+    setSelectionDragImage(event, dragStickers(), itemsStore.selection.length)
+    return
+  }
+
+  event.preventDefault()
+  const seed = itemsStore.selection
+    .map(id => itemsStore.getItemById(id) as MediaItem | undefined)
+    .find(item => item?.path)
+  if (!seed) return
+  const paths = collectMediaDragPaths(seed, itemsStore.selection, {
+    getItemById: itemsStore.getItemById,
+    itemsOnPage: itemsStore.itemsOnPage,
+    entities: itemsStore.entities,
+  })
+  if (!paths.length) return
+  const stickers = dragStickers()
+  startNativeMediaDragOut(paths, {
+    iconDataUrl: buildSelectionDragGhostDataUrl(stickers, itemsStore.selection.length),
+    title: seed.name,
+    count: paths.length,
+  })
+}
+
+function onStackDragEnd() {
+  if (itemsStore.type === 'tag') {
+    clearMediaTagDrag()
+    clearActiveDraggedTagIds()
+  }
+}
 </script>
 
 <style scoped lang="scss">
 .inspector-selection {
   flex-shrink: 0;
-  padding: 8px 8px 4px;
+  padding: 0 8px 4px;
 }
 
 .inspector-selection__stack {
   position: relative;
   width: 100%;
   min-height: 132px;
+  cursor: context-menu;
+}
+
+.inspector-selection__stack--draggable {
+  cursor: grab;
+}
+
+.inspector-selection__stack--draggable:active {
+  cursor: grabbing;
 }
 
 .inspector-selection__sticker {
@@ -277,44 +464,46 @@ function onThumbError(id: number) {
   left: 15%;
   top: 0;
   width: 70%;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border-radius: 14px;
-  background: #161616;
+  border-radius: 17px;
+  background: rgb(var(--v-theme-surface));
   border: 3px solid rgb(var(--v-theme-surface));
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.08) inset,
-    0 2px 6px rgba(0, 0, 0, 0.24),
-    0 1px 2px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 13px 0 #0000002b;
   transform-origin: 50% 50%;
+  pointer-events: none;
 }
 
-.inspector-selection__img,
-.inspector-selection__fallback {
-  position: absolute;
-  inset: 0;
+.inspector-selection__preview,
+.inspector-selection__fill {
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
   height: 100%;
 }
 
-.inspector-selection__img {
-  display: block;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
+.inspector-selection__sticker--appear {
+  animation: inspector-sticker-appear 0.14s ease-out;
 }
 
-.inspector-selection__fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+@keyframes inspector-sticker-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-selection__sticker--appear {
+    animation: none;
+  }
 }
 
 .inspector-selection__count {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  z-index: 5;
+  z-index: 31;
   min-width: 28px;
   height: 28px;
   padding: 0 8px;

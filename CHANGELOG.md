@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Custom library sections can use video, image, audio, text or comic processing, or open files in the default system app.
+- The inspector can edit a tag’s main image the same way it already edits a video thumbnail.
 - Bulk editing now shows expandable field summaries with search and a filter for changed fields.
+- Right-click the inspector sticker pile to open the selection context menu without zooming a grid card. Dragging the pile, or any selected card, carries the whole selection: tag cards drop every selected tag onto the tray or another card, and the drag preview is a pile of stickers instead of one card.
 - On media card grids, tag pages and the folder browser, drag a rectangle from empty space in the main window to select items. Hold Cmd/Ctrl to invert the items the rectangle touches. A drag that starts on a card still moves the file or a tag chip. While dragging, the pointer stays the default arrow. In selection mode, a click on empty space clears the selection and leaves the mode on. On virtual grids, the rectangle also selects items that are not currently mounted. On the folder page the rectangle selects folders, files and media together. After the drag, the selection cursor stays on the last item and the selection shortcuts keep working, including Delete for selected folders and files.
 - Bulk editing can raise or lower the rating each selected item already has, and add tags found in file or folder names.
 - Bulk editing has a Files tab for media: rename the selected files by a template, find and replace, clean up names, or move them into folders and subfolders.
@@ -23,17 +25,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dialog for adding a media type shows how files open as cards with descriptions, keeps the icon next to the name and suggests extensions for the chosen kind. Editing a custom media type uses the same cards; built-in types no longer show this choice. The icon button sits before the name there too.
 - The dialog for a metadata field or tag category uses the same layout: the icon before the name, outlined fields and field types as cards with descriptions. An icon you picked stays when you change the type.
 - Media types in Settings are shown as cards with their icon and extensions, and types hidden in the navbar are marked.
+- The inspector no longer shows the tag picture slot and size under the preview.
+- In the inspector, only stickers without previews fade with depth. They use muted three-color gradients.
+- Removed the top padding from the sticker pile in the inspector.
 - Bulk editing groups search and filters with the tabs and shows wide tabs for choosing an operation beside each expanded field name. Value inputs and rating adjustments appear below the operation tabs.
+- The inspector uses a shorter selection pile for wide previews and keeps the full height for portrait previews.
 - In selection mode the count of selected items sits first on the toolbar, before Unselect.
-- The inspector shows selected cards as a pile of thumbnail stickers when several items are selected. The cards fan out across the panel to reveal more of each thumbnail, with room for softer shadows.
+- When one item is open in the inspector, the preview uses the same card crop and missing-picture tile as the card: letterbox or fill by type and view, initials for a tag, or the media type icon.
+- The inspector shows selected cards as a pile of mini cards when several items are selected. Each sticker is the card picture only, with the same preview crop and missing-picture tile as the card, and a rim around the sticker edge. The last selected card sits on top. The first card can sit off-centre, and the second lands away from it so more of that card stays visible. Cards already in the pile keep their place, and each later card lands on top at its own random spot. The pile draws up to sixty stickers: the top ten keep their pictures, and up to fifty underneath are filled with a muted random gradient. The pile uses the full width and height of the panel, with room for softer shadows. Newly selected cards fade in on the pile, and that fade is quicker. Cards already in the pile stay where they landed. The count stays on the pile badge; the "Selected: N" line under the pile is gone.
 - In the file context menu, Copy now comes before Open file's folder.
-- Cards fanned behind the lifted card in a multi-selection context menu show only the picture, without the title band.
+- Cards fanned behind the lifted card in a multi-selection context menu show only the picture, without the title band, and keep a rim around the picture edge.
 
 ### Fixed
 
 - File cards show the full icon and extension. Import updates section counts immediately and respects the selected sections when extensions overlap. Pressing Enter adds extensions in both media type dialogs.
+- The zoomed context menu now shows sticker thumbnails even when selected cards have scrolled out of the grid.
 - Select all now includes matching tags on other pages and beyond the loaded scroll window.
 - After Select all, a new selection rectangle replaces that whole set. Items that were selected on other pages or outside the loaded window no longer stay selected.
+- The inspector pile puts the last card you actually selected on top, including a mouse range or a marquee dragged backward. The selection list itself can still follow the grid order.
+- Inspector stickers show the card picture again. The preview frame keeps the card crop instead of collapsing.
+- The selection count badge stays above the inspector sticker pile, including when the pile is deep.
 - Selecting cards now leaves more room for tabs instead of adding a wide gap before Search.
 
 - Section titles, divider lines and spacing in the bulk editing dialog line up with the field rows, and the sticky hint stays flush under the dialog header.

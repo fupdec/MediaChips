@@ -2144,23 +2144,40 @@ async function onPendingTagDrop(
   entry: FsBrowseEntry,
   payload: MediaTagDragPayload,
   mode: 'copy' | 'move',
+  tags: Array<{tagId: number; metaId: number; name: string; icon?: string | null; color?: string | null}> = [],
 ) {
   const item = await ensureInLibrary(entry.path)
   if (!item) return
   setFocus({kind: 'media', id: Number(item.id)})
   itemsStore.focusForInspector(item)
-  const result = await transferTagToMedia(payload, Number(item.id), mode)
-  if (result.ok) {
+  const batch = tags.length > 1 ? tags : [payload]
+  let added = 0
+  let already = 0
+  for (const tag of batch) {
+    const result = await transferTagToMedia({
+      tagId: tag.tagId,
+      metaId: tag.metaId,
+      sourceMediaId: 'sourceMediaId' in tag ? Number(tag.sourceMediaId) : 0,
+      name: tag.name,
+      icon: tag.icon,
+      color: tag.color,
+    }, Number(item.id), batch.length > 1 ? 'copy' : mode)
+    if (result.ok) added++
+    else if (result.reason === 'already_had') already++
+  }
+  if (added > 0) {
     setNotification({
       type: 'success',
-      text: mode === 'move'
-        ? t('items.tag_moved', {name: payload.name || ''})
-        : t('items.tag_copied', {name: payload.name || ''}),
+      text: batch.length > 1
+        ? t('notifications_text.tags_added_count', {count: added})
+        : mode === 'move'
+          ? t('items.tag_moved', {name: payload.name || ''})
+          : t('items.tag_copied', {name: payload.name || ''}),
       filePath: item.path,
     })
     return
   }
-  if (result.reason === 'already_had') {
+  if (already > 0) {
     setNotification({
       type: 'info',
       text: t('items.tag_already_on_card', {name: payload.name || ''}),

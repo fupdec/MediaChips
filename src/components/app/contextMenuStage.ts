@@ -32,8 +32,8 @@ const TRANSIENT_ITEM_CLASSES = [
 
 /** Selected cards fanned out behind the lifted one when the menu acts on a selection. */
 export interface StageSelection {
-  /** Other selected cards to show behind it (null: not rendered right now, a plain card stands in). */
-  others: Array<HTMLElement | null>
+  /** Thumbnail URLs or rendered cards, nearest first. Null leaves a plain layer. */
+  others: Array<string | HTMLElement | null>
   /** How many cards the menu acts on. */
   count: number
   /** Seed for the shared selection-pile fan. */
@@ -243,7 +243,17 @@ export function createContextMenuStage() {
           layer.style.setProperty('--pile-brightness', String(pose.brightness))
           layer.dataset.pileTransform = selectionPileTransform(pose)
         }
-        if (other) layer.append(cloneCard(other, origin, true, previewHeight))
+        if (typeof other === 'string') {
+          const image = document.createElement('img')
+          image.alt = ''
+          image.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover;border-radius:14px'
+          image.onerror = () => {
+            image.remove()
+            layer.classList.add('context-menu-stage-stack--blank')
+          }
+          image.src = other
+          layer.append(image)
+        } else if (other) layer.append(cloneCard(other, origin, true, previewHeight))
         else layer.classList.add('context-menu-stage-stack--blank')
         nextHolder.append(layer)
       })
