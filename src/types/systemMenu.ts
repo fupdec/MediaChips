@@ -35,7 +35,6 @@ export type SystemMenuAction =
   | 'toggleMaximize'
   | 'closeWindow'
   | 'documentation'
-  | 'libraryActions'
   | 'gettingStarted'
   | 'sendFeedback'
   | 'keyboardShortcuts'
@@ -153,7 +152,6 @@ export const SYSTEM_MENUS: SystemMenuConfig[] = [
     items: [
       {action: 'globalSearch', icon: 'mdi-magnify', labelKey: 'systemBar.global_search', hotkey: '/'},
       {action: 'commandPalette', icon: 'mdi-console-line', labelKey: 'systemBar.command_palette', hotkey: 'Ctrl+K'},
-      {action: 'libraryActions', icon: 'mdi-lightning-bolt-outline', labelKey: 'library_actions.title'},
       {divider: true},
       {
         icon: 'mdi-theme-light-dark',

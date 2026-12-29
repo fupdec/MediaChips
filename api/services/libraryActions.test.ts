@@ -12,8 +12,8 @@ import {applyLibraryAction, previewLibraryAction} from './libraryActions'
 let db: TestDb
 let dir: string
 const at = "'2026-01-01','2026-01-01'"
-const preview = (scope: Partial<LibraryActionPreviewRequest['scope']>, steps: LibraryActionPreviewRequest['steps'] = []) => {
-  const body = LibraryActionPreviewRequestSchema.parse({scope: {mediaTypeId: 1, ...scope}, steps})
+const preview = (scope: Partial<LibraryActionPreviewRequest['scope']>, steps: LibraryActionPreviewRequest['steps']) => {
+  const body = LibraryActionPreviewRequestSchema.parse({scope: {ids: [1, 2, 3], ...scope}, steps})
   return previewLibraryAction(db, body.scope, body.steps)
 }
 const row = (id: number) => db.sqlite.prepare('SELECT rating, favorite FROM media WHERE id=?').get(id)
@@ -42,19 +42,14 @@ beforeEach(() => {
 afterEach(() => { closeTestDb(db); fs.rmSync(dir, {recursive: true, force: true}) })
 
 describe('scope', () => {
-  it('combines conditions, text and a selection within one media type', async () => {
-    expect(await preview({})).toMatchObject({matched: 3, total: 3})
-    expect(await preview({filters: [{param: 'rating', type: 'number', cond: '>=', val: 4}]})).toMatchObject({matched: 2})
-    expect(await preview({filters: [{param: 1, type: 'array', cond: 'is null', val: null}], ids: [1, 3]})).toMatchObject({matched: 1})
-    expect(await preview({text: 'ада стон'})).toMatchObject({matched: 1, searchedFor: 'Ada Stone', items: [{id: 3}]})
-    expect(await preview({text: 'nobody'})).toMatchObject({matched: 0, id: null})
-  })
-  it('hands the found cards over for showing, a playlist or Trash', async () => {
-    const shown = await preview({text: 'bob'})
-    expect(await applyLibraryAction(db, shown.id!)).toEqual({kind: 'cards', action: 'show', ids: [2]})
-    const trash = await preview({text: 'bob'}, [{kind: 'trash'}])
-    expect(await applyLibraryAction(db, trash.id!)).toEqual({kind: 'cards', action: 'trash', ids: [2]})
-    await expect(preview({}, [{kind: 'trash'}])).rejects.toThrow('at least one condition')
+  it('takes a selection of several media types in its own order', async () => {
+    const ids = [4, 2, 1, 2, 99]
+    const body = LibraryActionPreviewRequestSchema.parse({scope: {ids}, steps: [{kind: 'rename', mode: 'template', template: '{n}'}]})
+    const result = await previewLibraryAction(db, body.scope, body.steps)
+    expect(result).toMatchObject({matched: 3, total: 3})
+    expect(result.items.map((item) => item.id)).toEqual([4, 2, 1])
+    expect(LibraryActionPreviewRequestSchema.safeParse({scope: {}, steps: body.steps}).success).toBe(false)
+    expect(LibraryActionPreviewRequestSchema.safeParse({scope: {ids}, steps: []}).success).toBe(false)
   })
 })
 
@@ -90,11 +85,18 @@ describe('card data', () => {
     await applyLibraryAction(db, folders.id!)
     expect(tagsOf(1)).toEqual([1])
   })
+  it('adds a tag from the folder back after the category was replaced', async () => {
+    const result = await preview({ids: [3]}, [
+      {kind: 'meta', metaId: 1, editType: 2, value: [2]}, {kind: 'tags_from', source: 'folder'},
+    ])
+    await applyLibraryAction(db, result.id!)
+    expect(tagsOf(3)).toEqual([1, 2])
+  })
   it('rejects values that make no sense', async () => {
     await expect(preview({}, [{kind: 'meta', metaId: 1, editType: 3, value: []}])).rejects.toThrow('at least one tag')
     await expect(preview({}, [{kind: 'meta', metaId: 1, editType: 3, value: [99]}])).rejects.toMatchObject({status: 409})
     await expect(preview({}, [{kind: 'meta', metaId: 9, editType: 1}])).rejects.toMatchObject({status: 404})
-    await expect(preview({}, [{kind: 'trash'}, {kind: 'rating_shift', delta: 1}])).rejects.toThrow('cannot be combined')
+    await expect(preview({}, [{kind: 'rename', mode: 'clean'}, {kind: 'rating_shift', delta: 1}])).rejects.toThrow('cannot be combined')
   })
 })
 
@@ -106,11 +108,11 @@ describe('files', () => {
     expect(await applyLibraryAction(db, result.id!)).toMatchObject({kind: 'files', operations: [{kind: 'rename', conflict: 'fail'}, {kind: 'rename'}]})
 
     fs.writeFileSync(path.join(dir, 'taken.mp4'), '')
-    expect(await preview({text: 'bob'}, [{kind: 'rename', mode: 'template', template: 'taken'}])).toMatchObject({id: null, skipped: {exists: 1}})
+    expect(await preview({ids: [2]}, [{kind: 'rename', mode: 'template', template: 'taken'}])).toMatchObject({id: null, skipped: {exists: 1}})
   })
   it('moves into subfolders made of card data and stays inside the chosen folder', async () => {
     db.sqlite.exec('INSERT INTO tagsInMedia (mediaId, tagId, metaId) VALUES (2, 2, 1)')
-    const result = await preview({text: 'bob'}, [{kind: 'move', folder: dir, subfolders: '{tags:People}/../{year}'}])
+    const result = await preview({ids: [2]}, [{kind: 'move', folder: dir, subfolders: '{tags:People}/../{year}'}])
     const target = path.join(dir, 'Bob', '2024', 'two with Bob.mp4')
     expect(result.items).toEqual([{id: 2, name: 'two with Bob.mp4', to: target}])
     expect(await applyLibraryAction(db, result.id!)).toMatchObject({operations: [

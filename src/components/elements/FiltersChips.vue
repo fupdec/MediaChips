@@ -205,9 +205,6 @@ const listScopeIcon = computed(() => {
   if (listScopeKind.value === 'inbox') {
     return 'mdi-inbox-arrow-down'
   }
-  if (listScopeKind.value === 'libraryActions') {
-    return 'mdi-robot-outline'
-  }
   if (
     listScopeKind.value === 'semantic'
     || listScopeKind.value === 'similar'
@@ -227,9 +224,6 @@ const listScopeLabel = computed(() => {
   }
   if (listScopeKind.value === 'inbox') {
     return label || t('filters.inbox_scope')
-  }
-  if (listScopeKind.value === 'libraryActions') {
-    return label || t('library_actions.title')
   }
   if (listScopeKind.value === 'semantic') {
     if (label) {

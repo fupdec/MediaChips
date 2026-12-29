@@ -157,7 +157,6 @@ export function buildAppMenuTemplate(options: {
     ...(isMac ? {role: 'viewMenu' as const} : {}),
     submenu: [
       menuActionItem(labels.commandPalette, 'commandPalette', 'CommandOrControl+K'),
-      menuActionItem(labels.libraryActions, 'libraryActions'),
       {type: 'separator'},
       {
         label: labels.theme,

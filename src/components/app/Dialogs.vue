@@ -27,7 +27,6 @@
     <DialogLibraryProfileSuggest v-if="dialogsStore.libraryProfileSuggest.show"/>
     <!-- Always mounted so appShell.showDocumentation() works before the dialog is opened once. -->
     <DialogDocumentation/>
-    <DialogLibraryActions v-if="dialogsStore.libraryActions"/>
     <DialogFeedback v-if="dialogsStore.feedback"/>
     <DialogVersionHistory v-if="dialogsStore.versions"/>
     <DialogChangelog v-if="dialogsStore.changelog.show"/>
@@ -307,9 +306,6 @@ const DialogLibraryProfileSuggest = defineAsyncComponent(() =>
 )
 const DialogDocumentation = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogDocumentation.vue')
-)
-const DialogLibraryActions = defineAsyncComponent(() =>
-  import('@/components/dialogs/DialogLibraryActions.vue')
 )
 const DialogFeedback = defineAsyncComponent(() =>
   import('@/components/dialogs/DialogFeedback.vue')

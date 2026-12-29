@@ -11,6 +11,8 @@ export interface SearchGlobalOptions {
    * latency on big libraries (~10 GB DB). Name + tag FTS stay on the hot path.
    */
   deep?: boolean
+  /** When nothing is found, name a tag that sounds like the query. */
+  suggestSimilar?: boolean
 }
 
 export interface SearchTagsByNameOptions {

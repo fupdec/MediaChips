@@ -231,9 +231,6 @@ export function useSystemMenuActions(options: { onLock?: () => void } = {}) {
       case 'documentation':
         appShell.showDocumentation('app')
         break
-      case 'libraryActions':
-        dialogsStore.libraryActions = true
-        break
       case 'gettingStarted':
         await saveOnboardingStep(0)
         openOnboarding()

@@ -1,6 +1,6 @@
 <template>
   <div class="d-flex flex-wrap ga-1">
-    <v-chip v-for="token in tokens" :key="token" size="x-small" label variant="tonal" @click="emit('pick', token)">{{ token }}</v-chip>
+    <v-chip v-for="token in tokens" :key="token" size="x-small" label color="primary" variant="tonal" @click="emit('pick', token)">{{ token }}</v-chip>
   </div>
 </template>
 

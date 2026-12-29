@@ -21,4 +21,14 @@ describe('global search overlay coordination', () => {
     expect(openSelected).toContain('openMedia(row.item as GlobalSearchMedia, row.group.mediaTypeId)')
     expect(openSelected).not.toContain('showMediaInLibrary')
   })
+
+  it('tries a similar name last, after the keyboard layouts, and pages with that name', () => {
+    const source = readFileSync(path.join(__dirname, 'GlobalSearch.vue'), 'utf8')
+    const search = source.slice(source.indexOf('async function search()'), source.indexOf('const runSearch = debounce('))
+    const layouts = search.indexOf('keyboardLayoutAlternatives(')
+    const similar = search.indexOf('fetchResults(similar)')
+    expect(layouts).toBeGreaterThan(0)
+    expect(similar).toBeGreaterThan(layouts)
+    expect(search.indexOf('mediaSearchQuery = effectiveQuery')).toBeGreaterThan(similar)
+  })
 })

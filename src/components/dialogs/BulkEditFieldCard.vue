@@ -48,6 +48,22 @@
         </v-btn>
       </v-btn-toggle>
 
+      <v-btn-toggle
+        v-if="editType === BULK_SHIFT"
+        :model-value="value"
+        class="bulk-row__shifts"
+        density="compact"
+        variant="outlined"
+        rounded="lg"
+        divided
+        mandatory
+        @update:model-value="$emit('update:value', $event)"
+      >
+        <v-btn v-for="delta in RATING_SHIFTS" :key="delta" :value="delta" color="primary" size="small">
+          {{ delta > 0 ? '+' : '−' }}{{ Math.abs(delta) }}
+        </v-btn>
+      </v-btn-toggle>
+
       <div v-if="showValueInput" class="bulk-row__body">
         <MetaInputArray
           v-if="field.type === 'array'"
@@ -186,7 +202,7 @@ import type {PropType} from 'vue'
 import {useI18n} from 'vue-i18n'
 import MetaInputArray from '@/components/meta/input/MetaInputArray.vue'
 import BulkEditFieldPreview from '@/components/dialogs/BulkEditFieldPreview.vue'
-import {isInvalidBulkRatingReplace, type BulkPreviewItem} from '@/utils/bulkEditPreview'
+import {BULK_SHIFT, RATING_SHIFTS, isInvalidBulkRatingReplace, type BulkPreviewItem} from '@/utils/bulkEditPreview'
 
 interface BulkEditFieldMeta {
   ratingMax?: number
@@ -276,7 +292,8 @@ const onSetMode = (mode: unknown) => {
 // every other field is either replaced or cleared.
 const modes = computed(() => {
   const byType = (type: number) => props.allModes.find((mode) => mode.type === type)
-  const order = props.field.type === 'array' ? [0, 3, 4, 2, 1] : [0, 2, 1]
+  const order = props.field.type === 'array' ? [0, 3, 4, 2, 1]
+    : props.field.type === 'preset-rating' ? [0, 2, BULK_SHIFT, 1] : [0, 2, 1]
   return order.map(byType).filter((mode): mode is BulkEditMode => !!mode)
 })
 
@@ -286,6 +303,7 @@ const fieldCardClass = computed(() => ({
   'bulk-row--replace': props.editType === 2,
   'bulk-row--add': props.editType === 3,
   'bulk-row--remove': props.editType === 4,
+  'bulk-row--shift': props.editType === BULK_SHIFT,
 }))
 
 const showValueInput = computed(() =>
@@ -330,6 +348,15 @@ const ratingReplaceInvalid = computed(() =>
 /* Changed rows get a light tint of their mode; the extra classes out-rank the shared transparent surface. */
 .editing-field-card.prop-row.prop-row--dirty.prop-row--dirty {
   background: rgba(var(--bulk-accent), 0.07) !important;
+}
+
+.bulk-row--shift {
+  --bulk-accent: var(--v-theme-primary);
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary)) !important;
+}
+
+.bulk-row__shifts {
+  margin-top: 8px;
 }
 
 .bulk-row--delete {

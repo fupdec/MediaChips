@@ -15,7 +15,9 @@ import {
 } from '@/utils/cardOptimisticPatch'
 import {setNotification} from '@/services/notificationService'
 import {getErrorResponseData} from '@/types/vue'
-import {isInvalidBulkRatingReplace} from '@/utils/bulkEditPreview'
+import {libraryActionsApi} from '@/services/typedApi/libraryActions'
+import {BULK_SHIFT, isInvalidBulkRatingReplace} from '@/utils/bulkEditPreview'
+import {buildBulkEditSteps, type TagSourceDraft} from '@/utils/bulkEditSteps'
 import type {Meta} from '@/types/stores'
 import type {MediaItem} from '@shared/entities/media'
 
@@ -62,6 +64,8 @@ export function useBulkMetaEdit(options: {
 
   const values = ref<Record<FieldKey, FieldValue>>({})
   const edits = ref<Record<FieldKey, number>>({})
+  /** Tags to be taken from file or folder names; media only. */
+  const tagSources = ref<TagSourceDraft[]>([])
   const saving = ref(false)
   const datePicker = ref<{
     dialog: boolean
@@ -166,7 +170,14 @@ export function useBulkMetaEdit(options: {
     editableFields.value.filter((field) => (edits.value[field.key] || 0) > 0)
   )
 
-  const activeChangesCount = computed(() => changedFields.value.length)
+  const activeChangesCount = computed(() => changedFields.value.length + tagSources.value.length)
+
+  const steps = computed(() =>
+    buildBulkEditSteps(editableFields.value, {edits: edits.value, values: values.value, tagSources: tagSources.value}))
+
+  /** The result differs from card to card, so the server has to work it out. */
+  const dependsOnCards = computed(() => tagSources.value.length > 0
+    || changedFields.value.some((field) => getEditType(field.key) === BULK_SHIFT))
 
   const hasInvalidRatingReplace = computed(() =>
     changedFields.value.some((field) =>
@@ -207,6 +218,12 @@ export function useBulkMetaEdit(options: {
       color: 'deep-orange',
       label: t('bulk_editing.mode_remove_short'),
     },
+    ...(itemsStore.type === 'media' ? [{
+      type: BULK_SHIFT,
+      icon: 'mdi-plus-minus-variant',
+      color: 'primary',
+      label: t('bulk_editing.mode_shift'),
+    }] : []),
   ])
 
   const getEditType = (fieldKey: FieldKey) => edits.value[fieldKey] || 0
@@ -264,7 +281,9 @@ export function useBulkMetaEdit(options: {
       }))
       .filter((change) => change.editType > 0)
 
-    if (!changes.length && !presetChanges.length) {
+    const cardSteps = items_type === 'media' && dependsOnCards.value ? steps.value : null
+
+    if (!changes.length && !presetChanges.length && !cardSteps) {
       options.onApplied?.()
       return
     }
@@ -276,12 +295,19 @@ export function useBulkMetaEdit(options: {
     saving.value = true
 
     try {
-      await typedApi.applyBulkMeta({
-        itemType: items_type,
-        itemIds: selected_items_ids,
-        changes,
-        presetChanges,
-      })
+      let updated = selected_items_ids.length
+      if (cardSteps) {
+        const prepared = await libraryActionsApi.preview({scope: {ids: selected_items_ids.map(Number)}, steps: cardSteps})
+        if (prepared.id) await libraryActionsApi.apply(prepared.id)
+        updated = prepared.total
+      } else {
+        await typedApi.applyBulkMeta({
+          itemType: items_type,
+          itemIds: selected_items_ids,
+          changes,
+          presetChanges,
+        })
+      }
 
       // The inspector is not modal: the user may have left for another list while saving,
       // and media and tag ids overlap, so patching that list would touch unrelated cards.
@@ -294,7 +320,8 @@ export function useBulkMetaEdit(options: {
         metaType: String(change.metaType || ''),
         value: change.value,
       }))
-      for (const id of sameList ? selected_items_ids : []) {
+      // Results that depend on the card come with the reload below.
+      for (const id of sameList && !cardSteps ? selected_items_ids : []) {
         const current = itemsStore.getItemById(id)
         if (!current) continue
         const patch: Partial<MediaItem> = {...presetPatch}
@@ -311,11 +338,11 @@ export function useBulkMetaEdit(options: {
 
       setNotification({
         context: notificationDetails,
-        type: 'success',
-        title: t('bulk_editing.save_success', {count: selected_items_ids.length}),
+        type: updated ? 'success' : 'info',
+        title: updated ? t('bulk_editing.save_success', {count: updated}) : t('bulk_editing.nothing_changed'),
       })
 
-      initValues()
+      resetAll()
       options.onApplied?.()
 
       if (sameList) {
@@ -325,7 +352,7 @@ export function useBulkMetaEdit(options: {
           : {ids: selected_items_ids, type: items_type})
       }
 
-      const hasTagChanges = changes.some((change) => change.metaType === 'array')
+      const hasTagChanges = Boolean(cardSteps) || changes.some((change) => change.metaType === 'array')
       if (hasTagChanges) {
         void reloadTagsCatalog()
       }
@@ -351,11 +378,15 @@ export function useBulkMetaEdit(options: {
   }
 
   const setEditMode = (field: BulkEditField, mode: number) => {
+    // A difference and a rating share the value but do not mean the same.
+    if (mode === BULK_SHIFT) values.value[field.key] = 0.5
+    else if (getEditType(field.key) === BULK_SHIFT) values.value[field.key] = 0
     edits.value[field.key] = mode
   }
 
   const resetAll = () => {
     initValues()
+    tagSources.value = []
   }
 
   const setVal = (val: FieldValue, fieldKey: FieldKey) => {
@@ -397,6 +428,9 @@ export function useBulkMetaEdit(options: {
     showIcons,
     editModes,
     values,
+    edits,
+    tagSources,
+    steps,
     saving,
     datePicker,
     changedFields,

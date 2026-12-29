@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type {ApiDb, FilterLike} from '../types/db'
+import type {ApiDb} from '../types/db'
 import type {BulkMetaEditOptions, MetaEditChange, PresetEditChange} from '../types/bulkMetaEdit'
 import {EXCLUSIVE_STEPS, type LibraryActionPreview, type LibraryActionResult, type LibraryActionScope,
   type LibraryActionSkipReason, type LibraryActionStep} from '../../shared/libraryActions'
@@ -8,16 +8,12 @@ import {OriginalOperationSchema, type OriginalOperation} from '../../shared/orig
 import {cleanName, fillFolderTemplate, fillNameTemplate, plainWords, safeFileName, titleCase, type NameCard} from '../../shared/libraryActionNames'
 import {queryAll} from '../db/utils/rawQuery'
 import {applyBulkMetaEdits} from './bulkMetaEdit'
-import {loadFilteredMediaIds} from './mediaItemsLoader'
-import {findMediaByText} from './mediaTextSearch'
 import {createPendingActions} from './pendingActions'
 import {createLocalOriginalPathCheck} from './originals/localPathAccess'
 
-type CardsAction = Extract<LibraryActionResult, {kind: 'cards'}>['action']
 type PreparedAction =
   | {type: 'metadata'; edits: BulkMetaEditOptions[]}
   | {type: 'files'; operations: OriginalOperation[]}
-  | {type: 'cards'; action: CardsAction; ids: number[]}
 
 /** Each file is checked on disk and becomes a journal entry. */
 const MAX_FILES = 5000
@@ -30,21 +26,11 @@ const inJson = (column: string) => `${column} IN (SELECT value FROM json_each(:j
 const ACTIVE_TAG = `(tags.deletedAt IS NULL OR tags.deletedAt = '')`
 const ACTIVE_MEDIA = `(media.deletedAt IS NULL OR media.deletedAt = '')`
 
-export async function findLibraryActionCards(db: ApiDb, scope: LibraryActionScope): Promise<{ids: number[]; searchedFor?: string}> {
-  const filters = scope.filters.map((filter) => ({...filter, active: true})) as FilterLike[]
-  const {ids: found} = await loadFilteredMediaIds(db, {
-    mediaTypeId: scope.mediaTypeId, filters, filtersJoin: scope.filtersJoin, sortBy: 'name', direction: 'asc', skipTotals: true,
-  })
-  let ids = found.map(Number)
-  if (scope.ids) {
-    const only = new Set(scope.ids)
-    ids = ids.filter((id) => only.has(id))
-  }
-  const text = scope.text?.trim()
-  if (!text) return {ids}
-  const matched = findMediaByText(db, text)
-  const byText = new Set(matched.ids)
-  return {ids: ids.filter((id) => byText.has(id)), searchedFor: matched.similar}
+function activeCards(db: ApiDb, scope: LibraryActionScope): number[] {
+  const requested = [...new Set(scope.ids)]
+  const active = new Set(queryAll<{id: number}>(db, `SELECT id FROM media WHERE ${inJson('id')} AND ${ACTIVE_MEDIA}`,
+    {json: JSON.stringify(requested)}).map((row) => row.id))
+  return requested.filter((id) => active.has(id))
 }
 
 type MetaRow = {id: number; type: string; ratingMax?: number}
@@ -125,7 +111,8 @@ function readablePath(file: string): string {
   try { return decodeURIComponent(file) } catch { return file }
 }
 
-function planTagsFrom(db: ApiDb, plan: EditPlan, cards: CardRow[], step: Extract<LibraryActionStep, {kind: 'tags_from'}>) {
+function planTagsFrom(db: ApiDb, plan: EditPlan, cards: CardRow[], step: Extract<LibraryActionStep, {kind: 'tags_from'}>,
+  rewritten: ReadonlySet<number>) {
   const tags = queryAll<{id: number; name: string; synonyms: string | null; metaId: number}>(db, `
     SELECT tags.id, tags.name, tags.synonyms, tags.metaId FROM tags JOIN meta ON meta.id = tags.metaId AND meta.type = 'array'
     WHERE ${ACTIVE_TAG} ${step.metaId ? 'AND tags.metaId = :metaId' : ''}
@@ -137,8 +124,10 @@ function planTagsFrom(db: ApiDb, plan: EditPlan, cards: CardRow[], step: Extract
       if (key.length >= 3) byName.set(key, [...(byName.get(key) || []), tag])
     }
   }
-  const linked = new Set(queryAll<{mediaId: number; tagId: number}>(db,
-    `SELECT mediaId, tagId FROM tagsInMedia WHERE ${inJson('mediaId')}`, {json: JSON.stringify(cards.map((card) => card.id))})
+  const linked = new Set(queryAll<{mediaId: number; tagId: number; metaId: number}>(db,
+    `SELECT mediaId, tagId, metaId FROM tagsInMedia WHERE ${inJson('mediaId')}`, {json: JSON.stringify(cards.map((card) => card.id))})
+    // An earlier step takes tags of these categories away, so the present ones may have to be added again.
+    .filter((row) => !rewritten.has(row.metaId))
     .map((row) => `${row.mediaId}:${row.tagId}`))
   const cardsByTag = new Map<number, number[]>()
   for (const card of cards) {
@@ -170,9 +159,12 @@ function planTagsFrom(db: ApiDb, plan: EditPlan, cards: CardRow[], step: Extract
 function planEdits(db: ApiDb, ids: number[], steps: LibraryActionStep[]): EditPlan {
   const plan = new EditPlan()
   const cards = steps.some((step) => step.kind !== 'meta') ? loadCards(db, ids) : []
+  const rewritten = new Set<number>()
   for (const step of steps) {
-    if (step.kind === 'meta') planMeta(db, plan, ids, step)
-    else if (step.kind === 'tags_from') planTagsFrom(db, plan, cards, step)
+    if (step.kind === 'meta') {
+      planMeta(db, plan, ids, step)
+      if (step.editType !== 3) rewritten.add(step.metaId)
+    } else if (step.kind === 'tags_from') planTagsFrom(db, plan, cards, step, rewritten)
     else if (step.kind === 'field') {
       const {field, editType} = step
       const value = editType === 1 ? 0 : field === 'favorite' ? Number(Boolean(step.value)) : Number(step.value)
@@ -224,7 +216,7 @@ function newStem(step: Extract<LibraryActionStep, {kind: 'rename'}>, card: NameC
 }
 
 function planFiles(db: ApiDb, ids: number[], step: Extract<LibraryActionStep, {kind: 'rename' | 'move'}>) {
-  if (ids.length > MAX_FILES) throw fail(`At most ${MAX_FILES} files can be changed at once. Narrow the search.`)
+  if (ids.length > MAX_FILES) throw fail(`At most ${MAX_FILES} files can be changed at once. Select fewer files.`)
   const root = step.kind === 'move' ? path.resolve(step.folder.trim()) : ''
   if (step.kind === 'move' && (!path.isAbsolute(step.folder.trim()) || !fs.statSync(root, {throwIfNoEntry: false})?.isDirectory())) {
     throw fail('The destination folder does not exist.')
@@ -274,20 +266,15 @@ function planFiles(db: ApiDb, ids: number[], step: Extract<LibraryActionStep, {k
 
 export async function previewLibraryAction(db: ApiDb, scope: LibraryActionScope, steps: LibraryActionStep[]): Promise<LibraryActionPreview> {
   const [first] = steps
+  if (!first) throw fail('Choose at least one change.')
   if (steps.length > 1 && steps.some((step) => EXCLUSIVE_STEPS.has(step.kind))) throw fail('This action cannot be combined with others.')
-  const {ids, searchedFor} = await findLibraryActionCards(db, scope)
-  const base = {matched: ids.length, ...(searchedFor && {searchedFor})}
+  const ids = activeCards(db, scope)
+  const base = {matched: ids.length}
   const names = (cardIds: number[], notes?: Map<number, string[]>) => loadCards(db, cardIds.slice(0, PREVIEW_ITEMS)).map((card) => ({
     id: card.id, name: card.name || path.basename(readablePath(card.path)), ...(notes?.has(card.id) && {to: notes.get(card.id)!.join(', ')}),
   }))
   if (!ids.length) return {...base, id: null, total: 0, skipped: {}, items: []}
 
-  if (!first || first.kind === 'playlist' || first.kind === 'trash') {
-    const action: CardsAction = first ? first.kind as CardsAction : 'show'
-    // One click on an empty form must not empty the library.
-    if (action === 'trash' && !scope.ids && !scope.filters.length && !scope.text?.trim()) throw fail('Add at least one condition first.')
-    return {...base, id: pending.store(db, {type: 'cards', action, ids}), total: ids.length, skipped: {}, items: names(ids)}
-  }
   if (first.kind === 'rename' || first.kind === 'move') {
     const {operations, items, skipped} = planFiles(db, ids, first)
     return {...base, id: operations.length ? pending.store(db, {type: 'files', operations}) : null, total: operations.length, skipped, items}
@@ -308,7 +295,6 @@ export async function applyLibraryAction(db: ApiDb, id: string): Promise<Library
   const action = pending.take(db, id)
   if (!action) throw fail('This preview is out of date. Check the result again.', 409)
   if (action.type === 'files') return {kind: 'files', operations: action.operations}
-  if (action.type === 'cards') return {kind: 'cards', action: action.action, ids: action.ids}
   const all = [...new Set(action.edits.flatMap((edit) => (edit.itemIds || []).map(Number)))]
   // Cards may have been deleted since the preview.
   const alive = new Set(queryAll<{id: number}>(db, `SELECT id FROM media WHERE ${inJson('id')} AND ${ACTIVE_MEDIA}`,

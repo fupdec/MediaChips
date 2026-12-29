@@ -6,8 +6,8 @@
     :subheader="t('bulk_editing.selected_count', { count: itemsStore.selection.length })"
     icon="pencil-plus"
     :buttons="hasEditableFields ? buttons : []"
-    :dirty="activeChangesCount > 0"
-    :loading="saving"
+    :dirty="isDirty"
+    :loading="saving || applyingFiles"
     v-model:unsaved-confirm="unsavedConfirm"
     @visibility-change="onVisibilityChange"
     @request-close="requestClose"
@@ -15,6 +15,34 @@
   >
     <div class="editing editing--sections bulk-editing">
       <template v-if="hasEditableFields">
+        <!-- Each tab is applied on its own, so a draft in one keeps the other closed. -->
+        <div v-if="isMedia" class="bulk-editing-tabs">
+          <v-tabs v-model="tab" color="primary" density="compact" :aria-label="t('bulk_editing.title')">
+            <v-tab value="fields" prepend-icon="mdi-form-select" :disabled="tab !== 'fields' && isDirty">{{ t('bulk_editing.tab_fields') }}</v-tab>
+            <v-tab value="files" prepend-icon="mdi-file-edit-outline" :disabled="tab !== 'files' && isDirty">{{ t('bulk_editing.tab_files') }}</v-tab>
+          </v-tabs>
+          <span v-if="isDirty" class="bulk-editing-hint">{{ t('bulk_editing.tab_locked') }}</span>
+          <v-spacer/>
+          <BulkEditPresetMenu :can-save="isDirty" :capture="capture" @pick="usePreset"/>
+        </div>
+
+        <div v-if="tab === 'files'" class="bulk-editing-block">
+          <span class="bulk-editing-hint">{{ t('bulk_editing.files_hint') }}</span>
+          <LibraryActionStepRow
+            v-if="fileDraft" :draft="fileDraft" :fields="pinnedFields"
+            @update:draft="fileDraft = $event as FileDraft" @remove="fileDraft = null"
+          />
+          <div v-else class="bulk-editing-chips">
+            <v-chip prepend-icon="mdi-form-textbox" @click="fileDraft = {kind: 'rename', mode: 'template', template: '{name}', find: '', replace: ''}">
+              {{ t('library_actions.rename') }}
+            </v-chip>
+            <v-chip prepend-icon="mdi-folder-move-outline" @click="fileDraft = {kind: 'move', folder: '', subfolders: ''}">
+              {{ t('library_actions.move') }}
+            </v-chip>
+          </div>
+        </div>
+
+        <template v-else>
         <div class="bulk-editing-toolbar">
           <span class="bulk-editing-hint">
             {{ activeChangesCount
@@ -51,6 +79,23 @@
             loaded: loadedItems.length,
             total: itemsStore.selection.length,
           }) }}
+        </div>
+
+        <div v-if="isMedia && tagFields.length" class="bulk-editing-block">
+          <EditingSectionHeader :title="t('bulk_editing.tag_sources')" icon="mdi-tag-text-outline"/>
+          <LibraryActionStepRow
+            v-for="(draft, index) in tagSources" :key="draft.source" :draft="draft" :fields="tagFields"
+            @update:draft="tagSources[index] = $event as TagSourceDraft" @remove="tagSources.splice(index, 1)"
+          />
+          <div v-if="unusedSources.length" class="bulk-editing-chips">
+            <v-chip
+              v-for="source in unusedSources" :key="source"
+              :prepend-icon="source === 'name' ? 'mdi-tag-text-outline' : 'mdi-folder-pound-outline'"
+              @click="tagSources.push({kind: 'tags_from', source, metaId: null})"
+            >
+              {{ t(`library_actions.tags_from_${source}`) }}
+            </v-chip>
+          </div>
         </div>
 
         <div ref="grid" class="editing-grid">
@@ -100,6 +145,9 @@
             @clear-date="clearDate(field.key)"
           />
         </div>
+        </template>
+
+        <BulkEditPreviewList v-if="isMedia && activeSteps.length" :preview="preview" :checking="checking" :error="previewError"/>
       </template>
 
       <v-alert
@@ -157,6 +205,19 @@ import {useBulkMetaEdit} from '@/composable/useBulkMetaEdit'
 import {useItemsStore} from '@/stores/items'
 import {useDialogsStore} from '@/stores/dialogs'
 import ButtonDocumentation from '@/components/ui/ButtonDocumentation.vue'
+import LibraryActionStepRow from '@/components/dialogs/LibraryActionStepRow.vue'
+import BulkEditPresetMenu from '@/components/dialogs/BulkEditPresetMenu.vue'
+import BulkEditPreviewList from '@/components/dialogs/BulkEditPreviewList.vue'
+import {useBulkEditPreview} from '@/composable/useBulkEditPreview'
+import {setNotification} from '@/services/notificationService'
+import {trackOriginalJob} from '@/services/originalJobTracker'
+import {libraryActionsApi} from '@/services/typedApi/libraryActions'
+import {originalOperationsApi} from '@/services/typedApi/originalOperations'
+import {getErrorResponseData} from '@/types/vue'
+import {capturePreset, fitPreset, type BulkEditPreset} from '@/utils/bulkEditPresets'
+import {fileDraftToStep, type FileDraft, type TagSourceDraft} from '@/utils/bulkEditSteps'
+import {chunkIds} from '@/utils/trashBatches'
+import {ORIGINAL_BATCH_MAX_ITEMS} from '@shared/originalOperations'
 import type {MediaItem} from '@shared/entities/media'
 
 const BulkEditFieldCard = defineAsyncComponent(() =>
@@ -179,10 +240,14 @@ const close = () => {
 const {
   presetFields,
   pinnedFields,
+  editableFields,
   hasEditableFields,
   showIcons,
   editModes,
   values,
+  edits,
+  tagSources,
+  steps,
   saving,
   datePicker,
   changedFields,
@@ -199,6 +264,68 @@ const {
   save,
 } = useBulkMetaEdit({onApplied: close})
 
+const isMedia = computed(() => itemsStore.type === 'media')
+const tab = ref<'fields' | 'files'>('fields')
+const fileDraft = ref<FileDraft | null>(null)
+const applyingFiles = ref(false)
+const tagFields = computed(() => pinnedFields.value.filter((field) => field.type === 'array'))
+const unusedSources = computed(() => (['name', 'folder'] as const)
+  .filter((source) => !tagSources.value.some((draft) => draft.source === source)))
+const isDirty = computed(() => tab.value === 'files' ? fileDraft.value !== null : activeChangesCount.value > 0)
+
+const activeSteps = computed(() => {
+  if (!isMedia.value) return []
+  if (tab.value === 'fields') return canSave.value ? steps.value : []
+  const step = fileDraft.value && fileDraftToStep(fileDraft.value)
+  return step ? [step] : []
+})
+const {preview, checking, error: previewError, refresh} = useBulkEditPreview(activeSteps, () => itemsStore.selection)
+
+const capture = () => capturePreset(editableFields.value,
+  {edits: edits.value, values: values.value, tagSources: tagSources.value}, tab.value === 'files' ? fileDraft.value : null)
+
+function usePreset(preset: BulkEditPreset) {
+  const {content, partial} = fitPreset(preset, editableFields.value)
+  resetAll()
+  fileDraft.value = content.file
+  tab.value = content.file ? 'files' : 'fields'
+  tagSources.value = content.tagSources
+  for (const entry of content.fields) {
+    const field = editableFields.value.find((item) => item.key === entry.key)
+    if (!field) continue
+    setEditMode(field, entry.editType)
+    setVal(entry.value as Parameters<typeof setVal>[0], entry.key)
+  }
+  if (partial) setNotification({type: 'warning', title: preset.name, text: t('bulk_editing.preset_partial')})
+}
+
+/** Runs exactly the prepared operations shown in the preview. */
+async function applyFiles() {
+  const id = preview.value?.id
+  if (!id || applyingFiles.value) return
+  applyingFiles.value = true
+  try {
+    const result = await libraryActionsApi.apply(id)
+    if (result.kind !== 'files') return
+    for (const batch of chunkIds(result.operations, ORIGINAL_BATCH_MAX_ITEMS)) {
+      trackOriginalJob((await originalOperationsApi.create(batch, {continueOnError: true})).data)
+    }
+    setNotification({type: 'info', title: t('library_actions.queued')})
+    itemsStore.selection = []
+    itemsStore.selected_last = null
+    itemsStore.isSelect = false
+    close()
+  } catch (cause) {
+    setNotification({
+      type: 'error', title: t('bulk_editing.save_error'),
+      text: getErrorResponseData<{message?: string}>(cause)?.message || (cause instanceof Error ? cause.message : String(cause)),
+    })
+    refresh()
+  } finally {
+    applyingFiles.value = false
+  }
+}
+
 // The selection can span pages that were never loaded; their current values are unknown here.
 const loadedItems = computed(() => itemsStore.selection
   .map((id) => itemsStore.getItemById(id))
@@ -214,13 +341,17 @@ const scrollToField = (key: string | number) => {
 
 const {build: buildButtons} = useEditDialogButtons()
 
-const buttons = computed(() => buildButtons({onSave: save}).map((button) => ({
+const buttons = computed(() => buildButtons({onSave: tab.value === 'files' ? applyFiles : save}).map((button) => ({
   ...button,
-  disabled: saving.value || !canSave.value,
+  ...(tab.value === 'files' && {text: t('common.apply'), icon: 'check'}),
+  disabled: saving.value || applyingFiles.value || Boolean(previewError.value)
+    || (tab.value === 'files' ? !preview.value?.id : !canSave.value),
 })))
 
 const requestClose = () => {
-  if (activeChangesCount.value > 0 && !saving.value) {
+  // Started file operations go on without the dialog; closing it halfway would hide a failure.
+  if (applyingFiles.value) return
+  if (isDirty.value && !saving.value) {
     unsavedConfirm.value = true
     return
   }
@@ -239,19 +370,63 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
 </script>
 
 <style scoped>
+.bulk-editing {
+  --bulk-inset: 12px;
+}
+
+/* One inset for the hint, section titles, chips and field rows. */
+.bulk-editing.bulk-editing :deep(.editing-group-header) {
+  min-height: 28px;
+  padding: 16px var(--bulk-inset) 6px;
+  gap: 8px;
+}
+
+.bulk-editing.bulk-editing :deep(.editing-group-header:first-child) {
+  padding-top: 4px;
+}
+
+.bulk-editing.bulk-editing :deep(.editing-group-header__line) {
+  background: rgba(var(--v-theme-on-surface), 0.12);
+}
+
 .bulk-editing-toolbar {
   position: sticky;
-  top: 0;
+  /* The dialog body scrolls and keeps padding above the content. Stick into
+     that padding so the hint sits flush under the header, with no gap. */
+  top: calc(-1 * var(--edit-deck-pad-y, 10px));
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-block: 0 8px;
-  padding-block: 8px;
-  padding-inline: 12px;
+  margin: 0 calc(-1 * var(--edit-deck-pad-x, 14px)) 4px;
+  padding: 8px calc(var(--edit-deck-pad-x, 14px) + var(--bulk-inset)) 10px;
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 1px 0 rgba(var(--v-theme-on-surface), 0.08);
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+}
+
+.bulk-editing-tabs,
+.bulk-editing-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-editing-tabs {
+  padding-inline: var(--bulk-inset);
+}
+
+.bulk-editing-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px var(--bulk-inset) 8px;
+}
+
+/* The block already carries the shared inset, so the title lines up with the chips. */
+.bulk-editing.bulk-editing .bulk-editing-block :deep(.editing-group-header) {
+  padding: 4px 0 2px;
 }
 
 .bulk-editing-hint {
@@ -263,8 +438,12 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 12px 8px;
+  padding: 0 var(--bulk-inset) 8px;
   font-size: 0.8125rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.bulk-editing :deep(.editing-grid) {
+  padding-bottom: 4px;
 }
 </style>

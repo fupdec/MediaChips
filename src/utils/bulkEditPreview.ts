@@ -6,6 +6,10 @@ export const BULK_CLEAR = 1
 export const BULK_REPLACE = 2
 export const BULK_ADD = 3
 export const BULK_REMOVE = 4
+/** Raises or lowers the rating each item already has; the value is the difference. */
+export const BULK_SHIFT = 5
+
+export const RATING_SHIFTS = [-1, -0.5, 0.5, 1]
 
 export interface BulkPreviewField {
   key: string | number
@@ -111,6 +115,10 @@ export function buildBulkFieldPreview(
     if (isArray && previewEditType === BULK_ADD) return new Set([...current, ...picked])
     if (isArray && previewEditType === BULK_REMOVE) {
       return new Set([...current].filter((entry) => !picked.includes(entry)))
+    }
+    if (previewEditType === BULK_SHIFT) {
+      const rating = Number([...current][0]) || 0
+      return new Set([normalizeValue(field, Math.min(5, Math.max(0, rating + (Number(value) || 0))))])
     }
     return current
   }

@@ -31,6 +31,7 @@ import {
 } from './globalSearchScope'
 import { MEDIA_NOT_IN_TRASH_SQL } from '../../shared/mediaTrash'
 import {buildContentSnippet} from './textContentIndex'
+import {matchTagsByName, type NamedTag} from './tagNameMatch'
 
 const MEDIA_SEARCH_SELECT = `SELECT media.id,
             media.name,
@@ -586,6 +587,17 @@ async function searchGlobalMediaPage(
   }
 }
 
+/**
+ * A tag whose name or synonym sounds like the query: typed by ear, in another alphabet or with a typo.
+ * Reads every tag, so ask only when the plain search found nothing.
+ */
+function findSimilarTagName(db: ApiDb, query: string, excludeTagIds: unknown = []): string | undefined {
+  const excluded = new Set(normalizeSearchTagIds(excludeTagIds))
+  const tags = queryAll<NamedTag>(db, `SELECT id, name, synonyms FROM tags
+     WHERE name IS NOT NULL AND (deletedAt IS NULL OR deletedAt = '')`)
+  return matchTagsByName(tags.filter((tag) => !excluded.has(tag.id)), query, 1)[0]?.name
+}
+
 async function searchGlobal(db: ApiDb, query: string, limitOrOptions?: unknown) {
   const options = normalizeSearchGlobalOptions(limitOrOptions)
   const limit = options.limit
@@ -633,9 +645,14 @@ async function searchGlobal(db: ApiDb, query: string, limitOrOptions?: unknown) 
     limit,
   )
 
+  const similar = options.suggestSimilar === true && !media.length && !tags.length
+    ? findSimilarTagName(db, trimmed, pinnedTagIds)
+    : undefined
+
   return {
     media,
     tags,
+    ...(similar && {similar}),
   }
 }
 

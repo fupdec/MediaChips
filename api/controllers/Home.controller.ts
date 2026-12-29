@@ -214,6 +214,7 @@ export default (db: ApiDb) => {
         limit: req.body?.limit,
         tagIds: req.body?.tagIds,
         deep: req.body?.deep === true,
+        suggestSimilar: req.body?.suggestSimilar === true,
       })
       sendOk(res, data)
     } catch (err) {

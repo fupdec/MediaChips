@@ -424,4 +424,24 @@ describe('globalSearch FTS', () => {
       closeTestDb({sqlite, dbPath})
     }
   })
+
+  it('names a tag that sounds like the query only when asked and nothing was found', async () => {
+    const { sqlite, db, dbPath } = createSearchTestDb()
+
+    try {
+      const suggestSimilar = true
+      expect(await searchGlobal(db, 'лана анализе', {suggestSimilar})).toEqual({media: [], tags: [], similar: 'Lana Analise'})
+      expect(await searchGlobal(db, 'Derector', {suggestSimilar})).toMatchObject({similar: 'Director'})
+      expect(await searchGlobal(db, 'Preformer', {suggestSimilar})).toMatchObject({similar: 'Actor'})
+      expect(await searchGlobal(db, 'Derector')).not.toHaveProperty('similar')
+      expect(await searchGlobal(db, 'Director', {suggestSimilar})).not.toHaveProperty('similar')
+      expect(await searchGlobal(db, 'something else', {suggestSimilar})).not.toHaveProperty('similar')
+      // A pinned tag is already applied; a tag in Trash is not part of the library.
+      expect(await searchGlobal(db, 'Derector', {suggestSimilar, tagIds: [2]})).not.toHaveProperty('similar')
+      sqlite.exec("UPDATE tags SET deletedAt = '2024-02-02' WHERE name = 'Director'")
+      expect(await searchGlobal(db, 'Derector', {suggestSimilar})).not.toHaveProperty('similar')
+    } finally {
+      closeTestDb({sqlite, dbPath})
+    }
+  })
 })

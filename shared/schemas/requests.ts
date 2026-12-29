@@ -386,6 +386,8 @@ export const GlobalSearchRequestSchema = z.object({
   countOnly: z.boolean().optional(),
   /** Include bookmark / text-content LIKE scans (slow on large libraries). */
   deep: z.boolean().optional(),
+  /** When nothing is found, return the name of a tag that sounds like the query. */
+  suggestSimilar: z.boolean().optional(),
 }).passthrough()
 
 export const PathPayloadSchema = z.object({

@@ -241,6 +241,7 @@ describe('Home.controller', () => {
       limit: undefined,
       tagIds: undefined,
       deep: false,
+      suggestSimilar: false,
     })
     expect(res.statusCode).toBe(200)
     expect(res.body).toEqual({media: [], tags: []})

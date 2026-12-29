@@ -36,7 +36,6 @@ export const useDialogsStore = defineStore('useDialogsStore', {
   state: () => ({
     documentation: false,
     /** Window that combines search conditions with bulk actions. */
-    libraryActions: false,
     feedback: false,
     feedbackPreset: null as { subject?: string; message?: string } | null,
     versions: false,

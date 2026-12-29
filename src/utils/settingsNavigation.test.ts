@@ -129,7 +129,7 @@ describe('settings navigation compatibility', () => {
     }
     walk(docs)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toEqual(expect.arrayContaining(['settings.files','ui.library_actions','sets.tools.video_preview','database.backups.restore','data_scraper']))
+    expect(ids).toEqual(expect.arrayContaining(['settings.files','ui.bulk_editing','sets.tools.video_preview','database.backups.restore','data_scraper']))
   })
 })
 

@@ -1,21 +1,11 @@
 import {z} from 'zod'
 import type {OriginalOperation} from './originalOperations'
 
-/** A ready action = which cards (`scope`) + what to do with them (`steps`). Any scope works with any steps. */
+/** Bulk changes that differ from card to card: the server works out a preview of `steps` for the cards and then runs it. */
 
 export const LibraryActionScopeSchema = z.object({
-  mediaTypeId: z.number().int().positive(),
-  /** Words from names, folders, tags and synonyms; also by ear, in another alphabet or with a typo. */
-  text: z.string().max(500).optional(),
-  filters: z.array(z.object({
-    param: z.union([z.string(), z.number()]),
-    type: z.string(),
-    cond: z.string(),
-    val: z.unknown().optional(),
-  })).max(50).default([]),
-  filtersJoin: z.enum(['and', 'or']).default('and'),
-  /** Only these cards, e.g. the current selection. */
-  ids: z.array(z.number().int().positive()).max(1_000_000).optional(),
+  /** The selected cards; numbers in new names follow this order. */
+  ids: z.array(z.number().int().positive()).max(1_000_000),
 })
 
 export const LibraryActionStepSchema = z.union([
@@ -29,13 +19,11 @@ export const LibraryActionStepSchema = z.union([
   z.object({kind: z.literal('rename'), mode: z.literal('replace'), find: z.string().min(1).max(255), replace: z.string().max(255)}),
   z.object({kind: z.literal('rename'), mode: z.enum(['clean', 'lower', 'upper', 'title'])}),
   z.object({kind: z.literal('move'), folder: z.string().min(1).max(4096), subfolders: z.string().max(500).optional()}),
-  z.object({kind: z.literal('playlist')}),
-  z.object({kind: z.literal('trash')}),
 ])
 
 export const LibraryActionPreviewRequestSchema = z.object({
   scope: LibraryActionScopeSchema,
-  steps: z.array(LibraryActionStepSchema).max(50).default([]),
+  steps: z.array(LibraryActionStepSchema).min(1).max(50),
 })
 export const LibraryActionApplyRequestSchema = z.object({id: z.string().uuid()})
 
@@ -54,18 +42,15 @@ export type LibraryActionPreview = {
   skipped: Partial<Record<LibraryActionSkipReason, number>>
   /** First cards; `to` is the new name, path or the tags to be added. */
   items: Array<{id: number; name: string; to?: string}>
-  /** The name that was used instead of `scope.text`. */
-  searchedFor?: string
 }
 
 export type LibraryActionResult =
   | {kind: 'applied'; updated: number}
   /** The client runs these through the jobs it already has, with progress and undo. */
   | {kind: 'files'; operations: OriginalOperation[]}
-  | {kind: 'cards'; action: 'show' | 'playlist' | 'trash'; ids: number[]}
 
 /** Steps that cannot be combined with other ones: the outcome would depend on the order. */
-export const EXCLUSIVE_STEPS: ReadonlySet<LibraryActionStep['kind']> = new Set(['rename', 'move', 'playlist', 'trash'])
+export const EXCLUSIVE_STEPS: ReadonlySet<LibraryActionStep['kind']> = new Set(['rename', 'move'])
 
 /** Placeholders of the rename template and of subfolders; `{tags:Category}` takes the tags of a category. */
 export const LIBRARY_ACTION_TOKENS = ['name', 'n', 'date', 'year', 'month', 'rating', 'resolution', 'folder', 'id'] as const

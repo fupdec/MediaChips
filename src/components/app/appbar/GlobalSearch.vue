@@ -167,6 +167,8 @@ let cachedHighlightQuery = ''
 let mediaSearchQuery = ''
 /** Set when the media/tag results came from a keyboard-layout correction of the typed query. */
 const mediaCorrectedQuery = ref('')
+/** Set when the media/tag results belong to a name that only sounds like the typed query. */
+const mediaSimilarQuery = ref('')
 /** Corrected queries behind the visible results, shown so the user knows why "ыац" found "SFW". */
 const layoutCorrectedQueries = computed(() => {
   if (!isSearchMode.value || !query.value.trim()) return []
@@ -542,6 +544,7 @@ function onDialogClose() {
 
 async function searchSemantic() {
   mediaCorrectedQuery.value = ''
+  mediaSimilarQuery.value = ''
   const q = query.value.trim()
   if (!q) {
     results.value = []
@@ -780,6 +783,7 @@ async function loadGroupMatchCounts(q: string, tagIds: number[], signal: AbortSi
 
 async function search() {
   mediaCorrectedQuery.value = ''
+  mediaSimilarQuery.value = ''
   const q = query.value.trim()
   const tagIds = pinnedTags.value.map((tag) => tag.id)
   if (!q && !tagIds.length) {
@@ -802,19 +806,21 @@ async function search() {
   resetExpandedGroups()
 
   try {
-    const fetchResults = (text: string) => typedApi.searchGlobal(
+    const fetchResults = (text: string, suggestSimilar = false) => typedApi.searchGlobal(
       {
         q: text,
         limit: RESULT_LIMIT,
         ...(tagIds.length ? {tagIds} : {}),
+        ...(suggestSimilar ? {suggestSimilar} : {}),
       },
       {signal},
     )
     const hasResults = (res: Awaited<ReturnType<typeof fetchResults>>) =>
       Boolean(res.data.media?.length || res.data.tags?.length)
 
-    let searchRes = await fetchResults(q)
+    let searchRes = await fetchResults(q, Boolean(q))
     let effectiveQuery = q
+    const {similar} = searchRes.data
     if (signal.aborted) return
 
     // Wrong keyboard layout ("ыац" -> "sfw") or Cyrillic spelling: retry with only the three most likely
@@ -831,8 +837,18 @@ async function search() {
       }
     }
 
+    // Last resort: a name typed by ear or with a typo. Searching for the real name keeps counts, paging and
+    // highlighting the same as for a query typed correctly.
+    const useSimilar = Boolean(similar) && !hasResults(searchRes)
+    if (similar && useSimilar) {
+      searchRes = await fetchResults(similar)
+      if (signal.aborted) return
+      effectiveQuery = similar
+    }
+
     mediaSearchQuery = effectiveQuery
-    mediaCorrectedQuery.value = effectiveQuery !== q ? effectiveQuery : ''
+    mediaCorrectedQuery.value = effectiveQuery !== q && !useSimilar ? effectiveQuery : ''
+    mediaSimilarQuery.value = useSimilar ? effectiveQuery : ''
     if (effectiveQuery !== cachedHighlightQuery) {
       clearHighlightCache()
       cachedHighlightQuery = effectiveQuery
@@ -1461,6 +1477,14 @@ function getNameHighlighted(text: string) {
           :queries="layoutCorrectedQueries"
           @open-settings="openLayoutCorrectionSettings"
         />
+        <div
+          v-if="!loading && isSearchMode && query.trim() && mediaSimilarQuery && results.length"
+          class="text-caption text-medium-emphasis px-3 py-1"
+          role="status"
+        >
+          <v-icon size="14" class="mr-1">mdi-ear-hearing</v-icon>
+          {{ t('globalSearch.similar_name', {query: mediaSimilarQuery}) }}
+        </div>
 
         <div
           v-if="!loading && (!hasActiveSearch || !flatResults.length)"

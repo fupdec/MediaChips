@@ -389,6 +389,8 @@ export const GlobalSearchTagsResponseSchema = z.object({
 export const GlobalSearchResponseSchema = z.object({
   media: z.array(GlobalSearchMediaItemSchema),
   tags: z.array(GlobalSearchTagItemSchema),
+  /** Nothing was found, but this tag name sounds like the query. */
+  similar: z.string().optional(),
 })
 
 export type ParsedHomeMediaStats = z.infer<typeof HomeMediaStatsSchema>

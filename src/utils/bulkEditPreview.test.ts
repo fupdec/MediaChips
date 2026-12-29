@@ -20,6 +20,19 @@ describe('buildBulkFieldPreview', () => {
     })
   })
 
+  it('previews a rating shift within 0 to 5', () => {
+    const rating = {key: 'rating', kind: 'preset', type: 'preset-rating'}
+    expect(buildBulkFieldPreview(rating, [{rating: 5}, {rating: 4.5}, {rating: 0}], 5, 1)).toEqual({
+      entries: [
+        {value: '5', before: 1, after: 2},
+        {value: '4.5', before: 1, after: 0},
+        {value: '1', before: 0, after: 1},
+        {value: '', before: 1, after: 0},
+      ],
+      affected: 2,
+    })
+  })
+
   it('previews adding, removing, replacing and clearing tags', () => {
     expect(buildBulkFieldPreview(genre, items, 3, [2])).toEqual({
       entries: [

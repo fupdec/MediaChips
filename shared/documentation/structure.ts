@@ -92,9 +92,9 @@ export const docs: DocumentationEntry[] = [
         ]
       },
       {
-        "id": "ui.library_actions",
-        "name": "Library actions",
-        "icon": "mdi-lightning-bolt-outline"
+        "id": "ui.bulk_editing",
+        "name": "Bulk editing",
+        "icon": "mdi-pencil-plus"
       },
       {
         "id": "ui.selection",

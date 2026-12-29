@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Bulk editing can raise or lower the rating each selected item already has, and add tags found in file or folder names.
+- Bulk editing has a Files tab for media: rename the selected files by a template, find and replace, clean up names, or move them into folders and subfolders.
+- The bulk editing dialog lists the media that will change, with new names or tags, and says why some files are skipped.
+- Bulk edits can be saved under a name and used again for another selection.
+- When global search finds nothing, it looks for a tag whose name or synonym sounds like the query (typed by ear, in another alphabet or with a typo) and says which name it used.
+
+### Fixed
+
+- Section titles, divider lines and spacing in the bulk editing dialog line up with the field rows, and the sticky hint stays flush under the dialog header.
+
 ## [4.0.0] - 2026-12-29
 
 ### Added
@@ -39,7 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Related tags in Tag Spotlight show a preview on hover and an enlarged tag card beside the context menu.
 
-- **Library actions** — View menu or command palette combines what to find with what to do. Hundreds of ready conditions and actions are built from the fields and categories of your library: set or shift ratings, change favorites and views, add, replace or remove tags, take tags from file and folder names, clean up or rename files by a template, sort files into subfolders, add to a playlist or move to Trash. Text search also finds tags, synonyms and names with typos or in another alphabet. Nothing changes until you check the preview, and your own combinations can be saved. No AI model is needed.
 
 - Duplicate search and merge settings now show icons for both dropdown options and selected values.
 
@@ -143,7 +154,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The control deck can no longer be pinned to the top of the screen: it always scrolls away with the page, and its pin button and the Sticky control deck setting are gone. Only the panels opened from the app bar stay under it.
 
-- Local AI (the Qwen language model) is removed, together with its chat, settings and download. Library actions replace the chat. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model (about 1 GB) is deleted automatically after the update.
+- Local AI (the Qwen language model) is removed, together with its chat, settings and download. Filters still understand short requests such as “favorite, rating > 4”, now by rules and without a download. AI help in Regex Builder, category settings, global search and Tag Spotlight is gone. Semantic search, automatic tags, faces and upscaling are unchanged. An already downloaded language model (about 1 GB) is deleted automatically after the update.
 
 - Remote file paths show readable spaces, punctuation and Unicode characters. The file copy menu also lets you copy the original URI.
 

@@ -427,15 +427,6 @@ export function useCommandPaletteCommands(options: {
       })
     }
 
-    list.push({
-      id: 'library-actions',
-      title: t('library_actions.title'),
-      icon: 'mdi-lightning-bolt-outline',
-      group: 'actions',
-      keywords: ['actions', 'bulk', 'find', 'rename', 'move', 'tags', 'rating'],
-      run: () => { dialogsStore.libraryActions = true },
-    })
-
     if (settingsStore.passwordProtection === '1') {
       list.push({
         id: 'lock',

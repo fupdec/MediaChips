@@ -4,12 +4,15 @@ import {useBulkMetaEdit} from './useBulkMetaEdit'
 
 const mocks = vi.hoisted(() => ({
   applyBulkMeta: vi.fn(),
+  preview: vi.fn(),
+  apply: vi.fn(),
   getItemsFromDb: vi.fn(),
   setNotification: vi.fn(),
   items: null as unknown as Record<string, unknown>,
 }))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/services/typedApi', () => ({typedApi: {applyBulkMeta: mocks.applyBulkMeta}}))
+vi.mock('@/services/typedApi/libraryActions', () => ({libraryActionsApi: {preview: mocks.preview, apply: mocks.apply}}))
 vi.mock('@/stores/items', () => ({useItemsStore: () => mocks.items}))
 vi.mock('@/stores/settings', () => ({useSettingsStore: () => ({count_number_of_views: '0'})}))
 vi.mock('@/composable/itemsListSync', () => ({useItemsListSync: () => ({getItemsFromDb: mocks.getItemsFromDb})}))
@@ -64,6 +67,43 @@ describe('useBulkMetaEdit', () => {
     expect(onApplied).toHaveBeenCalledOnce()
     expect(mocks.items.selection).toEqual([1, 2])
     expect(mocks.items.isSelect).toBe(true)
+  })
+
+  it('lets the server work out a rating shift and tags from names, together with other fields', async () => {
+    mocks.preview.mockResolvedValue({id: 'p1', matched: 2, total: 1, skipped: {unchanged: 1}, items: []})
+    const edit = setup({keepSelection: true})
+    edit.setEditMode(edit.presetFields.value[0], 5)
+    edit.setVal(-1, 'rating')
+    edit.setEditMode(edit.pinnedFields.value[0], 3)
+    edit.setVal([9], 5)
+    edit.tagSources.value = [{kind: 'tags_from', source: 'folder', metaId: null}]
+    expect(edit.activeChangesCount.value).toBe(3)
+    await edit.save()
+
+    expect(mocks.applyBulkMeta).not.toHaveBeenCalled()
+    expect(mocks.preview).toHaveBeenCalledWith({scope: {ids: [1, 2]}, steps: [
+      {kind: 'rating_shift', delta: -1},
+      {kind: 'meta', metaId: 5, editType: 3, value: [9]},
+      {kind: 'tags_from', source: 'folder'},
+    ]})
+    expect(mocks.apply).toHaveBeenCalledWith('p1')
+    expect(updateItem).not.toHaveBeenCalled()
+    expect(mocks.getItemsFromDb).toHaveBeenCalled()
+    expect(edit.activeChangesCount.value).toBe(0)
+  })
+
+  it('does not turn a shift into a rating when the mode changes', () => {
+    const edit = setup()
+    const [rating] = edit.presetFields.value
+    edit.setEditMode(rating, 5)
+    expect(edit.values.value.rating).toBe(0.5)
+    edit.setEditMode(rating, 2)
+    expect(edit.canSave.value).toBe(false)
+  })
+
+  it('offers the shift for media only', () => {
+    mocks.items.type = 'tag'
+    expect(setup().editModes.value.some((mode) => mode.type === 5)).toBe(false)
   })
 
   it('clears the selection by default', async () => {
