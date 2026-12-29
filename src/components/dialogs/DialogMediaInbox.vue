@@ -153,10 +153,10 @@
                   class="ml-2"
                   size="x-small"
                   variant="tonal"
-                  :color="watchingEnabled ? 'success' : 'warning'"
-                  :prepend-icon="watchingEnabled ? 'mdi-eye-outline' : 'mdi-pause'"
+                  :color="isGroupWatching(group) ? 'success' : 'warning'"
+                  :prepend-icon="isGroupWatching(group) ? 'mdi-eye-outline' : 'mdi-pause'"
                 >
-                  {{ watchingEnabled ? t('settings_labels.tools.watching') : t('settings_labels.tools.paused') }}
+                  {{ isGroupWatching(group) ? t('settings_labels.tools.watching') : t('settings_labels.tools.paused') }}
                 </v-chip>
               </v-expansion-panel-title>
               <v-expansion-panel-text class="media-inbox__group-text">
@@ -375,7 +375,7 @@ import {useAppStore} from '@/stores/app'
 import {useWatcherStore} from '@/stores/watcher'
 import {useSettingsStore} from '@/stores/settings'
 import type {MediaItem} from '@/types/stores'
-import {isFolderWatchEnabled} from '@/services/watcherUtils'
+import {isFolderWatchEnabled, isWatchedFolderGroupWatching} from '@/services/watcherUtils'
 
 const {xs} = useDisplay()
 const {t} = useI18n()
@@ -402,8 +402,11 @@ const {
 } = useMediaInbox()
 
 const {busy: folderBusy, setFolderWatch} = useWatchedFolderActions()
-const watchingEnabled = computed(() => settingsStore.watchFolders === '1')
 const pausedFolders = computed(() => watcherStore.folders.filter((folder) => !isFolderWatchEnabled(folder)))
+
+function isGroupWatching(group: MediaInboxNewGroup) {
+  return isWatchedFolderGroupWatching(group.folderId, watcherStore.folders, settingsStore.watchFolders === '1')
+}
 
 const newPanel = ref<number[]>([0])
 const pendingLoading = ref(false)

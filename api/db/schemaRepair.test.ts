@@ -355,6 +355,28 @@ describe('schemaRepair', () => {
     expect(repairMissingIndexes(sqlite)).not.toContain('media_media_type_id_oshash_idx')
   })
 
+  it('adds missing mediaTypes.imageAspectRatio without rewriting existing types', () => {
+    sqlite.exec(`
+      CREATE TABLE mediaTypes (
+        id integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+        name text,
+        extensions text,
+        custom integer,
+        createdAt text NOT NULL,
+        updatedAt text NOT NULL
+      );
+      INSERT INTO mediaTypes (id, name, extensions, custom, createdAt, updatedAt)
+      VALUES (50, 'Apps', 'dmg', 1, 't', 't');
+    `)
+
+    const repaired = repairSchemaColumns(sqlite)
+
+    expect(repaired).toContain('mediaTypes.imageAspectRatio')
+    expect(sqlite.prepare('SELECT name, extensions, custom, imageAspectRatio FROM mediaTypes WHERE id = 50').get())
+      .toEqual({name: 'Apps', extensions: 'dmg', custom: 1, imageAspectRatio: null})
+    expect(repairSchemaColumns(sqlite)).not.toContain('mediaTypes.imageAspectRatio')
+  })
+
   it('adds missing filterRows.order column for legacy databases', () => {
     sqlite.exec(`
       CREATE TABLE filterRows (

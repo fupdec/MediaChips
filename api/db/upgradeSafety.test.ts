@@ -213,6 +213,49 @@ it('adds storage source mapping without rewriting existing cards or copies', asy
   } finally { closeTestDb(handle) }
 })
 
+it('adds the media type picture ratio without rewriting existing types', async () => {
+  const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
+  const handle = createTestDb('media-type-aspect-upgrade-safety', '0061_media_merge_proposals')
+  try {
+    handle.sqlite.exec(`
+      INSERT INTO mediaTypes (id,type,name,extensions,custom,createdAt,updatedAt)
+      VALUES (50,'file','Apps','dmg',1,'2026','2026');
+    `)
+    await bootstrapDatabase(handle.dbPath)
+    await bootstrapDatabase(handle.dbPath)
+    const db = new Database(handle.dbPath)
+    try {
+      expect((db.pragma('table_info(mediaTypes)') as Array<{name: string}>)
+        .some((column) => column.name === 'imageAspectRatio')).toBe(true)
+      expect(db.prepare('SELECT name, extensions, custom, imageAspectRatio FROM mediaTypes WHERE id = 50').get())
+        .toEqual({name: 'Apps', extensions: 'dmg', custom: 1, imageAspectRatio: null})
+    } finally { db.close() }
+  } finally { closeTestDb(handle) }
+})
+
+it('repairs a missing media type picture ratio after migrations are already stamped', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-media-type-aspect-repair-'))
+  const file = path.join(root, 'db.sqlite')
+  try {
+    await bootstrapDatabase(file)
+    let db = new Database(file)
+    db.exec(`
+      INSERT INTO mediaTypes (id,type,name,extensions,custom,createdAt,updatedAt)
+      VALUES (50,'file','Apps','dmg',1,'2026','2026');
+      ALTER TABLE mediaTypes DROP COLUMN imageAspectRatio;
+    `)
+    db.close()
+    await bootstrapDatabase(file)
+    db = new Database(file)
+    try {
+      expect((db.pragma('table_info(mediaTypes)') as Array<{name: string}>)
+        .some((column) => column.name === 'imageAspectRatio')).toBe(true)
+      expect(db.prepare('SELECT name, extensions, custom, imageAspectRatio FROM mediaTypes WHERE id = 50').get())
+        .toEqual({name: 'Apps', extensions: 'dmg', custom: 1, imageAspectRatio: null})
+    } finally { db.close() }
+  } finally { fs.rmSync(root, {recursive: true, force: true}) }
+})
+
 it('adds merge proposals without rewriting existing cards or copies', async () => {
   const {createTestDb, closeTestDb} = await import('./testUtils/createTestDb')
   const {runDrizzleMigrations} = await import('./drizzleMigrations')

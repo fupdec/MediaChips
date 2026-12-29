@@ -16,6 +16,17 @@ export function isFolderWatchEnabled(folder: WatchedFolderEntry): boolean {
   return folder.watch !== false && folder.watch !== 0
 }
 
+/** Inbox group chip: paused when watching is off globally or for that folder. */
+export function isWatchedFolderGroupWatching(
+  folderId: number,
+  folders: WatchedFolderEntry[],
+  globalWatchEnabled: boolean,
+): boolean {
+  if (!globalWatchEnabled) return false
+  const folder = folders.find((entry) => Number(entry.id) === Number(folderId))
+  return Boolean(folder && isFolderWatchEnabled(folder))
+}
+
 export function getActiveWatchedFolders(folders: WatchedFolderEntry[]): WatchedFolderEntry[] {
   return folders.filter(isFolderWatchEnabled)
 }

@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Files, paths & duplicates, How copies are recognized and After merging no longer appear twice in the settings sidebar.
 - The built-in player no longer flickers when it opens and closes: the background fades smoothly and the last frame stays until the window is gone.
 - The "Could not play video" card wraps long file names and messages instead of cutting them off at its edge.
+- Inbox groups show whether that folder is being watched, and still show Paused when watching is turned off for the whole library.
 
 ## [4.0.0] - 2026-12-29
 

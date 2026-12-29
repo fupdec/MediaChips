@@ -153,6 +153,7 @@ const SCHEMA_REPAIRS: ColumnRepairSpec[] = [
   {table: 'savedFilters', column: 'filtersJoin', definition: "text DEFAULT 'and'"},
   {table: 'savedFilters', column: 'icon', definition: 'text'},
   {table: 'savedFilters', column: 'quickFilters', definition: 'text'},
+  {table: 'mediaTypes', column: 'imageAspectRatio', definition: 'real'},
 ]
 
 /** Drop join rows left behind after a watched folder or media type was deleted. */

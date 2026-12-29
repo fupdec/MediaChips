@@ -1,10 +1,63 @@
-import {test, expect} from '@playwright/test'
+import {test, expect, type Locator, type Route} from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
 import ffmpegPath from 'ffmpeg-static'
 import {disableFeatureHints, isolateHeavyTaskLocks, dismissOnboardingIfVisible, waitForAppShell, openMediaAddingDialog} from './helpers'
+
+const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6S0AAAAAASUVORK5CYII=', 'base64')
+
+/** File name from a preview stream URL. Never search the whole URL: Drive/NAS add a random playbackTransfer id. */
+function previewRequestName(requestUrl: string, source: 'local' | 'drive' | 'nas') {
+  const url = new URL(requestUrl)
+  if (source === 'local') return (url.searchParams.get('url') || '').split('/').pop() || ''
+  if (source === 'nas') return (url.searchParams.get('path') || '').split('/').pop() || ''
+  const match = url.pathname.match(/\/files\/([^/]+)\/stream\/?$/)
+  return match ? `${decodeURIComponent(match[1])}` : ''
+}
+
+/** Same Range contract as the real NAS/Drive/get-file producers so HTML5 can decode and seek. */
+function fulfillMedia(route: Route, bytes: Buffer, contentType: string) {
+  const size = bytes.length
+  const range = route.request().headers().range
+  const cors = {
+    'Accept-Ranges': 'bytes',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length',
+  }
+  if (range) {
+    const match = /^bytes=(\d+)-(\d*)$/.exec(range)
+    const start = match ? Number(match[1]) : 0
+    const end = match?.[2] ? Number(match[2]) : size - 1
+    if (!match || start >= size || end < start) {
+      return route.fulfill({status: 416, headers: {...cors, 'Content-Range': `bytes */${size}`}})
+    }
+    const last = Math.min(end, size - 1)
+    const body = bytes.subarray(start, last + 1)
+    return route.fulfill({
+      status: 206,
+      contentType,
+      headers: {...cors, 'Content-Range': `bytes ${start}-${last}/${size}`, 'Content-Length': String(body.length)},
+      body,
+    })
+  }
+  return route.fulfill({
+    status: 200,
+    contentType,
+    headers: {...cors, 'Content-Length': String(size)},
+    body: bytes,
+  })
+}
+
+async function expectPreviewReady(video: Locator) {
+  await expect.poll(async () => video.evaluate((element) => {
+    const media = element as HTMLVideoElement
+    if (media.error) return `error:${media.error.code}`
+    if (media.readyState < 1 || !Number.isFinite(media.duration)) return `ready:${media.readyState}`
+    return media.duration
+  })).toBe(2)
+}
 
 for (const source of ['local', 'drive', 'nas'] as const) {
   test(`${source}: plays new and indexed files without library reads or writes`, async ({page}) => {
@@ -52,12 +105,14 @@ for (const source of ['local', 'drive', 'nas'] as const) {
       }}))
       const streams: string[] = []
       await page.route(source === 'local' ? '**/api/get-file*' : source === 'drive' ? '**/api/drive/files/*/stream*' : '**/api/nas/connections/*/stream*', route => {
-        streams.push(route.request().url())
-        if (source === 'drive' && route.request().url().includes('/legacy/stream')) return route.fulfill({contentType: 'video/x-ms-wmv', body: wmvBytes})
-        if (route.request().url().includes('photo')) return route.fulfill({contentType: 'image/png',
-          body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6S0AAAAAASUVORK5CYII=', 'base64')})
-        return route.fulfill({status: 200, contentType: 'video/mp4', headers: {'Accept-Ranges': 'bytes'},
-          body: route.request().url().includes('bad') ? Buffer.from('invalid video') : bytes})
+        const requestUrl = route.request().url()
+        streams.push(requestUrl)
+        const name = previewRequestName(requestUrl, source)
+        if (source === 'drive' && (name === 'legacy' || name === 'legacy.WMV')) {
+          return fulfillMedia(route, wmvBytes, 'video/x-ms-wmv')
+        }
+        if (name === 'photo.png' || name === 'photo') return fulfillMedia(route, PNG_1X1, 'image/png')
+        return fulfillMedia(route, name === 'bad.mp4' || name === 'bad' ? Buffer.from('invalid video') : bytes, 'video/mp4')
       })
       await page.goto('/media?mediaTypeId=1')
       await waitForAppShell(page)
@@ -81,7 +136,7 @@ for (const source of ['local', 'drive', 'nas'] as const) {
         const player = page.locator('#player')
         const video = player.locator('video[data-player-bound]')
         await expect(player).toBeVisible()
-        await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).duration)).toBe(2)
+        await expectPreviewReady(video)
         await expect(player.locator('.btn-edit-video, .mark-buttons')).toHaveCount(0)
         await video.evaluate(element => { (element as HTMLVideoElement).currentTime = 0.5 })
         await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThanOrEqual(0.5)

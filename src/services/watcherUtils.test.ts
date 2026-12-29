@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getActiveWatchedFolders, groupWatchedFolderLinks, isFolderWatchEnabled } from '@/services/watcherUtils'
+import { getActiveWatchedFolders, groupWatchedFolderLinks, isFolderWatchEnabled, isWatchedFolderGroupWatching } from '@/services/watcherUtils'
 
 describe('watcherUtils watch helpers', () => {
   it('treats missing watch flag as enabled', () => {
@@ -9,6 +9,17 @@ describe('watcherUtils watch helpers', () => {
   it('treats explicit false or zero as disabled', () => {
     expect(isFolderWatchEnabled({path: '/media', types: [], watch: false})).toBe(false)
     expect(isFolderWatchEnabled({path: '/media', types: [], watch: 0})).toBe(false)
+  })
+
+  it('shows a group as watching only when that folder and global watching are on', () => {
+    const folders = [
+      {id: 1, path: '/movies', types: [], watch: true},
+      {id: 2, path: '/photos', types: [], watch: false},
+    ]
+    expect(isWatchedFolderGroupWatching(1, folders, true)).toBe(true)
+    expect(isWatchedFolderGroupWatching(2, folders, true)).toBe(false)
+    expect(isWatchedFolderGroupWatching(1, folders, false)).toBe(false)
+    expect(isWatchedFolderGroupWatching(99, folders, true)).toBe(false)
   })
 
   it('returns only active watched folders', () => {
