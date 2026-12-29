@@ -2433,6 +2433,9 @@ const cn = {
     save_password: '保存密码',
   },
   bulk_editing: {
+    search_fields: '搜索字段',
+    changed_only: '仅显示已更改',
+    distinct: '{count} 个不同值',
     title: '批量编辑',
     mode_hint: '为每个字段选择操作。设为“保持”的字段不会改变。',
     processing_hint: '字段应用方式（左侧图标）：',

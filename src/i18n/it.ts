@@ -1416,6 +1416,9 @@ const it = {
     save_password: 'Salva password',
   },
   bulk_editing: {
+    search_fields: 'Cerca campi',
+    changed_only: 'Solo modificati',
+    distinct: '{count} valori distinti',
     title: 'Modifica in blocco',
     mode_hint: "Fai clic sull'icona per cambiare la modalità.",
     processing_hint: 'Come viene applicato il campo (icona a sinistra):',

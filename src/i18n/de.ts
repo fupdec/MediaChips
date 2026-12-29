@@ -2433,6 +2433,9 @@ const de = {
     save_password: 'Passwort speichern',
   },
   bulk_editing: {
+    search_fields: 'Felder suchen',
+    changed_only: 'Nur geänderte',
+    distinct: 'Verschiedene Werte: {count}',
     title: 'Massenbearbeitung',
     mode_hint: 'Wähle für jedes Feld, was passieren soll. Felder auf „Behalten“ bleiben unverändert.',
     processing_hint: 'So wird das Feld angewendet (Symbol links):',

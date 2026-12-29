@@ -16,14 +16,36 @@
     <div class="editing editing--sections bulk-editing">
       <template v-if="hasEditableFields">
         <!-- Each tab is applied on its own, so a draft in one keeps the other closed. -->
-        <div v-if="isMedia" class="bulk-editing-tabs">
-          <v-tabs v-model="tab" color="primary" density="compact" :aria-label="t('bulk_editing.title')">
+        <div class="bulk-editing-toolbar">
+          <v-tabs v-if="isMedia" v-model="tab" color="primary" density="compact" :aria-label="t('bulk_editing.title')">
             <v-tab value="fields" prepend-icon="mdi-form-select" :disabled="tab !== 'fields' && isDirty">{{ t('bulk_editing.tab_fields') }}</v-tab>
             <v-tab value="files" prepend-icon="mdi-file-edit-outline" :disabled="tab !== 'files' && isDirty">{{ t('bulk_editing.tab_files') }}</v-tab>
           </v-tabs>
-          <span v-if="isDirty" class="bulk-editing-hint">{{ t('bulk_editing.tab_locked') }}</span>
-          <v-spacer/>
-          <BulkEditPresetMenu :can-save="isDirty" :capture="capture" @pick="usePreset"/>
+          <template v-if="tab === 'fields'">
+            <v-text-field
+              v-model="search" class="bulk-search" :placeholder="t('bulk_editing.search_fields')"
+              :aria-label="t('bulk_editing.search_fields')" prepend-inner-icon="mdi-magnify"
+              clearable hide-details density="compact" variant="outlined"
+            />
+            <v-btn class="bulk-changed" variant="text" :color="changedOnly ? 'primary' : undefined" :aria-pressed="changedOnly"
+              :prepend-icon="changedOnly ? 'mdi-check' : 'mdi-filter-outline'" @click="changedOnly = !changedOnly">
+              {{ t('bulk_editing.changed_only') }}
+            </v-btn>
+          </template>
+          <v-spacer v-if="isMedia"/>
+          <BulkEditPresetMenu v-if="isMedia" :can-save="isDirty" :capture="capture" @pick="usePreset"/>
+          <div v-if="isDirty || activeChangesCount" class="bulk-editing-status">
+            <span v-if="isMedia && isDirty" class="bulk-editing-hint">{{ t('bulk_editing.tab_locked') }}</span>
+            <template v-if="tab === 'fields' && activeChangesCount">
+              <span class="bulk-editing-hint">
+                {{ t('bulk_editing.changes_count', { count: activeChangesCount }) }}
+              </span>
+              <v-spacer/>
+              <v-btn v-if="!saving" size="small" variant="text" prepend-icon="mdi-restore" @click="resetFields">
+                {{ t('bulk_editing.reset_all') }}
+              </v-btn>
+            </template>
+          </div>
         </div>
 
         <div v-if="tab === 'files'" class="bulk-editing-block">
@@ -43,36 +65,6 @@
         </div>
 
         <template v-else>
-        <div class="bulk-editing-toolbar">
-          <span class="bulk-editing-hint">
-            {{ activeChangesCount
-              ? t('bulk_editing.changes_count', { count: activeChangesCount })
-              : t('bulk_editing.mode_hint') }}
-          </span>
-          <v-chip
-            v-for="field in changedFields"
-            :key="field.key"
-            :color="getMode(field.key)?.color"
-            :prepend-icon="getMode(field.key)?.icon"
-            :title="`${getMode(field.key)?.label}: ${field.name}`"
-            variant="tonal"
-            size="small"
-            @click="scrollToField(field.key)"
-          >
-            {{ field.name }}
-          </v-chip>
-          <v-spacer/>
-          <v-btn
-            v-if="activeChangesCount && !saving"
-            size="small"
-            variant="text"
-            prepend-icon="mdi-restore"
-            @click="resetAll"
-          >
-            {{ t('bulk_editing.reset_all') }}
-          </v-btn>
-        </div>
-
         <div v-if="loadedItems.length < itemsStore.selection.length" class="bulk-editing-partial">
           <v-icon size="16" icon="mdi-information-outline" />
           {{ t('bulk_editing.preview_partial', {
@@ -98,52 +90,32 @@
           </div>
         </div>
 
-        <div ref="grid" class="editing-grid">
-          <EditingSectionHeader
-            v-if="presetFields.length && pinnedFields.length"
-            class="field--full"
-            :title="t('bulk_editing.preset_section')"
-            icon="mdi-star-outline"
-          />
-          <BulkEditFieldCard
-            v-for="field in presetFields"
-            :key="field.key"
-            :data-bulk-field="field.key"
-            :field="field"
-            :preview-items="loadedItems"
-            :selected-total="itemsStore.selection.length"
-            :edit-type="getEditType(field.key)"
-            :all-modes="editModes"
-            :value="values[field.key]"
-            :show-icons="showIcons"
-            :disabled="isFieldInputDisabled(field.key)"
-            @set-mode="setEditMode(field, $event)"
-            @update:value="setVal($event, field.key)"
-          />
-
-          <EditingSectionHeader
-            v-if="pinnedFields.length"
-            class="field--full"
-            :title="presetFields.length ? t('bulk_editing.pinned_section') : t('bulk_editing.title')"
-            icon="mdi-pin-outline"
-          />
-          <BulkEditFieldCard
-            v-for="field in pinnedFields"
-            :key="field.key"
-            :data-bulk-field="field.key"
-            :field="field"
-            :preview-items="loadedItems"
-            :selected-total="itemsStore.selection.length"
-            :edit-type="getEditType(field.key)"
-            :all-modes="editModes"
-            :value="values[field.key]"
-            :show-icons="showIcons"
-            :disabled="isFieldInputDisabled(field.key)"
-            @set-mode="setEditMode(field, $event)"
-            @update:value="setVal($event, field.key)"
-            @pick-date="pickDate(field.key)"
-            @clear-date="clearDate(field.key)"
-          />
+        <div class="editing-grid">
+          <div v-if="!groups.length" class="pa-4 text-medium-emphasis">
+            {{ t('common.no_results') }}
+          </div>
+          <template v-for="group in groups" :key="group.title">
+            <EditingSectionHeader class="field--full" :title="group.title" :icon="group.icon"/>
+            <BulkEditFieldCard
+              v-for="field in group.fields"
+              :key="field.key"
+              :data-bulk-field="field.key"
+              :field="field"
+              :expanded="expanded.has(field.key)"
+              @toggle="toggleField(field.key)"
+              :preview-items="loadedItems"
+              :selected-total="itemsStore.selection.length"
+              :edit-type="getEditType(field.key)"
+              :all-modes="editModes"
+              :value="values[field.key]"
+              :show-icons="showIcons"
+              :disabled="isFieldInputDisabled(field.key)"
+              @set-mode="setEditMode(field, $event)"
+              @update:value="setVal($event, field.key)"
+              @pick-date="pickDate(field.key)"
+              @clear-date="clearDate(field.key)"
+            />
+          </template>
         </div>
         </template>
 
@@ -250,7 +222,6 @@ const {
   steps,
   saving,
   datePicker,
-  changedFields,
   activeChangesCount,
   canSave,
   getEditType,
@@ -286,7 +257,7 @@ const capture = () => capturePreset(editableFields.value,
 
 function usePreset(preset: BulkEditPreset) {
   const {content, partial} = fitPreset(preset, editableFields.value)
-  resetAll()
+  resetFields()
   fileDraft.value = content.file
   tab.value = content.file ? 'files' : 'fields'
   tagSources.value = content.tagSources
@@ -331,13 +302,31 @@ const loadedItems = computed(() => itemsStore.selection
   .map((id) => itemsStore.getItemById(id))
   .filter((item): item is MediaItem => !!item))
 
-const getMode = (key: string | number) =>
-  editModes.value.find((mode) => mode.type === getEditType(key))
+const search = ref('')
+const changedOnly = ref(false)
+const expanded = ref(new Set<string | number>())
+type Field = typeof editableFields.value[number]
 
-const grid = ref<HTMLElement | null>(null)
-const scrollToField = (key: string | number) => {
-  grid.value?.querySelector(`[data-bulk-field="${key}"]`)?.scrollIntoView({block: 'center'})
+function toggleField(key: Field['key']) {
+  if (!expanded.value.delete(key)) expanded.value.add(key)
 }
+
+function resetFields() {
+  resetAll()
+  expanded.value.clear()
+  search.value = ''
+  changedOnly.value = false
+}
+
+const groups = computed(() => {
+  const query = search.value?.trim().toLocaleLowerCase() || ''
+  const matches = (field: Field) => (!changedOnly.value || getEditType(field.key)) &&
+    field.name.toLocaleLowerCase().includes(query)
+  return [
+    {title: t('bulk_editing.preset_section'), icon: 'mdi-star-outline', fields: presetFields.value.filter(matches)},
+    {title: t('bulk_editing.pinned_section'), icon: 'mdi-pin-outline', fields: pinnedFields.value.filter(matches)},
+  ].filter(group => group.fields.length)
+})
 
 const {build: buildButtons} = useEditDialogButtons()
 
@@ -377,16 +366,67 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
 /* One inset for the hint, section titles, chips and field rows. */
 .bulk-editing.bulk-editing :deep(.editing-group-header) {
   min-height: 28px;
-  padding: 16px var(--bulk-inset) 6px;
+  padding: 20px var(--bulk-inset) 12px;
   gap: 8px;
 }
 
 .bulk-editing.bulk-editing :deep(.editing-group-header:first-child) {
-  padding-top: 4px;
+  padding-top: 10px;
 }
 
 .bulk-editing.bulk-editing :deep(.editing-group-header__line) {
   background: rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.bulk-editing :deep(.v-tabs.v-slide-group) {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  overflow: hidden;
+}
+
+.bulk-editing-toolbar > .v-tabs {
+  margin-block: 0;
+}
+
+.bulk-search {
+  flex: 1 1 180px;
+  max-width: 360px;
+}
+
+.bulk-search :deep(.v-field),
+.bulk-changed.v-btn {
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.035);
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-on-surface), 0.1);
+  transition: background-color 150ms, box-shadow 150ms;
+}
+
+.bulk-search :deep(.v-field:hover),
+.bulk-changed.v-btn:hover {
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.35);
+}
+
+.bulk-search :deep(.v-field--focused) {
+  background: rgb(var(--v-theme-surface));
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+}
+
+/* The toolbar draws its own border and focus ring. */
+.bulk-search :deep(.v-field__outline) {
+  display: none;
+}
+
+.bulk-search :deep(input::placeholder) {
+  opacity: 0.65;
+}
+
+.bulk-changed.v-btn {
+  height: var(--edit-deck-control-h, 40px);
+  padding-inline: 16px;
+}
+
+.bulk-changed.v-btn[aria-pressed="true"] {
+  background: rgba(var(--v-theme-primary), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.32);
 }
 
 .bulk-editing-toolbar {
@@ -402,10 +442,9 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
   margin: 0 calc(-1 * var(--edit-deck-pad-x, 14px)) 4px;
   padding: 8px calc(var(--edit-deck-pad-x, 14px) + var(--bulk-inset)) 10px;
   background: rgb(var(--v-theme-surface));
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.1);
 }
 
-.bulk-editing-tabs,
+.bulk-editing-status,
 .bulk-editing-chips {
   display: flex;
   flex-wrap: wrap;
@@ -413,8 +452,8 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
   gap: 8px;
 }
 
-.bulk-editing-tabs {
-  padding-inline: var(--bulk-inset);
+.bulk-editing-status {
+  flex-basis: 100%;
 }
 
 .bulk-editing-block {
@@ -426,7 +465,7 @@ watch(() => dialogsStore.bulkEditingItems, (newValue) => {
 
 /* The block already carries the shared inset, so the title lines up with the chips. */
 .bulk-editing.bulk-editing .bulk-editing-block :deep(.editing-group-header) {
-  padding: 4px 0 2px;
+  padding: 4px 0 8px;
 }
 
 .bulk-editing-hint {

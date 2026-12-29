@@ -1416,6 +1416,9 @@ const ko = {
     save_password: '비밀번호 저장',
   },
   bulk_editing: {
+    search_fields: '필드 검색',
+    changed_only: '변경된 항목만',
+    distinct: '서로 다른 값 {count}개',
     title: '일괄 편집',
     mode_hint: '아이콘을 클릭하여 모드를 변경하세요.',
     processing_hint: '필드 적용 방식(왼쪽 아이콘):',

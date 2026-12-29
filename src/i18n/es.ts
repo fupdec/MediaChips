@@ -2433,6 +2433,9 @@ const es = {
     save_password: 'Guardar contraseña',
   },
   bulk_editing: {
+    search_fields: 'Buscar campos',
+    changed_only: 'Solo modificados',
+    distinct: '{count} valores distintos',
     title: 'Edición masiva',
     mode_hint: 'Elige qué hacer con cada campo. Los campos en «Conservar» no cambian.',
     processing_hint: 'Cómo se aplica el campo (icono a la izquierda):',

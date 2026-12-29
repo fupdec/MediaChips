@@ -2433,6 +2433,9 @@ const pt = {
     save_password: 'Salvar senha',
   },
   bulk_editing: {
+    search_fields: 'Pesquisar campos',
+    changed_only: 'Só alterados',
+    distinct: '{count} valores distintos',
     title: 'Edição em massa',
     mode_hint: 'Escolha o que fazer com cada campo. Campos em «Manter» não são alterados.',
     processing_hint: 'Como o campo é aplicado (ícone à esquerda):',

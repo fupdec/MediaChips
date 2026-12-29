@@ -1416,6 +1416,9 @@ const pl = {
     save_password: 'Zapisz hasło',
   },
   bulk_editing: {
+    search_fields: 'Szukaj pól',
+    changed_only: 'Tylko zmienione',
+    distinct: 'Różne wartości: {count}',
     title: 'Edycja zbiorcza',
     mode_hint: 'Kliknij ikonę, aby zmienić tryb.',
     processing_hint: 'Sposób zastosowania pola (ikona po lewej):',

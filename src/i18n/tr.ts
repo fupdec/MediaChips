@@ -1416,6 +1416,9 @@ const tr = {
     save_password: 'Parolayı kaydet',
   },
   bulk_editing: {
+    search_fields: 'Alan ara',
+    changed_only: 'Yalnızca değişenler',
+    distinct: 'Farklı değerler: {count}',
     title: 'Toplu düzenleme',
     mode_hint: 'Modu değiştirmek için simgeye tıklayın.',
     processing_hint: 'Alanın nasıl uygulanacağı (soldaki simge):',

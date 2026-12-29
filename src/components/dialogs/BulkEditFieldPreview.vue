@@ -1,6 +1,9 @@
 <template>
-  <div v-if="items.length" class="bulk-preview">
-    <span class="bulk-preview__label">
+  <span v-if="summary && !editType && preview.entries.length > 1" class="text-body-2 text-medium-emphasis">
+    {{ summaryText }}
+  </span>
+  <div v-else-if="items.length" class="bulk-preview">
+    <span v-if="!summary" class="bulk-preview__label">
       {{ editType && warning !== 'pick_rating' ? t('bulk_editing.preview_result') : t('bulk_editing.preview_now') }}
     </span>
     <span
@@ -36,7 +39,7 @@
     <v-icon size="14" icon="mdi-alert-outline" />
     {{ warningText }}
   </div>
-  <div v-if="editType && !partial && warning !== 'pick_tags' && warning !== 'pick_rating'" class="bulk-preview-note">
+  <div v-if="!summary && editType && !partial && warning !== 'pick_tags' && warning !== 'pick_rating'" class="bulk-preview-note">
     {{ t('bulk_editing.affected_count', {count: preview.affected, total}) }}
   </div>
 </template>
@@ -62,6 +65,7 @@ const props = defineProps<{
   /** Selected items that are loaded in the list. */
   items: BulkPreviewItem[]
   /** Size of the whole selection. */
+  summary?: boolean
   total: number
   editType: number
   value: unknown
@@ -72,7 +76,18 @@ const appStore = useAppStore()
 
 const preview = computed(() =>
   buildBulkFieldPreview(props.field, props.items, props.editType, props.value))
-const visibleEntries = computed(() => pickVisibleEntries(preview.value.entries, VISIBLE_LIMIT))
+const summaryText = computed(() => {
+  const entries = preview.value.entries
+  const filled = entries.filter(entry => entry.value)
+  if (props.field.type === 'preset-favorite') return `${filled[0]?.before ?? 0} / ${props.items.length}`
+  const empty = entries.find(entry => !entry.value)?.before
+  const numbers = filled.map(entry => Number(entry.value)).sort((a, b) => a - b)
+  const range = ['number', 'rating', 'preset-rating'].includes(props.field.type) && numbers.every(Number.isFinite)
+  const label = filled.length === 1 ? entryLabel(filled[0])
+    : range ? `${numbers[0]}–${numbers.at(-1)}` : t('bulk_editing.distinct', {count: filled.length})
+  return empty ? `${label} · ${t('bulk_editing.value_empty')} × ${empty}` : label
+})
+const visibleEntries = computed(() => pickVisibleEntries(preview.value.entries, props.summary ? 3 : VISIBLE_LIMIT))
 const hiddenCount = computed(() => preview.value.entries.length - visibleEntries.value.length)
 const warning = computed(() => getBulkEditWarning(props.field, props.editType, props.value))
 const warningText = computed(() => {

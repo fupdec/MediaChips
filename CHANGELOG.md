@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Custom library sections can use video, image, audio, text or comic processing, or open files in the default system app.
+- Bulk editing now shows expandable field summaries with search and a filter for changed fields.
 - On media card grids, tag pages and the folder browser, drag a rectangle from empty space in the main window to select items. Hold Cmd/Ctrl to add to the current selection. A drag that starts on a card still moves the file or a tag chip. While dragging, the pointer stays the default arrow. In selection mode, a click on empty space clears the selection and leaves the mode on. On virtual grids, the rectangle also selects items that are not currently mounted. On the folder page the rectangle selects folders, files and media together.
 - Bulk editing can raise or lower the rating each selected item already has, and add tags found in file or folder names.
 - Bulk editing has a Files tab for media: rename the selected files by a template, find and replace, clean up names, or move them into folders and subfolders.
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dialog for adding a media type shows how files open as cards with descriptions, keeps the icon next to the name and suggests extensions for the chosen kind. Editing a custom media type uses the same cards; built-in types no longer show this choice. The icon button sits before the name there too.
 - The dialog for a metadata field or tag category uses the same layout: the icon before the name, outlined fields and field types as cards with descriptions. An icon you picked stays when you change the type.
 - Media types in Settings are shown as cards with their icon and extensions, and types hidden in the navbar are marked.
+- Bulk editing groups search and filters with the tabs and shows wide tabs for choosing an operation beside each expanded field name. Value inputs and rating adjustments appear below the operation tabs.
 - The inspector shows selected cards as a pile of thumbnail stickers when several items are selected. The cards fan out across the panel to reveal more of each thumbnail, with room for softer shadows.
 - In the file context menu, Copy now comes before Open file's folder.
 - Cards fanned behind the lifted card in a multi-selection context menu show only the picture, without the title band.

@@ -1416,6 +1416,9 @@ const tw = {
     save_password: '儲存密碼',
   },
   bulk_editing: {
+    search_fields: '搜尋欄位',
+    changed_only: '僅顯示已變更',
+    distinct: '{count} 個不同值',
     title: '批次編輯',
     mode_hint: '點擊圖示以切換模式。',
     processing_hint: '欄位的套用方式（左側圖示）：',

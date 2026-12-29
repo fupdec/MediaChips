@@ -2433,6 +2433,9 @@ const fr = {
     save_password: 'Enregistrer le mot de passe',
   },
   bulk_editing: {
+    search_fields: 'Rechercher un champ',
+    changed_only: 'Modifiés uniquement',
+    distinct: '{count} valeurs distinctes',
     title: 'Modification en masse',
     mode_hint: 'Choisissez l’action pour chaque champ. Les champs sur « Conserver » ne changent pas.',
     processing_hint: 'Comment le champ est appliqué (icône à gauche) :',

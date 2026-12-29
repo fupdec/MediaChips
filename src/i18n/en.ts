@@ -3136,6 +3136,9 @@ const en = {
     save_password: 'Save password',
   },
   bulk_editing: {
+    search_fields: 'Search fields',
+    changed_only: 'Changed only',
+    distinct: '{count} distinct values',
     title: 'Bulk Editing',
     mode_hint: 'Choose what to do with each field. Fields set to “Keep” stay untouched.',
     processing_hint: 'How the field is applied (icon on the left):',

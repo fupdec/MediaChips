@@ -4,7 +4,8 @@
       class="editing-field-card prop-row"
       :class="[fieldCardClass, {'bulk-row--compact': compact, 'prop-row--empty': editType === 0, 'prop-row--dirty': editType !== 0}]"
     >
-      <div class="prop-row__label bulk-row__label">
+      <div class="prop-row__label bulk-row__label" :class="{'bulk-toggle-label': !compact}"
+        @click="!compact && $emit('toggle')" :title="field.hint">
         <v-icon
           v-if="showIcons && field.icon"
           :icon="`mdi-${field.icon}`"
@@ -14,12 +15,26 @@
         />
         <div class="bulk-row__text">
           <span class="prop-row__name" :title="compact ? field.name : undefined">{{ field.name }}</span>
-          <span v-if="field.hint && !compact" class="bulk-row__hint">{{ field.hint }}</span>
         </div>
       </div>
 
-      <div class="bulk-row__content">
+      <div class="bulk-row__content" :class="{'bulk-inline': !compact}">
+      <div v-if="!compact" class="bulk-actions">
+        <button type="button" class="bulk-summary"
+          :aria-label="field.name" :aria-expanded="expanded" @click="$emit('toggle')">
+          <span v-if="editType && !expanded">{{ modes.find(mode => mode.type === editType)?.label }}</span>
+          <BulkEditFieldPreview v-if="previewItems && !expanded" summary :field="field" :items="previewItems"
+            :total="selectedTotal" :edit-type="editType" :value="value"/>
+          <v-spacer/>
+          <v-icon class="bulk-chevron" :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18"/>
+        </button>
+        <v-btn v-if="editType" class="bulk-undo"
+          icon="mdi-undo" size="x-small" variant="text"
+          :aria-label="t('appbar.undo')" @click="onSetMode(0)"/>
+      </div>
+      <template v-if="compact || expanded">
       <v-btn-toggle
+        v-if="compact"
         :model-value="editType"
         @update:model-value="onSetMode"
         class="bulk-row__modes"
@@ -34,42 +49,49 @@
           :key="mode.type"
           :value="mode.type"
           :color="editType === mode.type && mode.type !== 0 ? mode.color : undefined"
-          :aria-label="compact ? mode.label : undefined"
+          :aria-label="mode.label"
           size="small"
         >
-          <template v-if="!compact" #prepend>
-            <v-icon :icon="mode.icon" :color="mode.type ? mode.color : undefined" />
-          </template>
-          <template v-if="compact">
-            <v-icon size="16" :icon="mode.icon" :color="mode.type ? mode.color : undefined" />
-            <v-tooltip activator="parent" location="top">{{ mode.label }}</v-tooltip>
-          </template>
-          <template v-else>{{ mode.label }}</template>
+          <v-icon size="16" :icon="mode.icon" :color="mode.type ? mode.color : undefined" />
+          <v-tooltip activator="parent" location="top">{{ mode.label }}</v-tooltip>
         </v-btn>
       </v-btn-toggle>
-
-      <v-btn-toggle
-        v-if="editType === BULK_SHIFT"
-        :model-value="value"
-        class="bulk-row__shifts"
+      <v-tabs
+        v-else
+        class="bulk-row__tabs"
         density="compact"
-        variant="outlined"
-        rounded="lg"
-        divided
+        :aria-label="field.name"
+        :model-value="editType || null"
         mandatory
-        @update:model-value="$emit('update:value', $event)"
+        @update:model-value="onSetMode"
       >
-        <v-btn v-for="delta in RATING_SHIFTS" :key="delta" :value="delta" color="primary" size="small">
-          {{ delta > 0 ? '+' : '−' }}{{ Math.abs(delta) }}
-        </v-btn>
-      </v-btn-toggle>
+        <v-tab v-for="mode in modes.slice(1)" :key="mode.type" :value="mode.type" :color="mode.color">
+          {{ mode.label }}
+        </v-tab>
+      </v-tabs>
 
-      <div v-if="showValueInput" class="bulk-row__body">
+      <div v-if="editType === BULK_SHIFT || showValueInput" class="bulk-row__body">
+        <v-tabs
+          v-if="editType === BULK_SHIFT"
+          :model-value="value"
+          :aria-label="modes.find(mode => mode.type === BULK_SHIFT)?.label"
+          class="bulk-row__shifts"
+          color="primary"
+          density="compact"
+          mandatory
+          @update:model-value="$emit('update:value', $event)"
+        >
+          <v-tab v-for="delta in RATING_SHIFTS" :key="delta" :value="delta">
+            {{ delta > 0 ? '+' : '−' }}{{ Math.abs(delta) }}
+          </v-tab>
+        </v-tabs>
         <MetaInputArray
-          v-if="field.type === 'array'"
+          v-else-if="field.type === 'array'"
           @update:model-value="$emit('update:value', $event)"
           :model-value="Array.isArray(value) ? (value as number[]) : []"
           :meta-id="Number(field.key)"
+          :label="compact ? field.name : false"
+          :aria-label="field.name"
           :disabled="disabled"
           purpose="bulk"
           variant="outlined"
@@ -191,6 +213,7 @@
         :edit-type="editType"
         :value="value"
       />
+      </template>
     </div>
     </div>
   </div>
@@ -252,6 +275,7 @@ const props = defineProps({
   showIcons: Boolean,
   /** Icon-only mode buttons for narrow places such as the inspector. */
   compact: Boolean,
+  expanded: Boolean,
   disabled: Boolean,
   /** Loaded selected items; when passed, the row shows current values and the result of the edit. */
   previewItems: {
@@ -282,7 +306,7 @@ const numberRules = (value: unknown) => {
   return Number.isFinite(n) || t('validation.incorrect_value')
 }
 
-const emit = defineEmits(['set-mode', 'update:value', 'pick-date', 'clear-date'])
+const emit = defineEmits(['toggle', 'set-mode', 'update:value', 'pick-date', 'clear-date'])
 
 const onSetMode = (mode: unknown) => {
   if (typeof mode === 'number') emit('set-mode', mode)
@@ -355,8 +379,27 @@ const ratingReplaceInvalid = computed(() =>
   box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary)) !important;
 }
 
-.bulk-row__shifts {
-  margin-top: 8px;
+.bulk-row__shifts.v-tabs.v-slide-group {
+  margin-block: 0;
+}
+
+.bulk-row--compact .bulk-row__shifts :deep(.v-tab.v-btn) {
+  padding-inline: 6px;
+}
+
+.bulk-field .editing-field-card.prop-row:has(.bulk-row__tabs) {
+  padding-block: 16px !important;
+}
+
+.bulk-inline:has(> .bulk-row__tabs) {
+  row-gap: 12px;
+  padding-block: 0;
+}
+
+@container (min-width: 421px) {
+  .bulk-field .bulk-row__label:has(+ .bulk-inline > .bulk-row__tabs) {
+    min-height: max(48px, calc(var(--prop-control-h) + 10px));
+  }
 }
 
 .bulk-row--delete {
@@ -390,15 +433,6 @@ const ratingReplaceInvalid = computed(() =>
   font-weight: 400;
 }
 
-.bulk-row__hint {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: rgba(var(--v-theme-on-surface), 0.55);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .bulk-row__content {
   display: flex;
   flex-direction: column;
@@ -409,7 +443,7 @@ const ratingReplaceInvalid = computed(() =>
 }
 
 .bulk-row__modes {
-  height: 32px;
+  height: 26px;
   max-width: 100%;
   flex-wrap: nowrap;
 }
@@ -424,10 +458,6 @@ const ratingReplaceInvalid = computed(() =>
 
 .bulk-row--compact .bulk-row__content {
   padding-block: 2px;
-}
-
-.bulk-row--compact .bulk-row__modes {
-  height: 26px;
 }
 
 .bulk-row--compact .bulk-row__modes :deep(.v-btn) {
@@ -458,5 +488,77 @@ const ratingReplaceInvalid = computed(() =>
   .bulk-row__modes :deep(.v-btn__prepend) {
     display: none;
   }
+}
+.bulk-row__content.bulk-inline {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+.bulk-toggle-label {
+  cursor: pointer;
+}
+
+.bulk-actions {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 40px;
+  padding-inline-end: 12px;
+}
+
+.prop-row--dirty .bulk-actions {
+  min-width: 76px;
+}
+
+.bulk-actions .bulk-undo {
+  position: absolute;
+  inset-inline-end: 48px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.prop-row--dirty .bulk-chevron {
+  margin-inline-start: 36px;
+}
+
+.bulk-summary {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  overflow-wrap: anywhere;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+}
+
+.bulk-summary :deep(.bulk-preview) {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.bulk-inline .bulk-row__tabs.v-tabs {
+  order: -1;
+  margin-block: 0;
+  max-width: calc(100% - 82px);
+}
+
+.bulk-inline .bulk-row__tabs.v-tabs :deep(.v-slide-group__content) {
+  gap: 8px;
+}
+
+.bulk-inline .bulk-row__tabs.v-tabs :deep(.v-tab.v-btn) {
+  min-width: 124px;
+  padding-inline: 36px;
+}
+
+.bulk-inline .bulk-row__note,
+.bulk-inline > :deep(.bulk-preview) {
+  flex-basis: 100%;
+}
+
+.bulk-inline .bulk-row__body {
+  flex-basis: 100%;
+  min-width: 0;
+  margin-block: 4px;
 }
 </style>

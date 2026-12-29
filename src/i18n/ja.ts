@@ -2433,6 +2433,9 @@ const ja = {
     save_password: 'パスワードを保存',
   },
   bulk_editing: {
+    search_fields: 'フィールドを検索',
+    changed_only: '変更済みのみ',
+    distinct: '{count} 種類の値',
     title: '一括編集',
     mode_hint: '各フィールドの処理を選択してください。「そのまま」のフィールドは変更されません。',
     processing_hint: 'フィールドの適用方法（左のアイコン）:',
