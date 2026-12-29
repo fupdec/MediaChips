@@ -6,6 +6,7 @@ export interface FfprobeStream {
   nb_frames?: number | string
   avg_frame_rate?: string
   r_frame_rate?: string
+  color_transfer?: string
   [key: string]: unknown
 }
 
@@ -80,13 +81,14 @@ export function resolveStreamFps(
 
   const fromRate = parseFrameRate(stream.avg_frame_rate) ?? parseFrameRate(stream.r_frame_rate)
   if (fromRate != null) {
-    return Math.ceil(fromRate)
+    // Phone and screen recordings average slightly above the nominal rate (30.01).
+    return Math.max(1, Math.round(fromRate))
   }
 
   const frames = stream.nb_frames != null ? Number(stream.nb_frames) : NaN
   const duration = Number(durationSeconds)
   if (Number.isFinite(frames) && frames > 0 && Number.isFinite(duration) && duration > 0) {
-    return Math.ceil(frames / duration)
+    return Math.max(1, Math.round(frames / duration))
   }
 
   return undefined
@@ -159,13 +161,45 @@ export function getStreamRotation(stream: FfprobeStream | undefined): number {
   return Number.isFinite(tagged) ? tagged : 0
 }
 
+/** Ratios within 1% of square are encoder rounding, not anamorphic video. */
+export function isAnamorphicRatio(ratio: number): boolean {
+  return Number.isFinite(ratio) && ratio > 0 && Math.abs(ratio - 1) > 0.01
+}
+
+/** Pixel width/height ratio; 1 when it is missing, unknown (`0:1`, `N/A`) or practically square. */
+export function getStreamPixelAspect(stream: FfprobeStream | undefined): number {
+  const match = String(stream?.sample_aspect_ratio ?? '').match(/^(\d+):(\d+)$/)
+  if (!match) return 1
+  const ratio = Number(match[1]) / Number(match[2])
+  return isAnamorphicRatio(ratio) ? ratio : 1
+}
+
+/**
+ * FFmpeg filter for a still picture of the given height, as the video is shown. `scale=-1:h`
+ * keeps the stored frame shape and leaves non-square pixels to a flag browsers ignore in images.
+ */
+export function buildStillScaleFilter(height: number): string {
+  return `scale=round(${height}*dar):${height},setsar=1`
+}
+
+/**
+ * Scale filter that caps the short side, so 1080p means 1080×1920 for portrait video and not
+ * 608×1080. Never enlarges; both sides stay even for yuv420p encoders.
+ */
+export function buildShortSideCapFilter(limit: number): string {
+  const cap = (side: string) => `trunc(min(${limit},${side})/2)*2`
+  return `scale='if(gte(dar,1),-2,${cap('iw')})':'if(gte(dar,1),${cap('ih')},-2)'`
+}
+
 /**
  * Width/height as the video is shown: phones store portrait clips as
- * landscape frames plus a 90° rotation, and players (and our thumbnails)
- * apply it, so the stored size has to follow.
+ * landscape frames plus a 90° rotation, and anamorphic files store Full HD
+ * as 1440×1080 with wide pixels. Players (and our thumbnails)
+ * apply both, so the stored size has to follow.
  */
 export function getStreamDisplayDimensions(stream: FfprobeStream | undefined): {width: number; height: number} {
-  const width = Number(stream?.width) || 0
+  // Pixel shape describes the stored frame, so it applies before the rotation.
+  const width = Math.round((Number(stream?.width) || 0) * getStreamPixelAspect(stream))
   const height = Number(stream?.height) || 0
   const quarterTurns = Math.round(getStreamRotation(stream) / 90)
   return Math.abs(quarterTurns) % 2 === 1 ? {width: height, height: width} : {width, height}

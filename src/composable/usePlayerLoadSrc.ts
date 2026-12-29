@@ -40,7 +40,10 @@ import {createShuffledPlaylistIndexes, promotePlaylistIndex} from '@/composable/
 import {playerPictureKey} from '@/utils/playerOpeningPoster'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 
-import {startNativeAt} from '@/services/nativePlayer'
+import {isNativePlayerAvailable, startNativeAt} from '@/services/nativePlayer'
+import {loadPlayerFileView} from '@/utils/playerFileView'
+import {automaticVrMode} from '@/utils/playerVrDetect'
+import {PLAYER_VR_MODES, type PlayerVrMode} from '@/utils/playerVr'
 import {shouldPreferNativePlayer} from '@/utils/mpvNativeChrome'
 import {attachNativeWebVideo, attachWebVideo, disposeWebVideo, prepareWebVideoPlayback} from '@/services/webVideoPlayback'
 import {
@@ -62,6 +65,9 @@ import {
 } from '@/composable/usePlayerLiveSession'
 
 const usesCopyOrRemoteSource = (media: Pick<MediaItem, 'path' | 'hasCopies'>) => Boolean(media.hasCopies) || isRemoteMediaPath(media.path)
+
+/** The separate window waits this long for the VR metadata before it picks mpv or HTML5. */
+const VR_PROBE_WAIT_MS = 700
 
 type PlayerLiveSession = ReturnType<typeof createPlayerLiveSession>
 
@@ -92,6 +98,8 @@ export function createPlayerLoadSrc({
   const eventBus = useEventBus()
   const {t} = useI18n()
   let remoteLoadController: AbortController | null = null
+  /** Where a switch between mpv and HTML5 has to continue; valid until another load of its own. */
+  let engineSwitch: {id: number; time: number; paused: boolean} | null = null
 
   const disposeRemoteLoad = () => {
     remoteLoadController?.abort()
@@ -173,6 +181,34 @@ export function createPlayerLoadSrc({
     return filePath
   }
 
+  const publishDetectedVr = (mediaId: number, info: Awaited<ReturnType<typeof fetchPlayableInfo>>) => {
+    const mode = (info.playability as {vrMode?: PlayerVrMode | null} | undefined)?.vrMode
+    if (mode && PLAYER_VR_MODES.includes(mode)) playerStore.vrDetected = {id: mediaId, mode}
+  }
+
+  /**
+   * mpv cannot show VR, so the separate window has to know the projection before it picks the engine.
+   * A slow answer is dropped: the video is already playing in mpv then.
+   */
+  const probeVrBeforeOpening = async (media: MediaItem) => {
+    if (media.id <= 0 || usesCopyOrRemoteSource(media) || isAudioFilePath(media.path || '')) return
+    if (playerStore.vrDetected?.id === media.id || savedVrMode(media.id)) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), VR_PROBE_WAIT_MS) })
+    try {
+      const info = await Promise.race([fetchPlayableInfo(media.id), timeout])
+      if (info) publishDetectedVr(media.id, info)
+    } catch {
+      // Without metadata the name still decides.
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  const savedVrMode = (mediaId: number): PlayerVrMode | null => {
+    try { return loadPlayerFileView(window.localStorage, mediaId)?.vrMode ?? null } catch { return null }
+  }
+
   const resolveVideoSource = async (
     mediaId: number,
     startTime = 0,
@@ -194,6 +230,7 @@ export function createPlayerLoadSrc({
       return buildVideoStreamUrl(buildApiUrl, mediaId, 'direct')
     }
     const playable = await fetchPlayableInfo(mediaId).catch(() => ({mode: 'direct'} as Awaited<ReturnType<typeof fetchPlayableInfo>>))
+    publishDetectedVr(mediaId, playable)
     const playability = playable.playability as {playable?: boolean; needsRemux?: boolean; videoCodec?: string | null; audioCodec?: string | null; container?: string | null} | undefined
     state.directPlaybackFallbackCandidate = playability?.playable === false
       || playable.reason === 'container_layout' || playability?.needsRemux === true
@@ -260,10 +297,19 @@ export function createPlayerLoadSrc({
     playerStore.active,
   )
 
+  /** The store still holds the previous video's mode here, unless this very video is being reloaded. */
+  const opensInVr = (media: MediaItem) => {
+    if (playerStore.media?.id === media.id && (playerStore.vrModeChosen || playerStore.vrMode !== 'off')) {
+      return playerStore.vrMode !== 'off'
+    }
+    return (savedVrMode(media.id) ?? automaticVrMode(media, playerStore.vrDetected)) !== 'off'
+  }
+
   const loadSrc = async (media: MediaItem, start_time?: number, options: {
     webQuality?: number | null; webFresh?: boolean; preservePlayback?: boolean; paused?: boolean
   } = {}) => {
     const session = ++state.transcodeSessionId
+    if (!options.preservePlayback) engineSwitch = null
     disposeRemoteLoad()
     const remoteController = new AbortController()
     remoteLoadController = remoteController
@@ -350,11 +396,18 @@ export function createPlayerLoadSrc({
         return
       }
 
+      if (isPlayerWindow.value && await isNativePlayerAvailable()) {
+        await probeVrBeforeOpening(resolved.video)
+        if (isLoadSrcStale(session)) return
+      }
+      const isVr = opensInVr(resolved.video)
+      state.loadedForVr = isVr
       const videoEl = await ensureVideoElement({
         // Embedded main-window dialog stays on HTML5; mpv only in the separate window.
         preferNative: shouldPreferNativePlayer({
           standaloneWindow: isPlayerWindow.value,
           isAudio: isAudioFilePath(media.path || ''),
+          isVr,
         }),
       })
       if (isLoadSrcStale(session)) return
@@ -454,7 +507,9 @@ export function createPlayerLoadSrc({
             }, targetStartTime)
           }
         } else {
-          videoEl.removeAttribute('crossorigin')
+          // Electron opens the page on localhost and the stream on 127.0.0.1: without CORS the VR view
+          // may not read the frames. The server allows the app's own origins.
+          videoEl.crossOrigin = 'anonymous'
           // mpv reads a local file straight from disk: over HTTP ffmpeg turns every small seek
           // while probing the container into a separate request (dozens per jump).
           const nativeLocalPath = playerStore.nativeEngine && media.id > 0 && playerStore.is_file_exists
@@ -590,6 +645,23 @@ export function createPlayerLoadSrc({
       webFresh: options.fresh, preservePlayback: true, paused})
   }
 
+  /** The separate window plays flat video in mpv and VR in HTML5: reopen the file in the other one. */
+  const applyVrMode = async () => {
+    if (!isPlayerWindow.value || !await isNativePlayerAvailable()) return
+    const media = playerStore.media
+    if (!playerStore.active || !media || playerStore.isAudioMode) return
+    if (Boolean(state.loadedForVr) === (playerStore.vrMode !== 'off')) return
+    // The store has the position only of an opened file. Toggled again before the other player
+    // opened it, continue from where the first switch started.
+    const from = isPositionOf(media)
+      ? {id: media.id, time: playerStore.currentTime, paused: playerStore.paused}
+      : engineSwitch?.id === media.id ? engineSwitch : null
+    engineSwitch = from
+    await loadSrc(media, from?.time, {
+      webQuality: playerStore.webVideoQuality, preservePlayback: Boolean(from), paused: Boolean(from?.paused),
+    })
+  }
+
   const positionWrites = new Map<number, Promise<boolean>>()
   const updatePlaybackTime = async (media: MediaItem, position = playerStore.currentTime): Promise<boolean> => {
     if (media.id <= 0) return false
@@ -701,6 +773,7 @@ export function createPlayerLoadSrc({
   }
 
   return {
+    applyVrMode,
     disposeRemoteLoad,
     getMarks,
     getMetadata,

@@ -127,6 +127,13 @@ describe('card marquee targets', () => {
     surface.remove()
   })
 
+  it('does not start from a clickable chip outside the cards', () => {
+    const surface = document.createElement('div')
+    surface.innerHTML = '<div class="deck"><span class="v-chip"><i class="icon"></i></span></div>'
+    expect(canStartCardMarquee(surface.querySelector('.icon'), surface)).toBe(false)
+    expect(canStartCardMarquee(surface.querySelector('.deck'), surface)).toBe(true)
+  })
+
   it('collects each media card once, including retained placeholders', () => {
     const root = document.createElement('div')
     root.innerHTML = `

@@ -8,6 +8,7 @@ import {
   type PictureStoreLike,
   type Translate,
 } from '@/utils/playerPictureActions'
+import { isVrActive, wheelVrZoom, type PlayerVrMode } from '@/utils/playerVr'
 import { cycleAbLoop, type AbLoopStoreLike } from '@/utils/playerAbLoop'
 import { resolveRatingHotkey } from '@/utils/ratingHotkeys'
 import {
@@ -33,6 +34,8 @@ export function isPlainKey(event: KeyboardEvent): boolean {
 interface PlayerStoreLike extends Partial<PictureStoreLike>, Partial<AbLoopStoreLike>, Partial<SubtitleStoreLike> {
   active?: boolean
   areaSelecting?: boolean
+  vrMode?: PlayerVrMode
+  nativeEngine?: boolean
   isKeyboardBlocked?: boolean
   studioMode?: boolean
   trimMode?: boolean
@@ -77,6 +80,11 @@ function pictureStore(playerStore: PlayerStoreLike): PictureStoreLike | null {
   if (playerStore.isAudioMode) return null
   if (typeof playerStore.aspectMode !== 'string' || playerStore.videoFilters == null || typeof playerStore.zoom !== 'number') return null
   return playerStore as PictureStoreLike
+}
+
+/** Aspect, rotation and flips do not apply to a VR view; the keys must not change them unseen. */
+function flatPictureStore(playerStore: PlayerStoreLike): PictureStoreLike | null {
+  return isVrActive(playerStore) ? null : pictureStore(playerStore)
 }
 
 function abLoopStore(playerStore: PlayerStoreLike): AbLoopStoreLike | null {
@@ -285,28 +293,28 @@ export function handlePlayerKeydown(event: KeyboardEvent, ctx: PlayerHotkeyConte
       return callControl(controls, 'editVideo')
 
     case event.code === 'KeyA' && isPlainKey(event): {
-      const store = pictureStore(playerStore)
+      const store = flatPictureStore(playerStore)
       if (!store) return false
       cycleAspectMode(store, t, event.shiftKey ? -1 : 1)
       return true
     }
 
     case event.code === 'KeyR' && isPlainKey(event): {
-      const store = pictureStore(playerStore)
+      const store = flatPictureStore(playerStore)
       if (!store) return false
       rotatePicture(store, event.shiftKey ? -90 : 90)
       return true
     }
 
     case event.code === 'KeyH' && isPlainKey(event): {
-      const store = pictureStore(playerStore)
+      const store = flatPictureStore(playerStore)
       if (!store) return false
       flipPicture(store, 'h', t)
       return true
     }
 
     case event.code === 'KeyV' && isPlainKey(event): {
-      const store = pictureStore(playerStore)
+      const store = flatPictureStore(playerStore)
       if (!store) return false
       flipPicture(store, 'v', t)
       return true
@@ -320,7 +328,7 @@ export function handlePlayerKeydown(event: KeyboardEvent, ctx: PlayerHotkeyConte
     }
 
     case event.code === 'KeyS' && isPlainKey(event): {
-      if (typeof playerStore.areaSelecting !== 'boolean' || playerStore.isAudioMode) return false
+      if (typeof playerStore.areaSelecting !== 'boolean' || playerStore.isAudioMode || isVrActive(playerStore)) return false
       playerStore.areaSelecting = !playerStore.areaSelecting
       return true
     }
@@ -384,8 +392,10 @@ export function handlePlayerVideoWheel(
   {
     controls,
     changeVolume,
+    playerStore,
   }: {
     controls?: PlayerControlsLike | null
+    playerStore?: PlayerStoreLike
     changeVolume?: (payload: { deltaY: number }) => void
   },
 ): void {
@@ -393,6 +403,12 @@ export function handlePlayerVideoWheel(
     if (typeof controls?.wheelSeek === 'function') {
       controls.wheelSeek(event)
     }
+    return
+  }
+
+  if (playerStore && isVrActive(playerStore) && typeof playerStore.zoom === 'number') {
+    preventWheelDefault(event)
+    playerStore.zoom = wheelVrZoom(playerStore.zoom, event)
     return
   }
 

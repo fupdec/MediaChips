@@ -10,6 +10,9 @@ import {
 import { getFfmpegPath, getFfprobePath } from './ffmpegPaths'
 import { writeFileAtomically } from '../services/safeFileReplace'
 import {
+  buildShortSideCapFilter,
+  buildStillScaleFilter,
+  findPrimaryVideoStream,
   acceptKeyframeHit,
   isUsableDuration,
   normalizeFfprobePayload,
@@ -19,6 +22,7 @@ import {
   resolveThumbnailSeekSeconds,
   type FfprobePayload,
 } from './ffprobeMath'
+import {resolveToneMapFilter} from './toneMap'
 
 export {
   getVideoStreamDimensions,
@@ -278,7 +282,8 @@ async function ffprobePlayability(filePath: string) {
       '-analyzeduration',
       '5000000',
       '-show_entries',
-      'stream=codec_type,codec_name:format=duration,format_name',
+      // The bundled ffprobe 4.4 knows the side data only by this section name.
+      'stream=codec_type,codec_name,width,color_transfer:stream_disposition=attached_pic:stream_side_data_list:format=duration,format_name',
       '-of',
       'json',
       '--',
@@ -411,6 +416,16 @@ function pushSingleImageOutput(args: string[], output: string, options?: {overwr
   args.push(output)
 }
 
+/** Tone mapping for an HDR file; null for ordinary video or when the file cannot be probed. */
+async function resolveInputToneMap(input: string): Promise<string | null> {
+  try {
+    const {streams} = await ffprobe(input)
+    return await resolveToneMapFilter(findPrimaryVideoStream(streams)?.color_transfer)
+  } catch {
+    return null
+  }
+}
+
 async function extractVideoFrame({
   input,
   output,
@@ -424,6 +439,7 @@ async function extractVideoFrame({
   vf?: string
   jpegQuality?: number
 }) {
+  const filters = [vf, await resolveInputToneMap(input)].filter(Boolean).join(',')
   return writeFileAtomically(output, async (tempPath) => {
     const args: string[] = []
 
@@ -433,8 +449,8 @@ async function extractVideoFrame({
 
     args.push('-i', input, '-frames:v', '1')
 
-    if (vf) {
-      args.push('-vf', vf)
+    if (filters) {
+      args.push('-vf', filters)
     }
 
     if (jpegQuality != null && /\.jpe?g$/i.test(tempPath)) {
@@ -480,6 +496,8 @@ async function extractVideoThumbnail({
     // Skip the common all-black first frame when metadata is unavailable.
   }
 
+  const toneMap = await resolveInputToneMap(input)
+
   return writeFileAtomically(outputPath, async (tempPath) => {
     const args = [
       '-ss',
@@ -487,7 +505,7 @@ async function extractVideoThumbnail({
       '-i',
       input,
       '-vf',
-      `scale=-1:${height}`,
+      [buildStillScaleFilter(height), toneMap].filter(Boolean).join(','),
       '-frames:v',
       '1',
     ]
@@ -681,7 +699,7 @@ export function buildConversionScale(resolution: ConversionResolution): string |
   if (resolution === 'original') return null
   const height = Number(resolution)
   if (![2160, 1080, 720, 480].includes(height)) throw new Error('Unsupported conversion resolution')
-  return `scale=-2:min(${height}\\,ih):force_original_aspect_ratio=decrease`
+  return buildShortSideCapFilter(height)
 }
 
 export function buildConversionArgs(input: string, output: string, options: {
@@ -689,6 +707,8 @@ export function buildConversionArgs(input: string, output: string, options: {
   resolution: ConversionResolution
   quality: ConversionQuality
   duration?: number
+  /** Filter for an HDR source: the output is 8-bit, so it has to get ordinary colours. */
+  toneMap?: string | null
 }): string[] {
   const profile = QUALITY_OPTIONS[options.quality]
   if (!profile) throw new Error('Unsupported conversion quality')
@@ -696,7 +716,9 @@ export function buildConversionArgs(input: string, output: string, options: {
   if (options.duration != null) args.push('-t', String(Math.max(0.1, options.duration)))
   args.push('-progress', 'pipe:2', '-nostats', '-i', input, '-map', '0:V:0', '-map', '0:a?', '-sn', '-dn')
   const scale = buildConversionScale(options.resolution)
-  if (scale) args.push('-vf', scale)
+  const filters = [scale, options.toneMap].filter(Boolean).join(',')
+  if (filters) args.push('-vf', filters)
+  if (options.toneMap) args.push('-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709')
   const encoder = resolveConversionVideoEncoder(options.codec)
   args.push('-c:v', encoder)
   if (encoder.endsWith('videotoolbox')) {
@@ -721,7 +743,7 @@ export async function convertVideoFile(input: string, output: string, options: {
 }): Promise<string> {
   if (options.signal?.aborted) throw new Error('Conversion cancelled')
   return runWithConversionLimit(async () => {
-    const args = buildConversionArgs(input, output, options)
+    const args = buildConversionArgs(input, output, {...options, toneMap: await resolveInputToneMap(input)})
     await runFfmpeg(args, {
       signal: options.signal,
       duration: options.duration,

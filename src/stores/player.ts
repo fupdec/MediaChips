@@ -10,6 +10,8 @@ import {isRemoteMediaPath} from '@shared/remoteMedia'
 import { playlistItemKey } from '@/utils/mediaItem'
 import type { PlayerAspectMode } from '@/utils/playerAspect'
 import type { PlayerRotation } from '@/utils/playerVideoGeometry'
+import type {PlayerVrMode} from '@/utils/playerVr'
+import type {DetectedVrMode} from '@/utils/playerVrDetect'
 import { createDefaultPlayerFilters, type PlayerVideoFilters } from '@/utils/playerVideoFilters'
 import { createAbLoop, type AbLoop } from '@/utils/playerAbLoop'
 import {
@@ -82,6 +84,17 @@ export const usePlayerStore = defineStore('player', {
     rotation: 0 as PlayerRotation,
     flipH: false,
     flipV: false,
+    /** Projection of a 180°/360° video; remembered per library file like aspectMode. HTML5 playback only. */
+    vrMode: 'off' as PlayerVrMode,
+    /** The user picked the mode of this file, so detection leaves it alone. */
+    vrModeChosen: false,
+    /** Projection found in the metadata of the file with this id. */
+    vrDetected: null as DetectedVrMode | null,
+    /** Lets the separate window move between mpv and HTML5, see usePlayerPlayback. */
+    vrModeHandler: null as (() => void) | null,
+    /** Where a VR video is looked at, degrees; session only. */
+    vrYaw: 0,
+    vrPitch: 0,
     /** Zoom 1-4 and pan in px; session only, reset when another media starts. */
     /** A-B loop points in seconds; cleared when another media starts. */
     abLoop: createAbLoop() as AbLoop,
@@ -165,6 +178,13 @@ export const usePlayerStore = defineStore('player', {
     },
   },
   actions: {
+    /** For the user's choice; restoring or detecting the mode assigns `vrMode` directly. */
+    setVrMode(mode: PlayerVrMode) {
+      if (this.vrMode === mode) return
+      this.vrMode = mode
+      this.vrModeChosen = true
+      this.vrModeHandler?.()
+    },
     setKeyboardBlocked(reason: string, blocked: boolean) {
       if (blocked) {
         this.keyboardBlockers = { ...this.keyboardBlockers, [reason]: true }

@@ -15,6 +15,7 @@ import {
   extractVideoFrame,
   extractVideoThumbnail,
 } from '../utils/ffmpeg'
+import { buildStillScaleFilter } from '../utils/ffprobeMath'
 import { resolveExistingPath } from './contentHash'
 import { upsertVisualHashForMedia } from './visualHashBackfill'
 import { upsertClipEmbeddingForMedia } from './mediaClipEmbeddings'
@@ -93,7 +94,7 @@ function createMarkImage(timestamp: string, inputPath: string, outputPath: strin
     input: inputPath,
     output: outputPath,
     timestamp,
-    vf: `scale=-1:${VIDEO_MARK_HEIGHT}`,
+    vf: buildStillScaleFilter(VIDEO_MARK_HEIGHT),
     jpegQuality: VIDEO_MARK_JPEG_QUALITY,
   })
 }

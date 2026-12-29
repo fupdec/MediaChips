@@ -1,4 +1,5 @@
 /** Pure playback-plan decisions after playability I/O is done. */
+import type {VrMode} from '../../../shared/vrMode'
 
 export type PlayabilityResult = {
   playable: boolean
@@ -11,6 +12,10 @@ export type PlayabilityResult = {
   container?: string | null
   /** Codecs are browser-native; only the container blocks playback, so stream-copy remux works. */
   remuxable?: boolean
+  /** ffprobe color_transfer of the video; tells HDR sources apart. */
+  colorTransfer?: string | null
+  /** VR projection from the file's spherical metadata; null when there is none. */
+  vrMode?: VrMode | null
 }
 
 export type PlaybackPlan = {

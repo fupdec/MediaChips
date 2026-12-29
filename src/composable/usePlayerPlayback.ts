@@ -21,6 +21,7 @@ import {getAbsolutePlaybackTime, isIgnorablePlaybackError} from '@/utils/playerB
 import {createPlaybackProgressWatch} from '@/utils/playbackProgressWatch'
 import {getContinuousNextChunkStart} from '@/utils/liveStreamChunk'
 import {getSegmentEnd} from '@/utils/mediaItem'
+import {resolveNasMetadataPatch} from '@/utils/nasPlaybackMetadata'
 import {isPlaylistNavDisabled} from '@/composable/usePlayerTransportPlayback'
 import {
   metadataNumber,
@@ -215,9 +216,16 @@ export function usePlayerPlayback({
     }
   }
 
+  // The handlers act on the current element. Left on the previous one they would react to it as well,
+  // and binding it again later would run every handler twice (e.g. skip two videos at the end).
+  let boundListeners: AbortController | null = null
   const initPlayer = () => {
     if (!playerStore.player || playerStore.player.dataset.playerBound === '1') return
     playerStore.player.dataset.playerBound = '1'
+    const element = playerStore.player
+    boundListeners?.abort()
+    const {signal} = boundListeners = new AbortController()
+    const listen = (name: string, handler: () => void) => element.addEventListener(name, handler, {signal})
     isReady.value = false
     const applyElementDuration = () => {
       const videoEl = playerStore.player
@@ -230,11 +238,10 @@ export function usePlayerPlayback({
       })
       if (duration != null) playerStore.duration = duration
       const media = playerStore.media
-      const actual = Number(videoEl.duration)
-      // A NAS card may carry a missing or wrong probed duration (e.g. 1 s): the opened file is the truth.
-      if (media && isNasMediaPath(media.path) && !playerStore.usesLiveTranscode && Number.isFinite(actual) && actual > 0
-        && (!storedDuration || Math.abs(storedDuration - actual) > 1 || !metadataNumber(playerStore.metadata, 'width'))) {
-        const metadata = {duration: actual, width: videoEl.videoWidth || metadataNumber(playerStore.metadata, 'width') || 0, height: videoEl.videoHeight || metadataNumber(playerStore.metadata, 'height') || 0}
+      const metadata = media && isNasMediaPath(media.path) && !playerStore.usesLiveTranscode
+        ? resolveNasMetadataPatch(playerStore.metadata, {duration: Number(videoEl.duration), width: videoEl.videoWidth, height: videoEl.videoHeight})
+        : null
+      if (media && metadata) {
         playerStore.metadata = {...playerStore.metadata, ...metadata}
         if (media.id > 0) {
           void typedApi.updateVideoMetadata(media.id, metadata)
@@ -244,13 +251,15 @@ export function usePlayerPlayback({
       }
       playerStore.syncPlaybackState()
     }
-    playerStore.player.addEventListener('loadedmetadata', applyElementDuration)
+    listen('loadedmetadata', applyElementDuration)
     // mpv learns the duration after the file is opened (and can refine it while streaming).
-    playerStore.player.addEventListener('durationchange', applyElementDuration)
+    listen('durationchange', applyElementDuration)
+    // The frame size can become known even later, with the first decoded frame.
+    listen('resize', applyElementDuration)
     // The element may resume after a stall without 'playing' / 'canplay' (slow NAS or
     // cloud stream, mpv cache refill): a moving position is the proof it plays again.
     const progressWatch = createPlaybackProgressWatch()
-    playerStore.player.addEventListener('timeupdate', () => {
+    listen('timeupdate', () => {
       const video = playerStore.player
       if (video && progressWatch.sample({
         currentTime: video.currentTime,
@@ -266,10 +275,10 @@ export function usePlayerPlayback({
       liveSession.maybeAdvanceLiveStreamChunk()
       maybeAdvanceSegmentPlaylist()
     })
-    playerStore.player.addEventListener('progress', () => {
+    listen('progress', () => {
       playerStore.syncPlaybackState()
     })
-    playerStore.player.addEventListener('ended', async () => {
+    listen('ended', async () => {
       playerStore.isStreamWaiting = false
       if (playerStore.isWebVideo) playerStore.paused = true
       const session = state.transcodeSessionId
@@ -327,7 +336,7 @@ export function usePlayerPlayback({
       playerStore.paused = true
       clearInterval(playerStore.currentTimeTimeout)
     })
-    playerStore.player.addEventListener('error', () => {
+    listen('error', () => {
       void handleVideoElementError()
     })
     // A verified-copy stream (NAS/cloud) keeps its original path, so it is not a
@@ -347,7 +356,7 @@ export function usePlayerPlayback({
       }
       return false
     }
-    playerStore.player.addEventListener('seeking', () => {
+    listen('seeking', () => {
       progressWatch.reset()
       // A seek inside already buffered data finishes at once - no loading state for it.
       const needsData = !isTimeBuffered()
@@ -359,7 +368,7 @@ export function usePlayerPlayback({
       }
       if (!playerStore.usesLiveTranscode) liveSession.armDirectSeekStallWatch()
     })
-    playerStore.player.addEventListener('seeked', () => {
+    listen('seeked', () => {
       liveSession.clearDirectSeekStallWatch()
       // Still no data after the seek: keep the loading state until 'canplay'.
       if (hasDataAhead()) playerStore.isStreamWaiting = false
@@ -372,20 +381,20 @@ export function usePlayerPlayback({
       if (!playerStore.isWebVideo) return
       playerStore.webVideoFrameReady = Boolean(playerStore.player && playerStore.player.readyState >= 2 && !playerStore.player.seeking)
     }
-    playerStore.player.addEventListener('loadeddata', onWebFrameReady)
-    playerStore.player.addEventListener('canplay', onWebFrameReady)
+    listen('loadeddata', onWebFrameReady)
+    listen('canplay', onWebFrameReady)
     // Media keys, headphones and the picture-in-picture window pause and resume the element
     // directly. While a source is opening or being replaced its events say nothing about the user.
     const followsElementState = () => playerStore.active && !playerStore.webVideoLoading
       && !playerStore.playbackError && !playerStore.isLiveStreamSeeking
       && (playerStore.isWebVideo || !playerStore.mediaOpening)
-    playerStore.player.addEventListener('pause', () => {
+    listen('pause', () => {
       const video = playerStore.player
       // 'pause' also precedes 'ended', which decides itself whether something plays next.
       if (!video?.paused || (video.ended && !playerStore.isWebVideo)) return
       if (followsElementState()) playerStore.paused = true
     })
-    playerStore.player.addEventListener('waiting', () => {
+    listen('waiting', () => {
       // 'waiting' fires only when playback stopped for lack of the next data.
       playerStore.isStreamWaiting = true
       progressWatch.reset()
@@ -399,10 +408,10 @@ export function usePlayerPlayback({
         }
       }
     })
-    playerStore.player.addEventListener('canplaythrough', () => {
+    listen('canplaythrough', () => {
       if (hasDataAhead()) playerStore.isStreamWaiting = false
     })
-    playerStore.player.addEventListener('playing', () => {
+    listen('playing', () => {
       remoteNetworkRetries = 0
       void ensureOpeningThumb()
       liveSession.clearDirectSeekStallWatch()
@@ -469,6 +478,9 @@ export function usePlayerPlayback({
     ensureVideoElement,
   })
 
+  const applyVrMode = () => { void loadSrcSession.applyVrMode() }
+  playerStore.vrModeHandler = applyVrMode
+
   usePlayerPositionPersistence(playerStore, isReady, loadSrcSession.updatePlaybackTime)
 
   watch(() => playerStore.active, (active) => {
@@ -488,6 +500,7 @@ export function usePlayerPlayback({
     }
   }, {flush: 'sync'})
   onBeforeUnmount(() => {
+    if (playerStore.vrModeHandler === applyVrMode) playerStore.vrModeHandler = null
     ++state.transcodeSessionId
     loadSrcSession.disposeRemoteLoad()
     disposeWebVideo(playerStore.player)

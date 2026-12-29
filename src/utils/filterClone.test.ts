@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {cloneFilters, filtersEqual} from '@/utils/filterClone'
+import {cloneFilters, filtersEqual, findFilterIndex} from '@/utils/filterClone'
 import type {FilterObject} from '@/types/common'
 
 describe('filterClone', () => {
@@ -30,5 +30,21 @@ describe('filterClone', () => {
     expect(filtersEqual(left, right)).toBe(true)
     expect(filtersEqual(left, cloneFilters(right))).toBe(true)
     expect(filtersEqual(left, [{...left[0], val: ['b']}]))
+  })
+
+  it('finds a filter row in a list sorted differently', () => {
+    const row = (patch: Partial<FilterObject>): FilterObject => ({
+      id: null, param: 'name', type: 'string', cond: 'includes', val: 'a', note: null, active: true, lock: false, ...patch,
+    })
+    const inactive = row({id: 1, active: false})
+    const active = row({id: 2})
+    expect(findFilterIndex([active, inactive], active)).toBe(0)
+    expect(findFilterIndex([inactive, active], active)).toBe(1)
+
+    // The panel adds a clientKey to unsaved rows that the store copy does not have.
+    const unsaved = row({param: 5, val: [7]})
+    expect(findFilterIndex([active, row({param: 5, val: [7], clientKey: 'k'})], unsaved)).toBe(1)
+    expect(findFilterIndex([row({clientKey: 'a'}), row({clientKey: 'b'})], row({clientKey: 'b'}))).toBe(1)
+    expect(findFilterIndex([inactive], unsaved)).toBe(-1)
   })
 })

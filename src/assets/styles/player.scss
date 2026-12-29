@@ -218,6 +218,15 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
       user-select: none;
     }
 
+    // Above the <video>, below the opening poster.
+    > .player-vr-view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
     // The canvas is laid out like the <video> it stands in for.
     > .player-held-frame {
       display: flex;

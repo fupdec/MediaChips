@@ -4,6 +4,7 @@ import {
   estimateBitrate,
   findPrimaryVideoStream,
   getStreamDisplayDimensions,
+  getStreamPixelAspect,
   getVideoStreamDimensions,
   normalizeFfprobePayload,
   parseFrameRate,
@@ -51,7 +52,10 @@ describe('ffprobeMath', () => {
   it('parses frame rates and estimates bitrate', () => {
     expect(parseFrameRate('1000/33')).toBeCloseTo(30.303, 2)
     expect(parseFrameRate('0/0')).toBeUndefined()
-    expect(resolveStreamFps({avg_frame_rate: '1000/33', r_frame_rate: '60/1'})).toBe(31)
+    expect(resolveStreamFps({avg_frame_rate: '1000/33', r_frame_rate: '60/1'})).toBe(30)
+    expect(resolveStreamFps({avg_frame_rate: '30010/1000'})).toBe(30)
+    expect(resolveStreamFps({avg_frame_rate: '24000/1001'})).toBe(24)
+    expect(resolveStreamFps({avg_frame_rate: '1/5'})).toBe(1)
     expect(estimateBitrate(111266266, 244.7)).toBe(Math.round((111266266 * 8) / 244.7))
   })
 
@@ -86,4 +90,13 @@ it('swaps width and height for portrait phone clips stored with a 90° rotation'
   expect(getStreamDisplayDimensions({codec_type: 'video', width: 1920, height: 1080, tags: {rotate: '180'}}))
     .toEqual({width: 1920, height: 1080})
   expect(getStreamDisplayDimensions({codec_type: 'video', width: 1920, height: 1080})).toEqual({width: 1920, height: 1080})
+})
+
+it('uses the shown size for anamorphic video', () => {
+  const stream = {codec_type: 'video', width: 1440, height: 1080, sample_aspect_ratio: '4:3'}
+  expect(getStreamDisplayDimensions(stream)).toEqual({width: 1920, height: 1080})
+  expect(getStreamDisplayDimensions({...stream, tags: {rotate: '90'}})).toEqual({width: 1080, height: 1920})
+  for (const ratio of [undefined, 'N/A', '0:1', '1:0', '1:1', '1280:1279']) {
+    expect(getStreamPixelAspect({...stream, sample_aspect_ratio: ratio})).toBe(1)
+  }
 })

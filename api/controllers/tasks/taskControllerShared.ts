@@ -14,6 +14,7 @@ import {
   extractVideoFrame,
   extractVideoThumbnail,
 } from '../../utils/ffmpeg'
+import { buildStillScaleFilter } from '../../utils/ffprobeMath'
 import { createSettingsRepository } from '../../db/repositories/settings'
 import {
   GENERATED_MEDIA_FOLDERS,
@@ -170,7 +171,7 @@ export default function createTaskControllerShared(db: ApiDb) {
       input: inputPath,
       output: outputPath,
       timestamp: formatThumbSeekTimestamp(timestamp),
-      vf: `scale=-1:${height}`,
+      vf: buildStillScaleFilter(height),
       jpegQuality,
     })
   }

@@ -14,6 +14,8 @@ export interface PictureStoreLike {
   zoom: number
   panX: number
   panY: number
+  vrYaw?: number
+  vrPitch?: number
   videoFilters: PlayerVideoFilters
   isAudioMode?: boolean
   changePlayerStatusText?: (payload: { text: string; icon: string; subtitleKey?: string | null }) => void
@@ -73,7 +75,7 @@ export function zoomPicture(store: PictureStoreLike, direction: 1 | -1): void {
   })
 }
 
-/** Aspect ratio, orientation, zoom and colour adjustments back to the defaults. */
+/** Aspect ratio, orientation, zoom and colour adjustments back to the defaults. A VR video stays VR, looking ahead. */
 export function resetPicture(store: PictureStoreLike, t: Translate): void {
   store.aspectMode = 'auto'
   store.rotation = 0
@@ -82,6 +84,8 @@ export function resetPicture(store: PictureStoreLike, t: Translate): void {
   store.zoom = 1
   store.panX = 0
   store.panY = 0
+  if (store.vrYaw != null) store.vrYaw = 0
+  if (store.vrPitch != null) store.vrPitch = 0
   store.videoFilters = createDefaultPlayerFilters()
   store.changePlayerStatusText?.({text: t('player.picture_reset'), icon: 'restore'})
 }

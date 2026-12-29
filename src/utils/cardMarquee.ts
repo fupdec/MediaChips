@@ -34,6 +34,8 @@ const MARQUEE_BLOCK_SELECTOR = [
   '[role="button"]',
   '[role="menuitem"]',
   '[role="slider"]',
+  // Clickable chips are plain spans; a drag started on one would swallow its click.
+  '.v-chip',
   '.v-overlay',
   '.v-menu',
   '.v-slider',

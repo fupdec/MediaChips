@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The player shows 180° and 360° VR videos as an ordinary flat picture. Turn it on in the playback settings menu and choose how the two eyes share the frame; drag to look around, use the wheel or a pinch to zoom. VR videos are recognised automatically by the metadata in local files or by marks in the file name such as `180_LR` or `360_TB`; your own choice, including Off, is remembered for each video and always wins. In the separate window such a video plays in the HTML5 player instead of mpv, and goes back to mpv when VR is turned off.
 - The media Inbox has a Folders tab: pause or resume a watched folder, choose the media types to watch in it, or remove it from the list. The same actions are in the Folder menu of each group of new files. Groups show whether their folder is watched, and paused folders are listed above them with a button to resume.
 - Custom library sections can use video, image, audio, text or comic processing, or open files in the default system app.
 - Custom library sections have their own aspect ratio for card pictures: automatic, a preset or your own width and height.
@@ -48,6 +49,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clicking an active filter chip turns that filter off on the first click; before, the first click could go to another, already inactive filter.
+- HDR videos (HDR10 and HLG) no longer get washed-out previews, timeline frames and marker pictures. Conversion and playback through transcoding turn their colours into ordinary ones too.
+- The resolution limit in conversion and transcoding applies to the short side, so a portrait 1080×1920 video stays 1080×1920 at 1080p instead of shrinking to 608×1080.
+- Frame rates slightly above a whole number are no longer rounded up (30.01 is shown as 30, not 31). Local videos already in the library are corrected in the background.
+- Opening a NAS video corrects its stored resolution, and the separate player window reports the shown size of anamorphic and rotated videos.
+- Anamorphic videos (for example Full HD stored as 1440×1080) now show their real resolution, and their previews, timeline frames and marker pictures are no longer squeezed. Sizes, previews and marker pictures already in the library are corrected in the background.
 - The inspector shows the file icon instead of the video one for sections whose files open in the default system app, both in the sticker pile and for a single item.
 - Pausing or removing the last watched folder now stops watching it at once instead of after a restart.
 - Fast import of a large folder no longer looks frozen: the folder is scanned once instead of once per media type, progress is counted in files, and Stop works during the scan and between batches.

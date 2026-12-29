@@ -4,7 +4,7 @@ import path from 'path'
 import { randomUUID } from 'crypto'
 import { convertVideoFile, ffprobe, resolveFfprobeDuration, type ConversionCodec, type ConversionQuality, type ConversionResolution } from '../utils/ffmpeg'
 import { createMediaRepository } from '../db/repositories/media'
-import { findPrimaryVideoStream } from '../utils/ffprobeMath'
+import { findPrimaryVideoStream, getStreamDisplayDimensions } from '../utils/ffprobeMath'
 import { parseMediaFilePath } from '../../shared/mediaPath'
 import { invalidateMediaDerivedCaches } from './mediaCacheInvalidation'
 import type { ApiDb } from '../types/db'
@@ -35,9 +35,9 @@ async function probeInput(source: string) {
   return {probe}
 }
 
-function estimateOutputSizeBytes(sourceSizeBytes: number, sourceHeight: number, resolution: ConversionResolution, codec: ConversionCodec, quality: ConversionQuality): number {
-  const targetHeight = resolution === 'original' ? sourceHeight : Math.min(sourceHeight, Number(resolution))
-  const dimensionFactor = sourceHeight > 0 ? Math.min(1, (targetHeight / sourceHeight) ** 1.5) : 1
+function estimateOutputSizeBytes(sourceSizeBytes: number, sourceShortSide: number, resolution: ConversionResolution, codec: ConversionCodec, quality: ConversionQuality): number {
+  const targetShortSide = resolution === 'original' ? sourceShortSide : Math.min(sourceShortSide, Number(resolution))
+  const dimensionFactor = sourceShortSide > 0 ? Math.min(1, (targetShortSide / sourceShortSide) ** 1.5) : 1
   const codecFactor = codec === 'hevc' ? 0.62 : 0.82
   const qualityFactor = {economy: 0.72, balanced: 1, quality: 1.35}[quality]
   return Math.max(1, Math.round(sourceSizeBytes * dimensionFactor * codecFactor * qualityFactor))
@@ -67,9 +67,10 @@ async function processItem(db: ApiDb, job: ConversionJob, item: ConversionItem, 
   const duration = await resolveFfprobeDuration(source, inputProbe.probe.format?.duration)
   if (!duration || duration <= 0) throw new Error('Source has no usable duration')
   const sourceVideo = findPrimaryVideoStream(inputProbe.probe.streams)
+  const sourceSize = getStreamDisplayDimensions(sourceVideo)
   item.estimatedSizeBytes = estimateOutputSizeBytes(
     fs.statSync(source).size,
-    Number(sourceVideo?.height) || 0,
+    Math.min(sourceSize.width || sourceSize.height, sourceSize.height),
     options.resolution,
     options.codec === 'auto' ? 'h264' : options.codec,
     options.quality,

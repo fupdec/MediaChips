@@ -39,8 +39,9 @@ describe('isMpvNativeChromeActive', () => {
 
 describe('shouldPreferNativePlayer', () => {
   it('is only for the separate player window and non-audio', () => {
-    expect(shouldPreferNativePlayer({standaloneWindow: true, isAudio: false})).toBe(true)
-    expect(shouldPreferNativePlayer({standaloneWindow: true, isAudio: true})).toBe(false)
-    expect(shouldPreferNativePlayer({standaloneWindow: false, isAudio: false})).toBe(false)
+    expect(shouldPreferNativePlayer({standaloneWindow: true, isAudio: false, isVr: false})).toBe(true)
+    expect(shouldPreferNativePlayer({standaloneWindow: true, isAudio: true, isVr: false})).toBe(false)
+    expect(shouldPreferNativePlayer({standaloneWindow: false, isAudio: false, isVr: false})).toBe(false)
+    expect(shouldPreferNativePlayer({standaloneWindow: true, isAudio: false, isVr: true})).toBe(false)
   })
 })

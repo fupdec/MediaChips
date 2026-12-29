@@ -2,7 +2,9 @@ import type {Request, Response} from 'express'
 import fs from 'fs'
 import path from 'path'
 import { ffprobe, ffprobePlayability, resolveFfprobeDuration } from '../../utils/ffmpeg'
-import { isUsableDuration } from '../../utils/ffprobeMath'
+import { resolveSphericalVrMode } from '../../utils/sphericalVideo'
+import { findPrimaryVideoStream, isUsableDuration } from '../../utils/ffprobeMath'
+import { resolveToneMapFilter } from '../../utils/toneMap'
 import {analyzeProbeResult, areCodecsBrowserCompatible} from './codecCompatibility'
 import { needsBrowserRemuxForMp4 } from './mp4ContainerLayout'
 import {
@@ -122,6 +124,8 @@ function createTranscodeManager({databasesPath, getActiveDbId, db}: TranscodeMan
 
       const rawFormatName = (probe.format as {format_name?: unknown} | undefined)?.format_name
       const formatName = typeof rawFormatName === 'string' ? rawFormatName : null
+      const videoStream = findPrimaryVideoStream(probe.streams)
+      const colorTransfer = videoStream?.color_transfer
       const remuxable = !analyzed.playable
         && analyzed.reason === 'container'
         && areCodecsBrowserCompatible(analyzed.videoCodec, analyzed.audioCodec)
@@ -135,6 +139,8 @@ function createTranscodeManager({databasesPath, getActiveDbId, db}: TranscodeMan
         needsRemux,
         container: formatName,
         remuxable,
+        colorTransfer: typeof colorTransfer === 'string' ? colorTransfer : null,
+        vrMode: audioOnly ? null : resolveSphericalVrMode(videoStream),
       }
       setPlayabilityCacheEntry(cacheKey, result)
       return result
@@ -274,6 +280,7 @@ function createTranscodeManager({databasesPath, getActiveDbId, db}: TranscodeMan
       maxHeight: copyCodecs ? null : maxHeight,
       copyCodecs,
       audioCodec: playability.audioCodec,
+      toneMap: copyCodecs || audioOnly ? null : await resolveToneMapFilter(playability.colorTransfer),
     })
   }
 

@@ -3,7 +3,7 @@ import type { FilterObject } from '../../shared/entities/filter'
 export type ItemsFiltersController = {
   apply: () => void | Promise<void>
   applySaved: (filters: FilterObject[] | unknown) => void | Promise<void>
-  deactivate: (index: number) => void
+  deactivate: (filter: FilterObject) => void
   deactivateAll: () => void | Promise<void>
 }
 
@@ -25,7 +25,7 @@ export function useItemsFiltersController(): ItemsFiltersController {
   return {
     apply: () => active?.apply(),
     applySaved: (filters) => active?.applySaved(filters),
-    deactivate: (index) => active?.deactivate(index),
+    deactivate: (filter) => active?.deactivate(filter),
     deactivateAll: () => active?.deactivateAll(),
   }
 }

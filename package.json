@@ -59,6 +59,7 @@
     "spike:mpv-compare:package": "node spikes/mpv-compare/package.mjs",
     "spike:mpv-native": "electron spikes/mpv-native/main.js",
     "spike:mpv-native:build": "node scripts/build-mpv-addon.mjs",
+    "spike:vr-html": "electron spikes/vr-html/main.js",
     "test": "node scripts/ensure-sqlite-tests.mjs && vitest run",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",

@@ -1,4 +1,5 @@
 /** Pure ffmpeg argv / session helpers for live transcode (no spawn). */
+import {buildShortSideCapFilter} from '../../utils/ffprobeMath'
 
 export const LIVE_INPUT_SEEK_MARGIN_SECONDS = 20
 
@@ -12,6 +13,8 @@ export interface LiveStreamOptions {
   copyCodecs?: boolean
   /** Source audio codec; ADTS AAC (MPEG-TS/AAC files) needs a bitstream fix to copy into MP4. */
   audioCodec?: string | null
+  /** Filter that turns HDR colours into ordinary ones for the 8-bit output. */
+  toneMap?: string | null
   /** Frame-accurate start for clip marks (uses keyframe+output skip when possible). */
   accurateSeek?: boolean
   /** Explicit input demuxer seek (seconds). */
@@ -28,6 +31,7 @@ export function buildFfmpegLiveArgs({
   maxHeight,
   copyCodecs = false,
   audioCodec = null,
+  toneMap = null,
   accurateSeek: _accurateSeek = false,
   inputSeekTime,
   outputSeekTime,
@@ -102,8 +106,11 @@ export function buildFfmpegLiveArgs({
     )
     const videoFilters: string[] = []
     if (maxHeight) {
-      // Cap by height and never upscale past the source (ih).
-      videoFilters.push(`scale=-2:'min(ih,${maxHeight})'`)
+      videoFilters.push(buildShortSideCapFilter(maxHeight))
+    }
+    if (toneMap) {
+      videoFilters.push(toneMap)
+      args.push('-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709')
     }
     if (useAbsoluteTimelineSeek) {
       videoFilters.push('setpts=PTS-STARTPTS')

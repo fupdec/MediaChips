@@ -605,6 +605,7 @@ export function usePlayerSession() {
     handlePlayerVideoWheel(event, {
       controls: controls.value,
       changeVolume,
+      playerStore,
     })
   }
 

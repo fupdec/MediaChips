@@ -14,7 +14,7 @@ describe('FFmpeg progress parsing', () => {
 describe('video conversion ffmpeg arguments', () => {
   it('builds HEVC and H.264 profiles without upscaling', () => {
     expect(buildConversionScale('original')).toBeNull()
-    expect(buildConversionScale(720)).toContain('min(720\\,ih)')
+    expect(buildConversionScale(720)).toContain('min(720,ih)')
     const hevc = buildConversionArgs('/in.mov', '/out.mp4', {codec: 'hevc', resolution: 1080, quality: 'balanced'})
     expect(hevc).toContain('-c:v')
     expect(hevc).toContain(resolveConversionVideoEncoder('hevc'))
@@ -33,6 +33,12 @@ describe('video conversion ffmpeg arguments', () => {
     }
     expect(h264).not.toContain('-vf')
     expect(h264[h264.length - 2]).toBe('mp4')
+  })
+
+  it('converts HDR colours after scaling and tags the result', () => {
+    const args = buildConversionArgs('in', 'out', {codec: 'hevc', resolution: 1080, quality: 'balanced', toneMap: 'tonemap'})
+    expect(args[args.indexOf('-vf') + 1]).toBe(`${buildConversionScale(1080)},tonemap`)
+    expect(args).toEqual(expect.arrayContaining(['-color_trc', 'bt709']))
   })
 
   it('rejects unsupported quality and resolution', () => {

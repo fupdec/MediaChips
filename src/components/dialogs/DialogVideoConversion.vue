@@ -124,9 +124,11 @@ const preflightText = computed(() => {
   const item = dialogs.videoConversion.items.length === 1 ? dialogs.videoConversion.items[0] : null
   const sourceSize = Number(item?.filesize)
   if (!item || !Number.isFinite(sourceSize) || sourceSize <= 0) return ''
-  const sourceHeight = Number(item.height) || 0
-  const targetHeight = resolution.value === 'original' ? sourceHeight : Math.min(sourceHeight || Number(resolution.value), Number(resolution.value))
-  const dimensionFactor = sourceHeight > 0 ? Math.min(1, (targetHeight / sourceHeight) ** 1.5) : 1
+  const height = Number(item.height) || 0
+  // The resolution caps the short side, so portrait video is measured by its width.
+  const sourceShortSide = Math.min(Number(item.width) || height, height)
+  const targetShortSide = resolution.value === 'original' ? sourceShortSide : Math.min(sourceShortSide || Number(resolution.value), Number(resolution.value))
+  const dimensionFactor = sourceShortSide > 0 ? Math.min(1, (targetShortSide / sourceShortSide) ** 1.5) : 1
   const selectedCodec = codec.value === 'hevc' ? 'hevc' : 'h264'
   const codecFactor = selectedCodec === 'hevc' ? 0.62 : 0.82
   const qualityFactor = {economy: 0.72, balanced: 1, quality: 1.35}[quality.value]

@@ -1,5 +1,44 @@
 <template>
   <section v-if="!isAudioMode" class="player-menu__section">
+    <div class="player-menu__label">{{ t('player.vr_label') }}</div>
+    <div class="player-menu__chips">
+      <button
+        @click="playerStore.setVrMode('off')"
+        :class="{'is-active': !vrProjection}"
+        :aria-pressed="!vrProjection"
+        type="button"
+        class="player-menu__chip"
+      >{{ t('player.vr_off') }}</button>
+      <button
+        v-for="coverage in vrCoverages"
+        :key="coverage"
+        @click="setVrCoverage(coverage)"
+        :class="{'is-active': vrProjection?.coverage === coverage}"
+        :aria-pressed="vrProjection?.coverage === coverage"
+        type="button"
+        class="player-menu__chip"
+      >{{ coverage }}°</button>
+      <button
+        v-if="vrProjection && (playerStore.vrYaw !== 0 || playerStore.vrPitch !== 0)"
+        @click="resetVrView"
+        type="button"
+        class="player-menu__chip"
+      >{{ t('player.vr_reset_view') }}</button>
+    </div>
+    <div v-if="vrProjection" class="player-menu__chips mt-2">
+      <button
+        v-for="layout in vrLayouts"
+        :key="layout"
+        @click="setVrLayout(layout)"
+        :class="{'is-active': vrProjection.layout === layout}"
+        :aria-pressed="vrProjection.layout === layout"
+        type="button"
+        class="player-menu__chip"
+      >{{ t(`player.vr_layout_${layout}`) }}</button>
+    </div>
+  </section>
+
+  <section v-if="!isAudioMode && !vrActive" class="player-menu__section">
     <div class="player-menu__label">{{ t('player.aspect_ratio_label') }}</div>
     <div class="player-menu__chips">
       <button
@@ -13,7 +52,7 @@
     </div>
   </section>
 
-  <section v-if="!isAudioMode" class="player-menu__section player-menu__section--inline">
+  <section v-if="!isAudioMode && !vrActive" class="player-menu__section player-menu__section--inline">
     <div class="player-menu__label">{{ t('player.orientation_label') }}</div>
     <div class="player-menu__chips">
       <button
@@ -70,6 +109,7 @@
       />
       <span class="player-menu__slider-value">{{ zoomPercent(playerStore.zoom) }}</span>
       <button
+        v-if="!vrActive"
         @click="startAreaSelect"
         :title="t('player.area_select')"
         :aria-label="t('player.area_select')"
@@ -257,6 +297,15 @@ import {PLAYER_TRANSPORT_KEY} from '@/composable/playerTransportKey'
 import {PLAYER_ASPECT_MODES, type PlayerAspectMode} from '@/utils/playerAspect'
 import {isDefaultOrientation, rotateBy} from '@/utils/playerVideoGeometry'
 import {aspectModeLabel} from '@/utils/playerPictureActions'
+import {
+  PLAYER_VR_COVERAGES,
+  PLAYER_VR_LAYOUTS,
+  isVrActive,
+  parseVrMode,
+  vrModeForCoverage,
+  type PlayerVrCoverage,
+  type PlayerVrLayout,
+} from '@/utils/playerVr'
 import {PLAYER_ZOOM_MAX, PLAYER_ZOOM_MIN, zoomPercent} from '@/utils/playerZoom'
 import {
   formatSubtitleDelay,
@@ -307,6 +356,20 @@ const {
 } = inject(PLAYER_TRANSPORT_KEY)!
 
 const aspectModes = PLAYER_ASPECT_MODES
+const vrCoverages = PLAYER_VR_COVERAGES
+const vrLayouts = PLAYER_VR_LAYOUTS
+const vrActive = computed(() => isVrActive(playerStore))
+const vrProjection = computed(() => parseVrMode(playerStore.vrMode))
+const setVrCoverage = (coverage: PlayerVrCoverage) => {
+  if (vrProjection.value?.coverage !== coverage) playerStore.setVrMode(vrModeForCoverage(coverage))
+}
+const setVrLayout = (layout: PlayerVrLayout) => {
+  if (vrProjection.value) playerStore.setVrMode(`${vrProjection.value.coverage}-${layout}`)
+}
+const resetVrView = () => {
+  playerStore.vrYaw = 0
+  playerStore.vrPitch = 0
+}
 const startAreaSelect = () => {
   playerStore.areaSelecting = true
   emit('close')

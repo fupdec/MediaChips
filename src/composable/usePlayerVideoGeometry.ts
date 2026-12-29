@@ -4,11 +4,13 @@ import {playerVideoStyle} from '@/utils/playerVideoGeometry'
 import {createDefaultPlayerFilters, gammaExponent, playerFilterCss, sharpenKernel} from '@/utils/playerVideoFilters'
 import {clampPan} from '@/utils/playerZoom'
 import {DEFAULT_PLAYER_FILE_VIEW, loadPlayerFileView, savePlayerFileView} from '@/utils/playerFileView'
+import {automaticVrMode} from '@/utils/playerVrDetect'
 
 /**
  * Inline style for the player <video> element: aspect ratio override, rotation, flips, zoom and colour filters.
  * Fixed ratios and quarter turns need the wrapper size, so it is tracked with a ResizeObserver.
- * Aspect and orientation are remembered per library file (localStorage) and restored when it starts;
+ * Aspect, orientation and the VR projection are remembered per library file (localStorage) and restored when it starts;
+ * without a remembered projection it is detected from the file's metadata or name;
  * zoom resets when another media starts; colour filters last for the playback session and reset
  * when the player closes.
  */
@@ -41,10 +43,26 @@ export function usePlayerVideoGeometry(
     playerStore.rotation = view.rotation
     playerStore.flipH = view.flipH
     playerStore.flipV = view.flipV
+    playerStore.vrModeChosen = view.vrMode != null
+    playerStore.vrMode = view.vrMode ?? automaticVrMode(playerStore.media, playerStore.vrDetected)
+    playerStore.vrYaw = 0
+    playerStore.vrPitch = 0
     playerStore.zoom = 1
     playerStore.panX = 0
     playerStore.panY = 0
   }, {immediate: true})
+  // The server may read the metadata only after the video became current.
+  watch(() => playerStore.vrDetected, detected => {
+    if (!detected || detected.id !== playerStore.media?.id || playerStore.vrModeChosen) return
+    playerStore.vrMode = detected.mode
+  })
+  watch(() => playerStore.vrMode, () => {
+    // Zoom and pan mean different things in the flat and the VR view.
+    playerStore.zoom = 1
+    playerStore.vrYaw = 0
+    playerStore.vrPitch = 0
+    playerStore.areaSelecting = false
+  })
   watch(() => playerStore.zoom, zoom => {
     if (zoom <= 1) {
       playerStore.panX = 0
@@ -52,12 +70,13 @@ export function usePlayerVideoGeometry(
     }
   })
   watch(
-    () => [playerStore.aspectMode, playerStore.rotation, playerStore.flipH, playerStore.flipV] as const,
-    ([aspectMode, rotation, flipH, flipV]) => {
+    () => [playerStore.aspectMode, playerStore.rotation, playerStore.flipH, playerStore.flipV,
+      playerStore.vrModeChosen ? playerStore.vrMode : null] as const,
+    ([aspectMode, rotation, flipH, flipV, vrMode]) => {
       const id = playerStore.media?.id
       const storage = getStorage()
       if (!id || id <= 0 || !storage) return
-      savePlayerFileView(storage, id, {aspectMode, rotation, flipH, flipV})
+      savePlayerFileView(storage, id, {aspectMode, rotation, flipH, flipV, vrMode})
     },
   )
   const resetFilters = () => { playerStore.videoFilters = createDefaultPlayerFilters() }

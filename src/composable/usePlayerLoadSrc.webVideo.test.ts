@@ -8,6 +8,7 @@ import {fetchPlayableInfo, buildVideoStreamUrl, buildLiveStreamUrl} from '@/serv
 import {attachWebVideo, disposeWebVideo, prepareWebVideoPlayback} from '@/services/webVideoPlayback'
 import {getMarkImagePath} from '@/utils/markThumb'
 import {createPlayerLoadSrc} from './usePlayerLoadSrc'
+import {DEFAULT_PLAYER_FILE_VIEW, savePlayerFileView} from '@/utils/playerFileView'
 import type {MediaItem, PlayerPlaylistItem} from '@/types/stores'
 import type {PlayerPlaybackSharedState} from './usePlayerLiveSession'
 
@@ -28,6 +29,7 @@ vi.mock('@/utils/markThumb', () => ({ensureMarkThumb: vi.fn(), getMarkImagePath:
 vi.mock('@/services/transcodeService', () => ({buildLiveStreamUrl: vi.fn(), buildVideoStreamUrl: vi.fn(),
   fetchPlayableInfo: vi.fn(), UnsupportedPlaybackError: class extends Error {}}))
 vi.mock('@/composable/usePlayerLiveSession', () => ({seekDirectPlaybackTo: vi.fn(async (video: HTMLVideoElement, time: number) => {video.currentTime = time})}))
+vi.mock('@/services/nativePlayer', () => ({startNativeAt: vi.fn(), isNativePlayerAvailable: async () => true}))
 vi.mock('@/services/webVideoPlayback', () => ({disposeWebVideo: vi.fn(), prepareWebVideoPlayback: vi.fn(),
   attachWebVideo: vi.fn(async (video: HTMLVideoElement, source: {url: string}) => {video.src = source.url})}))
 
@@ -38,6 +40,8 @@ describe('web video quality changes and recovery', () => {
   let video: HTMLVideoElement
   let loader: ReturnType<typeof createPlayerLoadSrc>
   let ready: ReturnType<typeof ref<boolean>>
+  let standalone: ReturnType<typeof ref<boolean>>
+  let engines: string[]
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.settings.transcodeUnsupportedFormats = '1'
@@ -72,8 +76,16 @@ describe('web video quality changes and recovery', () => {
       liveStreamUrlOptions: () => ({}), playCurrentLiveStream: vi.fn(async () => {}),
       armDirectSeekStallWatch: vi.fn(), clearDirectSeekStallWatch: vi.fn(), failTranscode: vi.fn(() => {player.playbackError = true})}
     ready = ref(false)
+    standalone = ref(false)
+    engines = []
+    localStorage.clear()
     loader = createPlayerLoadSrc({state, liveSession: liveSession as never, isReady: ready, marks: ref(null),
-      isPlayerWindow: ref(false), updateItemVideo: vi.fn(), updatePlayerWindowTitle: vi.fn(), ensureVideoElement: async () => video})
+      isPlayerWindow: standalone as never, updateItemVideo: vi.fn(), updatePlayerWindowTitle: vi.fn(),
+      ensureVideoElement: async options => {
+        engines.push(options?.preferNative ? 'mpv' : 'html5')
+        if (standalone.value) player.nativeEngine = Boolean(options?.preferNative)
+        return video
+      }})
   })
   afterEach(() => {
     clearInterval(player.currentTimeTimeout)
@@ -98,6 +110,92 @@ describe('web video quality changes and recovery', () => {
     expect(video.play).toHaveBeenCalledOnce()
     expect(player.usesLiveTranscode).toBe(false)
     expect(player.playbackError).toBe(false)
+  })
+
+  describe('VR in the separate window', () => {
+    const media = {...item, path: '/tmp/17.mp4'}
+    beforeEach(() => {
+      standalone.value = true
+      player.media = null
+      player.playlist = [{...media, key: '17'} as PlayerPlaylistItem]
+      vi.mocked(fetchPlayableInfo).mockResolvedValue({mode: 'direct'} as never)
+    })
+
+    it('moves to HTML5 and back at the same position, keeping pause and the view count', async () => {
+      await loader.loadSrc(media)
+      expect(engines).toEqual(['mpv'])
+      player.currentTime = 33
+      player.paused = true
+      vi.mocked(video.play).mockClear()
+      mocks.countViewNumber.mockClear()
+      player.mediaOpening = false
+
+      player.vrMode = '360-mono'
+      await loader.applyVrMode()
+      expect(engines).toEqual(['mpv', 'html5'])
+      expect(player.currentTime).toBe(33)
+      expect(player.paused).toBe(true)
+      expect(video.play).not.toHaveBeenCalled()
+      expect(mocks.countViewNumber).not.toHaveBeenCalled()
+
+      player.vrMode = '360-tb'
+      await loader.applyVrMode()
+      expect(engines).toHaveLength(2)
+
+      player.mediaOpening = false
+      player.vrMode = 'off'
+      await loader.applyVrMode()
+      expect(engines).toEqual(['mpv', 'html5', 'mpv'])
+      expect(player.currentTime).toBe(33)
+    })
+
+    it('keeps the position when VR is switched back before the file opened', async () => {
+      await loader.loadSrc(media)
+      player.mediaOpening = false
+      player.currentTime = 33
+      player.vrMode = '180-sbs'
+      const first = loader.applyVrMode()
+      await vi.waitFor(() => expect(engines).toHaveLength(2))
+      player.vrMode = 'off'
+      await Promise.all([first, loader.applyVrMode()])
+      expect(engines.at(-1)).toBe('mpv')
+      expect(player.currentTime).toBe(33)
+    })
+
+    it('opens a video remembered as VR in HTML5 right away', async () => {
+      savePlayerFileView(localStorage, 17, {...DEFAULT_PLAYER_FILE_VIEW, vrMode: '180-sbs'})
+      await loader.loadSrc(media)
+      expect(engines).toEqual(['html5'])
+    })
+
+    it('opens a video with VR metadata or a VR name in HTML5 right away', async () => {
+      vi.mocked(fetchPlayableInfo).mockResolvedValue({mode: 'direct', playability: {vrMode: '180-sbs'}} as never)
+      await loader.loadSrc(media)
+      expect(player.vrDetected).toEqual({id: 17, mode: '180-sbs'})
+      expect(engines).toEqual(['html5'])
+
+      player.media = null
+      const named = {...media, id: 18, path: '/tmp/Title_180_LR.mp4'}
+      player.playlist = [{...named, key: '18'} as PlayerPlaylistItem]
+      vi.mocked(fetchPlayableInfo).mockRejectedValueOnce(new Error('probe unavailable'))
+      await loader.loadSrc(named)
+      expect(engines).toEqual(['html5', 'html5'])
+    })
+
+    it('keeps mpv when the user turned a detected VR off', async () => {
+      savePlayerFileView(localStorage, 17, {...DEFAULT_PLAYER_FILE_VIEW, vrMode: 'off'})
+      vi.mocked(fetchPlayableInfo).mockResolvedValue({mode: 'direct', playability: {vrMode: '180-sbs'}} as never)
+      await loader.loadSrc(media)
+      expect(engines).toEqual(['mpv'])
+    })
+
+    it('does not reload in the main window, which is always HTML5', async () => {
+      standalone.value = false
+      await loader.loadSrc(media)
+      player.vrMode = '180-sbs'
+      await loader.applyVrMode()
+      expect(engines).toHaveLength(1)
+    })
   })
 
   it.each([[17, false], [18, true]])('in mpv with video 17 on screen, opening %s stops the old file: %s', async (id, stops) => {
@@ -144,6 +242,8 @@ describe('web video quality changes and recovery', () => {
     expect(video.play).toHaveBeenCalledOnce()
     expect(player.playbackError).toBe(false)
     expect(buildLiveStreamUrl).not.toHaveBeenCalled()
+    // The VR view reads frames of a stream that Electron serves from another origin.
+    expect(video.crossOrigin).toBe('anonymous')
   })
 
   it.each(['1', '0'])('handles unsupported video with transcode setting %s', async setting => {

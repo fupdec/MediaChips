@@ -49,13 +49,47 @@ describe('MpvMediaElement', () => {
     emit({event: 'property-change', name: 'time-pos', data: 12.5})
     emit({event: 'property-change', name: 'pause', data: false})
     emit({event: 'property-change', name: 'pause', data: true})
-    emit({event: 'property-change', name: 'width', data: 1080})
-    emit({event: 'property-change', name: 'height', data: 1920})
     expect(element.duration).toBe(645)
     expect(element.currentTime).toBe(12.5)
     expect(element.paused).toBe(true)
-    expect([element.videoWidth, element.videoHeight]).toEqual([1080, 1920])
     expect(seen).toEqual(['durationchange', 'timeupdate', 'play', 'pause'])
+  })
+
+  it('reports the shown size only once it belongs to the opened file', () => {
+    vi.useFakeTimers()
+    try {
+      const {bridge, emit} = createBridge()
+      const element = new MpvMediaElement(bridge)
+      const seen = record(element, ['resize'])
+      const size = () => [element.videoWidth, element.videoHeight]
+      const open = () => {
+        element.src = 'http://localhost/video'
+        emit({event: 'file-loaded'})
+        emit({event: 'playback-restart'})
+      }
+      open()
+      emit({event: 'property-change', name: 'dwidth', data: 1920})
+      emit({event: 'property-change', name: 'dheight', data: 1080})
+      expect(size()).toEqual([0, 0])
+      vi.advanceTimersByTime(300)
+      expect(size()).toEqual([1920, 1080])
+      expect(seen).toEqual(['resize'])
+
+      // Same size: mpv sends no property change for the second file.
+      open()
+      expect(size()).toEqual([0, 0])
+      vi.advanceTimersByTime(300)
+      expect(size()).toEqual([1920, 1080])
+
+      // Only one side differs.
+      open()
+      emit({event: 'property-change', name: 'dheight', data: 800})
+      vi.advanceTimersByTime(300)
+      expect(size()).toEqual([1920, 800])
+      expect(seen).toHaveLength(3)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('seeks with an exact absolute seek and finishes on playback-restart', () => {

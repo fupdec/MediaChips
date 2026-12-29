@@ -107,7 +107,7 @@ export function createNasMediaAssetsService(db: ApiDb, options: {
         const temporary = `${destination}.${randomUUID()}.tmp.jpg`
         const thumbInput = await createNasMediaInput({file, open, assertCurrent, signal, maxBytes: options.maxThumbBytes ?? NAS_THUMB_MAX_BYTES})
         try {
-          await (options.thumbnail || createNasThumbnail)(thumbInput.url, temporary, kind, probe.metadata.duration, probe.coverIndex, signal)
+          await (options.thumbnail || createNasThumbnail)(thumbInput.url, temporary, kind, probe.metadata.duration, probe.coverIndex, signal, undefined, probe.colorTransfer)
           thumbInput.assertHealthy()
           if (!nasThumbnailVersion(temporary)) throw sourceError('invalid_thumbnail')
           // Match the video thumb cache's size floor even for a tiny solid frame.

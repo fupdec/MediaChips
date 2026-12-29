@@ -9,6 +9,8 @@ import {
   ffprobe,
   getVideoStreamDimensions,
 } from '../utils/ffmpeg'
+import {findPrimaryVideoStream} from '../utils/ffprobeMath'
+import {resolveToneMapFilter} from '../utils/toneMap'
 import {
   VIDEO_GRID_JPEG_QUALITY,
   getGridSpriteDimensions,
@@ -53,13 +55,14 @@ export class VideoGrid {
     const {aspectRatio} = getVideoStreamDimensions(info)
 
     return {
+      toneMap: await resolveToneMapFilter(findPrimaryVideoStream(info.streams)?.color_transfer),
       duration: (info as FfprobeDurationInfo).format.duration,
       aspectRatio,
     }
   }
 
   async generate(): Promise<{output: string} | false> {
-    const {duration, aspectRatio} = await this.getVideoInfo(this.input)
+    const {duration, aspectRatio, toneMap} = await this.getVideoInfo(this.input)
     if (typeof duration !== 'number') return false
 
     const sprite = getGridSpriteDimensions(aspectRatio, this.cols, this.rows)
@@ -72,8 +75,9 @@ export class VideoGrid {
     const layouts: string[] = []
     for (let i = 0; i < this.tileCount; i++) {
       scales.push(
-        `[${i}:v]scale=${tileWidth}:${tileHeight}:force_original_aspect_ratio=decrease,` +
-          `pad=${tileWidth}:${tileHeight}:(ow-iw)/2:(oh-ih)/2,setsar=1[v${i}]`,
+        // Square the pixels first: force_original_aspect_ratio looks only at the stored frame size.
+        `[${i}:v]scale=round(iw*sar):ih,setsar=1,scale=${tileWidth}:${tileHeight}:force_original_aspect_ratio=decrease,` +
+          `pad=${tileWidth}:${tileHeight}:(ow-iw)/2:(oh-ih)/2,setsar=1${toneMap ? `,${toneMap}` : ''}[v${i}]`,
       )
       stackPads.push(`[v${i}]`)
       layouts.push(makeXstackLayout(i, this.cols))

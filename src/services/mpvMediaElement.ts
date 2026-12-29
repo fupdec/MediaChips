@@ -18,6 +18,7 @@ type TimeRanges = {length: number; start: (index: number) => number; end: (index
 
 /** mpv reports time-pos every frame; the player only needs a few updates per second. */
 const TIME_UPDATE_INTERVAL_MS = 100
+const SIZE_SETTLE_MS = 300
 const PROGRESS_INTERVAL_MS = 500
 
 /** Playing, but the position has not moved for this long: report it as a stall (loading animation). */
@@ -63,6 +64,9 @@ export class MpvMediaElement extends EventTarget {
   private ended_ = false
   private widthValue = 0
   private heightValue = 0
+  /** False while the size may still belong to the previous file. */
+  private sizeKnown = false
+  private sizeTimer: ReturnType<typeof setTimeout> | null = null
   private cacheTime = 0
   /** Position playback actually reached (not a seek target): where the readable cache starts. */
   private playedPos = 0
@@ -121,6 +125,7 @@ export class MpvMediaElement extends EventTarget {
     this.playedPos = start
     this.starved = false
     this.durationValue = NaN
+    this.forgetSize()
     this.ended_ = false
     this.errorValue = null
     this.stalled = false
@@ -168,8 +173,8 @@ export class MpvMediaElement extends EventTarget {
   get seeking(): boolean { return this.seekingValue }
   get ended(): boolean { return this.ended_ }
   get readyState(): number { return (this.starved || this.stalled) && this.ready >= HAVE_ENOUGH_DATA ? 2 : this.ready }
-  get videoWidth(): number { return this.widthValue }
-  get videoHeight(): number { return this.heightValue }
+  get videoWidth(): number { return this.sizeKnown ? this.widthValue : 0 }
+  get videoHeight(): number { return this.sizeKnown ? this.heightValue : 0 }
   get error(): {code: number; message: string} | null { return this.errorValue }
   get buffered(): TimeRanges {
     // The demuxer cache holds the data from the played position to `cacheTime`: a seek outside of
@@ -218,6 +223,26 @@ export class MpvMediaElement extends EventTarget {
   setAttribute(_name: string, _value: string): void { /* attributes do not apply to mpv */ }
   removeAttribute(name: string): void {
     if (name === 'src') this.src = ''
+  }
+
+  private forgetSize() {
+    this.sizeKnown = false
+    if (this.sizeTimer) clearTimeout(this.sizeTimer)
+    this.sizeTimer = null
+  }
+
+  /**
+   * mpv reports the new size just after the first frame, one side at a time, and reports nothing
+   * when the next file has the same size. So the values are trusted a moment after playback starts.
+   */
+  private settleSize() {
+    if (this.ready < HAVE_METADATA) return
+    if (this.sizeTimer) clearTimeout(this.sizeTimer)
+    this.sizeTimer = setTimeout(() => {
+      this.sizeTimer = null
+      this.sizeKnown = true
+      if (this.widthValue > 0 && this.heightValue > 0) this.fire('resize')
+    }, SIZE_SETTLE_MS)
   }
 
   private cancelSeek() {
@@ -270,6 +295,7 @@ export class MpvMediaElement extends EventTarget {
   dispose(): void {
     this.cancelSeek()
     if (this.stallTimer) clearInterval(this.stallTimer)
+    this.forgetSize()
     this.stallTimer = null
     this.unsubscribe()
     void this.bridge.command(['stop'])
@@ -326,6 +352,7 @@ export class MpvMediaElement extends EventTarget {
         this.markReady()
         break
       case 'playback-restart':
+        if (!this.sizeKnown) this.settleSize()
         if (this.seekingValue && !this.seekRejected) {
           this.seekingValue = false
           this.fire('seeked')
@@ -424,12 +451,14 @@ export class MpvMediaElement extends EventTarget {
           }
         }
         break
-      case 'width':
-        if (typeof data === 'number') this.widthValue = data
+      case 'dwidth':
+      case 'dheight': {
+        if (typeof data !== 'number') break
+        if (name === 'dwidth') this.widthValue = data
+        else this.heightValue = data
+        this.settleSize()
         break
-      case 'height':
-        if (typeof data === 'number') this.heightValue = data
-        break
+      }
       case 'volume':
         if (typeof data === 'number') this.volumeValue = Math.min(1, Math.max(0, data / 100))
         break

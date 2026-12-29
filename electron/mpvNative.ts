@@ -157,8 +157,9 @@ const OBSERVED_PROPERTIES: Array<[string, 'double' | 'flag' | 'string']> = [
   ['seeking', 'flag'],
   ['paused-for-cache', 'flag'],
   ['demuxer-cache-time', 'double'],
-  ['width', 'double'],
-  ['height', 'double'],
+  // Shown size: `width`/`height` ignore the pixel shape of anamorphic video and the rotation.
+  ['dwidth', 'double'],
+  ['dheight', 'double'],
   ['video-codec', 'string'],
   ['hwdec-current', 'string'],
   ['track-list/count', 'double'],

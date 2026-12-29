@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { handlePlayerKeydown, shouldHandlePlayerShortcut } from '@/utils/playerHotkeys'
+import { handlePlayerKeydown, handlePlayerVideoWheel, shouldHandlePlayerShortcut } from '@/utils/playerHotkeys'
 import { createDefaultPlayerFilters } from '@/utils/playerVideoFilters'
 
 describe('shouldHandlePlayerShortcut Escape', () => {
@@ -275,6 +275,31 @@ describe('handlePlayerKeydown picture', () => {
     handlePlayerKeydown(new KeyboardEvent('keydown', { code: 'NumpadSubtract' }), { playerStore })
     handlePlayerKeydown(new KeyboardEvent('keydown', { code: 'Minus' }), { playerStore })
     expect(playerStore.zoom).toBe(1)
+  })
+
+  it('keeps flat picture settings untouched in a VR view, while zoom and reset still work', () => {
+    const playerStore = createPictureStore({ vrMode: '180-sbs', vrYaw: 40, vrPitch: 10, areaSelecting: false })
+    for (const code of ['KeyA', 'KeyR', 'KeyH', 'KeyV', 'KeyS']) {
+      expect(handlePlayerKeydown(new KeyboardEvent('keydown', { code }), { playerStore })).toBe(false)
+    }
+    expect(playerStore).toMatchObject({ aspectMode: 'auto', rotation: 0, flipH: false, flipV: false, areaSelecting: false })
+
+    handlePlayerKeydown(new KeyboardEvent('keydown', { code: 'Equal' }), { playerStore })
+    expect(playerStore.zoom).toBe(1.25)
+    handlePlayerKeydown(new KeyboardEvent('keydown', { code: 'Digit0' }), { playerStore })
+    expect(playerStore).toMatchObject({ zoom: 1, vrYaw: 0, vrPitch: 0, vrMode: '180-sbs' })
+  })
+
+  it('zooms a VR view with the wheel instead of changing the volume', () => {
+    const changeVolume = vi.fn()
+    const playerStore = createPictureStore({ vrMode: '360-mono' })
+    handlePlayerVideoWheel(new WheelEvent('wheel', { deltaY: -100 }), { changeVolume, playerStore })
+    expect(playerStore.zoom).toBeGreaterThan(1)
+    expect(changeVolume).not.toHaveBeenCalled()
+
+    playerStore.nativeEngine = true
+    handlePlayerVideoWheel(new WheelEvent('wheel', { deltaY: -100 }), { changeVolume, playerStore })
+    expect(changeVolume).toHaveBeenCalledOnce()
   })
 
   it('ignores picture hotkeys in audio mode and with modifiers', () => {

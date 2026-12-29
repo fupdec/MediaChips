@@ -60,7 +60,7 @@
           :class="{
             'playback-error': showPlaybackError,
             'audio-mode': isAudioMode,
-            'video-wrapper--zoomed': playerStore.zoom > 1,
+            'video-wrapper--zoomed': playerStore.zoom > 1 || vrActive,
             'video-wrapper--panning': panning,
           }"
           class="video-wrapper"
@@ -95,9 +95,11 @@
             playsinline
           />
 
-          <!-- Same video, new source (transcode, seek, quality): keep its last frame. -->
+          <PlayerVrView v-if="vrActive && !showPlaybackError" :size="surfaceSize"/>
+
+          <!-- Same video, new source (transcode, seek, quality): keep its last frame (a VR view keeps its own). -->
           <div
-            v-show="heldFrameVisible && !isAudioMode && !showPlaybackError"
+            v-show="heldFrameVisible && !vrActive && !isAudioMode && !showPlaybackError"
             class="player-video-poster player-held-frame"
             aria-hidden="true"
           >
@@ -370,6 +372,8 @@ import {usePlayerVideoPan} from '@/composable/usePlayerVideoPan'
 import {usePlayerAbLoop} from '@/composable/usePlayerAbLoop'
 import {usePlayerEqualizer} from '@/composable/usePlayerEqualizer'
 import PlayerSubtitles from '@/components/app/player/PlayerSubtitles.vue'
+import PlayerVrView from '@/components/app/player/PlayerVrView.vue'
+import {isVrActive} from '@/utils/playerVr'
 import PlayerAreaSelect from '@/components/app/player/PlayerAreaSelect.vue'
 import {PLAYER_GAMMA_FILTER_ID, PLAYER_SHARPEN_FILTER_ID} from '@/utils/playerVideoFilters'
 import {getRemoteConnectionStatus, getTranscodePlayerStatus, isTranscodeBusy} from '@/utils/playerTranscodeStatus'
@@ -539,6 +543,7 @@ const bindSurfaceEl = (el: unknown) => {
 }
 const {videoStyle, gammaFilterExponent, sharpenKernelMatrix, size: surfaceSize} = usePlayerVideoGeometry(playerStore, surfaceEl)
 const {panning, onPointerDown: panPointerDown, onClickCapture: panClickCapture} = usePlayerVideoPan(playerStore, surfaceSize)
+const vrActive = computed(() => isVrActive(playerStore))
 usePlayerAbLoop(playerStore)
 usePlayerEqualizer(playerStore)
 

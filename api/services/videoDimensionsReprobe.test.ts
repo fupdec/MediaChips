@@ -72,3 +72,37 @@ it('resumes from the stored cursor and keeps sizes when probing fails', async ()
   expect(cursor()).toBe(String(second))
   worker.dispose()
 })
+
+it('repairs squeezed previews and marker pictures of a video', async () => {
+  const id = addVideo('wide.mp4', {width: 1440, height: 1080})
+  probe.mockImplementationOnce(async () => ({width: 1920, height: 1080}))
+  const mark = db.sqlite.prepare("INSERT INTO marks (type, time, mediaId) VALUES ('bookmark', 1, ?)").run(id)
+  const {default: sharp} = await import('sharp')
+  const jpeg = await sharp({create: {width: 427, height: 320, channels: 3, background: 'red'}}).jpeg().toBuffer()
+  // The JFIF header ffmpeg writes for a frame with 4:3 pixels.
+  const jfif = Buffer.from([0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 0, 0, 4, 0, 3, 0, 0])
+  const start = jpeg.readUInt16BE(2) === 0xffe0 ? 4 + jpeg.readUInt16BE(4) : 2
+  const root = fs.mkdtempSync(path.join(folder, 'library-'))
+  const files = [`thumbs/${id}.jpg`, `marks/${mark.lastInsertRowid}.jpg`].map((name) => path.join(root, 'media/videos', name))
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(file), {recursive: true})
+    fs.writeFileSync(file, Buffer.concat([jpeg.subarray(0, 2), jfif, jpeg.subarray(start)]))
+  }
+  const worker = createVideoDimensionsReprobe({...db, path: root}, {probe})
+  await worker.tick()
+  expect(sizeOf(id)).toEqual({width: 1920, height: 1080})
+  for (const file of files) {
+    expect(await sharp(fs.readFileSync(file)).metadata()).toMatchObject({width: 569, height: 320})
+  }
+  worker.dispose()
+})
+
+it('corrects a frame rate that was rounded up', async () => {
+  const id = addVideo('phone.mp4', {width: 3840, height: 2160})
+  db.sqlite.prepare('UPDATE videoMetadata SET fps = 31 WHERE mediaId = ?').run(id)
+  probe.mockImplementationOnce(async () => ({width: 3840, height: 2160, fps: 30}))
+  const worker = createVideoDimensionsReprobe(db, {probe})
+  await worker.tick()
+  expect(db.sqlite.prepare('SELECT fps FROM videoMetadata WHERE mediaId = ?').get(id)).toEqual({fps: 30})
+  worker.dispose()
+})

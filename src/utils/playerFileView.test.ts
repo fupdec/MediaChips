@@ -19,7 +19,7 @@ function createStorage(initial?: string) {
   }
 }
 
-const wide: PlayerFileView = {aspectMode: '16:9', rotation: 90, flipH: true, flipV: false}
+const wide: PlayerFileView = {aspectMode: '16:9', rotation: 90, flipH: true, flipV: false, vrMode: '180-sbs'}
 
 describe('playerFileView', () => {
   it('stores and restores a view per media id', () => {
@@ -57,6 +57,20 @@ describe('playerFileView', () => {
     expect(loadPlayerFileView(createStorage('not json'), 7)).toBeNull()
     const bad = JSON.stringify([{id: 7, aspectMode: 'bogus', rotation: 90, flipH: false, flipV: false}])
     expect(loadPlayerFileView(createStorage(bad), 7)).toBeNull()
+  })
+
+  it('leaves the VR mode to detection in entries without one or with an unknown one', () => {
+    const old = {id: 7, aspectMode: '16:9', rotation: 90, flipH: true, flipV: false}
+    expect(loadPlayerFileView(createStorage(JSON.stringify([old])), 7)).toEqual({...wide, vrMode: null})
+    expect(loadPlayerFileView(createStorage(JSON.stringify([{...old, vrMode: 'cube'}])), 7)?.vrMode).toBeNull()
+  })
+
+  it('remembers a VR mode on its own', () => {
+    const storage = createStorage()
+    savePlayerFileView(storage, 7, {...DEFAULT_PLAYER_FILE_VIEW, vrMode: '360-mono'})
+    expect(loadPlayerFileView(storage, 7)?.vrMode).toBe('360-mono')
+    savePlayerFileView(storage, 7, {...DEFAULT_PLAYER_FILE_VIEW, vrMode: 'off'})
+    expect(loadPlayerFileView(storage, 7)?.vrMode).toBe('off')
   })
 
   it('keeps only the most recent entries', () => {

@@ -44,6 +44,8 @@ export interface PlayerPlaybackSharedState {
   liveStreamCopyCompatible: boolean
   liveStreamAccurateSeek: boolean
   transcodeSessionId: number
+  /** The current load was made for a VR view, i.e. for the HTML5 element. */
+  loadedForVr?: boolean
   isAdvancingChunk: boolean
   pendingNextChunkStart: number | null
   directSeekStallTimer: ReturnType<typeof setTimeout> | null

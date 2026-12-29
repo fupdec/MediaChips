@@ -264,7 +264,7 @@ import {useI18n} from 'vue-i18n'
 import {notifyRequestError} from '@/services/requestErrorNotice'
 import {useDisplay} from 'vuetify'
 import dayjs from 'dayjs'
-import {cloneFilters, filtersEqual} from '@/utils/filterClone'
+import {cloneFilters, filtersEqual, findFilterIndex} from '@/utils/filterClone'
 import {typedApi} from '@/services/typedApi'
 import {getSavedFilters} from '@/services/filterService'
 import {useItemsPageCommands} from '@/composable/itemsPageCommands'
@@ -1046,7 +1046,10 @@ const handleApplySavedFilter = async (filtersPayload: unknown) => {
   await apply()
 }
 
-const handleDeactivateFilter = (index: number) => {
+const handleDeactivateFilter = (filter: FilterObject) => {
+  // The panel keeps its own row order, so a chip's position in the store list means nothing here.
+  const index = findFilterIndex(filters.value, filter)
+  if (index === -1) return
   filters.value[index].active = false
   void apply()
 }

@@ -59,7 +59,7 @@
       variant="tonal"
       :disabled="(filter.lock && !isTooltip) || (!readonly && !itemsStore.isFiltersLoaded)"
       :title="getChipTitle(filter)"
-      @click="deactivate(index)"
+      @click="deactivate(filter)"
     >
       <v-icon
         v-if="filter.lock"
@@ -251,9 +251,9 @@ const switchOffListScope = () => {
   void filtersController.apply()
 }
 
-const deactivate = (index: number) => {
+const deactivate = (filter: FilterObject) => {
   if (props.readonly || props.isTooltip) return
-  filtersController.deactivate(index)
+  filtersController.deactivate(filter)
 }
 
 const isFilterRowActive = (filter: FilterObject) => filter.active !== false && !filter.removed

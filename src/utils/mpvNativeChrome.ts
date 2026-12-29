@@ -17,10 +17,12 @@ export function isMpvNativeChromeActive(input: {
 /**
  * Native mpv runs only in the separate player window. The in-app dialog stays on HTML5 so
  * the main window never takes the video hole / transparent shells that broke the sidebar.
+ * A VR view reads the frames of an HTML5 <video>, so such a video leaves mpv in the separate window too.
  */
 export function shouldPreferNativePlayer(input: {
   standaloneWindow: boolean
   isAudio: boolean
+  isVr: boolean
 }): boolean {
-  return input.standaloneWindow && !input.isAudio
+  return input.standaloneWindow && !input.isAudio && !input.isVr
 }

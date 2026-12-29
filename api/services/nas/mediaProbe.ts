@@ -2,7 +2,8 @@ import {execFile} from 'child_process'
 import {promisify} from 'util'
 import {getFfmpegPath, getFfprobePath} from '../../utils/ffmpegPaths'
 import {runWithFfmpegLimit, runWithFfprobeLimit} from '../mediaPostProcessQueue'
-import {getVideoStreamDimensions, normalizeFfprobePayload, resolveStreamFps} from '../../utils/ffprobeMath'
+import {findPrimaryVideoStream, getVideoStreamDimensions, normalizeFfprobePayload, resolveStreamFps} from '../../utils/ffprobeMath'
+import {resolveToneMapFilter} from '../../utils/toneMap'
 import type {FfprobeStream} from '../../utils/ffprobeMath'
 import type {CloudMediaMetadata} from '../cloudAccounts/mediaMetadata'
 const exec = promisify(execFile)
@@ -28,10 +29,11 @@ export async function probeNasMedia(url: string, signal: AbortSignal) {
       bitrate: positive(info.format.bit_rate) || positive(stream?.bit_rate), fps: resolveStreamFps(stream),
       codec: stream?.codec_name, title: tags?.title, artist: tags?.artist, album: tags?.album}
     const cover = streams.find(item => item.codec_type === 'video' && item.disposition?.attached_pic)
-    return {metadata, coverIndex: cover?.index}
+    return {metadata, coverIndex: cover?.index, colorTransfer: findPrimaryVideoStream(streams)?.color_transfer}
   }, {signal, priority: -10})
 }
-export async function createNasThumbnail(url: string, output: string, kind: string, duration: number | undefined, coverIndex: number | undefined, signal: AbortSignal, seekRatio?: number) {
+export async function createNasThumbnail(url: string, output: string, kind: string, duration: number | undefined, coverIndex: number | undefined, signal: AbortSignal, seekRatio?: number, colorTransfer?: unknown) {
+  const toneMap = kind === 'video' ? await resolveToneMapFilter(colorTransfer) : null
   return runWithFfmpegLimit(async () => {
     const seek = kind === 'video' && duration
       ? seekRatio == null ? Math.min(duration / 2, 30) : duration * Math.min(Math.max(seekRatio, 0), 0.999)
@@ -39,7 +41,7 @@ export async function createNasThumbnail(url: string, output: string, kind: stri
     await exec(getFfmpegPath(), ['-nostdin', '-hide_banner', '-loglevel', 'error', '-max_alloc', '67108864', '-threads', '1', ...inputOptions,
       ...(seek ? ['-ss', String(seek)] : []), '-i', url,
       '-map', kind === 'audio' ? `0:${coverIndex}` : '0:V:0', '-an', '-threads', '1',
-      '-vf', "scale='min(640,iw)':-2", '-frames:v', '1', '-q:v', '3', '-f', 'image2', '-y', output],
+      '-vf', "scale='min(640,iw*sar)':'trunc(ow/dar/2)*2',setsar=1" + (toneMap ? `,${toneMap}` : ''), '-frames:v', '1', '-q:v', '3', '-f', 'image2', '-y', output],
       {signal, timeout: 45_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024, windowsHide: true})
   }, {signal, priority: -10})
 }

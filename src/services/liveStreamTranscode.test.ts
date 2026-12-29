@@ -1,3 +1,4 @@
+import {buildShortSideCapFilter} from '../../api/utils/ffprobeMath'
 import {describe, it, expect} from 'vitest'
 import {
   buildFfmpegLiveArgs,
@@ -141,7 +142,7 @@ describe('buildFfmpegLiveArgs', () => {
     })
 
     const vf = args[args.indexOf('-vf') + 1]
-    expect(vf).toBe("scale=-2:'min(ih,1080)'")
+    expect(vf).toBe(buildShortSideCapFilter(1080))
   })
 
   it('omits scale filter when max height is unset (keep source resolution)', () => {
