@@ -138,4 +138,4 @@ A change in `shared/` can break UI, API and Electron at once — check all three
 `README.md` · `DOCKER.md` · `INSTALLATION.md` · `docs/` — especially: `release-process.md`, `upgrade-safety.md`,
 `security-and-privacy.md`, `media-sources-model.md`, `sources.md`, `nas-integration.md`, `webdav-integration.md`,
 `cloud-accounts-and-processing.md`, `original-operations.md`, `copy-discovery.md`, `change-history.md`,
-`player-transcoding.md`, `player-chrome.md`, `settings.md`.
+`player-transcoding.md`, `player-chrome.md`, `settings.md`, `card-marquee-selection.ru.md`.

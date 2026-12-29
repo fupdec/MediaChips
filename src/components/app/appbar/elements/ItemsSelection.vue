@@ -128,6 +128,7 @@ async function measureBar() {
   const bar = barEl.value
   if (!bar) return
   const version = ++measurement
+  bar.dataset.measuring = ''
   const modes: SelectionBarMode[] = ['full', 'no-hotkeys', 'icons', 'minimal']
   // Translated labels can exceed the estimate even on a wide desktop.
   for (const mode of modes.slice(modes.indexOf(resolveSelectionBarMode(bar.clientWidth)))) {
@@ -135,6 +136,7 @@ async function measureBar() {
     await nextTick()
     if (measurement !== version || bar.scrollWidth <= bar.clientWidth) break
   }
+  if (measurement === version) delete bar.dataset.measuring
 }
 
 onMounted(() => {
@@ -142,7 +144,12 @@ onMounted(() => {
   const host = barEl.value
   if (!host || typeof ResizeObserver === 'undefined') return
   barObserver = new ResizeObserver(() => measureBar())
-  barObserver.observe(host)
+  // Fitting the commands gives spare room back to the tabs. Observing the fitted
+  // row itself would feed that smaller width back into the next measurement.
+  const header = host.closest('.content-actions-preview')
+  barObserver.observe(header ?? host)
+  const search = header?.querySelector('.app-header__search')
+  if (search) barObserver.observe(search)
 })
 
 onBeforeUnmount(() => {
@@ -371,7 +378,7 @@ async function selectAll() {
 
 .items-selection__count {
   flex-shrink: 0;
-  margin-inline: 4px;
+  margin-inline-start: 4px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   /* Opaque base so the blurred cards under the app bar don't show through the tonal tint. */

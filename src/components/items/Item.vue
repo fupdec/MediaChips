@@ -334,8 +334,10 @@ import {sanitizeInlineHtml} from '@/utils/sanitizeHtml'
 import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {toggleMixedGridSelection} from '@/composable/mixedGridSelection'
+import {contextMenuRetargetsSelection} from '@/utils/cardClickSelection'
 import {useRoute} from 'vue-router'
 import {useItemsStore} from '@/stores/items'
+import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useSettingsStore} from '@/stores/settings'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useContextMenu} from '@/stores/contextMenu'
@@ -1074,6 +1076,10 @@ const editItem = () => {
   }
 }
 
+const focusClickedCard = () => {
+  itemsStore.focusForInspector(props.item)
+}
+
 const handleCardActivate = (e?: MouseEvent) => {
   if (itemsStore.isSelect) {
     toggleSelect(e ?? null)
@@ -1085,7 +1091,7 @@ const handleCardActivate = (e?: MouseEvent) => {
       toggleSelect(e)
       return
     }
-    itemsStore.focusForInspector(props.item)
+    focusClickedCard()
     return
   }
 
@@ -1094,6 +1100,14 @@ const handleCardActivate = (e?: MouseEvent) => {
 
 const showContextMenu = (e: MouseEvent) => {
   e.preventDefault()
+
+  if (contextMenuRetargetsSelection(
+    itemsStore.isSelect,
+    itemsStore.selectedIds.has(Number(props.item.id)),
+  )) {
+    itemsStore.selectSingle(props.item)
+    if (route.path === '/folders') useFsBrowseSelection().clearSelection()
+  }
 
   const {getContextMenu} = useItemContextMenu(
     props.item,
@@ -1107,7 +1121,9 @@ const showContextMenu = (e: MouseEvent) => {
 
   contextMenu.value.showContextMenu({
     content: content as ContextMenuEntry[],
-    selectionCount: itemsStore.isSelect ? itemsStore.selection.length : 0,
+    selectionCount: itemsStore.isSelect && itemsStore.selection.length > 1
+      ? itemsStore.selection.length
+      : 0,
     x: e.clientX,
     y: e.clientY,
     tagMeta: props.meta,

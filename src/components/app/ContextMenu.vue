@@ -150,6 +150,7 @@ import {
   type StageRect,
 } from './contextMenuStageLayout'
 import {createContextMenuStage, type StageSelection} from './contextMenuStage'
+import {selectionPileSeed} from '@/utils/selectionPile'
 import ContextMenuDetailCard from './ContextMenuDetailCard.vue'
 import {createContextMenuActivationGuard} from './contextMenuActivation'
 import {
@@ -514,7 +515,7 @@ const selectionStack = (el: HTMLElement): StageSelection | null => {
       const card = document.querySelector(`.item[data-item-id="${Number(id)}"]`) as HTMLElement | null
       return card && card !== el && card.querySelector('.item_wrapper') ? card : null
     })
-  return {others, count: itemsStore.selection.length}
+  return {others, count: itemsStore.selection.length, seed: selectionPileSeed(itemsStore.selection)}
 }
 
 const leaveStage = () => {
@@ -851,10 +852,13 @@ body.context-menu-stage-open .system-bar-custom.v-system-bar {
   z-index: 29999 !important;
 }
 
-/* Other selected cards fanned out behind it: their tops show around the preview. */
+/* Other selected cards fanned out behind it: pictures only, so titles do not peek out below. */
 .context-menu-stage-stack {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--stage-stack-height, 100%);
   overflow: hidden;
   border-radius: 17px;
   transform-origin: 50% 100%;
@@ -865,24 +869,31 @@ body.context-menu-stage-open .system-bar-custom.v-system-bar {
 
 .context-menu-stage-stack > .item {
   pointer-events: none;
+  height: 100%;
+}
+
+.context-menu-stage-stack .description,
+.context-menu-stage-stack .item-playback-progress {
+  display: none !important;
+}
+
+/* Grid pictures square their bottom edge for the title band; a stacked picture is a whole card. */
+.context-menu-stage-stack .item_wrapper,
+.context-menu-stage-stack .item_preview,
+.context-menu-stage-stack .item_preview :is(
+  .image-preview-wrap, .image-preview-container, .v-responsive, .v-img, .thumb, img, canvas,
+  .video-preview-host, .video-preview-container
+) {
+  border-radius: 17px !important;
 }
 
 .context-menu-stage-stack--blank {
   background: rgb(var(--v-theme-surface));
 }
 
-.context-menu-stage-card.is-open .context-menu-stage-stack--1 {
-  transform: rotate(-4deg) translate(-3%, -2%);
-}
-
-.context-menu-stage-card.is-open .context-menu-stage-stack--2 {
-  transform: rotate(4deg) translate(3%, -3%);
-  filter: brightness(0.8);
-}
-
-.context-menu-stage-card.is-open .context-menu-stage-stack--3 {
-  transform: rotate(-8deg) translate(-6%, -4%);
-  filter: brightness(0.7);
+.context-menu-stage-card.is-open .context-menu-stage-stack {
+  transform: rotate(var(--pile-rotate, -4deg)) translate(var(--pile-x, -3%), var(--pile-y, -2%));
+  filter: brightness(var(--pile-brightness, 0.9));
 }
 
 .context-menu-stage-card.is-closing .context-menu-stage-stack {

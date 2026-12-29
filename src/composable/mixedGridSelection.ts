@@ -33,6 +33,34 @@ function applyEntries(entries: MixedGridEntry[], additive: boolean) {
   ])
 }
 
+/** Live marquee on the folder browser: replace this grid, or add hits to the drag baseline. */
+export function applyMixedMarqueeSelection(
+  hits: MixedGridEntry[],
+  baselineMedia: number[],
+  baselineFs: SelectedFsEntry[],
+  additive = false,
+) {
+  const items = useItemsStore()
+  const fs = useFsBrowseSelection()
+  const pageMedia = fs.gridEntries.filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media')
+  const hitMedia = hits.filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media')
+  const hitFs = hits.filter((entry): entry is SelectedFsEntry => entry.kind !== 'media')
+  items.selectionRevision++
+  items.selection = additive
+    ? [...new Set([...baselineMedia, ...hitMedia.map(entry => entry.id)])]
+    : replacePageSelection(baselineMedia, pageMedia, hitMedia.map(entry => entry.id))
+  const pageKeys = new Set(fs.gridEntries.map(key))
+  fs.setSelectedEntries([
+    ...baselineFs.filter(entry => additive || !pageKeys.has(key(entry))),
+    ...hitFs,
+  ])
+  if (items.selection.length > 0 || fs.selectedEntries.length > 0) items.isSelect = true
+  if (hitMedia.length) {
+    items.selected_last = hitMedia[hitMedia.length - 1].id
+    items.selectionAnchor = hitMedia[0].id
+  }
+}
+
 export function selectAllMixedGridEntries() {
   const fs = useFsBrowseSelection()
   applyEntries(fs.gridEntries, true)

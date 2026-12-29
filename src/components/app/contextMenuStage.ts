@@ -1,5 +1,10 @@
 import type {StageLayout, StageRect} from './contextMenuStageLayout'
 import {opaqueCardBackground} from './contextMenuDetail'
+import {
+  SELECTION_PILE_BEHIND_LIMIT,
+  selectionPileBehindPoses,
+  selectionPileTransform,
+} from '@/utils/selectionPile'
 
 /**
  * Lifts the context-menu target card above a dimmed backdrop: a visual copy of the card flies from its
@@ -31,9 +36,11 @@ export interface StageSelection {
   others: Array<HTMLElement | null>
   /** How many cards the menu acts on. */
   count: number
+  /** Seed for the shared selection-pile fan. */
+  seed?: number
 }
 
-const MAX_STACKED = 3
+const MAX_STACKED = SELECTION_PILE_BEHIND_LIMIT
 
 /**
  * Card sizing the grid hands down through custom properties on its container (see getGridLayoutStyle in
@@ -88,7 +95,30 @@ function freezeMediaFrames(source: HTMLElement, clone: HTMLElement): void {
   })
 }
 
-function cloneCard(source: HTMLElement, origin: StageRect): HTMLElement {
+/** Height of the card's picture in layout px; the whole card when it has no separate preview. */
+function cardPreviewHeight(source: HTMLElement, origin: StageRect): number {
+  const preview = source.querySelector('.item_preview')
+  if (!(preview instanceof HTMLElement)) return origin.height
+  const height = preview.getBoundingClientRect().height
+  return height > 0 ? Math.min(height, origin.height) : origin.height
+}
+
+/** Drops the title band and progress strip so a stacked card is only its picture. */
+function cropCloneToPreview(clone: HTMLElement, previewHeight: number): void {
+  for (const node of Array.from(clone.querySelectorAll('.description, .item-playback-progress'))) {
+    node.remove()
+  }
+  clone.style.height = `${previewHeight}px`
+  const wrapper = clone.querySelector('.item_wrapper') as HTMLElement | null
+  if (wrapper) wrapper.style.height = '100%'
+}
+
+function cloneCard(
+  source: HTMLElement,
+  origin: StageRect,
+  previewOnly = false,
+  previewHeight = origin.height,
+): HTMLElement {
   const clone = source.cloneNode(true) as HTMLElement
   clone.removeAttribute('draggable')
   clone.removeAttribute('id')
@@ -116,6 +146,7 @@ function cloneCard(source: HTMLElement, origin: StageRect): HTMLElement {
     const background = opaqueCardBackground(window.getComputedStyle(sourceWrapper).backgroundColor)
     cloneWrapper.style.setProperty('background', background, 'important')
   }
+  if (previewOnly) cropCloneToPreview(clone, previewHeight)
   return clone
 }
 
@@ -195,13 +226,24 @@ export function createContextMenuStage() {
       height: `${origin.height}px`,
     })
     if (selection && selection.count > 1) {
+      const previewHeight = cardPreviewHeight(el, origin)
+      nextHolder.style.setProperty('--stage-stack-height', `${previewHeight}px`)
       const layers = selection.others.slice(0, MAX_STACKED)
       while (layers.length < Math.min(MAX_STACKED, selection.count - 1)) layers.push(null)
+      const poses = selectionPileBehindPoses(layers.length, selection.seed ?? selection.count)
       // Farthest first, so the nearest layer is drawn last, right under the lifted card.
       layers.reverse().forEach((other, index) => {
         const layer = document.createElement('div')
+        const pose = poses[index]
         layer.className = `context-menu-stage-stack context-menu-stage-stack--${layers.length - index}`
-        if (other) layer.append(cloneCard(other, origin))
+        if (pose) {
+          layer.style.setProperty('--pile-rotate', `${pose.rotate}deg`)
+          layer.style.setProperty('--pile-x', `${pose.x}%`)
+          layer.style.setProperty('--pile-y', `${pose.y}%`)
+          layer.style.setProperty('--pile-brightness', String(pose.brightness))
+          layer.dataset.pileTransform = selectionPileTransform(pose)
+        }
+        if (other) layer.append(cloneCard(other, origin, true, previewHeight))
         else layer.classList.add('context-menu-stage-stack--blank')
         nextHolder.append(layer)
       })

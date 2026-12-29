@@ -59,7 +59,7 @@ Activating another category shows that category's contents.
 On desktop, search stays above the scrolling navigation and the active category heading sticks
 to the top of the list while its contents scroll beneath it.
 Maintenance links follow the page order in the same three groups, after library preparation and diagnostics.
-Files, paths & duplicates links follow the page order in the same five groups.
+Files, paths & duplicates links follow the page order in the same five groups. A group heading is omitted when it would only repeat the single section link under it.
 On touch devices the links remain visible without hovering. The current section is highlighted
 as the content scrolls, including when scrolling back up or reaching the end of the page.
 

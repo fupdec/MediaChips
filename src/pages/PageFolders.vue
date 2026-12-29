@@ -1,6 +1,7 @@
 <template>
   <v-container
     v-if="appStore.localhost && appStore.is_app_ready"
+    ref="pageRoot"
     class="folders-page items-layout-container"
   >
     <PageControlDeck
@@ -953,6 +954,15 @@
         </div>
       </div>
     </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="cardMarqueeActive && cardMarqueeStyle"
+        class="card-marquee"
+        :style="cardMarqueeStyle"
+        aria-hidden="true"
+      />
+    </Teleport>
   </v-container>
 </template>
 
@@ -986,6 +996,8 @@ import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useFsOperationsQueue} from '@/stores/fsOperationsQueue'
 import {useAppShell} from '@/composable/appShell'
 import useItemContextMenu from '@/composable/ItemContextMenu'
+import {contextMenuRetargetsSelection} from '@/utils/cardClickSelection'
+import {useCardMarqueeSelection} from '@/composable/useCardMarqueeSelection'
 import {useEventBus} from '@/utils/eventBus'
 import {usePlayerStore} from '@/stores/player'
 import {isBlockingOverlayOpen, isTypingTarget} from '@/utils/keyboardTarget'
@@ -1075,7 +1087,6 @@ const {focused: browserFocus, setFocus, clearFocus} = useFoldersBrowserFocus()
 const playerStore = usePlayerStore()
 const fsSelection = useFsBrowseSelection()
 const fsQueue = useFsOperationsQueue()
-
 
 const loading = ref(false)
 const currentPath = ref<string | null>(null)
@@ -1331,6 +1342,14 @@ const entryCount = computed(() =>
     + fsFiles.value.length
     + missingMedia.value.length,
 )
+
+const pageRoot = ref<HTMLElement | null>(null)
+const cardMarqueeEnabled = computed(() => !loading.value && entryCount.value > 0)
+const {active: cardMarqueeActive, boxStyle: cardMarqueeStyle} = useCardMarqueeSelection({
+  root: pageRoot,
+  enabled: cardMarqueeEnabled,
+  surface: 'folders',
+})
 
 const activeFiltersCount = computed(() => {
   let count = 0
@@ -2299,6 +2318,13 @@ function onMoveSelectedTo(entries?: {path: string; name: string}[]) {
 
 function onMediaContextMenu(event: MouseEvent, item: MediaItem) {
   setFocus({kind: 'media', id: Number(item.id)})
+  if (contextMenuRetargetsSelection(
+    itemsStore.isSelect,
+    itemsStore.selectedIds.has(Number(item.id)),
+  )) {
+    itemsStore.selectSingle(item)
+    fsSelection.clearSelection()
+  }
   const {getContextMenu} = useItemContextMenu(item, 'media', null, true, null)
   contextMenuStore.showContextMenu({
     content: getContextMenu() as ContextMenuEntry[],
@@ -3235,6 +3261,22 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
+.card-marquee {
+  position: fixed;
+  z-index: 18;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.14);
+  border-radius: 2px;
+}
+
+body.is-card-marquee,
+body.is-card-marquee * {
+  cursor: default !important;
+  user-select: none !important;
+}
+
 .folders-page__more-menu {
   min-width: 0 !important;
 }

@@ -635,6 +635,15 @@
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <Teleport to="body">
+      <div
+        v-if="cardMarqueeActive && cardMarqueeStyle"
+        class="card-marquee"
+        :style="cardMarqueeStyle"
+        aria-hidden="true"
+      />
+    </Teleport>
   </v-container>
 </template>
 
@@ -698,6 +707,7 @@ import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
 import {remountPageTagLayoutItems} from '@/composable/pageTagLayoutRemount'
 import {reloadMetaCatalog} from '@/composable/metaCatalog'
 import {isImageOnlyItemsView} from '@/utils/itemsView'
+import {useCardMarqueeSelection} from '@/composable/useCardMarqueeSelection'
 import {clearVisibleItemIds} from '@/utils/visibleItemsWindow'
 import {resetVisibilityObserver} from '@/utils/sharedVisibilityObserver'
 import {
@@ -918,6 +928,20 @@ watch(
 
 // Компьютеды
 const ITEMS = computed(() => itemsStore)
+// Media card layouts and tag pages. Video wide view stays out for now.
+const cardMarqueeEnabled = computed(() => {
+  const view = Number(ITEMS.value.view)
+  const mediaView = view === 1 || view === 3 || view === 4 || view === 5 || view === 6
+  const tagView = view === 1 || view === 2 || view === 4 || view === 5
+  return (props.items_type === 'media' ? mediaView : props.items_type === 'tag' && tagView)
+    && pageInitialized.value
+    && ITEMS.value.itemsOnPage.length > 0
+    && !gridRefetchBusy.value
+})
+const {active: cardMarqueeActive, boxStyle: cardMarqueeStyle} = useCardMarqueeSelection({
+  root: container,
+  enabled: cardMarqueeEnabled,
+})
 const SETTINGS = computed(() => settingsStore)
 const activeFilters = computed(() => {
   if (!ITEMS.value.filters || !Array.isArray(ITEMS.value.filters)) {
@@ -1746,6 +1770,22 @@ defineEmits<{
   &:hover {
     transform: none;
   }
+}
+
+.card-marquee {
+  position: fixed;
+  z-index: 18;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.14);
+  border-radius: 2px;
+}
+
+body.is-card-marquee,
+body.is-card-marquee * {
+  cursor: default !important;
+  user-select: none !important;
 }
 
 .items-layout-container .items-pagination--busy {

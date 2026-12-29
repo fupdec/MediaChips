@@ -52,6 +52,57 @@ describe('shared selection actions', () => {
     expect(store.isSelect).toBe(true)
   })
 
+  it('focuses one card and drops the rest of a multi-selection', () => {
+    const store = useItemsStore()
+    store.selection = [1, 2]
+    store.isSelect = true
+    store.selected_last = 2
+    store.selectionAnchor = 1
+    store.focusForInspector({id: 3})
+    expect(store.selection).toEqual([3])
+    expect(store.isSelect).toBe(false)
+    expect(store.selected_last).toBe(3)
+    expect(store.selectionAnchor).toBe(null)
+  })
+
+  it('clears the selection and stays in select mode', () => {
+    const store = useItemsStore()
+    store.selection = [1, 2]
+    store.isSelect = true
+    store.selected_last = 2
+    store.selectionAnchor = 1
+    store.clearSelectionKeepMode()
+    expect(store.selection).toEqual([])
+    expect(store.isSelect).toBe(true)
+    expect(store.selected_last).toBe(null)
+    expect(store.selectionAnchor).toBe(null)
+  })
+
+  it('selects one card for a context menu without leaving select mode', () => {
+    const store = useItemsStore()
+    store.selection = [1, 2]
+    store.isSelect = true
+    store.selected_last = 2
+    store.selectionAnchor = 1
+    store.selectSingle({id: 3})
+    expect(store.selection).toEqual([3])
+    expect(store.isSelect).toBe(true)
+    expect(store.selected_last).toBe(3)
+    expect(store.selectionAnchor).toBe(null)
+  })
+
+  it('toggles a card in select mode without leaving the mode', () => {
+    const store = useItemsStore()
+    store.isSelect = true
+    store.selection = [1]
+    store.toggleSelect(null, {id: 2})
+    expect(store.selection).toEqual([1, 2])
+    expect(store.isSelect).toBe(true)
+    store.toggleSelect(null, {id: 1})
+    expect(store.selection).toEqual([2])
+    expect(store.isSelect).toBe(true)
+  })
+
   it('uses displayed order for Shift-click, preserves other pages, and shrinks the range', () => {
     const store = useItemsStore()
     store.entities = [{id: 1}, {id: 2}, {id: 3}, {id: 4}, {id: 9}]
@@ -71,6 +122,17 @@ describe('shared selection actions', () => {
     store.selectionAnchor = 1
     store.toggleSelect({shiftKey: true, ctrlKey: true} as MouseEvent, {id: 2})
     expect(store.selection).toEqual([4, 9, 1, 2])
+  })
+
+  it('replaces the current page for a marquee and keeps other pages', () => {
+    const store = useItemsStore()
+    store.itemsOnPage = [{id: 1}, {id: 2}, {id: 3}]
+    store.selection = [9, 1]
+    store.applyMarqueeSelection([2, 3], [9, 1])
+    expect(store.selection).toEqual([9, 2, 3])
+    expect(store.isSelect).toBe(true)
+    store.applyMarqueeSelection([3], [9, 1], true)
+    expect(store.selection).toEqual([9, 1, 3])
   })
 
   it('does not invent a range across unloaded pages when the old anchor is absent', () => {

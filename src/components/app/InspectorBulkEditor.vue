@@ -1,7 +1,8 @@
 <template>
   <div class="inspector-bulk" @keydown="onKeydown">
+    <InspectorSelectionPreview />
+
     <div class="inspector-bulk__summary">
-      <v-icon size="16" color="primary">mdi-checkbox-multiple-marked-outline</v-icon>
       <span class="inspector-bulk__count">
         {{ t('originals.selected_count', {count: itemsStore.selection.length}) }}
       </span>
@@ -103,6 +104,7 @@ import {computed} from 'vue'
 import type {MediaItem} from '@shared/entities/media'
 import {useI18n} from 'vue-i18n'
 import BulkEditFieldCard from '@/components/dialogs/BulkEditFieldCard.vue'
+import InspectorSelectionPreview from '@/components/app/InspectorSelectionPreview.vue'
 import {useBulkMetaEdit} from '@/composable/useBulkMetaEdit'
 import {useItemsStore} from '@/stores/items'
 
@@ -162,7 +164,7 @@ function onKeydown(event: KeyboardEvent) {
   gap: 6px;
   flex-shrink: 0;
   min-height: 32px;
-  padding: 0 8px 4px 16px;
+  padding: 2px 8px 4px 12px;
 }
 
 .inspector-bulk__count {

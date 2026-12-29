@@ -9,15 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On media card grids, tag pages and the folder browser, drag a rectangle from empty space in the main window to select items. Hold Cmd/Ctrl to add to the current selection. A drag that starts on a card still moves the file or a tag chip. While dragging, the pointer stays the default arrow. In selection mode, a click on empty space clears the selection and leaves the mode on. On virtual grids, the rectangle also selects items that are not currently mounted. On the folder page the rectangle selects folders, files and media together.
 - Bulk editing can raise or lower the rating each selected item already has, and add tags found in file or folder names.
 - Bulk editing has a Files tab for media: rename the selected files by a template, find and replace, clean up names, or move them into folders and subfolders.
 - The bulk editing dialog lists the media that will change, with new names or tags, and says why some files are skipped.
 - Bulk edits can be saved under a name and used again for another selection.
 - When global search finds nothing, it looks for a tag whose name or synonym sounds like the query (typed by ear, in another alphabet or with a typo) and says which name it used.
 
+### Changed
+
+- The inspector shows selected cards as a pile of thumbnail stickers when several items are selected. The cards fan out across the panel to reveal more of each thumbnail, with room for softer shadows.
+- In the file context menu, Copy now comes before Open file's folder.
+- Cards fanned behind the lifted card in a multi-selection context menu show only the picture, without the title band.
+
 ### Fixed
 
+- Selecting cards now leaves more room for tabs instead of adding a wide gap before Search.
+
 - Section titles, divider lines and spacing in the bulk editing dialog line up with the field rows, and the sticky hint stays flush under the dialog header.
+- Settings search keeps the letters you type instead of replacing them with a matching section name.
+- In Files, paths & duplicates, How copies are recognized and After merging no longer appear twice in the settings sidebar.
+- The built-in player no longer flickers when it opens and closes: the background fades smoothly and the last frame stays until the window is gone.
+- The "Could not play video" card wraps long file names and messages instead of cutting them off at its edge.
 
 ## [4.0.0] - 2026-12-29
 

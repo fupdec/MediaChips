@@ -103,15 +103,10 @@
 
       <div
         v-else-if="isMultiSelect"
-        class="inspector-panel__empty inspector-panel__empty--multi"
+        class="inspector-panel__multi"
       >
-        <v-icon
-          size="40"
-          class="mb-3 opacity-40"
-        >
-          mdi-checkbox-multiple-marked-outline
-        </v-icon>
-        <div class="text-body-2 text-medium-emphasis text-center">
+        <InspectorSelectionPreview />
+        <div class="text-body-2 text-medium-emphasis text-center px-4">
           {{ t('originals.selected_count', {count: multiSelectCount}) }}
         </div>
       </div>
@@ -386,6 +381,7 @@ import {useI18n} from 'vue-i18n'
 import EditPinnedMetaValues from '@/components/items/EditPinnedMetaValues.vue'
 import DialogUnsaved from '@/components/dialogs/DialogUnsaved.vue'
 import InspectorBulkEditor from '@/components/app/InspectorBulkEditor.vue'
+import InspectorSelectionPreview from '@/components/app/InspectorSelectionPreview.vue'
 import MediaOriginalsButton from '@/components/items/MediaOriginalsButton.vue'
 import MediaCatalogSourceInfo from '@/components/items/MediaCatalogSourceInfo.vue'
 import {useAppStore} from '@/stores/app'
@@ -1256,8 +1252,11 @@ function onSaved(payload: {id: number; type: 'tag' | 'media'}): void {
   width: 100%;
 }
 
-.inspector-panel__empty--multi {
-  gap: 0;
+.inspector-panel__multi {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .inspector-panel__actions {

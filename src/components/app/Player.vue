@@ -71,8 +71,10 @@ onBeforeUnmount(() => {
 
 // Darken the VDialog overlay scrim for the player so the background
 // behind the video is less distracting. Default is 0.32.
-.v-overlay:has(.dialog-player) .v-overlay__scrim {
-  opacity: 0.72 !important;
+// Set the variable, not `opacity: … !important`: that beats the scrim's own fade, so the
+// background snapped dark on open and snapped back on close.
+.v-overlay:has(> .dialog-player) {
+  --v-overlay-opacity: 0.72;
 }
 
 .player-standalone {

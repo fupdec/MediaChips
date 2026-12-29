@@ -754,7 +754,8 @@ onUnmounted(() => {
     width: auto;
     min-width: 0;
     max-width: max-content;
-    &:has(.items-selection) {
+    /* Reserve all available room only while choosing the selection button layout. */
+    &:has(.items-selection[data-measuring]) {
       max-width: none;
     }
     /* Buttons never wrap onto a second line: page actions shrink into their "more" menu,
@@ -769,6 +770,10 @@ onUnmounted(() => {
   &.content-actions-preview--no-tabs .app-bar-container {
     max-width: none;
     justify-content: flex-end;
+
+    .items-selection {
+      justify-content: safe flex-end;
+    }
   }
 
   &.content-actions-preview--sidebar-hidden:not(.content-actions-preview--traffic-lights) {

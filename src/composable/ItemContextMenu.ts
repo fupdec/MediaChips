@@ -699,22 +699,22 @@ export default function useItemContextMenu(
     return group
   }
 
-  /** The file itself: where it is, copying its name or path, moving it, and rare file operations. */
+  /** The file itself: copying its name or path, where it is, moving it, and rare file operations. */
   const getMediaFileGroup = (t: MenuTranslate, ctx: MediaMenuContext): ItemContextMenuEntry[] => {
     const {select, selectionEmpty, missing} = ctx
     const group: ItemContextMenuEntry[] = []
 
-    if (isSingleTarget()) {
-      group.push(menuItem(t('context_menu.open_files_folder'), 'folder-open', () => {
-        openPath(mediaPageItemPath(item, type), true)
-      }, missing))
-    }
     if (ctx.pageItem) {
       group.push(...submenu(t('context_menu.copy_menu'), 'content-copy', [
         menuItem(t(isSingleTarget() ? 'context_menu.copy_title' : 'context_menu.copy_titles'), 'content-copy', () => copyMediaValues('title'), selectionEmpty),
         menuItem(t(isSingleTarget() ? 'context_menu.copy_filename' : 'context_menu.copy_filenames'), 'content-copy', () => copyMediaValues('filename'), selectionEmpty || (isSingleTarget() && !mediaPageItemPath(item, type))),
         menuItem(t(isSingleTarget() ? 'context_menu.copy_full_path' : 'context_menu.copy_paths'), 'content-copy', () => copyMediaValues('path'), selectionEmpty || (isSingleTarget() && !mediaPageItemPath(item, type))),
       ]))
+    }
+    if (isSingleTarget()) {
+      group.push(menuItem(t('context_menu.open_files_folder'), 'folder-open', () => {
+        openPath(mediaPageItemPath(item, type), true)
+      }, missing))
     }
     group.push(menuItem(t(isSingleTarget() ? 'context_menu.move_file_to' : 'context_menu.move_files_to'), 'file-move', moveTo, selectionEmpty || missing || operationsStore.moving.active))
 

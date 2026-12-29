@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {createPinia, setActivePinia} from 'pinia'
 import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
-import {clearMixedSelectionAnchor, extendMixedGridSelection, selectAllMixedGridEntries, toggleMixedGridSelection} from './mixedGridSelection'
+import {applyMixedMarqueeSelection, clearMixedSelectionAnchor, extendMixedGridSelection, selectAllMixedGridEntries, toggleMixedGridSelection} from './mixedGridSelection'
 vi.mock('@/stores/app', () => ({useAppStore: () => ({mediaTypes: []})}))
 
 beforeEach(() => {
@@ -39,5 +39,18 @@ describe('mixed folder and file selection', () => {
     extendMixedGridSelection({kind: 'media', id: 3}, {kind: 'media', id: 1})
     expect(useItemsStore().selection).toEqual([99, 3, 1])
     expect(useFsBrowseSelection().selectedEntries[0].path).toBe('/other.mp4')
+  })
+
+  it('replaces the current folder grid for a marquee and keeps other entries', () => {
+    useItemsStore().selection = [99, 1]
+    useFsBrowseSelection().setSelectedEntries([{kind: 'fs-file', path: '/other.mp4', name: 'other'}])
+    applyMixedMarqueeSelection(
+      [{kind: 'folder', path: '/folder', name: 'folder'}, {kind: 'media', id: 3}],
+      [99, 1],
+      [{kind: 'fs-file', path: '/other.mp4', name: 'other'}],
+    )
+    expect(useItemsStore().selection).toEqual([99, 3])
+    expect(useFsBrowseSelection().selectedEntries.map(entry => entry.path)).toEqual(['/other.mp4', '/folder'])
+    expect(useItemsStore().isSelect).toBe(true)
   })
 })

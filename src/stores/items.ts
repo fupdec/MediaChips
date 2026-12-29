@@ -34,6 +34,7 @@ import type { ItemsGroupBy, ItemsGroupSummary } from '@/utils/itemsGroupBy'
 import {itemsSelectionScopeKey} from '@/utils/itemsSelectionScope'
 import {emptyQuickFilter, resolveRequestFilters, type QuickFilterState} from '@/utils/quickFilters'
 import { selectContiguousEntityIds, replacePageSelection } from '@/utils/itemsSelectionRange'
+import {applyCardMarqueeSelection} from '@/utils/cardMarquee'
 import { INFINITE_SCROLL_MAX_ITEMS } from '@shared/listPagination'
 
 const eventBus = useEventBus()
@@ -780,6 +781,22 @@ export const useItemsStore = defineStore('items', {
       this.resetSelectionAnchor()
     },
 
+    /** Live marquee selection: replace this page, or add hits to the drag baseline. */
+    applyMarqueeSelection(hits: number[], baseline: number[], additive = false) {
+      this.selectionRevision++
+      this.selection = applyCardMarqueeSelection({
+        baseline,
+        page: this.itemsOnPage,
+        hits,
+        additive,
+      })
+      if (this.selection.length > 0) this.isSelect = true
+      if (hits.length) {
+        this.selected_last = hits[hits.length - 1]
+        this.selectionAnchor = hits[0]
+      }
+    },
+
     /** Mouse and keyboard ranges use the displayed page order. */
     selectRange(fromId: number, toId: number, additive = false) {
       this.selectionRevision++
@@ -851,12 +868,26 @@ export const useItemsStore = defineStore('items', {
       this.isSelect = false
     },
 
-    /** Focus a single item for the browser inspector without entering bulk-select mode. */
-    focusForInspector(item: { id: number }) {
+    /** Drop the current selection and stay in select mode. */
+    clearSelectionKeepMode() {
+      this.selectionRevision++
+      this.selection = []
+      this.selected_last = null
+      this.selectionAnchor = null
+    },
+
+    /** Select a single item and keep bulk-select mode as it is. */
+    selectSingle(item: { id: number }) {
       this.selectionRevision++
       this.selection = [item.id]
       this.selected_last = item.id
       this.selectionAnchor = null
+    },
+
+    /** Focus a single item for the browser inspector and leave bulk-select mode. */
+    focusForInspector(item: { id: number }) {
+      this.selectSingle(item)
+      this.isSelect = false
     },
 
     /** Clear inspector focus without toggling bulk-select chrome. */

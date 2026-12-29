@@ -21,14 +21,14 @@ vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 let app: App, host: HTMLDivElement
 afterEach(() => { app?.unmount(); host?.remove() })
 
-function mount(items: SettingsNavItem[]) {
+function mount(items: SettingsNavItem[], sections: Array<{section: string; title: string; href: string; groupTitle?: string}> = [{section: 'tags', title: 'Tags', href: '#tags'}]) {
   const state = reactive({items})
   host = document.createElement('div')
   document.body.append(host)
   app = createApp({render: () => h(SettingsNav, {
     modelValue: 'library',
     items: state.items,
-    sections: [{section: 'tags', title: 'Tags', href: '#tags'}],
+    sections,
   })})
   app.mount(host)
   return state
@@ -55,6 +55,26 @@ it('separates groups with spacing and keeps expanded contents under their sectio
     'settingsLayout.plugins', 'settingsLayout.about', 'custom',
   ])
   expect(host.querySelectorAll('h2')).toHaveLength(0)
+})
+
+it('keeps grouped headings and hides a heading that only repeats its single link', () => {
+  mount([...CORE_SETTINGS_TABS], [
+    {section: 'availability', title: 'File availability', href: '#availability'},
+    {section: 'missing', title: 'Restore paths', href: '#missing', groupTitle: 'Moved files'},
+    {section: 'copies', title: 'How copies are recognized', href: '#copies', groupTitle: 'How copies are recognized'},
+    {section: 'merge', title: 'After merging', href: '#merge', groupTitle: 'After merging'},
+    {section: 'verify', title: 'File verification', href: '#verify', groupTitle: 'Verification'},
+    {section: 'auto', title: 'Automatic copy discovery', href: '#auto', groupTitle: 'Verification'},
+  ])
+  expect([...host.querySelectorAll('.settings-nav__contents-heading')].map(element => element.textContent)).toEqual([
+    'Moved files', 'Verification',
+  ])
+  expect([...host.querySelectorAll('.settings-nav__contents a')].map(element => element.textContent)).toEqual([
+    'File availability', 'Restore paths', 'How copies are recognized', 'After merging', 'File verification', 'Automatic copy discovery',
+  ])
+  expect([...host.querySelectorAll('.settings-nav__contents-link--solo')].map(element => element.textContent)).toEqual([
+    'How copies are recognized', 'After merging',
+  ])
 })
 
 it('shows subsections of the active section without category descriptions', () => {

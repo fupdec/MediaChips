@@ -665,6 +665,9 @@ export function createPlayerLoadSrc({
     })
     isReady.value = false
     playerStore.playbackError = false
+    // Before the dialog shows up: an audio player is lower, and resizing it once open looks like a flicker.
+    playerStore.isAudioMode = isAudioMediaType(findMediaTypeById(appStore.mediaTypes, media.mediaTypeId))
+      || isAudioFilePath(media.path)
     playerStore.active = true
     const foundIndex = playerStore.playlist.findIndex((item) => {
       if (media.key && item.key) return item.key === media.key

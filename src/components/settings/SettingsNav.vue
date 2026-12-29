@@ -34,12 +34,13 @@
         <div v-if="item.value === modelValue && sections?.length && !collapsed" id="settings-nav-contents" class="settings-nav__contents">
           <template v-for="(section, index) in sections" :key="section.section">
             <h3
-              v-if="section.groupTitle && section.groupTitle !== sections[index - 1]?.groupTitle"
+              v-if="showContentsGroupHeading(sections, index)"
               class="settings-nav__contents-heading"
             >{{ section.groupTitle }}</h3>
             <a
               :href="section.href"
               :aria-current="activeSection === section.section ? 'location' : undefined"
+              :class="{'settings-nav__contents-link--solo': soloContentsGroup(sections, index)}"
               @click.prevent="emit('select-section', section.section)"
             >{{ section.title }}</a>
           </template>
@@ -62,10 +63,17 @@ export interface SettingsNavItem {
   docId?: string
 }
 
+export interface SettingsNavSection {
+  section: string
+  title: string
+  href: string
+  groupTitle?: string
+}
+
 const props = defineProps<{
   modelValue: string
   items: SettingsNavItem[]
-  sections?: Array<{section: string; title: string; href: string; groupTitle?: string}>
+  sections?: SettingsNavSection[]
   activeSection?: string
 }>()
 
@@ -123,6 +131,29 @@ const selected = computed({
     }
   },
 })
+
+function startsContentsGroup(sections: SettingsNavSection[], index: number) {
+  const groupTitle = sections[index]?.groupTitle
+  return !!groupTitle && groupTitle !== sections[index - 1]?.groupTitle
+}
+
+function contentsGroupSize(sections: SettingsNavSection[], index: number) {
+  const groupTitle = sections[index].groupTitle
+  let size = 0
+  for (let i = index; i < sections.length && sections[i].groupTitle === groupTitle; i++) size++
+  return size
+}
+
+// A heading that only repeats the single link under it is a duplicate, not a group.
+function showContentsGroupHeading(sections: SettingsNavSection[] | undefined, index: number) {
+  if (!sections || !startsContentsGroup(sections, index)) return false
+  return contentsGroupSize(sections, index) !== 1 || sections[index].title !== sections[index].groupTitle
+}
+
+function soloContentsGroup(sections: SettingsNavSection[] | undefined, index: number) {
+  if (!sections || !startsContentsGroup(sections, index)) return false
+  return !showContentsGroupHeading(sections, index)
+}
 </script>
 
 <style scoped>
@@ -162,6 +193,14 @@ const selected = computed({
   text-decoration: none;
   font-size: .8125rem;
   line-height: 1.4;
+}
+
+.settings-nav__contents a.settings-nav__contents-link--solo {
+  margin-top: 14px;
+}
+
+.settings-nav__contents a.settings-nav__contents-link--solo:first-child {
+  margin-top: 4px;
 }
 
 .settings-nav__contents a:hover,

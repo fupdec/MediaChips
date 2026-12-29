@@ -7,6 +7,9 @@
       'folders-virtual-grid--icons': isIcons,
     }"
     :style="gridContainerStyle"
+    :data-row-height="rowHeight"
+    :data-column-count="columnCount"
+    data-window-start="0"
   >
     <div
       class="virtual-grid-spacer"
@@ -451,6 +454,8 @@ const {
   visibleRows,
   topSpacer,
   bottomSpacer,
+  columnCount,
+  rowHeight,
 } = useVirtualGridWindow(entriesSource, layoutRef, layoutOptions)
 
 const rowStyle = computed(() => ({

@@ -82,3 +82,37 @@ it('moves "select visible" to the menu on phones', () => {
   expect(mocks.items.selectAllOnPage).toHaveBeenCalledOnce()
   phone.app.unmount()
 })
+
+it('borrows tab space only while fitting commands and restores them when the header grows', async () => {
+  const root = document.createElement('div')
+  root.className = 'content-actions-preview'
+  let resize = () => {}
+  const observe = vi.fn()
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resize = callback }
+    observe = observe
+    disconnect() {}
+  })
+  const app = createApp(ItemsSelection)
+  try {
+    app.mount(root)
+    const bar = root.firstElementChild!
+    let room = 350
+    Object.defineProperty(bar, 'clientWidth', {
+      get: () => bar.hasAttribute('data-measuring') ? room : 300,
+    })
+    expect(observe).toHaveBeenCalledWith(root)
+    resize()
+    await nextTick()
+    expect(root.textContent).not.toContain('appbar.buttons.selectVisible')
+    expect(bar.hasAttribute('data-measuring')).toBe(false)
+    room = 850
+    resize()
+    await nextTick()
+    expect(root.textContent).toContain('appbar.buttons.selectVisible')
+    expect(bar.hasAttribute('data-measuring')).toBe(false)
+  } finally {
+    app.unmount()
+    vi.unstubAllGlobals()
+  }
+})

@@ -72,6 +72,7 @@ import {
   PLAYER_CLICK_SHAKE_MS,
   shouldCloseHtmlPlayerOnOutsideClick,
 } from '@/utils/playerOutsideClose'
+import {createPlayerCloseTransition} from '@/utils/playerCloseTransition'
 import {useOutsideCloseHint} from '@/composable/useOutsideCloseHint'
 
 export function usePlayerSession() {
@@ -283,7 +284,11 @@ export function usePlayerSession() {
     },
   })
 
+  const closeTransition = createPlayerCloseTransition()
+
   const closePlayer = async () => {
+    // Already animating out: that call finishes the job.
+    if (closeTransition.closing.value) return
     // Before the first await: the playlist and the position may change while closing. A video that
     // is still opening has no position of its own yet, the store holds the previous video's one.
     const mediaToSave = isPositionOf(video.value) ? video.value : null
@@ -308,11 +313,19 @@ export function usePlayerSession() {
       }
     }
 
+    // The separate window is hidden by its main process; the dialog keeps its picture until it has left.
+    if (!isPlayerWindow.value && playerStore.active) {
+      closeAfterShake.cancel()
+      outsideCloseHint.hide()
+      if (!await closeTransition.start()) return
+    }
+
     abortVideoPlayback(playerStore.player)
     outsideDoubleClick.reset()
     outsideCloseHint.hide()
     closeAfterShake.cancel()
     playerStore.active = false
+    closeTransition.reset()
     playerStore.playbackError = false
     playerStore.transcodeStatus = 'none'
     playerStore.transcodeError = null
@@ -411,7 +424,8 @@ export function usePlayerSession() {
     return {
       'onUpdate:modelValue': closePlayer,
       'onClick:outside': onPlayerClickOutside,
-      modelValue: isActive.value,
+      onAfterLeave: closeTransition.finish,
+      modelValue: isActive.value && !closeTransition.closing.value,
       // Keep the dialog while playing or fullscreen so a single scrim/Escape click does
       // not abort playback; paused + windowed still allows closing via the overlay.
       // A double-click on the scrim still closes while playing (see onPlayerClickOutside).
@@ -900,6 +914,12 @@ export function usePlayerSession() {
     controls.value?.next?.()
   }
 
+  const openVideo: typeof initPlayingVideo = (...args) => {
+    // Picked while the previous video was still animating out: keep the dialog.
+    closeTransition.cancel()
+    return initPlayingVideo(...args)
+  }
+
   const handlePlayVideoEvent: Handler = (event) => {
     clearStashedPlayVideo()
     const payload = event as {
@@ -909,7 +929,7 @@ export function usePlayerSession() {
     }
     if (payload?.video) {
       const {video: media, videos, time} = payload
-      initPlayingVideo(media, videos ?? [], time)
+      void openVideo(media, videos ?? [], time)
     }
   }
 
@@ -954,7 +974,7 @@ export function usePlayerSession() {
     if (stashedPlay) handlePlayVideoEvent(stashedPlay)
 
     attachPlayerWindowBridge({
-      onPlayVideo: initPlayingVideo,
+      onPlayVideo: openVideo,
       onStopPlaying: closePlayer,
     })
 
@@ -973,6 +993,7 @@ export function usePlayerSession() {
     detachPlayerWindowBridge()
     clearTimeout(timeoutControls.value)
     closeAfterShake.cancel()
+    closeTransition.cancel()
     document.removeEventListener('fullscreenchange', exitHandler)
     document.removeEventListener('mozfullscreenchange', exitHandler)
     document.removeEventListener('MSFullscreenChange', exitHandler)

@@ -450,6 +450,8 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
 
   &__message {
     display: grid;
+    // An auto column grows to the longest unwrapped text and pushes it past the card edge.
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
@@ -482,11 +484,14 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
   }
 
   &__filename {
+    display: -webkit-box;
     overflow: hidden;
     color: #b9c3d3;
     font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.4;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   &__reason {
@@ -521,6 +526,7 @@ $player-track-offset: calc(#{$player-controls-edge} - #{$player-track-below} + #
   // One player per group: play this video there now, or send every unsupported one there.
   &__group {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     margin-top: 10px;
     padding: 12px 12px 6px;
