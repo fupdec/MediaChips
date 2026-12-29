@@ -135,6 +135,7 @@ export default function (db: ApiDb) {
       const limit = Number(body.limit)
       const page = Number(body.page) || 1
       const result = await loadTagItems(db, {
+        idsOnly: body.idsOnly === true,
         metaId,
         ids,
         filters: (body.filters ?? []) as unknown as FilterLike[],

@@ -69,6 +69,7 @@ export interface ApiBootstrapLists {
 }
 
 export interface ItemsListRequest {
+  idsOnly?: boolean
   metaId?: number
   mediaTypeId?: number
   filters?: FilterObject[]

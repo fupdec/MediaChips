@@ -33,7 +33,7 @@ import { cloneItemsStoreFieldValue } from '@/stores/itemsStoreClone'
 import type { ItemsGroupBy, ItemsGroupSummary } from '@/utils/itemsGroupBy'
 import {itemsSelectionScopeKey} from '@/utils/itemsSelectionScope'
 import {emptyQuickFilter, resolveRequestFilters, type QuickFilterState} from '@/utils/quickFilters'
-import { selectContiguousEntityIds, replacePageSelection } from '@/utils/itemsSelectionRange'
+import { selectContiguousEntityIds, selectContiguousEntityIdsToward, replacePageSelection } from '@/utils/itemsSelectionRange'
 import {applyCardMarqueeSelection} from '@/utils/cardMarquee'
 import { INFINITE_SCROLL_MAX_ITEMS } from '@shared/listPagination'
 
@@ -86,6 +86,8 @@ function createItemsStoreState() {
     /** Anchor id for Shift+keyboard / Shift+click range selection. */
     selectionAnchor: null as number | null,
     selection: [] as number[],
+    /** Oldest-first order cards were actually selected. `selection` itself may follow page order. */
+    selectionTrail: [] as number[],
     selectionRevision: 0,
     /** Set when the whole filter result was selected; valid only while selectionRevision is unchanged. */
     filterSelectionScope: null as null | {revision: number; count: number; filter: Record<string, unknown>},
@@ -626,6 +628,7 @@ export const useItemsStore = defineStore('items', {
       if (selectionIndex > -1) {
         this.selection.splice(selectionIndex, 1)
       }
+      this.syncSelectionTrail()
 
       // Если удалили последний выбранный элемент
       if (this.selected_last === id) {
@@ -769,6 +772,31 @@ export const useItemsStore = defineStore('items', {
       this.selectionAnchor = null
     },
 
+    /** Keep the real selection order, dropping cards that left and appending newly selected ones. */
+    syncSelectionTrail(preferred: number[] = []) {
+      const selected = new Set(this.selection.map(id => Number(id)).filter(id => Number.isFinite(id)))
+      const next: number[] = []
+      const seen = new Set<number>()
+      const push = (raw: number) => {
+        const id = Number(raw)
+        if (!Number.isFinite(id) || !selected.has(id) || seen.has(id)) return
+        seen.add(id)
+        next.push(id)
+      }
+      const preferredIds = new Set(preferred.map(id => Number(id)))
+      if (this.selectionTrail.length) {
+        for (const id of this.selectionTrail) push(id)
+      } else {
+        // Direct selection writes leave the trail empty; keep those cards ahead of the new ones.
+        for (const id of this.selection) {
+          if (!preferredIds.has(Number(id))) push(id)
+        }
+      }
+      for (const id of preferred) push(id)
+      for (const id of this.selection) push(id)
+      this.selectionTrail = next
+    },
+
     toggleItemSelection(id: number) {
       this.toggleSelect(null, {id})
     },
@@ -778,22 +806,32 @@ export const useItemsStore = defineStore('items', {
       this.selectionRevision++
       this.isSelect = true
       this.selection = [...new Set([...this.selection, ...this.itemsOnPage.map(item => item.id)])]
+      this.syncSelectionTrail(this.itemsOnPage.map(item => item.id))
       this.resetSelectionAnchor()
     },
 
-    /** Live marquee selection: replace this page, or add hits to the drag baseline. */
-    applyMarqueeSelection(hits: number[], baseline: number[], additive = false) {
+    /** Live marquee selection: replace this page, or invert hits against the drag baseline. */
+    applyMarqueeSelection(hits: number[], baseline: number[], toggle = false, touchOrder: number[] = hits) {
+      // Select all takes items that are not on this page. A new rectangle has to drop those too.
+      const replaceAll = !toggle && baseline.length > 0 && (
+        (this.totalFiltered > 0 && baseline.length === this.totalFiltered)
+        || this.filterSelectionScope?.count === baseline.length
+      )
       this.selectionRevision++
       this.selection = applyCardMarqueeSelection({
         baseline,
         page: this.itemsOnPage,
         hits,
-        additive,
+        toggle,
+        replaceAll,
       })
+      this.syncSelectionTrail(touchOrder)
       if (this.selection.length > 0) this.isSelect = true
-      if (hits.length) {
-        this.selected_last = hits[hits.length - 1]
-        this.selectionAnchor = hits[0]
+      if (touchOrder.length) {
+        // The keyboard cursor and Shift-range start from the last card the rectangle touched.
+        const last = touchOrder[touchOrder.length - 1]
+        this.selected_last = last
+        this.selectionAnchor = last
       }
     },
 
@@ -808,6 +846,7 @@ export const useItemsStore = defineStore('items', {
       this.selection = additive
         ? [...new Set([...this.selection, ...ids])]
         : replacePageSelection(this.selection, page, ids)
+      this.syncSelectionTrail(selectContiguousEntityIdsToward(page, anchor, toId))
       this.selected_last = toId
     },
 
@@ -832,6 +871,7 @@ export const useItemsStore = defineStore('items', {
         if (revision !== this.selectionRevision || scope !== itemsSelectionScopeKey(this)) return
         const scopedIds = this.listScopeIds ? new Set(this.listScopeIds) : null
         this.selection = [...new Set(response.data.ids || [])].filter(id => !scopedIds || scopedIds.has(id))
+        this.syncSelectionTrail(this.selection)
         this.filterSelectionScope = scopedIds ? null : {
           revision,
           count: this.selection.length,
@@ -849,7 +889,25 @@ export const useItemsStore = defineStore('items', {
         return
       }
 
-      this.selection = [...new Set(this.entities.map(item => item.id))]
+      let items = this.entities
+      if (this.type === 'tag' && this.environment.meta_id != null) {
+        const response = await typedApi.postItemsList('/api/tag/items/', {
+          metaId: Number(this.environment.meta_id),
+          ...resolveRequestFilters(this),
+          sortBy: this.sortBy,
+          direction: this.sortDir,
+          find_duplicates: this.find_duplicates,
+          namePrefix: this.namePrefix || undefined,
+          colorFilter: this.colorFilter || undefined,
+          idsOnly: true,
+          skipTotals: true,
+        })
+        if (revision !== this.selectionRevision || scope !== itemsSelectionScopeKey(this)) return
+        items = response.data.items ?? []
+      }
+      const scopeIds = this.type === 'tag' && this.listScopeIds ? new Set(this.listScopeIds) : null
+      this.selection = [...new Set(items.map(item => item.id))].filter(id => !scopeIds || scopeIds.has(id))
+      this.syncSelectionTrail(this.selection)
       this.isSelect = true
       this.resetSelectionAnchor()
     },
@@ -863,6 +921,7 @@ export const useItemsStore = defineStore('items', {
     clearSelection() {
       this.selectionRevision++
       this.selection = []
+      this.selectionTrail = []
       this.selected_last = null
       this.selectionAnchor = null
       this.isSelect = false
@@ -872,6 +931,7 @@ export const useItemsStore = defineStore('items', {
     clearSelectionKeepMode() {
       this.selectionRevision++
       this.selection = []
+      this.selectionTrail = []
       this.selected_last = null
       this.selectionAnchor = null
     },
@@ -880,6 +940,7 @@ export const useItemsStore = defineStore('items', {
     selectSingle(item: { id: number }) {
       this.selectionRevision++
       this.selection = [item.id]
+      this.selectionTrail = [item.id]
       this.selected_last = item.id
       this.selectionAnchor = null
     },
@@ -894,6 +955,7 @@ export const useItemsStore = defineStore('items', {
     clearInspectorFocus() {
       this.selectionRevision++
       this.selection = []
+      this.selectionTrail = []
       this.selected_last = null
       this.selectionAnchor = null
     },
@@ -922,8 +984,10 @@ export const useItemsStore = defineStore('items', {
       this.selectionAnchor = id
       if (this.selection.includes(id)) {
         this.selection = this.selection.filter(selectedId => selectedId !== id)
+        this.syncSelectionTrail()
       } else {
         this.selection = [...this.selection, id]
+        this.syncSelectionTrail([id])
       }
       this.selected_last = id
     },

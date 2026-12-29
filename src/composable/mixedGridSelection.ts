@@ -2,6 +2,7 @@ import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection, type SelectedFsEntry, type MixedGridEntry} from '@/stores/fsBrowseSelection'
 import {replacePageSelection} from '@/utils/itemsSelectionRange'
+import {toggleMarqueeHits} from '@/utils/cardMarquee'
 
 export type MixedGridCursor =
   | {kind: 'media'; id: number}
@@ -16,7 +17,7 @@ function key(entry: MixedGridEntry | MixedGridCursor) {
     : `${entry.kind === 'folder' ? 'folder' : 'file'}:${entry.path}`
 }
 
-function applyEntries(entries: MixedGridEntry[], additive: boolean) {
+function applyEntries(entries: MixedGridEntry[], additive: boolean, trailIds?: number[]) {
   const items = useItemsStore()
   const fs = useFsBrowseSelection()
   const media = entries.filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media')
@@ -25,6 +26,7 @@ function applyEntries(entries: MixedGridEntry[], additive: boolean) {
   items.selection = additive
     ? [...new Set([...items.selection, ...media.map(entry => entry.id)])]
     : replacePageSelection(items.selection, fs.gridEntries.filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media'), media.map(entry => entry.id))
+  items.syncSelectionTrail(trailIds ?? media.map(entry => entry.id))
   const fsEntries = entries.filter((entry): entry is SelectedFsEntry => entry.kind !== 'media')
   const pageKeys = new Set(fs.gridEntries.map(key))
   fs.setSelectedEntries([
@@ -33,12 +35,13 @@ function applyEntries(entries: MixedGridEntry[], additive: boolean) {
   ])
 }
 
-/** Live marquee on the folder browser: replace this grid, or add hits to the drag baseline. */
+/** Live marquee on the folder browser: replace this grid, or invert hits against the drag baseline. */
 export function applyMixedMarqueeSelection(
   hits: MixedGridEntry[],
   baselineMedia: number[],
   baselineFs: SelectedFsEntry[],
-  additive = false,
+  toggle = false,
+  touchOrder: MixedGridEntry[] = hits,
 ) {
   const items = useItemsStore()
   const fs = useFsBrowseSelection()
@@ -46,19 +49,48 @@ export function applyMixedMarqueeSelection(
   const hitMedia = hits.filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media')
   const hitFs = hits.filter((entry): entry is SelectedFsEntry => entry.kind !== 'media')
   items.selectionRevision++
-  items.selection = additive
-    ? [...new Set([...baselineMedia, ...hitMedia.map(entry => entry.id)])]
+  items.selection = toggle
+    ? toggleMarqueeHits(baselineMedia, hitMedia.map(entry => entry.id))
     : replacePageSelection(baselineMedia, pageMedia, hitMedia.map(entry => entry.id))
-  const pageKeys = new Set(fs.gridEntries.map(key))
-  fs.setSelectedEntries([
-    ...baselineFs.filter(entry => additive || !pageKeys.has(key(entry))),
-    ...hitFs,
-  ])
-  if (items.selection.length > 0 || fs.selectedEntries.length > 0) items.isSelect = true
-  if (hitMedia.length) {
-    items.selected_last = hitMedia[hitMedia.length - 1].id
-    items.selectionAnchor = hitMedia[0].id
+  if (toggle) {
+    const hitKeys = new Set(hitFs.map(key))
+    const baselineKeys = new Set(baselineFs.map(key))
+    fs.setSelectedEntries([
+      ...baselineFs.filter(entry => !hitKeys.has(key(entry))),
+      ...hitFs.filter(entry => !baselineKeys.has(key(entry))),
+    ])
+  } else {
+    const pageKeys = new Set(fs.gridEntries.map(key))
+    fs.setSelectedEntries([
+      ...baselineFs.filter(entry => !pageKeys.has(key(entry))),
+      ...hitFs,
+    ])
   }
+  if (items.selection.length > 0 || fs.selectedEntries.length > 0) items.isSelect = true
+  items.syncSelectionTrail(
+    touchOrder
+      .filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media')
+      .map(entry => entry.id),
+  )
+  focusMixedMarqueeHit(touchOrder[touchOrder.length - 1] ?? hits[hits.length - 1])
+}
+
+/** Put the selection cursor on the last tile the rectangle touched. */
+function focusMixedMarqueeHit(hit: MixedGridEntry | undefined) {
+  if (!hit) return
+  const items = useItemsStore()
+  const focus = useFoldersBrowserFocus()
+  if (hit.kind === 'media') {
+    items.selected_last = hit.id
+    items.selectionAnchor = hit.id
+    focus.setFocus({kind: 'media', id: hit.id})
+    return
+  }
+  items.selected_last = null
+  items.selectionAnchor = null
+  focus.setFocus(hit.kind === 'folder'
+    ? {kind: 'folder', path: hit.path}
+    : {kind: 'pending', path: hit.path})
 }
 
 export function selectAllMixedGridEntries() {
@@ -75,7 +107,15 @@ export function extendMixedGridSelection(from: MixedGridCursor, to: MixedGridCur
   const end = entries.findIndex(entry => key(entry) === key(to))
   if (end < 0) return
   if (start < 0) { start = end; anchor = to }
-  applyEntries(entries.slice(Math.min(start, end), Math.max(start, end) + 1), additive)
+  const slice = entries.slice(Math.min(start, end), Math.max(start, end) + 1)
+  const toward = start <= end ? slice : [...slice].reverse()
+  applyEntries(
+    slice,
+    additive,
+    toward
+      .filter((entry): entry is Extract<MixedGridEntry, {kind: 'media'}> => entry.kind === 'media')
+      .map(entry => entry.id),
+  )
   useFoldersBrowserFocus().setFocus(to)
   if (to.kind === 'media') useItemsStore().selected_last = to.id
 }

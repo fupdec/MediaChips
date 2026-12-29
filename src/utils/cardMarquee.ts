@@ -82,14 +82,58 @@ export function cardMarqueeHits(
   return order.filter(id => hit.has(id))
 }
 
+/** Distance from a point to a rectangle; 0 when the point is inside. */
+export function cardMarqueePointerDistance(point: CardMarqueePoint, rect: CardMarqueeRect): number {
+  const dx = point.x < rect.left ? rect.left - point.x : point.x > rect.right ? point.x - rect.right : 0
+  const dy = point.y < rect.top ? rect.top - point.y : point.y > rect.bottom ? point.y - rect.bottom : 0
+  return Math.hypot(dx, dy)
+}
+
+/**
+ * Hits in the order the rectangle reached them.
+ * Cards that stay keep their place; newly covered cards are appended with the one nearest the pointer last.
+ */
+export function nextCardMarqueeTouchOrder<T>(
+  previous: readonly T[],
+  currentHits: readonly T[],
+  pointer: CardMarqueePoint,
+  rectOf: (hit: T) => CardMarqueeRect | undefined,
+): T[] {
+  const current = new Set(currentHits)
+  const kept = previous.filter(hit => current.has(hit))
+  const keptSet = new Set(kept)
+  const added = currentHits.filter(hit => !keptSet.has(hit))
+  added.sort((left, right) => {
+    const leftRect = rectOf(left)
+    const rightRect = rectOf(right)
+    const leftDist = leftRect ? cardMarqueePointerDistance(pointer, leftRect) : Number.POSITIVE_INFINITY
+    const rightDist = rightRect ? cardMarqueePointerDistance(pointer, rightRect) : Number.POSITIVE_INFINITY
+    return rightDist - leftDist
+  })
+  return [...kept, ...added]
+}
+
+/** Invert hit ids against the selection captured when the drag started. */
+export function toggleMarqueeHits<T>(baseline: T[], hits: T[]): T[] {
+  const hit = new Set(hits)
+  const selected = new Set(baseline)
+  return [
+    ...baseline.filter(item => !hit.has(item)),
+    ...hits.filter(item => !selected.has(item)),
+  ]
+}
+
 export function applyCardMarqueeSelection(options: {
   baseline: number[]
   page: Array<{id: number}>
   hits: number[]
-  additive: boolean
+  toggle: boolean
+  /** Drop the whole previous set, including items that are not on this page. */
+  replaceAll?: boolean
 }): number[] {
-  const {baseline, page, hits, additive} = options
-  if (additive) return [...new Set([...baseline, ...hits])]
+  const {baseline, page, hits, toggle, replaceAll} = options
+  if (toggle) return toggleMarqueeHits(baseline, hits)
+  if (replaceAll) return [...new Set(hits)]
   return replacePageSelection(baseline, page, hits)
 }
 

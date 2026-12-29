@@ -1154,6 +1154,7 @@ export const CreateTagItemRequestSchema = z.object({
 export const CreateTagsRequestSchema = z.array(CreateTagItemRequestSchema).min(1)
 
 export const TagItemsRequestSchema = ItemsListRequestSchema.extend({
+  idsOnly: z.boolean().optional(),
   metaId: coercedId,
   search: z.string().optional(),
   query: z.string().optional(),

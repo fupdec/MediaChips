@@ -39,6 +39,7 @@ export type EventBusMap = {
   'folders:pending-add': string
   'folders:pending-edit': string
   'folders:pending-play': string
+  'folders:delete-selected': void
 } & Record<string, unknown>
 
 export type EventBusEvent = keyof EventBusMap

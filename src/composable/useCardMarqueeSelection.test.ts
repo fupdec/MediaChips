@@ -3,6 +3,7 @@ import {createApp, h, nextTick, ref, type App} from 'vue'
 import {createPinia, setActivePinia} from 'pinia'
 import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
+import {useFoldersBrowserFocus} from './useFoldersBrowserFocus'
 import {useCardMarqueeSelection} from './useCardMarqueeSelection'
 
 vi.mock('@/stores/app', () => ({useAppStore: () => ({mediaTypes: []})}))
@@ -57,6 +58,7 @@ function pointer(type: string, x: number, y: number, extras: PointerEventInit = 
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  useFoldersBrowserFocus().clearFocus()
   host = document.createElement('div')
   scroller = document.createElement('div')
   scroller.className = 'main-scroll'
@@ -102,18 +104,60 @@ describe('useCardMarqueeSelection', () => {
     const store = useItemsStore()
     expect(store.isSelect).toBe(true)
     expect(store.selection).toEqual([1, 2])
+    expect(store.selected_last).toBe(2)
+    expect(store.selectionAnchor).toBe(2)
+    expect(store.selectionTrail).toEqual([1, 2])
   })
 
-  it('adds to the previous selection when Cmd/Ctrl is held', async () => {
+  it('puts the cursor on the card a reverse drag reached last', async () => {
+    mountMarquee()
+    await nextTick()
+    scroller.dispatchEvent(pointer('pointerdown', 250, 90))
+    window.dispatchEvent(pointer('pointermove', 60, 90))
+    window.dispatchEvent(pointer('pointerup', 60, 90))
+
     const store = useItemsStore()
-    store.selection = [3]
+    expect(store.selection).toEqual([1, 2])
+    expect(store.selected_last).toBe(1)
+    expect(store.selectionTrail).toEqual([2, 1])
+  })
+
+  it('inverts hits when Cmd/Ctrl joins the drag', async () => {
+    const store = useItemsStore()
+    store.selection = [1, 3]
+    store.isSelect = true
+    mountMarquee()
+    await nextTick()
+    root.querySelector('.gap')!.dispatchEvent(pointer('pointerdown', 10, 10))
+    window.dispatchEvent(pointer('pointermove', 160, 90))
+    expect(store.selection).toEqual([1, 2])
+    window.dispatchEvent(pointer('pointermove', 160, 90, {ctrlKey: true}))
+    expect(store.selection).toEqual([3, 2])
+    window.dispatchEvent(pointer('pointerup', 160, 90, {ctrlKey: true}))
+    expect(store.selection).toEqual([3, 2])
+  })
+
+  it('holds other shortcuts until the marquee drag ends', async () => {
+    mountMarquee()
+    await nextTick()
+    root.querySelector('.gap')!.dispatchEvent(pointer('pointerdown', 10, 10))
+    window.dispatchEvent(pointer('pointermove', 160, 90))
+    const arrow = new KeyboardEvent('keydown', {key: 'ArrowRight', code: 'ArrowRight', cancelable: true})
+    window.dispatchEvent(arrow)
+    expect(arrow.defaultPrevented).toBe(true)
+    window.dispatchEvent(pointer('pointerup', 160, 90))
+  })
+
+  it('inverts already selected cards when Cmd/Ctrl is held', async () => {
+    const store = useItemsStore()
+    store.selection = [1, 3]
     store.isSelect = true
     mountMarquee()
     await nextTick()
     root.querySelector('.gap')!.dispatchEvent(pointer('pointerdown', 10, 10, {ctrlKey: true}))
     window.dispatchEvent(pointer('pointermove', 160, 90, {ctrlKey: true}))
     window.dispatchEvent(pointer('pointerup', 160, 90, {ctrlKey: true}))
-    expect(store.selection).toEqual([3, 1, 2])
+    expect(store.selection).toEqual([3, 2])
   })
 
   it('does not start a drag from a card or a tag chip on it', async () => {
@@ -183,6 +227,21 @@ describe('useCardMarqueeSelection', () => {
     window.dispatchEvent(pointer('pointerup', 10, 10))
     expect(store.selection).toEqual([3])
     expect(store.isSelect).toBe(false)
+  })
+
+  it('replaces a select-all set that includes items outside the page', async () => {
+    const store = useItemsStore()
+    store.itemsOnPage = [{id: 1}, {id: 2}, {id: 3}]
+    store.totalFiltered = 4
+    store.selection = [1, 2, 3, 9]
+    store.isSelect = true
+    mountMarquee()
+    await nextTick()
+    root.querySelector('.gap')!.dispatchEvent(pointer('pointerdown', 10, 10))
+    window.dispatchEvent(pointer('pointermove', 60, 90))
+    window.dispatchEvent(pointer('pointerup', 60, 90))
+    expect(store.selection).toEqual([1])
+    expect(store.isSelect).toBe(true)
   })
 
   it('does not clear the selection when a marquee drag finishes', async () => {
@@ -274,6 +333,7 @@ describe('useCardMarqueeSelection', () => {
     expect(store.selection).toEqual([3])
     expect(fs.selectedEntries.map(entry => entry.path)).toEqual(['/a', '/new.mp4'])
     expect(store.isSelect).toBe(true)
+    expect(useFoldersBrowserFocus().focused.value).toEqual({kind: 'pending', path: '/new.mp4'})
   })
 
   it('restores folder and media selection when Escape cancels a folder marquee', async () => {
@@ -286,6 +346,7 @@ describe('useCardMarqueeSelection', () => {
       {kind: 'media', id: 3},
     ]
     fs.setSelectedEntries([{kind: 'folder', path: '/keep', name: 'keep'}])
+    useFoldersBrowserFocus().setFocus({kind: 'folder', path: '/keep'})
     root.innerHTML = `
       <div class="items-page-grid">
         <div class="gap"></div>
@@ -304,6 +365,36 @@ describe('useCardMarqueeSelection', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', cancelable: true}))
     expect(store.selection).toEqual([9])
     expect(fs.selectedEntries.map(entry => entry.path)).toEqual(['/keep'])
+    expect(store.isSelect).toBe(true)
+    expect(useFoldersBrowserFocus().focused.value).toEqual({kind: 'folder', path: '/keep'})
+  })
+
+  it('inverts folder and media tiles when Cmd/Ctrl is held', async () => {
+    const store = useItemsStore()
+    const fs = useFsBrowseSelection()
+    store.selection = [3]
+    store.isSelect = true
+    fs.gridEntries = [
+      {kind: 'folder', path: '/a', name: 'a'},
+      {kind: 'media', id: 3},
+    ]
+    fs.setSelectedEntries([{kind: 'folder', path: '/a', name: 'a'}])
+    root.innerHTML = `
+      <div class="items-page-grid">
+        <div class="gap"></div>
+        <button class="folder-browse-tile" data-folder-path="/a"></button>
+        <div class="item" data-item-id="3"></div>
+      </div>
+    `
+    root.querySelector<HTMLElement>('[data-folder-path]')!.getBoundingClientRect = () => rect(20, 20, 80, 80)
+    root.querySelector<HTMLElement>('[data-item-id]')!.getBoundingClientRect = () => rect(90, 20, 150, 80)
+    mountMarquee('folders')
+    await nextTick()
+    root.querySelector('.gap')!.dispatchEvent(pointer('pointerdown', 10, 10, {ctrlKey: true}))
+    window.dispatchEvent(pointer('pointermove', 140, 70, {ctrlKey: true}))
+    window.dispatchEvent(pointer('pointerup', 140, 70, {ctrlKey: true}))
+    expect(store.selection).toEqual([])
+    expect(fs.selectedEntries).toEqual([])
     expect(store.isSelect).toBe(true)
   })
 

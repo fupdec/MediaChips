@@ -5,6 +5,7 @@ import {
   cardMarqueeAutoScrollDelta,
   cardMarqueeHits,
   cardMarqueeMovedEnough,
+  nextCardMarqueeTouchOrder,
   cardMarqueeRectsIntersect,
   collectFolderMarqueeTiles,
   collectMainMediaGridCards,
@@ -46,20 +47,39 @@ describe('card marquee geometry', () => {
     expect(hits).toEqual([1, 2])
   })
 
-  it('replaces the current page unless the gesture is additive', () => {
+  it('remembers the card nearest the pointer as the last one the rectangle reached', () => {
+    const rects = new Map([
+      [1, {left: 0, top: 0, right: 20, bottom: 20}],
+      [2, {left: 25, top: 0, right: 45, bottom: 20}],
+    ])
+    const first = nextCardMarqueeTouchOrder([], [1, 2], {x: 40, y: 10}, id => rects.get(id))
+    expect(first).toEqual([1, 2])
+    const reversed = nextCardMarqueeTouchOrder([2], [1, 2], {x: 5, y: 10}, id => rects.get(id))
+    expect(reversed).toEqual([2, 1])
+    expect(nextCardMarqueeTouchOrder(reversed, [2], {x: 30, y: 10}, id => rects.get(id))).toEqual([2])
+  })
+
+  it('replaces the current page unless the gesture toggles hits', () => {
     const page = [{id: 1}, {id: 2}, {id: 3}]
     expect(applyCardMarqueeSelection({
       baseline: [9, 1],
       page,
       hits: [2, 3],
-      additive: false,
+      toggle: false,
     })).toEqual([9, 2, 3])
     expect(applyCardMarqueeSelection({
       baseline: [9, 1],
       page,
+      hits: [1, 2],
+      toggle: true,
+    })).toEqual([9, 2])
+    expect(applyCardMarqueeSelection({
+      baseline: [9, 1, 2, 3],
+      page,
       hits: [2],
-      additive: true,
-    })).toEqual([9, 1, 2])
+      toggle: false,
+      replaceAll: true,
+    })).toEqual([2])
   })
 
   it('scrolls faster as the pointer sits closer to the edge', () => {

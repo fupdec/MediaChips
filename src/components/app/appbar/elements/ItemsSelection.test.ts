@@ -53,12 +53,12 @@ beforeEach(() => {
   })
 })
 
-it('keeps the count right after the exit button, also before anything is picked', async () => {
+it('keeps the count first, also before anything is picked', async () => {
   const {app, children} = mount()
-  expect(children().slice(0, 2)).toEqual(['appbar.buttons.unselect', '0'])
+  expect(children().slice(0, 2)).toEqual(['0', 'appbar.buttons.unselect'])
   mocks.items.selection = [1, 2]
   await nextTick()
-  expect(children().slice(0, 2)).toEqual(['appbar.buttons.unselect', '2'])
+  expect(children().slice(0, 2)).toEqual(['2', 'appbar.buttons.unselect'])
   app.unmount()
 })
 

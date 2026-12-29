@@ -2,8 +2,8 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {createPinia, setActivePinia} from 'pinia'
 import {useItemsStore} from './items'
 
-const mocks = vi.hoisted(() => ({getMediaIds: vi.fn()}))
-vi.mock('@/services/typedApi', () => ({typedApi: {getMediaIds: mocks.getMediaIds}}))
+const mocks = vi.hoisted(() => ({getMarkIds: vi.fn(), getMediaIds: vi.fn(), postItemsList: vi.fn()}))
+vi.mock('@/services/typedApi', () => ({typedApi: mocks}))
 vi.mock('@/stores/app', () => ({useAppStore: () => ({mediaTypes: []})}))
 
 beforeEach(() => {setActivePinia(createPinia()); vi.clearAllMocks()})
@@ -111,8 +111,23 @@ describe('shared selection actions', () => {
     store.toggleSelect(null, {id: 4})
     store.toggleSelect({shiftKey: true} as MouseEvent, {id: 1})
     expect(store.selection).toEqual([9, 4, 2, 3, 1])
+    expect(store.selected_last).toBe(1)
+    expect(store.selectionTrail).toEqual([9, 4, 2, 3, 1])
     store.selectRange(4, 2)
     expect(store.selection).toEqual([9, 4, 2])
+    expect(store.selected_last).toBe(2)
+    expect(store.selectionTrail).toEqual([9, 4, 2])
+  })
+
+  it('remembers a backward mouse range by the card where the gesture ended', () => {
+    const store = useItemsStore()
+    store.itemsOnPage = [{id: 1}, {id: 2}, {id: 3}, {id: 4}, {id: 5}]
+    store.isSelect = true
+    store.toggleSelect({} as MouseEvent, {id: 5})
+    store.toggleSelect({shiftKey: true} as MouseEvent, {id: 2})
+    expect(store.selection).toEqual([2, 3, 4, 5])
+    expect(store.selected_last).toBe(2)
+    expect(store.selectionTrail).toEqual([5, 4, 3, 2])
   })
 
   it('Ctrl+Shift adds a range without replacing independently selected files', () => {
@@ -124,6 +139,20 @@ describe('shared selection actions', () => {
     expect(store.selection).toEqual([4, 9, 1, 2])
   })
 
+  it('drops a select-all set when a marquee starts a new selection', () => {
+    const store = useItemsStore()
+    store.itemsOnPage = [{id: 1}, {id: 2}, {id: 3}]
+    store.totalFiltered = 5
+    store.selection = [1, 2, 3, 4, 5]
+    store.filterSelectionScope = {revision: 1, count: 5, filter: {}}
+    store.applyMarqueeSelection([2], [1, 2, 3, 4, 5])
+    expect(store.selection).toEqual([2])
+    expect(store.selected_last).toBe(2)
+    store.selection = [1, 2, 3, 4, 5]
+    store.applyMarqueeSelection([2], [1, 2, 3, 4, 5], true)
+    expect(store.selection).toEqual([1, 3, 4, 5])
+  })
+
   it('replaces the current page for a marquee and keeps other pages', () => {
     const store = useItemsStore()
     store.itemsOnPage = [{id: 1}, {id: 2}, {id: 3}]
@@ -131,8 +160,15 @@ describe('shared selection actions', () => {
     store.applyMarqueeSelection([2, 3], [9, 1])
     expect(store.selection).toEqual([9, 2, 3])
     expect(store.isSelect).toBe(true)
-    store.applyMarqueeSelection([3], [9, 1], true)
-    expect(store.selection).toEqual([9, 1, 3])
+    expect(store.selected_last).toBe(3)
+    expect(store.selectionAnchor).toBe(3)
+    expect(store.selectionTrail).toEqual([9, 2, 3])
+    store.applyMarqueeSelection([1, 3], [9, 1], true)
+    expect(store.selection).toEqual([9, 3])
+    store.applyMarqueeSelection([1, 2], [], false, [2, 1])
+    expect(store.selection).toEqual([1, 2])
+    expect(store.selected_last).toBe(1)
+    expect(store.selectionTrail).toEqual([2, 1])
   })
 
   it('does not invent a range across unloaded pages when the old anchor is absent', () => {
@@ -155,6 +191,22 @@ describe('shared selection actions', () => {
     resolve({data: {ids: [1, 2, 3]}})
     await pending
     expect(store.selection).toEqual([7])
+  })
+
+  it('selects matching tags beyond the loaded window', async () => {
+    const store = useItemsStore()
+    store.type = 'tag'
+    store.environment.meta_id = 17
+    store.entities = [{id: 2}]
+    store.namePrefix = 'A'
+    store.colorFilter = 'none'
+    mocks.postItemsList.mockResolvedValue({data: {items: [{id: 1}, {id: 2}, {id: 3}]}})
+    await store.selectAllFiltered()
+    expect(mocks.postItemsList).toHaveBeenCalledWith('/api/tag/items/', expect.objectContaining({
+      metaId: 17, namePrefix: 'A', colorFilter: 'none', idsOnly: true,
+    }))
+    expect(store.selection).toEqual([1, 2, 3])
+    expect(store.isSelect).toBe(true)
   })
 
   it('uses filter join mode and limits select-all to an explicit search scope', async () => {

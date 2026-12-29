@@ -19,6 +19,8 @@ import {
 } from '@/composable/useBrowserLayoutHotkeys'
 import {isBlockingOverlayOpen, isTypingTarget} from '@/utils/keyboardTarget'
 import {useFoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
+import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
+import {useEventBus} from '@/utils/eventBus'
 
 function scrollItemIntoView(el: HTMLElement) {
   el.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'})
@@ -38,6 +40,8 @@ export function useItemsSelectionHotkeys(options?: {
   const itemsStore = useItemsStore()
   const playerStore = usePlayerStore()
   const contextMenuStore = useContextMenu()
+  const fsSelection = useFsBrowseSelection()
+  const eventBus = useEventBus()
   const {focused: foldersFocus, setFocus: setFoldersFocus} = useFoldersBrowserFocus()
 
   function onFoldersPage() {
@@ -318,6 +322,12 @@ export function useItemsSelectionHotkeys(options?: {
         return
       case 'Delete':
       case 'Backspace':
+        // Folder tiles live outside itemsStore.selection; Delete still has to reach them.
+        if (onFoldersPage() && fsSelection.selectedCount > 0 && !itemsStore.selection.length) {
+          event.preventDefault()
+          eventBus.emit('folders:delete-selected')
+          return
+        }
         if (!itemsStore.selection.length) return
         event.preventDefault()
         options?.onDelete?.()

@@ -2473,6 +2473,7 @@ onMounted(() => {
   eventBus.on('folders:go-up', goUp)
   eventBus.on('folders:history-back', goHistoryBack)
   eventBus.on('folders:history-forward', goHistoryForward)
+  eventBus.on('folders:delete-selected', () => { void onDeleteSelected() })
   const restoredPath = resolveSavedPath(savedFoldersPageState)
   if (!pathFromQuery.value && restoredPath) {
     // Keep the library-roots entry from the immediate path watch so Back works.

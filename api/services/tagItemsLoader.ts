@@ -46,6 +46,7 @@ import {
 } from '../../shared/tagColorFilter'
 
 export interface TagLoadOptions {
+  idsOnly?: boolean
   metaId: number
   ids?: number[]
   filters?: FilterLike[]
@@ -387,11 +388,11 @@ async function loadTagItemsSql(db: ApiDb, options: TagLoadOptions) {
   }
 
   const tagsRepo = createTagsRepository(db.drizzle, db.sqlite)
-  const rawRows = pageIds.length
+  const rawRows = !options.idsOnly && pageIds.length
     ? tagsRepo.getItemsForMeta(metaId, pageIds) as DbItemRow[]
     : []
   const orderedRows = orderRowsByIds(rawRows, pageIds)
-  const items = parseItemsFromDb(orderedRows)
+  const items = options.idsOnly ? pageIds.map(id => ({id})) : parseItemsFromDb(orderedRows)
 
   return assembleTagListResult({
     items,
@@ -519,7 +520,7 @@ async function loadTagItemsLegacy(
   }
 
   return assembleTagListResult({
-    items: pageItems,
+    items: options.idsOnly ? pageItems.map(item => ({id: Number(item.id)})) : pageItems,
     totalUnfiltered,
     totalFiltered,
     groups,

@@ -24,6 +24,14 @@ describe('tag totals with aggregate sorting', () => {
   })
   afterAll(() => closeTestDb(db))
 
+  it('returns only ids across all pages for matching tags', async () => {
+    const result = await loadTagItems(db, {
+      metaId: 17, idsOnly: true, skipTotals: true, sortBy: 'name', direction: 'asc',
+      filters: [{param: 18, type: 'array', cond: 'in', val: [10], active: true}],
+    })
+    expect(result.items).toEqual([{id: 2}, {id: 3}, {id: 1}])
+  })
+
   it.each([
     {sortBy: 'mediaCount', ids: [1, 2, 3]},
     {sortBy: 'videoCount', ids: [1, 2, 3]},

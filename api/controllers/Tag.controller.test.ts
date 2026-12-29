@@ -141,6 +141,7 @@ describe('Tag.controller', () => {
     expect(loadTagItems).toHaveBeenCalledWith(expect.anything(), {
       metaId: 3,
       ids: [10, 11],
+      idsOnly: false,
       filters: [],
       filtersJoin: 'and',
       sortBy: 'name',

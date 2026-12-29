@@ -5,6 +5,7 @@ import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection} from '@/stores/fsBrowseSelection'
 import {useItemsSelectionHotkeys} from './useItemsSelectionHotkeys'
 import {useFoldersBrowserFocus} from './useFoldersBrowserFocus'
+import {eventBus} from '@/utils/eventBus'
 
 const mocks = vi.hoisted(() => ({route: {} as any}))
 vi.mock('vue-router', async importOriginal => ({...await importOriginal<typeof import('vue-router')>(), useRouter: () => ({currentRoute: mocks.route})}))
@@ -77,5 +78,28 @@ describe('selection keyboard parity', () => {
     key('KeyA', {ctrlKey: true})
     expect(store.selection).toEqual([5])
     expect(useFsBrowseSelection().selectedCount).toBe(2)
+  })
+
+  it('moves the cursor from the card a marquee left under it', () => {
+    const store = useItemsStore()
+    store.itemsOnPage = [{id: 1}, {id: 2}, {id: 3}]
+    store.applyMarqueeSelection([1, 2], [])
+    mount()
+    key('ArrowRight')
+    expect(store.selected_last).toBe(3)
+    expect(store.selection).toEqual([1, 2])
+  })
+
+  it('deletes a folder-only selection with Delete', () => {
+    mocks.route.value = {path: '/folders'}
+    const store = useItemsStore()
+    store.isSelect = true
+    useFsBrowseSelection().setSelectedEntries([{kind: 'folder', path: '/folder', name: 'folder'}])
+    const seen = vi.fn()
+    eventBus.$on('folders:delete-selected', seen)
+    mount()
+    expect(key('Delete').defaultPrevented).toBe(true)
+    expect(seen).toHaveBeenCalledTimes(1)
+    eventBus.$off('folders:delete-selected', seen)
   })
 })

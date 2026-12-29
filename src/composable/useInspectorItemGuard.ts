@@ -31,6 +31,7 @@ export function useInspectorItemGuard(opts: {
   }
   const readSelection = () => ({
     selection: [...items.selection],
+    selectionTrail: [...items.selectionTrail],
     selectedLast: items.selected_last,
     anchor: items.selectionAnchor,
     isSelect: items.isSelect,
@@ -104,6 +105,7 @@ export function useInspectorItemGuard(opts: {
     if (pending.value) {
       items.selectionRevision++
       items.selection = settled.selection.filter(isLeft)
+      items.selectionTrail = settled.selectionTrail.filter(isLeft)
       items.selected_last = settled.selectedLast
       items.selectionAnchor = settled.anchor
       items.isSelect = settled.isSelect

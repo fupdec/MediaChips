@@ -1,14 +1,7 @@
 <template>
   <div ref="barEl" class="items-selection d-flex align-center flex-nowrap" style="height: 40px;">
-    <AppBarButton
-      :icon="xs ? 'close' : 'select-off'"
-      :text="t('appbar.buttons.unselect')"
-      :action="toggleSelect"
-      :icon-only="iconOnly"
-    />
-
     <!-- Only the count on the chip; the full wording (with size) is in the tooltip.
-         Next to the exit button: the end of the row is clipped when the header is narrow.
+         First in the row: a narrow header clips the end, and the count stays visible.
          Shown with 0 too, so that the first pick does not move the buttons. -->
     <v-chip
       class="items-selection__count"
@@ -21,6 +14,13 @@
       {{ selectedCount }}
       <v-tooltip activator="parent" location="bottom">{{ selectedText }}</v-tooltip>
     </v-chip>
+
+    <AppBarButton
+      :icon="xs ? 'close' : 'select-off'"
+      :text="t('appbar.buttons.unselect')"
+      :action="toggleSelect"
+      :icon-only="iconOnly"
+    />
 
     <!-- Secondary commands leave the bar when the header is narrow; full labels stay in More. -->
     <AppBarButton
@@ -378,7 +378,7 @@ async function selectAll() {
 
 .items-selection__count {
   flex-shrink: 0;
-  margin-inline-start: 4px;
+  margin-inline-end: 4px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   /* Opaque base so the blurred cards under the app bar don't show through the tonal tint. */

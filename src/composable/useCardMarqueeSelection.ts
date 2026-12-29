@@ -3,6 +3,7 @@ import {useItemsStore} from '@/stores/items'
 import {useFsBrowseSelection, type SelectedFsEntry} from '@/stores/fsBrowseSelection'
 import {usePlayerStore} from '@/stores/player'
 import {useContextMenu} from '@/stores/contextMenu'
+import {useFoldersBrowserFocus, type FoldersBrowserFocus} from '@/composable/useFoldersBrowserFocus'
 import {applyMixedMarqueeSelection} from '@/composable/mixedGridSelection'
 import {getMainScrollEl} from '@/utils/mainScroll'
 import {contentHeaderCover} from '@/composable/contentHeader'
@@ -21,6 +22,7 @@ import {
   contentRectToClient,
   elementContentRect,
   mixedMarqueeKey,
+  nextCardMarqueeTouchOrder,
   normalizeCardMarqueeRect,
   resolveMarqueeRoot,
   type CardMarqueePoint,
@@ -29,7 +31,7 @@ import {
 
 type MarqueeSession = {
   pointerId: number
-  additive: boolean
+  toggle: boolean
   startClient: CardMarqueePoint
   currentClient: CardMarqueePoint
   startContent: CardMarqueePoint
@@ -38,8 +40,12 @@ type MarqueeSession = {
   wasSelect: boolean
   selectedLast: number | null
   selectionAnchor: number | null
+  selectionTrail: number[]
+  folderFocus: FoldersBrowserFocus
   rectCache: Map<number, CardMarqueeRect>
   folderRectCache: Map<string, CardMarqueeRect>
+  touchOrder: number[]
+  folderTouchOrder: string[]
   dragging: boolean
 }
 
@@ -47,6 +53,7 @@ type MarqueeSession = {
  * Drag a rectangle from empty space in the main window to select cards, tags or folder tiles.
  * Starts only with a mouse or pen. Cards keep click, file drag-out and tag-chip drag.
  * In select mode a short click on that empty space clears the selection and leaves the mode on.
+ * Cmd/Ctrl inverts the cards the rectangle touches against the selection at drag start.
  */
 export function useCardMarqueeSelection(options: {
   root: Ref<unknown>
@@ -57,6 +64,7 @@ export function useCardMarqueeSelection(options: {
   const fsSelection = useFsBrowseSelection()
   const playerStore = usePlayerStore()
   const contextMenuStore = useContextMenu()
+  const foldersFocus = useFoldersBrowserFocus()
 
   function foldersSurface() {
     return toValue(options.surface) === 'folders'
@@ -156,17 +164,33 @@ export function useCardMarqueeSelection(options: {
       end.y,
     )
     clientRect.value = contentRectToClient(content, scroller)
+    const pointer = clientPointToContent(current.currentClient.x, current.currentClient.y, scroller)
     if (foldersSurface()) {
+      const hits = currentFolderHits(root, scroller, current)
+      current.folderTouchOrder = nextCardMarqueeTouchOrder(
+        current.folderTouchOrder,
+        hits.map(mixedMarqueeKey),
+        pointer,
+        key => current.folderRectCache.get(key),
+      )
+      const byKey = new Map(hits.map(entry => [mixedMarqueeKey(entry), entry]))
       applyMixedMarqueeSelection(
-        currentFolderHits(root, scroller, current),
+        hits,
         current.baseline,
         current.baselineFs,
-        current.additive,
+        current.toggle,
+        current.folderTouchOrder.map(key => byKey.get(key)).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)),
       )
       return
     }
     const hits = currentHits(root, scroller, current)
-    itemsStore.applyMarqueeSelection(hits, current.baseline, current.additive)
+    current.touchOrder = nextCardMarqueeTouchOrder(
+      current.touchOrder,
+      hits,
+      pointer,
+      id => current.rectCache.get(id),
+    )
+    itemsStore.applyMarqueeSelection(hits, current.baseline, current.toggle, current.touchOrder)
   }
 
   function restore(current: MarqueeSession) {
@@ -175,7 +199,11 @@ export function useCardMarqueeSelection(options: {
     itemsStore.isSelect = current.wasSelect
     itemsStore.selected_last = current.selectedLast
     itemsStore.selectionAnchor = current.selectionAnchor
-    if (foldersSurface()) fsSelection.setSelectedEntries([...current.baselineFs])
+    itemsStore.selectionTrail = [...current.selectionTrail]
+    if (foldersSurface()) {
+      fsSelection.setSelectedEntries([...current.baselineFs])
+      foldersFocus.setFocus(current.folderFocus)
+    }
   }
 
   function stopAutoScroll() {
@@ -217,6 +245,7 @@ export function useCardMarqueeSelection(options: {
     window.removeEventListener('pointerup', onPointerUp, true)
     window.removeEventListener('pointercancel', onPointerCancel, true)
     window.removeEventListener('keydown', onKeyDown, true)
+    window.removeEventListener('keyup', onKeyUp, true)
     window.removeEventListener('scroll', onScroll, true)
     window.removeEventListener('dragstart', onDragStart, true)
   }
@@ -243,9 +272,20 @@ export function useCardMarqueeSelection(options: {
     if (surface?.hasPointerCapture?.(current.pointerId)) surface.releasePointerCapture(current.pointerId)
   }
 
+  function readToggle(event: {ctrlKey: boolean, metaKey: boolean}) {
+    return event.ctrlKey || event.metaKey
+  }
+
+  function repaint() {
+    const root = cardsRoot()
+    const scroller = scrollEl()
+    if (session && root && scroller) paint(root, scroller, session)
+  }
+
   function onPointerMove(event: PointerEvent) {
     if (!session || event.pointerId !== session.pointerId) return
     session.currentClient = {x: event.clientX, y: event.clientY}
+    session.toggle = readToggle(event)
     if (!session.dragging) {
       if (!cardMarqueeMovedEnough(session.startClient, session.currentClient)) return
       session.dragging = true
@@ -263,6 +303,7 @@ export function useCardMarqueeSelection(options: {
   function onPointerUp(event: PointerEvent) {
     if (!session || event.pointerId !== session.pointerId) return
     session.currentClient = {x: event.clientX, y: event.clientY}
+    session.toggle = readToggle(event)
     if (session.dragging) {
       const root = cardsRoot()
       const scroller = scrollEl()
@@ -290,9 +331,29 @@ export function useCardMarqueeSelection(options: {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || !session) return
+    if (!session) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      finish(false)
+      return
+    }
+    if (!session.dragging) return
+    // Cmd/Ctrl can join or leave the drag; other shortcuts wait until the button is released.
+    if (event.key === 'Meta' || event.key === 'Control') {
+      session.toggle = true
+      repaint()
+      return
+    }
+    if (event.key === 'Shift' || event.key === 'Alt') return
     event.preventDefault()
-    finish(false)
+    event.stopPropagation()
+  }
+
+  function onKeyUp(event: KeyboardEvent) {
+    if (!session?.dragging) return
+    if (event.key !== 'Meta' && event.key !== 'Control') return
+    session.toggle = readToggle(event)
+    repaint()
   }
 
   function onPointerDown(event: PointerEvent) {
@@ -300,7 +361,7 @@ export function useCardMarqueeSelection(options: {
     if (!scroller || session || !canBegin(event, scroller)) return
     session = {
       pointerId: event.pointerId,
-      additive: event.ctrlKey || event.metaKey,
+      toggle: event.ctrlKey || event.metaKey,
       startClient: {x: event.clientX, y: event.clientY},
       currentClient: {x: event.clientX, y: event.clientY},
       startContent: clientPointToContent(event.clientX, event.clientY, scroller),
@@ -309,14 +370,19 @@ export function useCardMarqueeSelection(options: {
       wasSelect: itemsStore.isSelect,
       selectedLast: itemsStore.selected_last,
       selectionAnchor: itemsStore.selectionAnchor,
+      selectionTrail: [...itemsStore.selectionTrail],
+      folderFocus: foldersFocus.focused.value,
       rectCache: new Map(),
       folderRectCache: new Map(),
+      touchOrder: [],
+      folderTouchOrder: [],
       dragging: false,
     }
     window.addEventListener('pointermove', onPointerMove, true)
     window.addEventListener('pointerup', onPointerUp, true)
     window.addEventListener('pointercancel', onPointerCancel, true)
     window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('keyup', onKeyUp, true)
     window.addEventListener('scroll', onScroll, true)
     window.addEventListener('dragstart', onDragStart, true)
   }
