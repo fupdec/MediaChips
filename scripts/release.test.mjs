@@ -29,6 +29,12 @@ test('release requires reusable CI and all platform builds, with scoped download
   assert.equal(release.jobs.checks.uses, './.github/workflows/ci.yml')
   assert.deepEqual(release.jobs.build.needs, ['checks', 'mpv-x64'])
   assert.equal(release.jobs['mpv-x64'].needs, 'checks')
+  // Homebrew has no Intel bottles: `brew install mpv` would compile for hours and time out.
+  const mpvSteps = release.jobs['mpv-x64'].steps
+  assert.ok(!mpvSteps.some(step => step.run?.includes('brew ')))
+  const mpvSource = mpvSteps.find(step => step.env?.MPV_ASSET)
+  assert.match(mpvSource.env.MPV_SHA256, /^[0-9a-f]{64}$/)
+  assert.match(mpvSource.run, /shasum -a 256 -c/)
   assert.deepEqual(release.jobs.publish.needs, ['checks', 'build'])
   assert.equal(release.concurrency['cancel-in-progress'], false)
   assert.equal(release.concurrency.group, 'release-${{ github.ref }}')

@@ -36,6 +36,11 @@ and `spctl`. Without `MAC_CSC_LINK` the macOS build stays ad-hoc with a warning;
 a certificate without the API key fails the job instead of shipping an
 un-notarized signed build.
 
+Homebrew has no Intel macOS bottles any more, so the `mpv-x64` job takes the Intel
+libmpv libraries from the published 3.4.1 Intel zip, pinned by SHA-256, and builds
+only the player addon from the released commit. Keep the 3.4.1 release and its
+assets. Apple Silicon still uses the current Homebrew mpv.
+
 ## CI and publication
 
 Windows releases currently require manual installation. Before running an installer,

@@ -17,12 +17,13 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
 
-  # Homebrew no longer installs under Rosetta, so the Intel libmpv bundle is built on a native Intel runner.
+  # Homebrew has no Intel macOS bottles any more and compiling mpv with its dependencies takes hours, so the
+  # Intel libraries come from our own 3.4.1 release (pinned by hash). The addon is built from this commit.
   mpv-x64:
     name: Bundle libmpv for macOS Intel
     needs: checks
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 20
     permissions:
       contents: read
 
@@ -38,10 +39,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install libmpv
+      - name: Download the pinned Intel libmpv
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MPV_RELEASE: v3.4.1
+          MPV_ASSET: MediaChips.v3.4.1.Mac.x64.zip
+          MPV_SHA256: 04f9f7950e4df84fa871d9b83bcf7ded452d91227a239cea6d8fd93d9555a64d
         run: |
-          brew install mpv
-          test -f /usr/local/lib/libmpv.2.dylib
+          gh release download "$MPV_RELEASE" --repo "$GITHUB_REPOSITORY" --pattern "$MPV_ASSET" --dir "$RUNNER_TEMP"
+          echo "$MPV_SHA256  $RUNNER_TEMP/$MPV_ASSET" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/$MPV_ASSET" 'MediaChips.app/Contents/Resources/mpv/*' -d "$RUNNER_TEMP/mpv-source"
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -49,7 +56,10 @@ jobs:
       - name: Build the addon and bundle libmpv
         run: |
           npm run spike:mpv-native:build
-          node scripts/bundle-libmpv.mjs --arch x64
+          node scripts/bundle-libmpv.mjs --arch x64 --lib "$RUNNER_TEMP/mpv-source/MediaChips.app/Contents/Resources/mpv/libmpv.2.dylib"
+          # Loading it proves that every dependency resolves inside the bundle.
+          python3 -c "import ctypes; print('libmpv client API', hex(ctypes.CDLL('.mpv-build/x64/libmpv.2.dylib').mpv_client_api_version()))"
+          node -e "require('./.mpv-build/x64/mpvview.node')"
           # tar keeps modes and symlinks that an artifact zip would drop.
           tar -C .mpv-build -czf mpv-x64.tar.gz x64
           ls -la mpv-x64.tar.gz
