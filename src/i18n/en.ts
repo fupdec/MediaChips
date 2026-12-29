@@ -2901,6 +2901,7 @@ const en = {
     mix_example_vibe: 'beach sunset',
   },
   markers: {
+    bulk_hint: 'Blank text keeps existing text. Choosing an icon replaces the marker type and removes its tag. Choosing a tag replaces the text and icon and adds the tag to the videos.',
     on_media: 'Markers',
     no_markers_add_first: 'No markers yet. Add them in the player first.',
     no_markers_title: 'No markers yet',

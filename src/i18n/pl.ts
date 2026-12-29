@@ -5289,6 +5289,7 @@ const pl = {
     setup_error_text: 'Sprawdź klucz API i spróbuj ponownie.',
   },
   markers: {
+    bulk_hint: 'Puste pole zachowuje tekst. Ikona zmienia typ znacznika i usuwa jego tag. Tag zastępuje tekst i ikonę oraz jest dodawany do filmów.',
     on_media: 'Znaczniki',
     no_markers_add_first: 'Brak znaczników. Najpierw dodaj je w odtwarzaczu.',
     no_markers_title: 'Brak znaczników',

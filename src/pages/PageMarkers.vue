@@ -240,18 +240,30 @@
       </div>
     </PageControlDeck>
 
+    <Teleport to="body">
+      <div v-if="marqueeActive" class="card-marquee" :style="boxStyle" aria-hidden="true"/>
+    </Teleport>
+    <DialogBulkMarks
+      v-if="dialogsStore.bulkMarkIds.length"
+      :ids="dialogsStore.bulkMarkIds"
+      @close="dialogsStore.bulkMarkIds = []"
+      @saved="onBulkSaved"
+    />
+
     <Loading v-if="marksStore.isLoading"/>
 
     <div
       v-else-if="marksStore.marksOnPage.length"
       ref="gridRef"
-      class="markers-grid"
+      class="markers-grid items-page-grid"
       :style="gridStyle"
     >
       <div
         v-for="mark in marksStore.marksOnPage"
         :key="mark.id"
         class="markers-grid__cell"
+        :data-item-id="mark.id"
+        @click.capture="onModifiedClick($event, Number(mark.id))"
       >
         <ItemMarker
           :mark="mark"
@@ -498,6 +510,9 @@ import useMarkImageGenerator from '@/composable/GeneratingThumbsForMarks'
 import PageControlDeck from '@/components/elements/PageControlDeck.vue'
 import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
 import {useMainScrollOverflow} from '@/composable/useMainScrollOverflow'
+import {useDialogsStore} from '@/stores/dialogs'
+import {useCardMarqueeSelection} from '@/composable/useCardMarqueeSelection'
+import DialogBulkMarks from '@/components/dialogs/DialogBulkMarks.vue'
 import ItemMarker from '@/components/items/ItemMarker.vue'
 import PillSlider from '@/components/ui/PillSlider.vue'
 import Loading from '@/components/elements/Loading.vue'
@@ -520,6 +535,7 @@ const router = useRouter()
 const {smAndDown} = useDisplay()
 const marksStore = useMarksStore()
 const appStore = useAppStore()
+const dialogsStore = useDialogsStore()
 const itemsStore = useItemsStore()
 const playerStore = usePlayerStore()
 const eventBus = useEventBus()
@@ -610,6 +626,25 @@ const reelThumbUrls = ref(new Map<number, string>())
 const lastSelectedId = ref<number | null>(null)
 /** Clip Studio selection / reel mode (checkboxes + locked clips-only). */
 const clipStudioMode = ref(false)
+const {active: marqueeActive, boxStyle} = useCardMarqueeSelection({
+  root: gridRef,
+  enabled: computed(() => Boolean(gridRef.value) && !clipStudioMode.value),
+})
+
+function onModifiedClick(event: MouseEvent, id: number) {
+  if (clipStudioMode.value || !(event.ctrlKey || event.metaKey || event.shiftKey)) return
+  event.stopPropagation()
+  event.preventDefault()
+  itemsStore.toggleSelect(event, {id})
+}
+
+async function onBulkSaved() {
+  dialogsStore.bulkMarkIds = []
+  itemsStore.clearSelection()
+  await marksStore.loadFilterMetas()
+  await onMarkersReload()
+}
+
 /** Visual mode for reel controls; play/export always follow tray (`selection`) order. */
 const clipSort = ref<'selection' | 'shuffle'>('selection')
 const playingClips = ref(false)
@@ -831,7 +866,7 @@ function reelClipDuration(mark: MarkItem): string {
 }
 
 function onSelectionKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
+  if (dialogsStore.bulkMarkIds.length || event.key !== 'Escape') return
   const target = event.target as HTMLElement | null
   if (target?.closest?.('input, textarea, [contenteditable="true"]')) return
   if (itemsStore.isSelect) {
@@ -1005,6 +1040,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onSelectionKeydown)
+  dialogsStore.bulkMarkIds = []
   eventBus.off('markers:reload', onMarkersReload)
   if (itemsStore.type === 'mark') {
     itemsStore.clearSelection()
@@ -1381,5 +1417,14 @@ onBeforeUnmount(() => {
 .markers-selection-leave-to {
   opacity: 0;
   transform: translateY(10px);
+}
+.card-marquee {
+  position: fixed;
+  z-index: 18;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.14);
+  border-radius: 2px;
 }
 </style>

@@ -5289,6 +5289,7 @@ const tw = {
     setup_error_text: '請檢查 API 金鑰後再試一次。',
   },
   markers: {
+    bulk_hint: '留空可保留原文。選擇圖示會變更標記類型並移除其標籤。選擇標籤會取代文字和圖示，並將標籤加入影片。',
     on_media: '標記',
     no_markers_add_first: '尚無標記。請先在播放器中新增。',
     no_markers_title: '尚無標記',

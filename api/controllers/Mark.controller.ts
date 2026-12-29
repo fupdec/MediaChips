@@ -1,3 +1,5 @@
+import type {BulkMarksRequest} from '../../shared/bulkMarks'
+import {FAVORITE_MARK_ICON} from '../../shared/markIcons'
 import type { ApiDb } from '../types/db'
 import { sendBadRequest, sendControllerError, sendCreated, sendNotFound, sendOk } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
@@ -5,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { createMarksRepository } from '../db/repositories/marks'
 import { createTagsInMediaRepository } from '../db/repositories/tagsInMedia'
 import { tags } from '../db/schema/tags'
+import {queryMarkPageIds} from '../services/markItemsSql'
 import { getMarkFilterMetas, loadMarkItems } from '../services/markItemsLoader'
 import { resolveMarkChaptersForPath } from '../services/markChaptersForPath'
 import { deleteMarkGeneratedAsset } from '../services/localAssetCleanup'
@@ -134,6 +137,14 @@ export default function (db: ApiDb) {
     }
   };
 
+  const getIds = (req: ApiRequest, res: ApiResponse) => {
+    try {
+      sendOk(res, {ids: queryMarkPageIds(db, req.body, 'all')})
+    } catch (err) {
+      sendControllerError(res, err, 'Failed to select markers.')
+    }
+  }
+
   const getItems = function (req: ApiRequest, res: ApiResponse) {
     loadMarkItems(db, req.body || {})
       .then((data: unknown) => {
@@ -152,6 +163,20 @@ export default function (db: ApiDb) {
       .catch((err: unknown) => {
         sendControllerError(res, err, 'Some error occurred while performing query.')
       })
+  }
+
+  const bulkEdit = (req: ApiRequest, res: ApiResponse) => {
+    try {
+      const {ids, tagId, text, icon} = getRequestBody<BulkMarksRequest>(req)
+      marksRepo.updateSelected(ids, tagId
+        ? {type: 'meta', tagId, text: null, icon: null}
+        : icon
+          ? {type: icon === FAVORITE_MARK_ICON ? 'favorite' : 'bookmark', icon, tagId: null, text}
+          : {text})
+      sendOk(res, {count: new Set(ids).size})
+    } catch (err) {
+      sendControllerError(res, err, 'Failed to update markers.')
+    }
   }
 
   const updateOne = function (req: ApiRequest, res: ApiResponse) {
@@ -302,11 +327,13 @@ export default function (db: ApiDb) {
 
   return {
     create,
+    bulkEdit,
     updateOne,
     getClips,
     findAllForVideo,
     findChaptersByPath,
     findAll,
+    getIds,
     getItems,
     getFilterMetas,
     deleteOne,

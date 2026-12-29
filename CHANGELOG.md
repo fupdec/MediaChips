@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Custom library sections can use video, image, audio, text or comic processing, or open files in the default system app.
 - The inspector can edit a tag’s main image the same way it already edits a video thumbnail.
+
+- Select markers with a drag rectangle or modifier clicks and edit their text, icon or tag together.
+
 - Bulk editing now shows expandable field summaries with search and a filter for changed fields.
 - Right-click the inspector sticker pile to open the selection context menu without zooming a grid card. Dragging the pile, or any selected card, carries the whole selection: tag cards drop every selected tag onto the tray or another card, and the drag preview is a pile of stickers instead of one card.
 - On media card grids, tag pages and the folder browser, drag a rectangle from empty space in the main window to select items. Hold Cmd/Ctrl to invert the items the rectangle touches. A drag that starts on a card still moves the file or a tag chip. While dragging, the pointer stays the default arrow. In selection mode, a click on empty space clears the selection and leaves the mode on. On virtual grids, the rectangle also selects items that are not currently mounted. On the folder page the rectangle selects folders, files and media together. After the drag, the selection cursor stays on the last item and the selection shortcuts keep working, including Delete for selected folders and files.
@@ -25,10 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dialog for adding a media type shows how files open as cards with descriptions, keeps the icon next to the name and suggests extensions for the chosen kind. Editing a custom media type uses the same cards; built-in types no longer show this choice. The icon button sits before the name there too.
 - The dialog for a metadata field or tag category uses the same layout: the icon before the name, outlined fields and field types as cards with descriptions. An icon you picked stays when you change the type.
 - Media types in Settings are shown as cards with their icon and extensions, and types hidden in the navbar are marked.
+
 - The inspector no longer shows the tag picture slot and size under the preview.
+
 - In the inspector, only stickers without previews fade with depth. They use muted three-color gradients.
 - Removed the top padding from the sticker pile in the inspector.
 - Bulk editing groups search and filters with the tabs and shows wide tabs for choosing an operation beside each expanded field name. Value inputs and rating adjustments appear below the operation tabs.
+
 - The inspector uses a shorter selection pile for wide previews and keeps the full height for portrait previews.
 - In selection mode the count of selected items sits first on the toolbar, before Unselect.
 - When one item is open in the inspector, the preview uses the same card crop and missing-picture tile as the card: letterbox or fill by type and view, initials for a tag, or the media type icon.
@@ -40,7 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File cards show the full icon and extension. Import updates section counts immediately and respects the selected sections when extensions overlap. Pressing Enter adds extensions in both media type dialogs.
 - The zoomed context menu now shows sticker thumbnails even when selected cards have scrolled out of the grid.
+
 - Select all now includes matching tags on other pages and beyond the loaded scroll window.
+
 - After Select all, a new selection rectangle replaces that whole set. Items that were selected on other pages or outside the loaded window no longer stay selected.
 - The inspector pile puts the last card you actually selected on top, including a mouse range or a marquee dragged backward. The selection list itself can still follow the grid order.
 - Inspector stickers show the card picture again. The preview frame keeps the card crop instead of collapsing.

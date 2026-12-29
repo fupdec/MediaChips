@@ -2198,6 +2198,7 @@ const fr = {
     mix_example_vibe: 'coucher de soleil plage',
   },
   markers: {
+    bulk_hint: 'Un champ vide conserve le texte. Une icône change le type et retire le tag du marqueur. Un tag remplace le texte et l’icône et est ajouté aux vidéos.',
     on_media: 'Marqueurs',
     no_markers_add_first: 'Pas encore de marqueurs. Ajoutez-les d’abord dans le lecteur.',
     no_markers_title: 'Aucun marqueur pour l\'instant',

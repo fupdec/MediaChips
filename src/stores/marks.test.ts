@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { typedApi } from '@/services/typedApi'
 import { useMarksStore } from './marks'
 
-vi.mock('@/services/typedApi', () => ({ typedApi: { postMarkItems: vi.fn() } }))
+vi.mock('@/services/typedApi', () => ({ typedApi: { postMarkItems: vi.fn(), getMarkFilterMetas: vi.fn() } }))
 
 function deferredResponse() {
   let resolve!: (value: ReturnType<typeof response>) => void
@@ -23,6 +23,17 @@ describe('marks loading', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
+  })
+
+  it('includes new tag categories after an edit only when all types were enabled', async () => {
+    const store = useMarksStore()
+    store.selectedTypes = store.getDefaultTypes()
+    vi.mocked(typedApi.getMarkFilterMetas).mockResolvedValue({data: [{id: 4}]} as never)
+    await store.loadFilterMetas()
+    expect(store.selectedTypes).toContain('4')
+    store.selectedTypes = ['bookmark']
+    await store.loadFilterMetas()
+    expect(store.selectedTypes).toEqual(['bookmark'])
   })
 
   it('cancels superseded searches and ignores their late responses', async () => {

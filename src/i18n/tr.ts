@@ -5289,6 +5289,7 @@ const tr = {
     setup_error_text: 'API anahtarınızı kontrol edip yeniden deneyin.',
   },
   markers: {
+    bulk_hint: 'Boş alan metni korur. Simge seçmek işaretçi türünü değiştirir ve etiketini kaldırır. Etiket metin ve simgenin yerini alır ve videolara eklenir.',
     on_media: 'İşaretçiler',
     no_markers_add_first: 'Henüz işaretçi yok. Önce oynatıcıda ekleyin.',
     no_markers_title: 'Henüz işaretçi yok',

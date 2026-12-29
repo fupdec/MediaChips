@@ -24,6 +24,15 @@ export const useMarksStore = defineStore('marks', {
   }),
 
   getters: {
+    listOptions(state) {
+      return {
+        types: [...state.selectedTypes],
+        sortBy: state.sortBy,
+        sortDir: state.sortDir,
+        search: state.search,
+        clipsOnly: state.clipsOnly,
+      }
+    },
     hasMore(state): boolean {
       return state.marksOnPage.length < state.totalFiltered
     },
@@ -40,11 +49,13 @@ export const useMarksStore = defineStore('marks', {
     },
 
     async loadFilterMetas() {
+      const previous = this.getDefaultTypes(this.filterMetas)
+      const wasAll = previous.every(type => this.selectedTypes.includes(type))
       const response = await typedApi.getMarkFilterMetas()
       this.filterMetas = response.data || []
 
       const defaults = this.getDefaultTypes(this.filterMetas)
-      if (!this.selectedTypes.length) {
+      if (!this.selectedTypes.length || wasAll) {
         this.selectedTypes = defaults
         return
       }
@@ -73,11 +84,7 @@ export const useMarksStore = defineStore('marks', {
 
       try {
         const response = await typedApi.postMarkItems({
-          types: [...this.selectedTypes],
-          sortBy: this.sortBy,
-          sortDir: this.sortDir,
-          search: this.search,
-          clipsOnly: this.clipsOnly,
+          ...this.listOptions,
           page: requestedPage,
           limit: MARKS_PAGE_LIMIT,
         }, { signal: controller.signal })

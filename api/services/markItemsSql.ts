@@ -139,10 +139,10 @@ export function countMarksFiltered(db: ApiDb, options: MarkListQueryOptions = {}
   return Number(row?.count ?? 0)
 }
 
-export function queryMarkPageIds(db: ApiDb, options: MarkListQueryOptions = {}): number[] {
+export function queryMarkPageIds(db: ApiDb, options: MarkListQueryOptions = {}, scope: 'page' | 'all' = 'page'): number[] {
   const replacements: Record<string, unknown> = {
-    limit: Math.max(1, Math.min(Number(options.limit) || 24, 100)),
-    offset: Math.max(0, Number(options.offset) || 0),
+    limit: scope === 'all' ? -1 : Math.max(1, Math.min(Number(options.limit) || 24, 100)),
+    offset: scope === 'all' ? 0 : Math.max(0, Number(options.offset) || 0),
   }
   const whereSql = buildMarkFilterWhere(options, replacements)
   const orderSql = buildMarkOrderSql(

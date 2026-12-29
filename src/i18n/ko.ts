@@ -5289,6 +5289,7 @@ const ko = {
     setup_error_text: 'API 키를 확인하고 다시 시도하세요.',
   },
   markers: {
+    bulk_hint: '빈칸은 기존 텍스트를 유지합니다. 아이콘을 선택하면 마커 유형이 바뀌고 태그가 제거됩니다. 태그를 선택하면 텍스트와 아이콘이 대체되고 동영상에도 태그가 추가됩니다.',
     on_media: '마커',
     no_markers_add_first: '아직 마커가 없습니다. 먼저 플레이어에서 추가하세요.',
     no_markers_title: '아직 마커가 없습니다',

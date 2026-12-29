@@ -2198,6 +2198,7 @@ const cn = {
     mix_example_vibe: '海滩日落',
   },
   markers: {
+    bulk_hint: '留空可保留原文。选择图标会更改标记类型并移除其标签。选择标签会替换文本和图标，并将标签添加到视频。',
     on_media: '标记',
     no_markers_add_first: '还没有标记。请先在播放器中添加。',
     no_markers_title: '暂无标记',

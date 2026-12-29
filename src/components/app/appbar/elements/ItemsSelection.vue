@@ -40,7 +40,7 @@
     />
 
     <AppBarButton
-      v-if="supportsBulkEdit"
+      v-if="supportsBulkEdit || itemsStore.type === 'mark'"
       icon="pencil-plus"
       :text="t('context_menu.bulk_edit')"
       :action="openBulkEdit"
@@ -222,7 +222,7 @@ function openMoreMenu(event: MouseEvent) {
   const x = rect ? rect.left : event.clientX
   const y = rect ? rect.bottom + 4 : event.clientY
 
-  // Markers/playlists only expose delete from the app bar (same as before).
+  // Markers and playlists do not use the media context menu.
   if (!supportsBulkEdit.value) {
     contextMenuStore.showContextMenu({
       content: [...overflowLead(), {
@@ -273,6 +273,10 @@ function openMoreMenu(event: MouseEvent) {
 }
 
 function openBulkEdit() {
+  if (itemsStore.type === 'mark') {
+    dialogsStore.bulkMarkIds = [...itemsStore.selection]
+    return
+  }
   if (!supportsBulkEdit.value || itemsStore.selection.length === 0) return
   dialogsStore.bulkEditingItems = true
   itemsStore.isSelect = false

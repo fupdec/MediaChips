@@ -4,6 +4,7 @@ import { marks } from '../schema/marks'
 import { media } from '../schema/media'
 import { meta } from '../schema/meta'
 import { tags } from '../schema/tags'
+import {createTagsInMediaRepository} from './tagsInMedia'
 import { forEachChunk } from '../utils/chunk'
 
 const notDeleted = or(isNull(marks.deletedAt), eq(marks.deletedAt, ''))
@@ -119,6 +120,27 @@ export function createMarksRepository(db: DrizzleClient) {
 
     findById(id: number): MarkRow | undefined {
       return db.select().from(marks).where(eq(marks.id, id)).get()
+    },
+
+    updateSelected(ids: number[], patch: Pick<MarkInsert, 'type' | 'icon' | 'text' | 'tagId'>) {
+      return db.transaction(tx => {
+        const mediaIds = new Set<number>()
+        forEachChunk([...new Set(ids)], chunk => {
+          const rows = tx.update(marks).set(patch)
+            .where(and(notDeleted, inArray(marks.id, chunk)))
+            .returning({mediaId: marks.mediaId}).all()
+          if (rows.length !== chunk.length) throw new Error('Marker selection changed')
+          for (const row of rows) if (row.mediaId) mediaIds.add(row.mediaId)
+        })
+        const tagId = patch.tagId
+        if (tagId) {
+          const tag = tx.select({metaId: tags.metaId, deletedAt: tags.deletedAt})
+            .from(tags).where(eq(tags.id, tagId)).get()
+          if (!tag?.metaId || tag.deletedAt) throw new Error('Invalid marker tag')
+          const metaId = tag.metaId
+          createTagsInMediaRepository(db).bulkCreate([...mediaIds].map(mediaId => ({mediaId, tagId, metaId})))
+        }
+      })
     },
 
     updateById(id: number, data: Partial<MarkInsert>): MarkRow | undefined {

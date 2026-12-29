@@ -120,6 +120,14 @@ export const mediaApi = {
     }))
   },
 
+  getMarkIds(body: MarkItemsRequestPayload) {
+    return apiClient.post<{ids: number[]}>(API_ROUTES.mark + '/ids', body)
+  },
+
+  bulkEditMarks(body: import('@shared/bulkMarks').BulkMarksRequest) {
+    return apiClient.post(API_ROUTES.mark + '/bulk-edit', body)
+  },
+
   updateMark(id: number, mark: Partial<MarkForVideo>) {
     return apiClient.put(apiMark(id), mark).then((res) => ({
       ...res,

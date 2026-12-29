@@ -2,6 +2,7 @@ import {indexItemsById} from '@/utils/indexItemsById'
 import {isRemoteMediaPath} from '@shared/remoteMedia'
 import {toRaw} from 'vue'
 import {defineStore} from 'pinia'
+import {useMarksStore} from '@/stores/marks'
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {useEventBus} from '@/utils/eventBus'
@@ -884,6 +885,18 @@ export const useItemsStore = defineStore('items', {
             duplicates_by: getDuplicatesGroupKey(mediaType, this.duplicates_by),
           },
         }
+        this.isSelect = true
+        this.resetSelectionAnchor()
+        return
+      }
+
+      if (this.type === 'mark') {
+        const marks = useMarksStore()
+        const options = marks.listOptions
+        const {data} = await typedApi.getMarkIds(options)
+        if (revision !== this.selectionRevision || this.type !== 'mark' || marks.listOptions !== options) return
+        this.selection = data.ids
+        this.syncSelectionTrail(this.selection)
         this.isSelect = true
         this.resetSelectionAnchor()
         return

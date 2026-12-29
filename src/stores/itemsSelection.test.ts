@@ -9,6 +9,17 @@ vi.mock('@/stores/app', () => ({useAppStore: () => ({mediaTypes: []})}))
 beforeEach(() => {setActivePinia(createPinia()); vi.clearAllMocks()})
 
 describe('shared selection actions', () => {
+  it('selects markers beyond the loaded page only for the full selection', async () => {
+    const store = useItemsStore()
+    store.type = 'mark'
+    store.itemsOnPage = [{id: 8}] as typeof store.itemsOnPage
+    store.selectAllOnPage()
+    expect(store.selection).toEqual([8])
+    mocks.getMarkIds.mockResolvedValueOnce({data: {ids: [8, 9]}})
+    await store.selectAllFiltered()
+    expect(store.selection).toEqual([8, 9])
+  })
+
   it('shares a cached lookup and refreshes it after replacement and in-place edits', () => {
     const store = useItemsStore()
     store.selection = [9, 3]

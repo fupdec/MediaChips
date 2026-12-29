@@ -2198,6 +2198,7 @@ const pt = {
     mix_example_vibe: 'pôr do sol na praia',
   },
   markers: {
+    bulk_hint: 'Um campo vazio mantém o texto. Um ícone muda o tipo e remove a etiqueta do marcador. Uma etiqueta substitui o texto e o ícone e é adicionada aos vídeos.',
     on_media: 'Marcadores',
     no_markers_add_first: 'Ainda não há marcadores. Adicione-os primeiro no player.',
     no_markers_title: 'Ainda não há marcadores',

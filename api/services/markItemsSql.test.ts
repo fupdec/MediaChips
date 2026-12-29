@@ -159,6 +159,12 @@ describe('mark type filters match the player', () => {
     closeTestDb({sqlite: db.sqlite, dbPath: db.dbPath})
   })
 
+  it('selects every matching marker across pages', () => {
+    expect(queryMarkPageIds(db, {
+      types: ['favorite', 'bookmark'], sortBy: 'id', sortDir: 'asc', limit: 1, offset: 1,
+    }, 'all')).toEqual([11, 12, 13, 21])
+  })
+
   it.each([
     [['favorite']],
     [['bookmark']],

@@ -2198,6 +2198,7 @@ const es = {
     mix_example_vibe: 'atardecer en la playa',
   },
   markers: {
+    bulk_hint: 'Un campo vacío conserva el texto. Un icono cambia el tipo y quita la etiqueta del marcador. Una etiqueta sustituye el texto y el icono y se añade a los vídeos.',
     on_media: 'Marcadores',
     no_markers_add_first: 'Aún no hay marcadores. Añádalos primero en el reproductor.',
     no_markers_title: 'Aún no hay marcadores',

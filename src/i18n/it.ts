@@ -5289,6 +5289,7 @@ const it = {
     setup_error_text: 'Controlla la chiave API e riprova.',
   },
   markers: {
+    bulk_hint: 'Un campo vuoto conserva il testo. Un’icona cambia il tipo e rimuove il tag del marcatore. Un tag sostituisce testo e icona e viene aggiunto ai video.',
     on_media: 'Marcatori',
     no_markers_add_first: 'Ancora nessun marcatore. Aggiungili prima nel lettore.',
     no_markers_title: 'Ancora nessun marcatore',

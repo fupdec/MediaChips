@@ -5,6 +5,7 @@ import ItemsSelection from './ItemsSelection.vue'
 const mocks = vi.hoisted(() => ({
   xs: {value: false} as {value: boolean},
   items: {} as any,
+  dialogs: {bulkMarkIds: [] as number[]},
   showContextMenu: vi.fn(),
 }))
 
@@ -21,7 +22,7 @@ vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('vue-router', () => ({useRoute: () => ({path: '/markers'})}))
 vi.mock('@/stores/items', () => ({useItemsStore: () => mocks.items}))
 vi.mock('@/stores/app', () => ({useAppStore: () => ({meta: []})}))
-vi.mock('@/stores/dialogs', () => ({useDialogsStore: () => ({confirm: {}})}))
+vi.mock('@/stores/dialogs', () => ({useDialogsStore: () => mocks.dialogs}))
 vi.mock('@/stores/contextMenu', () => ({useContextMenu: () => ({showContextMenu: mocks.showContextMenu})}))
 vi.mock('@/stores/fsBrowseSelection', () => ({useFsBrowseSelection: () => ({selectedCount: 0})}))
 vi.mock('@/composable/mixedGridSelection', () => ({selectAllMixedGridEntries: vi.fn()}))
@@ -59,6 +60,15 @@ it('keeps the count first, also before anything is picked', async () => {
   mocks.items.selection = [1, 2]
   await nextTick()
   expect(children().slice(0, 2)).toEqual(['2', 'appbar.buttons.unselect'])
+  app.unmount()
+})
+
+it('opens the marker editor with a snapshot of the selection', () => {
+  mocks.items.selection = [5, 7]
+  const {root, app} = mount()
+  Array.from(root.querySelectorAll('button')).find(button => button.textContent === 'context_menu.bulk_edit')!.click()
+  mocks.items.selection.pop()
+  expect(mocks.dialogs.bulkMarkIds).toEqual([5, 7])
   app.unmount()
 })
 

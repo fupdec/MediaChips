@@ -105,6 +105,7 @@ export const useDialogsStore = defineStore('useDialogsStore', {
     },
     tagCategoryMerge: { show: false, categories: [] as Meta[] },
     bulkEditingItems: false,
+    bulkMarkIds: [] as number[],
     markAdding: {
       show: false,
       editId: null as number | null,

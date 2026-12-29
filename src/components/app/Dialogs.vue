@@ -475,6 +475,10 @@ function onPlaylistAdded() {
 }
 
 function openBulkEditFromHotkey() {
+  if (itemsStore.type === 'mark') {
+    dialogsStore.bulkMarkIds = [...itemsStore.selection]
+    return
+  }
   if (itemsStore.selection.length === 0) return
   dialogsStore.bulkEditingItems = true
   itemsStore.isSelect = false

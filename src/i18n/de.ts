@@ -2198,6 +2198,7 @@ const de = {
     mix_example_vibe: 'Strandsonnenuntergang',
   },
   markers: {
+    bulk_hint: 'Leerer Text bleibt unverändert. Ein Symbol ändert den Markertyp und entfernt das Tag. Ein Tag ersetzt Text und Symbol und wird den Videos hinzugefügt.',
     on_media: 'Marker',
     no_markers_add_first: 'Noch keine Markierungen. Fügen Sie sie zuerst im Player hinzu.',
     no_markers_title: 'Noch keine Markierungen',
