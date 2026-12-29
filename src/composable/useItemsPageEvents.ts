@@ -410,7 +410,7 @@ export function useItemsPageEvents({
           videos: playlist ?? undefined,
         })
       } else if (kind === 'preview-text' || kind === 'open-path') {
-        openTextMedia(media)
+        openTextMedia(media, {forceExternal: kind === 'open-path'})
       } else if (kind === 'read-comic') {
         openComic(media)
       }

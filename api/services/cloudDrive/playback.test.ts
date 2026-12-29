@@ -21,7 +21,7 @@ describe('legacy Drive version-pinned playback', () => {
     fixture = createTestDb('drive-playback')
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-drive-playback-'))
     db = {...fixture, path: directory}
-    fixture.sqlite.exec("INSERT INTO mediaTypes (id,type,name,createdAt,updatedAt) VALUES (1,'video','Videos','2026','2026')")
+    fixture.sqlite.exec("INSERT INTO mediaTypes (id,custom,type,name,createdAt,updatedAt) VALUES (1,0,'video','Videos','2026','2026')")
     state.service = createCloudDriveService({config: {clientId: '', clientSecret: '', redirectUri: '', configured: true,
       mock: true, scopes: [], tokenStorePath: path.join(directory, 'tokens.json')}})
     mediaId = (await importDriveFile(db, state.service, 'mock-video-sample')).id

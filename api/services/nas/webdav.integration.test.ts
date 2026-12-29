@@ -33,7 +33,7 @@ describe.skipIf(process.env.WEBDAV_ACCEPTANCE !== '1')('WebDAV interoperability 
     fixture = createTestDb('webdav-acceptance')
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-webdav-library-'))
     db = {...fixture, path: directory, config: {id: 'webdav-acceptance'}}
-    for (const type of ['video', 'audio', 'image']) createMediaTypesRepository(fixture.drizzle).create({name: type, type})
+    for (const type of ['video', 'audio', 'image']) createMediaTypesRepository(fixture.drizzle).create({custom: false, name: type, type})
     vi.stubEnv('MEDIA_CHIPS_DATA_DIR', directory)
     const service = createNasService({credentials: createNasCredentialStore()})
     const app = express(); app.use(express.json()); registerNas(app, db, service); registerMedia(app, db)

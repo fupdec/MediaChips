@@ -1,3 +1,4 @@
+import {listMediaTypeIdsByKind} from '../utils/mediaType'
 import type { ApiDb } from '../types/db'
 import type {
   VideoImageGenerationOptions,
@@ -35,10 +36,8 @@ import {
 } from './videoImagesStatus'
 import { generateVideoGrid } from './videoGrid'
 
-async function getVideoMediaTypeId(db: ApiDb) {
-  const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
-  const videoType = mediaTypesRepo.findByType('video')
-  return videoType?.id || null
+function getVideoMediaTypeIds(db: ApiDb) {
+  return listMediaTypeIdsByKind(createMediaTypesRepository(db.drizzle).findAll(), 'video')
 }
 
 const IMAGE_TYPES: VideoImageType[] = ['preview', 'grid', 'marks']
@@ -251,20 +250,20 @@ async function loadGeneratedIdSet(dbPath: string, imageType: VideoImageType): Pr
 async function getVideoImagesGenerationStatus(db: ApiDb, dbPath: string): Promise<VideoImagesGenerationStatus> {
   const mediaRepo = createMediaRepository(db.drizzle)
   const marksRepo = createMarksRepository(db.drizzle)
-  const videoTypeId = await getVideoMediaTypeId(db)
+  const videoTypeIds = getVideoMediaTypeIds(db)
   const [previewIds, gridIds, markImageIds, videoTotal, marksTotal] = await Promise.all([
     loadGeneratedIdSet(dbPath, 'preview'),
     loadGeneratedIdSet(dbPath, 'grid'),
     loadGeneratedIdSet(dbPath, 'marks'),
-    Promise.resolve(videoTypeId ? mediaRepo.countByMediaType(videoTypeId) : 0),
+    Promise.resolve(videoTypeIds.length ? mediaRepo.countByMediaType(videoTypeIds) : 0),
     Promise.resolve(marksRepo.countAll()),
   ])
 
-  const previewGenerated = videoTypeId
-    ? mediaRepo.countByIdsAndMediaType(videoTypeId, parsePositiveStemIds(previewIds))
+  const previewGenerated = videoTypeIds.length
+    ? mediaRepo.countByIdsAndMediaType(videoTypeIds, parsePositiveStemIds(previewIds))
     : 0
-  const gridGenerated = videoTypeId
-    ? mediaRepo.countByIdsAndMediaType(videoTypeId, parsePositiveStemIds(gridIds))
+  const gridGenerated = videoTypeIds.length
+    ? mediaRepo.countByIdsAndMediaType(videoTypeIds, parsePositiveStemIds(gridIds))
     : 0
   const marksGenerated = marksRepo.countByIds(parsePositiveStemIds(markImageIds))
 
@@ -300,18 +299,19 @@ async function* iterateVideoImagesGeneration(
     return
   }
 
+  let videoTypeIds: number[] = []
   let total = 0
   if (requestedIds?.length) {
     total = requestedIds.length
   } else if (imageType === 'marks') {
     total = marksRepo.countAll()
   } else {
-    const videoTypeId = await getVideoMediaTypeId(db)
-    if (!videoTypeId) {
+    videoTypeIds = getVideoMediaTypeIds(db)
+    if (!videoTypeIds.length) {
       yield {type: 'complete', processed: 0, total: 0, created: 0, skipped: 0, missing: 0, failed: 0}
       return
     }
-    total = mediaRepo.countByMediaType(videoTypeId)
+    total = mediaRepo.countByMediaType(videoTypeIds)
   }
 
   let processed = 0
@@ -366,8 +366,7 @@ async function* iterateVideoImagesGeneration(
         media: markRow.media || undefined,
       } as VideoImageItem
     } else {
-      const videoTypeId = await getVideoMediaTypeId(db)
-      item = mediaRepo.findNextByMediaTypeAfterId(Number(videoTypeId), lastId) as VideoImageItem | null
+      item = mediaRepo.findNextByMediaTypeAfterId(videoTypeIds, lastId) as VideoImageItem | null
       if (!item) break
     }
 

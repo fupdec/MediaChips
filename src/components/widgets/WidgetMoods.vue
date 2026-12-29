@@ -42,7 +42,7 @@
 import {useI18n} from 'vue-i18n'
 import {useAppStore} from '@/stores/app'
 import {useOpenMediaList} from '@/utils/openMediaList'
-import {isVideoMediaType} from '@/utils/mediaType'
+import {getDefaultVideoType} from '@/utils/mediaType'
 import {MOOD_PRESETS, buildMoodFilters, type MoodPreset} from '@/utils/moods'
 
 const {t} = useI18n()
@@ -51,7 +51,7 @@ const {openMediaList} = useOpenMediaList()
 
 function openMood(mood: MoodPreset) {
   // Moods are about duration and watching, so they live in the video library.
-  const videoType = appStore.mediaTypes.find((mediaType) => isVideoMediaType(mediaType) && !mediaType.hidden)
+  const videoType = getDefaultVideoType(appStore.mediaTypes.filter(row => !row.hidden))
   void openMediaList({
     mediaTypeId: videoType?.id,
     filters: buildMoodFilters(mood),

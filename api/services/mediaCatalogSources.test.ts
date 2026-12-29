@@ -31,7 +31,7 @@ describe('remote metadata and catalog search', () => {
     invalidateMediaDerivedCaches()
     vi.stubGlobal('fetch', network)
     fixture.sqlite.exec(`
-      INSERT INTO mediaTypes (id, type, name, createdAt, updatedAt) VALUES (1, 'video', 'Videos', '2026-01-01', '2026-01-01');
+      INSERT INTO mediaTypes (id, custom, type, name, createdAt, updatedAt) VALUES (1, 0, 'video', 'Videos', '2026-01-01', '2026-01-01');
       INSERT INTO meta (id, type, name, createdAt, updatedAt) VALUES
         (1, 'array', 'Tags', '2026-01-01', '2026-01-01'),
         (2, 'string', 'Description', '2026-01-01', '2026-01-01'),

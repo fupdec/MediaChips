@@ -271,7 +271,7 @@ import {
   buildFavoritesFilters,
   buildInboxFilters,
 } from "@/utils/homeMediaListFilters"
-import {findMediaTypeById, isAudioMediaType, isComicMediaType, isVideoMediaType} from "@/utils/mediaType"
+import {getDefaultVideoType, findMediaTypeById, isAudioMediaType, isComicMediaType, isVideoMediaType} from "@/utils/mediaType"
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
 import {openComic} from '@/utils/openComic'
@@ -422,7 +422,7 @@ async function openMediaItem(item: MediaItem) {
   }
 
   if (kind === 'preview-text' || kind === 'open-path') {
-    openTextMedia(item)
+    openTextMedia(item, {forceExternal: kind === 'open-path'})
     return
   }
 
@@ -455,9 +455,7 @@ async function openContinueItem(item: MediaItem) {
 }
 
 function openContinueList() {
-  const videoType = store.mediaTypes.find((mediaType) => (
-    isVideoMediaType(mediaType) && !mediaType.hidden
-  ))
+  const videoType = getDefaultVideoType(store.mediaTypes.filter(row => !row.hidden))
   void openMediaList({
     sortBy: 'viewedAt',
     sortDir: 'desc',

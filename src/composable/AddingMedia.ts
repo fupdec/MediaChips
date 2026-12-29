@@ -29,6 +29,7 @@ import {
   resolveTargetMediaTypesForAdding,
   combineMediaTypeExtensions,
   bucketFilesByMediaType,
+  resolveImportExtensions,
 } from '@/utils/mediaType'
 import {ensureStarterMeta} from '@/services/ensureStarterMeta'
 import {maybeOfferLibraryProfileSuggest} from '@/services/libraryProfileSuggest'
@@ -178,7 +179,6 @@ async function finalizeChooseLibraryFolderAfterImport(options: {
   addedPaths: string[]
   watchFlag: string | null | undefined
   mediaTypes: MediaType[]
-  typeIds: number[]
 }): Promise<void> {
   const watchPaths = resolveWatchFolderPaths(options.watchFlag)
   if (options.addedPaths.length) {
@@ -188,8 +188,9 @@ async function finalizeChooseLibraryFolderAfterImport(options: {
       console.error('Failed to unhide media types after import:', error)
     }
   }
+  const typeIds = options.mediaTypes.map(item => Number(item.id)).filter(id => id > 0)
   for (const folderPath of watchPaths) {
-    await registerFolderAsWatchedAfterImport(folderPath, options.typeIds)
+    await registerFolderAsWatchedAfterImport(folderPath, typeIds)
   }
 }
 
@@ -200,7 +201,7 @@ export const useMediaAdding = () => {
   const watcherStore = useWatcherStore()
   const mediaInboxStore = useMediaInboxStore()
   const eventBus = useEventBus()
-  const listSync = useItemsListSync()
+  useItemsListSync()
   const t = i18n.global.t
 
   const ENV = computed(() => itemsStore.environment)
@@ -326,7 +327,7 @@ export const useMediaAdding = () => {
     const extensions = combineMediaTypeExtensions(targetTypes)
     const extensionList = parseMediaTypeExtensions(extensions)
     const regexString = JSON.stringify(buildExtensionPathRegex(extensions))
-    const expandZips = targetTypes.some(isImageMediaType)
+    const {expandZips, extensionsById} = resolveImportExtensions(targetTypes)
 
     const paths = pathsForType
     const excluded = transformTextToArray(task.value.excluded)
@@ -378,7 +379,10 @@ export const useMediaAdding = () => {
         for (let typeIndex = 0; typeIndex < targetTypes.length; typeIndex += 1) {
           if (task.value.stopped) break
 
-          const mediaType = targetTypes[typeIndex]
+          const row = targetTypes[typeIndex]
+          const available = extensionsById.get(row.id)
+          if (!available) continue
+          const mediaType = {...row, extensions: available}
           task.value.addedMediaTypeId = mediaType.id
           task.value.addedMediaType = mediaType.type ?? null
           task.value.status = t('media.adding.fast_import_roots_type', {
@@ -398,7 +402,7 @@ export const useMediaAdding = () => {
               roots: paths,
               files: typeFiles.length ? typeFiles : undefined,
               excluded,
-              expandZips: isImageMediaType(mediaType),
+              expandZips: expandZips && isImageMediaType(mediaType),
             })
             const data = response.data
             bulkInsertedTotal += Number(data.inserted || 0)
@@ -483,8 +487,7 @@ export const useMediaAdding = () => {
           await finalizeChooseLibraryFolderAfterImport({
             addedPaths: [...task.value.added],
             watchFlag: watchFolderAfterImport,
-            mediaTypes: mediaTypes.value,
-            typeIds: targetTypes.map((item) => Number(item.id)).filter((id) => id > 0),
+            mediaTypes: targetTypes,
           })
         } else {
           task.value.finished = true
@@ -503,8 +506,7 @@ export const useMediaAdding = () => {
           await finalizeChooseLibraryFolderAfterImport({
             addedPaths: [...task.value.added],
             watchFlag: watchFolderAfterImport,
-            mediaTypes: mediaTypes.value,
-            typeIds: targetTypes.map((item) => Number(item.id)).filter((id) => id > 0),
+            mediaTypes: targetTypes,
           })
         }
 
@@ -837,8 +839,7 @@ export const useMediaAdding = () => {
         await finalizeChooseLibraryFolderAfterImport({
           addedPaths: [...task.value.added],
           watchFlag: watchFolderAfterImport,
-          mediaTypes: mediaTypes.value,
-          typeIds: targetTypes.map((item) => Number(item.id)).filter((id) => id > 0),
+          mediaTypes: targetTypes,
         })
       } else {
         task.value.finished = true
@@ -857,8 +858,7 @@ export const useMediaAdding = () => {
         await finalizeChooseLibraryFolderAfterImport({
           addedPaths: [...task.value.added],
           watchFlag: watchFolderAfterImport,
-          mediaTypes: mediaTypes.value,
-          typeIds: targetTypes.map((item) => Number(item.id)).filter((id) => id > 0),
+          mediaTypes: targetTypes,
         })
       }
 

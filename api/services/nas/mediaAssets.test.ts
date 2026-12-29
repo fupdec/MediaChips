@@ -40,7 +40,7 @@ beforeEach(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-nas-assets-'))
   fixture = createTestDb('nas-assets'); db = {...fixture, path: directory}; time = 1000
   reads = []; bytesRead = 0; closes = 0
-  for (const kind of ['video', 'audio', 'image']) createMediaTypesRepository(db.drizzle).create({name: kind, type: kind})
+  for (const kind of ['video', 'audio', 'image']) createMediaTypesRepository(db.drizzle).create({custom: false, name: kind, type: kind})
   db.drizzle.insert(sourceConnections).values({id: connectionId, provider: 'nas', config: '{}', credentialRef: 'secret', createdAt: '2026'}).run()
   add('video', 'movie.mp4')
 })

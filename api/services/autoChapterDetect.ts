@@ -1,6 +1,7 @@
+import {listMediaTypeIdsByKind} from '../utils/mediaType'
 import type {ApiDb} from '../types/db'
 import {spawnMediaProcess} from '../utils/mediaProcess'
-import {and, count, eq, isNull, or, sql} from 'drizzle-orm'
+import {and, count, eq, inArray, isNull, or, sql} from 'drizzle-orm'
 import {CHAPTER_MARK_ICON, isChapterMark} from '../../shared/markIcons'
 import {createMarksRepository} from '../db/repositories/marks'
 import {createMediaRepository} from '../db/repositories/media'
@@ -568,9 +569,8 @@ export async function generateAutoChaptersForMedia(
   return {mediaId, chapters: times.length, skipped: false, path: media.path}
 }
 
-async function getVideoMediaTypeId(db: ApiDb): Promise<number | null> {
-  const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
-  return mediaTypesRepo.findByType('video')?.id || null
+function getVideoMediaTypeIds(db: ApiDb) {
+  return listMediaTypeIdsByKind(createMediaTypesRepository(db.drizzle).findAll(), 'video')
 }
 
 export function getAutoChapterGenerationStatus(db: ApiDb): {
@@ -578,13 +578,13 @@ export function getAutoChapterGenerationStatus(db: ApiDb): {
   withChapters: number
   pending: number
 } {
-  const videoTypeId = mediaTypesRepoSafe(db)
-  if (videoTypeId == null) return {total: 0, withChapters: 0, pending: 0}
+  const videoTypeIds = mediaTypesRepoSafe(db)
+  if (!videoTypeIds.length) return {total: 0, withChapters: 0, pending: 0}
 
   const totalRow = db.drizzle
     .select({count: count()})
     .from(media)
-    .where(eq(media.mediaTypeId, videoTypeId))
+    .where(inArray(media.mediaTypeId, videoTypeIds))
     .get()
   const total = Number(totalRow?.count ?? 0)
 
@@ -594,7 +594,7 @@ export function getAutoChapterGenerationStatus(db: ApiDb): {
     .from(marks)
     .innerJoin(media, eq(media.id, marks.mediaId))
     .where(and(
-      eq(media.mediaTypeId, videoTypeId),
+      inArray(media.mediaTypeId, videoTypeIds),
       isNull(marks.tagId),
       or(
         and(eq(marks.type, AUTO_CHAPTER_TYPE), eq(marks.icon, AUTO_CHAPTER_ICON)),
@@ -613,12 +613,11 @@ export function getAutoChapterGenerationStatus(db: ApiDb): {
   }
 }
 
-function mediaTypesRepoSafe(db: ApiDb): number | null {
+function mediaTypesRepoSafe(db: ApiDb): number[] {
   try {
-    const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
-    return mediaTypesRepo.findByType('video')?.id || null
+    return getVideoMediaTypeIds(db)
   } catch {
-    return null
+    return []
   }
 }
 
@@ -642,7 +641,7 @@ export async function* iterateAutoChapterGeneration(
   } = {},
 ): AsyncGenerator<AutoChapterProgressEvent> {
   const mediaRepo = createMediaRepository(db.drizzle)
-  const videoTypeId = await getVideoMediaTypeId(db)
+  const videoTypeIds = getVideoMediaTypeIds(db)
 
   let items: Array<{id: number; path: string | null}> = []
   if (Array.isArray(mediaIds) && mediaIds.length) {
@@ -652,8 +651,8 @@ export async function* iterateAutoChapterGeneration(
       const row = mediaRepo.findById(id)
       if (row) items.push({id: row.id, path: row.path})
     }
-  } else if (videoTypeId != null) {
-    items = mediaRepo.findByMediaType(videoTypeId).map((row) => ({
+  } else if (videoTypeIds.length) {
+    items = videoTypeIds.flatMap(id => mediaRepo.findByMediaType(id)).map((row) => ({
       id: row.id,
       path: row.path,
     }))

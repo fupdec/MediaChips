@@ -367,7 +367,7 @@ const dialogsStore = useDialogsStore()
 const itemsStore = useItemsStore()
 const router = useRouter()
 const appShell = useAppShell()
-const {t, locale} = useI18n()
+const {t} = useI18n()
 
 const loading = ref(true)
 const spotlight = ref<ParsedHomeTagSpotlight | null>(null)
@@ -623,7 +623,7 @@ async function openMedia(item: MediaItem) {
     return
   }
   if (kind === 'preview-text' || kind === 'open-path') {
-    openTextMedia(item)
+    openTextMedia(item, {forceExternal: kind === 'open-path'})
     return
   }
   if (kind === 'read-comic') openComic(item)

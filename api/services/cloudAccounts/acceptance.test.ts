@@ -34,7 +34,7 @@ describe.each(['gdrive', 'onedrive', 'dropbox'] as const)('%s shared acceptance 
   beforeEach(async () => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-accounts-'))
     fixture = createTestDb('accounts'); db = {...fixture, path: directory}
-    createMediaTypesRepository(db.drizzle).create({name: 'video', type: 'video'})
+    createMediaTypesRepository(db.drizzle).create({custom: false, name: 'video', type: 'video'})
     state.manager = createCloudAccounts(path.join(directory, 'vault'))
     transport = fixtureRequest(provider)
     state.request = transport.request

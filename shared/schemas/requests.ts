@@ -987,7 +987,10 @@ export const TagsInFilterRowQuerySchema = z.object({
   rowId: coercedId,
 }).passthrough()
 
+import {mediaKinds} from '../mediaKinds'
+
 export const MediaTypeWriteRequestSchema = z.object({
+  type: z.enum(mediaKinds).optional(),
   name: z.string().optional(),
   extensions: z.string().optional(),
   icon: z.string().optional(),

@@ -1,3 +1,4 @@
+import {listMediaTypeIdsByKind} from '../utils/mediaType'
 import type { ApiDb } from '../types/db'
 import fs from 'fs'
 import path from 'path'
@@ -10,10 +11,8 @@ import { upsertClipEmbeddingForMedia } from './mediaClipEmbeddings'
 
 import {collectJpgStemIds, parsePositiveStemIds} from './videoImagesStatus'
 
-async function getImageMediaTypeId(db: ApiDb) {
-  const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
-  const imageType = mediaTypesRepo.findByType('image')
-  return imageType?.id || null
+function getImageMediaTypeIds(db: ApiDb) {
+  return listMediaTypeIdsByKind(createMediaTypesRepository(db.drizzle).findAll(), 'image')
 }
 
 const getThumbPath = (dbPath: string, id: unknown) => path.join(dbPath, 'media/images/thumbs', `${id}.jpg`)
@@ -40,14 +39,14 @@ async function loadGeneratedThumbIds(dbPath: string) {
 
 async function getImageThumbsGenerationStatus(db: ApiDb, dbPath: string) {
   const mediaRepo = createMediaRepository(db.drizzle)
-  const imageTypeId = await getImageMediaTypeId(db)
+  const imageTypeIds = getImageMediaTypeIds(db)
   const [thumbIds, imageTotal] = await Promise.all([
     loadGeneratedThumbIds(dbPath),
-    Promise.resolve(imageTypeId ? mediaRepo.countByMediaType(imageTypeId) : 0),
+    Promise.resolve(imageTypeIds.length ? mediaRepo.countByMediaType(imageTypeIds) : 0),
   ])
 
-  const generated = imageTypeId
-    ? mediaRepo.countByIdsAndMediaType(imageTypeId, parsePositiveStemIds(thumbIds))
+  const generated = imageTypeIds.length
+    ? mediaRepo.countByIdsAndMediaType(imageTypeIds, parsePositiveStemIds(thumbIds))
     : 0
 
   return buildStatus(imageTotal, generated)
@@ -109,14 +108,14 @@ async function* iterateImageThumbsGeneration(
   }: {shouldStop?: () => boolean; force?: boolean} = {},
 ) {
   const mediaRepo = createMediaRepository(db.drizzle)
-  const imageTypeId = await getImageMediaTypeId(db)
+  const imageTypeIds = getImageMediaTypeIds(db)
 
-  if (!imageTypeId) {
+  if (!imageTypeIds.length) {
     yield {type: 'complete', processed: 0, total: 0, created: 0, skipped: 0, missing: 0, failed: 0}
     return
   }
 
-  const total = mediaRepo.countByMediaType(imageTypeId)
+  const total = mediaRepo.countByMediaType(imageTypeIds)
   let processed = 0
   let created = 0
   let skipped = 0
@@ -136,7 +135,7 @@ async function* iterateImageThumbsGeneration(
   }
 
   while (!shouldStop()) {
-    const item = mediaRepo.findNextByMediaTypeAfterId(imageTypeId, lastId)
+    const item = mediaRepo.findNextByMediaTypeAfterId(imageTypeIds, lastId)
 
     if (!item) break
 

@@ -17,7 +17,7 @@ it.each(['onedrive', 'dropbox'] as const)('%s imports Unicode video/audio/image 
     const manager = createCloudAccounts(path.join(directory, 'vault'))
     const account = manager.create(db, {provider, name: 'Acceptance', clientId: 'fixture', redirectUri: 'http://localhost:12331/api/cloud-accounts/oauth/callback'})
     for (const [kind, ext, mime, size] of [['video', 'mp4', 'video/mp4', 10], ['audio', 'mp3', 'audio/mpeg', 11], ['image', 'png', 'image/png', 12]] as const) {
-      createMediaTypesRepository(db.drizzle).create({name: kind, type: kind})
+      createMediaTypesRepository(db.drizzle).create({custom: false, name: kind, type: kind})
       const key = `id:文件-${kind}`, name = `Приёмка 🎬.${ext}`
       const adapter = createCloudAdapter(provider, async () => 'fixture', async () => ({status: 200, headers: {}, data: {
         id: key, name, size, file: {mimeType: mime}, '.tag': 'file', rev: 'v1', cTag: 'v1',

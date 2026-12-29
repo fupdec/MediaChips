@@ -26,7 +26,8 @@ type TranslateFn = (key: string, fallback?: string) => string
 
 export const getMediaTypeName = (mediaType: MediaType | null | undefined, t: TranslateFn): string => {
   const fallback = mediaType?.name || ''
-  const source = mediaType?.type || mediaType?.name || ''
+  if (mediaType?.custom !== false) return fallback
+  const source = mediaType.type || ''
   const key = MEDIA_TYPE_KEYS[source.toString().trim().toLowerCase()]
 
   return key ? t(`media.type_names.${key}`, fallback) : fallback

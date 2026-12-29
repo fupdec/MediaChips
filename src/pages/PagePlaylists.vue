@@ -336,7 +336,7 @@ import {useEventBus} from '@/utils/eventBus'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useAppShell} from '@/composable/appShell'
 import {getErrorStatus} from '@/types/vue'
-import {getDefaultMediaTypeId, isVideoMediaType} from '@/utils/mediaType'
+import {getDefaultMediaTypeId, getDefaultVideoType} from '@/utils/mediaType'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import type { ParsedDynamicPlaylistSummary } from '@shared/schemas/filters'
 import type { SavedFilterBasic } from '@shared/entities/filter'
@@ -441,7 +441,7 @@ watch(
 
 const apiUrl = computed(() => appStore.localhost)
 
-const videoMediaType = computed(() => appStore.mediaTypes?.find(isVideoMediaType) ?? null)
+const videoMediaType = computed(() => getDefaultVideoType(appStore.mediaTypes) ?? null)
 
 const videoPageUrl = computed(() => {
   const mediaTypeId = videoMediaType.value?.id ?? getDefaultMediaTypeId(appStore.mediaTypes)

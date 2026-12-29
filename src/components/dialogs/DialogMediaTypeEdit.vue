@@ -39,17 +39,26 @@
                 @submit.prevent="apply"
               >
                 <button type="submit" hidden />
-                <v-text-field
-                  v-model="name"
-                  :rules="[nameRules]"
-                  :label="translate('common.name')"
-                  class="mb-3"
-                  density="comfortable"
+                <IconNameRow :icon="icon" @apply="changeIcon">
+                  <v-text-field
+                    v-model="name"
+                    :rules="[nameRules]"
+                    :label="translate('common.name')"
+                    density="comfortable"
+                    variant="outlined"
+                    rounded="lg"
+                    hide-details="auto"
+                  />
+                </IconNameRow>
+                <MediaKindSelect
+                  v-if="!isBuiltInMediaType(media)"
+                  v-model="kind"
+                  :disabled="kindLocked"
                 />
-                <v-autocomplete
+                <v-combobox
                   v-model="extensions"
                   :hide-no-data="!search"
-                  :items="extensionItems"
+                  :items="[]"
                   :rules="[
                     (v) => v.length > 0 || translate('validation.extension_required'),
                   ]"
@@ -61,7 +70,10 @@
                   clearable
                   class="mb-3"
                   density="comfortable"
-                  @update:search="search = $event"
+                  variant="outlined"
+                  rounded="lg"
+                  hide-details="auto"
+                  v-model:search="search"
                 >
                   <template v-slot:no-data>
                     <v-list-item @click="addExt">
@@ -71,12 +83,8 @@
                       </v-chip>
                     </v-list-item>
                   </template>
-                </v-autocomplete>
-
-                <DialogIcons
-                  :icon="icon"
-                  @apply="changeIcon"
-                />
+                </v-combobox>
+                <MediaExtensionOverlap :id="media?.id" :extensions="extensions"/>
               </v-form>
             </SettingsSection>
 
@@ -149,7 +157,11 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, watch, onMounted, nextTick, defineAsyncComponent} from 'vue'
+import IconNameRow from './IconNameRow.vue'
+import MediaExtensionOverlap from './MediaExtensionOverlap.vue'
+import MediaKindSelect from './MediaKindSelect.vue'
+import type {MediaKind} from '@/utils/mediaType'
+import {ref, computed, watch, onMounted, nextTick} from 'vue'
 import type {PropType} from 'vue'
 import type {VFormInstance} from '@/types/vue'
 import {getErrorResponseData} from '@/types/vue'
@@ -163,7 +175,6 @@ import {notifyRequestError} from '@/services/requestErrorNotice'
 import {reloadTabsCatalog} from '@/composable/appCatalogs'
 import AppDialog from '@/components/elements/AppDialog.vue'
 import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
-const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
@@ -172,7 +183,7 @@ import DialogMarkerTagCategories from '@/components/dialogs/DialogMarkerTagCateg
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {parseMarkerCategories} from '@/utils/markerTagCategories'
-import {isVideoMediaType} from '@/utils/mediaType'
+import {getMediaTypeKey, isBuiltInMediaType, isMediaKind, isVideoMediaType} from '@/utils/mediaType'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import type {MediaType} from '@/types/media'
 
@@ -217,10 +228,11 @@ const showTagCategories = ref(false)
 const dialogDeleteMediaType = ref(false)
 const valid = ref(false)
 const saving = ref(false)
+const kindLocked = ref(true)
+const kind = ref<MediaKind>()
 const name = ref('')
 const icon = ref('shape')
 const extensions = ref<string[]>([])
-const extensionItems: string[] = []
 const search = ref('')
 const hidden = ref(0)
 const editTab = ref<EditTab>('basics')
@@ -258,6 +270,7 @@ const previewMediaType = computed(() => {
 
 const guard = useUnsavedGuard({
   snapshot: () => ({
+    kind: kind.value,
     name: name.value || '',
     icon: icon.value,
     extensions: [...(extensions.value || [])].sort(),
@@ -286,6 +299,14 @@ function initMediaType() {
   const media = props.media
   if (!media) return
 
+  const key = getMediaTypeKey(media)
+  kind.value = isMediaKind(key) ? key : undefined
+  kindLocked.value = true
+  if (media.custom) {
+    void typedApi.getMediaTypeById(media.id).then(({data}) => {
+      if (props.media?.id === media.id) kindLocked.value = data.hasMedia !== false
+    }).catch(error => notifyRequestError(error))
+  }
   name.value = media.name || ''
   icon.value = media.icon || 'shape'
   extensions.value = media.extensions?.split(',') || []
@@ -322,6 +343,7 @@ async function apply() {
   saving.value = true
   try {
     await typedApi.updateMediaType(props.media.id, {
+      ...(!kindLocked.value && kind.value !== getMediaTypeKey(props.media) ? {type: kind.value} : {}),
       name: name.value,
       icon: icon.value,
       extensions: extensions.value.sort().join(','),

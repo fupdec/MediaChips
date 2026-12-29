@@ -13,6 +13,7 @@ export type MediaTypeKey =
   | string
 
 export interface MediaType {
+  hasMedia?: boolean
   id: number
   type?: string
   name?: string

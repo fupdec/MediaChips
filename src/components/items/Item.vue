@@ -57,7 +57,8 @@
           :is-file-exists="is_file_exists"
         />
         <ItemPreviewText
-          v-else-if="type === 'media' && isTextMedia"
+          v-else-if="type === 'media' && (isTextMedia || isFileMedia)"
+          :external-only="isFileMedia"
           :media="item"
           :is-file-exists="is_file_exists"
         />
@@ -355,7 +356,7 @@ import {useLazyInView} from '@/composable/useLazyInView'
 import {useBrowserLayout, isInspectorRoute} from '@/composable/useBrowserLayout'
 import {getMediaCardAspect} from '@/utils/gridLayout'
 import {comicReadPercent, comicSeriesLabel} from '@shared/comics'
-import {isAudioMediaType, isComicMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
+import {getMediaTypeKey, isAudioMediaType, isComicMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
 import {isMediaFileAvailable} from '@/services/mediaCopyAvailability'
 import {getTagChipTextStyle, hexToRgba} from '@/services/formatUtils'
@@ -479,6 +480,7 @@ const resolvedMediaType = computed(() => {
 const isVideoMedia = computed(() => isVideoMediaType(resolvedMediaType.value))
 const isImageMedia = computed(() => isImageMediaType(resolvedMediaType.value))
 const isAudioMedia = computed(() => isAudioMediaType(resolvedMediaType.value))
+const isFileMedia = computed(() => getMediaTypeKey(resolvedMediaType.value) === 'file')
 const isTextMedia = computed(() => isTextMediaType(resolvedMediaType.value))
 const isComicMedia = computed(() => isComicMediaType(resolvedMediaType.value))
 
@@ -851,8 +853,8 @@ const onMediaDragStart = (event: DragEvent) => {
 
   // Hand off to Electron native file drag; do not use HTML5 Files transfer.
   event.preventDefault()
-  const folder = getMediaDeleteAssetFolder(resolvedMediaType.value ?? undefined) || 'videos'
-  const thumbPath = appStore.mediaPath
+  const folder = getMediaDeleteAssetFolder(resolvedMediaType.value)
+  const thumbPath = folder && appStore.mediaPath
     ? path.join(appStore.mediaPath, folder, 'thumbs', `${mediaItem.value.id}.jpg`)
     : null
   // Main builds the rounded card ghost (with thumb) via sharp; renderer icon is fallback only.

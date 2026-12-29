@@ -41,7 +41,11 @@ export function createMediaTypesRepository(db: DrizzleClient) {
     },
 
     findByType(type: string): MediaTypeRow | undefined {
-      return db.select().from(mediaTypes).where(eq(mediaTypes.type, type)).get()
+      return db.select().from(mediaTypes).where(and(eq(mediaTypes.type, type), eq(mediaTypes.custom, false))).get()
+    },
+
+    hasMedia(id: number): boolean {
+      return !!db.select({id: media.id}).from(media).where(eq(media.mediaTypeId, id)).get()
     },
 
     updateById(id: number, data: Partial<MediaTypeInsert>): void {

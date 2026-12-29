@@ -111,7 +111,7 @@ type DetectIterateMediaRow = {id?: number | string | null; path?: string | null}
 export function resolveFaceDetectIterateItems(input: {
   mediaIds?: Array<number | string>
   paths?: string[]
-  videoTypeId: number | null | undefined
+  videoTypeIds: number[]
   findById: (id: number) => DetectIterateMediaRow | null | undefined
   findByPaths: (paths: string[], videoTypeId?: number) => DetectIterateMediaRow[]
   findByMediaType: (videoTypeId: number) => DetectIterateMediaRow[]
@@ -123,12 +123,9 @@ export function resolveFaceDetectIterateItems(input: {
       .map((row) => ({id: row!.id, path: row!.path}))
   }
   if (Array.isArray(input.paths) && input.paths.length) {
-    return input.findByPaths(input.paths, input.videoTypeId || undefined)
+    return input.videoTypeIds.flatMap(id => input.findByPaths(input.paths!, id))
       .map((row) => ({id: row.id, path: row.path}))
   }
-  if (input.videoTypeId) {
-    return input.findByMediaType(input.videoTypeId)
-      .map((row) => ({id: row.id, path: row.path}))
-  }
-  return []
+  return input.videoTypeIds.flatMap(id => input.findByMediaType(id))
+    .map((row) => ({id: row.id, path: row.path}))
 }

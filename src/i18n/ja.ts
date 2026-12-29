@@ -3885,6 +3885,7 @@ const ja = {
   },
   media: {
     type_names: {
+      file: 'ファイル',
       video: '動画',
       image: '画像',
       audio: 'オーディオ',
@@ -4130,6 +4131,19 @@ const ja = {
       show_in_navbar: 'ナビゲーションバーに表示',
       media_header: 'メディア: {name}',
       general: '一般的な',
+      opens_as: '開き方',
+      open_file: '開く',
+      system_hint: 'システムの既定のアプリで開きます。',
+      kind_hints: {
+        video: '内蔵プレーヤー、プレビュー、マーカー。',
+        image: '画像ビューアとサムネイル。',
+        audio: '内蔵オーディオプレーヤー。',
+        text: 'TXT、HTML、MD はアプリ内、その他はシステムのアプリで開きます。',
+        comic: 'ページ単位のリーダー。',
+      },
+      suggested_extensions: 'このタイプでよく使う拡張子',
+      hidden_in_navbar: 'ナビゲーションで非表示',
+      overlap: '使用中：{extensions}。選択した中でメニュー順が最初のセクションが優先されます。',
       file_extensions_hint: 'ドットのないファイル拡張子、例:博士',
       add_extension: '追加',
       hide_in_navbar: 'ナビゲーションバーに隠す',

@@ -979,7 +979,7 @@ function openMedia(media: GlobalSearchMedia, mediaTypeId?: number) {
     } else if (kind === 'play-av') {
       itemsStore.playVideo({video: media})
     } else if (kind === 'preview-text' || kind === 'open-path') {
-      openTextMedia(media)
+      openTextMedia(media, {forceExternal: kind === 'open-path'})
     } else if (kind === 'read-comic') {
       openComic(media)
     } else {

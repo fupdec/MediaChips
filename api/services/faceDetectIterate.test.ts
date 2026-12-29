@@ -123,7 +123,7 @@ describe('resolveFaceDetectIterateItems', () => {
 
     expect(resolveFaceDetectIterateItems({
       mediaIds: [1, 99],
-      videoTypeId: 5,
+      videoTypeIds: [5],
       findById,
       findByPaths,
       findByMediaType,
@@ -131,7 +131,7 @@ describe('resolveFaceDetectIterateItems', () => {
 
     expect(resolveFaceDetectIterateItems({
       paths: ['/x', '/y'],
-      videoTypeId: 5,
+      videoTypeIds: [5],
       findById,
       findByPaths,
       findByMediaType,
@@ -141,14 +141,14 @@ describe('resolveFaceDetectIterateItems', () => {
     ])
 
     expect(resolveFaceDetectIterateItems({
-      videoTypeId: 5,
+      videoTypeIds: [5, 9],
       findById,
       findByPaths,
       findByMediaType,
-    })).toEqual([{id: 5, path: '/all'}])
+    })).toEqual([{id: 5, path: '/all'}, {id: 9, path: '/all'}])
 
     expect(resolveFaceDetectIterateItems({
-      videoTypeId: null,
+      videoTypeIds: [],
       findById,
       findByPaths,
       findByMediaType,

@@ -3885,6 +3885,7 @@ const cn = {
   },
   media: {
     type_names: {
+      file: '文件',
       video: '视频',
       image: '图片',
       audio: '音频',
@@ -4130,6 +4131,19 @@ const cn = {
       show_in_navbar: '在导航中显示',
       media_header: '媒体：{name}',
       general: '常规',
+      opens_as: '打开方式',
+      open_file: '打开',
+      system_hint: '使用系统默认应用打开文件。',
+      kind_hints: {
+        video: '内置播放器、预览和标记。',
+        image: '图片查看器和缩略图。',
+        audio: '内置音频播放器。',
+        text: 'TXT、HTML 和 MD 在应用内打开，其余使用系统应用。',
+        comic: '逐页阅读器。',
+      },
+      suggested_extensions: '此类型的常用扩展名',
+      hidden_in_navbar: '已在导航栏中隐藏',
+      overlap: '已使用：{extensions}。按菜单顺序优先使用第一个选中的分区。',
       file_extensions_hint: '不带点的文件扩展名，例如 doc',
       add_extension: '添加',
       hide_in_navbar: '在导航中隐藏',

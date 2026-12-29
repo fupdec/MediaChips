@@ -102,7 +102,7 @@ import {
   type NlPlaylistMixResult,
 } from '@/services/nlPlaylistMix'
 import {useOpenMediaList} from '@/utils/openMediaList'
-import {getDefaultMediaTypeId, isVideoMediaType} from '@/utils/mediaType'
+import {getDefaultMediaTypeId, getDefaultVideoType} from '@/utils/mediaType'
 
 const props = defineProps({
   dialog: Boolean,
@@ -125,7 +125,7 @@ const mixSaving = ref(false)
 const lastMix = ref<NlPlaylistMixResult | null>(null)
 let mixAbort: AbortController | null = null
 
-const videoMediaType = computed(() => appStore.mediaTypes?.find(isVideoMediaType) ?? null)
+const videoMediaType = computed(() => getDefaultVideoType(appStore.mediaTypes) ?? null)
 
 const mixExamples = computed(() => [
   t('playlists.mix_example_unwatched'),

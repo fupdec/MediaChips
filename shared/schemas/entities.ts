@@ -14,6 +14,7 @@ export {
 } from './coercion'
 
 export const MediaTypeSchema = z.object({
+  hasMedia: z.boolean().optional(),
   id: z.number(),
   type: optionalNullableStringSchema,
   name: optionalNullableStringSchema,

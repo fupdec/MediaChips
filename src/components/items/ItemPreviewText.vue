@@ -3,7 +3,7 @@
     <v-responsive
       v-if="isViewCard || isViewTimeline"
       v-ripple="{ class: 'text-primary' }"
-      :aspect-ratio="1"
+      :aspect-ratio="getMediaCardAspect(false)"
       class="text-preview-container"
       @click.stop="open"
     >
@@ -20,7 +20,7 @@
         {{ excerpt }}
       </div>
       <div
-        v-else
+        v-else-if="!externalOnly"
         class="text-preview-container__excerpt text-preview-container__excerpt--fallback"
         :title="fallbackLabel"
       >
@@ -39,6 +39,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue'
+import {getMediaCardAspect} from '@/utils/gridLayout'
 import {useI18n} from 'vue-i18n'
 import {useItemsStore} from '@/stores/items'
 import {openTextMedia} from '@/utils/openTextMedia'
@@ -49,6 +50,7 @@ import {
 import type {MediaItem} from '@/types/stores'
 
 const props = defineProps<{
+  externalOnly?: boolean
   media: MediaItem
   isFileExists?: boolean
 }>()
@@ -64,9 +66,10 @@ const isViewTimeline = computed(() =>
   Number(itemsStore.view) === 2
 )
 
-const previewable = computed(() => isInAppTextPreviewPath(props.media?.path))
+const previewable = computed(() => !props.externalOnly && isInAppTextPreviewPath(props.media?.path))
 const badge = computed(() => extensionBadgeLabel(props.media?.path))
 const excerpt = computed(() => {
+  if (props.externalOnly) return ''
   const value = String((props.media as {textExcerpt?: string | null})?.textExcerpt || '').trim()
   return value
 })
@@ -79,7 +82,7 @@ const fallbackLabel = computed(() => {
 
 const open = () => {
   if (!props.isFileExists || !props.media?.path) return
-  openTextMedia(props.media)
+  openTextMedia(props.media, {forceExternal: props.externalOnly})
 }
 </script>
 

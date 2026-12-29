@@ -165,3 +165,14 @@ stays bounded over an arbitrarily long scroll. Distant scrollbar jumps are only
 available in the fixed-height virtual modes.
 
 Video media type settings include a marker tag category dialog, also available beside the tag picker in Marker Studio. The library preference defaults to all categories and can be restricted to a chosen set, including an empty set. Existing markers are preserved.
+
+### Custom media types
+
+Each type is a separate library section with its own filters, pinned fields and watched folders.
+Choose **Opens as** to reuse Videos, Images, Audios, Texts or Comics processing. For example,
+Movies can share video previews and analysis with Videos while keeping its own cards.
+**Files** shows an extension badge and opens the original in the default system app, including
+text files and ZIP archives. Older custom sections without a kind behave as Files.
+
+When selected sections share an extension, the first in menu order receives the file.
+Only empty custom sections can change kind or be deleted. Cards in Trash still count.

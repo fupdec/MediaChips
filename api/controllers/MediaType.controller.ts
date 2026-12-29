@@ -1,3 +1,4 @@
+import {getMediaTypeKey, isMediaKind} from '../../shared/mediaKinds'
 import type { ApiDb } from '../types/db'
 import { HttpError, sendControllerError, sendCreated, sendOk } from '../types/errors'
 import type { ApiRequest, ApiResponse } from '../types/http'
@@ -8,9 +9,9 @@ import { paramString } from '../types/errors'
 import { createMediaTypesRepository, type MediaTypeInsert } from '../db/repositories/mediaTypes'
 
 function normalizeMediaTypePayload(body: MediaTypeWritePayload): Partial<MediaTypeInsert> {
-  const { hidden, ...rest } = body
+  const { hidden, name, extensions, icon, order } = body
   return {
-    ...rest,
+    name, extensions, icon, order,
     ...(hidden !== undefined ? { hidden: Boolean(hidden) } : {}),
   }
 }
@@ -21,7 +22,12 @@ export default function (db: ApiDb) {
   const create = function (req: ApiRequest, res: ApiResponse) {
     try {
       const body = getRequestBody<MediaTypeWritePayload>(req)
-      const data = mediaTypesRepo.create(normalizeMediaTypePayload(body))
+      if (!body.name?.trim() || !body.extensions?.split(',').some(ext => ext.trim()) || !isMediaKind(body.type)) {
+        throw new HttpError(400, 'Name, extensions and media kind are required')
+      }
+      // Match the sidebar, which appends new sections after the existing ones.
+      const order = body.order ?? mediaTypesRepo.findAll().reduce((next, row) => Math.max(next, (row.order ?? 0) + 1), 1)
+      const data = mediaTypesRepo.create({...normalizeMediaTypePayload(body), order, custom: true, type: body.type})
       sendCreated(res, data)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')
@@ -40,7 +46,7 @@ export default function (db: ApiDb) {
   const findOne = function (req: ApiRequest, res: ApiResponse) {
     try {
       const data = mediaTypesRepo.findById(Number(req.params.id)) ?? null
-      sendOk(res, data)
+      sendOk(res, data && {...data, hasMedia: mediaTypesRepo.hasMedia(data.id)})
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')
     }
@@ -49,7 +55,17 @@ export default function (db: ApiDb) {
   const update = function (req: ApiRequest, res: ApiResponse) {
     try {
       const body = getRequestBody<MediaTypeWritePayload>(req)
-      mediaTypesRepo.updateById(parseInt(paramString(req.params.id), 10), normalizeMediaTypePayload(body))
+      const id = Number(paramString(req.params.id))
+      const row = mediaTypesRepo.findById(id)
+      if (!row) throw new HttpError(404, 'Media type not found')
+      const patch = normalizeMediaTypePayload(body)
+      if (body.type !== undefined && body.type !== getMediaTypeKey(row)) {
+        if (!row.custom) throw new HttpError(403, 'Built-in media kind cannot change')
+        if (!isMediaKind(body.type)) throw new HttpError(400, 'Invalid media kind')
+        if (mediaTypesRepo.hasMedia(id)) throw new HttpError(409, 'Media type still has media')
+        patch.type = body.type
+      }
+      mediaTypesRepo.updateById(id, patch)
       sendOk(res)
     } catch (err: unknown) {
       sendControllerError(res, err, 'Some error occurred while performing query.')

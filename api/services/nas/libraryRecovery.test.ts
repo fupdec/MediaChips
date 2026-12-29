@@ -20,7 +20,7 @@ it('retains NAS card identity, chips and marks after disconnect and credentials 
     async read(_key, start, end) { return Readable.from([Buffer.alloc(36, 1).subarray(start, end + 1)]) }, close() {},
   })
   try {
-    createMediaTypesRepository(db.drizzle).create({name: 'video', type: 'video'})
+    createMediaTypesRepository(db.drizzle).create({custom: false, name: 'video', type: 'video'})
     const service = createNasService({connect, credentials: createNasCredentialStore(path.join(directory, 'host-one'))})
     const connection = await service.saveConnection(db, config)
     const item = await service.importFile(db, connection.id, 'Кино/фильм.mp4')

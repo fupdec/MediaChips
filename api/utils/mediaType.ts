@@ -1,10 +1,7 @@
-type MediaTypeLike = string | {type?: string | null} | null | undefined
+import {getMediaTypeKey} from '../../shared/mediaKinds'
+export * from '../../shared/mediaKinds'
 
-const normalizeMediaTypeKey = (value: unknown) => String(value || '').trim().toLowerCase()
-
-const getMediaTypeKey = (mediaType: MediaTypeLike) => normalizeMediaTypeKey(
-  typeof mediaType === 'object' && mediaType !== null ? mediaType.type : mediaType,
-)
+type MediaTypeLike = Parameters<typeof getMediaTypeKey>[0]
 
 const isVideoMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType) === 'video'
 
@@ -15,11 +12,6 @@ const isAudioMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType
 const isTextMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType) === 'text'
 
 const isComicMediaType = (mediaType: MediaTypeLike) => getMediaTypeKey(mediaType) === 'comic'
-
-const isManagedMediaType = (mediaType: MediaTypeLike) => {
-  const key = getMediaTypeKey(mediaType)
-  return key === 'video' || key === 'image' || key === 'audio' || key === 'text' || key === 'comic'
-}
 
 const getMediaDeleteAssetFolder = (mediaType: MediaTypeLike) => {
   const key = getMediaTypeKey(mediaType)
@@ -32,13 +24,10 @@ const getMediaDeleteAssetFolder = (mediaType: MediaTypeLike) => {
 }
 
 export {
-  normalizeMediaTypeKey,
-  getMediaTypeKey,
   isVideoMediaType,
   isImageMediaType,
   isAudioMediaType,
   isTextMediaType,
   isComicMediaType,
-  isManagedMediaType,
   getMediaDeleteAssetFolder,
 }

@@ -12,7 +12,7 @@ const mediaRepo = {
   findIdsByMediaType: vi.fn(),
 }
 const mediaTypesRepo = {
-  findByType: vi.fn(),
+  findAll: vi.fn(),
 }
 const marksRepo = {
   countAll: vi.fn(),
@@ -78,7 +78,7 @@ describe('iterateVideoImagesGeneration', () => {
   it('skips existing previews and stops when shouldStop flips', async () => {
     const dbPath = makeDbPath()
     fs.writeFileSync(path.join(dbPath, 'media/videos/thumbs/1.jpg'), 'x')
-    mediaTypesRepo.findByType.mockReturnValue({id: 1})
+    mediaTypesRepo.findAll.mockReturnValue([{id: 1, type: 'video'}])
     mediaRepo.countByMediaType.mockReturnValue(2)
     mediaRepo.findNextByMediaTypeAfterId
       .mockReturnValueOnce({id: 1, path: '/a.mp4'})
@@ -101,7 +101,7 @@ describe('iterateVideoImagesGeneration', () => {
   })
 
   it('completes empty when video media type is missing', async () => {
-    mediaTypesRepo.findByType.mockReturnValue(null)
+    mediaTypesRepo.findAll.mockReturnValue([])
     const events = []
     for await (const event of iterateVideoImagesGeneration(db, makeDbPath(), 'preview')) {
       events.push(event)

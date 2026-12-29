@@ -1,3 +1,4 @@
+import {listMediaTypeIdsByKind} from '../utils/mediaType'
 /** Batch face detect + optional match-after-detect (breaks faceDetector↔faceRecognition cycle). */
 
 import type {ApiDb} from '../types/db'
@@ -37,10 +38,8 @@ import {
 } from './faceRecognition'
 import {applyBlindPersonTagsForMedia} from './faceBlindAutoTag'
 
-async function getVideoMediaTypeId(db: ApiDb) {
-  const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
-  const videoType = mediaTypesRepo.findByType('video')
-  return videoType?.id || null
+function getVideoMediaTypeIds(db: ApiDb) {
+  return listMediaTypeIdsByKind(createMediaTypesRepository(db.drizzle).findAll(), 'video')
 }
 
 function withBlindOverride(
@@ -119,7 +118,7 @@ export async function* iterateFaceDetection(
   } = {},
 ): AsyncGenerator<FaceDetectionProgressEvent> {
   const mediaRepo = createMediaRepository(db.drizzle)
-  const videoTypeId = await getVideoMediaTypeId(db)
+  const videoTypeIds = getVideoMediaTypeIds(db)
   const detectSettings = getFaceDetectSettings(db)
   const resolvedFramesPerVideo = Number(framesPerVideo ?? detectSettings.framesPerVideo)
   const resolvedMinScore = Number(minScore ?? detectSettings.minScore)
@@ -127,7 +126,7 @@ export async function* iterateFaceDetection(
   const items = resolveFaceDetectIterateItems({
     mediaIds,
     paths,
-    videoTypeId,
+    videoTypeIds,
     findById: (id) => mediaRepo.findById(id),
     findByPaths: (pathList, typeId) => mediaRepo.findByPaths(pathList, typeId),
     findByMediaType: (typeId) => mediaRepo.findByMediaType(typeId),

@@ -114,7 +114,7 @@ describe('web video library and playback proxy', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     db = createTestDb('web-video')
-    createMediaTypesRepository(db.drizzle).create({type: 'video', name: 'Videos'})
+    createMediaTypesRepository(db.drizzle).create({custom: false, type: 'video', name: 'Videos'})
     vi.mocked(extractWebVideo).mockResolvedValue(fixture)
   })
   afterEach(() => closeTestDb(db))

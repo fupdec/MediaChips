@@ -16,11 +16,24 @@ export {
   MEDIA_TYPE_COMIC,
 }
 
-export const normalizeMediaTypeKey = (value: unknown): string =>
-  String(value || '').trim().toLowerCase()
+import {
+  getMediaTypeKey,
+  normalizeMediaTypeKey,
+  isManagedMediaType,
+  findBuiltInMediaTypeByKind,
+  type MediaKind,
+} from '@shared/mediaKinds'
+export * from '@shared/mediaKinds'
 
-export const getMediaTypeKey = (mediaType: MediaType | null | undefined): string =>
-  normalizeMediaTypeKey(mediaType?.type || mediaType?.name)
+/** Same icons as the built-in sections have by default. */
+export const MEDIA_KIND_ICONS: Record<MediaKind, string> = {
+  video: 'video-outline',
+  image: 'image-outline',
+  audio: 'music',
+  text: 'sticker-text-outline',
+  comic: 'book-open-page-variant-outline',
+  file: 'file-outline',
+}
 
 export const isVideoMediaType = (mediaType: MediaType | null | undefined): boolean =>
   getMediaTypeKey(mediaType) === MEDIA_TYPE_VIDEO
@@ -47,16 +60,6 @@ export const isTextMediaType = (mediaType: MediaType | null | undefined): boolea
 export const isComicMediaType = (mediaType: MediaType | null | undefined): boolean =>
   getMediaTypeKey(mediaType) === MEDIA_TYPE_COMIC
 
-export const isEditableMediaType = (mediaType: MediaType | null | undefined): boolean =>
-  isVideoMediaType(mediaType) ||
-  isImageMediaType(mediaType) ||
-  isAudioMediaType(mediaType) ||
-  isTextMediaType(mediaType) ||
-  isComicMediaType(mediaType)
-
-export const isManagedMediaType = (mediaType: MediaType | null | undefined): boolean =>
-  isEditableMediaType(mediaType)
-
 export const findMediaTypeById = (mediaTypes: MediaType[] | null | undefined, id: unknown): MediaType | null => {
   if (!mediaTypes?.length || id == null) return null
   return mediaTypes.find(item => item.id === Number(id)) || null
@@ -67,8 +70,12 @@ export const getCurrentMediaType = (
   mediaTypeId: unknown,
 ): MediaType | null => findMediaTypeById(mediaTypes, mediaTypeId)
 
+export function getDefaultVideoType(rows: MediaType[] | null | undefined) {
+  return findBuiltInMediaTypeByKind(rows, 'video') ?? rows?.find(isVideoMediaType)
+}
+
 export const getDefaultMediaTypeId = (mediaTypes: MediaType[] | null | undefined): number | null => {
-  const videoType = mediaTypes?.find(isVideoMediaType)
+  const videoType = getDefaultVideoType(mediaTypes)
   return videoType?.id ?? mediaTypes?.[0]?.id ?? null
 }
 
@@ -77,6 +84,13 @@ export const parseMediaTypeExtensions = (extensions: string | null | undefined):
     .split(',')
     .map((ext) => ext.trim().toLowerCase())
     .filter(Boolean)
+
+/** Extensions as people type them (`.PDF`, `jpg, png`) -> unique lowercase names without the dot. */
+export const normalizeExtensionInput = (values: string[]): string[] =>
+  [...new Set(values
+    .flatMap(value => String(value).split(/[\s,;]+/))
+    .map(ext => ext.replace(/^[*.]+/, '').toLowerCase())
+    .filter(Boolean))]
 
 export const buildExtensionPathRegex = (extensions: string | null | undefined): string => {
   const parts = parseMediaTypeExtensions(extensions)
@@ -159,14 +173,15 @@ export const matchesMediaTypeFilter = (
   return true
 }
 
+// Match the sidebar for older rows without an explicit position and for ties.
+function compareMediaOrder(a: MediaType, b: MediaType) {
+  return (a.order ?? Infinity) - (b.order ?? Infinity) || a.id - b.id
+}
+
 export function getMenuOrderedMediaTypes(mediaTypes: MediaType[] | null | undefined): MediaType[] {
   return [...(mediaTypes || [])]
     .filter(item => !item.hidden)
-    .sort((a, b) => {
-      const orderDiff = (a.order ?? 0) - (b.order ?? 0)
-      if (orderDiff !== 0) return orderDiff
-      return String(a.name || '').localeCompare(String(b.name || ''))
-    })
+    .sort(compareMediaOrder)
 }
 
 /** All managed types including hidden (for choose-library-folder imports). */
@@ -175,11 +190,7 @@ export function getManagedMediaTypesIncludingHidden(
 ): MediaType[] {
   return [...(mediaTypes || [])]
     .filter(isManagedMediaType)
-    .sort((a, b) => {
-      const orderDiff = (a.order ?? 0) - (b.order ?? 0)
-      if (orderDiff !== 0) return orderDiff
-      return String(a.name || '').localeCompare(String(b.name || ''))
-    })
+    .sort(compareMediaOrder)
 }
 
 /**
@@ -208,18 +219,36 @@ export function combineMediaTypeExtensions(mediaTypes: MediaType[]): string {
   return [...parts].join(',')
 }
 
-/** Assign each path to the first matching media type (by menu order). */
-export function bucketFilesByMediaType(
-  files: string[],
-  mediaTypes: MediaType[],
-): Map<number, string[]> {
+function extensionOwners(mediaTypes: MediaType[]) {
   const extToType = new Map<string, MediaType>()
-  for (const mediaType of mediaTypes) {
+  for (const mediaType of [...mediaTypes].sort(compareMediaOrder)) {
     for (const ext of parseMediaTypeExtensions(mediaType.extensions)) {
       if (!extToType.has(ext)) extToType.set(ext, mediaType)
     }
   }
 
+  return extToType
+}
+
+// Bulk import scans each section separately. Give each extension to just one scan.
+export function resolveImportExtensions(mediaTypes: MediaType[]) {
+  const owners = extensionOwners(mediaTypes)
+  const extensionsById = new Map<number, string>()
+  for (const [ext, {id}] of owners) {
+    const previous = extensionsById.get(id)
+    extensionsById.set(id, previous ? previous + ',' + ext : ext)
+  }
+  const zipOwner = owners.get('zip')
+  const expandZips = zipOwner ? isImageMediaType(zipOwner) : mediaTypes.some(isImageMediaType)
+  return {extensionsById, expandZips}
+}
+
+/** Assign each path to the first matching media type (by menu order). */
+export function bucketFilesByMediaType(
+  files: string[],
+  mediaTypes: MediaType[],
+): Map<number, string[]> {
+  const extToType = extensionOwners(mediaTypes)
   const buckets = new Map<number, string[]>()
   for (const mediaType of mediaTypes) {
     buckets.set(Number(mediaType.id), [])

@@ -4,6 +4,10 @@ import {
   MEDIA_TYPE_AUDIO,
   normalizeMediaTypeKey,
   getMediaTypeKey,
+  isManagedMediaType,
+  listMediaTypeIdsByKind,
+  bucketFilesByMediaType,
+  resolveImportExtensions,
   isVideoMediaType,
   isAudioMediaType,
   isAudioFilePath,
@@ -15,6 +19,7 @@ import {
   getMenuOrderedMediaTypes,
   sortByMenuMediaTypeOrder,
   parseMediaTypeExtensions,
+  normalizeExtensionInput,
   buildExtensionPathRegex,
   inferMediaTypeFromPaths,
 } from '@/utils/mediaType'
@@ -30,7 +35,7 @@ describe('mediaType', () => {
   it('normalizes media type keys', () => {
     expect(normalizeMediaTypeKey(' Video ')).toBe('video')
     expect(getMediaTypeKey({ id: 0, type: 'Audio' })).toBe('audio')
-    expect(getMediaTypeKey({ id: 0, name: 'Video' })).toBe('video')
+    expect(getMediaTypeKey({ id: 0, name: 'Video' })).toBe('')
   })
 
   it('detects media type categories', () => {
@@ -98,6 +103,11 @@ describe('mediaType', () => {
     expect(buildExtensionPathRegex('jpg, jpeg,png')).toBe('.jpg$|.jpeg$|.png$')
   })
 
+  it('cleans up typed extensions', () => {
+    expect(normalizeExtensionInput(['.PDF', 'jpg, png', '*.jpg', ' '])).toEqual(['pdf', 'jpg', 'png'])
+    expect(normalizeExtensionInput(['tar.gz'])).toEqual(['tar.gz'])
+  })
+
   it('infers media type from file paths', () => {
     const mediaTypes: MediaType[] = [
       { id: 1, type: 'image', name: 'Images', extensions: 'jpg,png' },
@@ -138,4 +148,30 @@ describe('indexed media type inference', () => {
     expect(inferMediaTypeFromPaths(paths, types)).toBe(types[0])
     expect(reads).toBe(2)
   })
+})
+
+it('keeps custom sections distinct and prioritizes the first selected extension owner', () => {
+  const movies = {id: 7, custom: true, type: 'video', extensions: 'mov,mp4', order: 1}
+  const videos = {id: 2, custom: false, type: 'video', extensions: 'mp4', order: 2}
+  expect(isManagedMediaType(movies)).toBe(true)
+  expect(listMediaTypeIdsByKind([movies, videos], 'video')).toEqual([7, 2])
+  expect(getDefaultMediaTypeId([movies, videos])).toBe(2)
+  expect(bucketFilesByMediaType(['a.mov', 'b.mp4'], [videos, movies]).get(7)).toEqual(['a.mov', 'b.mp4'])
+})
+
+it('keeps ZIP files intact when an earlier Files section claims them', () => {
+  const files = {id: 7, custom: true, type: 'file', extensions: 'zip,psd', order: 1}
+  const images = {id: 1, type: 'image', extensions: 'psd,jpg', order: 2}
+  const plan = resolveImportExtensions([images, files])
+  expect(plan.expandZips).toBe(false)
+  expect(plan.extensionsById.get(1)).toBe('jpg')
+  expect(plan.extensionsById.get(7)).toBe('zip,psd')
+  expect(resolveImportExtensions([images]).expandZips).toBe(true)
+})
+
+it('matches sidebar order for legacy sections without a position', () => {
+  const legacy = {id: 6, custom: true, extensions: 'jpg'}
+  const images = {id: 2, type: 'image', order: 2, extensions: 'jpg'}
+  expect(getMenuOrderedMediaTypes([legacy, images])).toEqual([images, legacy])
+  expect(bucketFilesByMediaType(['a.jpg'], [legacy, images]).get(2)).toEqual(['a.jpg'])
 })

@@ -32,3 +32,8 @@ describe('resolveOpenMediaKind', () => {
     expect(resolveOpenMediaKind({type: MEDIA_TYPE_TEXT} as never)).toBe('open-path')
   })
 })
+
+it.each(['file', null])('opens custom %s files externally even for text paths', type => {
+  const row = {id: 7, type, custom: true, name: 'Videos'}
+  expect(resolveOpenMediaKind(row as never, {path: 'note.txt'})).toBe('open-path')
+})

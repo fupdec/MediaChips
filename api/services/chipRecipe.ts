@@ -401,7 +401,7 @@ function applyChipRecipe(
   )
   const mediaTypeByType = new Map(
     mediaTypes
-      .filter((row) => row.type)
+      .filter((row) => row.custom === false && row.type)
       .map((row) => [normalizeRecipeName(row.type), row]),
   )
 

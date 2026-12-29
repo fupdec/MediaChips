@@ -178,7 +178,7 @@ async function onOpen(item: HomeMediaItem) {
     return
   }
   if (kind === 'preview-text' || kind === 'open-path') {
-    openTextMedia(item)
+    openTextMedia(item, {forceExternal: kind === 'open-path'})
     return
   }
   if (kind === 'read-comic') {

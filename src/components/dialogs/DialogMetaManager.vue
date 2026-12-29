@@ -64,45 +64,28 @@
             @submit.prevent="sendForm()"
           >
             <button type="submit" hidden />
-            <div v-if="!editMode" class="mb-4">
-              <template v-if="showTypePicker">
-                <div class="text-caption text-medium-emphasis mb-2">
-                  {{ t('common.type') }}
-                </div>
-                <div class="meta-type-filters d-flex flex-wrap ga-2 mb-3">
-                  <v-chip
-                    v-for="typeOption in metaTypes"
-                    :key="typeOption.value"
-                    size="small"
-                    label
-                    :color="metaSettings.type === typeOption.value ? 'primary' : undefined"
-                    :variant="metaSettings.type === typeOption.value ? 'flat' : 'outlined'"
-                    @click="selectMetaType(typeOption.value)"
-                  >
-                    <v-icon start size="16">{{ typeOption.icon }}</v-icon>
-                    {{ typeOption.text }}
-                  </v-chip>
-                </div>
-              </template>
-              <v-alert
-                type="info"
-                variant="tonal"
-                density="compact"
-                rounded="xl"
-                class="text-caption"
-              >
-                {{ createInfoText }}
-              </v-alert>
-            </div>
+            <IconNameRow :icon="metaSettings.icon" @apply="changeIcon">
+              <v-text-field
+                v-model="metaSettings.name"
+                :autofocus="!editMode"
+                :rules="[nameRules]"
+                :label="isTagCategoryDialog
+                  ? t('meta.dialogs.tag_category_name')
+                  : t('common.name')"
+                density="comfortable"
+                variant="outlined"
+                rounded="lg"
+                hide-details="auto"
+              />
+            </IconNameRow>
 
-            <v-text-field
-              v-model="metaSettings.name"
-              :rules="[nameRules]"
-              :label="isTagCategoryDialog
-                ? t('meta.dialogs.tag_category_name')
-                : t('common.name')"
-              class="mb-3"
-              density="comfortable"
+            <OptionCards
+              v-if="showTypePicker"
+              :model-value="metaSettings.type"
+              :label="t('common.type')"
+              :options="metaTypes"
+              class="mb-5"
+              @update:model-value="selectMetaType"
             />
 
             <v-text-field
@@ -112,14 +95,21 @@
                 ? t('meta.dialogs.tag_category_hint_help')
                 : t('meta.fields.hint_help')"
               persistent-hint
-              class="mb-3"
               density="comfortable"
+              variant="outlined"
+              rounded="lg"
             />
 
-            <DialogIcons
-              :icon="metaSettings.icon"
-              @apply="changeIcon"
-            />
+            <v-alert
+              v-if="!editMode && isArrayType"
+              type="info"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+              class="text-caption mt-4"
+            >
+              {{ t(isTagCategoryDialog ? 'meta.dialogs.adding_tag_category_info' : 'meta.dialogs.array_meta_info') }}
+            </v-alert>
           </v-form>
 
           <MetaFieldFormPreview
@@ -169,15 +159,6 @@
             hide-details
             inset
           />
-        </SettingsSection>
-
-        <SettingsSection
-          v-if="showBasicsPanel && !editMode && !hasOptions"
-          padded
-          class="d-flex flex-column justify-center align-center text-center"
-        >
-          <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-cog</v-icon>
-          <div>{{ t('meta.fields.no_additional_settings') }}</div>
         </SettingsSection>
       </template>
 
@@ -254,7 +235,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, watch, defineAsyncComponent, nextTick} from 'vue'
+import {ref, computed, watch, nextTick} from 'vue'
 import type {PropType} from 'vue'
 import type {VFormInstance} from '@/types/vue'
 import {getErrorResponseData} from '@/types/vue'
@@ -262,7 +243,8 @@ import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import AppDialog from '@/components/elements/AppDialog.vue'
 import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
-const DialogIcons = defineAsyncComponent(() => import('@/components/dialogs/DialogIcons.vue'))
+import IconNameRow from '@/components/dialogs/IconNameRow.vue'
+import OptionCards from '@/components/ui/OptionCards.vue'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
 import DialogMetaNextSteps from '@/components/dialogs/DialogMetaNextSteps.vue'
 import MetaSettingsArray from '@/components/dialogs/meta/MetaSettingsArray.vue'
@@ -357,7 +339,6 @@ const {t} = useI18n()
 
 const form = ref<VFormInstance>(null)
 const internalDialog = ref(false)
-const dialogIcons = ref(false)
 const dialogDeleteMeta = ref(false)
 const saving = ref(false)
 /** Question shown before existing numbers are recalculated for another unit. */
@@ -378,7 +359,7 @@ const metaTypes = computed(() => {
     : MetaTypes
   return source.map((type) => ({
     ...type,
-    text: t(`meta.types.${type.value}`),
+    title: t(`meta.types.${type.value}`),
     hint: t(`meta.hints.${type.value}`),
   }))
 })
@@ -458,15 +439,8 @@ function toMetaPreview(form: MetaSettingsForm): Meta {
 const metaSettingsAsMeta = computed(() => toMetaPreview(metaSettings.value))
 const metaKey = ref(0)
 
-const hasOptions = computed(() => ['array', 'rating', 'string', 'number'].includes(metaSettings.value.type))
 const isArrayType = computed(() => metaSettings.value.type === 'array')
 const isTagCategoryDialog = computed(() => isArrayOnlyAllowed(props.allowedTypes))
-
-const createInfoText = computed(() => {
-  if (isTagCategoryDialog.value) return t('meta.dialogs.adding_tag_category_info')
-  if (metaSettings.value.type === 'array') return t('meta.dialogs.array_meta_info')
-  return getHint()
-})
 
 const showEditTabs = computed(() => props.editMode)
 
@@ -526,18 +500,16 @@ const buttons = computed((): DialogHeaderButton[] => {
 })
 
 const changeIcon = (icon: string) => {
-  dialogIcons.value = false
   metaSettings.value.icon = icon
 }
 
-const selectMetaType = (type: string) => {
-  if (metaSettings.value.type === type) return
+const selectMetaType = (type: string | undefined) => {
+  if (!type || metaSettings.value.type === type) return
+  // The icon follows the type until the user picks another one.
+  const {icon, type: previous} = metaSettings.value
+  const iconIsDefault = icon === metaSettingsDefault.value.icon || icon === iconNameFromMetaType(previous)
   metaSettings.value.type = type
-  const typeMeta = MetaTypes.find((item) => item.value === type)
-  if (typeMeta?.icon) {
-    // MetaTypes icons are mdi-*; form stores bare name
-    metaSettings.value.icon = typeMeta.icon.replace(/^mdi-/, '')
-  }
+  if (iconIsDefault) metaSettings.value.icon = iconNameFromMetaType(type) || icon
 }
 
 const nameRules = (value: string) => {
@@ -772,10 +744,6 @@ const deleteMeta = async () => {
         : 'meta.dialogs.failed_delete')
     })
   }
-}
-
-const getHint = () => {
-  return metaTypes.value.find(type => type.value === metaSettings.value.type)?.hint || t('meta.dialogs.select_meta_type')
 }
 
 watch(() => props.dialog, (newVal) => {

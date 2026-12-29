@@ -28,7 +28,7 @@ describe('offline original HTTP playback', () => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-offline-http-'))
     vi.stubEnv('MEDIA_CHIPS_DATA_DIR', directory)
     fixture.sqlite.exec(`INSERT INTO sourceConnections (id, provider, config, credentialRef, createdAt) VALUES ('${connectionId}', 'nas', '{}', 'secret', '2026');
-      INSERT INTO mediaTypes (id, type, name, createdAt, updatedAt) VALUES (1, 'video', 'Videos', '2026', '2026');`)
+      INSERT INTO mediaTypes (id, custom, type, name, createdAt, updatedAt) VALUES (1, 0, 'video', 'Videos', '2026', '2026');`)
     const file = {resourceKey: 'video', name: 'film.mp4', version: 'v1', size: 10, isDirectory: false, contentType: 'video/mp4'}
     adapter = {provider: 'nas', capabilities: READ_SOURCE_CAPABILITIES, list: vi.fn(async () => ({entries: [file]})),
       stat: vi.fn(async () => file), read: vi.fn(async () => ({status: 200, headers: {}, body: Readable.from([Buffer.from('0123456789')])})), close: vi.fn()}

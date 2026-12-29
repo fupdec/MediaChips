@@ -49,14 +49,14 @@ describe('mediaSortFilter grouping', () => {
   ]
 
   it('assigns built-in params to expected groups', () => {
-    const params = getSortParams('media', {id: 1, name: 'Video', key: 'video'} as never)
+    const params = getSortParams('media', {id: 1, name: 'Video', type: 'video'})
     const rating = params.find((param) => param.param === 'rating')
     const path = params.find((param) => param.param === 'path')
     const duration = params.find((param) => param.param === 'duration')
 
     expect(rating && getSortParamGroup(rating, 'media', null)).toBe('Preset meta')
     expect(path && getSortParamGroup(path, 'media', null)).toBe('File')
-    expect(duration && getSortParamGroup(duration, 'media', {id: 1, name: 'Video', key: 'video'} as never)).toBe('Video')
+    expect(duration && getSortParamGroup(duration, 'media', {id: 1, name: 'Video', type: 'video'})).toBe('Video')
 
     const tagParams = getSortParams('tag', null)
     const mediaCount = tagParams.find((param) => param.param === 'mediaCount')
@@ -75,10 +75,10 @@ describe('mediaSortFilter grouping', () => {
 
   it('builds grouped menu items with headers and dividers', () => {
     const params = [
-      ...getSortParams('media', {id: 1, name: 'Video', key: 'video'} as never),
+      ...getSortParams('media', {id: 1, name: 'Video', type: 'video'}),
       ...getAssignedSortParams(assigned),
     ]
-    const grouped = buildGroupedSortItems(params, 'media', {id: 1, name: 'Video', key: 'video'} as never)
+    const grouped = buildGroupedSortItems(params, 'media', {id: 1, name: 'Video', type: 'video'})
 
     expect(grouped.some((item) => isSortGroupHeader(item) && item.header === 'Preset meta')).toBe(true)
     expect(grouped.some((item) => isSortGroupHeader(item) && item.header === 'Pinned meta')).toBe(true)

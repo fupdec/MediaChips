@@ -35,6 +35,7 @@ export interface AddMediaBulkPayload {
 }
 
 export interface MediaTypeWritePayload {
+  type?: import('../mediaKinds').MediaKind
   name?: string
   extensions?: string
   icon?: string

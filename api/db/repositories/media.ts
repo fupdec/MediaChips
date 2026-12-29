@@ -651,16 +651,16 @@ export function createMediaRepository(db: DrizzleClient) {
         .all()
     },
 
-    countByMediaType(mediaTypeId: number): number {
+    countByMediaType(mediaTypeId: number | number[]): number {
       const row = db.select({count: count()})
         .from(media)
-        .where(eq(media.mediaTypeId, mediaTypeId))
+        .where(inArray(media.mediaTypeId, Array.isArray(mediaTypeId) ? mediaTypeId : [mediaTypeId]))
         .get()
       return Number(row?.count ?? 0)
     },
 
     /** How many of `ids` exist for this media type (chunked IN). */
-    countByIdsAndMediaType(mediaTypeId: number, ids: number[]): number {
+    countByIdsAndMediaType(mediaTypeId: number | number[], ids: number[]): number {
       const unique = [...new Set(ids.filter((id) => Number.isFinite(id) && id > 0))]
       if (!unique.length) return 0
 
@@ -668,7 +668,7 @@ export function createMediaRepository(db: DrizzleClient) {
       // Set lookup is ~4x faster than hundreds of chunked IN (...) queries and blocks the server less.
       const typeIds = new Set(db.select({id: media.id})
         .from(media)
-        .where(eq(media.mediaTypeId, mediaTypeId))
+        .where(inArray(media.mediaTypeId, Array.isArray(mediaTypeId) ? mediaTypeId : [mediaTypeId]))
         .all()
         .map((row) => row.id))
       let total = 0
@@ -678,11 +678,11 @@ export function createMediaRepository(db: DrizzleClient) {
       return total
     },
 
-    findNextByMediaTypeAfterId(mediaTypeId: number, lastId: number): MediaRow | undefined {
+    findNextByMediaTypeAfterId(mediaTypeId: number | number[], lastId: number): MediaRow | undefined {
       return db.select()
         .from(media)
         .where(and(
-          eq(media.mediaTypeId, mediaTypeId),
+          inArray(media.mediaTypeId, Array.isArray(mediaTypeId) ? mediaTypeId : [mediaTypeId]),
           gt(media.id, lastId),
         ))
         .orderBy(asc(media.id))

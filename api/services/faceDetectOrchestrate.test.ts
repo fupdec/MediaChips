@@ -11,7 +11,7 @@ const {
   matchMediaFaces,
   prepareGenderModel,
   resolveExistingPath,
-  findByType,
+  findAll,
   findByMediaType,
 } = vi.hoisted(() => ({
   detectMedia: vi.fn(),
@@ -45,7 +45,7 @@ const {
   matchMediaFaces: vi.fn(async () => ({matched: 1})),
   prepareGenderModel: vi.fn(async () => {}),
   resolveExistingPath: vi.fn(async (path: string) => path),
-  findByType: vi.fn(() => ({id: 2})),
+  findAll: vi.fn(() => [{id: 2, type: 'video'}]),
   findByMediaType: vi.fn(() => [{id: 10, path: '/a.mp4'}]),
 }))
 
@@ -75,7 +75,7 @@ vi.mock('./contentHash', () => ({
 }))
 
 vi.mock('../db/repositories/mediaTypes', () => ({
-  createMediaTypesRepository: () => ({findByType}),
+  createMediaTypesRepository: () => ({findAll}),
 }))
 
 vi.mock('../db/repositories/media', () => ({

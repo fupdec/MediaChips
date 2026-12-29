@@ -1,3 +1,4 @@
+import {listMediaTypeIdsByKind} from '../utils/mediaType'
 import type { ApiDb } from '../types/db'
 import type { ModelStatus } from '../types/mlModels'
 import type {
@@ -485,17 +486,15 @@ async function detectMedia(
   }
 }
 
-async function getVideoMediaTypeId(db: ApiDb) {
-  const mediaTypesRepo = createMediaTypesRepository(db.drizzle)
-  const videoType = mediaTypesRepo.findByType('video')
-  return videoType?.id || null
+function getVideoMediaTypeIds(db: ApiDb) {
+  return listMediaTypeIdsByKind(createMediaTypesRepository(db.drizzle).findAll(), 'video')
 }
 
 async function getFaceDetectionStatus(db: ApiDb): Promise<FaceDetectionGenerationStatus> {
   const mediaRepo = createMediaRepository(db.drizzle)
   const facesRepo = createFacesRepository(db.drizzle)
-  const videoTypeId = await getVideoMediaTypeId(db)
-  const total = videoTypeId ? mediaRepo.countByMediaType(videoTypeId) : 0
+  const videoTypeIds = getVideoMediaTypeIds(db)
+  const total = videoTypeIds.length ? mediaRepo.countByMediaType(videoTypeIds) : 0
   const generated = facesRepo.countDistinctMediaIds()
   return buildFaceDetectionStatusSnapshot({
     total,

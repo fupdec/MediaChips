@@ -3,19 +3,19 @@
     <SettingsCategoryDivider
       :title="t('settings.tabs.media')"
       icon="file-outline"
-    />
-
-    <div class="mb-4">
-      <v-btn
-        color="success"
-        rounded="pill"
-        variant="flat"
-        class="pr-4"
-        prepend-icon="mdi-plus"
-        :text="t('common.add')"
-        @click="dialogAdd = true"
-      />
-    </div>
+    >
+      <template #actions>
+        <v-btn
+          color="success"
+          rounded="pill"
+          variant="flat"
+          class="ms-auto pr-4"
+          prepend-icon="mdi-plus"
+          :text="t('common.add')"
+          @click="dialogAdd = true"
+        />
+      </template>
+    </SettingsCategoryDivider>
 
     <div v-if="!mediaTypes.length" class="settings-empty text-center py-10 px-4">
       <div class="settings-empty__icon mb-3" aria-hidden="true">
@@ -29,19 +29,30 @@
       </div>
     </div>
 
-    <v-chip-group v-else column class="media-types-settings__chips">
-      <v-chip
+    <div v-else class="media-types-settings__grid">
+      <button
         v-for="m in sortedMediaTypesList"
         :key="m.id"
+        type="button"
+        class="media-type-card"
+        :class="{'media-type-card--hidden': m.hidden}"
         :disabled="!isEditableMediaType(m)"
-        class="media-types-settings__chip"
-        :class="{'media-types-settings__chip--hidden': m.hidden}"
         @click="open(m)"
       >
-        <v-icon start size="18">mdi-{{ m.icon }}</v-icon>
-        <span>{{ getMediaTypeName(m, t) }}</span>
-      </v-chip>
-    </v-chip-group>
+        <span class="media-type-card__icon" aria-hidden="true">
+          <v-icon :icon="`mdi-${m.icon || 'shape'}`" size="22"/>
+        </span>
+        <span class="media-type-card__body">
+          <span class="media-type-card__name">{{ getMediaTypeName(m, t) }}</span>
+          <span class="media-type-card__extensions">{{ parseMediaTypeExtensions(m.extensions).join(', ') }}</span>
+          <span v-if="m.hidden" class="media-type-card__badge">
+            <v-icon icon="mdi-eye-off-outline" size="14"/>
+            {{ t('media.type.hidden_in_navbar') }}
+          </span>
+        </span>
+        <v-icon class="media-type-card__arrow" icon="mdi-chevron-right" size="20"/>
+      </button>
+    </div>
 
     <DialogMediaTypeAdd
       v-if="dialogAdd"
@@ -67,7 +78,7 @@ import {useAppStore} from '@/stores/app'
 import {reloadMediaTypesCatalog} from '@/composable/appCatalogs'
 import orderBy from 'lodash/orderBy'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
-import {isEditableMediaType} from '@/utils/mediaType'
+import {isEditableMediaType, parseMediaTypeExtensions} from '@/utils/mediaType'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import type {MediaType} from '@/types/media'
 
@@ -133,15 +144,103 @@ function updateMediaTypes() {
   background: rgba(var(--v-theme-primary), 0.12);
 }
 
-.media-types-settings__chips {
-  margin: -4px;
+.media-types-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
 }
 
-.media-types-settings__chip {
-  justify-content: flex-start;
+.media-type-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(var(--v-theme-on-surface), .1);
+  border-radius: 16px;
+  background: rgba(var(--v-theme-on-surface), .025);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
 }
 
-.media-types-settings__chip--hidden {
-  opacity: 0.55;
+.media-type-card:not(:disabled):hover {
+  border-color: rgba(var(--v-theme-primary), .35);
+  background: rgba(var(--v-theme-primary), .05);
+}
+
+.media-type-card:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.media-type-card:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.media-type-card__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), .12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.media-type-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.media-type-card__name {
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.media-type-card__extensions {
+  overflow: hidden;
+  color: rgba(var(--v-theme-on-surface), .65);
+  font-size: .75rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-type-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(var(--v-theme-on-surface), .65);
+  font-size: .75rem;
+}
+
+.media-type-card__arrow {
+  flex-shrink: 0;
+  opacity: .5;
+}
+
+.media-type-card--hidden {
+  border-style: dashed;
+  background: transparent;
+}
+
+.media-type-card--hidden .media-type-card__icon {
+  background: rgba(var(--v-theme-on-surface), .06);
+  color: rgba(var(--v-theme-on-surface), .6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-type-card {
+    transition: none;
+  }
 }
 </style>

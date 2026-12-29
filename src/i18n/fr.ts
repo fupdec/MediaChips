@@ -3885,6 +3885,7 @@ const fr = {
   },
   media: {
     type_names: {
+      file: 'Fichiers',
       video: 'Vidéos',
       image: 'Images',
       audio: 'Audio',
@@ -4130,6 +4131,19 @@ const fr = {
       show_in_navbar: 'Afficher dans la barre de navigation',
       media_header: 'Médias : {name}',
       general: 'Général',
+      opens_as: 'Ouvrir comme',
+      open_file: 'Ouvrir',
+      system_hint: 'Les fichiers s’ouvrent dans l’application système par défaut.',
+      kind_hints: {
+        video: 'Lecteur intégré, aperçus et marqueurs.',
+        image: 'Visionneuse d’images et miniatures.',
+        audio: 'Lecteur audio intégré.',
+        text: 'TXT, HTML et MD s’ouvrent dans l’app, les autres dans celle du système.',
+        comic: 'Lecture page par page.',
+      },
+      suggested_extensions: 'Courantes pour ce type',
+      hidden_in_navbar: 'Masqué dans la navigation',
+      overlap: 'Déjà utilisées : {extensions}. La première section sélectionnée dans l’ordre du menu est prioritaire.',
       file_extensions_hint: 'Extension de fichier sans point, par ex. doc',
       add_extension: 'Ajouter',
       hide_in_navbar: 'Cacher dans la barre de navigation',

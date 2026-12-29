@@ -27,7 +27,7 @@ describe('Google Drive library import', () => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-drive-library-'))
     fixture = createTestDb('drive')
     db = {...fixture, path: directory}
-    for (const type of ['video', 'audio', 'image']) createMediaTypesRepository(db.drizzle).create({name: type, type})
+    for (const type of ['video', 'audio', 'image']) createMediaTypesRepository(db.drizzle).create({custom: false, name: type, type})
     service = createCloudDriveService({config: {clientId: '', clientSecret: '', redirectUri: '',
       configured: true, mock: true, scopes: [], tokenStorePath: path.join(directory, 'tokens.json')}})
   })

@@ -4588,6 +4588,7 @@ const en = {
   },
   media: {
     type_names: {
+      file: 'Files',
       video: 'Videos',
       image: 'Images',
       audio: 'Audios',
@@ -4833,6 +4834,19 @@ const en = {
       show_in_navbar: 'Show in navbar',
       media_header: 'Media: {name}',
       general: 'General',
+      opens_as: 'Opens as',
+      open_file: 'Open',
+      system_hint: 'Files open in the default system app.',
+      kind_hints: {
+        video: 'Built-in player, previews and markers.',
+        image: 'Image viewer and thumbnails.',
+        audio: 'Built-in audio player.',
+        text: 'TXT, HTML and MD open in the app, the rest in the system app.',
+        comic: 'Page-by-page reader.',
+      },
+      suggested_extensions: 'Common for this type',
+      hidden_in_navbar: 'Hidden in navbar',
+      overlap: 'Already used: {extensions}. The first selected section in menu order wins.',
       file_extensions_hint: 'File extension without dot, e.g. doc',
       add_extension: 'Add',
       hide_in_navbar: 'Hide in navbar',

@@ -24,7 +24,7 @@ const connectionId = '11111111-1111-4111-8111-111111111111'
 const workers: ReturnType<typeof createCloudMetadataBackfill>[] = []
 beforeEach(() => {
   fixture = createTestDb('cloud-metadata'); db = {...fixture, path: fixture.dbPath}; time = 1000
-  for (const kind of ['video', 'audio', 'image']) createMediaTypesRepository(db.drizzle).create({name: kind, type: kind})
+  for (const kind of ['video', 'audio', 'image']) createMediaTypesRepository(db.drizzle).create({custom: false, name: kind, type: kind})
 })
 afterEach(() => { workers.splice(0).forEach(worker => worker.dispose()); closeTestDb(fixture) })
 function add(provider: CloudProvider = 'gdrive', key = 'movie', kind = 'video', legacy = false) {

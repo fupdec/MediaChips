@@ -15,6 +15,9 @@ import type { ApiRequest, ApiResponse } from '../../types/http'
 import type { MediaPathFile } from '@shared/api/responses'
 import { createMediaRepository } from '../../db/repositories/media'
 import { createMediaTypesRepository } from '../../db/repositories/mediaTypes'
+import {clearMediaListTotalsCache} from '../../services/mediaListTotalsCache'
+import {clearMediaListGroupingCache} from '../../services/mediaListGroupingCache'
+import {clearHomeNavCountsCache} from '../../services/homeNavCounts'
 import { createMediaPostProcessor } from '../../services/mediaPostProcess'
 import path from 'path'
 import { stat } from 'fs/promises'
@@ -419,6 +422,10 @@ export default function createTasksMediaController(shared: TaskControllerShared)
   const sendAddMediaResponse = (res: ApiResponse, result: AnyRecord) => {
     const {media, isCreated, duplicate} = result
     if (isCreated) {
+      // The renderer immediately reloads the current page and sidebar after import.
+      clearMediaListTotalsCache()
+      clearMediaListGroupingCache()
+      clearHomeNavCountsCache()
       sendCreated(res, media)
       return
     }

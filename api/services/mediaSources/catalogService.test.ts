@@ -35,7 +35,7 @@ describe('complete catalog snapshots and offline tasks', () => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-offline-test-'))
     fixture.sqlite.exec(`INSERT INTO sourceConnections (id, provider, config, credentialRef, createdAt)
       VALUES ('${connectionId}', 'nas', '{}', 'secret', '2026');
-      INSERT INTO mediaTypes (id, type, name, createdAt, updatedAt) VALUES (1, 'video', 'Videos', '2026', '2026');
+      INSERT INTO mediaTypes (id, custom, type, name, createdAt, updatedAt) VALUES (1, 0, 'video', 'Videos', '2026', '2026');
       INSERT INTO meta (id, type, name, createdAt, updatedAt) VALUES (1, 'array', 'Tags', '2026', '2026'), (2, 'string', 'Notes', '2026', '2026');
       INSERT INTO tags (id, metaId, name, createdAt, updatedAt) VALUES (1, 1, 'User chip', '2026', '2026');`)
     adapter = {provider: 'nas', capabilities: READ_SOURCE_CAPABILITIES,

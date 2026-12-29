@@ -3885,6 +3885,7 @@ const de = {
   },
   media: {
     type_names: {
+      file: 'Dateien',
       video: 'Videos',
       image: 'Bilder',
       audio: 'Audios',
@@ -4130,6 +4131,19 @@ const de = {
       show_in_navbar: 'In der Navigationsleiste anzeigen',
       media_header: 'Medien: {name}',
       general: 'Allgemein',
+      opens_as: 'Öffnen als',
+      open_file: 'Öffnen',
+      system_hint: 'Dateien werden mit der Standardanwendung geöffnet.',
+      kind_hints: {
+        video: 'Integrierter Player, Vorschauen und Marker.',
+        image: 'Bildbetrachter und Miniaturansichten.',
+        audio: 'Integrierter Audioplayer.',
+        text: 'TXT, HTML und MD öffnen sich in der App, andere in der Systemanwendung.',
+        comic: 'Leseansicht Seite für Seite.',
+      },
+      suggested_extensions: 'Üblich für diesen Typ',
+      hidden_in_navbar: 'In der Navigation ausgeblendet',
+      overlap: 'Bereits verwendet: {extensions}. Der erste ausgewählte Bereich im Menü hat Vorrang.',
       file_extensions_hint: 'Dateiendung ohne Punkt, z.B. Dok',
       add_extension: 'Hinzufügen',
       hide_in_navbar: 'In der Navigationsleiste ausblenden',

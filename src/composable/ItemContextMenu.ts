@@ -25,13 +25,13 @@ import {
   getDefaultMediaTypeId,
   getMediaDeleteAssetFolder,
   isAudioMediaType,
+  getMediaTypeKey,
   isImageMediaType,
   isVideoMediaType,
 } from '@/utils/mediaType'
 import {resolveOpenMediaKind} from '@/utils/openMediaKind'
 import {openTextMedia} from '@/utils/openTextMedia'
 import {openComic, setComicFinished} from '@/utils/openComic'
-import {isInAppTextPreviewPath} from '@/utils/textPreview'
 import {setNotification} from '@/services/notificationService'
 import {notificationContext} from '@/utils/notificationContext'
 import {refreshMediaFileInfoMany} from '@/services/mediaFileInfoService'
@@ -546,12 +546,13 @@ export default function useItemContextMenu(
     const path = mediaPageItemPath(item, type)
     const textKind = resolveOpenMediaKind(mediaType, {path})
     if (textKind === 'open-path' || textKind === 'preview-text') {
-      if (isInAppTextPreviewPath(path)) {
+      if (textKind === 'preview-text') {
         group.push(menuItem(t('context_menu.preview_text_file'), 'eye', () => {
           openTextMedia({...item, path} as MediaItem)
         }))
       }
-      group.push(menuItem(t('context_menu.open_text_file'), 'file-document-outline', () => {
+      const label = getMediaTypeKey(mediaType) === 'file' ? t('media.type.open_file') : t('context_menu.open_text_file')
+      group.push(menuItem(label, 'file-document-outline', () => {
         openTextMedia({...item, path} as MediaItem, {forceExternal: true})
       }))
     }

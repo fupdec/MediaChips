@@ -579,7 +579,7 @@ export function useBrowserLayoutHotkeys() {
     }
 
     if (kind === 'preview-text' || kind === 'open-path') {
-      openTextMedia(media)
+      openTextMedia(media, {forceExternal: kind === 'open-path'})
       return
     }
 

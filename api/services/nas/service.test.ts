@@ -57,7 +57,7 @@ describe('NAS library and HTTP playback', () => {
     fixture = createTestDb('nas')
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-nas-vault-'))
     db = {...fixture, path: directory, config: {id: 'test-library'}}
-    for (const type of ['video', 'audio', 'image', 'comic']) createMediaTypesRepository(fixture.drizzle).create({name: type, type})
+    for (const type of ['video', 'audio', 'image', 'comic']) createMediaTypesRepository(fixture.drizzle).create({custom: false, name: type, type})
     modifiedAt = 1000; closed = 0
     connect = vi.fn(async (): Promise<NasTransport> => ({
       async list() { return [{name: 'video.mp4', path: 'video.mp4', size: bytes.length, modifiedAt, isDirectory: false}] },
