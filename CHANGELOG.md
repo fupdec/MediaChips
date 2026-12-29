@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-30
+
 ### Added
 
 - The player shows 180° and 360° VR videos as an ordinary flat picture. Turn it on in the playback settings menu and choose how the two eyes share the frame; drag to look around, use the wheel or a pinch to zoom. VR videos are recognised automatically by the metadata in local files or by marks in the file name such as `180_LR` or `360_TB`; your own choice, including Off, is remembered for each video and always wins. In the separate window such a video plays in the HTML5 player instead of mpv, and goes back to mpv when VR is turned off.
@@ -14,9 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom library sections can use video, image, audio, text or comic processing, or open files in the default system app.
 - Custom library sections have their own aspect ratio for card pictures: automatic, a preset or your own width and height.
 - The inspector can edit a tag’s main image the same way it already edits a video thumbnail.
-
 - Select markers with a drag rectangle or modifier clicks and edit their text, icon or tag together.
-
 - Bulk editing now shows expandable field summaries with search and a filter for changed fields.
 - Right-click the inspector sticker pile to open the selection context menu without zooming a grid card. Dragging the pile, or any selected card, carries the whole selection: tag cards drop every selected tag onto the tray or another card, and the drag preview is a pile of stickers instead of one card.
 - On media card grids, tag pages and the folder browser, drag a rectangle from empty space in the main window to select items. Hold Cmd/Ctrl to invert the items the rectangle touches. A drag that starts on a card still moves the file or a tag chip. While dragging, the pointer stays the default arrow. In selection mode, a click on empty space clears the selection and leaves the mode on. On virtual grids, the rectangle also selects items that are not currently mounted. On the folder page the rectangle selects folders, files and media together. After the drag, the selection cursor stays on the last item and the selection shortcuts keep working, including Delete for selected folders and files.
@@ -25,60 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bulk editing dialog lists the media that will change, with new names or tags, and says why some files are skipped.
 - Bulk edits can be saved under a name and used again for another selection.
 - When global search finds nothing, it looks for a tag whose name or synonym sounds like the query (typed by ear, in another alphabet or with a typo) and says which name it used.
-
-### Changed
-
-- Dialog headers keep the tone gradient and no longer show a coloured stripe along the top.
-- The media Inbox window is wider, and long file names use the full row.
-- The dialog for adding a media type shows how files open as cards with descriptions, keeps the icon next to the name and suggests extensions for the chosen kind. Editing a custom media type uses the same cards; built-in types no longer show this choice. The icon button sits before the name there too.
-- The dialog for a metadata field or tag category uses the same layout: the icon before the name, outlined fields and field types as cards with descriptions. An icon you picked stays when you change the type.
-- Media types in Settings are shown as cards with their icon and extensions, and types hidden in the navbar are marked.
-
-- The inspector no longer shows the tag picture slot and size under the preview.
-
-- In the inspector, only stickers without previews fade with depth. They use muted three-color gradients.
-- Removed the top padding from the sticker pile in the inspector.
-- Bulk editing groups search and filters with the tabs and shows wide tabs for choosing an operation beside each expanded field name. Value inputs and rating adjustments appear below the operation tabs.
-
-- The inspector uses a shorter selection pile for wide previews and keeps the full height for portrait previews.
-- In selection mode the count of selected items sits first on the toolbar, before Unselect.
-- When one item is open in the inspector, the preview uses the same card crop and missing-picture tile as the card: letterbox or fill by type and view, initials for a tag, or the media type icon.
-- The inspector shows selected cards as a pile of mini cards when several items are selected. Each sticker is the card picture only, with the same preview crop and missing-picture tile as the card, and a rim around the sticker edge. The last selected card sits on top. The first card can sit off-centre, and the second lands away from it so more of that card stays visible. Cards already in the pile keep their place, and each later card lands on top at its own random spot. The pile draws up to sixty stickers: the top ten keep their pictures, and up to fifty underneath are filled with a muted random gradient. The pile uses the full width and height of the panel, with room for softer shadows. Newly selected cards fade in on the pile, and that fade is quicker. Cards already in the pile stay where they landed. The count stays on the pile badge; the "Selected: N" line under the pile is gone.
-- In the file context menu, Copy now comes before Open file's folder.
-- Cards fanned behind the lifted card in a multi-selection context menu show only the picture, without the title band, and keep a rim around the picture edge.
-
-### Fixed
-
-- Clicking an active filter chip turns that filter off on the first click; before, the first click could go to another, already inactive filter.
-- HDR videos (HDR10 and HLG) no longer get washed-out previews, timeline frames and marker pictures. Conversion and playback through transcoding turn their colours into ordinary ones too.
-- The resolution limit in conversion and transcoding applies to the short side, so a portrait 1080×1920 video stays 1080×1920 at 1080p instead of shrinking to 608×1080.
-- Frame rates slightly above a whole number are no longer rounded up (30.01 is shown as 30, not 31). Local videos already in the library are corrected in the background.
-- Opening a NAS video corrects its stored resolution, and the separate player window reports the shown size of anamorphic and rotated videos.
-- Anamorphic videos (for example Full HD stored as 1440×1080) now show their real resolution, and their previews, timeline frames and marker pictures are no longer squeezed. Sizes, previews and marker pictures already in the library are corrected in the background.
-- The inspector shows the file icon instead of the video one for sections whose files open in the default system app, both in the sticker pile and for a single item.
-- Pausing or removing the last watched folder now stops watching it at once instead of after a restart.
-- Fast import of a large folder no longer looks frozen: the folder is scanned once instead of once per media type, progress is counted in files, and Stop works during the scan and between batches.
-- File cards show the full icon and extension. Import updates section counts immediately and respects the selected sections when extensions overlap. Pressing Enter adds extensions in both media type dialogs.
-- The zoomed context menu now shows sticker thumbnails even when selected cards have scrolled out of the grid.
-
-- Select all now includes matching tags on other pages and beyond the loaded scroll window.
-
-- After Select all, a new selection rectangle replaces that whole set. Items that were selected on other pages or outside the loaded window no longer stay selected.
-- The inspector pile puts the last card you actually selected on top, including a mouse range or a marquee dragged backward. The selection list itself can still follow the grid order.
-- Inspector stickers show the card picture again. The preview frame keeps the card crop instead of collapsing.
-- The selection count badge stays above the inspector sticker pile, including when the pile is deep.
-- Selecting cards now leaves more room for tabs instead of adding a wide gap before Search.
-
-- Section titles, divider lines and spacing in the bulk editing dialog line up with the field rows, and the sticky hint stays flush under the dialog header.
-- Settings search keeps the letters you type instead of replacing them with a matching section name.
-- In Files, paths & duplicates, How copies are recognized and After merging no longer appear twice in the settings sidebar.
-- The built-in player no longer flickers when it opens and closes: the background fades smoothly and the last frame stays until the window is gone.
-- The "Could not play video" card wraps long file names and messages instead of cutting them off at its edge.
-- Inbox groups show whether that folder is being watched, and still show Paused when watching is turned off for the whole library.
-
-## [4.0.0] - 2026-12-29
-
-### Added
 
 - Turning forward from a spread to a single page now lifts the outer page from the spine.
 
@@ -192,6 +138,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
 ### Changed
+
+- Dialog headers keep the tone gradient and no longer show a coloured stripe along the top.
+- The media Inbox window is wider, and long file names use the full row.
+- The dialog for adding a media type shows how files open as cards with descriptions, keeps the icon next to the name and suggests extensions for the chosen kind. Editing a custom media type uses the same cards; built-in types no longer show this choice. The icon button sits before the name there too.
+- The dialog for a metadata field or tag category uses the same layout: the icon before the name, outlined fields and field types as cards with descriptions. An icon you picked stays when you change the type.
+- Media types in Settings are shown as cards with their icon and extensions, and types hidden in the navbar are marked.
+- The inspector no longer shows the tag picture slot and size under the preview.
+- In the inspector, only stickers without previews fade with depth. They use muted three-color gradients.
+- Removed the top padding from the sticker pile in the inspector.
+- Bulk editing groups search and filters with the tabs and shows wide tabs for choosing an operation beside each expanded field name. Value inputs and rating adjustments appear below the operation tabs.
+- The inspector uses a shorter selection pile for wide previews and keeps the full height for portrait previews.
+- In selection mode the count of selected items sits first on the toolbar, before Unselect.
+- When one item is open in the inspector, the preview uses the same card crop and missing-picture tile as the card: letterbox or fill by type and view, initials for a tag, or the media type icon.
+- The inspector shows selected cards as a pile of mini cards when several items are selected. Each sticker is the card picture only, with the same preview crop and missing-picture tile as the card, and a rim around the sticker edge. The last selected card sits on top. The first card can sit off-centre, and the second lands away from it so more of that card stays visible. Cards already in the pile keep their place, and each later card lands on top at its own random spot. The pile draws up to sixty stickers: the top ten keep their pictures, and up to fifty underneath are filled with a muted random gradient. The pile uses the full width and height of the panel, with room for softer shadows. Newly selected cards fade in on the pile, and that fade is quicker. Cards already in the pile stay where they landed. The count stays on the pile badge; the "Selected: N" line under the pile is gone.
+- In the file context menu, Copy now comes before Open file's folder.
+- Cards fanned behind the lifted card in a multi-selection context menu show only the picture, without the title band, and keep a rim around the picture edge.
 
 - Video upscaling cards now show model names, sizes and download status separately, with clearer Russian descriptions.
 
@@ -442,6 +404,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adding or refreshing local audio reads duration, bitrate, codec, title, artist, album and the embedded cover in-process with music-metadata instead of starting ffprobe and ffmpeg for each file; ffprobe and ffmpeg remain the fallback for files it cannot read.
 
 ### Fixed
+
+- Clicking an active filter chip turns that filter off on the first click; before, the first click could go to another, already inactive filter.
+- HDR videos (HDR10 and HLG) no longer get washed-out previews, timeline frames and marker pictures. Conversion and playback through transcoding turn their colours into ordinary ones too.
+- The resolution limit in conversion and transcoding applies to the short side, so a portrait 1080×1920 video stays 1080×1920 at 1080p instead of shrinking to 608×1080.
+- Frame rates slightly above a whole number are no longer rounded up (30.01 is shown as 30, not 31). Local videos already in the library are corrected in the background.
+- Opening a NAS video corrects its stored resolution, and the separate player window reports the shown size of anamorphic and rotated videos.
+- Anamorphic videos (for example Full HD stored as 1440×1080) now show their real resolution, and their previews, timeline frames and marker pictures are no longer squeezed. Sizes, previews and marker pictures already in the library are corrected in the background.
+- The inspector shows the file icon instead of the video one for sections whose files open in the default system app, both in the sticker pile and for a single item.
+- Pausing or removing the last watched folder now stops watching it at once instead of after a restart.
+- Fast import of a large folder no longer looks frozen: the folder is scanned once instead of once per media type, progress is counted in files, and Stop works during the scan and between batches.
+- File cards show the full icon and extension. Import updates section counts immediately and respects the selected sections when extensions overlap. Pressing Enter adds extensions in both media type dialogs.
+- The zoomed context menu now shows sticker thumbnails even when selected cards have scrolled out of the grid.
+- Select all now includes matching tags on other pages and beyond the loaded scroll window.
+- After Select all, a new selection rectangle replaces that whole set. Items that were selected on other pages or outside the loaded window no longer stay selected.
+- The inspector pile puts the last card you actually selected on top, including a mouse range or a marquee dragged backward. The selection list itself can still follow the grid order.
+- Inspector stickers show the card picture again. The preview frame keeps the card crop instead of collapsing.
+- The selection count badge stays above the inspector sticker pile, including when the pile is deep.
+- Selecting cards now leaves more room for tabs instead of adding a wide gap before Search.
+- Section titles, divider lines and spacing in the bulk editing dialog line up with the field rows, and the sticky hint stays flush under the dialog header.
+- Settings search keeps the letters you type instead of replacing them with a matching section name.
+- In Files, paths & duplicates, How copies are recognized and After merging no longer appear twice in the settings sidebar.
+- The built-in player no longer flickers when it opens and closes: the background fades smoothly and the last frame stays until the window is gone.
+- The "Could not play video" card wraps long file names and messages instead of cutting them off at its edge.
+- Inbox groups show whether that folder is being watched, and still show Paused when watching is turned off for the whole library.
 
 - The finished checkmark now sits beside the comic page count so it no longer covers the rating stars.
 

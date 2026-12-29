@@ -162,3 +162,21 @@ test('desktop builds include the bundled chip recipe catalog and every recipe', 
     assert.doesNotThrow(() => JSON.parse(readFileSync(path.join('chip-recipes', recipe.path), 'utf8')))
   }
 })
+
+// `npm ci` on another OS fails when the lockfile only lists the native packages of the machine that wrote it.
+test('package-lock.json lists the native packages of every platform, with integrity hashes', () => {
+  const packages = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages
+  const resolves = (from, name) => {
+    for (let base = from; ; base = base.slice(0, Math.max(0, base.lastIndexOf('/node_modules/')))) {
+      if (packages[`${base ? `${base}/` : ''}node_modules/${name}`]) return true
+      if (!base) return false
+    }
+  }
+  const missing = Object.entries(packages).flatMap(([from, pkg]) =>
+    Object.keys(pkg.optionalDependencies ?? {}).filter(name => !resolves(from, name)).map(name => `${from} -> ${name}`))
+  assert.deepEqual(missing, [], 'regenerate package-lock.json without node_modules (npm/cli#4828)')
+  const unverified = Object.entries(packages)
+    .filter(([key, pkg]) => key.includes('node_modules/') && !pkg.link && !pkg.inBundle && !pkg.integrity)
+    .map(([key]) => key)
+  assert.deepEqual(unverified, [])
+})
