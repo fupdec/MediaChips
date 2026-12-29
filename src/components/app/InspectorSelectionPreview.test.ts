@@ -246,6 +246,19 @@ it('falls back to the card placeholder when a thumbnail fails to load', async ()
   expect(root.querySelectorAll('img.inspector-card-preview__img')).toHaveLength(1)
 })
 
+it('shows the file tile for sections that open files in the system app', () => {
+  mocks.app.mediaTypes = [{id: 1, type: 'file', custom: true, imageAspectRatio: 1}]
+  mocks.items.selection = [1, 2]
+  mocks.items.selected_last = 2
+  mocks.items.getItemById = (id: number) => ({id, name: `File ${id}`, path: `/files/${id}.dmg`, mediaTypeId: 1})
+  const root = mount()
+  expect(root.querySelectorAll('.media-thumb-placeholder--file')).toHaveLength(2)
+  expect(root.querySelector('.media-thumb-placeholder--video')).toBeFalsy()
+  expect(root.querySelector('img.inspector-card-preview__img')).toBeFalsy()
+  const sticker = root.querySelector<HTMLElement>('.inspector-selection__sticker')
+  expect(Number.parseFloat(sticker!.style.aspectRatio)).toBe(1)
+})
+
 it('opens the selection context menu from the sticker pile', () => {
   const root = mount()
   const stack = root.querySelector('.inspector-selection__stack') as HTMLElement

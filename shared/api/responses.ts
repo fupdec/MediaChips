@@ -454,6 +454,8 @@ export interface MergeCategoriesResult {
 }
 
 export interface WatchedFolderUpdatePayload {
+  /** Replaces the media types watched in the folder. */
+  types?: number[]
   path?: string
   name?: string
   watch?: boolean

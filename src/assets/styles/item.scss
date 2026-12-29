@@ -4450,7 +4450,7 @@ body > .video-preview-container.video-preview-container--expanded {
     inset: 0;
     z-index: 0;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: var(--media-preview-aspect, 16 / 9);
     overflow: hidden;
     pointer-events: none;
     border-radius: inherit;
@@ -4465,7 +4465,7 @@ body > .video-preview-container.video-preview-container--expanded {
   }
 
   &:has(.video-preview-host__anchor) {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: var(--media-preview-aspect, 16 / 9);
   }
 }
 

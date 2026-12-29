@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The media Inbox has a Folders tab: pause or resume a watched folder, choose the media types to watch in it, or remove it from the list. The same actions are in the Folder menu of each group of new files. Groups show whether their folder is watched, and paused folders are listed above them with a button to resume.
 - Custom library sections can use video, image, audio, text or comic processing, or open files in the default system app.
+- Custom library sections have their own aspect ratio for card pictures: automatic, a preset or your own width and height.
 - The inspector can edit a tag’s main image the same way it already edits a video thumbnail.
 
 - Select markers with a drag rectangle or modifier clicks and edit their text, icon or tag together.
@@ -25,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dialog headers keep the tone gradient and no longer show a coloured stripe along the top.
+- The media Inbox window is wider, and long file names use the full row.
 - The dialog for adding a media type shows how files open as cards with descriptions, keeps the icon next to the name and suggests extensions for the chosen kind. Editing a custom media type uses the same cards; built-in types no longer show this choice. The icon button sits before the name there too.
 - The dialog for a metadata field or tag category uses the same layout: the icon before the name, outlined fields and field types as cards with descriptions. An icon you picked stays when you change the type.
 - Media types in Settings are shown as cards with their icon and extensions, and types hidden in the navbar are marked.
@@ -44,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The inspector shows the file icon instead of the video one for sections whose files open in the default system app, both in the sticker pile and for a single item.
+- Pausing or removing the last watched folder now stops watching it at once instead of after a restart.
+- Fast import of a large folder no longer looks frozen: the folder is scanned once instead of once per media type, progress is counted in files, and Stop works during the scan and between batches.
 - File cards show the full icon and extension. Import updates section counts immediately and respects the selected sections when extensions overlap. Pressing Enter adds extensions in both media type dialogs.
 - The zoomed context menu now shows sticker thumbnails even when selected cards have scrolled out of the grid.
 

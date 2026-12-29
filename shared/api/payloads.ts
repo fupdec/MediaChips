@@ -29,6 +29,8 @@ export interface AddMediaBulkPayload {
   type: string | number | MediaType
   files?: string[]
   roots?: string[]
+  /** Folders `files` were listed from. Not walked again, only remembered for copy discovery. */
+  scannedRoots?: string[]
   excluded?: string[]
   expandZips?: boolean
   [key: string]: unknown
@@ -42,6 +44,7 @@ export interface MediaTypeWritePayload {
   hidden?: boolean | number
   order?: number
   custom?: boolean
+  imageAspectRatio?: number | null
   [key: string]: unknown
 }
 

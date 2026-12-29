@@ -306,6 +306,7 @@ export async function collectFilesWithZipGalleries(options: {
   excluded: string[]
   extensions: string[]
   expandZips: boolean
+  shouldStop?: () => boolean
 }): Promise<{ files: string[]; skippedZips: ZipSkipped[] }> {
   const {
     entryPath,
@@ -313,6 +314,7 @@ export async function collectFilesWithZipGalleries(options: {
     excluded,
     extensions,
     expandZips,
+    shouldStop,
   } = options
 
   const root = normalizeMediaPath(entryPath)
@@ -346,6 +348,7 @@ export async function collectFilesWithZipGalleries(options: {
 
   const {files: walkedFiles, extras: zipPaths} = await collectMediaFilesFromRoots([root], {
     excluded,
+    shouldStop,
     classifyFile: (filePath) => {
       if (expandZips && isZipFilePath(filePath)) return 'extra'
       if (regex.test(filePath.toLowerCase())) return 'match'
@@ -359,6 +362,7 @@ export async function collectFilesWithZipGalleries(options: {
 
   if (expandZips) {
     for (const zipPath of zipPaths) {
+      if (shouldStop?.()) break
       const listed = await listZipImageEntries(zipPath, extensions)
       if (listed.ok === true) {
         for (const entry of listed.entries) {

@@ -102,6 +102,9 @@ export function showWatcherScanCompleteNotification(
     useNotificationsStore().closeNotification(startNotificationId)
   }
 
+  // The last watched folder was paused or removed: nothing was scanned.
+  if (!payload.folderCount && !payload.failed) return
+
   const hasChanges = payload.newCount > 0 || payload.lostCount > 0
   const openInbox = options.onOpenInbox
 

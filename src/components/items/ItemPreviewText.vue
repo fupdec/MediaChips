@@ -3,7 +3,7 @@
     <v-responsive
       v-if="isViewCard || isViewTimeline"
       v-ripple="{ class: 'text-primary' }"
-      :aspect-ratio="getMediaCardAspect(false)"
+      :aspect-ratio="previewAspect ?? getMediaCardAspect(false)"
       class="text-preview-container"
       @click.stop="open"
     >
@@ -51,6 +51,8 @@ import type {MediaItem} from '@/types/stores'
 
 const props = defineProps<{
   externalOnly?: boolean
+  /** Picture ratio set for a custom section. */
+  previewAspect?: number | null
   media: MediaItem
   isFileExists?: boolean
 }>()

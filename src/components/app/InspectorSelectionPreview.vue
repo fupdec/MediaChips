@@ -79,14 +79,11 @@ import {
 } from '@/utils/selectionDragGhost'
 import {
   findMediaTypeById,
-  isAudioMediaType,
-  isComicMediaType,
-  isImageMediaType,
-  isTextMediaType,
+  getMediaPlaceholderKind,
+  type MediaPlaceholderKind,
 } from '@/utils/mediaType'
 import InspectorCardPreview, {
   type InspectorCardPreviewKind,
-  type InspectorCardPreviewMediaKind,
 } from '@/components/app/InspectorCardPreview.vue'
 import {
   INSPECTOR_SELECTION_STACK_LIMIT,
@@ -114,7 +111,7 @@ type StackCell = {
   fill: string | null
   src: string | null
   initials: string | null
-  mediaKind: InspectorCardPreviewMediaKind | null
+  mediaKind: MediaPlaceholderKind | null
   path: string | null
   aspect: number
   kind: InspectorCardPreviewKind
@@ -245,14 +242,9 @@ function itemName(id: number): string {
   return name || t('browser_layout.untitled')
 }
 
-function mediaPlaceholderKind(id: number): InspectorCardPreviewMediaKind | null {
+function mediaPlaceholderKind(id: number): MediaPlaceholderKind | null {
   const item = itemsStore.getItemById(id) as MediaItem | undefined
-  const mediaType = findMediaTypeById(appStore.mediaTypes, item?.mediaTypeId)
-  if (isImageMediaType(mediaType ?? undefined)) return 'image'
-  if (isAudioMediaType(mediaType ?? undefined)) return 'audio'
-  if (isComicMediaType(mediaType ?? undefined)) return 'comic'
-  if (isTextMediaType(mediaType ?? undefined)) return null
-  return 'video'
+  return getMediaPlaceholderKind(findMediaTypeById(appStore.mediaTypes, item?.mediaTypeId))
 }
 
 function stickerKind(id: number): InspectorCardPreviewKind {

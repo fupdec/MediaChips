@@ -22,6 +22,8 @@ export interface MediaType {
   hidden?: boolean
   custom?: boolean
   order?: number
+  /** Card picture ratio (width / height) of a custom section; null keeps the ratio of its kind. */
+  imageAspectRatio?: number | null
 }
 
 export interface MediaTypeFilterParam {

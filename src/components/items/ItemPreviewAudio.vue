@@ -3,7 +3,7 @@
     <v-responsive
       v-if="isViewCard"
       v-ripple="{ class: 'text-primary' }"
-      :aspect-ratio="1"
+      :aspect-ratio="previewAspect ?? 1"
       class="audio-preview-container"
       @click.stop="play"
     >
@@ -61,6 +61,8 @@ import MediaThumbPlaceholder from '@/components/items/MediaThumbPlaceholder.vue'
 const props = defineProps<{
   media: MediaItem
   isFileExists?: boolean
+  /** Picture ratio set for a custom section. */
+  previewAspect?: number | null
 }>()
 
 const appStore = useAppStore()

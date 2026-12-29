@@ -42,13 +42,15 @@ function writePersisted(state: MediaInboxPersisted) {
   }
 }
 
+export type MediaInboxTab = 'new' | 'lost' | 'pending' | 'folders'
+
 export const useMediaInboxStore = defineStore('mediaInbox', {
   state: () => {
     const persisted = readPersisted()
     return {
       dialog: false,
       /** Active tab inside the inbox dialog. */
-      tab: 'new' as 'new' | 'lost' | 'pending',
+      tab: 'new' as MediaInboxTab,
       ignoredPaths: persisted.ignoredPaths as string[],
       /** Media ids added from Inbox that still need triage. */
       pendingReviewIds: persisted.pendingReviewIds as number[],
@@ -66,7 +68,7 @@ export const useMediaInboxStore = defineStore('mediaInbox', {
         pendingReviewIds: this.pendingReviewIds,
       })
     },
-    open(tab: 'new' | 'lost' | 'pending' = 'new') {
+    open(tab: MediaInboxTab = 'new') {
       this.tab = tab
       this.dialog = true
     },

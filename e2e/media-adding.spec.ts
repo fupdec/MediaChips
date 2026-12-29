@@ -133,7 +133,8 @@ test('SFTP uses the same process window and stop action as local files', async (
 
 test('shared add starts local import with only the selected media type', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 1000})
-  const imports: Array<{roots: string[]; type: {id: number}}> = []
+  const imports: Array<{files: string[]; scannedRoots: string[]; type: {id: number}}> = []
+  await page.route('**/api/Task/getFileList', route => route.fulfill({json: {files: ['/test/media/movie.mp4'], skippedZips: []}}))
   await page.route('**/api/Task/addMediaBulk', async route => {
     imports.push(route.request().postDataJSON())
     await route.fulfill({json: {scanned: 0, inserted: 0, skipped: 0, errors: []}})
@@ -163,7 +164,8 @@ test('shared add starts local import with only the selected media type', async (
   await expect(dialog).toBeHidden()
   await expect.poll(() => imports.length).toBe(1)
   await expect(page.locator('.process-dialog-body')).toBeVisible()
-  expect(imports[0].roots).toEqual(['/test/media'])
+  expect(imports[0].files).toEqual(['/test/media/movie.mp4'])
+  expect(imports[0].scannedRoots).toEqual(['/test/media'])
   await expect.poll(() => page.locator('.process-percents').textContent()).toBe('100 %')
   expect(imports).toHaveLength(1)
 })

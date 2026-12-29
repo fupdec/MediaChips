@@ -127,6 +127,7 @@ function createTestDb() {
       hidden INTEGER DEFAULT 0,
       custom INTEGER DEFAULT 1,
       type TEXT,
+      imageAspectRatio REAL,
       createdAt TEXT NOT NULL,
       updatedAt TEXT NOT NULL
     );

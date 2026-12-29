@@ -65,7 +65,7 @@ describe('typedApi', () => {
 
     const response = await typedApi.getFileList({ path: '/videos' })
 
-    expect(mockPost).toHaveBeenCalledWith(API_ROUTES.taskGetFileList, { path: '/videos' })
+    expect(mockPost).toHaveBeenCalledWith(API_ROUTES.taskGetFileList, { path: '/videos' }, {signal: undefined})
     expect(response.data).toEqual({
       files: ['/videos/a.mp4'],
       skippedZips: [],

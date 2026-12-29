@@ -106,9 +106,9 @@
 <script setup lang="ts">
 import MediaThumbPlaceholder from '@/components/items/MediaThumbPlaceholder.vue'
 import type {InspectorStickerThumbFit} from '@/utils/inspectorStickerAspect'
+import type {MediaPlaceholderKind} from '@/utils/mediaType'
 
-export type InspectorCardPreviewKind = 'video' | 'image' | 'audio' | 'comic' | 'text' | 'tag'
-export type InspectorCardPreviewMediaKind = 'image' | 'video' | 'audio' | 'comic'
+export type InspectorCardPreviewKind = MediaPlaceholderKind | 'text' | 'tag'
 
 withDefaults(defineProps<{
   src?: string | null
@@ -116,7 +116,7 @@ withDefaults(defineProps<{
   fit: InspectorStickerThumbFit
   path?: string | null
   initials?: string | null
-  mediaKind?: InspectorCardPreviewMediaKind | null
+  mediaKind?: MediaPlaceholderKind | null
 }>(), {
   src: null,
   path: null,

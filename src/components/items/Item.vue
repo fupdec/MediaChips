@@ -37,33 +37,38 @@
       variant="flat"
       :hover="!itemsStore.isSelect"
     >
-      <div class="item_preview" :style="isComicMedia ? {aspectRatio: cardPreviewAspect} : undefined">
+      <div class="item_preview" :style="itemPreviewStyle">
         <ItemPreviewVideo
           v-if="type === 'media' && isVideoMedia"
           @update-big-preview="(val) => big_preview = val"
+          :preview-aspect="customPreviewAspect"
           :media="item"
           :is-file-exists="is_file_exists"
           :preview-active="showPreview"
         />
         <ItemPreviewImage
           v-else-if="type === 'media' && isImageMedia"
+          :preview-aspect="customPreviewAspect"
           :media="item"
           :is-file-exists="is_file_exists"
           :preview-active="showPreview"
         />
         <ItemPreviewAudio
           v-else-if="type === 'media' && isAudioMedia"
+          :preview-aspect="customPreviewAspect"
           :media="item"
           :is-file-exists="is_file_exists"
         />
         <ItemPreviewText
           v-else-if="type === 'media' && (isTextMedia || isFileMedia)"
           :external-only="isFileMedia"
+          :preview-aspect="customPreviewAspect"
           :media="item"
           :is-file-exists="is_file_exists"
         />
         <ItemPreviewComic
           v-else-if="type === 'media' && isComicMedia"
+          :preview-aspect="customPreviewAspect"
           :media="item"
           :is-file-exists="is_file_exists"
         />
@@ -356,7 +361,7 @@ import {useLazyInView} from '@/composable/useLazyInView'
 import {useBrowserLayout, isInspectorRoute} from '@/composable/useBrowserLayout'
 import {getMediaCardAspect} from '@/utils/gridLayout'
 import {comicReadPercent, comicSeriesLabel} from '@shared/comics'
-import {getMediaTypeKey, isAudioMediaType, isComicMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
+import {getCustomImageAspect, isAudioMediaType, isComicMediaType, isFileMediaType, isImageMediaType, isTextMediaType, isVideoMediaType, getMediaDeleteAssetFolder, findMediaTypeById} from '@/utils/mediaType'
 import {checkFileExists as checkPathExists} from '@/services/fileService'
 import {isMediaFileAvailable} from '@/services/mediaCopyAvailability'
 import {getTagChipTextStyle, hexToRgba} from '@/services/formatUtils'
@@ -486,7 +491,7 @@ const resolvedMediaType = computed(() => {
 const isVideoMedia = computed(() => isVideoMediaType(resolvedMediaType.value))
 const isImageMedia = computed(() => isImageMediaType(resolvedMediaType.value))
 const isAudioMedia = computed(() => isAudioMediaType(resolvedMediaType.value))
-const isFileMedia = computed(() => getMediaTypeKey(resolvedMediaType.value) === 'file')
+const isFileMedia = computed(() => isFileMediaType(resolvedMediaType.value))
 const isTextMedia = computed(() => isTextMediaType(resolvedMediaType.value))
 const isComicMedia = computed(() => isComicMediaType(resolvedMediaType.value))
 
@@ -592,11 +597,24 @@ const tagPreviewAspectStyle = computed(() => {
 
 const itemRootStyle = computed(() => tagPreviewAspectStyle.value)
 
+/** Ratio set for a custom section. Mosaic, squares and timeline keep their own geometry. */
+const customPreviewAspect = computed(() =>
+  props.type === 'media' && [1, 4, 5].includes(Number(itemsStore.view))
+    ? getCustomImageAspect(resolvedMediaType.value)
+    : null,
+)
+
 /** Preview width/height in the card view: comic covers are portrait, tag thumbs follow the category. */
 const cardPreviewAspect = computed((): number => {
-  if (props.type !== 'tag') return getMediaCardAspect(isComicMedia.value)
+  if (props.type !== 'tag') return customPreviewAspect.value ?? getMediaCardAspect(isComicMedia.value)
   const ratio = Number(previewMeta.value.imageAspectRatio)
   return ratio > 0 ? ratio : 1
+})
+
+const itemPreviewStyle = computed((): Record<string, string> | undefined => {
+  if (!isComicMedia.value && !customPreviewAspect.value) return undefined
+  const aspect = String(cardPreviewAspect.value)
+  return {aspectRatio: aspect, '--media-preview-aspect': aspect}
 })
 
 const cardChipLimit = computed((): number =>

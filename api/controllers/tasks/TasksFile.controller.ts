@@ -283,6 +283,10 @@ export default function createTasksFileController(shared: TaskControllerShared) 
       return
     }
 
+    // Stop in the import dialog drops the request; do not keep walking a huge folder for nobody.
+    let closed = false
+    res.once?.('close', () => { closed = true })
+
     try {
       const {resolved} = await checkAccess(entryPath)
       const { files, skippedZips } = await collectFilesWithZipGalleries({
@@ -291,7 +295,9 @@ export default function createTasksFileController(shared: TaskControllerShared) 
         excluded,
         extensions,
         expandZips: expandZips && extensions.length > 0,
+        shouldStop: () => closed,
       })
+      if (closed) return
       sendOk(res, { files, skippedZips })
     } catch (error: unknown) {
       const message = apiErrorMessage(error) || String(error)

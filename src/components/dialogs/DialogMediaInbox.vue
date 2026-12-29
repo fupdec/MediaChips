@@ -2,7 +2,7 @@
   <v-dialog
     :model-value="inboxStore.dialog"
     :fullscreen="xs"
-    width="640"
+    width="960"
     scrollable
     @update:model-value="onDialogToggle"
   >
@@ -17,12 +17,12 @@
         @close="close"
       />
 
-      <v-card-text class="pa-2 pa-sm-3 pt-1">
+      <v-card-text class="media-inbox__body">
         <v-tabs
           v-model="tab"
           color="primary"
           density="compact"
-          class="mb-2"
+          class="mb-5"
         >
           <v-tab value="new">
             {{ t('media_inbox.tab_new') }}
@@ -60,12 +60,32 @@
               {{ inboxStore.pendingCount }}
             </v-chip>
           </v-tab>
+          <v-tab value="folders">{{ t('media_inbox.tab_folders') }}</v-tab>
         </v-tabs>
 
         <div v-if="tab === 'new'">
+          <!-- A paused folder has no group below, so say where its files went and offer to resume it. -->
+          <div v-if="pausedFolders.length" class="d-flex flex-wrap align-center ga-1 mb-4">
+            <span class="text-caption text-medium-emphasis">{{ t('settings_labels.tools.paused') }}:</span>
+            <v-chip
+              v-for="folder in pausedFolders"
+              :key="folder.id ?? folder.path"
+              size="small"
+              color="warning"
+              variant="tonal"
+              prepend-icon="mdi-pause"
+              append-icon="mdi-play"
+              :disabled="folderBusy"
+              :title="t('media_inbox.resume_folder')"
+              @click="setFolderWatch(Number(folder.id), true)"
+            >
+              {{ folder.name || formatDisplayPath(folder.path) }}
+            </v-chip>
+          </div>
+
           <div
             v-if="newGroups.length"
-            class="d-flex flex-wrap ga-2 mb-2 px-1"
+            class="d-flex flex-wrap ga-2 mb-4"
           >
             <v-btn
               color="success"
@@ -115,7 +135,7 @@
               :key="group.key"
               rounded="lg"
             >
-              <v-expansion-panel-title class="py-2">
+              <v-expansion-panel-title class="media-inbox__group-title">
                 <v-icon start size="18">mdi-{{ group.mediaTypeIcon || 'file' }}</v-icon>
                 <span class="font-weight-medium">{{ group.folderName }}</span>
                 <span class="text-medium-emphasis ml-2 text-caption">
@@ -129,9 +149,18 @@
                 >
                   {{ group.items.length }}
                 </v-chip>
+                <v-chip
+                  class="ml-2"
+                  size="x-small"
+                  variant="tonal"
+                  :color="watchingEnabled ? 'success' : 'warning'"
+                  :prepend-icon="watchingEnabled ? 'mdi-eye-outline' : 'mdi-pause'"
+                >
+                  {{ watchingEnabled ? t('settings_labels.tools.watching') : t('settings_labels.tools.paused') }}
+                </v-chip>
               </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <div class="d-flex flex-wrap ga-2 mb-2">
+              <v-expansion-panel-text class="media-inbox__group-text">
+                <div class="d-flex flex-wrap ga-2 mb-4">
                   <v-btn
                     color="success"
                     variant="flat"
@@ -151,6 +180,7 @@
                   >
                     {{ t('media_inbox.ignore_group') }}
                   </v-btn>
+                  <MediaInboxFolderMenu :folder-id="group.folderId" :folder-name="group.folderName" />
                 </div>
                 <div class="media-inbox__list">
                   <div
@@ -191,7 +221,7 @@
             <div class="text-subtitle-2 mt-1">{{ t('media_inbox.empty_lost') }}</div>
           </div>
           <template v-else>
-            <div class="text-caption text-medium-emphasis mb-2 px-1">
+            <div class="text-caption text-medium-emphasis mb-4">
               {{ t('media_inbox.lost_hint') }}
             </div>
             <div class="media-inbox__list">
@@ -225,6 +255,8 @@
           </template>
         </div>
 
+        <MediaInboxFolders v-else-if="tab === 'folders'" @settings="openWatchedFolders" />
+
         <div v-else>
           <div
             v-if="!inboxStore.pendingCount"
@@ -235,7 +267,7 @@
             <div class="text-caption text-medium-emphasis mt-1">{{ t('media_inbox.empty_pending_hint') }}</div>
           </div>
           <template v-else>
-            <div class="d-flex flex-wrap ga-2 mb-2 px-1">
+            <div class="d-flex flex-wrap ga-2 mb-4">
               <v-btn
                 color="primary"
                 variant="flat"
@@ -268,7 +300,7 @@
                 {{ t('media_inbox.clear_pending') }}
               </v-btn>
             </div>
-            <div class="text-caption text-medium-emphasis mb-2 px-1">
+            <div class="text-caption text-medium-emphasis mb-4">
               {{ t('media_inbox.start_review_hint') }}
             </div>
             <div v-if="pendingLoading" class="text-center pa-4">
@@ -325,7 +357,11 @@ import {useDisplay} from 'vuetify'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import DialogHeader from '@/components/elements/DialogHeader.vue'
+import MediaInboxFolderMenu from '@/components/dialogs/MediaInboxFolderMenu.vue'
+import MediaInboxFolders from '@/components/dialogs/MediaInboxFolders.vue'
 import {useMediaInbox} from '@/composable/useMediaInbox'
+import {useWatchedFolderActions} from '@/composable/useWatchedFolderActions'
+import type {MediaInboxTab} from '@/stores/mediaInbox'
 import {useReviewModeLauncher} from '@/composable/useReviewModeLauncher'
 import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
@@ -365,6 +401,10 @@ const {
   ignoreGroup,
 } = useMediaInbox()
 
+const {busy: folderBusy, setFolderWatch} = useWatchedFolderActions()
+const watchingEnabled = computed(() => settingsStore.watchFolders === '1')
+const pausedFolders = computed(() => watcherStore.folders.filter((folder) => !isFolderWatchEnabled(folder)))
+
 const newPanel = ref<number[]>([0])
 const pendingLoading = ref(false)
 const pendingMedia = ref<MediaItem[]>([])
@@ -393,7 +433,7 @@ function rescanWatchedFolders() {
 
 const tab = computed({
   get: () => inboxStore.tab,
-  set: (value: 'new' | 'lost' | 'pending') => {
+  set: (value: MediaInboxTab) => {
     inboxStore.tab = value
   },
 })
@@ -511,17 +551,34 @@ watch(
 </script>
 
 <style scoped>
+.v-card-text.media-inbox__body {
+  padding: 20px 16px 24px;
+}
+
+.v-expansion-panel-title.media-inbox__group-title {
+  min-height: 56px;
+  padding: 12px 16px;
+}
+
+.media-inbox__group-text :deep(.v-expansion-panel-text__wrapper) {
+  padding: 16px 16px 20px;
+}
+
 .media-inbox__list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: min(42vh, 360px);
+  gap: 10px;
+  max-height: min(56vh, 640px);
   overflow: auto;
 }
 
 .media-inbox__row {
-  position: relative;
-  padding: 6px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 12px;
   border-radius: 10px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
@@ -529,10 +586,15 @@ watch(
 .media-inbox__name {
   font-weight: 600;
   font-size: 0.875rem;
-  padding-right: 148px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.media-inbox__name,
+.media-inbox__meta,
+.media-inbox__path {
+  grid-column: 1;
 }
 
 .media-inbox__path {
@@ -546,11 +608,15 @@ watch(
 }
 
 .media-inbox__row-actions {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: flex;
   gap: 4px;
+}
+
+/* Lost files have one more line: the folder name. */
+.media-inbox__meta ~ .media-inbox__row-actions {
+  grid-row: 1 / span 3;
 }
 
 .media-inbox__empty {

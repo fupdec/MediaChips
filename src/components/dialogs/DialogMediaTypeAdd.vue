@@ -81,6 +81,9 @@
       </div>
 
       <MediaExtensionOverlap :extensions="extensions"/>
+
+      <div class="media-type-add__label">{{ t('meta.settings.image_aspect_ratio') }}</div>
+      <AspectRatioPicker v-model="imageAspectRatio" allow-auto/>
     </v-form>
   </AppDialog>
 </template>
@@ -104,6 +107,7 @@ import {notifyRequestError} from '@/services/requestErrorNotice'
 import {typedApi} from '@/services/typedApi'
 import {validateName} from '@/services/formatUtils'
 import AppDialog from '@/components/elements/AppDialog.vue'
+import AspectRatioPicker from '@/components/ui/AspectRatioPicker.vue'
 import {useUnsavedGuard} from '@/composable/useUnsavedGuard'
 
 
@@ -124,6 +128,7 @@ const name = ref('')
 const extensions = ref<string[]>([])
 const search = ref('')
 const pickedIcon = ref('')
+const imageAspectRatio = ref<number | null>(null)
 
 /** Follows the kind until the user picks an icon. */
 const icon = computed(() => pickedIcon.value || (kind.value ? MEDIA_KIND_ICONS[kind.value] : 'shape'))
@@ -182,6 +187,7 @@ async function addMeta() {
       name: name.value,
       extensions: [...extensions.value].sort().join(','),
       icon: icon.value,
+      imageAspectRatio: imageAspectRatio.value,
     })
 
     emit('added')
@@ -203,18 +209,31 @@ function close() {
   extensions.value = []
   search.value = ''
   pickedIcon.value = ''
+  imageAspectRatio.value = null
 
   emit('close')
 }
 
 const guard = useUnsavedGuard({
-  snapshot: () => ({kind: kind.value, name: name.value || '', extensions: extensions.value || [], icon: icon.value}),
+  snapshot: () => ({
+    kind: kind.value,
+    name: name.value || '',
+    extensions: extensions.value || [],
+    icon: icon.value,
+    imageAspectRatio: imageAspectRatio.value,
+  }),
   close,
   busy: () => saving.value,
 })
 </script>
 
 <style scoped>
+.media-type-add__label {
+  margin: 16px 0 8px;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
 .media-type-add__suggestions {
   margin-bottom: 16px;
 }

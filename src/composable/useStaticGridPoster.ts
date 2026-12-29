@@ -19,6 +19,8 @@ export type StaticGridPosterOptions = {
   media: MaybeRefOrGetter<MediaItem>
   mediaPath: MaybeRefOrGetter<string>
   mediaAspectRatio: MaybeRefOrGetter<number>
+  /** Ratio of the preview box; 16:9 when omitted. */
+  containerAspectRatio?: MaybeRefOrGetter<number | undefined>
   previewActive: MaybeRefOrGetter<boolean>
   isMounted: MaybeRefOrGetter<boolean>
 }
@@ -90,7 +92,7 @@ export function useStaticGridPoster(options: StaticGridPosterOptions) {
 
   const frameStyle = computed(() => {
     if (!spriteUrl.value || tileIndex.value == null) return null
-    return buildGridSpriteViewportStyle(toValue(options.mediaAspectRatio))
+    return buildGridSpriteViewportStyle(toValue(options.mediaAspectRatio), toValue(options.containerAspectRatio))
   })
 
   const sheetStyle = computed(() => {

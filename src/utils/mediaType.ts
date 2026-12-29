@@ -60,6 +60,28 @@ export const isTextMediaType = (mediaType: MediaType | null | undefined): boolea
 export const isComicMediaType = (mediaType: MediaType | null | undefined): boolean =>
   getMediaTypeKey(mediaType) === MEDIA_TYPE_COMIC
 
+export const isFileMediaType = (mediaType: MediaType | null | undefined): boolean =>
+  getMediaTypeKey(mediaType) === 'file'
+
+export type MediaPlaceholderKind = 'image' | 'video' | 'audio' | 'comic' | 'file'
+
+/** Missing-picture tile of a media card; texts draw their own icon. */
+export function getMediaPlaceholderKind(mediaType: MediaType | null | undefined): MediaPlaceholderKind | null {
+  if (isImageMediaType(mediaType)) return 'image'
+  if (isAudioMediaType(mediaType)) return 'audio'
+  if (isComicMediaType(mediaType)) return 'comic'
+  if (isFileMediaType(mediaType)) return 'file'
+  if (isTextMediaType(mediaType)) return null
+  return 'video'
+}
+
+/** Card picture ratio picked for a custom section; null keeps the ratio of its kind. */
+export function getCustomImageAspect(mediaType: MediaType | null | undefined): number | null {
+  if (!mediaType?.custom) return null
+  const ratio = Number(mediaType.imageAspectRatio)
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : null
+}
+
 export const findMediaTypeById = (mediaTypes: MediaType[] | null | undefined, id: unknown): MediaType | null => {
   if (!mediaTypes?.length || id == null) return null
   return mediaTypes.find(item => item.id === Number(id)) || null

@@ -416,6 +416,7 @@ export const AddMediaBulkRequestSchema = z.object({
   type: z.union([z.string(), z.number(), z.record(z.string(), z.unknown())]),
   files: z.array(z.string().min(1)).max(5000).optional(),
   roots: z.array(z.string().min(1)).max(200).optional(),
+  scannedRoots: z.array(z.string().min(1)).optional(),
   excluded: z.array(z.string()).optional(),
   expandZips: z.boolean().optional(),
 }).passthrough().refine(
@@ -837,6 +838,8 @@ export const WatchedFolderUpdateRequestSchema = z.object({
   watch: z.boolean().optional(),
   icon: z.string().nullable().optional(),
   excludedPaths: z.array(z.string()).optional(),
+  // A folder without media types is not listed anywhere, so it could not be brought back.
+  types: z.array(z.number().int().positive()).min(1).optional(),
 }).passthrough()
 
 export const WatchedFolderAssessRequestSchema = z.object({
@@ -997,6 +1000,7 @@ export const MediaTypeWriteRequestSchema = z.object({
   hidden: z.union([z.boolean(), z.number()]).optional(),
   order: optionalCoercedNumber,
   custom: z.boolean().optional(),
+  imageAspectRatio: z.number().positive().finite().nullable().optional(),
 }).passthrough()
 
 export const PinMetaAssignmentRequestSchema = z.object({

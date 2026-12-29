@@ -504,7 +504,10 @@ const duplicateMarkers = {
 
 // Computed properties
 const task = computed(() => tasksStore.mediaAdding)
-const progressIndeterminate = computed(() => task.value.active && ['scanning', 'resolving'].includes(task.value.remoteImport?.phase || ''))
+// While folders are being listed the number of files is unknown, and "0 %" looks like a frozen window.
+const progressIndeterminate = computed(() => task.value.active && (task.value.remoteImport
+  ? ['scanning', 'resolving'].includes(task.value.remoteImport.phase || '')
+  : !task.value.total && !task.value.stopped))
 const addedTotal = computed(() => {
   const total = Number(task.value.addedTotal || 0)
   return total > 0 ? total : task.value.added.length

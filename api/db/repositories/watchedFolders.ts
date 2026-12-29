@@ -92,6 +92,11 @@ export function createWatchedFoldersRepository(db: DrizzleClient) {
         patch.excludedPaths = buildExcludedPathsColumn(String(nextPath), data.excludedPaths)
       }
 
+      const mediaTypeIds = Array.isArray(data.mediaTypeIds) ? data.mediaTypeIds.map(Number) : null
+      if (mediaTypeIds?.length && db.select({id: watchedFolders.id}).from(watchedFolders).where(eq(watchedFolders.id, id)).get()) {
+        db.transaction((tx) => createWatchedFoldersRepository(tx).replaceMediaTypes(id, mediaTypeIds))
+      }
+
       if (!Object.keys(patch).length) {
         return
       }

@@ -76,6 +76,13 @@ const press = (init: KeyboardEventInit) =>
   document.body.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true, cancelable: true, ...init}))
 const closeTitle = () => document.querySelector('.dialog-header__close')?.getAttribute('title')
 
+it('keeps the tone gradient without a top stripe', async () => {
+  await mount({tone: 'error'})
+  const header = document.querySelector('.dialog-header') as HTMLElement
+  expect(header.style.getPropertyValue('--dh-tone')).toBe('var(--v-theme-error)')
+  expect(document.querySelector('.dialog-header__stripe')).toBeNull()
+})
+
 it('closes a persistent dialog on Esc and says so', async () => {
   const {onClose} = await mount()
   expect(closeTitle()).toBe('common.close (Esc)')

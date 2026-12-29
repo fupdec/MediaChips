@@ -23,6 +23,7 @@ export const MediaTypeSchema = z.object({
   hidden: z.boolean().optional(),
   custom: z.boolean().optional(),
   order: optionalNullableCoercedNumberSchema,
+  imageAspectRatio: optionalNullableCoercedNumberSchema,
 })
 
 export const TagSchema = z.object({

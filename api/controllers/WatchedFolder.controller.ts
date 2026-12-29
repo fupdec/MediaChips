@@ -95,6 +95,8 @@ export default function (db: ApiDb) {
         }
       }
 
+      if (Array.isArray(body.types)) patch.mediaTypeIds = body.types.map(Number)
+
       watchedFoldersRepo.updateById(Number(req.params.id), patch)
       sendOk(res)
     } catch (err: unknown) {

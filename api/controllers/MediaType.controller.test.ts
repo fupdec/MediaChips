@@ -84,3 +84,16 @@ it('allows changing a legacy kind only before media is added', () => {
   expect(request(typeId, 'update', {type: 'file'}).statusCode).toBe(409)
   expect(createMediaTypesRepository(fixture.drizzle).findById(typeId)).toMatchObject({type: 'comic', custom: true})
 })
+
+it('stores, keeps and clears the card picture ratio', () => {
+  const ratio = () => createMediaTypesRepository(fixture.drizzle).findById(typeId)?.imageAspectRatio
+  expect(ratio()).toBeNull()
+  request(typeId, 'update', {imageAspectRatio: 2 / 3})
+  expect(ratio()).toBeCloseTo(2 / 3)
+  request(typeId, 'update', {name: 'Covers'})
+  expect(ratio()).toBeCloseTo(2 / 3)
+  request(typeId, 'update', {imageAspectRatio: null})
+  expect(ratio()).toBeNull()
+  expect(request(0, 'create', {name: 'Apps', extensions: 'dmg', type: 'file', imageAspectRatio: 1}).body)
+    .toMatchObject({imageAspectRatio: 1})
+})

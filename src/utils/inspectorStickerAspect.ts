@@ -2,6 +2,7 @@ import type {MediaItem, MediaType, Meta} from '@/types/stores'
 import {COMIC_CARD_ASPECT, getMediaAspectRatio} from '@/utils/gridLayout'
 import {isNearPreviewContainerAspect} from '@/utils/gridSprite'
 import {
+  getCustomImageAspect,
   isAudioMediaType,
   isComicMediaType,
   isImageMediaType,
@@ -10,6 +11,11 @@ import {
 import {selectionPileRandom, selectionPileSeed} from '@/utils/selectionPile'
 
 const WIDE_CARD_ASPECT = 16 / 9
+
+/** Mosaic and squares have their own geometry, so the section ratio does not apply there. */
+function sectionAspect(mediaType: MediaType | null | undefined, view: number): number | null {
+  return Number(view) === 3 || Number(view) === 6 ? null : getCustomImageAspect(mediaType)
+}
 
 /** Card preview aspect (width / height) for an inspector card preview. */
 export function inspectorStickerAspect({
@@ -29,6 +35,9 @@ export function inspectorStickerAspect({
     const ratio = Number(tagAspectRatio)
     return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
   }
+
+  const custom = sectionAspect(mediaType, view)
+  if (custom) return custom
 
   if (isComicMediaType(mediaType ?? undefined)) return COMIC_CARD_ASPECT
   if (isAudioMediaType(mediaType ?? undefined) || isTextMediaType(mediaType ?? undefined)) return 1
@@ -68,14 +77,16 @@ export function inspectorStickerThumbFit({
   media?: Pick<MediaItem, 'width' | 'height'> | null
 }): InspectorStickerThumbFit {
   if (itemType === 'tag') return 'cover'
-  if (isComicMediaType(mediaType ?? undefined)) return 'fill'
+  const custom = sectionAspect(mediaType, view)
+  // Stretching is only fine for the ratio of a cover.
+  if (isComicMediaType(mediaType ?? undefined)) return custom ? 'contain' : 'fill'
   if (isAudioMediaType(mediaType ?? undefined)) return 'cover'
   if (isImageMediaType(mediaType ?? undefined)) {
     const currentView = Number(view)
     return currentView === 3 || currentView === 5 || currentView === 6 ? 'cover' : 'contain'
   }
   if (isTextMediaType(mediaType ?? undefined)) return 'contain'
-  return isNearPreviewContainerAspect(getMediaAspectRatio(media ?? {}, WIDE_CARD_ASPECT))
+  return isNearPreviewContainerAspect(getMediaAspectRatio(media ?? {}, WIDE_CARD_ASPECT), custom ?? WIDE_CARD_ASPECT)
     ? 'cover'
     : 'contain'
 }

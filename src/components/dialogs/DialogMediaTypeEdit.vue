@@ -88,6 +88,15 @@
               </v-form>
             </SettingsSection>
 
+            <SettingsSection v-if="media?.custom" padded>
+              <settings-category-divider
+                icon="aspect-ratio"
+                compact
+                :title="translate('meta.settings.image_aspect_ratio')"
+              />
+              <AspectRatioPicker v-model="imageAspectRatio" allow-auto/>
+            </SettingsSection>
+
             <button
               v-if="isVideoMediaType(media)"
               type="button"
@@ -176,6 +185,7 @@ import {reloadTabsCatalog} from '@/composable/appCatalogs'
 import AppDialog from '@/components/elements/AppDialog.vue'
 import type {DialogHeaderButton} from '@/components/elements/dialogHeaderTypes'
 import DialogConfirm from '@/components/dialogs/DialogConfirm.vue'
+import AspectRatioPicker from '@/components/ui/AspectRatioPicker.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import SettingsCategoryDivider from '@/components/ui/SettingsCategoryDivider.vue'
 import MetaAssignmentPanel from '@/components/meta/assignment/MetaAssignmentPanel.vue'
@@ -183,7 +193,7 @@ import DialogMarkerTagCategories from '@/components/dialogs/DialogMarkerTagCateg
 import {useAppStore} from '@/stores/app'
 import {useSettingsStore} from '@/stores/settings'
 import {parseMarkerCategories} from '@/utils/markerTagCategories'
-import {getMediaTypeKey, isBuiltInMediaType, isMediaKind, isVideoMediaType} from '@/utils/mediaType'
+import {getCustomImageAspect, getMediaTypeKey, isBuiltInMediaType, isMediaKind, isVideoMediaType} from '@/utils/mediaType'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
 import type {MediaType} from '@/types/media'
 
@@ -235,6 +245,7 @@ const icon = ref('shape')
 const extensions = ref<string[]>([])
 const search = ref('')
 const hidden = ref(0)
+const imageAspectRatio = ref<number | null>(null)
 const editTab = ref<EditTab>('basics')
 
 const buttons = computed((): DialogHeaderButton[] => [
@@ -275,6 +286,7 @@ const guard = useUnsavedGuard({
     icon: icon.value,
     extensions: [...(extensions.value || [])].sort(),
     hidden: Number(hidden.value),
+    imageAspectRatio: imageAspectRatio.value,
   }),
   close,
   busy: () => saving.value,
@@ -311,6 +323,7 @@ function initMediaType() {
   icon.value = media.icon || 'shape'
   extensions.value = media.extensions?.split(',') || []
   hidden.value = media.hidden ? 1 : 0
+  imageAspectRatio.value = getCustomImageAspect(media)
   guard.markClean()
 }
 
@@ -347,7 +360,8 @@ async function apply() {
       name: name.value,
       icon: icon.value,
       extensions: extensions.value.sort().join(','),
-      hidden: hidden.value
+      hidden: hidden.value,
+      ...(props.media.custom ? {imageAspectRatio: imageAspectRatio.value} : {}),
     })
     guard.markClean()
     emit('update')

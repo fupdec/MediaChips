@@ -12,11 +12,12 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import path from 'path-browserify'
+import type {MediaPlaceholderKind} from '@/utils/mediaType'
 
 // Card tile for media without a thumbnail — same calm look as the tag card
 // initials tile (see `.tag-thumb-placeholder`), with a type icon instead.
 const props = withDefaults(defineProps<{
-  type: 'image' | 'video' | 'audio' | 'comic'
+  type: MediaPlaceholderKind
   /** Source file path; its extension is shown as a small caption. */
   filePath?: string | null
 }>(), {
@@ -28,6 +29,7 @@ const ICONS = {
   video: 'mdi-movie-open-outline',
   audio: 'mdi-music-note-outline',
   comic: 'mdi-book-open-page-variant-outline',
+  file: 'mdi-file-outline',
 } as const
 
 const icon = computed(() => ICONS[props.type])

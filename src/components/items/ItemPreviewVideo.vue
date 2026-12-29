@@ -22,7 +22,7 @@
         v-if="isViewCard"
         ref="previewRef"
         v-ripple="gridBigPreview.isExpanded.value ? false : { class: `text-primary` }"
-        :aspect-ratio="16 / 9"
+        :aspect-ratio="containerAspect"
         class="video-preview-container"
         :class="[previewContainerClasses, { 'timeline-preview-active': timelineMounted, 'timeline-preview-leaving': timelineLeaving, 'is-grid-fallback': isGridFallbackActive, 'video-preview-container--chrome-hidden': chromeHidden, 'video-preview-container--darwin-electron': isDarwinElectron && !isDarwinFullscreen }]"
         :style="previewAppearStyle"
@@ -56,7 +56,7 @@
         :transition="IMG_NO_TRANSITION"
         v-else-if="showThumbImage"
         :key="thumbDisplayKey"
-        :aspect-ratio="gridBigPreview.isVisual.value ? undefined : 16 / 9"
+        :aspect-ratio="gridBigPreview.isVisual.value ? undefined : containerAspect"
         :src="thumb || undefined"
         class="thumb"
         :class="{'thumb--cover': useCoverThumb}"
@@ -285,7 +285,7 @@
     <!-- BIG PREVIEW ANIMATION -->
     <v-responsive
       v-if="bigPreviewAnimation && isHovered && !playbackError && !isCompactHost && !showVideoPreview"
-      :aspect-ratio="16 / 9"
+      :aspect-ratio="containerAspect"
       class="big-preview-plug"
     >
       <v-card
@@ -379,7 +379,7 @@ import {useEventBus} from '@/utils/eventBus'
 import {useItemsListSync} from '@/composable/itemsListSync'
 import {typedApi} from '@/services/typedApi'
 import {invalidateVideoThumbCaches} from '@/utils/thumbDisplayCache'
-import {GRID_FRAME_INDEXES, pickGridFrameIndex, isNearPreviewContainerAspect} from '@/utils/gridSprite'
+import {GRID_FRAME_INDEXES, PREVIEW_CONTAINER_ASPECT_RATIO, pickGridFrameIndex, isNearPreviewContainerAspect} from '@/utils/gridSprite'
 import {setNotification} from '@/services/notificationService'
 import {getReadableDuration} from '@/services/formatUtils'
 import {setOption} from '@/services/settingsService'
@@ -414,12 +414,15 @@ const props = withDefaults(defineProps<{
   previewStartTime?: number
   previewEndTime?: number | null
   playTime?: number
+  /** Picture ratio set for a custom section. */
+  previewAspect?: number | null
 }>(), {
   previewHost: 'grid',
   previewActive: true,
   thumbUrl: undefined,
   previewEndTime: undefined,
   playTime: undefined,
+  previewAspect: null,
 })
 
 const emit = defineEmits<{
@@ -502,6 +505,7 @@ const remoteSourceTitle = computed(() => {
 const hasFixedPreviewTime = computed(() => props.previewStartTime != null)
 const isEmbeddedHost = computed(() => props.previewHost === 'embedded')
 const isCompactHost = computed(() => props.previewHost === 'compact')
+const containerAspect = computed(() => props.previewAspect ?? PREVIEW_CONTAINER_ASPECT_RATIO)
 const isImageOnlyView = computed(() => isImageOnlyItemsView(itemsStore.view))
 const isViewCard = computed(() =>
   isEmbeddedHost.value
@@ -757,11 +761,11 @@ const {
   gridBigPreview,
 })
 
-// Fill near-16:9 cards edge-to-edge; letterbox portrait / ultrawide.
+// Fill edge-to-edge when the video is close to the card ratio; letterbox the rest.
 const useCoverThumb = computed(() =>
   isCompactHost.value
   || gridBigPreview.isVisual.value
-  || isNearPreviewContainerAspect(mediaAspectRatio.value),
+  || isNearPreviewContainerAspect(mediaAspectRatio.value, containerAspect.value),
 )
 
 const {
@@ -772,6 +776,7 @@ const {
   media: () => props.media,
   mediaPath: () => store.mediaPath,
   mediaAspectRatio: () => mediaAspectRatio.value,
+  containerAspectRatio: () => containerAspect.value,
   previewActive: () => props.previewActive,
   isMounted: () => isMounted.value,
 })
@@ -858,6 +863,7 @@ const {
   mediaDuration: () => mediaDuration.value,
   durationLabel: () => duration.value,
   mediaAspectRatio: () => mediaAspectRatio.value,
+  containerAspectRatio: () => containerAspect.value,
   isTaskRunning: () => isTaskRunning.value,
   mediaPath: () => store.mediaPath,
   itemsView: () => itemsStore.view,

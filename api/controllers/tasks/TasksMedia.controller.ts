@@ -479,6 +479,7 @@ export default function createTasksMediaController(shared: TaskControllerShared)
       const mediaType = req.body.type
       const files = Array.isArray(req.body.files) ? req.body.files.map(String) : undefined
       const roots = Array.isArray(req.body.roots) ? req.body.roots.map(String) : undefined
+      const scannedRoots: string[] = Array.isArray(req.body.scannedRoots) ? req.body.scannedRoots.map(String) : []
       const excluded = Array.isArray(req.body.excluded) ? req.body.excluded.map(String) : undefined
       const expandZips = Boolean(req.body.expandZips)
 
@@ -499,8 +500,9 @@ export default function createTasksMediaController(shared: TaskControllerShared)
 
       try {
         autoTarget.assertCurrent()
-        requestAutomaticCopyDiscovery(autoTarget.db, (roots || []).map((key: string) => ({key, excluded})), 'import', {monitor: true})
-        requestAutomaticCopyDiscovery(autoTarget.db, (files || []).map((key: string) => ({key})), 'import')
+        requestAutomaticCopyDiscovery(autoTarget.db, [...(roots || []), ...scannedRoots].map((key: string) => ({key, excluded})), 'import', {monitor: true})
+        // The scanned folders already cover these files.
+        if (!scannedRoots.length) requestAutomaticCopyDiscovery(autoTarget.db, (files || []).map((key: string) => ({key})), 'import')
       } catch { /* A new active library must not receive an old import's event. */ }
       sendOk(res, result)
     } catch (error) {

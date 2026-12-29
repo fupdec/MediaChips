@@ -9,9 +9,9 @@ import { paramString } from '../types/errors'
 import { createMediaTypesRepository, type MediaTypeInsert } from '../db/repositories/mediaTypes'
 
 function normalizeMediaTypePayload(body: MediaTypeWritePayload): Partial<MediaTypeInsert> {
-  const { hidden, name, extensions, icon, order } = body
+  const { hidden, name, extensions, icon, order, imageAspectRatio } = body
   return {
-    name, extensions, icon, order,
+    name, extensions, icon, order, imageAspectRatio,
     ...(hidden !== undefined ? { hidden: Boolean(hidden) } : {}),
   }
 }

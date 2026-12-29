@@ -397,7 +397,9 @@ import {checkFileExists, buildLocalFileUrl} from '@/services/fileService'
 import {typedApi} from '@/services/typedApi'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {
+  getMediaPlaceholderKind,
   isAudioMediaType,
+  isFileMediaType,
   isImageMediaType,
   isTextMediaType,
   isComicMediaType,
@@ -731,11 +733,7 @@ const tagInitials = computed(() => getTagInitials(focusedItem.value?.name))
 
 const mediaPlaceholderKind = computed(() => {
   if (isTag.value || !focusedMedia.value) return null
-  if (isImageMediaType(mediaType.value ?? undefined)) return 'image' as const
-  if (isAudioMediaType(mediaType.value ?? undefined)) return 'audio' as const
-  if (isComicMediaType(mediaType.value ?? undefined)) return 'comic' as const
-  if (isTextMediaType(mediaType.value ?? undefined)) return null
-  return 'video' as const
+  return getMediaPlaceholderKind(mediaType.value)
 })
 
 const previewKind = computed((): InspectorCardPreviewKind => {
@@ -771,7 +769,8 @@ const previewFrameStyle = computed(() => ({
 
 const mediaThumbSrc = computed(() => {
   if (!focusedMedia.value || thumbFailed.value) return null
-  if (!appStore.mediaPath) return null
+  // Files never get a generated picture.
+  if (!appStore.mediaPath || isFileMediaType(mediaType.value)) return null
 
   const id = focusedMedia.value.id
   // Reactive dependency: recompute when a thumbnail is regenerated/edited.

@@ -30,6 +30,17 @@ describe('inspectorStickerAspect', () => {
     expect(inspectorStickerAspect({itemType: 'media', view: 1, mediaType: comic})).toBe(5 / 7)
   })
 
+  it('uses the ratio of a custom section, except in the mosaic and squares', () => {
+    const custom = (type: string) => ({id: 9, type, custom: true, imageAspectRatio: 2 / 3})
+    for (const type of ['video', 'image', 'audio', 'text', 'comic', 'file']) {
+      expect(inspectorStickerAspect({itemType: 'media', view: 1, mediaType: custom(type)})).toBe(2 / 3)
+    }
+    expect(inspectorStickerAspect({itemType: 'media', view: 6, mediaType: custom('image')})).toBe(1)
+    expect(inspectorStickerThumbFit({itemType: 'media', view: 1, mediaType: custom('comic')})).toBe('contain')
+    const portrait = {width: 1000, height: 1500}
+    expect(inspectorStickerThumbFit({itemType: 'media', view: 1, mediaType: custom('video'), media: portrait})).toBe('cover')
+  })
+
   it('follows the image card view: wide cards, squares, or the photo itself', () => {
     const photo = {width: 800, height: 1200}
     expect(inspectorStickerAspect({itemType: 'media', view: 1, mediaType: image, media: photo})).toBe(16 / 9)

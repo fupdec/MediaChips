@@ -1,5 +1,5 @@
 import {notifyMediaAdded} from './mediaAddedSync'
-import {computed, nextTick} from 'vue'
+import {computed, nextTick, watch} from 'vue'
 import {resetMediaAddingRun, mediaAddingOutcome} from '@/services/mediaAddingRun'
 import {i18n} from '@/i18n/loadLocale'
 import {linkTagsInBatches} from '@/services/bulkTagLinks'
@@ -327,7 +327,7 @@ export const useMediaAdding = () => {
     const extensions = combineMediaTypeExtensions(targetTypes)
     const extensionList = parseMediaTypeExtensions(extensions)
     const regexString = JSON.stringify(buildExtensionPathRegex(extensions))
-    const {expandZips, extensionsById} = resolveImportExtensions(targetTypes)
+    const {expandZips} = resolveImportExtensions(targetTypes)
 
     const paths = pathsForType
     const excluded = transformTextToArray(task.value.excluded)
@@ -352,181 +352,33 @@ export const useMediaAdding = () => {
 
     const isZipPath = (filePath: string) => /\.zip$/i.test(filePath)
 
-    const useRootsFastImport = Boolean(task.value.is_fast_import)
-      && !skipFileScan
-      && paths.length > 0
+    const useFastImport = Boolean(task.value.is_fast_import)
+    // ZIP archives hold image galleries; a fast import takes nothing else out of them.
+    const zipExtensions = useFastImport
+      ? parseMediaTypeExtensions(combineMediaTypeExtensions(targetTypes.filter(isImageMediaType)))
+      : extensionList
+
+    // Stop must also end a long folder walk, so the listing request is aborted with it.
+    const scanAbort = new AbortController()
+    const unwatchStop = watch(() => task.value.stopped, (stopped) => {
+      if (stopped) scanAbort.abort()
+    }, {flush: 'sync'})
+    const listFiles = async (entryPath: string, expand: boolean) => {
+      try {
+        const response = await typedApi.getFileList({
+          path: entryPath,
+          filter: regexString,
+          excluded,
+          expandZips: expand,
+          extensions: zipExtensions,
+        }, scanAbort.signal)
+        appendFileListResponse(response.data)
+      } catch (error) {
+        if (!scanAbort.signal.aborted) throw error
+      }
+    }
 
     try {
-      if (useRootsFastImport) {
-        task.value.is_parsing = false
-        task.value.fast_import_locked = true
-        task.value.status = t('media.adding.fast_import_roots_status', {
-          count: paths.length,
-          types: targetTypes.length,
-        })
-        task.value.total = targetTypes.length
-        task.value.current = 0
-        task.value.progress = 0
-        task.value.processed = t('media.adding.in_progress', {
-          current: 0,
-          total: targetTypes.length,
-        })
-
-        let bulkInsertedTotal = 0
-        let scannedTotal = 0
-        const ensuredTypeIds: number[] = []
-
-        for (let typeIndex = 0; typeIndex < targetTypes.length; typeIndex += 1) {
-          if (task.value.stopped) break
-
-          const row = targetTypes[typeIndex]
-          const available = extensionsById.get(row.id)
-          if (!available) continue
-          const mediaType = {...row, extensions: available}
-          task.value.addedMediaTypeId = mediaType.id
-          task.value.addedMediaType = mediaType.type ?? null
-          task.value.status = t('media.adding.fast_import_roots_type', {
-            name: mediaType.name || mediaType.type || String(mediaType.id),
-            current: typeIndex + 1,
-            total: targetTypes.length,
-          })
-
-          const typeFiles = directFiles.length
-            ? filterPathsByExtensions(directFiles, String(mediaType.extensions || ''))
-            : []
-
-          try {
-            const response = await typedApi.addMediaBulk({
-              mode: 'lite',
-              type: mediaType,
-              roots: paths,
-              files: typeFiles.length ? typeFiles : undefined,
-              excluded,
-              expandZips: expandZips && isImageMediaType(mediaType),
-            })
-            const data = response.data
-            bulkInsertedTotal += Number(data.inserted || 0)
-            scannedTotal += Number(data.scanned || 0)
-            ensuredTypeIds.push(Number(mediaType.id))
-
-            appendBulkLiteAddedResponse(task.value, data, mediaType)
-          } catch (error) {
-            console.error('Bulk addMedia roots failed:', error)
-            const message = getApiErrorMessage(error, t('media.adding.error_title'))
-            task.value.errors.push(`${mediaType.name || mediaType.id}: ${message}`)
-          }
-
-          const doneTypes = typeIndex + 1
-          const progress = Math.min((doneTypes / targetTypes.length) * 100, 100)
-          const progressText = scannedTotal > 0
-            ? t('media.adding.fast_import_roots_progress', {
-              inserted: bulkInsertedTotal,
-              scanned: scannedTotal,
-              typesDone: doneTypes,
-              typesTotal: targetTypes.length,
-            })
-            : t('media.adding.in_progress', {current: doneTypes, total: targetTypes.length})
-
-          task.value.current = doneTypes
-          task.value.progress = progress
-          task.value.processed = progressText
-
-          await tasksStore.updateTask(taskId, {
-            subtitle: progressText,
-            progress,
-          })
-        }
-
-        const addedCount = bulkInsertedTotal
-        task.value.total = scannedTotal || targetTypes.length
-        task.value.current = scannedTotal || targetTypes.length
-
-        if (addedCount > 0) {
-          await afterFirstMediaImport(ensuredTypeIds, addedCount)
-
-          task.value.finished = true
-          task.value.active = false
-          task.value.media_type_id = null
-          task.value.status = t(mediaAddingOutcome(task.value).status)
-          keepTaskAfterComplete = true
-
-          await tasksStore.updateTask(taskId, {
-            subtitle: t('media.adding.added_count', {count: addedCount}),
-            progress: 100,
-            color: mediaAddingOutcome(task.value).color,
-            done: true,
-            action: undefined,
-          })
-
-          setNotification({
-          scope: 'media-adding',
-            type: mediaAddingOutcome(task.value).color,
-            title: t(mediaAddingOutcome(task.value).status),
-            text: t('media.adding.added_count', {count: addedCount}),
-            actions: fromInbox
-              ? [
-                openProcessAction(),
-                {
-                  id: 'open-media-inbox-pending',
-                  text: t('media_inbox.open_pending'),
-                  icon: 'inbox-arrow-down',
-                  action: () => mediaInboxStore.open('pending'),
-                  hide: true,
-                },
-              ]
-              : [openProcessAction()],
-          })
-
-          if (fromInbox) {
-            const ids = (task.value.addedMedia || [])
-              .map((entry) => Number(entry.mediaId))
-              .filter((id) => Number.isFinite(id) && id > 0)
-            if (ids.length) mediaInboxStore.enqueuePendingReview(ids)
-          }
-
-          await finalizeChooseLibraryFolderAfterImport({
-            addedPaths: [...task.value.added],
-            watchFlag: watchFolderAfterImport,
-            mediaTypes: targetTypes,
-          })
-        } else {
-          task.value.finished = true
-          task.value.active = false
-          task.value.media_type_id = null
-          task.value.status = t(mediaAddingOutcome(task.value).status)
-
-          setNotification({
-          scope: 'media-adding',
-            type: task.value.stopped || task.value.errors.length ? mediaAddingOutcome(task.value).color : 'info',
-            title: t(mediaAddingOutcome(task.value).status),
-            text: t('media.adding.no_new_media'),
-            actions: [openProcessAction()],
-          })
-
-          await finalizeChooseLibraryFolderAfterImport({
-            addedPaths: [...task.value.added],
-            watchFlag: watchFolderAfterImport,
-            mediaTypes: targetTypes,
-          })
-        }
-
-        notifyMediaAdded(task.value.addedMedia.map(entry => entry.mediaId))
-        const resolvedWatcherPaths = [
-          ...task.value.added,
-          ...task.value.duplicates.map((entry) => entry.path),
-        ]
-
-        if (resolvedWatcherPaths.length > 0 && watcherStore.files.length > 0) {
-          watcherStore.files = removeWatcherNewPaths(watcherStore.files, resolvedWatcherPaths)
-        }
-
-        eventBus.emit('update:watcher')
-        if (addedCount > 0) {
-          eventBus.emit('library:nav-counts-changed')
-        }
-        return
-      }
-
       // skipFileScan: direct file drops/additions already have full paths;
       // avoid getFileList/lstat (which can surface OS access-denied errors).
       // ZIP drops still need expansion when adding images.
@@ -543,14 +395,7 @@ export const useMediaAdding = () => {
             current: zipIndex + 1,
             total: zipFiles.length,
           })
-          const response = await typedApi.getFileList({
-            path: zipPath,
-            filter: regexString,
-            excluded,
-            expandZips: true,
-            extensions: extensionList,
-          })
-          appendFileListResponse(response.data)
+          await listFiles(zipPath, true)
         }
 
         task.value.status = t('media.adding.preparing_files', {count: files.length})
@@ -566,15 +411,7 @@ export const useMediaAdding = () => {
             total: paths.length,
           })
 
-          const response = await typedApi.getFileList({
-            path: entryPath,
-            filter: regexString,
-            excluded,
-            expandZips,
-            extensions: extensionList,
-          })
-
-          appendFileListResponse(response.data)
+          await listFiles(entryPath, expandZips)
         }
 
         if (directFiles.length > 0) {
@@ -583,14 +420,8 @@ export const useMediaAdding = () => {
 
           if (expandZips) {
             for (const zipPath of directFiles.filter(isZipPath)) {
-              const response = await typedApi.getFileList({
-                path: zipPath,
-                filter: regexString,
-                excluded,
-                expandZips: true,
-                extensions: extensionList,
-              })
-              appendFileListResponse(response.data)
+              if (task.value.stopped) break
+              await listFiles(zipPath, true)
             }
           }
         }
@@ -620,7 +451,6 @@ export const useMediaAdding = () => {
         typedEntries.push({mediaType: primaryType, files})
       }
 
-      const useFastImport = Boolean(task.value.is_fast_import)
       if (useFastImport) {
         task.value.is_parsing = false
       }
@@ -689,6 +519,7 @@ export const useMediaAdding = () => {
                 mode: 'lite',
                 type: mediaType,
                 files: chunk,
+                ...(skipFileScan ? {} : {scannedRoots: paths, excluded}),
               })
               const data = response.data
               bulkInsertedTotal += Number(data.inserted || 0)
@@ -887,6 +718,7 @@ export const useMediaAdding = () => {
       task.value.status = null
       task.value.errors.push(message)
     } finally {
+      unwatchStop()
       tasksStore.releaseHeavyTask(heavyToken)
       addMediaInProgress = false
       task.value.active = false

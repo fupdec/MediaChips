@@ -303,7 +303,8 @@ export function useWatcher(apiUrl: string) {
     clearTimeout(foldersWatchTimeout)
     foldersWatchTimeout = setTimeout(() => {
       const watched = getActiveWatchedFolders(val)
-      if (watched.length > 0) {
+      // An open watcher must also hear that its last folder was paused or removed.
+      if (watched.length > 0 || getWebSocketState() === WebSocket.OPEN) {
         updateWatcher(watched)
       }
     }, 300)

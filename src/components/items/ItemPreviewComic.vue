@@ -3,7 +3,7 @@
     <v-responsive
       v-if="isViewCard"
       v-ripple="{ class: 'text-primary' }"
-      :aspect-ratio="COMIC_CARD_ASPECT"
+      :aspect-ratio="previewAspect ?? COMIC_CARD_ASPECT"
       class="comic-preview-container"
       @click.stop="read"
     >
@@ -11,6 +11,7 @@
         v-if="thumb && !thumbFailed"
         :src="thumb"
         class="comic-preview-container__cover"
+        :class="{'comic-preview-container__cover--stretch': !previewAspect}"
         @error="onThumbError"
       />
       <MediaThumbPlaceholder
@@ -51,6 +52,8 @@ import MediaThumbPlaceholder from '@/components/items/MediaThumbPlaceholder.vue'
 const props = defineProps<{
   media: MediaItem
   isFileExists?: boolean
+  /** Picture ratio set for a custom section. */
+  previewAspect?: number | null
 }>()
 
 const {t} = useI18n()
@@ -116,7 +119,7 @@ const read = () => {
   height: 100%;
 }
 
-.comic-preview-container__cover :deep(.v-img__img) {
+.comic-preview-container__cover--stretch :deep(.v-img__img) {
   object-fit: fill;
 }
 

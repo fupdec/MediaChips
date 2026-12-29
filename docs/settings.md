@@ -174,5 +174,8 @@ Movies can share video previews and analysis with Videos while keeping its own c
 **Files** shows an extension badge and opens the original in the default system app, including
 text files and ZIP archives. Older custom sections without a kind behave as Files.
 
+**Aspect ratio of images** sets the card picture ratio in cards, minimal and list views. Automatic keeps the ratio
+of the chosen kind; the image mosaic and squares ignore the setting. Pictures are letterboxed, not stretched.
+
 When selected sections share an extension, the first in menu order receives the file.
 Only empty custom sections can change kind or be deleted. Cards in Trash still count.

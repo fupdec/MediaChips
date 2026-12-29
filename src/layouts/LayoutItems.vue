@@ -694,7 +694,7 @@ import MetaSettingsPinned from '@/components/dialogs/meta/MetaSettingsPinned.vue
 import {chooseLibraryFolderAndImport} from '@/composable/useChooseLibraryFolder'
 import {ensureSilentStarterMetaForEmptyLibrary} from '@/composable/useEmptyLibraryLanding'
 import {getMediaTypeName} from '@/utils/mediaTypeI18n'
-import {isVideoMediaType, isImageMediaType, isComicMediaType} from '@/utils/mediaType'
+import {getCustomImageAspect, isVideoMediaType, isImageMediaType, isComicMediaType} from '@/utils/mediaType'
 import {getReadableFileSize} from '@/services/formatUtils'
 import {useItemsThumbPrefetch} from '@/composable/useItemsThumbPrefetch'
 import {useResponsiveGridLayout} from '@/composable/useResponsiveGridLayout'
@@ -986,10 +986,12 @@ const tagImageAspectRatio = computed(() => {
   const ratio = Number(meta.value?.imageAspectRatio)
   return Number.isFinite(ratio) && ratio > 0 ? ratio : undefined
 })
-/** Tag meta aspect only on tag pages; media cards estimate as 16:9, except portrait comic covers. */
+/** Tag meta aspect only on tag pages; media cards estimate as 16:9, except comic covers and custom sections with their own ratio. */
 const virtualCardAspectRatio = computed(() => {
   if (tagImageAspectRatio.value) return tagImageAspectRatio.value
-  if (props.items_type === 'media') return getMediaCardAspect(isComicMediaType(mediaType.value))
+  if (props.items_type === 'media') {
+    return getCustomImageAspect(mediaType.value) ?? getMediaCardAspect(isComicMediaType(mediaType.value))
+  }
   return undefined
 })
 const listItemType = computed((): ItemsPageType =>

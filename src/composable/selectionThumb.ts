@@ -7,7 +7,7 @@ import {
   resolveMediaThumbDisplayUrl,
   resolveTagThumbDisplayUrl,
 } from '@/utils/thumbSource'
-import {findMediaTypeById, getMediaDeleteAssetFolder} from '@/utils/mediaType'
+import {findMediaTypeById, getMediaDeleteAssetFolder, isFileMediaType} from '@/utils/mediaType'
 import type {MediaItem, Tag} from '@/types/stores'
 
 const STACK_THUMB_MAX_EDGE = 360
@@ -34,6 +34,8 @@ export function selectionThumbSrc(id: number): string | null {
   if (!appStore.mediaPath) return null
   const item = itemsStore.getItemById(id) as MediaItem | undefined
   const mediaType = findMediaTypeById(appStore.mediaTypes, item?.mediaTypeId)
+  // Files never get a generated picture.
+  if (isFileMediaType(mediaType)) return null
   const folder = getMediaDeleteAssetFolder(mediaType) || 'videos'
 
   if (bust) {

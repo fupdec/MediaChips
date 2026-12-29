@@ -3,7 +3,7 @@ import {useI18n} from 'vue-i18n'
 import {useEventBus} from '@/utils/eventBus'
 import {useTasksStore} from '@/stores/tasks'
 import {useWatcherStore} from '@/stores/watcher'
-import {useMediaInboxStore} from '@/stores/mediaInbox'
+import {useMediaInboxStore, type MediaInboxTab} from '@/stores/mediaInbox'
 import {
   collectMediaInboxLostItems,
   collectMediaInboxNewItems,
@@ -32,7 +32,7 @@ export function useMediaInbox() {
   const lostCount = computed(() => countMediaInboxLost(watcherStore.menuEntries))
   const badgeCount = computed(() => newCount.value + inboxStore.pendingCount)
 
-  function openInbox(tab: 'new' | 'lost' | 'pending' = 'new') {
+  function openInbox(tab: MediaInboxTab = 'new') {
     if (tab === 'new' && newCount.value === 0 && lostCount.value > 0) {
       inboxStore.open('lost')
       return

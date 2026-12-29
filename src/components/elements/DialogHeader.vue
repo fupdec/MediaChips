@@ -15,13 +15,6 @@
     :style="{'--dh-tone': `var(--v-theme-${tone})`}"
   >
     <div
-      v-if="stripe"
-      class="dialog-header__stripe"
-      :style="{background: stripe}"
-      aria-hidden="true"
-    />
-
-    <div
       ref="contentEl"
       class="content"
       :style="iconInset != null ? {paddingLeft: `${iconInset}px`} : undefined"
@@ -388,14 +381,6 @@ onBeforeUnmount(() => {
   scrolledEls.clear()
 })
 
-/*
- * Top stripe only where the colour carries meaning: destructive (error) or
- * risky (warning) dialogs. Regular dialogs stay clean.
- */
-const stripe = computed(() => (
-  props.tone !== 'primary' ? `rgb(var(--v-theme-${props.tone}))` : ''
-))
-
 /* Vuetify closes only non-persistent dialogs on Esc; the header does it for the persistent ones. */
 function findDialog(): ComponentInternalInstance | null {
   let parent = getCurrentInstance()?.parent ?? null
@@ -728,10 +713,6 @@ onBeforeUnmount(() => {
       border-end-start-radius: 3px;
       margin-inline-start: -6px;
     }
-  }
-
-  &__stripe {
-    height: 3px;
   }
 
   &__kbd {

@@ -75,9 +75,12 @@ const props = withDefaults(defineProps<{
   media: MediaItem
   isFileExists?: boolean
   previewActive?: boolean
+  /** Picture ratio set for a custom section. */
+  previewAspect?: number | null
 }>(), {
   isFileExists: true,
   previewActive: true,
+  previewAspect: null,
 })
 
 const store = useAppStore()
@@ -133,6 +136,7 @@ const showsPreview = computed(() =>
 
 const previewAspectRatio = computed(() => {
   const view = Number(ITEMS.value.view)
+  if (props.previewAspect) return props.previewAspect
   if (view === 1) return 16 / 9
   if (view === 5 || isViewSquares.value) return 1
   return getMediaAspectRatio(props.media)

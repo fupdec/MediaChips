@@ -435,6 +435,13 @@
       "when": 1797108908096,
       "tag": "0061_media_merge_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1797195308096,
+      "tag": "0062_media_type_image_aspect",
+      "breakpoints": true
     }
   ]
 }

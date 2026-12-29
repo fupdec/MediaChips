@@ -26,6 +26,21 @@ describe('watchedFolders repository', () => {
     closeTestDb({sqlite, dbPath})
   })
 
+  it('replaces the media types of an existing folder and ignores an unknown one', () => {
+    const repo = createWatchedFoldersRepository(db)
+    const typesRepo = createMediaTypesRepository(db)
+    const video = typesRepo.create({name: 'Videos', type: 'video'})
+    const image = typesRepo.create({name: 'Images', type: 'image'})
+    const {folder} = repo.findOrCreateByPath('/Downloads', 'Downloads')
+    repo.replaceMediaTypes(folder.id, [video.id, image.id])
+
+    repo.updateById(folder.id, {mediaTypeIds: [image.id]})
+    repo.updateById(folder.id + 1, {mediaTypeIds: [video.id]})
+    repo.updateById(folder.id, {watch: false})
+
+    expect(db.select().from(mediaTypesInWatchedFolders).all()).toEqual([{folderId: folder.id, mediaTypeId: image.id}])
+  })
+
   it('deletes mediaTypesInWatchedFolders rows with the folder', () => {
     const foldersRepo = createWatchedFoldersRepository(db)
     const typesRepo = createMediaTypesRepository(db)

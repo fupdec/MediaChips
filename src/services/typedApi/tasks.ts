@@ -359,8 +359,8 @@ export const tasksApi = {
     return apiClient.post(API_ROUTES.switchDatabase, body)
   },
 
-  getFileList(body: GetFileListPayload) {
-    return apiClient.post(API_ROUTES.taskGetFileList, body).then((res) => ({
+  getFileList(body: GetFileListPayload, signal?: AbortSignal) {
+    return apiClient.post(API_ROUTES.taskGetFileList, body, {signal}).then((res) => ({
       ...res,
       data: validated(parseFileListResponse, res.data),
     }))

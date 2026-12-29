@@ -67,6 +67,8 @@ export type ItemPreviewTimelineFramesOptions = {
   mediaDuration: MaybeRefOrGetter<number>
   durationLabel: MaybeRefOrGetter<string>
   mediaAspectRatio: MaybeRefOrGetter<number>
+  /** Ratio of the preview box; 16:9 when omitted. */
+  containerAspectRatio?: MaybeRefOrGetter<number | undefined>
   isTaskRunning: MaybeRefOrGetter<unknown>
   mediaPath: MaybeRefOrGetter<string>
   itemsView: MaybeRefOrGetter<number | string>
@@ -119,11 +121,15 @@ export function useItemPreviewTimelineFrames(options: ItemPreviewTimelineFramesO
     const thumbFallback = options.resolveThumbFallback()
 
     if (storyUsesThumbFallback.value && thumbFallback) {
-      return buildContainedThumbFallbackStyle(thumbFallback, toValue(options.mediaAspectRatio))
+      return buildContainedThumbFallbackStyle(
+        thumbFallback,
+        toValue(options.mediaAspectRatio),
+        toValue(options.containerAspectRatio),
+      )
     }
 
     if (!gridSpriteUrl.value) return null
-    return buildGridSpriteViewportStyle(toValue(options.mediaAspectRatio))
+    return buildGridSpriteViewportStyle(toValue(options.mediaAspectRatio), toValue(options.containerAspectRatio))
   })
 
   const hoverGridSheetStyle = computed(() => {

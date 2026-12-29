@@ -25,6 +25,7 @@ export function createMediaTypesRepository(db: DrizzleClient) {
           hidden: data.hidden ?? false,
           custom: data.custom ?? true,
           type: data.type ?? null,
+          imageAspectRatio: data.imageAspectRatio ?? null,
           createdAt: timestamp,
           updatedAt: timestamp,
         })
