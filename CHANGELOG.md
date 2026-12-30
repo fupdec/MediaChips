@@ -7,16 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- The TPDB button in the video editor has two halves: TPDB opens the scene search where you choose what to transfer, and Auto applies the match without asking. The "Apply exact matches automatically" setting is gone, because the manual search no longer applies anything by itself.
-- When a dialog header runs out of room, split buttons such as TPDB fold into one button with a dropdown menu.
-
-### Fixed
-
-- Opening the ThePornDB scene search no longer transfers every found field and the poster by itself, and Apply no longer takes everything after you clear your selection.
-- Automatic ThePornDB lookup of all, unidentified or newly added videos no longer loses the bookmark text a video already has.
-
 ## [4.0.0] - 2026-12-30
 
 ### Added
@@ -148,6 +138,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bulk edit for tag fields can remove selected tags from all chosen items without clearing the rest of that field (new Remove mode next to Add).
 
 ### Changed
+
+- The TPDB button in the video editor has two halves: TPDB opens the scene search where you choose what to transfer, and Auto applies the match without asking. The "Apply exact matches automatically" setting is gone, because the manual search no longer applies anything by itself.
+- When a dialog header runs out of room, split buttons such as TPDB fold into one button with a dropdown menu.
 
 - Dialog headers keep the tone gradient and no longer show a coloured stripe along the top.
 - The media Inbox window is wider, and long file names use the full row.
@@ -414,6 +407,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adding or refreshing local audio reads duration, bitrate, codec, title, artist, album and the embedded cover in-process with music-metadata instead of starting ffprobe and ffmpeg for each file; ffprobe and ffmpeg remain the fallback for files it cannot read.
 
 ### Fixed
+
+- Opening the ThePornDB scene search no longer transfers every found field and the poster by itself, and Apply no longer takes everything after you clear your selection.
+- Automatic ThePornDB lookup of all, unidentified or newly added videos no longer loses the bookmark text a video already has.
 
 - Clicking an active filter chip turns that filter off on the first click; before, the first click could go to another, already inactive filter.
 - HDR videos (HDR10 and HLG) no longer get washed-out previews, timeline frames and marker pictures. Conversion and playback through transcoding turn their colours into ordinary ones too.
