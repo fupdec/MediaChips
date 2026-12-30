@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-30
+
+### Fixed
+
+- Reduce idle CPU use and stalls on Windows while keeping automatic drive-letter detection for local libraries.
+
 ## [4.0.0] - 2026-12-30
 
 ### Added

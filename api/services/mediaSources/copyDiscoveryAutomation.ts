@@ -4,7 +4,7 @@ import type {ApiDb} from '../../types/db'
 import type {CopyDiscoveryTrigger, CopyDiscoveryInput} from '../../../shared/copyDiscovery'
 import {pinSourceDb} from './context'
 import {copyTriggerEnabled, requestAutomaticCopyDiscovery, rememberCopyDiscoveryRoot, type AutomaticRoot} from './copyDiscoveryTriggers'
-import {reconcileLocalVolumes} from './localVolumeRemap'
+import {needsVolumeCheck, reconcileLocalVolumes} from './localVolumeRemap'
 import {productionLocalVolumeRuntime, type LocalVolumeRuntime} from './localVolumeIdentity'
 
 type AutoRoot = {id: string; connectionId: string | null; key: string; excluded: string; origin: string; monitor: number; available: number | null; identity: string | null; volumeId?: string | null; relativeKey?: string | null}
@@ -28,6 +28,7 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
 }, options: {now?: () => number; probe?: (root: string) => Promise<{identity: string} | null>; volumes?: LocalVolumeRuntime | false} = {}) {
   const now = options.now || Date.now
   let disposed = false, polling = false, lastPoll = -Infinity
+  const lastVolumeCheck = new WeakMap<object, number>()
   const seeded = new WeakSet<object>()
   /** When each selected folder of a library was last handed to a scan. */
   const lastScan = new WeakMap<object, Map<string, number>>()
@@ -149,8 +150,10 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
         polling = true; lastPoll = now()
         try {
           // Injected probes stand in for the filesystem; volume remount search uses the same seam.
-          if (options.volumes !== false && (!options.probe || options.volumes)) {
-            try { await reconcileLocalVolumes(current, options.volumes || productionLocalVolumeRuntime) }
+          if (options.volumes !== false && (!options.probe || options.volumes)
+            && now() - (lastVolumeCheck.get(current.sqlite) ?? -Infinity) >= 60_000) {
+            lastVolumeCheck.set(current.sqlite, now())
+            try { if (needsVolumeCheck(current)) await reconcileLocalVolumes(current, options.volumes || productionLocalVolumeRuntime) }
             catch { /* A volume listing failure is not proof that copies disappeared. */ }
             pinned.assertCurrent(); if (disposed) return
           }
@@ -163,6 +166,7 @@ export function createCopyDiscoveryAutomation(db: ApiDb, discovery: {
                 // Skip a root whose configuration changed while its filesystem request was pending.
                 const latest = current.sqlite.prepare('SELECT * FROM copyDiscoveryAutoRoots WHERE id = ?').get(root.id) as AutoRoot | undefined
                 if (!latest || latest.excluded !== root.excluded || !latest.monitor) return
+                if (latest.available === Number(!!observation) && latest.identity === (observation?.identity || null)) return
                 current.sqlite.prepare('UPDATE copyDiscoveryAutoRoots SET available = ?, identity = ?, observedAt = ? WHERE id = ?')
                   .run(Number(!!observation), observation?.identity || null, now(), root.id)
                 if (observation && (root.available !== 1 || root.identity !== observation.identity)) {

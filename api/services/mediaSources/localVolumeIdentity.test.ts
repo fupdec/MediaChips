@@ -3,11 +3,45 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {afterEach, describe, expect, it} from 'vitest'
-import {joinMount, matchVolumeForPath, pathIsInside, readLocalVolume, relativeToMount, remapUnderMount} from './localVolumeIdentity'
+import {createVolumeLister, isVolumePath, listWindowsVolumes, joinMount, matchVolumeForPath, pathIsInside, readLocalVolume, relativeToMount, remapUnderMount} from './localVolumeIdentity'
 
 describe('local volume identity', () => {
   const dirs: string[] = []
   afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, {recursive: true, force: true}) })
+
+  it('uses one Windows inventory for all letters and handles a single JSON object', async () => {
+    const disk = {DriveLetter: 'D', UniqueId: 'disk', FileSystemLabel: 'Movies'}
+    let calls = 0
+    const volumes = await listWindowsVolumes(async (command, args) => {
+      calls++
+      expect(command).toBe('powershell.exe')
+      expect(args.join(' ')).not.toContain('-DriveLetter')
+      return JSON.stringify([disk, {...disk, DriveLetter: 'E', UniqueId: 'other'}, {...disk, DriveLetter: null}])
+    })
+    expect(calls).toBe(1)
+    expect(volumes.map(v => v.mountPath)).toEqual(['D:\\', 'E:\\'])
+    expect(await listWindowsVolumes(async () => JSON.stringify(disk))).toEqual([volumes[0]])
+    expect(isVolumePath('\\\\server\\share\\video.mp4')).toBe(false)
+    expect(isVolumePath('//server/share/video.mp4')).toBe(false)
+  })
+
+  it('shares concurrent requests, caches across polls and discards stale letters on failure', async () => {
+    let time = 0, calls = 0
+    const list = createVolumeLister(async () => {
+      if (++calls === 2) throw new Error('unavailable')
+      return [{id: 'disk', mountPath: '/disk'}]
+    }, () => time)
+    await Promise.all([list(), list(), list()])
+    time += 5000
+    expect(await list()).toHaveLength(1)
+    expect(calls).toBe(1)
+    time += 60_000
+    expect(await list()).toEqual([])
+    expect(await list()).toEqual([])
+    expect(calls).toBe(2)
+    time += 60_000
+    expect(await list()).toHaveLength(1)
+  })
 
   it('keeps relative paths stable when rewriting a mount prefix', () => {
     expect(pathIsInside('/Volumes/Backup/Movies/a.mp4', '/Volumes/Backup')).toBe(true)

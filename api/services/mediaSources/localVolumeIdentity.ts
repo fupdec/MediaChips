@@ -133,41 +133,36 @@ async function linuxVolume(targetPath: string): Promise<LocalVolumeObservation |
   return {id, mountPath: match.mountPath}
 }
 
-async function windowsVolume(targetPath: string): Promise<LocalVolumeObservation | null> {
-  const existing = nearestExisting(targetPath)
-  if (!existing) return null
-  const root = path.parse(path.resolve(existing)).root
-  if (!root) return null
-  const letter = root.replace(/[:\\/]/g, '')
-  if (!letter) return null
-  try {
-    const stdout = await run('powershell.exe', ['-NoProfile', '-Command',
-      `(Get-Volume -DriveLetter '${letter}').UniqueId`])
-    const id = stdout.trim()
-    if (!id) return null
-    let label: string | undefined
-    try {
-      label = (await run('powershell.exe', ['-NoProfile', '-Command',
-        `(Get-Volume -DriveLetter '${letter}').FileSystemLabel`])).trim() || undefined
-    } catch { /* Label is optional. */ }
-    return {id, mountPath: root, ...(label ? {label} : {})}
-  } catch {
-    return null
-  }
+export function isVolumePath(value: string) {
+  return isLocalFsPath(value) && !/^[\\/]{2}/.test(value)
 }
 
-let listedCache: {at: number; volumes: LocalVolumeObservation[]} | undefined
-const LIST_CACHE_MS = 4000
+export function createVolumeLister(load: () => Promise<LocalVolumeObservation[]>, now = Date.now) {
+  let cached: LocalVolumeObservation[] = []
+  let expires = -Infinity
+  let pending: Promise<LocalVolumeObservation[]> | undefined
+  const list = () => {
+    if (pending) return pending
+    if (now() < expires) return Promise.resolve(cached)
+    pending = load().catch(() => []).then(volumes => {
+      // Never use a stale drive letter after a failed inventory.
+      cached = volumes
+      expires = now() + 30_000
+      return cached
+    }).finally(() => { pending = undefined })
+    return pending
+  }
+  return Object.assign(list, {peek: () => now() < expires ? cached : []})
+}
 
 export async function readLocalVolume(targetPath: string): Promise<LocalVolumeObservation | null> {
-  if (!isLocalFsPath(targetPath)) return null
+  if (!isVolumePath(targetPath)) return null
   try {
-    const listed = listedCache && Date.now() - listedCache.at < LIST_CACHE_MS ? listedCache.volumes : null
-    const matched = listed ? matchVolumeForPath(targetPath, listed) : null
+    if (process.platform === 'win32') return matchVolumeForPath(targetPath, await listLocalVolumes())
+    const matched = matchVolumeForPath(targetPath, listLocalVolumes.peek())
     if (matched) return matched
     if (process.platform === 'darwin') return await darwinVolume(targetPath)
     if (process.platform === 'linux') return await linuxVolume(targetPath)
-    if (process.platform === 'win32') return await windowsVolume(targetPath)
     return null
   } catch {
     return null
@@ -201,30 +196,28 @@ async function listLinuxVolumes() {
   return volumes
 }
 
-async function listWindowsVolumes() {
+export async function listWindowsVolumes(execute = run): Promise<LocalVolumeObservation[]> {
+  const text = await execute('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Volume -ErrorAction Stop | Where-Object { $_.DriveLetter } | Select-Object @{Name="DriveLetter";Expression={[string]$_.DriveLetter}},UniqueId,FileSystemLabel | ConvertTo-Json -Compress'])
+  if (!text.trim()) return []
+  const result = JSON.parse(text.replace(/^\uFEFF/, ''))
   const volumes: LocalVolumeObservation[] = []
-  for (let code = 65; code <= 90; code++) {
-    const mountPath = `${String.fromCharCode(code)}:\\`
-    if (!fs.existsSync(mountPath)) continue
-    const volume = await windowsVolume(mountPath)
-    if (volume) volumes.push(volume)
+  for (const row of Array.isArray(result) ? result : [result]) {
+    if (typeof row?.DriveLetter !== 'string' || !/^[a-z]$/i.test(row.DriveLetter)) continue
+    const id = typeof row.UniqueId === 'string' && row.UniqueId.trim()
+    if (!id) continue
+    const label = typeof row.FileSystemLabel === 'string' && row.FileSystemLabel.trim()
+    volumes.push({id, mountPath: row.DriveLetter.toUpperCase() + ':\\', ...(label ? {label} : {})})
   }
   return volumes
 }
 
-export async function listLocalVolumes(): Promise<LocalVolumeObservation[]> {
-  if (listedCache && Date.now() - listedCache.at < LIST_CACHE_MS) return listedCache.volumes
-  try {
-    const volumes = process.platform === 'darwin' ? await listDarwinVolumes()
-      : process.platform === 'linux' ? await listLinuxVolumes()
-      : process.platform === 'win32' ? await listWindowsVolumes()
-      : []
-    listedCache = {at: Date.now(), volumes}
-    return volumes
-  } catch {
-    return listedCache?.volumes || []
-  }
-}
+export const listLocalVolumes = createVolumeLister(async () => {
+  if (process.platform === 'darwin') return listDarwinVolumes()
+  if (process.platform === 'linux') return listLinuxVolumes()
+  if (process.platform === 'win32') return listWindowsVolumes()
+  return []
+})
 
 export const productionLocalVolumeRuntime: LocalVolumeRuntime = {
   read: readLocalVolume,

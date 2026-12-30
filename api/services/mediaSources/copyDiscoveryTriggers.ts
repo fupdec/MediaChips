@@ -23,15 +23,18 @@ export function rememberCopyDiscoveryRoot(db: ApiDb, input: AutomaticRoot, origi
     root.key = path.normalize(root.key)
     root.excluded = [...normalizeExcludedPaths(root.key, (root.excluded || []).filter(value => path.isAbsolute(value))), ...(root.excluded || []).filter(value => !path.isAbsolute(value))]
   }
-  const existing = db.sqlite.prepare('SELECT id, excluded FROM copyDiscoveryAutoRoots WHERE ifnull(connectionId, \'\') = ? AND key = ?')
-    .get(root.connectionId || '', root.key) as {id: string; excluded: string} | undefined
+  const existing = db.sqlite.prepare('SELECT id, excluded, origin, monitor FROM copyDiscoveryAutoRoots WHERE ifnull(connectionId, \'\') = ? AND key = ?')
+    .get(root.connectionId || '', root.key) as {id: string; excluded: string; origin: string; monitor: number} | undefined
   const id = existing?.id || automaticRootId(root)
   const previous = existing || db.sqlite.prepare('SELECT excluded FROM copyDiscoveryAutoRoots WHERE id = ?').get(id) as {excluded: string} | undefined
+  const excluded = input.excluded === undefined && previous ? previous.excluded : JSON.stringify(root.excluded || [])
+  // The automation tick re-registers watched folders every second.
+  if (existing && existing.origin === origin && existing.excluded === excluded && existing.monitor >= Number(monitor)) return id
   db.sqlite.prepare(`INSERT INTO copyDiscoveryAutoRoots (id,connectionId,key,excluded,origin,monitor) VALUES (?,?,?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET excluded = excluded.excluded, key = excluded.key,
       origin = CASE WHEN copyDiscoveryAutoRoots.origin IN ('manual','import') OR (excluded.origin = 'event' AND copyDiscoveryAutoRoots.origin IN ('watched','catalog')) THEN copyDiscoveryAutoRoots.origin ELSE excluded.origin END,
       monitor = MAX(copyDiscoveryAutoRoots.monitor, excluded.monitor)`)
-    .run(id, root.connectionId || null, root.key, input.excluded === undefined && previous ? previous.excluded : JSON.stringify(root.excluded || []), origin, Number(monitor))
+    .run(id, root.connectionId || null, root.key, excluded, origin, Number(monitor))
   return id
 }
 

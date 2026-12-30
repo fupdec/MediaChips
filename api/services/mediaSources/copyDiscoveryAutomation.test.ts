@@ -35,6 +35,17 @@ describe('automatic discovery triggers', () => {
     closeTestDb(fixture); fs.rmSync(directory, {recursive: true, force: true})
   })
 
+  it('does not rewrite unchanged watched folders on idle ticks', async () => {
+    fixture.sqlite.prepare("INSERT INTO watchedFolders (path, watch, createdAt, updatedAt) VALUES (?, 1, '2026', '2026')").run(directory)
+    const worker = automation(async () => null)
+    await worker.tick()
+    const changes = () => fixture.sqlite.prepare('SELECT total_changes() AS n').get()
+    const before = changes()
+    time += 5000
+    await worker.tick()
+    expect(changes()).toEqual(before)
+  })
+
   it('debounces repeated events durably and records the trigger', async () => {
     for (let n = 0; n < 20; n++) notify(directory)
     expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM copyDiscoveryAutoRequests').get()).toEqual({n: 1})

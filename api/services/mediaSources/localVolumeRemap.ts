@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import type {ApiDb} from '../../types/db'
 import {
-  isLocalFsPath, joinMount, matchVolumeForPath, pathIsInside, productionLocalVolumeRuntime,
+  isLocalFsPath, isVolumePath, joinMount, matchVolumeForPath, pathIsInside, productionLocalVolumeRuntime,
   relativeToMount, remapUnderMount, type LocalVolumeObservation, type LocalVolumeRuntime,
 } from './localVolumeIdentity'
 
@@ -37,14 +37,14 @@ function columnExists(db: ApiDb, table: string, column: string) {
 
 export function rememberLocalVolume(db: ApiDb, volume: LocalVolumeObservation, observedAt = Date.now()) {
   if (!tableExists(db, 'localVolumes')) return
-  const previous = db.sqlite.prepare('SELECT mountPath FROM localVolumes WHERE id = ?').get(volume.id) as {mountPath: string} | undefined
+  const previous = db.sqlite.prepare('SELECT mountPath, label FROM localVolumes WHERE id = ?').get(volume.id) as VolumeRow | undefined
   if (!previous) {
     db.sqlite.prepare('INSERT INTO localVolumes (id, mountPath, previousMountPath, label, observedAt) VALUES (?, ?, NULL, ?, ?)')
       .run(volume.id, volume.mountPath, volume.label || null, observedAt)
     return
   }
   // Keep the last mount until reconcile remaps stored paths; otherwise the old prefix is lost.
-  if (path.normalize(previous.mountPath) === path.normalize(volume.mountPath)) {
+  if (volume.label && previous.label !== volume.label && path.normalize(previous.mountPath) === path.normalize(volume.mountPath)) {
     db.sqlite.prepare('UPDATE localVolumes SET label = COALESCE(?, label), observedAt = ? WHERE id = ?')
       .run(volume.label || null, observedAt, volume.id)
   }
@@ -54,16 +54,16 @@ function bindPath(db: ApiDb, table: string, pathColumn: string, storedPath: stri
   if (!columnExists(db, table, 'volumeId') || !columnExists(db, table, table === 'copyDiscoveryAutoRoots' ? 'relativeKey' : 'relativePath')) return
   const relative = relativeToMount(storedPath, volume.mountPath)
   if (table === 'copyDiscoveryAutoRoots') {
-    db.sqlite.prepare('UPDATE copyDiscoveryAutoRoots SET volumeId = ?, relativeKey = ? WHERE key = ? AND connectionId IS NULL')
-      .run(volume.id, relative, storedPath)
+    db.sqlite.prepare('UPDATE copyDiscoveryAutoRoots SET volumeId = ?, relativeKey = ? WHERE key = ? AND connectionId IS NULL AND (volumeId IS NOT ? OR relativeKey IS NOT ?)')
+      .run(volume.id, relative, storedPath, volume.id, relative)
     return
   }
-  db.sqlite.prepare(`UPDATE "${table}" SET volumeId = ?, relativePath = ? WHERE "${pathColumn}" = ?`)
-    .run(volume.id, relative, storedPath)
+  db.sqlite.prepare(`UPDATE "${table}" SET volumeId = ?, relativePath = ? WHERE "${pathColumn}" = ? AND (volumeId IS NOT ? OR relativePath IS NOT ?)`)
+    .run(volume.id, relative, storedPath, volume.id, relative)
 }
 
 export async function observeLocalPath(db: ApiDb, storedPath: string, runtime: LocalVolumeRuntime = productionLocalVolumeRuntime) {
-  if (!isLocalFsPath(storedPath)) return null
+  if (!isVolumePath(storedPath)) return null
   const volume = await runtime.read(storedPath)
   if (!volume) return null
   rememberLocalVolume(db, volume)
@@ -183,27 +183,47 @@ function mountStillPresent(mountPath: string, volumes: LocalVolumeObservation[],
   return volumes.some(volume => volume.id === volumeId && path.normalize(volume.mountPath) === path.normalize(mountPath))
 }
 
-async function observeKnownPaths(db: ApiDb, runtime: LocalVolumeRuntime, listed: LocalVolumeObservation[]) {
-  const paths = new Set<string>()
-  if (tableExists(db, 'copyDiscoveryAutoRoots')) {
-    for (const row of db.sqlite.prepare('SELECT key FROM copyDiscoveryAutoRoots WHERE connectionId IS NULL').all() as Array<{key: string}>) paths.add(row.key)
-  }
-  if (tableExists(db, 'verifiedMediaCopies')) {
-    for (const row of db.sqlite.prepare('SELECT path FROM verifiedMediaCopies').all() as Array<{path: string}>) paths.add(row.path)
-  }
-  if (tableExists(db, 'watchedFolders')) {
-    for (const row of db.sqlite.prepare('SELECT path FROM watchedFolders WHERE path IS NOT NULL').all() as Array<{path: string}>) paths.add(row.path)
-  }
-  for (const storedPath of paths) {
-    if (!isLocalFsPath(storedPath)) continue
-    try { if (!fs.existsSync(storedPath)) continue } catch { continue }
-    const listedMatch = matchVolumeForPath(storedPath, listed)
-    const volume = listedMatch || await runtime.read(storedPath)
-    if (!volume) continue
-    rememberLocalVolume(db, volume)
-    bindPath(db, 'media', 'path', storedPath, volume)
-    bindPath(db, 'verifiedMediaCopies', 'path', storedPath, volume)
-    bindPath(db, 'copyDiscoveryAutoRoots', 'key', storedPath, volume)
+async function exists(filename: string) {
+  try { await fs.promises.access(filename); return true } catch { return false }
+}
+
+function candidateQueries(db: ApiDb) {
+  const queries: string[] = []
+  if (tableExists(db, 'copyDiscoveryAutoRoots')) queries.push('SELECT rowid AS cursor, key AS path FROM copyDiscoveryAutoRoots WHERE connectionId IS NULL AND volumeId IS NULL')
+  if (tableExists(db, 'watchedFolders')) queries.push('SELECT rowid AS cursor, path FROM watchedFolders WHERE watch = 1 AND path IS NOT NULL')
+  if (tableExists(db, 'verifiedMediaCopies')) queries.push('SELECT rowid AS cursor, path FROM verifiedMediaCopies WHERE volumeId IS NULL')
+  const pattern = process.platform === 'win32' ? '[A-Za-z]:[\\/]*' : '/*'
+  return queries.map(query => `SELECT * FROM (${query}) WHERE path GLOB '${pattern}' AND path NOT GLOB '//*'`)
+}
+
+export function needsVolumeCheck(db: ApiDb) {
+  if (!tableExists(db, 'localVolumes')) return false
+  if (db.sqlite.prepare('SELECT 1 FROM localVolumes LIMIT 1').get()) return true
+  return candidateQueries(db).some(query => db.sqlite.prepare(query + ' LIMIT 1').get())
+}
+
+async function observeKnownPaths(db: ApiDb, listed: LocalVolumeObservation[]) {
+  if (!listed.length) return
+  for (const query of candidateQueries(db)) {
+    // Page by rowid so binding a batch cannot shift the remaining rows under an OFFSET.
+    const select = db.sqlite.prepare(query + ' AND cursor > ? ORDER BY cursor LIMIT 64')
+    let cursor = 0
+    for (;;) {
+      const rows = select.all(cursor) as Array<{cursor: number; path: string}>
+      if (!rows.length) break
+      cursor = rows[rows.length - 1].cursor
+      for (const {path: storedPath} of rows) {
+        if (!isVolumePath(storedPath)) continue
+        const volume = matchVolumeForPath(storedPath, listed)
+        if (!volume || mountsFor(listed, volume.id).length !== 1 || !await exists(storedPath)) continue
+        rememberLocalVolume(db, volume)
+        bindPath(db, 'media', 'path', storedPath, volume)
+        bindPath(db, 'verifiedMediaCopies', 'path', storedPath, volume)
+        bindPath(db, 'copyDiscoveryAutoRoots', 'key', storedPath, volume)
+      }
+      if (rows.length < 64) break
+      await new Promise<void>(resolve => setImmediate(resolve))
+    }
   }
 }
 
@@ -211,7 +231,7 @@ async function observeKnownPaths(db: ApiDb, runtime: LocalVolumeRuntime, listed:
 export async function reconcileLocalVolumes(db: ApiDb, runtime: LocalVolumeRuntime = productionLocalVolumeRuntime) {
   if (!tableExists(db, 'localVolumes')) return {remapped: [] as Array<{id: string; from: string; to: string}>, missing: [] as string[]}
   const listed = await runtime.list()
-  await observeKnownPaths(db, runtime, listed)
+  await observeKnownPaths(db, listed)
   const remapped: Array<{id: string; from: string; to: string}> = []
   const missing: string[] = []
   const known = db.sqlite.prepare('SELECT * FROM localVolumes').all() as VolumeRow[]
@@ -234,9 +254,7 @@ export async function reconcileLocalVolumes(db: ApiDb, runtime: LocalVolumeRunti
   return {remapped, missing}
 }
 
-export function currentLocalPath(db: ApiDb, storedPath: string) {
-  if (!isLocalFsPath(storedPath)) return storedPath
-  try { if (fs.existsSync(storedPath)) return storedPath } catch { return storedPath }
+async function alternativeLocalPath(db: ApiDb, storedPath: string) {
   if (!tableExists(db, 'localVolumes')) return storedPath
   const volumes = db.sqlite.prepare('SELECT id, mountPath, previousMountPath FROM localVolumes').all() as Array<{id: string; mountPath: string; previousMountPath: string | null}>
   const previous = volumes
@@ -244,7 +262,7 @@ export function currentLocalPath(db: ApiDb, storedPath: string) {
     .sort((a, b) => (b.previousMountPath?.length || 0) - (a.previousMountPath?.length || 0))[0]
   if (previous?.previousMountPath) {
     const next = remapUnderMount(storedPath, previous.previousMountPath, previous.mountPath)
-    try { if (fs.existsSync(next)) return next } catch { /* Keep looking. */ }
+    if (await exists(next)) return next
   }
   if (columnExists(db, 'verifiedMediaCopies', 'relativePath')) {
     const copy = db.sqlite.prepare('SELECT volumeId, relativePath FROM verifiedMediaCopies WHERE path = ? AND volumeId IS NOT NULL').get(storedPath) as {volumeId: string; relativePath: string} | undefined
@@ -256,7 +274,7 @@ export function currentLocalPath(db: ApiDb, storedPath: string) {
       const volume = db.sqlite.prepare('SELECT mountPath FROM localVolumes WHERE id = ?').get(bound.volumeId) as {mountPath: string} | undefined
       if (volume) {
         const next = joinMount(volume.mountPath, bound.relativePath)
-        try { if (fs.existsSync(next)) return next } catch { /* Keep the stored path. */ }
+        if (await exists(next)) return next
       }
     }
   }
@@ -264,9 +282,9 @@ export function currentLocalPath(db: ApiDb, storedPath: string) {
 }
 
 export async function resolveLocalPath(db: ApiDb, storedPath: string, runtime: LocalVolumeRuntime = productionLocalVolumeRuntime) {
-  const current = currentLocalPath(db, storedPath)
+  if (!isVolumePath(storedPath) || await exists(storedPath)) return storedPath
+  const current = await alternativeLocalPath(db, storedPath)
   if (current !== storedPath) return current
-  try { if (fs.existsSync(storedPath)) return storedPath } catch { return storedPath }
   await reconcileLocalVolumes(db, runtime)
-  return currentLocalPath(db, storedPath)
+  return alternativeLocalPath(db, storedPath)
 }

@@ -2,7 +2,7 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {createTestDb, closeTestDb, type TestDb} from '../../db/testUtils/createTestDb'
 import {createMediaRepository} from '../../db/repositories/media'
 import type {ApiDb} from '../../types/db'
@@ -11,7 +11,7 @@ import {createCopyDiscoveryAutomation} from './copyDiscoveryAutomation'
 import {rememberCopyDiscoveryRoot} from './copyDiscoveryTriggers'
 import {copyCandidates, openCopySource} from './copies'
 import {pathIsInside, type LocalVolumeRuntime} from './localVolumeIdentity'
-import {reconcileLocalVolumes} from './localVolumeRemap'
+import {needsVolumeCheck, reconcileLocalVolumes} from './localVolumeRemap'
 
 describe('local volume remount discovery', () => {
   let fixture: TestDb, db: ApiDb, workspace: string, mount: string
@@ -69,6 +69,71 @@ describe('local volume remount discovery', () => {
     await reconcileLocalVolumes(db, runtime())
     return {card, original, copy, discovery}
   }
+
+  it('ignores paused folders and UNC shares while learning active local folders', async () => {
+    const insert = fixture.sqlite.prepare("INSERT INTO watchedFolders (path, watch, createdAt, updatedAt) VALUES (?, ?, '2026', '2026')")
+    insert.run(mount, 0)
+    insert.run('\\\\server\\share\\Videos', 1)
+    insert.run('//server/share/Movies', 1)
+    expect(needsVolumeCheck(db)).toBe(false)
+    fixture.sqlite.prepare('UPDATE watchedFolders SET watch = 1 WHERE path = ?').run(mount)
+    expect(needsVolumeCheck(db)).toBe(true)
+    await reconcileLocalVolumes(db, runtime())
+    expect(fixture.sqlite.prepare('SELECT id FROM localVolumes').get()).toEqual({id: volumeId})
+  })
+
+  it('skips empty libraries and detects a changed mount without a monitored folder', async () => {
+    let time = 0
+    const volumes = runtime()
+    const list = vi.spyOn(volumes, 'list')
+    const worker = createCopyDiscoveryAutomation(db, {create: () => ({id: 'unused'})}, {
+      now: () => time, volumes, probe: async () => null,
+    })
+    workers.push(worker)
+    await worker.tick()
+    expect(list).not.toHaveBeenCalled()
+    const {card} = await seedLibrary()
+    fixture.sqlite.exec('DELETE FROM copyDiscoveryAutoRoots')
+    time += 60_000
+    await worker.tick()
+    expect(list).toHaveBeenCalledTimes(1)
+    currentMount = path.join(workspace, 'new-letter')
+    fs.renameSync(mount, currentMount)
+    for (let i = 0; i < 11; i++) {
+      time += 5000
+      await worker.tick()
+    }
+    expect(list).toHaveBeenCalledTimes(1)
+    time += 5000
+    await worker.tick()
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(createMediaRepository(db.drizzle).findById(card.id)?.path).toBe(path.join(currentMount, 'original.mp4'))
+  })
+
+  it('binds unassigned copies across page boundaries without skipping rows', async () => {
+    const {card} = await seedLibrary()
+    const insert = fixture.sqlite.prepare(`INSERT INTO verifiedMediaCopies
+      (id, mediaId, path, version, sha256, size, contentType, verifiedAt)
+      VALUES (?, ?, ?, 'v1', 'hash', 1, 'video/mp4', '2026')`)
+    for (let i = 0; i < 130; i++) {
+      insert.run(String(i), card.id, writeMedia(mount, 'file-' + i + '.mp4'))
+    }
+    await reconcileLocalVolumes(db, runtime())
+    expect(fixture.sqlite.prepare('SELECT COUNT(*) AS n FROM verifiedMediaCopies WHERE volumeId = ?').get(volumeId)).toEqual({n: 132})
+  })
+
+  it('does not probe bound files or write unchanged bindings during reconciliation', async () => {
+    const {original, copy} = await seedLibrary()
+    const changes = () => fixture.sqlite.prepare('SELECT total_changes() AS n').get()
+    const before = changes()
+    const access = vi.spyOn(fs.promises, 'access')
+    try {
+      await reconcileLocalVolumes(db, runtime())
+      expect(access).not.toHaveBeenCalledWith(original)
+      expect(access).not.toHaveBeenCalledWith(copy)
+      expect(changes()).toEqual(before)
+    } finally { access.mockRestore() }
+  })
 
   it('records a persistent volume id while the mount path stays the same', async () => {
     const {card, original, copy} = await seedLibrary()
@@ -128,7 +193,7 @@ describe('local volume remount discovery', () => {
   })
 
   it('finds the same copies when a missing volume returns, including at a new path', async () => {
-    const {card, original, copy} = await seedLibrary()
+    const {card} = await seedLibrary()
     const hidden = path.join(workspace, 'unplugged')
     fs.renameSync(mount, hidden)
     currentMount = null
