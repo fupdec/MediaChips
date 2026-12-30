@@ -1,4 +1,5 @@
 import type { ScraperTransferField } from '../types/scraper'
+import type { SceneScraperMarkerEntry } from '../types/sceneScraper'
 
 function normalizeNameList(value: unknown): string[] {
   if (!Array.isArray(value)) return []
@@ -69,6 +70,32 @@ export function applyTransferAllToFields(fields: ScraperTransferField[]): Scrape
   }
 
   return fields
+}
+
+export interface SceneTransferSelection {
+  fields: ScraperTransferField[]
+  selectedPosterUrl?: string | null
+  markers?: Array<Pick<SceneScraperMarkerEntry, 'selected' | 'alreadyExists' | 'unresolved'>>
+}
+
+export function hasSceneTransferSelection({
+  fields,
+  selectedPosterUrl,
+  markers = [],
+}: SceneTransferSelection): boolean {
+  if (fields.some((field) => field.isTransfered)) return true
+  if (String(selectedPosterUrl || '').trim()) return true
+  return markers.some((marker) => marker.selected && !marker.alreadyExists && !marker.unresolved)
+}
+
+/**
+ * "Apply" on an untouched transfer form means "take everything". Once the user has picked or
+ * cleared anything, an empty selection is their choice and must never expand to everything.
+ */
+export function shouldTransferEverything(
+  selection: SceneTransferSelection & {selectionTouched: boolean},
+): boolean {
+  return !selection.selectionTouched && !hasSceneTransferSelection(selection)
 }
 
 function isEmptyTransferValue(value: unknown): boolean {

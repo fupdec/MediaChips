@@ -109,13 +109,6 @@ function fileNameVariants(media: MediaItem): string[] {
   return [file, file.replace(/\.[a-z0-9]{2,4}$/i, '')]
 }
 
-export function isExactOshashMatch(
-  matchMethod: string | null | undefined,
-  sceneCount: number,
-): boolean {
-  return matchMethod === 'oshash' && sceneCount === 1
-}
-
 export function hasSceneScraperMapping(assignedItems: AssignedMeta[]): boolean {
   return assignedItems.some((item) => Boolean(item.scraper))
 }

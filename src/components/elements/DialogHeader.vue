@@ -100,22 +100,22 @@
         class="actions"
       >
         <v-btn
-          v-for="(btn, index) in buttonsOrdered"
+          v-for="{btn, index, items} in actionEntries"
           :key="index"
           :color="btn.color"
           :variant="variantOf(btn)"
           :size="isCompact ? 'small' : undefined"
-          :disabled="btn.disabled"
-          :loading="btn.loading"
-          :title="btn.text ? (btn.title || btn.text) : undefined"
-          :aria-label="btn.title || btn.text"
+          :disabled="items ? items.every(item => item.disabled) : btn.disabled"
+          :loading="items ? items.some(item => item.loading) : btn.loading"
+          :title="items ? undefined : btn.text ? (btn.title || btn.text) : undefined"
+          :aria-label="items ? (btn.text || btn.title) : (btn.title || btn.text)"
           :class="{
             'dialog-header__action--icon-only': !!btn.icon,
             'dialog-header__action--quiet': kindOf(btn) === 'quiet' && !!btn.icon,
             'dialog-header__action--collapsed': isCollapsed(btn),
-            ...groupClasses(index),
+            ...(items ? {} : groupClasses(index)),
           }"
-          @click="run(btn)"
+          @click="items ? undefined : run(btn)"
         >
           <v-icon
             v-if="btn.icon"
@@ -132,10 +132,37 @@
             class="dialog-header__kbd"
           >{{ formatShortcut(btn.shortcut) }}</kbd>
           <v-tooltip
-            v-if="!btn.text && (btn.title || isCollapsed(btn))"
+            v-if="!items && !btn.text && (btn.title || isCollapsed(btn))"
             activator="parent"
             location="bottom"
           >{{ btn.title }}</v-tooltip>
+          <template v-if="items">
+            <v-icon
+              class="dialog-header__menu-arrow"
+              icon="mdi-menu-down"
+              :size="isCompact ? 18 : 20"
+            />
+            <v-menu
+              activator="parent"
+              location="bottom end"
+              offset="4"
+            >
+              <v-list
+                class="dialog-header__menu"
+                density="compact"
+                rounded="lg"
+              >
+                <v-list-item
+                  v-for="(item, itemIndex) in items"
+                  :key="itemIndex"
+                  :prepend-icon="item.icon ? `mdi-${item.icon}` : undefined"
+                  :title="item.title || item.text"
+                  :disabled="item.disabled || item.loading"
+                  @click="run(item)"
+                />
+              </v-list>
+            </v-menu>
+          </template>
         </v-btn>
       </div>
 
@@ -320,9 +347,11 @@ onMounted(() => {
 
 /*
  * Keep every action visible: when the row overflows, step down —
- * 1) hide hotkey badges, 2) secondary buttons icon-only, 3) all buttons icon-only.
+ * 1) hide hotkey badges, 2) fold button groups into dropdown menus,
+ * 3) secondary buttons icon-only, 4) all buttons icon-only.
  * Labels stay in title / aria-label.
  */
+const MAX_FIT_LEVEL = 4
 const fitLevel = ref(0)
 let fitObserver: ResizeObserver | null = null
 let fitWidth = -1
@@ -330,9 +359,36 @@ let fitting = false
 
 const isCollapsed = (btn: DialogHeaderButton) => {
   if (!btn.icon) return false
-  if (fitLevel.value >= 3) return true
-  return fitLevel.value >= 2 && kindOf(btn) !== 'primary'
+  if (fitLevel.value >= MAX_FIT_LEVEL) return true
+  return fitLevel.value >= 3 && kindOf(btn) !== 'primary'
 }
+
+/* On phones the actions wrap instead of overflowing, so groups are always folded there. */
+const groupsFolded = computed(() => xs.value || fitLevel.value >= 2)
+
+interface ActionEntry {
+  btn: DialogHeaderButton
+  /** Position in buttonsOrdered. */
+  index: number
+  /** Set when the entry is a whole group shown as one button with a menu. */
+  items?: DialogHeaderButton[]
+}
+
+const actionEntries = computed(() => {
+  const list = buttonsOrdered.value
+  const entries: ActionEntry[] = []
+  for (let index = 0; index < list.length; index++) {
+    const btn = list[index]
+    let end = index + 1
+    if (groupsFolded.value && btn.group) {
+      while (list[end]?.group === btn.group) end++
+    }
+    if (end - index > 1) entries.push({btn, index, items: list.slice(index, end)})
+    else entries.push({btn, index})
+    index = end - 1
+  }
+  return entries
+})
 
 const overflows = () => {
   const box = contentEl.value
@@ -345,7 +401,7 @@ async function fitActions() {
   try {
     fitLevel.value = 0
     await nextTick()
-    while (overflows() && fitLevel.value < 3) {
+    while (overflows() && fitLevel.value < MAX_FIT_LEVEL) {
       fitLevel.value++
       await nextTick()
     }
@@ -361,7 +417,7 @@ function onHeaderResize() {
   void fitActions()
 }
 
-watch(() => props.buttons.map(b => `${b.text}|${b.icon}|${b.kind}|${b.shortcut}`).join(), () => {
+watch(() => props.buttons.map(b => `${b.text}|${b.icon}|${b.kind}|${b.shortcut}|${b.group}`).join(), () => {
   void fitActions()
 })
 
@@ -748,6 +804,10 @@ onBeforeUnmount(() => {
     .dialog-header__action-text {
       display: none;
     }
+  }
+
+  &__menu-arrow {
+    margin-inline: 2px -6px;
   }
 
   &__close {

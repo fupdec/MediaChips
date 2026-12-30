@@ -867,6 +867,7 @@ async function loadMediaBasicsByIds(db: ApiDb, ids: MediaId[] = []) {
       media.rating,
       media.views,
       media.favorite,
+      media.bookmark,
       media.createdAt,
       videoMetadata.duration,
       COALESCE(videoMetadata.width, imageMetadata.width) AS width,

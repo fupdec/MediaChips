@@ -171,18 +171,10 @@
           {{ t('settings_labels.tools.scene_group_automation') }}
         </div>
         <settings-switch
-          :title="t('settings_labels.tools.scene_auto_apply')"
-          :hint="t('settings_labels.tools.scene_auto_apply_hint')"
-          option="sceneAutoApplyOnExactMatch"
-          icon-text="flash-auto"
-        />
-
-        <settings-switch
           :title="t('settings_labels.tools.scene_auto_apply_text')"
           :hint="t('settings_labels.tools.scene_auto_apply_text_hint')"
           option="sceneAutoApplyTextMatches"
           icon-text="text-search-variant"
-          class="mt-2"
         />
 
         <settings-switch

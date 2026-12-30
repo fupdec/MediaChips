@@ -230,10 +230,6 @@ const Settings = [
     "value": ""
   },
   {
-    "option": "sceneAutoApplyOnExactMatch",
-    "value": 0
-  },
-  {
     "option": "sceneAutoApplyTextMatches",
     "value": 0
   },

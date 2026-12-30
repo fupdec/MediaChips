@@ -35,3 +35,11 @@ describe('TPDB search shortcuts', () => {
     app.unmount()
   })
 })
+
+describe('manual scene search', () => {
+  // Automatic apply has its own button; opening the search must never write to the library.
+  it('does not run the automatic apply', () => {
+    const source = readFileSync(join(__dirname, 'DialogSceneScraper.vue'), 'utf8')
+    expect(source).not.toMatch(/autoScrapeMedia|matchAndAutoApply|autoApplySceneToMedia/)
+  })
+})

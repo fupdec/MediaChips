@@ -142,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, onBeforeUnmount, watch} from 'vue'
+import {ref, computed, nextTick, onMounted, onBeforeUnmount, watch} from 'vue'
 import type {MediaItem} from '@/types/stores'
 import type {MediaType} from '@/types/media'
 import {useI18n} from 'vue-i18n'
@@ -151,6 +151,10 @@ import {useDialogsStore} from '@/stores/dialogs'
 import {useItemsStore} from '@/stores/items'
 import {useContextMenu} from '@/stores/contextMenu'
 import {isAdultUiAvailable} from '@/services/adultFeatures'
+import {setNotification} from '@/services/notificationService'
+import {useAutoSceneScrapeBatch} from '@mediachips/plugin-adult/composables/useAutoSceneScrapeBatch'
+import {useEventBus} from '@/utils/eventBus'
+import {parseMediaFilePath} from '@shared/mediaPath'
 import {isTmdbUiAvailable} from '@/services/tmdbFeatures'
 import {typedApi} from '@/services/typedApi'
 import {loadImageDisplayUrl} from '@/utils/imageSource'
@@ -196,6 +200,8 @@ const appStore = useAppStore()
 const dialogsStore = useDialogsStore()
 const itemsStore = useItemsStore()
 const contextMenuStore = useContextMenu()
+const eventBus = useEventBus()
+const {runForMedia: runSceneScrapeForMedia} = useAutoSceneScrapeBatch()
 const {t} = useI18n()
 const thumb = ref<string | null>(null)
 const imgPath = ref<string | null>(null)
@@ -290,9 +296,20 @@ function initButtons() {
     buttons.value.push({
       icon: 'search-web',
       text: t('actions.scrape_scene'),
+      title: t('scene_scraper.title'),
       color: 'info',
       outlined: false,
+      group: 'tpdb',
       action: openSceneScraper,
+    })
+    buttons.value.push({
+      icon: 'cloud-download',
+      text: t('actions.scrape_scene_auto'),
+      title: t('context_menu.auto_scrape_scene'),
+      color: 'info',
+      outlined: false,
+      group: 'tpdb',
+      action: autoScrapeScene,
     })
   }
 
@@ -320,6 +337,59 @@ function openSceneScraper() {
   if (!media.value) return
   dialogsStore.sceneScraper.media = {...media.value}
   dialogsStore.sceneScraper.show = true
+}
+
+function patchEditingMedia(mediaId: number, patch: Partial<MediaItem>) {
+  const editing = dialogsStore.mediaEditing.media
+  if (!editing || Number(editing.id) !== Number(mediaId)) return
+  dialogsStore.mediaEditing.media = {...editing, ...patch}
+}
+
+/** The explicit "Auto" half of the TPDB button: applies the match without asking. */
+async function autoScrapeScene() {
+  const mediaId = media.value?.id
+  if (mediaId == null || saving.value || dialogsStore.process.show) return
+
+  // The form reloads from the library afterwards, so unsaved edits are saved first.
+  if (formDirty.value) {
+    saving.value = true
+    const saved = await editingComponent.value?.save?.().finally(() => { saving.value = false })
+    if (!saved) return
+  }
+
+  dialogsStore.process.show = true
+  dialogsStore.process.text = t('scraper.auto_scrape_in_progress', {name: fileName.value})
+  try {
+    // The dialog's copy may be older than what was just saved, and the apply writes these fields back.
+    const {data} = await typedApi.getMediaBasics({ids: [mediaId]})
+    const fresh = data.items?.[0]
+    if (!fresh) throw new Error(`Media ${mediaId} not found`)
+
+    patchEditingMedia(mediaId, fresh as Partial<MediaItem>)
+
+    const result = await runSceneScrapeForMedia({...media.value, ...fresh} as MediaItem)
+    if (!result.success) return
+
+    patchEditingMedia(mediaId, {
+      name: result.mediaName || undefined,
+      bookmark: result.mediaBookmark ?? undefined,
+      ...(result.renamedPath
+        ? {path: result.renamedPath, basename: parseMediaFilePath(result.renamedPath).basename}
+        : {}),
+    })
+    await nextTick()
+    eventBus.emit('transferSceneScrapedInfo')
+  } catch (error) {
+    console.error('Automatic scene scrape failed:', error)
+    setNotification({
+      type: 'error',
+      title: t('scene_scraper.auto_scrape_failed'),
+      text: t('scene_scraper.auto_scrape_error.api_error'),
+    })
+  } finally {
+    dialogsStore.process.show = false
+    dialogsStore.process.text = null
+  }
 }
 
 function openTmdbScraper() {

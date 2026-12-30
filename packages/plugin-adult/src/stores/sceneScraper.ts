@@ -68,6 +68,8 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
     pinned: [] as ScraperPinnedItem[],
     transferMediaId: null as number | null,
     selectedPosterUrl: null as string | null,
+    /** The user picked or cleared something in the transfer form of the open scene. */
+    selectionTouched: false,
     markers: [] as import('../types/sceneScraper').SceneScraperMarkerEntry[],
     markersLoading: false,
     markersSceneId: null as string | null,
@@ -88,6 +90,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       this.lastError = null
       this.fields = []
       this.selectedPosterUrl = null
+      this.selectionTouched = false
       this.markers = []
       this.markersLoading = false
       this.markersSceneId = null
@@ -183,6 +186,7 @@ export const useSceneScraperStore = defineStore('useSceneScraperStore', {
       this.pinned = []
       this.transferMediaId = null
       this.selectedPosterUrl = null
+      this.selectionTouched = false
       this.markers = []
       this.markersLoading = false
       this.markersSceneId = null

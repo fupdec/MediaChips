@@ -229,7 +229,6 @@ export type SettingsState = {
   stashLastPushAt: string
   stashLastPushSummary: string
   scraperPerformerGender: string
-  sceneAutoApplyOnExactMatch: string
   sceneAutoApplyTextMatches: string
   sceneAutoIdentifyNewMedia: string
   sceneAutoApplyOnlyEmpty: string
@@ -414,7 +413,6 @@ export const defaultSettingsState = (): SettingsState => ({
   stashLastPushAt: '',
   stashLastPushSummary: '',
   scraperPerformerGender: 'Female',
-  sceneAutoApplyOnExactMatch: '0',
   sceneAutoApplyTextMatches: '0',
   sceneAutoIdentifyNewMedia: '0',
   sceneAutoApplyOnlyEmpty: '1',

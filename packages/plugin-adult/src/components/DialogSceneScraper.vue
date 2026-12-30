@@ -153,12 +153,15 @@ import {useItemsListSync} from '@/composable/itemsListSync'
 import {setNotification} from '@/services/notificationService'
 import {
   applyManualSceneTransferToMedia,
-  isExactOshashMatch,
   type SceneAutoApplyResult,
 } from '../services/sceneScraperAutoApply'
 import {applySceneScrapeResultToCard} from '../services/sceneScraperCardRefresh'
 import {notifySceneScraperNoConfig} from '../services/sceneScraperNoConfigNotify'
-import {applyTransferAllToFields} from '../utils/sceneTransferApply'
+import {
+  applyTransferAllToFields,
+  hasSceneTransferSelection,
+  shouldTransferEverything,
+} from '../utils/sceneTransferApply'
 import {buildSceneSearchQueryFromFilename} from '@/utils/sceneSearchQuery'
 import {buildSceneScrapeSuccessNotificationText} from '../utils/sceneScraperMarkerSummary'
 import {
@@ -270,19 +273,19 @@ function openDataTransfer(scene: SceneScraperScene) {
   // Drop leftover transfer UI state from the previous scene/media.
   sceneScraperStore.fields = []
   sceneScraperStore.selectedPosterUrl = null
+  sceneScraperStore.selectionTouched = false
   sceneScraperStore.markers = []
   sceneScraperStore.markersSceneId = null
   selectedScene.value = scene
   dialogDataTransfer.value = true
 }
 
-function hasManualTransferChanges(): boolean {
-  const fields = sceneScraperStore.fields || []
-  if (fields.some((field) => field.isTransfered)) return true
-  if (String(sceneScraperStore.selectedPosterUrl || '').trim()) return true
-  return (sceneScraperStore.markers || []).some(
-    (marker) => marker.selected && !marker.alreadyExists && !marker.unresolved,
-  )
+function currentTransferSelection() {
+  return {
+    fields: sceneScraperStore.fields || [],
+    selectedPosterUrl: sceneScraperStore.selectedPosterUrl,
+    markers: sceneScraperStore.markers || [],
+  }
 }
 
 async function refreshMediaAfterScrape(
@@ -348,8 +351,11 @@ async function transferScrapedInfo() {
   const media = dialogsStore.sceneScraper.media
   if (!media?.id || transferInProgress.value) return
 
-  // Apply without an explicit selection → transfer everything found.
-  if (!hasManualTransferChanges()) {
+  // Apply on an untouched form → transfer everything found.
+  if (shouldTransferEverything({
+    ...currentTransferSelection(),
+    selectionTouched: sceneScraperStore.selectionTouched,
+  })) {
     sceneScraperStore.fields = applyTransferAllToFields(sceneScraperStore.fields || [])
     for (const marker of sceneScraperStore.markers || []) {
       if (!marker.alreadyExists && !marker.unresolved) {
@@ -359,7 +365,7 @@ async function transferScrapedInfo() {
     sceneScraperStore.setMarkers([...(sceneScraperStore.markers || [])])
   }
 
-  const didTransferContent = hasManualTransferChanges()
+  const didTransferContent = hasSceneTransferSelection(currentTransferSelection())
   transferInProgress.value = true
   try {
     const mediaType = getCurrentMediaType(
@@ -455,44 +461,6 @@ async function transferScrapedInfo() {
   }
 }
 
-async function tryAutoApplyExactMatch(): Promise<boolean> {
-  const media = dialogsStore.sceneScraper.media
-  if (!media) return false
-  if (settingsStore.sceneAutoApplyOnExactMatch !== '1') return false
-  if (!isExactOshashMatch(sceneScraperStore.matchMethod, sceneScraperStore.scenes.length)) {
-    return false
-  }
-
-  const result = await sceneScraperStore.autoScrapeMedia({
-    media,
-    requireExactOshash: true,
-  })
-
-  if (!result.success) return false
-
-  const successText = buildSceneScrapeSuccessNotificationText({
-    sceneTitle: result.sceneTitle,
-    mediaName: result.mediaName,
-    markersImported: result.markersImported,
-    importMarkersEnabled: settingsStore.sceneScraperImportMarkers === '1',
-    t,
-  })
-  setNotification({
-    type: result.posterFailed ? 'warning' : 'success',
-    title: t('scene_scraper.auto_scrape_done'),
-    text: result.posterFailed
-      ? `${successText} · ${t('scene_scraper.poster_error')}`
-      : successText,
-  })
-  syncMediaEditingCopy(Number(media.id), {
-    mediaName: result.mediaName,
-    mediaBookmark: result.mediaBookmark,
-  })
-  await refreshMediaAfterScrape(Number(media.id), result)
-  closeDialog()
-  return true
-}
-
 async function searchScenes({useTextSearchOnly = false}: {useTextSearchOnly?: boolean} = {}) {
   const generation = ++searchGeneration.value
   const media = dialogsStore.sceneScraper.media
@@ -533,9 +501,7 @@ async function searchScenes({useTextSearchOnly = false}: {useTextSearchOnly?: bo
   if (mediaId != null && Number(dialogsStore.sceneScraper.media?.id) !== mediaId) return
 
   if (sceneScraperStore.matchMethod === 'oshash' && sceneScraperStore.scenes.length === 1) {
-    if (await tryAutoApplyExactMatch()) return
-    if (generation !== searchGeneration.value) return
-    if (mediaId != null && Number(dialogsStore.sceneScraper.media?.id) !== mediaId) return
+    // Only opens the form: this dialog is the manual path and never applies anything by itself.
     openDataTransfer(sceneScraperStore.scenes[0])
   }
 }

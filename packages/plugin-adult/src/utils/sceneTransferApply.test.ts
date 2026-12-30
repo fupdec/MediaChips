@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { applyTransferAllToFields, applyTransferToEmptyFields } from './sceneTransferApply'
+import {
+  applyTransferAllToFields,
+  applyTransferToEmptyFields,
+  hasSceneTransferSelection,
+  shouldTransferEverything,
+} from './sceneTransferApply'
 import type { ScraperTransferField } from '../types/scraper'
 
 describe('sceneTransferApply', () => {
@@ -89,5 +94,26 @@ describe('applyTransferToEmptyFields', () => {
   it('skips fields that already contain the scraped value', () => {
     const [f] = applyTransferToEmptyFields([field({isAlreadyContain: true})])
     expect(f.isTransfered).toBe(false)
+  })
+})
+
+describe('shouldTransferEverything', () => {
+  const field = (isTransfered: boolean) => ({isTransfered}) as ScraperTransferField
+  const marker = {selected: true, alreadyExists: false, unresolved: false}
+
+  it('takes everything only when the form was not touched', () => {
+    const empty = {fields: [field(false)], selectedPosterUrl: null, markers: []}
+    expect(shouldTransferEverything({...empty, selectionTouched: false})).toBe(true)
+    // A tag was picked and then cleared: Apply must not import everything.
+    expect(shouldTransferEverything({...empty, selectionTouched: true})).toBe(false)
+  })
+
+  it('keeps an explicit selection as is', () => {
+    expect(shouldTransferEverything({
+      fields: [field(true), field(false)], selectionTouched: true,
+    })).toBe(false)
+    expect(hasSceneTransferSelection({fields: [], selectedPosterUrl: 'https://x/p.jpg'})).toBe(true)
+    expect(hasSceneTransferSelection({fields: [], markers: [marker]})).toBe(true)
+    expect(hasSceneTransferSelection({fields: [], markers: [{...marker, alreadyExists: true}]})).toBe(false)
   })
 })

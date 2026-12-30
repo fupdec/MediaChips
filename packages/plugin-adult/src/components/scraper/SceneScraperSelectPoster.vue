@@ -7,7 +7,7 @@
       <v-spacer></v-spacer>
       <v-btn
         v-if="selectedIndex != null"
-        @click="clearSelection"
+        @click="resetSelection"
         size="small"
         color="primary"
         variant="text"
@@ -122,6 +122,7 @@ function syncSelectedIndexFromStore() {
 }
 
 function toggleSelection(index: number, toggle?: () => void) {
+  sceneScraperStore.selectionTouched = true
   if (selectedIndex.value === index) {
     clearSelection()
     return
@@ -133,6 +134,11 @@ function toggleSelection(index: number, toggle?: () => void) {
 function clearSelection() {
   selectedIndex.value = null
   sceneScraperStore.selectedPosterUrl = null
+}
+
+function resetSelection() {
+  sceneScraperStore.selectionTouched = true
+  clearSelection()
 }
 
 function openGallery() {

@@ -323,11 +323,13 @@ function formatMarkerTime(marker: SceneScraperMarkerEntry) {
 }
 
 function toggleMarker(marker: SceneScraperMarkerEntry, selected: boolean | null) {
+  sceneScraperStore.selectionTouched = true
   marker.selected = Boolean(selected)
   sceneScraperStore.setMarkers([...markers.value])
 }
 
 function toggleAllMarkers() {
+  sceneScraperStore.selectionTouched = true
   const nextSelected = !allMarkersSelected.value
   for (const marker of markers.value) {
     if (!marker.alreadyExists && !marker.unresolved) {
@@ -412,6 +414,7 @@ function getTagChipColor(tag: SceneScraperTagEntry): string | undefined {
 function toggleScrapedTag(item: ScraperTransferField, tag: SceneScraperTagEntry) {
   if (tag.alreadyAssigned) return
 
+  sceneScraperStore.selectionTouched = true
   tag.selected = !tag.selected
   syncArrayValueFromTags(item)
   sceneScraperStore.fields = [...sceneScraperStore.fields]
@@ -462,6 +465,7 @@ async function getData() {
 }
 
 function restore(item: ScraperTransferField) {
+  sceneScraperStore.selectionTouched = true
   item.valueCurrent = cloneTransferValue(item.valueReserved)
   resetScrapedTags(item)
   item.isTransfered = false
@@ -471,6 +475,7 @@ function restore(item: ScraperTransferField) {
 function transfer(item: ScraperTransferField) {
   if (item.isTransfered || item.isAlreadyContain) return
 
+  sceneScraperStore.selectionTouched = true
   if (item.dataType === 'array' && item.scrapedTags?.length) {
     for (const tag of item.scrapedTags) {
       if (!tag.alreadyAssigned) {
@@ -490,6 +495,7 @@ function transfer(item: ScraperTransferField) {
 }
 
 function restoreAll() {
+  sceneScraperStore.selectionTouched = true
   sceneScraperStore.fields
     .filter((item) => item.isTransfered)
     .forEach((item) => restore(item))
@@ -501,6 +507,7 @@ function restoreAll() {
 }
 
 function transferAll() {
+  sceneScraperStore.selectionTouched = true
   sceneScraperStore.fields = applyTransferAllToFields(sceneScraperStore.fields)
   for (const marker of markers.value) {
     if (!marker.alreadyExists && !marker.unresolved) {

@@ -12,6 +12,8 @@ const real = vi.hoisted(() => async (name: string) => {
 vi.mock('vuetify/lib/components/VBtn/index.mjs', () => real('VBtn'))
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => real('VIcon'))
 vi.mock('vuetify/lib/components/VTooltip/index.mjs', () => real('VTooltip'))
+vi.mock('vuetify/lib/components/VMenu/index.mjs', () => real('VMenu'))
+vi.mock('vuetify/lib/components/VList/index.mjs', () => real('VList'))
 vi.mock('vuetify/lib/components/VProgressLinear/index.mjs', () => real('VProgressLinear'))
 vi.mock('vuetify/lib/components/VDialog/index.mjs', () => real('VDialog'))
 vi.mock('vuetify/lib/components/VCard/index.mjs', () => real('VCard'))

@@ -1,4 +1,4 @@
-import {afterEach, beforeAll, expect, it, vi} from 'vitest'
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest'
 import {createApp, h, nextTick, ref} from 'vue'
 import {createVuetify} from 'vuetify'
 // @ts-expect-error the prebuilt bundle has no typings; unlike lib/ it does not import CSS files
@@ -13,6 +13,8 @@ const real = vi.hoisted(() => async (name: string) => {
 })
 vi.mock('vuetify/lib/components/VBtn/index.mjs', () => real('VBtn'))
 vi.mock('vuetify/lib/components/VIcon/index.mjs', () => real('VIcon'))
+vi.mock('vuetify/lib/components/VMenu/index.mjs', () => real('VMenu'))
+vi.mock('vuetify/lib/components/VList/index.mjs', () => real('VList'))
 vi.mock('vuetify/lib/components/VTooltip/index.mjs', () => real('VTooltip'))
 vi.mock('vuetify/lib/components/VProgressLinear/index.mjs', () => real('VProgressLinear'))
 vi.mock('vuetify/lib/components/VDialog/index.mjs', () => real('VDialog'))
@@ -126,4 +128,60 @@ it('Esc in the unsaved question keeps editing and does not reach the dialog belo
   expect(asking.value).toBe(false)
   expect(onDiscard).not.toHaveBeenCalled()
   expect(onClose).not.toHaveBeenCalled()
+})
+
+describe('grouped buttons', () => {
+  const group = () => {
+    const manual = vi.fn()
+    const auto = vi.fn()
+    return {manual, auto, buttons: [
+      {icon: 'search-web', text: 'TPDB', title: 'Search', group: 'tpdb', action: manual},
+      {icon: 'cloud-download', text: 'Auto', title: 'Auto scrape', group: 'tpdb', action: auto},
+      {icon: 'content-save', text: 'Save'},
+    ]}
+  }
+  const actions = () => [...document.querySelectorAll<HTMLElement>('.dialog-header .actions > .v-btn')]
+  // jsdom has no layout: pretend the row fits only up to the given number of buttons.
+  const fitsUpTo = (count: number) => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(500)
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(() => actions().length > count ? 900 : 500)
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  // The observer stub never fires, so changing the buttons is what triggers the fit.
+  const mountAndFit = async (buttons: Record<string, unknown>[]) => {
+    const list = ref<Record<string, unknown>[]>([])
+    const app = createApp({render: () => h(DialogHeader, {header: 'Test', buttons: list.value})})
+    app.use(createVuetify())
+    app.mount(document.body.appendChild(document.createElement('div')))
+    unmount = () => app.unmount()
+    await settle()
+    list.value = buttons
+    await settle()
+  }
+
+  it('stays split while there is room', async () => {
+    const {buttons, manual} = group()
+    fitsUpTo(3)
+    await mountAndFit(buttons)
+    expect(actions()).toHaveLength(3)
+    actions()[0].click()
+    expect(manual).toHaveBeenCalledOnce()
+  })
+
+  it('folds into one dropdown button when the row overflows', async () => {
+    const {buttons, manual, auto} = group()
+    fitsUpTo(2)
+    await mountAndFit(buttons)
+    expect(actions()).toHaveLength(2)
+    actions()[0].click()
+    await settle()
+    // Opening the menu must not run the first action.
+    expect(manual).not.toHaveBeenCalled()
+    const items = [...document.querySelectorAll<HTMLElement>('.dialog-header__menu .v-list-item')]
+    expect(items.map(item => item.textContent?.trim())).toEqual(['Search', 'Auto scrape'])
+    items[1].click()
+    expect(auto).toHaveBeenCalledOnce()
+    expect(manual).not.toHaveBeenCalled()
+  })
 })

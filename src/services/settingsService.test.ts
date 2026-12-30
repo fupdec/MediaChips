@@ -51,25 +51,25 @@ describe('settingsService.setOption', () => {
 
   it('updates the store immediately', async () => {
     const settings = useSettingsStore()
-    const pending = setOption('1', 'sceneAutoApplyOnExactMatch')
+    const pending = setOption('1', 'sceneAutoIdentifyNewMedia')
 
-    expect(settings.sceneAutoApplyOnExactMatch).toBe('1')
+    expect(settings.sceneAutoIdentifyNewMedia).toBe('1')
     expect(putSetting).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(10)
     await pending
 
-    expect(putSetting).toHaveBeenCalledWith('sceneAutoApplyOnExactMatch', '1')
+    expect(putSetting).toHaveBeenCalledWith('sceneAutoIdentifyNewMedia', '1')
   })
 
   it('does not let a different option cancel another pending write', async () => {
-    const first = setOption('1', 'sceneAutoApplyOnExactMatch')
+    const first = setOption('1', 'sceneAutoIdentifyNewMedia')
     const second = setOption('0', 'sceneScraperImportMarkers')
 
     await vi.advanceTimersByTimeAsync(10)
     await Promise.all([first, second])
 
-    expect(putSetting).toHaveBeenCalledWith('sceneAutoApplyOnExactMatch', '1')
+    expect(putSetting).toHaveBeenCalledWith('sceneAutoIdentifyNewMedia', '1')
     expect(putSetting).toHaveBeenCalledWith('sceneScraperImportMarkers', '0')
     expect(putSetting).toHaveBeenCalledTimes(2)
   })
@@ -137,7 +137,7 @@ describe('settingsService.setOption', () => {
     putSetting.mockReturnValueOnce(slow.promise)
     const first = setOption('old', 'scraperPerformerGender')
     await vi.advanceTimersByTimeAsync(10)
-    const second = setOption('1', 'sceneAutoApplyOnExactMatch')
+    const second = setOption('1', 'sceneAutoIdentifyNewMedia')
     await vi.advanceTimersByTimeAsync(10)
     await second
     expect(putSetting).toHaveBeenCalledTimes(2)

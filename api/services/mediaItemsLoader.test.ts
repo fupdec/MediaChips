@@ -16,7 +16,7 @@ vi.mock('./filterItems', () => ({
 }))
 
 import { queryAllAsync } from '../db/utils/rawQuery'
-import { loadMediaItems, locateMediaItem } from './mediaItemsLoader'
+import { loadMediaBasicsByIds, loadMediaItems, locateMediaItem } from './mediaItemsLoader'
 import {
   clearMediaListTotalsCache,
   getCachedFilteredTotals,
@@ -377,5 +377,17 @@ describe('loadMediaItems', () => {
     expect(summaryQueries).toBe(1)
     expect(page1.groups).toEqual(page2.groups)
     expect(page1.items[0]?.id).not.toBe(page2.items[0]?.id)
+  })
+})
+
+describe('loadMediaBasicsByIds', () => {
+  // The scene scraper writes the entity fields back, so a field missing here would be wiped.
+  it('selects every field the automatic scene apply saves back', async () => {
+    vi.mocked(queryAllAsync).mockResolvedValueOnce([])
+    await loadMediaBasicsByIds(mockDb, [1])
+    const sql = String(vi.mocked(queryAllAsync).mock.lastCall?.[1])
+    for (const field of ['name', 'rating', 'favorite', 'views', 'bookmark']) {
+      expect(sql).toContain(`media.${field}`)
+    }
   })
 })
