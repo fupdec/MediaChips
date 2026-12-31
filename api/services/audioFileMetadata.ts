@@ -1,4 +1,4 @@
-import type {IAudioMetadata, IFormat, IPicture} from 'music-metadata'
+import type {IAudioMetadata, IPicture} from 'music-metadata'
 import type {AudioMetadataResult} from '../types/mediaPostProcess'
 import {isUsableDuration} from '../utils/ffprobeMath'
 
@@ -11,48 +11,6 @@ function loadMusicMetadata(): Promise<MusicMetadataModule> {
   // `import()` loads it on Node 22.12+ (server) and on Electron's Node 24. Loaded on first use only.
   musicMetadataModule ??= import('music-metadata')
   return musicMetadataModule
-}
-
-/**
- * FFmpeg codec names, so rows read in-process match rows from earlier ffprobe imports
- * (and the ffprobe fallback) in the library and its filters.
- */
-export function toFfmpegCodecName(
-  format: Pick<IFormat, 'codec' | 'container' | 'bitsPerSample'>,
-): string | undefined {
-  if (!format.codec) return undefined
-  const value = format.codec.toLowerCase()
-  if (value.includes('a-law') || value.includes('alaw')) return 'pcm_alaw'
-  if (value.includes('µ-law') || value.includes('mu-law') || value.includes('ulaw')) return 'pcm_mulaw'
-  if (value === 'pcm' || value.includes('float') || value.includes('lpcm')) {
-    const bigEndian = /aif/i.test(format.container ?? '')
-    const bits = format.bitsPerSample ?? 16
-    if (value.includes('float')) return `pcm_f${bits}${bigEndian ? 'be' : 'le'}`
-    if (bits === 8) return bigEndian ? 'pcm_s8' : 'pcm_u8'
-    return `pcm_s${bits}${bigEndian ? 'be' : 'le'}`
-  }
-  if (value.includes('adpcm')) {
-    if (!value.includes('ima')) return 'adpcm_ms'
-    return /aif|caf/i.test(format.container ?? '') ? 'adpcm_ima_qt' : 'adpcm_ima_wav'
-  }
-  // 'MPEG 1 Layer 3', and 'MPEGLAYER3' for MP3 wrapped in WAV.
-  if (/layer ?3/.test(value)) return 'mp3'
-  if (/layer ?2/.test(value)) return 'mp2'
-  if (/layer ?1/.test(value)) return 'mp1'
-  if (value.includes('e-ac-3')) return 'eac3'
-  if (value.includes('ac-3')) return 'ac3'
-  if (value.includes('aac')) return 'aac'
-  if (value.includes('alac')) return 'alac'
-  if (value.includes('flac')) return 'flac'
-  if (value.includes('opus')) return 'opus'
-  if (value.includes('vorbis')) return 'vorbis'
-  if (value.includes('speex')) return 'speex'
-  if (value.includes('windows media audio')) return value.includes('lossless') ? 'wmalossless' : 'wmav2'
-  if (value.includes('wavpack')) return 'wavpack'
-  if (value.includes("monkey's audio")) return 'ape'
-  if (value.includes('musepack')) return 'musepack'
-  if (value.includes('dsd')) return 'dsd'
-  return value
 }
 
 const firstText = (...values: Array<string | undefined>): string | null => {
@@ -88,7 +46,8 @@ export function toAudioMetadataResult(metadata: IAudioMetadata): AudioMetadataRe
   return {
     duration: Math.floor(format.duration),
     bitrate: format.bitrate ? Math.round(format.bitrate) : undefined,
-    codec: toFfmpegCodecName(format),
+    // Named as FFmpeg does, so these rows match rows imported with ffprobe in the library and its filters.
+    codec: format.audioCodec?.name,
     title: firstText(common.title),
     artist: artistCredit(metadata),
     album: firstText(common.album),
