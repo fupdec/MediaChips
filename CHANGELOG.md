@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Update music-metadata, which now names audio codecs as FFmpeg does: IMA ADPCM and 20-bit WAV files get the right codec, some WAV files with damaged tags are read without ffprobe, and Ogg Vorbis files show their actual average bitrate.
+
 ## [4.0.1] - 2026-12-30
 
 ### Fixed

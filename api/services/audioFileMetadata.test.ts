@@ -8,7 +8,6 @@ import {
   readAudioFileMetadata,
   readEmbeddedAudioCover,
   toAudioMetadataResult,
-  toFfmpegCodecName,
 } from './audioFileMetadata'
 
 /** A silent mono 16-bit PCM WAV of the given length. */
@@ -35,45 +34,18 @@ function metadataOf(format: Partial<IAudioMetadata['format']>, common: Partial<I
   return {format, common, native: {}, quality: {warnings: []}} as unknown as IAudioMetadata
 }
 
-describe('toFfmpegCodecName', () => {
-  it.each([
-    [{codec: 'MPEG 1 Layer 3'}, 'mp3'],
-    [{codec: 'MPEG 2 Layer 2'}, 'mp2'],
-    [{codec: 'MPEG-4/AAC'}, 'aac'],
-    [{codec: 'ALAC'}, 'alac'],
-    [{codec: 'FLAC'}, 'flac'],
-    [{codec: 'Opus'}, 'opus'],
-    [{codec: 'Vorbis I'}, 'vorbis'],
-    [{codec: 'Windows Media Audio 9.1'}, 'wmav2'],
-    [{codec: 'Windows Media Audio 9 Lossless'}, 'wmalossless'],
-    [{codec: 'AC-3'}, 'ac3'],
-    [{codec: 'E-AC-3'}, 'eac3'],
-    [{codec: 'PCM', container: 'WAVE', bitsPerSample: 16}, 'pcm_s16le'],
-    [{codec: 'PCM', container: 'WAVE', bitsPerSample: 24}, 'pcm_s24le'],
-    [{codec: 'PCM', container: 'WAVE', bitsPerSample: 8}, 'pcm_u8'],
-    [{codec: 'PCM', container: 'AIFF', bitsPerSample: 16}, 'pcm_s16be'],
-    [{codec: 'PCM', container: 'AIFF', bitsPerSample: 8}, 'pcm_s8'],
-    [{codec: '32-bit floating point IEEE 32-bit float', container: 'AIFF-C', bitsPerSample: 32}, 'pcm_f32be'],
-    [{codec: 'MPEGLAYER3', container: 'WAVE'}, 'mp3'],
-    [{codec: 'ADPCM', container: 'WAVE', bitsPerSample: 4}, 'adpcm_ms'],
-    [{codec: 'IMA ADPCM', container: 'WAVE', bitsPerSample: 4}, 'adpcm_ima_wav'],
-  ])('maps %o to %s', (format, expected) => {
-    expect(toFfmpegCodecName(format)).toBe(expected)
-  })
-
-  it('keeps an unknown codec lower-cased and returns undefined without one', () => {
-    expect(toFfmpegCodecName({codec: 'Some Codec'})).toBe('some codec')
-    expect(toFfmpegCodecName({})).toBeUndefined()
-  })
-})
-
 describe('toAudioMetadataResult', () => {
   it('maps duration, bitrate, codec and tags', () => {
     const result = toAudioMetadataResult(metadataOf(
-      {duration: 215.7, bitrate: 320000.4, codec: 'MPEG 1 Layer 3'},
+      {duration: 215.7, bitrate: 320000.4, audioCodec: {name: 'mp3', profile: 'MPEG-1'}},
       {title: ' Song ', artist: 'Band', album: 'Record'},
     ))
     expect(result).toEqual({duration: 215, bitrate: 320000, codec: 'mp3', title: 'Song', artist: 'Band', album: 'Record'})
+  })
+
+  it('leaves the codec out when it is unknown', () => {
+    expect(toAudioMetadataResult(metadataOf({duration: 10, audioCodec: {id: '0x1234'}}))?.codec).toBeUndefined()
+    expect(toAudioMetadataResult(metadataOf({duration: 10}))?.codec).toBeUndefined()
   })
 
   it('joins separate artist values with a semicolon, as ffprobe does', () => {
